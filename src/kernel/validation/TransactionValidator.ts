@@ -7,6 +7,7 @@ import { SecurityService } from '../../services/securityService';
 import { lockMessage, postingLock } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
+import { labelRoleProblems } from '../../lib/labelRoles';
 
 export interface ValidationContext {
   workspaceId: string;
@@ -137,6 +138,17 @@ export class TransactionValidator {
     // 5. Double Entry (in the entry's currency, then in the home currency — BUG-07)
     DoubleEntryValidator.validateJournalEntry(validatedTx);
     settleHomeCurrency(validatedTx, (context.wsData as { currency?: string } | undefined)?.currency);
+    // Strict axis gates are opt-in. Advisory findings remain the default; an opted-in axis refuses
+    // a post when any line lacks its value or a self-balancing value does not net to zero.
+    const dimensions = (context.wsData as { dimensions?: import('../../types').DimensionDefinition[] } | undefined)?.dimensions || [];
+    const enforced = dimensions.filter(d => d.enforceOnPost === true).map(d => ({ ...d, role: d.role === 'self-balancing' ? 'self-balancing' as const : 'attributed' as const }));
+    if (enforced.length) {
+      const problems = labelRoleProblems(validatedTx, enforced, validatedTx.lines.map(line => ({ id: line.accountId, name: line.accountName || line.accountId })));
+      if (problems.length) {
+        const first = problems[0];
+        throw new PostingInputError(`Posting blocked by strict ${first.dimensionName} dimension policy (${first.kind}). Correct the dimension labels or turn off enforceOnPost for this axis.`);
+      }
+    }
     // #654: settling can move a rounding cent onto a line; the total follows the settled home amounts
     if (Array.isArray(validatedTx.lines) && validatedTx.lines.length > 0) validatedTx.totalAmountCents = getAbsoluteTotal(validatedTx);
     

@@ -91,7 +91,7 @@ export const workspaceCreateInput = z.object({
 }).strict();
 type WorkspaceCreateInput = z.output<typeof workspaceCreateInput>;
 
-export type WorkspaceRow = { id: string; uid: string; name: string; businessType: string; currency: string; createdAt: string };
+export type WorkspaceRow = { id: string; uid: string; name: string; businessType: string; currency: string; createdAt: string; ownerEmail?: string; ownerName?: string };
 export type WorkspaceCreateResult = { workspace: WorkspaceRow; created: boolean };
 
 /**
@@ -125,6 +125,8 @@ export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInp
       businessType: input.businessType || 'personal',
       currency: input.currency.toUpperCase(),
       createdAt: new Date().toISOString(),
+      ownerEmail: ctx.email || '',
+      ownerName: String((ctx.user as { name?: string }).name || ''),
     };
     const { id: _rowId, ...row } = workspace;
     // A covering grant follows the person into their new workspace (review P2): live enforcement

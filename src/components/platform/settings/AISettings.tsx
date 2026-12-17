@@ -12,12 +12,18 @@ import { attempt, failed, ok, runOnce, type ActionResult } from '../../../lib/se
 /** Model and provider configuration belongs to the server; this screen must not imply otherwise. */
 export default function AISettings() {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  const nodes = useLedgerStore(s => s.dimensionNodes);
+  const hasWorld = (workspace?.dimensions || []).some(axis => axis.id === 'world' && axis.isWorld === true);
+  const worldNodes = hasWorld ? nodes.filter(node => node.dimensionId === 'world' && node.status !== 'archived').map(node => ({ id: node.id, name: node.description })) : [];
   return <AISettingsContent key={workspace?.id || 'none'} workspaceId={workspace?.id} initialThreshold={workspace?.matchingThreshold ?? 0.85}
-    initialAiOff={(workspace as { aiAnswers?: string } | undefined)?.aiAnswers === 'off'} />;
+    initialAiOff={(workspace as { aiAnswers?: string } | undefined)?.aiAnswers === 'off'}
+    initialWorldScope={(workspace as { assistantWorldScope?: string | null } | undefined)?.assistantWorldScope || ''} worldNodes={worldNodes} />;
 }
 
-function AISettingsContent({ workspaceId, initialThreshold, initialAiOff }: { workspaceId?: string; initialThreshold: number; initialAiOff: boolean }) {
+function AISettingsContent({ workspaceId, initialThreshold, initialAiOff, initialWorldScope, worldNodes }: { workspaceId?: string; initialThreshold: number; initialAiOff: boolean; initialWorldScope: string; worldNodes: Array<{ id: string; name: string }> }) {
   const [threshold, setThreshold] = useState(initialThreshold);
+  const [worldScope, setWorldScope] = useState(initialWorldScope);
+  const [savingWorldScope, setSavingWorldScope] = useState(false);
   // what this panel saved, tied to the value it was saved over: when the workspace's value changes
   // (another owner, or the snapshot catching up) the saved workspace value is shown instead
   const [savedHere, setSavedHere] = useState<{ over: boolean; off: boolean } | null>(null);
@@ -34,6 +40,15 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff }: { wo
     setSavedHere({ over: initialAiOff, off });
     toast.success(off ? 'AI answers turned off.' : 'AI answers turned on.');
     return ok(undefined);
+  };
+  const saveWorldScope = async () => {
+    if (!workspaceId) { toast.error('Select a workspace first.'); return; }
+    setSavingWorldScope(true);
+    const result = await attempt(() => runOnce(`assistant-world-scope:${workspaceId}`, () =>
+      saveWorkspaceSettings(workspaceId, { assistantWorldScope: worldScope || null })));
+    setSavingWorldScope(false);
+    if (!result.ok) { toast.error(result.error || 'Could not save the assistant world boundary.'); return; }
+    toast.success(worldScope ? 'Assistant reads are limited to this world.' : 'Assistant world boundary removed.');
   };
   const navigate = useUIStore(s => s.setActiveTab);
   const save = async () => {
@@ -57,6 +72,16 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff }: { wo
       <h2 id="ai-settings-title" className="text-xl font-bold">AI assistant</h2>
       <p className="text-sm text-[var(--muted)]">The assistant’s AI provider and models are configured by the service, not by a setting on this page. Some questions are answered directly from your books without an AI model. Other AI features may use different services.</p>
       <p className="text-sm text-[var(--muted)]">You do not need to enter an API key here. The assistant can suggest drafts, but changes only reach your books after you review and accept them.</p>
+      <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
+        <label htmlFor="assistant-world-scope" className="block text-sm font-semibold">Assistant world read boundary</label>
+        <p className="text-xs text-[var(--muted)]">When set, record lookups require an exact world tag. Broad report and book-question tools are disabled because they cannot guarantee a world-only result; chat history and turn-result replay are also withheld. This does not change what workspace members can read elsewhere.</p>
+        <select id="assistant-world-scope" value={worldScope} onChange={event => setWorldScope(event.target.value)} disabled={!workspaceId || savingWorldScope} className="min-h-10 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
+          <option value="">No world boundary</option>
+          {worldNodes.map(node => <option key={node.id} value={node.id}>{node.name}</option>)}
+        </select>
+        <AsyncButton variant="secondary" onClick={saveWorldScope} disabled={!workspaceId || savingWorldScope} loadingText="Saving…" className="min-h-10 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50">Save assistant boundary</AsyncButton>
+        {worldNodes.length === 0 && <p className="text-xs text-[var(--muted)]">Create a world axis and at least one world value to configure this boundary.</p>}
+      </div>
       <fieldset className="space-y-2" disabled={savingAi} aria-busy={savingAi}>
         <legend className="text-sm font-semibold">AI answers</legend>
         <label className="flex items-start gap-2 text-sm"><input type="radio" name="ai-answers" checked={!aiOff} onChange={() => void saveAi(false)} className="mt-1" />

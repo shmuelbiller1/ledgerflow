@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import { COMMAND_ROLES, type AnyCommandDefinition, type CommandAuditResult, type CommandDefinition } from './types';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
-const COMMAND_NAME = /^[a-z][a-z0-9]*\.[a-z][a-z0-9]*$/;
+const COMMAND_NAME = /^[a-z][a-z0-9]*\.[a-zA-Z][a-zA-Z0-9]*$/;
 
 /**
  * The command list is partitioned by its leading domain (`invoice`, `journal`, `payment`, …). A

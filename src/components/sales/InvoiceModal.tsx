@@ -33,6 +33,8 @@ import { SaveRetryBanner } from '../ui/SaveRetryBanner';
 import type { SaveFailure } from '../../lib/saveRetry';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { ConsigneeInvoiceWarning } from './ConsigneeInvoiceWarning';
+import CustomFieldInputs from '../ui/CustomFieldInputs';
+import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/customFields';
 import { addUse, rankBest, todayKey, type Uses } from '../../lib/suggestionRanking';
 
 interface InvoiceModalProps {
@@ -81,7 +83,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const safeAccounts = Array.isArray(accounts) ? accounts.filter(a => isIncomeAccount(a)) : [];
   const defaults = useDocumentDefaults(initialInvoice?.id, isOpen, safeAccounts);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
+  const workspaceCurrency = currentWorkspace?.currency || 'USD';
+  const invoiceCustomFields = (currentWorkspace?.customFields || []) as CustomFieldDef[];
   const inventoryItems = useLedgerStore(s => s.inventory || []);
   const { loading: inventoryLoading } = useLedgerCollections('inventory', 'invoices'); const inventoryCapped = useLedgerStore(s => Boolean(s.truncatedCollections?.inventory));
   const pastInvoices = useLedgerStore(s => s.invoices);
@@ -101,6 +105,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const paidIntoId = receiptAccountId || (paidIntoChoices.find(isUndepositedFundsAccount) || paidIntoChoices[0])?.id || '';
 
   const [invoice, setInvoice] = useState<Partial<Invoice>>(() => createInvoiceFormState(initialInvoice));
+  const invoiceCustomValues = ((invoice.metadata as Record<string, unknown> | undefined)?.customFields || {}) as Record<string, unknown>;
 
   const [items, setItems] = useState<InvoiceEditorLine[]>([
     { id: crypto.randomUUID(), description: '', quantity: 1, rateCents: 0, amountCents: 0, accountId: '' }
@@ -232,6 +237,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     e?.preventDefault();
     if (isSubmitting) return;
     if (!formRef.current?.reportValidity()) return;
+    const customProblem = customFieldRequiredProblem(invoiceCustomFields, 'invoice', invoiceCustomValues);
+    if (customProblem) { toast.error(customProblem); return; }
     if (!invoice.customerId) {
       showFieldError('inv-customer', 'Please select a customer');
       return;
@@ -272,6 +279,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         }),
         metadata: {
           ...(invoice.metadata || {}),
+          customFields: invoiceCustomValues,
           ...(receipt ? { saleReceipt: true } : {}),
           memo,
           terms,
@@ -486,6 +494,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             </div>
           </div>
 
+          <CustomFieldInputs definitions={invoiceCustomFields} entityType="invoice" values={invoiceCustomValues} onChange={values => setInvoice(prev => ({ ...prev, metadata: { ...prev.metadata, customFields: values } }))} />
           <InvoiceMoreOptionsSection
             initialId={initialInvoice?.id}
             invoice={invoice}

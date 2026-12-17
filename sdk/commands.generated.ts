@@ -44,6 +44,7 @@ export const REGISTERED_COMMAND_NAMES = [
   "chartaccount.delete",
   "chartaccount.register",
   "chartaccount.update",
+  "consolidation.postEliminations",
   "consolidation.verify",
   "contact.delete",
   "contact.merge",

@@ -43,6 +43,7 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "chartaccount.delete": "CommandInput_chartaccount_delete",
   "chartaccount.register": "CommandInput_chartaccount_register",
   "chartaccount.update": "CommandInput_chartaccount_update",
+  "consolidation.postEliminations": "CommandInput_consolidation_postEliminations",
   "consolidation.verify": "CommandInput_consolidation_verify",
   "contact.delete": "CommandInput_contact_delete",
   "contact.merge": "CommandInput_contact_merge",

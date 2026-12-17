@@ -135,11 +135,23 @@ function boundRouters(live: Firestore, books: Firestore) {
   return { reports: createReportRouter(live, books), balances: createBalanceRouter(live, books) };
 }
 
+function configuredAssistantWorldScope(workspace: Record<string, unknown>): string | undefined {
+  const value = workspace.assistantWorldScope;
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new CommandRefusal('The assistant world boundary is invalid. Ask a workspace owner to correct it.', 403, 'ASSISTANT_WORLD_SCOPE');
+  }
+  return value.trim();
+}
+
 function toolRoutes(router: express.Router, live: Firestore) {
   // Reports and balances with the sandbox applied: the same routers, bound to the sandbox handle.
   for (const source of ['reports', 'balances'] as const) {
     router.use(`/:sandboxId/${source}`, guarded(async (req, res) => {
-      const { books, workspaceId } = await readableSandbox(live, req);
+      const { books, workspaceId, workspace } = await readableSandbox(live, req);
+      if (configuredAssistantWorldScope(workspace)) {
+        throw new CommandRefusal('Reports are unavailable because this workspace has an assistant world boundary; report routes cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE');
+      }
       const search = new URLSearchParams(req.url.split('?')[1] ?? '');
       if (!search.has('workspaceId')) search.set('workspaceId', workspaceId);
       if (req.method === 'POST' && req.body && typeof req.body === 'object' && !Array.isArray(req.body)) req.body = { ...req.body, workspaceId };
@@ -148,7 +160,7 @@ function toolRoutes(router: express.Router, live: Firestore) {
   }
 
   router.get('/:sandboxId/records/:collection', guarded(async (req, res) => {
-    const { books, workspaceId } = await readableSandbox(live, req);
+    const { books, workspaceId, workspace } = await readableSandbox(live, req);
     const q = req.query as Record<string, unknown>;
     let where: unknown;
     if (typeof q.where === 'string') {
@@ -156,16 +168,18 @@ function toolRoutes(router: express.Router, live: Firestore) {
       catch { throw new CommandRefusal('`where` must be JSON', 400, 'INVALID_INPUT'); }
     }
     const orderBy = typeof q.orderBy === 'string' ? { field: q.orderBy, direction: q.direction === 'desc' ? 'desc' : 'asc' } : undefined;
+    const worldScope = configuredAssistantWorldScope(workspace);
     res.json(await listRecords(books, workspaceId, {
       collection: param(req, 'collection'), ...(where ? { where } : {}), ...(orderBy ? { orderBy } : {}),
       ...(q.limit ? { limit: Number(q.limit) } : {}), ...(typeof q.cursor === 'string' ? { cursor: q.cursor } : {}),
       ...(typeof q.fields === 'string' ? { fields: q.fields.split(',').filter(Boolean) } : {}), count: q.count === '1' || q.count === 'true',
-    }));
+    }, worldScope ? 'live-assistant' : 'sandbox', worldScope));
   }));
 
   router.get('/:sandboxId/records/:collection/:recordId', guarded(async (req, res) => {
-    const { books, workspaceId } = await readableSandbox(live, req);
-    res.json(await getRecord(books, workspaceId, { collection: param(req, 'collection'), id: param(req, 'recordId') }));
+    const { books, workspaceId, workspace } = await readableSandbox(live, req);
+    const worldScope = configuredAssistantWorldScope(workspace);
+    res.json(await getRecord(books, workspaceId, { collection: param(req, 'collection'), id: param(req, 'recordId') }, worldScope ? 'live-assistant' : 'sandbox', worldScope));
   }));
 
   router.get('/:sandboxId/tools', guarded(async (req, res) => {
@@ -181,7 +195,8 @@ function toolRoutes(router: express.Router, live: Firestore) {
     }
     const sandbox = await readableSandbox(live, req);
     const input = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body as Record<string, unknown> : {};
-    const { status, body, cached } = await runReadTool(live, req, res, sandbox, tool, input);
+    const policy = configuredAssistantWorldScope(sandbox.workspace) ? 'live-assistant' : 'sandbox';
+    const { status, body, cached } = await runReadTool(live, req, res, sandbox, tool, input, undefined, policy);
     if (cached) res.setHeader('X-Assistant-Cache', 'hit');
     res.status(status).json(body);
   }));
@@ -218,11 +233,16 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
   const binding = { id: sandboxId, workspaceId, personId: user.uid };
   const routers = () => boundRouters(live, books);
   const ok = (body: unknown) => ({ status: 200, body });
+  const worldScope = policy === 'live-assistant' ? configuredAssistantWorldScope(workspace) : undefined;
+  if (worldScope && !['list_records', 'get_record', 'search_records', 'calculate'].includes(tool)) {
+    // Enforce before cache lookup: a prior unscoped cached report must never survive a scope change.
+    throw new CommandRefusal('This assistant is limited to one world; this read tool cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE');
+  }
   const compute = async (): Promise<{ status: number; body: unknown }> => {
     switch (tool) {
-      case 'list_records': return ok(await listRecords(books, workspaceId, input, policy));
-      case 'get_record': return ok(await getRecord(books, workspaceId, input, policy));
-      case 'search_records': return ok(await searchRecords(books, workspaceId, input, policy));
+      case 'list_records': return ok(await listRecords(books, workspaceId, input, policy, worldScope));
+      case 'get_record': return ok(await getRecord(books, workspaceId, input, policy, worldScope));
+      case 'search_records': return ok(await searchRecords(books, workspaceId, input, policy, worldScope));
       case 'calculate': return ok(calculate(input));
       case 'list_proposals': {
         parse(listProposalsInput, input);
@@ -312,7 +332,8 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
       default: throw new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND');
     }
   };
-  const { value, hit } = await cache.read(tool, input, async () => {
+  const cacheInput = worldScope ? { ...input, __assistantWorldScope: worldScope } : input;
+  const { value, hit } = await cache.read(tool, cacheInput, async () => {
     const result = await compute();
     return { value: result, cache: result.status === 200 };
   });

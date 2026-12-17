@@ -121,4 +121,26 @@ n3|transform|Air & Ocean Freight|300|150|Operations|sum|#ef4444|0
 n4|sink|Net Trade Yield|500|100||sum|#6366f1|0`, `l1|n1|n4|1
 l2|n2|n4|-1
 l3|n3|n4|-1`),
+  "multi_brand_ecommerce": mkTpl("multi_brand_ecommerce", "Multi-brand E-commerce", "Online brands tracking sales channels, fulfilment locations and inventory.", `1010|Operating Checking|asset|Cash
+1200|Accounts Receivable|asset|Receivables
+1300|Inventory|asset|Inventory
+2100|Sales Tax Payable|liability|Tax
+4000|Online Sales|income|Sales
+4100|Shipping Income|income|Sales
+5000|Cost of Goods Sold|expense|COGS
+5100|Marketplace Fees|expense|Operations
+5200|Fulfilment & Shipping|expense|Operations`, "Brand Contribution", `n1|source|Online Sales|100|100|Sales|sum|#10b981|0
+n2|transform|Product Costs & Fees|300|100|COGS|sum|#f59e0b|0
+n3|sink|Brand Contribution|500|100||sum|#6366f1|0`, `l1|n1|n3|1\nl2|n2|n3|-1`),
+  "regional_distributor": mkTpl("regional_distributor", "Regional Distributor", "Wholesale distribution with regional warehouses, freight and inventory.", `1010|Operating Checking|asset|Cash
+1200|Accounts Receivable|asset|Receivables
+1300|Inventory|asset|Inventory
+1500|Warehouse Equipment|asset|Fixed Assets
+2000|Accounts Payable|liability|Payables
+4000|Wholesale Sales|income|Sales
+5000|Cost of Goods Sold|expense|COGS
+5100|Freight & Delivery|expense|Operations
+5200|Warehouse Labor|expense|Labor`, "Regional Gross Margin", `n1|source|Wholesale Sales|100|100|Sales|sum|#10b981|0
+n2|transform|Inventory & Freight Cost|300|100|COGS|sum|#f59e0b|0
+n3|sink|Regional Gross Margin|500|100||sum|#6366f1|0`, `l1|n1|n3|1\nl2|n2|n3|-1`),
 };

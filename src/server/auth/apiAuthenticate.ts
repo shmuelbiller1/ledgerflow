@@ -41,7 +41,9 @@ export function requiredApiKeyScope(
 
   if (/(^|\/)commands(?:\/|$)/.test(cleanPath)) {
     if (!isWrite) return 'read:transactions';
-    const match = /\/commands\/([^/]+)/.exec(cleanPath);
+    // Keep the command's original casing for registry lookup; path matching itself remains case-insensitive.
+    const rawPath = path.split('?')[0].replace(/\/$/, '');
+    const match = /\/commands\/([^/]+)/i.exec(rawPath);
     let name = match?.[1] || '';
     try { name = decodeURIComponent(name); } catch { /* an invalid name will be refused by the command router */ }
     // #823 & #1073 §1C: every registered command declares its own explicit `apiKeyScope` policy metadata.

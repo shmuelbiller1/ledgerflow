@@ -7,9 +7,7 @@ database migration, production setting, test allowance or security baseline is c
 
 ## What the inventory establishes
 
-[`authz-inventory.json`](authz-inventory.json) records **1,224 source/registry entries across 223 source files**,
-plus **399 distinct actually mounted Express method/path pairs**. These are different measurements, not
-1,623 independent APIs. One loop, router alias or command can expose multiple paths. A function can appear
+At its original 2026-12-01 baseline, [`authz-inventory.json`](authz-inventory.json) recorded **1,224 source/registry entries across 223 source files**, plus **399 distinct actually mounted Express method/path pairs**. The inventory was regenerated on 2026-12-17 after the consolidation command, onboarding job and world-filtered portal work: it now records **1,319 source/registry entries across 243 source files**. The mounted-route count remains an inventory measurement and was not independently recounted in this work. These are different measurements, not independent APIs. One loop, router alias or command can expose multiple paths. A function can appear
 at several boundaries. Historical SQL replacements are counted separately, not as currently callable RPCs.
 
 | Boundary | Entries | Discovery basis |

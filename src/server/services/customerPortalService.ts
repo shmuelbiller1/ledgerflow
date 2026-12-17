@@ -19,7 +19,7 @@ export class PortalError extends Error {
 const WRITERS = ['owner', 'accountant', 'bookkeeper'];
 export const PORTAL_TOKEN = /^cp_[a-f0-9]{48}$/;
 
-interface Actor { workspaceId: string; uid: string; email?: string; customerId: string }
+interface Actor { workspaceId: string; uid: string; email?: string; customerId: string; worldId?: string }
 
 async function customerFor(db: Firestore, t: Parameters<Parameters<Firestore['runTransaction']>[0]>[0], input: Actor) {
   const ws = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
@@ -28,20 +28,27 @@ async function customerFor(db: Firestore, t: Parameters<Parameters<Firestore['ru
   const ref = db.collection('customers').doc(input.customerId);
   const customer = (await t.get(ref)).data();
   if (!customer || customer.workspaceId !== input.workspaceId) throw new PortalError(404, 'That customer is not in this workspace');
-  return { ref, customer };
+  return { ref, customer, ws };
 }
 
 /** A new link for the customer; an earlier one stops working. */
-export async function createPortalLink(db: Firestore, input: Actor): Promise<{ token: string }> {
+export async function createPortalLink(db: Firestore, input: Actor): Promise<{ token: string; worldId?: string }> {
   return db.runTransaction(async t => {
-    const { ref, customer } = await customerFor(db, t, input);
+    const { ref, customer, ws } = await customerFor(db, t, input);
+    if (input.worldId) {
+      const worldAxis = Array.isArray(ws.dimensions) && ws.dimensions.some((axis: Record<string, unknown>) => axis.id === 'world' && axis.isWorld === true);
+      const node = (await t.get(db.collection('dimensionNodes').doc(input.worldId))).data();
+      if (!worldAxis || !node || node.workspaceId !== input.workspaceId || node.dimensionId !== 'world') {
+        throw new PortalError(400, 'Choose an existing value on this workspace’s world axis');
+      }
+    }
     const token = `cp_${crypto.randomBytes(24).toString('hex')}`;
-    t.update(ref, { portalToken: token, portalTokenAt: new Date().toISOString() });
+    t.update(ref, { portalToken: token, portalTokenAt: new Date().toISOString(), portalWorldId: input.worldId || null });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'CUSTOMER_PORTAL_LINK', entityType: 'customers', entityId: input.customerId,
       details: { description: `${customer.portalToken ? 'Replaced' : 'Created'} the portal link of "${String(customer.name || input.customerId)}"` },
     }, { db, tx: t });
-    return { token };
+    return { token, ...(input.worldId ? { worldId: input.worldId } : {}) };
   });
 }
 
@@ -49,7 +56,7 @@ export async function revokePortalLink(db: Firestore, input: Actor): Promise<voi
   await db.runTransaction(async t => {
     const { ref, customer } = await customerFor(db, t, input);
     if (!customer.portalToken) return;
-    t.update(ref, { portalToken: null, portalTokenAt: null });
+    t.update(ref, { portalToken: null, portalTokenAt: null, portalWorldId: null });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email, action: 'CUSTOMER_PORTAL_LINK_OFF', entityType: 'customers', entityId: input.customerId,
       details: { description: `Turned off the portal link of "${String(customer.name || input.customerId)}"` },
@@ -61,6 +68,19 @@ export interface PortalInvoice { number: string; date: string; dueDate: string; 
 export interface PortalView { business: string; customer: string; currency: string; owedCents: number; invoices: PortalInvoice[]; /** EU-I2: show "Sent with …" (off when the business turned it off) */ poweredBy: boolean }
 
 const HIDDEN = new Set(['draft', 'void', 'voided', 'cancelled']);
+
+/** Strict Path B portal partition: mixed/no-world documents never cross the selected entity boundary. */
+export function invoiceMatchesPortalWorld(invoice: Record<string, unknown>, worldId?: string | null): boolean {
+  if (!worldId) return true;
+  const headerDimensions = invoice.dimensions && typeof invoice.dimensions === 'object' ? invoice.dimensions as Record<string, unknown> : {};
+  const items = Array.isArray(invoice.items) ? invoice.items as Array<Record<string, unknown>> : [];
+  const headerMatch = headerDimensions.world === worldId || invoice.worldId === worldId;
+  if (items.length) return items.every(item => {
+    const dims = item.dimensions && typeof item.dimensions === 'object' ? item.dimensions as Record<string, unknown> : {};
+    return dims.world === worldId || item.worldId === worldId;
+  });
+  return headerMatch;
+}
 
 /**
  * What the portal shows for a token, or null when it isn't a live link. Open invoices without a pay
@@ -81,6 +101,9 @@ export async function portalView(db: Firestore, token: string, today: string): P
     if (HIDDEN.has(String(inv.status || '').toLowerCase())) continue;
     // an invoice still waiting for (or sent back by) an approver has not gone to the customer yet
     if (holdsSending(inv as never, ws.invoiceApproval, String(ws.currency || 'USD'))) continue;
+    // A link can be restricted to one Path B world. Check the invoice header and every item/split
+    // dimension coordinate; do not show a document that has no explicit matching world value.
+    if (!invoiceMatchesPortalWorld(inv, customer.portalWorldId ? String(customer.portalWorldId) : undefined)) continue;
     const dueCents = calculateAmountDue(inv as never);
     let payToken = typeof inv.paymentToken === 'string' ? inv.paymentToken : '';
     if (!payToken && dueCents > 0) {

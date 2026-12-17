@@ -422,6 +422,8 @@ export interface Customer {
   /** Customer portal (K-27): the private link's token and when it was made; written by the server only. */
   portalToken?: string | null;
   portalTokenAt?: string | null;
+  /** Optional Path B scope: only invoices wholly tagged with this world node appear through the link. */
+  portalWorldId?: string | null;
   /** Written by the customer commands (src/server/commands/customers.ts). */
   createdAt?: string;
   updatedAt?: string;

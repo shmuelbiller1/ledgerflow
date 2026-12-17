@@ -1,19 +1,41 @@
+import { createHash } from 'node:crypto';
 import { optionalNonempty, nonempty, positiveNumber, z } from '../../lib/validation';
 import type { Transaction, Workspace } from '../../types';
 import { buildSelfProvingEliminations, computeMultiEntityCloseStatus } from '../../lib/selfBalancingDimensions';
-import { isWorkspaceMemberData } from '../db/firestore';
+import { isWorkspaceMemberData, FieldValue } from '../db/firestore';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
+import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
+import { ledgerCreate } from '../services/ledgerDoor';
+import { postingLock, lockMessage } from '../../lib/periodLock';
+import { lookupFreeFxRate } from '../services/freeFxRates';
 import { CommandRefusal } from '../utils/commandExecutor';
 import type { CommandContext, CommandDefinition } from './types';
+
+function isRealIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+const isoDate = (field: string) => z.string().refine(isRealIsoDate, `${field} must be a real date in YYYY-MM-DD format`);
 
 const eliminateInput = z.object({
   workspaceId: optionalNonempty,
   entityWorkspaceIds: z.array(nonempty).min(1).max(50).describe('Entity books to verify along with the primary workspace'),
-  asOfDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'asOfDate must be YYYY-MM-DD').optional(),
-  reportingCurrency: z.string().min(3).max(8).optional().describe('Currency for consolidated totals; defaults to the primary workspace’s currency'),
+  asOfDate: isoDate('asOfDate').optional(),
+  reportingCurrency: z.string().regex(/^[A-Za-z]{3}$/, 'reportingCurrency must be a three-letter ISO currency code').transform(code => code.toUpperCase()).optional().describe('Currency for consolidated totals; defaults to the primary workspace’s currency'),
   exchangeRates: z.record(z.string(), positiveNumber).optional().describe('Positive rates for translating foreign entity books'),
+  /** Missing rates are fetched from the free rate service by default. Set false to disable lookup. A rate that cannot be fetched leaves the pair quarantined as unsupported_translation — never guessed. */
+  fetchRates: z.boolean().optional().describe('Fetch missing historical rates from the free rate service (default true); false disables lookup'),
 });
 type Input = z.output<typeof eliminateInput>;
+
+const postInput = eliminateInput.extend({
+  /** The date the elimination entries post on; defaults to asOfDate (or today). Must be open in every entity book. */
+  postDate: isoDate('postDate').optional(),
+});
+type PostInput = z.output<typeof postInput>;
+
 const roles = ['owner', 'accountant', 'bookkeeper'] as const;
 export const consolidationRoleError = 'Only owners, accountants and bookkeepers can run intercompany eliminations';
 
@@ -34,20 +56,60 @@ function assertEntityAccess(user: CommandContext['user'], id: string, data: Reco
   }
 }
 
-function verify(entityData: Array<{ workspace: Workspace; transactions: Transaction[] }>, input: Input) {
+/**
+ * #1319 Phase 1A: resolve the translation rates for consolidation. Supplied rates win; when
+ * `fetchRates` is set, any currency still missing is fetched from the rate service (FxService,
+ * which never guesses). A fetch that fails — service down, sandbox, unknown currency — leaves the
+ * currency missing, so the pair is reported as `unsupported_translation` (quarantine) rather than
+ * translated at an invented rate. Returns the merged rates plus which currencies were fetched and
+ * which could not be fetched.
+ */
+export async function resolveConsolidationRates(
+  input: Pick<Input, 'exchangeRates' | 'fetchRates' | 'asOfDate'>,
+  reportingCurrency: string,
+  currencies: Iterable<string>,
+): Promise<{ exchangeRates: Record<string, number> | undefined; fetched: string[]; missing: string[] }> {
+  const targetCurrency = reportingCurrency.trim().toUpperCase();
+  const merged: Record<string, number> = Object.fromEntries(
+    Object.entries(input.exchangeRates || {}).map(([code, rate]) => [code.trim().toUpperCase(), rate]),
+  );
+  const fetched: string[] = [];
+  const missing: string[] = [];
+  const needed = [...new Set([...currencies].map(c => String(c || '').trim().toUpperCase()).filter(Boolean))];
+  for (const ccy of needed) {
+    if (ccy === targetCurrency) continue;
+    if (typeof merged[ccy] === 'number' && merged[ccy] > 0) continue;
+    if (input.fetchRates === false) { missing.push(ccy); continue; }
+    try {
+      const rate = await lookupFreeFxRate(ccy, targetCurrency, input.asOfDate || new Date().toISOString().slice(0, 10));
+      if (typeof rate === 'number' && Number.isFinite(rate) && rate > 0) {
+        merged[ccy] = rate;
+        fetched.push(ccy);
+      } else {
+        missing.push(ccy);
+      }
+    } catch {
+      // service down, sandbox, or unknown currency: quarantine, never guess
+      missing.push(ccy);
+    }
+  }
+  return { exchangeRates: Object.keys(merged).length ? merged : undefined, fetched, missing };
+}
+
+function verify(entityData: Array<{ workspace: Workspace; transactions: Transaction[] }>, input: Input, exchangeRates?: Record<string, number>) {
   const effectiveDate = input.asOfDate || new Date().toISOString().slice(0, 10);
   const translation = {
-    reportingCurrency: input.reportingCurrency || entityData[0].workspace.currency || 'USD',
-    exchangeRates: input.exchangeRates,
+    reportingCurrency: String(input.reportingCurrency || entityData[0].workspace.currency || 'USD').trim().toUpperCase(),
+    exchangeRates: exchangeRates ?? input.exchangeRates,
   };
   const report = buildSelfProvingEliminations(
     entityData.map(e => ({ workspaceId: e.workspace.id, currency: e.workspace.currency, transactions: e.transactions })),
     effectiveDate, translation,
   );
-  return { report, closeStatus: computeMultiEntityCloseStatus(entityData, effectiveDate, translation), effectiveDate };
+  return { report, closeStatus: computeMultiEntityCloseStatus(entityData, effectiveDate, translation), effectiveDate, reportingCurrency: translation.reportingCurrency };
 }
 
-type Verification = ReturnType<typeof verify> & { workspaceId: string; entityWorkspaceIds: string[] };
+type Verification = ReturnType<typeof verify> & { workspaceId: string; entityWorkspaceIds: string[]; fetchedRates?: string[]; missingRates?: string[]; exchangeRatesUsed?: Record<string, number> };
 export const consolidationVerifyCommand: CommandDefinition<typeof eliminateInput, Verification, Verification> = {
   name: 'consolidation.verify',
   input: eliminateInput,
@@ -73,7 +135,10 @@ export const consolidationVerifyCommand: CommandDefinition<typeof eliminateInput
       const entries = await ctx.db.collection('transactions').where('workspaceId', '==', id).get();
       entityData.push({ workspace: { ...(data as unknown as Workspace), id }, transactions: entries.docs.map(d => ({ ...(d.data() as Transaction), id: d.id })) });
     }
-    return { workspaceId: ctx.workspaceId, entityWorkspaceIds, ...verify(entityData, input) };
+    const reportingCurrency = String(input.reportingCurrency || entityData[0].workspace.currency || 'USD').trim().toUpperCase();
+    const currencies = entityData.map(e => e.workspace.currency || 'UNKNOWN');
+    const { exchangeRates, fetched, missing } = await resolveConsolidationRates(input, reportingCurrency, currencies);
+    return { workspaceId: ctx.workspaceId, entityWorkspaceIds, ...verify(entityData, input, exchangeRates), fetchedRates: fetched, missingRates: missing, exchangeRatesUsed: exchangeRates };
   },
   async handler(ctx, tx, input) {
     // The runner has refreshed the primary. Recheck access on point reads only, before writing the audit.
@@ -87,12 +152,12 @@ export const consolidationVerifyCommand: CommandDefinition<typeof eliminateInput
     const count = entityIdsOf(ctx.workspaceId, input).length;
     return { title: 'Verify intercompany eliminations', lines: [`Checks ${count} ${count === 1 ? 'entity' : 'entities'} as of ${input.asOfDate || 'today'}.`, 'Records the verification in the audit trail; does not post entries or close a period.'] };
   },
-  audit(_input, { workspaceId, entityWorkspaceIds, report, effectiveDate }) {
+  audit(_input, { workspaceId, entityWorkspaceIds, report, effectiveDate, fetchedRates = [], missingRates = [], exchangeRatesUsed = {} }) {
     return {
       action: 'CONSOLIDATION_ELIMINATIONS_VERIFIED', entityType: 'consolidation', entityId: workspaceId,
       description: `Verified intercompany eliminations across ${entityWorkspaceIds.length} entities as of ${effectiveDate}`,
       details: { entityWorkspaceIds, asOfDate: effectiveDate, selfProving: report.selfProving, matchedCount: report.matchedCount,
-        discrepancyCount: report.discrepancyCount, totalEliminatedCents: report.totalEliminatedCents },
+        discrepancyCount: report.discrepancyCount, totalEliminatedCents: report.totalEliminatedCents, fetchedRates, missingRates, exchangeRatesUsed },
     };
   },
   risk: 'normal',
@@ -103,6 +168,334 @@ export const consolidationVerifyCommand: CommandDefinition<typeof eliminateInput
       { code: 'ROLE_REQUIRED', when: 'The caller cannot write in one of the requested books.', next: 'Ask for an appropriate role there or leave that book out.' },
       { code: 'WORKSPACE_SCOPE', when: 'A scoped key asks for more than its own book.', next: 'Use a person with access to all the books.' },
       { code: 'INVALID_INPUT', when: 'No entities were supplied or a date or exchange rate is invalid.', next: 'Supply the entities and check the date and exchange rates.' },
+    ],
+  },
+};
+
+// --------------------------------------------------------------------------- postEliminations
+
+/** Deterministic id for one elimination entry: a retry posts nothing twice. */
+export function eliminationEntryId(pairKey: string, workspaceId: string, asOfDate: string): string {
+  const digest = createHash('sha256').update(`${pairKey}\0${workspaceId}\0${asOfDate}`, 'utf8').digest('hex').slice(0, 24);
+  return `elim_${digest}`;
+}
+
+type ChartRow = Record<string, unknown> & { id: string };
+
+/** The elimination contra account in one book: role 'elimination', or a name containing "elimination". Creates a new unsaved row when there is none. */
+export function eliminationAccount(accounts: ChartRow[], workspaceId: string, uid: string): ChartRow {
+  const tagged = accounts.find(a => a.role === 'elimination');
+  if (tagged) return tagged;
+  const legacy = accounts.find(a => String(a.name || '').trim().toLowerCase().includes('elimination'));
+  if (legacy) return legacy;
+  const code = '3900';
+  return {
+    id: `elim_account_${createHash('sha256').update(workspaceId, 'utf8').digest('hex').slice(0, 24)}`,
+    workspaceId,
+    uid,
+    name: 'Intercompany Elimination',
+    ...(accounts.some(a => a.code === code) ? {} : { code }),
+    type: 'equity',
+    subtype: 'other_equity',
+    category: 'Equity',
+    description: 'System-generated contra account for consolidation elimination journals.',
+    parentId: null,
+    openingBalanceCents: 0,
+    balanceCents: 0,
+    asOfDate: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+interface PreparedElimination {
+  entryId: string;
+  workspaceId: string;
+  pairKey: string;
+  workspace: Workspace;
+  account: ChartRow;
+  createAccount: boolean;
+  entry: Record<string, unknown>;
+}
+
+interface PostPrepared {
+  /** Hashes of the transaction, chart and workspace snapshots used to prepare this post; checked in the commit transaction. */
+  sourceFingerprint: string;
+  workspaceId: string;
+  entityWorkspaceIds: string[];
+  report: ReturnType<typeof verify>['report'];
+  closeStatus: ReturnType<typeof verify>['closeStatus'];
+  effectiveDate: string;
+  postDate: string;
+  reportingCurrency: string;
+  fetchedRates: string[];
+  missingRates: string[];
+  exchangeRatesUsed?: Record<string, number>;
+  entries: PreparedElimination[];
+  skipped: Array<{ pairKey: string; workspaceId: string; reason: string }>;
+  quarantined: Array<{ pairKey: string; reason: string }>;
+}
+
+function stableSnapshot(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableSnapshot).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const object = value as Record<string, unknown>;
+    return `{${Object.keys(object).sort().map(key => `${JSON.stringify(key)}:${stableSnapshot(object[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'undefined';
+}
+
+function fingerprint(rows: Array<{ id: string; data: Record<string, unknown> }>): string {
+  const canonical = rows.slice().sort((a, b) => a.id.localeCompare(b.id)).map(row => `${row.id}:${stableSnapshot(row.data)}`).join('\\n');
+  return createHash('sha256').update(canonical, 'utf8').digest('hex');
+}
+
+async function preparePost(ctx: Pick<CommandContext, 'db' | 'workspace' | 'user' | 'actor' | 'workspaceId'>, input: PostInput): Promise<PostPrepared> {
+  const entityWorkspaceIds = entityIdsOf(ctx.workspaceId, input);
+  const entityData: Array<{ workspace: Workspace; transactions: Transaction[] }> = [];
+  const workspaces = new Map<string, Workspace>();
+  const sourceRows: Array<{ id: string; data: Record<string, unknown> }> = [];
+  for (const id of entityWorkspaceIds) {
+    const data = id === ctx.workspaceId ? ctx.workspace : (await ctx.db.collection('workspaces').doc(id).get()).data();
+    assertEntityAccess(ctx.user, id, data);
+    sourceRows.push({ id: `workspaces/${id}`, data: data as Record<string, unknown> });
+    const entries = await ctx.db.collection('transactions').where('workspaceId', '==', id).get();
+    for (const doc of entries.docs) sourceRows.push({ id: `transactions/${doc.id}`, data: doc.data() as Record<string, unknown> });
+    const workspace = { ...(data as unknown as Workspace), id };
+    workspaces.set(id, workspace);
+    entityData.push({ workspace, transactions: entries.docs.map(d => ({ ...(d.data() as Transaction), id: d.id })) });
+  }
+  const reportingCurrency = String(input.reportingCurrency || entityData[0].workspace.currency || 'USD').trim().toUpperCase();
+  const currencies = entityData.map(e => e.workspace.currency || 'UNKNOWN');
+  const { exchangeRates, fetched, missing } = await resolveConsolidationRates(input, reportingCurrency, currencies);
+  const { report, closeStatus, effectiveDate } = verify(entityData, input, exchangeRates);
+  const postDate = input.postDate || effectiveDate;
+
+  // Load charts for every entity (for the elimination account + validation).
+  const charts = new Map<string, ChartRow[]>();
+  for (const id of entityWorkspaceIds) {
+    const snap = await ctx.db.collection('chartAccounts').where('workspaceId', '==', id).get();
+    for (const doc of snap.docs) sourceRows.push({ id: `chartAccounts/${doc.id}`, data: doc.data() as Record<string, unknown> });
+    charts.set(id, snap.docs.map(d => ({ id: d.id, ...(d.data() as Record<string, unknown>) })));
+  }
+
+  const entries: PreparedElimination[] = [];
+  const skipped: PostPrepared['skipped'] = [];
+  const quarantined: PostPrepared['quarantined'] = [];
+
+  for (const pair of report.pairs) {
+    if (pair.status === 'unsupported_translation') {
+      quarantined.push({ pairKey: pair.pairKey, reason: 'unsupported_translation: a rate is missing; the pair was not posted' });
+      continue;
+    }
+    if (pair.status !== 'matched_balanced') {
+      quarantined.push({ pairKey: pair.pairKey, reason: `${pair.status}: the pair does not balance; the pair was not posted` });
+      continue;
+    }
+    if (!pair.eliminationLines.length) continue;
+    for (const line of pair.eliminationLines) {
+      const workspace = workspaces.get(line.workspaceId);
+      if (!workspace) continue;
+      const entryId = eliminationEntryId(pair.pairKey, line.workspaceId, effectiveDate);
+      // Idempotency: an elimination already posted for this pair + as-of date is skipped, never doubled.
+      const existing = await ctx.db.collection('transactions').doc(entryId).get();
+      if (existing.exists) {
+        skipped.push({ pairKey: pair.pairKey, workspaceId: line.workspaceId, reason: 'already_posted' });
+        continue;
+      }
+      const accounts = charts.get(line.workspaceId) || [];
+      const contra = eliminationAccount(accounts, line.workspaceId, ctx.actor);
+      const createAccount = !accounts.some(a => a.id === contra.id);
+      if (createAccount) accounts.push(contra); // reuse one generated contra account for every pair in this book
+      const nativeCcy = String(line.currency || workspace.currency || reportingCurrency).toUpperCase();
+      const reportingAmount = typeof line.reportingAmountCents === 'number' ? line.reportingAmountCents : line.amountCents;
+      const needsBase = nativeCcy !== reportingCurrency;
+      const entry: Record<string, unknown> = {
+        id: entryId,
+        uid: ctx.actor,
+        workspaceId: line.workspaceId,
+        date: postDate,
+        description: `Consolidation elimination: ${line.memo}`,
+        totalAmountCents: Math.abs(line.amountCents),
+        currency: nativeCcy,
+        status: 'completed',
+        type: 'actual',
+        metadata: {
+          isElimination: true,
+          pairKey: pair.pairKey,
+          sourceTxId: pair.sourceTxId,
+          targetTxId: pair.targetTxId,
+          sharedIdentityHash: pair.sharedIdentityHash,
+          consolidationAsOf: effectiveDate,
+          reportingCurrency,
+          consolidationRateToReporting: needsBase ? exchangeRates?.[nativeCcy] : 1,
+        },
+        lines: [
+          {
+            accountId: line.accountId,
+            accountName: line.accountName,
+            amountCents: line.amountCents,
+            ...(needsBase ? { baseAmountCents: reportingAmount } : {}),
+            description: line.memo,
+          },
+          {
+            accountId: contra.id,
+            accountName: contra.name,
+            amountCents: -line.amountCents,
+            ...(needsBase ? { baseAmountCents: -reportingAmount } : {}),
+            description: `Elimination contra: ${line.memo}`,
+          },
+        ],
+      };
+      const accountsMap = new Map<string, { workspaceId?: string; name?: string }>([...accounts, contra].map(a => [a.id, { workspaceId: String(a.workspaceId || line.workspaceId), name: String(a.name || '') }]));
+      const validated = await TransactionValidator.validateAndPrepare(entry, {
+        db: ctx.db,
+        workspaceId: line.workspaceId,
+        user: { uid: ctx.actor, admin: ctx.user.admin },
+        wsData: workspace as unknown as Record<string, unknown>,
+        accountsMap,
+      });
+      entries.push({ entryId, workspaceId: line.workspaceId, pairKey: pair.pairKey, workspace, account: contra, createAccount, entry: validated as unknown as Record<string, unknown> });
+    }
+  }
+
+  return { sourceFingerprint: fingerprint(sourceRows), workspaceId: ctx.workspaceId, entityWorkspaceIds, report, closeStatus, effectiveDate, postDate, reportingCurrency, fetchedRates: fetched, missingRates: missing, exchangeRatesUsed: exchangeRates, entries, skipped, quarantined };
+}
+
+export interface PostEliminationsResult {
+  report: PostPrepared['report'];
+  closeStatus: PostPrepared['closeStatus'];
+  effectiveDate: string;
+  postDate: string;
+  reportingCurrency: string;
+  fetchedRates: string[];
+  missingRates: string[];
+  exchangeRatesUsed?: Record<string, number>;
+  posted: Array<{ entryId: string; workspaceId: string; pairKey: string }>;
+  skipped: PostPrepared['skipped'];
+  quarantined: PostPrepared['quarantined'];
+}
+
+export const consolidationPostEliminationsCommand: CommandDefinition<typeof postInput, PostEliminationsResult, PostPrepared> = {
+  name: 'consolidation.postEliminations',
+  input: postInput,
+  roles,
+  allowPlatformAdmin: true,
+  apiKeyScope: 'write:transactions',
+  implicitIdempotency: true,
+  async authorizeInput(ctx, input) {
+    for (const id of entityIdsOf(ctx.workspaceId, input)) {
+      if (id === ctx.workspaceId) continue;
+      if (ctx.user.developerWorkspaceId) {
+        throw new CommandRefusal(`Forbidden: API key is scoped strictly to workspace ${ctx.user.developerWorkspaceId}`, 403, 'WORKSPACE_SCOPE');
+      }
+      assertEntityAccess(ctx.user, id, (await ctx.db.collection('workspaces').doc(id).get()).data());
+    }
+  },
+  async prepare(ctx, input) {
+    return preparePost(ctx, input);
+  },
+  async handler(ctx, tx, input) {
+    const prepared = ctx.prepared as PostPrepared;
+    // Recheck access + locks inside the commit, then post every entry through the ledger door.
+    for (const id of entityIdsOf(ctx.workspaceId, input)) {
+      const data = id === ctx.workspaceId ? ctx.workspace : (await tx.get(ctx.db.collection('workspaces').doc(id))).data();
+      assertEntityAccess(ctx.user, id, data);
+    }
+    // Firestore transactions require all reads before writes. Read every lock and deterministic entry
+    // ref first, then perform the ledger and chart writes in a second pass.
+    const locks = new Map<string, Record<string, unknown>>();
+    for (const id of prepared.entityWorkspaceIds) {
+      locks.set(id, (await tx.get(ctx.db.collection('workspaces').doc(id))).data() || {});
+    }
+    const generatedTransactionIds = new Set(prepared.entries.map(item => item.entryId));
+    const generatedAccountIds = new Set(prepared.entries.filter(item => item.createAccount).map(item => item.account.id));
+    const commitRows: Array<{ id: string; data: Record<string, unknown> }> = [...locks.entries()].map(([id, data]) => ({ id: `workspaces/${id}`, data }));
+    for (const id of prepared.entityWorkspaceIds) {
+      for (const collection of ['transactions', 'chartAccounts']) {
+        const current = await tx.get(ctx.db.collection(collection).where('workspaceId', '==', id));
+        for (const doc of current.docs) {
+          if ((collection === 'transactions' && generatedTransactionIds.has(doc.id)) || (collection === 'chartAccounts' && generatedAccountIds.has(doc.id))) continue;
+          commitRows.push({ id: `${collection}/${doc.id}`, data: doc.data() as Record<string, unknown> });
+        }
+      }
+    }
+    if (fingerprint(commitRows) !== prepared.sourceFingerprint) {
+      throw new CommandRefusal('The books changed after this elimination preview. Run verification again before posting.', 409, 'CONFLICT');
+    }
+    const existing = new Set<string>();
+    for (const item of prepared.entries) {
+      const lock = postingLock(item.entry.date as string, locks.get(item.workspaceId), ctx.actor);
+      if (lock) throw new CommandRefusal(lockMessage(item.entry.date as string, lock), 400, 'PERIOD_LOCKED');
+      if ((await tx.get(ctx.db.collection('transactions').doc(item.entryId))).exists) existing.add(item.entryId);
+    }
+    const presentGeneratedAccounts = new Set<string>();
+    for (const id of generatedAccountIds) {
+      const ref = ctx.db.collection('chartAccounts').doc(id);
+      const snapshot = await tx.get(ref);
+      if (!snapshot.exists) continue;
+      const data = snapshot.data() as Record<string, unknown>;
+      const expected = prepared.entries.find(item => item.account.id === id)?.account;
+      if (!expected || data.workspaceId !== expected.workspaceId || data.name !== expected.name) {
+        throw new CommandRefusal('An elimination account ID is occupied by a different account; resolve it before posting.', 409, 'CONFLICT');
+      }
+      presentGeneratedAccounts.add(id);
+    }
+    const posted: PostEliminationsResult['posted'] = [];
+    const skipped = prepared.skipped.slice();
+    for (const item of prepared.entries) {
+      if (existing.has(item.entryId)) {
+        skipped.push({ pairKey: item.pairKey, workspaceId: item.workspaceId, reason: 'already_posted_during_commit' });
+        continue; // raced with another post: skip, never double-post
+      }
+      if (item.createAccount && !presentGeneratedAccounts.has(item.account.id)) tx.create(ctx.db.collection('chartAccounts').doc(item.account.id), item.account);
+      const ref = ctx.db.collection('transactions').doc(item.entryId);
+      ledgerCreate(tx, ref, { ...item.entry, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+      posted.push({ entryId: item.entryId, workspaceId: item.workspaceId, pairKey: item.pairKey });
+    }
+    return {
+      report: prepared.report,
+      closeStatus: prepared.closeStatus,
+      effectiveDate: prepared.effectiveDate,
+      postDate: prepared.postDate,
+      reportingCurrency: prepared.reportingCurrency,
+      fetchedRates: prepared.fetchedRates,
+      missingRates: prepared.missingRates,
+      exchangeRatesUsed: prepared.exchangeRatesUsed,
+      posted,
+      skipped,
+      quarantined: prepared.quarantined,
+    };
+  },
+  async preview(ctx, input) {
+    const prepared = await preparePost(ctx, input);
+    return {
+      title: 'Post intercompany elimination entries',
+      lines: [
+        `${prepared.entries.length} elimination entr${prepared.entries.length === 1 ? 'y' : 'ies'} across ${prepared.entityWorkspaceIds.length} entit${prepared.entityWorkspaceIds.length === 1 ? 'y' : 'ies'} as of ${prepared.effectiveDate} (posting ${prepared.postDate})`,
+        prepared.skipped.length ? `${prepared.skipped.length} already posted will be skipped` : 'Nothing already posted will be skipped',
+        prepared.quarantined.length ? `${prepared.quarantined.length} pair(s) quarantined (unbalanced or untranslated) will not post` : 'No pair is quarantined',
+        ...(prepared.fetchedRates.length ? [`Fetched rates for: ${prepared.fetchedRates.join(', ')}`] : []),
+        ...(prepared.missingRates.length ? [`Rates still missing for: ${prepared.missingRates.join(', ')} — those pairs stay untranslated`] : []),
+      ],
+    };
+  },
+  audit(_input, result) {
+    return {
+      action: 'CONSOLIDATION_ELIMINATIONS_POSTED', entityType: 'consolidation', entityId: result.postDate,
+      description: `Posted ${result.posted.length} elimination entries as of ${result.effectiveDate} (${result.quarantined.length} quarantined)`,
+      details: { asOfDate: result.effectiveDate, postDate: result.postDate, reportingCurrency: result.reportingCurrency, posted: result.posted, skipped: result.skipped, quarantined: result.quarantined, fetchedRates: result.fetchedRates, missingRates: result.missingRates, exchangeRatesUsed: result.exchangeRatesUsed },
+    };
+  },
+  risk: 'normal',
+  describe: {
+    sentence: 'Post the verified intercompany elimination lines as journal entries in each entity book; use it after consolidation.verify shows matched pairs, not to fix unbalanced or untranslated pairs.',
+    example: { entityWorkspaceIds: ['ws_subsidiary'], asOfDate: '2026-10-31', reportingCurrency: 'USD', fetchRates: true },
+    refusals: [
+      { code: 'ROLE_REQUIRED', when: 'The caller cannot write in one of the requested books.', next: 'Ask for an appropriate role there or leave that book out.' },
+      { code: 'WORKSPACE_SCOPE', when: 'A scoped key asks for more than its own book.', next: 'Use a person with access to all the books.' },
+      { code: 'PERIOD_LOCKED', when: 'The posting date is closed in one of the books.', next: 'Choose an open postDate.' },
+      { code: 'INVALID_INPUT', when: 'No entities were supplied or a date is invalid.', next: 'Supply the entities and check the dates.' },
     ],
   },
 };
