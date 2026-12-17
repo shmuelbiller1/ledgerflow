@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T16:47:58.496Z",
+  "generatedAt": "2026-12-17T17:10:52.623Z",
   "issues": [
     {
       "number": 150,
@@ -2420,6 +2420,84 @@
           "id": null,
           "checked": false,
           "text": "A refresh PR opens automatically after the next merge"
+        }
+      ]
+    },
+    {
+      "number": 1423,
+      "title": "Cost and pricing review (17 Dec): money leaks, unenforced limits, Gemini defaults",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "CR-D1",
+          "checked": false,
+          "text": "CR-D1 (P1) · Online invoice payments lose money on every card charge. `publicInvoiceRoutes.ts:215-216` makes a Stripe *destination charge* (`transfer_data.destination` + `application_fee_amount`). On a destination charge the platform pays Stripe's fee: about 2.9% + $0.30, so $3.20 on $100. The fee kept is only the plan's 10–50 bp (`paymentVolumeFee.ts:84-85`), so a $100 charge costs the platform about $2.70–$3.10. Choose one:"
+        },
+        {
+          "id": "CR-D2",
+          "checked": false,
+          "text": "CR-D2 · A second active Supabase project (\"ledger flow\", ca-central-1). It may be billed. Is it needed?"
+        },
+        {
+          "id": "CR-D3",
+          "checked": false,
+          "text": "CR-D3 · Add-on prices are shown but nothing can buy them. Extra entity $39, client $19, rental unit $1.50 and Owner Advisor $29 appear on the pricing page, but there is no checkout or renewal for them. Hide them, or build checkout?"
+        },
+        {
+          "id": "CR-D4",
+          "checked": false,
+          "text": "CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). What the code does today (`src/lib/plans.ts`):"
+        },
+        {
+          "id": "CR9",
+          "checked": false,
+          "text": "CR9 (P3) · If the owner keeps any per-unit or per-entity limit, wire it through the counts the usage screen already computes. Today the gate reads a stored count nobody writes. After CR-D4."
+        },
+        {
+          "id": "CR10",
+          "checked": false,
+          "text": "CR10 (P3) · Protect capacity for large reports (from the review). There is no limit on concurrent heavy report requests per workspace. Measure first (report time on a 2,000-unit test book), then decide whether a per-workspace queue is needed."
+        },
+        {
+          "id": "CR1",
+          "checked": false,
+          "text": "CR1 (P2) · Invoice checkout offers card and ACH but always records the card fee. With no `paymentMethod`, the session offers both, but the fee quote and metadata say `card` (`publicInvoiceRoutes.ts:175-187`). Rail-level fee reports are wrong."
+        },
+        {
+          "id": "CR2",
+          "checked": false,
+          "text": "CR2 (P2) · Vendor payouts record a platform fee that is never collected. `paymentRoutes.ts:289-319` transfers `item.amountCents` in full, yet adds `platformFeeCents` to the metadata and to `totalPlatformFeeCents`. Reports show fee income that never arrived."
+        },
+        {
+          "id": "CR3",
+          "checked": false,
+          "text": "CR3 (P2) · The pricing page offers annual billing at 20% off, but checkout only creates monthly prices. `billingRoutes.ts:62` uses `interval: 'month'`. Hide the toggle until annual billing is built."
+        },
+        {
+          "id": "CR4",
+          "checked": false,
+          "text": "CR4 (P2) · The assistant's model defaults are still Gemini. `assistantModels.ts:40-42`: an invalid or unpriced override, or a non-Gemini model with no base URL, falls back to Gemini. Production uses GPT-6 Luna, so missing configuration should fail closed rather than switch provider. The legacy direct-Gemini routes (`/api/v1/ai/process`, `/api/v1/brain/analyze`) should be moved or turned off."
+        },
+        {
+          "id": "CR5",
+          "checked": false,
+          "text": "CR5 (P3) · The Free plan's seat count disagrees. The plan lists 1. Invitations use `seatLimitFor`, which never goes below 5. `workspace.addmember` uses the plan's 1."
+        },
+        {
+          "id": "CR6",
+          "checked": false,
+          "text": "CR6 (P2) · Several plan limits are shown but not enforced. `planCapacity.ts` has gates for entities, firm clients, rental units, payment volume and storage, but nothing calls them, and storage use is never written. Wire them in, or stop presenting them as limits. Which limits to enforce is the owner's call (quota)."
+        },
+        {
+          "id": "CR7",
+          "checked": false,
+          "text": "CR7 (P3) · AI cost is estimated, not taken from the provider. Cost comes from the repo's rate table. The saved evaluation endpoint reported 16–18% more. Store the provider-reported cost where the endpoint returns one."
+        },
+        {
+          "id": "CR8",
+          "checked": false,
+          "text": "CR8 (P3) · `docs/DB_POOLING.md` gives the serverless pool default as 10. The code (`pg/poolConfig.ts`) uses 5."
         }
       ]
     }
