@@ -10,7 +10,8 @@
  * Reads the history through the Supabase Management API
  * (GET /v1/projects/{ref}/database/migrations) with the SUPABASE_ACCESS_TOKEN the backup check
  * already uses, so no database password is stored in GitHub. Names are compared, not versions:
- * the hosted history records some migrations under the time they were applied.
+ * the hosted history records some migrations under the time they were applied. An unnamed
+ * live migration can match only an exact file version; ambiguous repository names fail closed.
  *
  * Never logs the token.
  */
@@ -19,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { extractProjectRef } from './verify-backups';
+import { byCodeUnit } from '../src/lib/codeUnitOrder';
 
 export interface RepoMigration { file: string; name: string; addedAt: Date | null }
 export interface LiveMigration { version: string; name: string }
@@ -36,32 +38,66 @@ export function migrationName(raw: string): string {
   return raw.replace(/\.sql$/, '').replace(/^\d+_/, '');
 }
 
+function validGraceHours(value: number): number {
+  return Number.isFinite(value) && value >= 0 ? value : 24;
+}
+
 export function evaluateMigrationDrift(
   repo: readonly RepoMigration[],
   live: readonly LiveMigration[],
   now: Date,
   graceHours = 24,
 ): DriftResult {
-  const liveNames = new Set(live.map(m => migrationName(String(m.name || m.version))));
-  const repoNames = new Set(repo.map(m => m.name));
+  const repoByName = new Map<string, RepoMigration>();
+  const repoByVersion = new Map<string, RepoMigration>();
+  for (const m of repo) {
+    if (repoByName.has(m.name)) throw new Error(`Ambiguous repository migration name: ${m.name}.`);
+    repoByName.set(m.name, m);
+    const separator = m.file.indexOf('_');
+    if (separator > 0) {
+      const version = m.file.slice(0, separator);
+      if (repoByVersion.has(version)) throw new Error(`Ambiguous repository migration version: ${version}.`);
+      repoByVersion.set(version, m);
+    }
+  }
+  const matched = new Set<RepoMigration>();
+  const liveOnly: string[] = [];
+  // Prefer named rows: a live version can be its apply time rather than its file version.
+  // Every live row may satisfy at most one repo file, and each repo file only one live row.
+  for (const m of live) {
+    if (!m.name.trim()) continue;
+    const name = migrationName(m.name.trim());
+    const candidate = repoByName.get(name);
+    if (candidate && !matched.has(candidate)) matched.add(candidate);
+    else liveOnly.push(name);
+  }
+  for (const m of live) {
+    if (m.name.trim()) continue;
+    const version = m.version.trim();
+    const candidate = repoByVersion.get(version);
+    if (candidate && !matched.has(candidate)) matched.add(candidate);
+    else liveOnly.push(version || '(unnamed migration)');
+  }
+  const grace = validGraceHours(graceHours);
   const pending: string[] = [];
   const overdue: string[] = [];
   for (const m of repo) {
-    if (liveNames.has(m.name)) continue;
-    // an unknown landing date counts as overdue: fail closed rather than wait forever
+    if (matched.has(m)) continue;
+    // Unknown or invalid dates count as overdue: fail closed rather than wait forever.
     const ageHours = m.addedAt ? (now.getTime() - m.addedAt.getTime()) / 3_600_000 : Infinity;
-    (ageHours > graceHours ? overdue : pending).push(m.file);
+    (!Number.isFinite(ageHours) || ageHours > grace ? overdue : pending).push(m.file);
   }
-  const liveOnly = [...liveNames].filter(name => !repoNames.has(name)).sort();
+  liveOnly.sort(byCodeUnit);
   return { ok: overdue.length === 0 && liveOnly.length === 0, pending, overdue, liveOnly, repoCount: repo.length, liveCount: live.length };
 }
 
 /** Each migration file with the time its adding commit landed on the checked-out branch. */
 export function repoMigrations(dir = 'supabase/migrations'): RepoMigration[] {
-  return fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort().map(file => {
+  return fs.readdirSync(dir).filter(f => f.endsWith('.sql')).sort(byCodeUnit).map(file => {
     let addedAt: Date | null = null;
     try {
-      const out = execFileSync('git', ['log', '--diff-filter=A', '--format=%cI', '-1', '--', path.join(dir, file)], { encoding: 'utf8' }).trim();
+      // This scheduled job runs on Ubuntu; do not resolve an executable via PATH.
+      const out = execFileSync('/usr/bin/git', ['log', '--diff-filter=A', '--format=%cI', '-1', '--', path.join(dir, file)], { encoding: 'utf8' }).trim();
       if (out) addedAt = new Date(out);
     } catch { /* no git history: treated as overdue */ }
     return { file, name: migrationName(file), addedAt };
@@ -71,7 +107,8 @@ export function repoMigrations(dir = 'supabase/migrations'): RepoMigration[] {
 export async function fetchLiveMigrations(projectRef: string, accessToken: string, fetchImpl: typeof fetch = fetch, apiBaseUrl = 'https://api.supabase.com'): Promise<LiveMigration[]> {
   if (!/^[a-z0-9]{10,32}$/i.test(projectRef)) throw new Error('Invalid SUPABASE_PROJECT_REF format.');
   if (!accessToken.trim()) throw new Error('SUPABASE_ACCESS_TOKEN is required.');
-  const base = apiBaseUrl.replace(/\/+$/, '');
+  let base = apiBaseUrl;
+  while (base.endsWith('/')) base = base.slice(0, -1);
   const response = await fetchImpl(`${base}/v1/projects/${encodeURIComponent(projectRef)}/database/migrations`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${accessToken.trim()}`, Accept: 'application/json' },
@@ -89,7 +126,7 @@ export async function fetchLiveMigrations(projectRef: string, accessToken: strin
 export async function runMigrationDriftCli(): Promise<number> {
   const projectRef = (process.env.SUPABASE_PROJECT_REF || extractProjectRef() || '').trim();
   const accessToken = (process.env.SUPABASE_ACCESS_TOKEN || '').trim();
-  const graceHours = Number(process.env.MIGRATION_GRACE_HOURS || '24');
+  const graceHours = validGraceHours(Number(process.env.MIGRATION_GRACE_HOURS || '24'));
   if (!projectRef || !accessToken) {
     console.error(JSON.stringify({ ok: false, reason: 'SUPABASE_ACCESS_TOKEN (or SUPABASE_PROJECT_REF) is not set.' }));
     return 1;

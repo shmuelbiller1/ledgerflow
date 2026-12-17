@@ -44,3 +44,53 @@ test('#1371: the history request sends the token only to the Management API and 
   const failing = (async () => new Response('no', { status: 401 })) as unknown as typeof fetch;
   await assert.rejects(fetchLiveMigrations('sbxxbbscuwmlkvcvkbxi', 'tok', failing), /HTTP 401/);
 });
+
+test('#1371: an unnamed live migration matches its exact file version, not an unrelated name', () => {
+  const repo = [file('1_init.sql', hoursAgo(30))];
+  assert.equal(evaluateMigrationDrift(repo, [{ version: '1', name: '' }], now).ok, true);
+  const r = evaluateMigrationDrift(repo, [{ version: '2', name: '' }], now);
+  assert.deepEqual(r.overdue, ['1_init.sql']);
+  assert.deepEqual(r.liveOnly, ['2']);
+});
+
+test('#1371: duplicate repository names and versions fail closed', () => {
+  assert.throws(() => evaluateMigrationDrift(
+    [file('1_init.sql', hoursAgo(30)), file('2_init.sql', hoursAgo(30))],
+    [{ version: '1', name: 'init' }], now,
+  ), /Ambiguous repository migration name/);
+  assert.throws(() => evaluateMigrationDrift(
+    [file('1_init.sql', hoursAgo(30)), file('1_other.sql', hoursAgo(30))], [], now,
+  ), /Ambiguous repository migration version/);
+});
+
+test('#1371: extra live rows cannot be hidden by a duplicate name or version', () => {
+  const r = evaluateMigrationDrift([file('1_init.sql', hoursAgo(30))], [
+    { version: '1', name: '' }, { version: '2', name: 'init' }, { version: '3', name: 'init' },
+  ], now);
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.liveOnly, ['1', 'init']);
+});
+
+test('#1371: invalid grace values and dates cannot keep missing migrations pending forever', () => {
+  const repo = [file('1_old.sql', hoursAgo(25)), file('2_invalid.sql', new Date('invalid'))];
+  for (const grace of [NaN, Infinity, -1]) {
+    const r = evaluateMigrationDrift(repo, [], now, grace);
+    assert.deepEqual(r.overdue, ['1_old.sql', '2_invalid.sql']);
+    assert.equal(r.ok, false);
+  }
+});
+
+test('#1371: live-only migration names use deterministic code-unit order', () => {
+  const r = evaluateMigrationDrift([], [
+    { version: '1', name: 'z' }, { version: '2', name: 'A' }, { version: '3', name: 'a' },
+  ], now);
+  assert.deepEqual(r.liveOnly, ['A', 'a', 'z']);
+});
+
+test('#1371: trailing API URL slashes are removed without regex backtracking', async () => {
+  const fake = (async (url: string) => {
+    assert.equal(url, 'https://api.supabase.com/v1/projects/sbxxbbscuwmlkvcvkbxi/database/migrations');
+    return Response.json([]);
+  }) as unknown as typeof fetch;
+  assert.deepEqual(await fetchLiveMigrations('sbxxbbscuwmlkvcvkbxi', 'tok', fake, 'https://api.supabase.com///'), []);
+});
