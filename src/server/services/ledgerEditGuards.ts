@@ -51,7 +51,21 @@ export function touchesFinancialField(keys: string[]): boolean {
  * import, a landed cost, depreciation, a close) carry a `type` too, and the product reverses exactly
  * those in place — restoring stock, allowing a corrected payroll file — through this same route.
  */
-const DOCUMENT_LINK_KEYS = ['invoiceId', 'billId', 'paymentId', 'creditNoteId', 'vendorCreditId', 'estimateId', 'expenseId', 'depositId', 'purchaseOrderId'];
+export const DOCUMENT_LINK_KEYS = ['invoiceId', 'billId', 'paymentId', 'creditNoteId', 'vendorCreditId', 'estimateId', 'expenseId', 'depositId', 'purchaseOrderId'];
+
+/**
+ * RV2 (#1322): fields only the server sets on an entry. `reversalEventId` says somebody already undid the
+ * entry (so it can never be reversed), and `parentEventId` ties it to the entry it corrects (the rules
+ * engine and recategorisation then leave it alone). A caller creating an entry by hand never sends them,
+ * so they are dropped from every manual create path (journal.create, journal.bulk, a reversal's replacement).
+ */
+export const SERVER_OWNED_ENTRY_FIELDS = ['reversalEventId', 'parentEventId'] as const;
+
+export function stripServerOwnedEntryFields<T extends object>(entry: T): T {
+  const copy = { ...entry } as Record<string, unknown>;
+  for (const key of SERVER_OWNED_ENTRY_FIELDS) delete copy[key];
+  return copy as T;
+}
 
 /** The `metadata.type` values the invoice, bill, payment and credit postings write for the document itself. */
 const DOCUMENT_POSTING_TYPES = new Set([

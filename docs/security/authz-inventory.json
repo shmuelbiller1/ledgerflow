@@ -24825,7 +24825,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "8597581bb01ec441ba8fbc5530a6bb7556673f10a7c6ffdd40b10cde31d25df6",
+      "fingerprint": "5d6d4e43666abc11dac2c09d3e2fdea4238bf6c8fafe257bd6a545f613fbc0d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24848,6 +24848,7 @@
       "relatedTests": [
         "src/tests/journal-reverse-command.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
+        "src/tests/rv2-server-owned-entry-fields-postgres.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/security-sec2e-sec10-completion.test.ts",
         "src/tests/security-sec6-money-integrity.test.ts"
@@ -24860,7 +24861,7 @@
       "operation": "journal.create",
       "source": "src/server/commands/ledger.ts",
       "line": 1,
-      "fingerprint": "02398cbdaaf3e31e8bbab892a0be0a32d823f4cdc374e6e3e6fd63e6e7c64e2f",
+      "fingerprint": "94f32ca26831e92073e9adc64bcd0f4fae2e7baaaa0da6bafb12d54b49d09104",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24897,6 +24898,7 @@
         "src/tests/qt1-monthly-api-quota-pg.test.ts",
         "src/tests/qt1-monthly-api-quota.test.ts",
         "src/tests/report-date-display-guard.test.ts",
+        "src/tests/rv2-server-owned-entry-fields-postgres.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
@@ -24939,6 +24941,7 @@
         "src/tests/evt1-int1-postgres.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
         "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
+        "src/tests/rv2-server-owned-entry-fields-postgres.test.ts",
         "src/tests/sandbox-step-admission.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
