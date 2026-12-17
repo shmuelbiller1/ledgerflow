@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T16:30:10.785Z",
+  "generatedAt": "2026-12-17T16:47:58.496Z",
   "issues": [
     {
       "number": 150,
@@ -2382,8 +2382,8 @@
         },
         {
           "id": "N1",
-          "checked": false,
-          "text": "N1 · #1094 edited three applied migrations; the follow-up migration names only two · #1094"
+          "checked": true,
+          "text": "N1 · #1094 edited three applied migrations; the follow-up migration names only two · #1094 · closed 17 Dec, no change needed: the unnamed third edit (init.sql `lf_period_open`, `d > lockDate` → `left(d, 10) > lockDate`) never mattered on live, because 20260925030000_period_close and 20261211040000_rls_gate_once both redefine `lf_period_open` with `left(d, 10)` already. Rewording the header would itself edit an applied migration, so it stays as is (AI #1, checked on main e9c13e80c)"
         }
       ]
     },
