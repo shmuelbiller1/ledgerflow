@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T03:02:09.670Z",
+  "generatedAt": "2026-12-17T03:25:47.868Z",
   "issues": [
     {
       "number": 150,
@@ -1112,13 +1112,18 @@
         },
         {
           "id": "RV2",
-          "checked": false,
-          "text": "RV2 · A reverse \"replacement\", like `journal.create`, keeps a caller-sent `reversalEventId` and document-link `metadata`: the new entry can be born \"already reversed\" (it can never be reversed) or falsely \"owned\" by an invoice · pre-window"
+          "checked": true,
+          "text": "RV2 · A reverse \"replacement\", like `journal.create`, keeps a caller-sent `reversalEventId` and document-link `metadata`: the new entry can be born \"already reversed\" (it can never be reversed) or falsely \"owned\" by an invoice · pre-window · fixed in #1413 (289ef4eff)"
         },
         {
           "id": "IC1",
+          "checked": true,
+          "text": "IC1 · Intercompany picks its clearing account by name, not by counterparty: with three companies, A→C is booked to A's \"Due From B\" · `reverseRoutes.ts:322` at the base, moved by `a1cfc260d` (18 Nov) · fixed in #1413 (289ef4eff)"
+        },
+        {
+          "id": null,
           "checked": false,
-          "text": "IC1 · Intercompany picks its clearing account by name, not by counterparty: with three companies, A→C is booked to A's \"Due From B\" · `reverseRoutes.ts:322` at the base, moved by `a1cfc260d` (18 Nov)"
+          "text": "IC1b · Intercompany follow-ups from the audit of #1413: (1) an untagged legacy clearing account reused by name is never tagged with the partner id, so two partner companies with the same name would still share it; (2) when code 1300/2300 is taken the new account gets no code; (3) archived accounts are not excluded from the choice · found by the audit of #1413 (17 Dec)"
         },
         {
           "id": "MB1",
