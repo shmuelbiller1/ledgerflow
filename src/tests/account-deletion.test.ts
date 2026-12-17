@@ -26,9 +26,23 @@ describe('Account deletion plan', () => {
     assert.deepEqual(plan.blocked, [{ id: 'shared', name: 'Shared books', otherMembers: 1 }]);
   });
 
-  test('leaving hands the workspace to another owner', () => {
+  test('leaving hands the workspace to another owner and removes delegations involving the deleted person', () => {
     assert.deepEqual(withoutMember('me', { uid: 'me', members: ['ann', 'me'], roles: { ann: 'owner', me: 'owner' } }), { roles: { ann: 'owner' }, members: ['ann'], uid: 'ann' });
     assert.deepEqual(withoutMember('me', { uid: 'boss', members: ['me'], roles: { me: 'viewer' } }), { roles: {}, members: [] });
+    assert.deepEqual(withoutMember('me', {
+      uid: 'boss',
+      members: ['me', 'staff'],
+      roles: { me: 'bookkeeper', staff: 'bookkeeper' },
+      approvalDelegates: [
+        { from: 'me', to: 'staff', until: '2099-12-31' },
+        { from: 'boss', to: 'me', until: '2099-12-31' },
+        { from: 'boss', to: 'staff', until: '2099-12-31' },
+      ],
+    }), {
+      roles: { staff: 'bookkeeper' },
+      members: ['staff'],
+      approvalDelegates: [{ from: 'boss', to: 'staff', until: '2099-12-31' }],
+    });
   });
 });
 
@@ -41,7 +55,14 @@ describe('Account deletion (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
     const { getDb } = await import('../server/db/firestore');
     db = getDb();
     await db.collection('workspaces').doc(`solo_${s}`).set({ currency: 'USD', uid: me, name: 'Solo', members: [] });
-    await db.collection('workspaces').doc(`staff_${s}`).set({ currency: 'USD', uid: `boss_${s}`, name: 'Staff', members: [me], roles: { [me]: 'bookkeeper' } });
+    await db.collection('workspaces').doc(`staff_${s}`).set({
+      currency: 'USD', uid: `boss_${s}`, name: 'Staff', members: [me, `peer_${s}`], roles: { [me]: 'bookkeeper', [`peer_${s}`]: 'bookkeeper' },
+      approvalDelegates: [
+        { from: me, to: `peer_${s}`, until: '2099-12-31' },
+        { from: `boss_${s}`, to: me, until: '2099-12-31' },
+        { from: `boss_${s}`, to: `peer_${s}`, until: '2099-12-31' },
+      ],
+    });
     await db.collection('users').doc(me).set({ uid: me, email: 'me@x.test' });
     await db.collection('notifications').doc(`n_${s}`).set({ workspaceId: `staff_${s}`, uid: me, title: 'Hi' });
   });
@@ -63,7 +84,8 @@ describe('Account deletion (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
     const shared = (await db.collection('workspaces').doc(`shared_${s}`).get()).data() || {};
     assert.equal(shared.uid, `bob_${s}`, 'Bob owns the shared books now');
     const staff = (await db.collection('workspaces').doc(`staff_${s}`).get()).data() || {};
-    assert.deepEqual(staff.members, []);
+    assert.deepEqual(staff.members, [`peer_${s}`]);
+    assert.deepEqual(staff.approvalDelegates, [{ from: `boss_${s}`, to: `peer_${s}`, until: '2099-12-31' }]);
     assert.equal((await db.collection('users').doc(me).get()).exists, false);
     assert.equal((await db.collection('notifications').doc(`n_${s}`).get()).exists, false);
   });

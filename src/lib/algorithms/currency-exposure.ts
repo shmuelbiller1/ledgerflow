@@ -28,7 +28,7 @@ export const CURRENCY_EXPOSURE_ALGO: AlgorithmDefinition = {
           sourceTransactionIds.add(tx.id);
           tx.lines.forEach(line => {
              // Focus on monetary balance sheet items (assets & liabilities) or net lines
-             const baseAmt = lineAmount(line, tx);
+             const baseAmt = lineAmount(line, tx, ctx.reportingCurrency);
              
              if (!fxNetBalances[currencyCode]) fxNetBalances[currencyCode] = 0;
              // If account type is known: assets increase exposure with debits, liabilities with credits

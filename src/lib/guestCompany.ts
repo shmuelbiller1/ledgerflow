@@ -1,10 +1,35 @@
 import { buildSampleBusinessYear } from './sampleBusinessYear';
-import { initializeGuestDatabase, guestRows, guestTableNames, writeGuestBatch, type GuestOperation, guestReady, guestSession, queryGuestRows, SAMPLE_WORKSPACE_ID, type GuestTables } from './db/guestDatabase';
+import { initializeGuestDatabase, guestRows, guestTableNames, writeGuestBatch, type GuestOperation, guestReady, guestSession, queryGuestRows, SAMPLE_WORKSPACE_ID, type GuestTables, subscribeGuestDatabase } from './db/guestDatabase';
 import { LEDGER_COLLECTIONS } from './ledgerCollections';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import type { Workspace, DimensionNode } from '../types';
+
+let guestCompanySubscription: { session: object; release: () => void; references: number } | undefined;
+
+/** A shared retry-safe subscription for guest writes; duplicate setup paths do not duplicate publishes. */
+export function subscribeGuestCompany(): () => void {
+  const session = guestSession();
+  if (!session) return () => {};
+  if (guestCompanySubscription?.session !== session) {
+    guestCompanySubscription?.release();
+    guestCompanySubscription = { session, release: subscribeGuestDatabase(publishGuestCompany), references: 0 };
+  }
+  const subscription = guestCompanySubscription;
+  subscription.references++;
+  let active = true;
+  return () => {
+    if (!active) return;
+    active = false;
+    if (guestCompanySubscription !== subscription) return;
+    subscription.references--;
+    if (subscription.references <= 0) {
+      subscription.release();
+      guestCompanySubscription = undefined;
+    }
+  };
+}
 
 /** Hydrates the existing stores from the isolated copy, never from durable user data. */
 export function loadGuestCompany(): void {

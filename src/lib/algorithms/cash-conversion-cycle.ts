@@ -32,7 +32,7 @@ export const CASH_CONVERSION_CYCLE_ALGO: AlgorithmDefinition = {
        if (!isPostable(tx)) return;
        let hasRelevantLine = false;
        tx.lines.forEach(l => {
-          const amt = lineAmount(l, tx);
+          const amt = lineAmount(l, tx, ctx.reportingCurrency);
           accountBalances[l.accountId] = (accountBalances[l.accountId] || 0) + amt;
           
           if (accounting.isCOGS(l.accountId)) {

@@ -24,6 +24,7 @@ import { FieldsError, parseFields, pickFields } from '../../http/sparseFields';
 import { refusedLabels, refusedLabelsMessage } from '../../../lib/requiredLabels';
 import { documentPostedByServer } from '../../services/serverPostedDocuments';
 import { asManualJournal } from '../../journalEntryClass';
+import { settlesUnpostedRefusal } from '../../services/reconciliationAudit';
 
 function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }>): { status: number; body: unknown } {
   const error = outcome.error as { currentTransaction?: unknown; missingLabels?: unknown } | undefined;
@@ -169,6 +170,9 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       // Z-12: a required label whose rule refuses
       const missing = refusedLabels(validatedTx, wsData?.dimensions);
       if (missing.length > 0) throw new HttpError(refusedLabelsMessage(missing), 400);
+      // OPEN-148 (BL1b): a new entry that is not posted cannot arrive cleared or reconciled
+      const unposted = settlesUnpostedRefusal(String(validatedTx.id), null, validatedTx as unknown as DocumentData);
+      if (unposted) throw new HttpError(unposted, 409);
       planned = await budgetWarningsFor(db, validatedTx.workspaceId, wsData, [validatedTx]);
     } catch (err) {
       // answered as executeCommand answers a refusal (an unexpected error: 500 without its words)
@@ -257,6 +261,8 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
         }
         const missing = refusedLabels(prepared[prepared.length - 1], wsData?.dimensions);
         if (missing.length > 0) throw new HttpError(`Entry ${index}: ${refusedLabelsMessage(missing)}`, 400);
+        const unposted = settlesUnpostedRefusal(id, null, prepared[prepared.length - 1] as unknown as DocumentData);
+        if (unposted) throw new HttpError(`Entry ${index}: ${unposted}`, 409);
         if ((await t.get(db.collection('transactions').doc(id))).exists) throw new HttpError(`Entry ${index}: an entry with the id ${id} already exists`, 409);
       }
       for (const tx of prepared) {

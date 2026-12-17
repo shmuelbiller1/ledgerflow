@@ -149,22 +149,18 @@ export default function DunningLettersReportView() {
     setActionError('');
     setActionMessage('');
     try {
-      const nextReminderSettings = {
-        ...(workspace?.reminderSettings || { enabled: false, daysAfterDue: [3, 14, 30] }),
-        dunningSchedule: schedule.schedule,
-        dunningEnabled: autoEnabled,
-      };
+      const dunningPatch = { dunningSchedule: schedule.schedule, dunningEnabled: autoEnabled };
       await runCommand({
         path: '/api/v1/commands/workspace.settings',
         method: 'POST',
         body: {
           workspaceId,
-          input: { reminderSettings: nextReminderSettings },
+          input: { reminderSettings: dunningPatch },
         },
       });
       useAuthStore.setState(state => ({
         workspaces: state.workspaces.map(ws =>
-          ws.id === workspaceId ? { ...ws, reminderSettings: nextReminderSettings } : ws,
+          ws.id === workspaceId ? { ...ws, reminderSettings: { ...(ws.reminderSettings || { enabled: false, daysAfterDue: [3, 14, 30] }), ...dunningPatch } } : ws,
         ),
       }));
       const msg = reportText('r.dunning-schedule-saved', 'Dunning schedule saved.');

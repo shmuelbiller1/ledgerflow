@@ -135,7 +135,7 @@ export const SALES_TAX_LIABILITY_ALGO: AlgorithmDefinition = {
         : undefined;
       const totalInvCents = rawAmount !== undefined
         ? convertMinorUnits(rawAmount, inv.exchangeRate && inv.exchangeRate > 0 ? inv.exchangeRate : 1, inv.currency, baseCurrency)
-        : lineAmount(inv as unknown as import("../../types").TransactionLine);
+        : lineAmount(inv as unknown as import("../../types").TransactionLine, undefined, baseCurrency);
         
       let salesCents = totalInvCents;
       if (basis === 'cash') {

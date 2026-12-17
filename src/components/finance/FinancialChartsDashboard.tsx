@@ -34,8 +34,8 @@ function ScopedChartsDashboard() {
   // all amounts in cents of the base currency (src/lib/chartsData.ts, tested; L-155)
   // L-123 step 3d: the cash balances read the server's sums through the oldest loaded day (the months stay the loaded entries)
   const { entries: balanceTx, serverAsOf } = useBalanceEntries(transactions, undefined, workspace || undefined);
-  const data = useMemo(() => computeChartsData(transactions, accounts, timeRange === '6m' ? 6 : 12, serverAsOf ? balanceTx : undefined), [transactions, accounts, timeRange, balanceTx, serverAsOf]);
   const currency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
+  const data = useMemo(() => computeChartsData(transactions, accounts, timeRange === '6m' ? 6 : 12, serverAsOf ? balanceTx : undefined, currency), [transactions, accounts, timeRange, balanceTx, serverAsOf, currency]);
   const months = data.months.map(month => month.month);
   const defaultPeriod = monthBrushPeriod(months, 0, months.length - 1);
   const today = getLocalDateISO();

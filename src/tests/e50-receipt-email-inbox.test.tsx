@@ -135,7 +135,7 @@ describe('E-50: parseReceiptEmail & buildEmailStagedDraftBill (EN/HE, USD, ILS, 
       email: 'billing@cloudhost.example',
     } as Vendor];
 
-    const parsed = parseReceiptEmail(rawEml, { vendors, defaultCurrency: 'USD' });
+    const parsed = parseReceiptEmail(rawEml, { vendors, defaultCurrency: 'USD', timezone: 'UTC' });
     assert.equal(parsed.fromName, 'CloudHost Inc');
     assert.equal(parsed.fromEmail, 'billing@cloudhost.example');
     assert.equal(parsed.sentDate, '2026-11-12');
@@ -490,6 +490,34 @@ describe('E-50 review regressions: text extraction and document-local amounts', 
 });
 
 
+it('OPEN-3117: the same email receipt attachment gets a workspace-scoped bill id', async () => {
+  const db = new MemoryDb();
+  const workspaces = ['email-scope-a', 'email-scope-b'];
+  for (const ws of workspaces) seedApBooks(db, ws, 'USD');
+  const results = await Promise.all(workspaces.map((ws, index) => {
+    const input = {
+      bill: buildEmailStagedDraftBill({ vendorId: `${ws}_v1`, vendorName: 'CloudHost Inc', currency: 'USD',
+        amountCents: 12_500, taxAmountCents: 0, date: '2026-11-20', receiptDocId: '' }),
+      emailReceipt: { name: 'receipt.png', mimeType: 'image/png', sizeBytes: 24,
+        fileUrl: `data:image/png;base64,${VALID_PNG_B64}`, messageId: '<same-message@example.test>' },
+    };
+    return runRegisteredCommand(fakeRequest(owner, input, `email-scope-${index}`),
+      { definition: billCreateCommand, workspaceId: ws, input }, runnerDependencies(db));
+  }));
+  assert.ok(results.every(result => result.ok), 'both workspaces may import the same message and attachment');
+  const bills = db.entries('bills');
+  const receipts = db.entries('documents');
+  assert.equal(bills.length, 2);
+  assert.equal(receipts.length, 2);
+  assert.notEqual(bills[0].id, bills[1].id, 'deterministic ids include the workspace scope');
+  for (const ws of workspaces) {
+    const bill = bills.find(row => row.data.workspaceId === ws)!;
+    const receipt = receipts.find(row => row.data.workspaceId === ws)!;
+    assert.equal(receipt.data.linkedId, bill.id);
+    assert.equal((bill.data.metadata as Record<string, unknown>).receiptDocId, receipt.id);
+  }
+});
+
 it('atomic receipt staging rolls back every row on commit refusal, and replays after lost acknowledgement', async () => {
   for (const [currency, amountCents] of [['JPY', 1100], ['KWD', 11000]] as const) {
     const db = new MemoryDb();
@@ -533,4 +561,15 @@ it('atomic receipt staging rolls back every row on commit refusal, and replays a
     assert.equal((await run('different-import-key')).ok, false);
     assert.equal(db.entries('bills').length, 1);
   }
+});
+
+it('E-50 email header date is interpreted on the workspace calendar, not host UTC', () => {
+  const eml = [
+    'From: Vendor <billing@example.test>',
+    'Date: Tue, 17 Nov 2026 00:30:00 +0000',
+    'Subject: Receipt',
+    'Content-Type: text/plain; charset=utf-8', '', 'Thank you',
+  ].join('\r\n');
+  assert.equal(parseReceiptEmail(eml, { defaultCurrency: 'USD', timezone: 'UTC' }).sentDate, '2026-11-17');
+  assert.equal(parseReceiptEmail(eml, { defaultCurrency: 'USD', timezone: 'America/Los_Angeles' }).sentDate, '2026-11-16');
 });

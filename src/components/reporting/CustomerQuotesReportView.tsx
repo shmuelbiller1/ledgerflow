@@ -8,7 +8,8 @@
  *   estimateDraftsDue, ESTIMATE_FREQUENCIES).
  */
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
-import React, { useMemo, useState } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -35,12 +36,15 @@ import {
   recurringEstimateSchedule,
 } from '../../lib/recurringEstimates';
 import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
+import { runCommand } from '../../lib/runCommand';
+import { workspaceActionScope } from '../../lib/workspaceActionScope';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { EstimateSignLink } from '../sales/EstimateSignLink';
 import type { Customer, Estimate, RecurringTransaction } from '../../types';
 import { fill, useReportText } from './useReportText';
 
 /** Code names, paths and URL shapes shown as-is: they are not words to translate (EU-G1). */
-const CODE_NAMES = { signLink: '/e/<token>', signPath: '/e/' } as const;
+const CODE_NAMES = { signLink: '/e/<token>' } as const;
 
 export default function CustomerQuotesReportView() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -78,8 +82,6 @@ function CustomerQuotesContent() {
     () => (estimates || []).filter(e => !workspaceId || !e.workspaceId || e.workspaceId === workspaceId),
     [estimates, workspaceId],
   );
-  const estimatesById = useMemo(() => new Map(wsEstimates.map(e => [e.id, e])), [wsEstimates]);
-
   const selectedEstimate = useMemo(
     () => wsEstimates.find(e => e.id === selectedEstId) || wsEstimates[0],
     [wsEstimates, selectedEstId],
@@ -112,25 +114,23 @@ function CustomerQuotesContent() {
     return out;
   }, [selectedEstimate, activeProposal, proposalTitle]);
 
-  const allQuoteRows = useMemo<Array<CustomerQuoteItem & { customerName: string; signToken?: string; problem: string | null }>>(() => {
+  const allQuoteRows = useMemo<Array<CustomerQuoteItem & { customerName: string; problem: string | null }>>(() => {
     const customerIds = customerFilter === '__all__'
       ? Array.from(new Set(wsEstimates.map(e => e.customerId).filter(Boolean)))
       : [customerFilter];
-    const rows: Array<CustomerQuoteItem & { customerName: string; signToken?: string; problem: string | null }> = [];
+    const rows: Array<CustomerQuoteItem & { customerName: string; problem: string | null }> = [];
     for (const cid of customerIds) {
       const customerName = wsCustomers.find(c => c.id === cid)?.name || wsEstimates.find(e => e.customerId === cid)?.customerName || cid;
       for (const row of customerOpenQuotes(wsEstimates, cid, today, proposalsMap)) {
-        const est = estimatesById.get(row.estimateId);
         rows.push({
           ...row,
           customerName,
-          ...(est?.signToken ? { signToken: est.signToken } : {}),
           problem: acceptQuoteProblem(row, { name: customerName, agree: true }),
         });
       }
     }
     return rows;
-  }, [wsEstimates, wsCustomers, customerFilter, today, proposalsMap, estimatesById]);
+  }, [wsEstimates, wsCustomers, customerFilter, today, proposalsMap]);
 
   const quoteRows = allQuoteRows.filter(row => quoteState === 'all' || row.state === quoteState);
 
@@ -168,8 +168,20 @@ function CustomerQuotesContent() {
   }, [selectedEstimate, frequency, today]);
   const { addEntity } = useEntityOperations();
   const role = useCurrentRole();
-  const canRepeat = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
+  const canUseSignLink = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
+  const canRepeat = canUseSignLink;
   const [repeating, setRepeating] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
+  const csvExportAlive = useRef(false);
+  const csvExportScope = useRef<ReturnType<typeof workspaceActionScope> | null>(null);
+  useLayoutEffect(() => {
+    csvExportAlive.current = true;
+    return () => {
+      csvExportAlive.current = false;
+      csvExportScope.current?.dispose();
+      csvExportScope.current = null;
+    };
+  }, []);
   // CC-04: saves the schedule; the daily job makes a draft estimate (next number) on each date
   // one schedule per estimate: an estimate already repeating is not set up again
   const alreadyRepeating = Boolean(selectedEstimate && (recurring || []).some(r => r.sourceEstimateId === selectedEstimate.id && r.isActive !== false && r.status !== 'completed'));
@@ -187,24 +199,64 @@ function CustomerQuotesContent() {
     truncated.estimates || truncated.customers || failed.estimates || failed.customers,
   );
 
-  const exportCsv = () => {
-    if (loading || partial) return;
-    downloadCsv(
-      `customer-quotes-${today}.csv`,
-      ['Quote #', 'Kind', 'Title', 'Customer', 'Date', 'Expiry Date', 'Amount', 'Currency', 'State', 'Portal Accept Link'],
-      quoteRows.map(r => [
-        r.number,
-        r.kind,
-        r.title,
-        r.customerName,
-        r.date,
-        r.expiryDate || '',
-        csvMoneyIn(r.currency || homeCurrency)(r.amountCents),
-        (r.currency || homeCurrency).toUpperCase(),
-        r.state,
-        r.signToken ? `/e/${r.signToken}` : '',
-      ]),
-    );
+  const exportCsv = async () => {
+    if (loading || partial || exportingCsv) return;
+    const actionScope = workspaceActionScope();
+    csvExportScope.current = actionScope;
+    const stillCurrent = () => csvExportAlive.current && actionScope.isCurrent();
+    setExportingCsv(true);
+    try {
+      const tokens = new Map<string, string>();
+      if (canUseSignLink && workspaceId) {
+        // Links are returned only to an authorized writer by the server-only signing-link command.
+        // Exporting the accept-link column is an explicit request to generate/return those links.
+        for (const row of quoteRows) {
+          if (!row.canAccept) continue;
+          if (!stillCurrent()) return;
+          try {
+            const body = await runCommand<{ token?: string }>({
+              path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/estimates/${encodeURIComponent(row.estimateId)}/sign-link`,
+              method: 'POST',
+              signal: actionScope.signal,
+              timeoutMs: 30_000,
+            });
+            // An answer that belongs to an earlier user, session, workspace, or component is never
+            // retained or downloaded, even if the request ignored its abort signal.
+            if (!stillCurrent()) return;
+            if (typeof body?.token === 'string' && body.token.trim()) tokens.set(row.estimateId, body.token);
+          } catch {
+            if (!stillCurrent()) return;
+            // The report may assess an estimate as open on a historical date even though the live
+            // signing endpoint now rejects it. Preserve that historical CSV row with an empty link.
+          }
+        }
+      }
+      // Revalidate synchronously at the download boundary; quoteRows and bearer links are scoped to
+      // the identity and component that initiated this export, not merely the workspace ID.
+      if (!stillCurrent()) return;
+      downloadCsv(
+        `customer-quotes-${today}.csv`,
+        ['Quote #', 'Kind', 'Title', 'Customer', 'Date', 'Expiry Date', 'Amount', 'Currency', 'State', 'Portal Accept Link'],
+        quoteRows.map(r => [
+          r.number,
+          r.kind,
+          r.title,
+          r.customerName,
+          r.date,
+          r.expiryDate || '',
+          csvMoneyIn(r.currency || homeCurrency)(r.amountCents),
+          (r.currency || homeCurrency).toUpperCase(),
+          r.state,
+          tokens.has(r.estimateId) ? `/e/${tokens.get(r.estimateId)}` : '',
+        ]),
+      );
+    } catch (err) {
+      if (stillCurrent()) toast.error(err instanceof Error ? err.message : 'The customer-quotes CSV could not be exported.');
+    } finally {
+      actionScope.dispose();
+      if (csvExportScope.current === actionScope) csvExportScope.current = null;
+      if (csvExportAlive.current) setExportingCsv(false);
+    }
   };
 
   return (
@@ -218,11 +270,11 @@ function CustomerQuotesContent() {
         </div>
         <button
           type="button"
-          onClick={exportCsv}
-          disabled={!quoteRows.length || loading || partial}
+          onClick={() => { void exportCsv(); }}
+          disabled={!quoteRows.length || loading || partial || exportingCsv}
           className="min-h-11 px-3 py-1.5 rounded border text-sm disabled:opacity-50"
         >
-          {reportText('r.download-csv', 'Download CSV')}
+          {exportingCsv ? reportText('r.preparing-csv', 'Preparing CSV…') : reportText('r.download-csv', 'Download CSV')}
         </button>
       </div>
 
@@ -320,10 +372,10 @@ function CustomerQuotesContent() {
                 id: 'link',
                 header: reportText('r.portal-accept-link', 'Portal Accept Link'),
                 cell: ({ row: { original: { r } } }) =>
-                  r.canAccept && r.signToken ? (
-                    <a href={`/e/${encodeURIComponent(r.signToken)}`} className="text-indigo-600 dark:text-indigo-400 hover:underline font-mono">
-                      {`${CODE_NAMES.signPath}${r.signToken}`}
-                    </a>
+                  r.canAccept && canUseSignLink && workspaceId ? (
+                    <EstimateSignLink workspaceId={workspaceId} estimate={{ id: r.estimateId, number: r.number }} />
+                  ) : r.canAccept ? (
+                    <span className="text-[var(--muted)]">{reportText('r.sign-link-writer-required', 'Only an owner, accountant or bookkeeper can create a signing link.')}</span>
                   ) : (
                     <span className="text-[var(--muted)]">{r.problem || reportText('r.send-estimate-to-generate-signing-link', 'Send estimate to generate signing link')}</span>
                   ),

@@ -40,3 +40,14 @@ test('#1081 (currency): a caller that gives no currency still gets the USD defau
   const text = runwayInsight(StrategicEngine.analyze(data, transactions, []));
   assert.ok(/\$1,234\.56/.test(text), `no-currency callers stay in dollars: ${text}`);
 });
+
+test('KPI-only callers skip time-series analysis instead of failing', () => {
+  const data = {
+    metrics: { kpis: { revenue: 100, expenses: 500, prevExpenses: 400, totalCash: 123_456, runwayMonths: 3 } } as unknown as AnalyticalMetrics,
+    projects: [],
+  };
+  const insights = StrategicEngine.analyze(data, transactions, [], 'USD');
+
+  assert.ok(runwayInsight(insights), 'KPI-based analysis still produces the available runway insight');
+  assert.equal(data.metrics.kpis.monteCarloRunway, undefined, 'without a time series, no simulation result is manufactured');
+});

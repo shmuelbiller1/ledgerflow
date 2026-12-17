@@ -14,6 +14,7 @@
  */
 import type { Bill } from '../types';
 import { formatDecimal, parseAmountToCents } from './utils';
+import { currencyDigits } from './currencyMinorUnits';
 
 export interface CorporateCardCharge {
   rowNumber: number;
@@ -111,10 +112,23 @@ function parseSignedAmountCents(raw: string, currency?: string): number | null {
   const trimmed = String(raw ?? '').trim();
   if (!trimmed) return null;
   const parenNeg = /^\(.*\)$/.test(trimmed);
-  const stripped = trimmed.replace(/[()]/g, '').replace(/[$€£₪,\s]/g, '');
-  if (!/^[+-]?\d+(\.\d{1,4})?$/.test(stripped)) return null;
-  const neg = parenNeg || stripped.startsWith('-');
-  const absCents = parseAmountToCents(stripped.replace(/^[+-]/, ''), { currency });
+  let numeric = trimmed.replace(/[()$€£₪\s]/g, '');
+  // A quoted CSV field can contain a locale decimal comma, e.g. "412,50". Keep a comma as
+  // thousands grouping only when it is followed by exactly three digits and starts a grouped
+  // integer; otherwise normalize the final comma to the decimal mark.
+  if (numeric.includes(',') && !numeric.includes('.')) {
+    const digits = currencyDigits(currency);
+    const unsigned = numeric.replace(/^[+-]/, '');
+    const comma = unsigned.lastIndexOf(',');
+    const tail = unsigned.length - comma - 1;
+    if (tail === digits && comma > 0 && !/^\d{1,3}(,\d{3})+$/.test(unsigned)) {
+      const sign = numeric.match(/^[+-]/)?.[0] || '';
+      numeric = `${sign}${unsigned.slice(0, comma).replace(/,/g, '')}.${unsigned.slice(comma + 1)}`;
+    } else numeric = numeric.replace(/,/g, '');
+  } else numeric = numeric.replace(/,/g, '');
+  if (!/^[+-]?\d+(\.\d{1,4})?$/.test(numeric)) return null;
+  const neg = parenNeg || numeric.startsWith('-');
+  const absCents = parseAmountToCents(numeric.replace(/^[+-]/, ''), { currency });
   return neg ? -absCents : absCents;
 }
 

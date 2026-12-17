@@ -69,7 +69,7 @@ export const GL_DETAIL_ALGO: AlgorithmDefinition = {
             if (e.accountId === accountId) {
               const account = accounts.find(a => a.id === e.accountId);
               const isDebitNormal = account ? (accounting.isAsset(account.id) || accounting.isExpense(account.id) || accounting.isCOGS(account.id)) : true;
-              const amt = lineAmount(e, t);
+              const amt = lineAmount(e, t, ctx.reportingCurrency);
               const debit = amt > 0 ? amt : 0;
               const credit = amt < 0 ? Math.abs(amt) : 0;
               const impact = isDebitNormal ? (debit - credit) : (credit - debit);
@@ -92,7 +92,7 @@ export const GL_DETAIL_ALGO: AlgorithmDefinition = {
         const account = accounts.find(a => a.id === e.accountId);
         const isDebitNormal = account ? (accounting.isAsset(account.id) || accounting.isExpense(account.id) || accounting.isCOGS(account.id)) : true;
         
-        const amt = lineAmount(e, t);
+        const amt = lineAmount(e, t, ctx.reportingCurrency);
         const debit = amt > 0 ? amt : 0;
         const credit = amt < 0 ? Math.abs(amt) : 0;
         

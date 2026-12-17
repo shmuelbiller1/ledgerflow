@@ -4,6 +4,8 @@ import { journalReverseCommand } from '../server/commands/journalReverse';
 import { runRegisteredCommand, previewCommand, withLegacyInputIdempotencyHash } from '../server/utils/commandExecutor';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId, type TestCounters } from './helpers/commandTestUtils';
 
+process.env.SYSTEM_SALT ||= 'journal-reverse-test-salt-0123456789abcdef';
+
 function setup() {
   const db = new MemoryDb();
   seedWorkspace(db, workspaceId, { currency: 'USD', members: [owner.uid, 'viewer'], roles: { viewer: 'viewer' } });
@@ -55,4 +57,30 @@ test('documents, locked dates, different workspaces and viewers are refused with
   const viewer = await runRegisteredCommand(fakeRequest({ uid: 'viewer' }, input), { definition: journalReverseCommand, workspaceId, input }, runnerDependencies(db));
   assert.equal(viewer.ok, false); if (!viewer.ok) assert.equal(viewer.status, 403);
   assert.equal(db.entries('transactions').length, 1);
+});
+
+
+test('a replacement is born as a fresh correction, never with caller-supplied reversal or document ownership', async () => {
+  const db = setup();
+  const values = {
+    ...input,
+    replacement: {
+      description: 'Corrected supplies', currency: 'USD', totalAmountCents: 100,
+      status: 'completed', type: 'actual',
+      reversalEventId: 'forged-reversal',
+      metadata: { reversalEventId: 'forged-meta', invoiceId: 'foreign-invoice', billId: 'foreign-bill', memo: 'keep me' },
+      lines: [{ accountId: 'expense', amountCents: 100 }, { accountId: 'cash', amountCents: -100 }],
+    },
+  } as never;
+  const result = await run(db, values);
+  assert.equal(result.ok, true, !result.ok ? result.message : '');
+  if (!result.ok) return;
+  const replacementId = (result.data as { replacement?: { id: string } }).replacement?.id;
+  assert.ok(replacementId);
+  const replacement = db.read(`transactions/${replacementId}`)! as { reversalEventId?: string; metadata?: Record<string, unknown> };
+  assert.equal(replacement.reversalEventId, undefined);
+  assert.equal(replacement.metadata?.reversalEventId, undefined);
+  assert.equal(replacement.metadata?.invoiceId, undefined);
+  assert.equal(replacement.metadata?.billId, undefined);
+  assert.equal(replacement.metadata?.memo, 'keep me');
 });

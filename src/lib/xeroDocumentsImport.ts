@@ -263,6 +263,7 @@ export function readXeroDocumentsCsv(content: string, options: XeroDocumentImpor
 
   const documents: XeroDraftDocument[] = [];
   const skipped: XeroDocumentImportResult['skipped'] = [];
+  const rejectedDocuments = new Set<string>();
   /** Documents being built, in file order, so the output keeps the export's order. */
   const open = new Map<string, XeroDraftDocument>();
   /** The export's own total column, kept per document for the check after the whole file is read. */
@@ -328,6 +329,7 @@ export function readXeroDocumentsCsv(content: string, options: XeroDocumentImpor
     const discount = cell(row, at.discount);
     if (discount && xeroMoneyCents(discount, rowNumber, workspaceCurrency) !== 0) {
       skipped.push({ number, row: rowNumber, reason: 'has a discount, and a Xero export does not say whether that column is a percentage or an amount.' });
+      rejectedDocuments.add(number.toLowerCase());
       doc.lines = [];
       continue;
     }
@@ -336,6 +338,7 @@ export function readXeroDocumentsCsv(content: string, options: XeroDocumentImpor
     if (!accountCode) return fail(rowNumber, `Line "${description}" on ${number} has no account code.`);
     if (knownAccounts && !knownAccounts.has(accountCode)) {
       skipped.push({ number, row: rowNumber, reason: `uses account code ${accountCode}, which is not in this workspace's chart of accounts. Import the chart of accounts first (Settings → Import data → Accounts).` });
+      rejectedDocuments.add(number.toLowerCase());
       doc.lines = [];
       continue;
     }
@@ -373,9 +376,10 @@ export function readXeroDocumentsCsv(content: string, options: XeroDocumentImpor
     if (totalCell) rawTotals.set(number.toLowerCase(), [...(rawTotals.get(number.toLowerCase()) || []), { value: totalCell, row: rowNumber }]);
   }
 
-  // A document that lost all its lines (a refusal on any line) is not imported at all.
+  // Any refused line invalidates its entire document, even if later rows supplied valid lines.
+  // Never recompute a smaller total and quietly import a partial invoice or bill.
   for (let index = documents.length - 1; index >= 0; index--) {
-    if (!documents[index].lines.length) documents.splice(index, 1);
+    if (!documents[index].lines.length || rejectedDocuments.has(documents[index].number.toLowerCase())) documents.splice(index, 1);
   }
 
   /*

@@ -62,7 +62,7 @@ export const assetAmortizer: AlgorithmDefinition = {
       if (!isPostable(t)) return;
       t.lines?.forEach(l => { 
         if (caAccts.includes(l.accountId) && l.amountCents > 0) {
-          assetBaseCents += lineAmount(l, t);
+          assetBaseCents += lineAmount(l, t, ctx.reportingCurrency);
         }
       });
     });

@@ -46,7 +46,7 @@ export const CATEGORIZATION_CONSISTENCY_ALGO: AlgorithmDefinition = {
           description: tx.description,
           accountId: targetLine.accountId,
           txId: tx.id,
-          amountCents: tx.lines.reduce((sum, line) => sum + Math.max(0, lineAmount(line, tx)), 0),
+          amountCents: tx.lines.reduce((sum, line) => sum + Math.max(0, lineAmount(line, tx, ctx.reportingCurrency)), 0),
           date: tx.date
         });
       }

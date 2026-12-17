@@ -121,6 +121,17 @@ describe('CON-1 on the invoice screen', () => {
     return { used, text: screen.getByRole('status').textContent || '' };
   };
 
+  test('an unsupported rule pack is presented as unknown, never as a zero-tax answer', async () => {
+    const { useAuthStore } = await import('../stores/useAuthStore');
+    const ws = setComponentWorkspace('owner');
+    const unsupported: TaxProfiles = { books: { name: 'North Star KK', place: { country: 'JP' }, registrations: [{ kind: 'vat', number: 'JP-123', place: { country: 'JP' } }] } };
+    useAuthStore.setState({ workspaces: [{ ...ws, taxProfiles: unsupported }] });
+    render(<TaxExemptionNotice customer={{ metadata: { taxPlace: { country: 'JP' } } }} date={DATE} charging={false} onNoTax={() => {}} lineCategories={['general']} currentRate={0} onUseRate={() => {}} />);
+    assert.match(screen.getByRole('status').textContent || '', new RegExp(`${BRAND_NAME} has no rates for this place yet; choose the tax yourself`));
+    assert.doesNotMatch(screen.getByRole('status').textContent || '', /no tax:/i);
+    assert.equal(screen.queryByRole('button', { name: /use no tax/i }), null);
+  });
+
   test('one rate: the state rate, what it leaves out, and a button', async () => {
     const { used, text } = await mount(['general']);
     assert.match(text, /Austin Goods LLC: expected sales tax 6\.25% \(Texas state sales tax 6\.25%\)\. This is the TX state rate only: city, county and district rates are not included/);
@@ -150,7 +161,7 @@ describe('CON-1 on the invoice screen', () => {
       assert.doesNotMatch(asked[0], /address=|2nd/);
       fireEvent.click(screen.getByRole('button', { name: 'Use 8.25%' }));
       // the parts go with the rate, in percent, so the saved breakdown keeps each jurisdiction
-      assert.deepEqual(used, [0.0825, [{ name: 'Texas', rate: 6.25 }, { name: 'Austin', rate: 1 }, { name: 'Austin MTA', rate: 1 }]]);
+      assert.deepEqual(used, [0.0825, [{ level: 'state', name: 'Texas', rate: 6.25 }, { level: 'city', name: 'Austin', rate: 1 }, { level: 'district', name: 'Austin MTA', rate: 1 }]]);
     } finally { globalThis.fetch = realFetch; }
   });
 

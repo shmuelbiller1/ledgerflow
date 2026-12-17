@@ -59,12 +59,12 @@ type StoredReconciliation = ReconciliationSession & { accountId?: string; accoun
  * account type), plus per-project and per-line-category figures. Needs the accounts: without them
  * no line is income or expense, so it is recomputed when either list changes.
  */
-export function summarizeLedger(transactions: Transaction[], accounts: ChartAccount[]): LedgerState['runningBalances'] {
+export function summarizeLedger(transactions: Transaction[], accounts: ChartAccount[], homeCurrency = openBooksCurrency()): LedgerState['runningBalances'] {
   const summary: LedgerState['runningBalances'] = { totalIncome: 0, totalExpense: 0, totalBalance: 0, projectMetrics: {}, categoryMetrics: {} };
   const accountMap = new Map(accounts.map(a => [a.id, a]));
   for (const tx of transactions) {
     if (!tx || typeof tx !== 'object' || !isPostable(tx)) continue;
-    const impact = calculateTransactionImpact(tx, accountMap);
+    const impact = calculateTransactionImpact(tx, accountMap, homeCurrency);
     if (impact > 0) summary.totalIncome += impact;
     else if (impact < 0) summary.totalExpense += Math.abs(impact);
     summary.totalBalance += impact;
@@ -73,7 +73,7 @@ export function summarizeLedger(transactions: Transaction[], accounts: ChartAcco
       for (const l of tx.lines) {
         if (!l || typeof l !== 'object') continue;
         const cat = (typeof l.category === 'string' && l.category) ? l.category : 'General';
-        summary.categoryMetrics[cat] = (summary.categoryMetrics[cat] || 0) + lineAmount(l, tx);
+        summary.categoryMetrics[cat] = (summary.categoryMetrics[cat] || 0) + lineAmount(l, tx, homeCurrency);
       }
     }
     if (tx.projectId && typeof tx.projectId === 'string') {
@@ -323,7 +323,11 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
 
   setLockDate: (date) => set({ lockDate: date }),
   setLockException: (exception) => set({ lockException: exception }),
-  setBaseCurrency: (currency) => set({ baseCurrency: currency }),
+  setBaseCurrency: (currency) => {
+    const state = get();
+    set({ baseCurrency: currency, runningBalances: summarizeLedger(state.transactions, state.accounts, currency) });
+    get().recomputeBalances();
+  },
   setMatchingThreshold: (threshold) => set({ matchingThreshold: threshold }),
   setPrivacyMode: (active) => set({ isPrivacyMode: active }),
   setIsDataTruncated: (isTruncated) => set({ isDataTruncated: isTruncated }),
@@ -411,11 +415,11 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
   },
 
   reconcileIntegrity: () => {
-    const { transactions, runningBalances, accounts } = get();
+    const { transactions, runningBalances, accounts, baseCurrency } = get();
     
     set({ integrityStatus: { ...get().integrityStatus, isVerifying: true } });
 
-    const integrity = summarizeLedger(Array.isArray(transactions) ? transactions : [], accounts);
+    const integrity = summarizeLedger(Array.isArray(transactions) ? transactions : [], accounts, baseCurrency);
 
     const isConsistent = 
       integrity.totalBalance === runningBalances.totalBalance &&
@@ -490,7 +494,7 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
     });
 
     // the account map used to be rebuilt for every entry (entries × accounts work on each load)
-    const runningBalances = summarizeLedger(allTxs, get().accounts);
+    const runningBalances = summarizeLedger(allTxs, get().accounts, get().baseCurrency);
 
     set({ transactions: allTxs, runningBalances });
     recomputeBalances();
@@ -503,7 +507,7 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
   setAccounts: (accounts) => {
     // the totals depend on which accounts are income or expense: entries loaded before the
     // accounts used to keep all-zero totals until the next change to the entries
-    set({ accounts, runningBalances: summarizeLedger(get().transactions, accounts) });
+    set({ accounts, runningBalances: summarizeLedger(get().transactions, accounts, get().baseCurrency) });
     get().recomputeBalances();
   },
   

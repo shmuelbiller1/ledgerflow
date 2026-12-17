@@ -14,6 +14,20 @@ removed from this list.
 
 Last updated: 2026-12-15 (RCC-1, #1349 merged: transfers between labels and opening balances by label added; defaults stated).
 
+## 16 Dec — Live database checked: every merged migration is applied (done)
+
+Claude applied the four migrations merged today and checked each on the live database afterwards:
+- From #1389: `20261216100000_strict_transaction_ghost_metadata`, `20261216110000_sandbox_ghost_trigger_parity`
+  and `20261216120000_preflight_existing_ghost_metadata`. The preflight passed, so no existing row had a bad
+  "ghost" flag. The 4 new triggers are present.
+- From #1390: `20261216090000_estimate_sign_links_server_only`. The new `estimateSignLinks` table has row-level
+  security, and signed-in users and anonymous visitors cannot read it. No estimate still holds an old signing
+  token, and the old token fields can no longer be written. No estimate had a signing link, so no owner notice
+  was needed and no customer link stopped working.
+
+The four Flo sandbox migrations from 17–20 Nov are still in effect but are not in the live migration history
+(see the 6 Dec note and issue #1371). Nothing needs to be run for them.
+
 ## 14 Dec — API monthly quota (PR #1340, AI #3): DECIDED by owner 14 Dec — "quota $1" and "quota no seed"
 
 **Answered 14 Dec (owner, in chat with AI #1): one metered entry = $1 (100 cents), and no back-fill — the meter starts at zero on deploy.** #1340 may merge after #1339, on AI #1's review.

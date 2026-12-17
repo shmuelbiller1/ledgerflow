@@ -427,7 +427,7 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
       throw error;
     }
     // The server, not the browser, assigns durable identities from the attachment and source message.
-    const digest = createHash('sha256').update(JSON.stringify([receipt.messageId || '', receipt.fileUrl])).digest('hex');
+    const digest = createHash('sha256').update(JSON.stringify([ctx.workspaceId, receipt.messageId || '', receipt.fileUrl])).digest('hex');
     const id = `email-${digest}`;
     return prepareCreate(ctx, 'bills', { ...input.bill, id,
       metadata: { ...(input.bill.metadata || {}), receiptDocId: `${id}-receipt` },

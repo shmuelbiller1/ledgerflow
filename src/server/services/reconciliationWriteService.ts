@@ -8,7 +8,7 @@ import { BankLineUpdateSchema } from '../../schemas';
 import { assertPostingOpen } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
 import type { Transaction } from '../../types';
-import { cashMovementRefusal, unpostedEntryRefusal } from './reconciliationAudit';
+import { cashMovementRefusal, settlesUnpostedRefusal, unpostedEntryRefusal } from './reconciliationAudit';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 
 export { cashMovementRefusal } from './reconciliationAudit';
@@ -432,6 +432,9 @@ export async function reconcileInTransaction(
       // the stored record's own id, which the document data does not carry: TransactionValidator needs it (it
       // would otherwise ask for a new doc id, a write-side lookup) and the rewritten entry keeps it
       const merged = { ...existingTxData, id: op.id, ...safeData } as Transaction;
+      // OPEN-148 (BL1b): only a posted entry can be marked cleared or reconciled
+      const unpostedSettle = settlesUnpostedRefusal(op.id, existingTxData, merged as unknown as DocumentData);
+      if (unpostedSettle) throw new ReconcileError(409, unpostedSettle);
       settleHomeCurrency(merged, home);
 
       const validatedTx = await validateForBatch(merged, {
@@ -455,6 +458,8 @@ export async function reconcileInTransaction(
         uid: actor.uid,
         createdAt: (op.data?.createdAt as string) || new Date().toISOString(),
       } as unknown as Transaction;
+      const unpostedNew = settlesUnpostedRefusal(op.id, null, payload as unknown as DocumentData);
+      if (unpostedNew) throw new ReconcileError(409, unpostedNew);
       settleHomeCurrency(payload, home);
       const validatedTx = await validateForBatch(payload, {
         workspaceId,

@@ -12,6 +12,7 @@ export default function StatusBar() {
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const workspaces = useAuthStore(s => s.workspaces);
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
+  const homeCurrency = currentWorkspace?.currency || '—';
 
   const isBalanced = useMemo(() => {
     let imbalance = 0;
@@ -19,12 +20,12 @@ export default function StatusBar() {
       if (!isPostable(tx)) continue;
       if (Array.isArray(tx.lines)) {
         for (const line of tx.lines) {
-          imbalance += lineAmount(line, tx);
+          imbalance += lineAmount(line, tx, homeCurrency);
         }
       }
     }
     return Math.abs(imbalance) === 0;
-  }, [transactions]);
+  }, [transactions, homeCurrency]);
 
   return (
     <div role="contentinfo" aria-label="Status bar" className="hidden md:flex h-8 bg-[var(--surface)] border-t border-[var(--line)] items-center justify-between px-6 overflow-hidden text-[var(--faint)] font-mono text-xs relative select-none shrink-0 z-50">
@@ -44,7 +45,7 @@ export default function StatusBar() {
       </div>
 
       <div className="flex items-center gap-4 text-[var(--faint)]">
-        <span>Base Currency: {currentWorkspace?.currency || 'USD'}</span>
+        <span>Base Currency: {currentWorkspace?.currency || '—'}</span>
         <span className="text-[var(--brass)]">·</span>
         {isBalanced ? (
           <span className="text-emerald-700 dark:text-emerald-300 font-medium">Double-Entry Balanced</span>

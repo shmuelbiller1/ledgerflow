@@ -23,6 +23,7 @@ export const AccountRegisterView: React.FC = () => {
   // L-123 step 3: the header balance = the server's sum through the oldest loaded day + the loaded entries after it
   const serverOpening = useServerOpening(transactions);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId) || '';
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const role = useCurrentRole();
   const canClear = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
   // the entry being marked cleared, and the day the bank cleared it (CA-04)
@@ -80,7 +81,7 @@ export const AccountRegisterView: React.FC = () => {
     postableTxs.forEach(tx => {
       tx.lines?.forEach((line, lineIdx) => {
         if (line.accountId === selectedAccount.id) {
-          const amt = lineAmount(line, tx);
+          const amt = lineAmount(line, tx, homeCurrency);
           // For debit-nature accounts: positive amount is debit (+), negative is credit (-)
           // The delta to the balance:
           const delta = isDebitNature ? amt : -amt;
@@ -125,7 +126,7 @@ export const AccountRegisterView: React.FC = () => {
       entries: rawEntries,
       registerCalculation: calc
     };
-  }, [selectedAccount, transactions, serverOpening]);
+  }, [selectedAccount, transactions, serverOpening, homeCurrency]);
 
   // Filter entries based on search and uncleared filter
   const displayedEntries = useMemo(() => {

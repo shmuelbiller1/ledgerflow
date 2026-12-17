@@ -3,11 +3,11 @@ import { errorMessage, requestUser } from '../auth/requestUser';
 import express from 'express';
 import { PLANS, planFor, seatLimitFor, type PlanLimits } from '../../lib/plans';
 import { aiCreditBalance, RESERVED_TURN_CREDITS, type AiCreditBalance } from '../../lib/aiCredits';
-import { resolveEffectiveEntitlement, type PlatformGrantRecord } from '../../lib/entitlements';
+import { aiSpendBypassed, resolveEffectiveEntitlement, type PlatformGrantRecord } from '../../lib/entitlements';
 import { getDb, requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
 import { monthlyEntriesUsed, monthlyEntryLimit } from '../quotaMeter';
-import { workspaceBillingBypassed, workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
+import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 
 export type MeteredResource =
   | 'entities'
@@ -174,6 +174,12 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
 
 export interface WorkspaceUsage {
   plan: string;
+  /** Why the effective plan applies; resolved from the same grant and subscription facts as enforcement. */
+  planSource: string;
+  grantExpiresAt: string | null;
+  tester: boolean;
+  hasSubscription: boolean;
+  paymentStatus: string | null;
   /** billing is not enforced for this workspace (no limits apply) */
   unlimited: boolean;
   /**
@@ -216,24 +222,29 @@ type Runner = Pick<Firestore['pool'], 'query'>;
 /** How long an unsettled credit hold counts before it lapses (a turn is far shorter than this). */
 const HOLD_LAPSES_AFTER_MS = 10 * 60 * 1000;
 
-export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Record<string, unknown>, now = new Date(), runner: Runner = db.pool, billingBypassed?: boolean): Promise<AssistantUsage | null> {
+export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Record<string, unknown>, now = new Date(), runner: Runner = db.pool, spendBypassed?: boolean, testerGrant = false): Promise<AssistantUsage | null> {
   requireLiveDb(db, 'Assistant usage');
   const workspace = ws ?? (await db.collection('workspaces').doc(workspaceId).get()).data();
   if (!workspace) return null;
   // #1335 A3: same bypass answer as every other gate, and the plan meter resolves from the SAME
   // covering grants (review P1: expiry must end the granted allowances — a Free workspace must not
   // keep Enterprise limits or its 125k AI credits because the sweep has not run yet). Callers that
-  // already hold a dedicated connection (reserveAssistantModelTurn) pass `billingBypassed` in so
-  // no second pool slot is needed; their false answer already comes from this same state.
+  // already hold a dedicated connection (reserveAssistantModelTurn) pass the resolved spend-bypass
+  // and tester answers in so no second pool slot is needed.
   let bypassed: boolean;
+  let isTesterGrant = testerGrant;
   let covering: PlatformGrantRecord[] = [];
-  if (billingBypassed !== undefined) {
-    bypassed = billingBypassed;
+  if (spendBypassed !== undefined) {
+    bypassed = spendBypassed;
   } else {
     const state = await workspaceGrantState(db, workspace, workspaceId, now);
     bypassed = state.bypassed;
+    isTesterGrant = state.tester;
     covering = state.covering;
   }
+  // Tester access waives ordinary workspace billing, but must not erase the hard AI spend/turn
+  // ceilings: third-party model use is still bounded for test cohorts (#1335 A5).
+  const assistantSpendBypassed = aiSpendBypassed(bypassed, isTesterGrant);
   const month = now.toISOString().slice(0, 7);
   const { rows } = await runner.query<{ turns: number; model_turns: number; input: string; output: string; cents: string | null; unpriced: number; credits: string; legacy_cents: string }>(
     `select count(*)::int as turns,
@@ -271,7 +282,7 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
     outputTokens: Number(row?.output ?? 0),
     costCents: Number(row?.cents ?? 0),
     unpricedTurns: row?.unpriced ?? 0,
-    limits: bypassed || workspace.aiUnlimited === true ? null : {
+    limits: assistantSpendBypassed || workspace.aiUnlimited === true ? null : {
       modelTurns: Number(workspace.maxAssistantModelTurns || 0) || limits.assistantModelTurnsPerMonth,
       costCents: Number(workspace.maxAssistantCents || 0) || limits.assistantCentsPerMonth,
     },
@@ -279,8 +290,8 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
     // `bypassBilling: true` left behind by an expired grant would keep credits unlimited (review).
     // Its plan is the same enforced plan the limits above use (review P1).
     credits: withBypassUnlimited(
-      aiCreditBalance({ ...workspace, plan: enforcedPlan, bypassBilling: bypassed }, Number(row?.legacy_cents ?? 0), now, Number(row?.credits ?? 0)),
-      bypassed),
+      aiCreditBalance({ ...workspace, plan: enforcedPlan, bypassBilling: assistantSpendBypassed }, Number(row?.legacy_cents ?? 0), now, Number(row?.credits ?? 0)),
+      assistantSpendBypassed),
   };
 }
 
@@ -320,11 +331,12 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   // The meter shown here is the one enforcement uses (review P1): with a grant that expired before
   // the sweep, the stored plan is still the grant's mirror and would overstate the allowance.
   const grantState = await workspaceGrantState(db, ws, workspaceId);
-  const plan = String(resolveEffectiveEntitlement(
+  const effective = resolveEffectiveEntitlement(
     { ...ws, id: workspaceId, ownerUids: workspaceOwnerUids(ws), plan: String(ws.plan ?? 'free').toLowerCase() },
     grantState.covering,
     new Date(),
-  ).effectivePlan || 'free').toLowerCase();
+  );
+  const plan = String(effective.effectivePlan || 'free').toLowerCase();
   const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.free;
   const ownerUid = String(ws.uid || '');
   const currentMonth = new Date().toISOString().slice(0, 7);
@@ -378,6 +390,11 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
 
   return {
     plan,
+    planSource: effective.planSource,
+    grantExpiresAt: effective.grant?.expiresAt ?? null,
+    tester: effective.tester,
+    hasSubscription: Boolean(ws.stripeSubscriptionId),
+    paymentStatus: typeof ws.paymentStatus === 'string' ? ws.paymentStatus : null,
     unlimited: grantState.bypassed,
     entries: {
       used: txRes.rows[0]?.n || 0,
@@ -456,13 +473,13 @@ export async function reserveAssistantModelTurn(db: Firestore, workspaceId: stri
   Promise<{ id: string; usage: AssistantUsage | null } | { refusal: NonNullable<ReturnType<typeof assistantLimitRefusal>> }> {
   requireLiveDb(db, 'Assistant allowance');
   // resolved before the dedicated connection is taken, so the holder never needs a second pool slot (#1335 A3)
-  const bypassed = await workspaceBillingBypassed(db, ws, workspaceId);
+  const grantState = await workspaceGrantState(db, ws, workspaceId);
   const client = await db.pool.connect();
   try {
     await client.query('begin');
     await client.query(`set local lock_timeout = '5s'`);
     await client.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [`assistant-allowance:${workspaceId}`]);
-    const usage = await assistantUsage(db, workspaceId, ws, new Date(), client, bypassed);
+    const usage = await assistantUsage(db, workspaceId, ws, new Date(), client, grantState.bypassed, grantState.tester);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     if (refusal) {
       await client.query('rollback');

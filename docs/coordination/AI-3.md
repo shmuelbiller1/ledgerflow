@@ -34,7 +34,7 @@ Never how money is calculated: report that under Messages for AI #4.
    - [ ] **#1146 due date:** changing a draft invoice's date in place keeps the old `dueDate` (`InvoiceRecordPage.tsx:370`). Recompute it from the terms; refuse a due date before the invoice date.
    - [ ] **#1170 tax chart:** "Tax withheld by month" drops rows in other currencies with no notice (`taxCharts.ts:96`). Set `incomplete` and show the note.
    - [ ] **#1054 look-alike contacts:** generic words (services, consulting, solutions, trading…) count as a shared name (`contactLikeness.ts:36`). Ignore them.
-   - [ ] **#1314 guest setup error:** if `initializeGuestDatabase` throws, views say "Loading the sample company…" forever (`guestDatabase.ts:55`). Show an error with a retry.
+   - [x] **#1314 guest setup error:** if `initializeGuestDatabase` throws, views say "Loading the sample company…" forever (`guestDatabase.ts:55`). Show an error with a retry. **Fixed in #1394 (ee0f0b666).**
    - [ ] **C-71 the rest:** empty states on the auxiliary settings/admin lists.
    - [ ] **N-12 the rest:** drill-down from dashboard figures, project and label totals, reconciliation and consolidation.
 

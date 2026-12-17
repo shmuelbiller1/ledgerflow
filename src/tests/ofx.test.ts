@@ -78,6 +78,12 @@ describe('OFX Exporter Utility', () => {
     assert.match(ofx, /<BALAMT>5000\.00/);
   });
 
+  test('a real zero balance is not replaced by the period sum', () => {
+    const account = { ...mockCheckingAccount, balanceCents: 0 };
+    const ofx = generateOFX(mockTransactions, account);
+    assert.match(ofx, /<BALAMT>0\.00/);
+  });
+
   test('derives default CREDITLINE account type for liability accounts', () => {
     const ofx = generateOFX([], mockCreditCardAccount);
     assert.match(ofx, /<CURDEF>USD/);

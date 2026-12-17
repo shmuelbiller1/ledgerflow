@@ -34,7 +34,7 @@ export const CUSTOMER_CHURN_ALGO: AlgorithmDefinition = {
           if (accounting.isRevenue(l.accountId)) {
              isRevenue = true;
              // PR-054: revenue is a credit (negative); negate so a credit note reduces the customer's value.
-             txAmount += -lineAmount(l, tx);
+             txAmount += -lineAmount(l, tx, ctx.reportingCurrency);
           }
        });
 

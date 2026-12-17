@@ -1,6 +1,6 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { runCommand } from '../../lib/runCommand';
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { 
@@ -30,6 +30,7 @@ function FiscalPeriodManager() {
   const setWorkspaces = useAuthStore(s => s.setWorkspaces);
   const setActiveTab = useUIStore(s => s.setActiveTab);
   const workspace = workspaces.find(w => w.id === currentWorkspaceId);
+  const homeCurrency = workspace?.currency;
   
   const transactions = useLedgerStore(s => s.transactions);
   const accounts = useLedgerStore(s => s.accounts);
@@ -39,7 +40,7 @@ function FiscalPeriodManager() {
   const [selectedPeriod, setSelectedPeriod] = useState<string | null>(null);
 
   // Derive periods for the last 12 months + current
-  const periods = useMemo(() => {
+  const periods = (() => {
     const list = [];
     let curr = startOfMonth(new Date());
     for (let i = 0; i < 18; i++) {
@@ -56,7 +57,7 @@ function FiscalPeriodManager() {
       curr = subMonths(curr, 1);
     }
     return list;
-  }, [workspace]);
+  })();
 
   // Closing goes through the server (role check, drafts check, audit log): periodCloseService.ts
   const closeMonth = async (month: string) => {
@@ -100,7 +101,7 @@ function FiscalPeriodManager() {
     
     // Check for unbalanced JEs in this period
     const unbalanced = periodTxs.filter(t => {
-      const sum = (t.lines || []).reduce((s, l) => s + lineAmount(l, t), 0);
+      const sum = (t.lines || []).reduce((s, l) => s + lineAmount(l, t, homeCurrency), 0);
       return Math.abs(sum) > 0;
     });
 

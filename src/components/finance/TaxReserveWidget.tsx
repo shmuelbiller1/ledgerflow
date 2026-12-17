@@ -61,18 +61,18 @@ export function TaxReserveWidget() {
         t.lines?.forEach(l => {
           const acc = accounts.find(a => a.id === l.accountId);
           if (acc && resolveAccountRole(acc) === 'cash') {
-            cash += lineAmount(l, t);
+            cash += lineAmount(l, t, booksCurrency);
           }
         });
       });
     }
     return Math.max(0, cash);
-  }, [accounts, transactions]);
+  }, [accounts, transactions, booksCurrency]);
 
   // 2. Math: Tax Reserve
   const taxReserveResult = useMemo(() => {
-    return calculateSafeToSpend(transactions.filter(isPostable), accounts, { taxRatePercent: taxRate });
-  }, [transactions, accounts, taxRate]);
+    return calculateSafeToSpend(transactions.filter(isPostable), accounts, { taxRatePercent: taxRate, homeCurrency: booksCurrency });
+  }, [transactions, accounts, taxRate, booksCurrency]);
 
   // 3. Math: Upcoming Bills before next payday
   const upcomingBillsList = useMemo(() => {

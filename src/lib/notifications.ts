@@ -17,6 +17,7 @@ export const NOTIFICATION_TYPES = {
   'invoice.sent': { label: 'An invoice was emailed to a customer', roles: BOOKS, tab: 'sales' },
   'invoice.viewed': { label: 'A customer opened an invoice for the first time', roles: BOOKS, tab: 'sales' },
   'estimate.signed': { label: 'A customer signed an estimate online', roles: BOOKS, tab: 'estimates' },
+  'estimate.signing_links_reset': { label: 'Estimate signing links were reset for security', roles: OWNER, tab: 'estimates' },
   'approval.requested': { label: 'An invoice waits for approval', roles: ADMINS, tab: 'sales' },
   'approval.delegated': { label: 'Someone asked you to approve invoices in their place', roles: BOOKS, tab: 'sales' },
   'approval.decided': { label: 'An invoice was approved or sent back', roles: BOOKS, tab: 'sales' },

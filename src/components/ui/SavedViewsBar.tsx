@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useSavedViewsStore, computeSavedViewMetrics } from '../../stores/useSavedViewsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency } from '../../lib/utils';
 import { 
   Wallet, TrendingUp, TrendingDown, Tag, Clock, ShieldAlert, 
@@ -44,6 +45,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
   const accounts = useLedgerStore(s => s.accounts);
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   useLedgerCollections('bills', 'invoices');
 
   const [isManagerOpen, setIsManagerOpen] = useState(false);
@@ -82,7 +84,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
 
           {displayViews.map((view) => {
             const IconComponent = ICON_MAP[view.icon || 'Filter'] || Filter;
-            const metrics = computeSavedViewMetrics(view, transactions, accounts, invoices, bills);
+            const metrics = computeSavedViewMetrics(view, transactions, accounts, invoices, bills, bookCurrency);
             const isActive = activeViewId === view.id;
 
             return (

@@ -3,7 +3,7 @@
 **Pinned revision:** `8df972dad7e9f282fad317e2c1a8939b9ef96aef`
 **Reviewer:** AI #8, independent audit Pass A · **Date:** 2026-10-25
 **Predecessor:** GitHub issue [#152](https://github.com/shmuelbiller1/ledgerflow/issues/152) (closed — one-cent per-label imbalance), fixed by the “balancer line” logic (`#152` comments in `TransactionTemplates.ts`).
-**Outcome:** original hypothesis **not reproduced** at this SHA — `verified-no-finding` for reachable document posting, with property tests; **one latent defensive-contract gap (AF-002-F1, P2)**.
+**Outcome at the pinned revision:** original hypothesis **not reproduced** for reachable document posting; the latent defensive-contract gap AF-002-F1 was present. **Working-tree follow-up (2026-12-16):** AF-002-F1 is now fixed in `TransactionTemplates.ts`; focused tests and TypeScript pass. This follow-up is not yet tied to a committed/pinned SHA, and does not establish live database or production acceptance.
 
 ## Source blobs
 
@@ -32,7 +32,7 @@ original amount when every other line belongs to a label group.
 
 ## Executed evidence
 
-`src/tests/audit-af002-label-cents.test.ts` (6/6 passing):
+`src/tests/audit-af002-label-cents.test.ts` (9/9 passing on 2026-12-16):
 
 1. The exact mission example with hand-worked per-account, per-label figures (above).
 2. Three labels with a 1-cent discount and non-divisible tax (100 over three): all three labels
@@ -42,28 +42,32 @@ original amount when every other line belongs to a label group.
 4. Labelled bill with tax + discount (mirror signs): both labels close.
 5. **Property test, 2,000 random invoice shapes** (1–4 labels, totals to 500,000 cents, optional
    tax and discount): entry sum = 0 and every label sum = 0 in every case.
-6. The latent gap below, locked as observed behaviour.
+6. Labelled customer payment with exchange-difference leg; both labels close.
+7. Credit reversal preserves the invoice labels and balances each label.
+8. Negative tax on a negative invoice total retains the reverse tax leg; document and label sums are zero.
+9. Missing required tax account is rejected by the new balanced-document guard rather than returning an unbalanced entry.
+
+The focused run also passed TypeScript and the related currency, report, algorithm and tax suites. This is unit/component evidence against mocked/local data, not live-database or production acceptance.
 
 A separate 5,000-case property run on the kernel `allocateCents` (totals from −1,000,000 to
 +1,000,000 cents, 1–6 weights including zeros) found zero sum violations: the parts always add up
 exactly to the total, including negative totals.
 
-## AF-002-F1 — non-positive tax/discount lines are silently dropped (latent, P2)
+## AF-002-F1 — non-positive tax/discount lines (fixed in working tree; acceptance pending)
 
-`buildInvoiceLines`/`buildBillLines` emit the tax and discount legs only when `taxCents > 0` /
-`discountCents > 0`. Called directly with a negative total **and** negative tax (the shape a
-credit note built through this template would have), the tax leg is omitted and the entry no
-longer balances — observed: total −11,800, tax −1,800 produces lines summing to **−1,800**, with
-no tax line.
+At the pinned revision, `buildInvoiceLines`/`buildBillLines` emitted tax, discount, and retainage
+legs only when the amounts were positive. A negative total with negative tax could therefore lose
+the reverse tax leg and return an unbalanced set.
 
-Why it is not a live defect today: both production callers refuse non-positive document totals
-before reaching the template — `invoicePosting.ts` and `billPosting.ts` each have
-`if (amount <= 0) { …return; }`, and credit notes are posted with `buildReversalLines` (exact
-negation of an already-balanced entry), not through these builders.
+The working-tree correction makes those leg checks sign-aware and adds
+`assertBalancedDocumentLines` to both invoice and bill builders. A missing required tax account
+now fails closed instead of returning an unbalanced entry. The updated regression reproduces the
+negative-total/negative-tax shape and asserts the reverse tax leg is retained and both document
+and per-label totals are zero. The 2,000-shape property test remains green.
 
-Proposed correction (AI #1's lane): have the builders assert the resulting line set sums to zero
-and throw otherwise (or use sign-aware tax/discount legs), so a future caller cannot manufacture
-an unbalanced journal. The test `AF-002-F1` locks current output and must be updated with the fix.
+The production callers' existing positive-total guards and credit-note reversal route remain
+unchanged. This closes the latent template contract gap in the code under test; live posting,
+production data, and issue-status acceptance have not been verified here.
 
 ## Fallback path (also reviewed)
 

@@ -43,7 +43,7 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
       let hasCashAccount = false;
 
       tx.lines.forEach(l => {
-         const amt = lineAmount(l, tx);
+         const amt = lineAmount(l, tx, ctx.reportingCurrency);
          if (accounting.isCash(l.accountId)) {
              hasCashAccount = true;
              netImpact += amt; // Inflows positive, outflows negative
@@ -53,7 +53,7 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
       // If no explicit cash account was touched, compute Operating Net Income impact
       if (!hasCashAccount) {
         tx.lines.forEach(l => {
-          const amt = lineAmount(l, tx);
+          const amt = lineAmount(l, tx, ctx.reportingCurrency);
           if (accounting.isRevenue(l.accountId)) {
             // PR-054: revenue is a credit (negative); negate so credit notes reduce the operating impact.
             netImpact += -amt;

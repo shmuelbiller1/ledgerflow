@@ -408,11 +408,11 @@ export const signLinkCreateCommand: CommandDefinition<typeof signLinkCreateInput
   input: signLinkCreateInput,
   apiKeyScope: 'write:workspaces',
   roles: WRITERS,
-  async handler(ctx, _tx, input) {
+  async handler(ctx, tx, input) {
     const today = await import('../../lib/calendarDate').then(m => m.formatTzDate(new Date(), 'UTC'));
     return createSignLink(ctx.db, {
       workspaceId: ctx.workspaceId, estimateId: input.estimateId, uid: ctx.actor, email: ctx.email,
-    }, today) as Promise<Record<string, unknown>>;
+    }, today, tx) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {

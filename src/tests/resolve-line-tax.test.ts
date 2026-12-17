@@ -41,3 +41,27 @@ test('the tax choice for a rate: the matching code, an exempt one for zero, else
   assert.deepEqual(taxChoiceFor(0, codes, eff), { taxCodeId: 'ex', taxRate: 0 });
   assert.deepEqual(taxChoiceFor(0.0825, codes, eff), { taxCodeId: undefined, taxRate: 8.25 });
 });
+
+
+test('a saved tax code must match jurisdiction parts, not only the aggregate percentage', async () => {
+  const { taxChoiceFor } = await import('../lib/tax/resolveLineTax');
+  const codes = [
+    { id: 'north', components: [{ name: 'North County', rate: 0.05 }, { name: 'North City', rate: 0.0325 }] },
+    { id: 'south', components: [{ name: 'South County', rate: 0.05 }, { name: 'South City', rate: 0.0325 }] },
+  ];
+  const effective = (parts: Array<{ rate: number }>) => parts.reduce((sum, part) => sum + part.rate, 0);
+  const chosen = taxChoiceFor(0.0825, codes, effective, undefined, [
+    { name: 'South County', rate: 0.05 }, { name: 'South City', rate: 0.0325 },
+  ]);
+  assert.deepEqual(chosen, { taxCodeId: 'south', taxRate: 0 });
+  const unmatched = taxChoiceFor(0.0825, codes, effective, undefined, [
+    { name: 'Different County', rate: 0.05 }, { name: 'Different City', rate: 0.0325 },
+  ]);
+  assert.deepEqual(unmatched, { taxCodeId: undefined, taxRate: 8.25 });
+
+  const identified = [{ id: 'city-x', components: [{ name: 'Metro', rate: 0.0825, code: 'X', ids: ['jurisdiction-x'] }] }];
+  const sameAddress = taxChoiceFor(0.0825, identified, effective, undefined, [{ name: 'Metro', rate: 0.0825, code: 'X', ids: ['jurisdiction-x'] }]);
+  assert.deepEqual(sameAddress, { taxCodeId: 'city-x', taxRate: 0 });
+  const sameLabelOtherPlace = taxChoiceFor(0.0825, identified, effective, undefined, [{ name: 'Metro', rate: 0.0825, code: 'Y', ids: ['jurisdiction-y'] }]);
+  assert.deepEqual(sameLabelOtherPlace, { taxCodeId: undefined, taxRate: 8.25 }, 'matching percentage and display name cannot select a different jurisdiction');
+});

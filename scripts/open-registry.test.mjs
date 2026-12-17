@@ -240,7 +240,7 @@ test('active AI-7 numbered queue entries are rows with their inline status', () 
   assert.equal(ai7.length, 10, 'AI-7 lines 13–22 are ten numbered queue entries');
   const sourceLines = fs.readFileSync(path.join(ROOT, 'docs/coordination/AI-7.md'), 'utf8').split(/\r?\n/);
   for (const it of ai7) {
-    const sourceStatus = sourceLines[it.line - 1].match(/\[([ x~])\]/i)?.[1].toLowerCase();
+    const sourceStatus = sourceLines[it.line - 1]?.match(/\[([ x~pP])\]/i)?.[1].toLowerCase();
     assert.ok(sourceStatus, `${it.sourceId} has an inline status marker`);
     assert.equal(it.check, sourceStatus, `${it.sourceId} parsing preserves its inline status marker`);
     assert.ok(it.sourceId, `${it.line} must parse a source ID`);

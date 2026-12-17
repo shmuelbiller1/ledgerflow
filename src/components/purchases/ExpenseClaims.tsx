@@ -3,7 +3,7 @@ import { Receipt, Plus, Trash2, X } from 'lucide-react';
 import { useDialog } from '../../hooks/useDialog';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { formatCurrency, formatDecimal, getLocalDateISO, readAmountCents } from '../../lib/utils';
 import { claimOf, claimProblem, decimalNumber, decisionProblem, isClaimDraft, mileageLine, mileagePlaces, perDiemLine, rateInThousandths, workedLineProblem, type ClaimLine, type ClaimLineKind, type DistanceUnit } from '../../lib/expenseClaims';
 import { parseCorporateCardCsv, type CorporateCardImportResult } from '../../lib/corporateCardImport';
 import { mileageRateFor, perDiemRateFor, rateSuggestionText, COUNTRY_NAMES, type PerDiemRow, type RateCountry } from '../../lib/tax/expenseRateTables';
@@ -171,7 +171,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
   const [date, setDate] = useState(draft ? String(draft.date || '').slice(0, 10) || getLocalDateISO() : getLocalDateISO());
   const [note, setNote] = useState(String(draft?.metadata?.memo || ''));
   const [lines, setLines] = useState<DraftLine[]>(draft
-    ? [{ ...blankLine(), description: 'Receipt', amount: formatCurrency(draft.amountCents || 0, draft.currency || currency).replace(/[^\d.,-]/g, '').replace(/,/g, '') }]
+    ? [{ ...blankLine(), description: 'Receipt', amount: formatDecimal(draft.amountCents || 0, draft.currency || currency) }]
     : [blankLine()]);
   const [saving, setSaving] = useState(false);
   // A-107: the GSA locality table read from the person's own GSA file for this claim only.

@@ -44,9 +44,10 @@ export function recurringEstimateSchedule(estimate: Partial<Estimate>, frequency
   let nextOccurrence = calculateNextOccurrence(start, frequency, anchorDay);
   for (let steps = 0; steps < 1000 && nextOccurrence <= today.slice(0, 10); steps += 1) nextOccurrence = calculateNextOccurrence(nextOccurrence, frequency, anchorDay);
   const validityDays = estimateValidityDays(estimate);
-  const { id: _id, number: _number, status: _status, date: _date, expiryDate: _expiry, signToken: _token, signTokenAt: _tokenAt,
+  const { id: _id, number: _number, status: _status, date: _date, expiryDate: _expiry,
+    signToken: _token, signTokenBy: _tokenBy, signTokenAt: _tokenAt,
     signature: _signature, convertedInvoiceId: _converted, orderedAt: _orderedAt, orderedBy: _orderedBy,
-    createdAt: _created, updatedAt: _updated, ...estimateTemplate } = estimate as Estimate;
+    createdAt: _created, updatedAt: _updated, ...estimateTemplate } = estimate as Estimate & { signToken?: unknown; signTokenBy?: unknown; signTokenAt?: unknown };
   return {
     description: `Recurring estimate: ${estimate.customerName || 'Customer'}`,
     amountCents: estimate.amountCents || 0,
@@ -104,8 +105,11 @@ export function nextEstimateDraft(
   const validityDays = (estimate as { validityDays?: number }).validityDays || estimateValidityDays(estimate);
   const date = String(copy.date).slice(0, 10);
   const expiry = new Date(Date.parse(`${date}T00:00:00Z`) + validityDays * DAY_MS).toISOString().slice(0, 10);
+  const { signToken: _token, signTokenBy: _tokenBy, signTokenAt: _tokenAt, ...safeEstimate } = estimate as Partial<Estimate> & {
+    signToken?: unknown; signTokenBy?: unknown; signTokenAt?: unknown;
+  };
   return {
-    ...estimate,
+    ...safeEstimate,
     id: copy.id,
     number: copy.number,
     date,
@@ -113,8 +117,6 @@ export function nextEstimateDraft(
     status: 'draft',
     // each copy bills its own milestones: none is invoiced yet
     ...(Array.isArray(estimate.milestones) ? { milestones: estimate.milestones.map(({ invoicedAt: _done, ...m }) => m) } : {}),
-    signToken: undefined,
-    signTokenAt: undefined,
     signature: undefined,
     convertedInvoiceId: undefined,
     orderedAt: undefined,

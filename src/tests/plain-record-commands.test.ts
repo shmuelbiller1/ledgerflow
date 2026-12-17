@@ -293,6 +293,45 @@ test('money fields stay with the commands that post them (#822)', async () => {
   assert.equal((await remove(db, { collection: 'inventory', id: 'i-2' })).ok, true);
 });
 
+test('OPEN-146: plain record saves cannot change standard-cost basis with stock when the policy is on', async () => {
+  const db = seeded();
+  seedWorkspace(db, workspaceId, { standardCosting: { enabled: true } });
+  db.seed('inventory/widget', { id: 'widget', workspaceId, name: 'Widget', quantityAtHand: 4, standardCostCents: 1250, unitCostCents: 1100 });
+  const refused = await save(db, { collection: 'inventory', id: 'widget', data: { standardCostCents: 1400 } });
+  assert.equal(refused.ok, false);
+  if (!refused.ok) assert.equal(refused.code, 'CONFLICT');
+  assert.equal(db.read('inventory/widget')?.standardCostCents, 1250);
+
+  // Without the policy enabled this field retains its established behavior; stock quantity and actual cost stay guarded.
+  seedWorkspace(db, workspaceId, { standardCosting: { enabled: false } });
+  const updated = await save(db, { collection: 'inventory', id: 'widget', data: { standardCostCents: 1400 } });
+  assert.equal(updated.ok, true);
+});
+
+test('OPEN-1515: deleting an imported inventory item removes only its own external link in the same transaction', async () => {
+  const db = seeded();
+  db.seed('inventory/imported', { id: 'imported', workspaceId, name: 'Imported item', externalLinkId: 'csv-import:link-1' });
+  db.seed('externalEntityLinks/csv-import:link-1', {
+    id: 'csv-import:link-1', workspaceId, entityType: 'inventoryItem', internalId: 'imported', externalId: 'upstream-1',
+  });
+  const result = await remove(db, { collection: 'inventory', id: 'imported' });
+  assert.equal(result.ok, true);
+  assert.equal(db.read('externalEntityLinks/csv-import:link-1'), undefined);
+  assert.equal(db.read('inventory/imported'), undefined);
+});
+
+test('OPEN-1515: an edited externalLinkId cannot delete another workspace or record\'s lineage', async () => {
+  const db = seeded();
+  db.seed('inventory/attacker', { id: 'attacker', workspaceId, name: 'Attacker record', externalLinkId: 'other-link' });
+  db.seed('externalEntityLinks/other-link', {
+    id: 'other-link', workspaceId, entityType: 'inventoryItem', internalId: 'victim', externalId: 'upstream-victim',
+  });
+  const result = await remove(db, { collection: 'inventory', id: 'attacker' });
+  assert.equal(result.ok, true);
+  assert.equal(db.read('externalEntityLinks/other-link')?.internalId, 'victim');
+  assert.equal(db.read('inventory/attacker'), undefined);
+});
+
 test('LN1: a generic save cannot rewrite a loan\'s instalment list or re-price it once money moved', async () => {
   const db = seeded();
   const payment = { installment: 1, date: '2026-11-01', principalCents: 80_000, interestCents: 5_000, totalCents: 85_000 };

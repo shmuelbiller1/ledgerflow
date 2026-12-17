@@ -1,6 +1,7 @@
 import { LinkedRecordBoundary } from '../common/LinkedRecordPage';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 import { useLedgerStore } from '../../stores/useLedgerStore';
+import { useAuthStore } from '../../stores/useAuthStore';
 import React, { useEffect, useState, useMemo } from 'react'
 import { GroupedRowTable } from '../ui/RowTable';
 import { User } from '../../lib/db/auth';
@@ -181,6 +182,7 @@ function TaxManager({
   onDeleteTaxRate: onDeleteProp
 }: TaxManagerProps = {}) {
   const transactions = useLedgerStore(state => state.transactions || []);
+  const homeCurrency = useAuthStore(state => state.getCurrentWorkspace()?.currency);
   // A-235: the tax figures read the entries and the tax codes
   const dataHealth = useScreenDataHealth(['transactions', 'taxRates', 'accounts']);
   // The screen is opened from the menu with no props: it reads the workspace's own tax codes and
@@ -233,13 +235,13 @@ function TaxManager({
       .reduce((acc, tx) => {
         const incomeLines = tx.lines?.filter(l => isIncomeAccount(accountById.get(l.accountId))) || [];
         // Typically income lines are negative in a ledger (Credit)
-        return acc + incomeLines.reduce((sum, l) => sum + Math.abs(lineAmount(l, tx)), 0);
+        return acc + incomeLines.reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, homeCurrency)), 0);
       }, 0);
 
     const expenses = fromServer ? fromServer.expenses : yearTransactions
       .reduce((acc, tx) => {
         const expenseLines = tx.lines?.filter(l => accountById.get(l.accountId)?.type === 'expense') || [];
-        return acc + expenseLines.reduce((sum, l) => sum + Math.abs(lineAmount(l, tx)), 0);
+        return acc + expenseLines.reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, homeCurrency)), 0);
       }, 0);
 
     const netProfit = grossIncome - expenses;
@@ -271,7 +273,7 @@ function TaxManager({
     const salesTaxCollected = fromServer ? fromServer.salesTaxCollected : yearTransactions
       .flatMap(tx => (tx.lines || []).map(l => ({ line: l, tx })))
       .filter(({ line }) => accountById.get(line.accountId)?.name.toLowerCase().includes('sales tax'))
-      .reduce((acc, { line, tx }) => acc + lineAmount(line, tx), 0);
+      .reduce((acc, { line, tx }) => acc + lineAmount(line, tx, homeCurrency), 0);
 
     return {
       grossIncome,
@@ -282,7 +284,7 @@ function TaxManager({
       effectiveTaxRate,
       rateSource,
     };
-  }, [transactions, selectedYear, accounts, taxRates, includeSE, serverMonths, activity]);
+  }, [transactions, selectedYear, accounts, taxRates, includeSE, serverMonths, activity, homeCurrency]);
 
   return (
     <div className="space-y-12 p-4 md:p-6 lg:p-10 w-full max-w-[1550px] mx-auto pb-20 animate-in fade-in duration-500">

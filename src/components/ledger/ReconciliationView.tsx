@@ -36,6 +36,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
  const [bankOrder, setBankOrder] = useState<'needs-you' | 'age'>('needs-you');
  const today = getLocalDateISO();
  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+ const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
  // the server's bank-line update is for ledger writers (owner, accountant, bookkeeper); a viewer sees the note as text
  const canWriteNotes = hasRoleAtLeast(useCurrentRole(), 'bookkeeper');
  // I-22: the server's bank-line update (reconciliations.bankline) accepts a note; the screen shows it at once
@@ -404,7 +405,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                     {filteredBankFeed.map(line => {
                       const linkedTx = safeTransactions.find(t => t.id === line.matchedTransactionId);
                       const linkedCashCents = linkedTx
-                        ? cashLegForBankLine(linkedTx, cashAccountIds, line, l => lineAmount(l as Parameters<typeof lineAmount>[0], linkedTx))
+                        ? cashLegForBankLine(linkedTx, cashAccountIds, line, l => lineAmount(l as Parameters<typeof lineAmount>[0], linkedTx, homeCurrency))
                         : null;
                       const isSelected = selectedBankId === line.id;
 

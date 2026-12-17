@@ -4,6 +4,7 @@ import type { Customer, Invoice, Payment, Transaction } from '../../types';
 import { canDraftCreditNoteFromInvoice } from '../../lib/draftCreditNoteFromInvoice';
 import { useDraftCreditNoteFromInvoice } from '../../hooks/useDraftCreditNoteFromInvoice';
 import { calculateAmountDue } from '../../lib/documentMath';
+import { calculateDueDate, isFixedTerm } from '../../lib/paymentTerms';
 import { formatCurrency, formatDate, getLocalDateISO, parseLocalDate, safeConfirm } from '../../lib/utils';
 import { differenceInDays } from 'date-fns/differenceInDays';
 import { approvalDetail, approvalStatus, holdsSending } from '../../lib/invoiceApproval';
@@ -368,7 +369,9 @@ export default function InvoiceRecordPage({
                 canEdit={canEdit && isDraft}
                 onSave={async v => {
                   // updateEntity reports a refusal by returning false; throwing keeps the typed date open for a retry
-                  if (!(await updateEntity('invoices', invoice.id, { date: String(v) }, 'Invoice date saved'))) throw new Error('The invoice date was not saved');
+                  const date = String(v);
+                  const dueDate = invoice.paymentTerms && isFixedTerm(invoice.paymentTerms) ? calculateDueDate(date, invoice.paymentTerms) : undefined;
+                  if (!(await updateEntity('invoices', invoice.id, { date, ...(dueDate ? { dueDate } : {}) }, 'Invoice date saved'))) throw new Error('The invoice date was not saved');
                 }}
                 className="font-semibold text-[var(--text)]"
               />

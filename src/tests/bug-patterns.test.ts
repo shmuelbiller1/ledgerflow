@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { scan, scanFinancialIntegrity, counts, type Kind } from '../../scripts/bug-patterns';
+import { scan, scanFinancialIntegrity, counts, tickedRows, type Kind } from '../../scripts/bug-patterns';
 import { runOnce, workspaceScope, attempt, allSettledWrites } from '../lib/serverAction';
 
 const found = scan();
@@ -204,4 +204,29 @@ test('AU-6: partial ledger fields cannot patch accounting fields or their nested
   assert.throws(() => ledgerUpdateFields(writer, {}, { 'currency.code': 'EUR' }), /Restricted fields/);
   ledgerUpdateFields(writer, {}, { notes: 'checked' });
   assert.equal(calls, 1);
+});
+
+test('regenerating BUG_PATTERNS.md keeps rows that were ticked after a code check', () => {
+  const previous = [
+    '- [x] `silent-catch` src/a.ts:10 — save',
+    '- [ ] `silent-catch` src/a.ts:20 — load',
+    '- [x] `silent-catch` src/b.ts:5 — moved',
+    '- [x] `silent-catch` src/c.ts:1 — twin',
+    '- [ ] `silent-catch` src/c.ts:9 — twin',
+    '- [X] `sql-trusted-server-exemption` supabase/migrations/x.sql:3 — lf_guard',
+  ].join('\n');
+  const rows = [
+    '`silent-catch` src/a.ts:10 — save', // same text: stays ticked
+    '`silent-catch` src/a.ts:20 — load', // was open: stays open
+    '`silent-catch` src/b.ts:7 — moved', // line moved, one row with this name: keeps its tick
+    '`silent-catch` src/c.ts:2 — twin', // two rows share the name: a moved line is a new row
+    '`silent-catch` src/c.ts:9 — twin',
+    '`sql-trusted-server-exemption` supabase/migrations/x.sql:3 — lf_guard', // capital X counts
+    '`silent-catch` src/new.ts:1 — fresh', // new finding: open
+  ];
+  assert.deepEqual([...tickedRows(previous, rows)].sort(), [
+    '`silent-catch` src/a.ts:10 — save',
+    '`silent-catch` src/b.ts:7 — moved',
+    '`sql-trusted-server-exemption` supabase/migrations/x.sql:3 — lf_guard',
+  ]);
 });

@@ -54,6 +54,11 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.equal(res.status, 200, JSON.stringify(body));
     assert.deepEqual(body.usage, {
       plan: 'growth',
+      planSource: 'plan_override',
+      grantExpiresAt: null,
+      tester: false,
+      hasSubscription: false,
+      paymentStatus: null,
       unlimited: false,
       // QT1: only the month's manually written entries count (none of the three seeded rows is one; the
       // quota middleware counts the same way, so the screen and the refusal agree)
@@ -153,10 +158,22 @@ describe('Settings → Billing: usage', () => {
     assert.ok(!screen.queryAllByRole('alert').some(a => /AI limit for this month is reached/.test(a.textContent || '')));
   });
 
+  test('shows the effective grant source, expiry, and separate Stripe billing status', async () => {
+    setComponentWorkspace('owner');
+    stubFetchWithBodies(200, { status: 'success', usage: { plan: 'pro', planSource: 'platform_grant', grantExpiresAt: '2027-06-30T00:00:00.000Z',
+      tester: true, hasSubscription: true, paymentStatus: 'active', unlimited: true, seats: { used: 1, limit: 10 }, storageMb: { used: 0, limit: 500 },
+      assistant: { month: '2026-11', turns: 10, modelTurns: 20, costCents: 4, limits: { modelTurns: 50, costCents: 25 } } } });
+    render(<UsagePanel />);
+    await waitFor(() => assert.ok(screen.getByText(/Access policy: platform grant \(tester access\).*through 2027-06-30/)));
+    assert.ok(screen.getByRole('note').textContent?.includes('do not cancel it or stop its charges'));
+    assert.ok(screen.getByText('Assistant answers using AI (this month)'));
+    assert.ok(screen.queryByText(/no limits apply to this workspace/i) === null, 'tester AI safety limits are not hidden by the complimentary access notice');
+  });
+
   test('no limits: said in one line', async () => {
     setComponentWorkspace('owner');
     stubFetchWithBodies(200, { status: 'success', usage: { plan: 'pro', unlimited: true, entries: { used: 1, limit: null }, seats: { used: 1, limit: 25 }, storageMb: { used: 0, limit: 25000 } } });
     render(<UsagePanel />);
-    await waitFor(() => assert.ok(screen.getByText(`Free access (given by ${BRAND_NAME}): no limits apply to this workspace.`)));
+    await waitFor(() => assert.ok(screen.getByText(`Free access (given by ${BRAND_NAME}): workspace plan capacity limits are waived.`)));
   });
 });

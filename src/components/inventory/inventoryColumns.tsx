@@ -24,6 +24,7 @@ export interface InventoryColumnDeps {
   imageRefresh: Record<string, number>;
   showRuleIntel: boolean;
   canChangeStock: boolean;
+  standardCostingEnabled?: boolean;
   canPostStock: boolean;
   canRevalue: boolean;
   onSaveField: (item: InventoryItem, field: 'name' | 'sku' | 'category' | 'unitPriceCents' | 'unitCostCents' | 'standardCostCents', value: string | number) => Promise<void>;
@@ -38,7 +39,7 @@ export interface InventoryColumnDeps {
 
 export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<InventoryRowItem, unknown>[] {
   const {
-    workspaceId, items, categories, imageRefresh, showRuleIntel, canChangeStock, canPostStock, canRevalue,
+    workspaceId, items, categories, imageRefresh, showRuleIntel, canChangeStock, standardCostingEnabled, canPostStock, canRevalue,
     onSaveField, onCountItem, onRevalueItem, onCogsItem, onAdjustItem, onHistoryItem, onEditItem, onDeleteItem,
   } = deps;
 
@@ -168,7 +169,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
               className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"
             />
             {item.itemType !== 'service' && !item.bundleParts?.length && (
-              <span className="flex flex-wrap items-center gap-1 text-xs text-[var(--muted)]">
+              <span className="flex flex-wrap items-center gap-1 text-xs text-[var(--muted)]" title={standardCostingEnabled && item.quantityAtHand > 0 ? 'Standard cost is locked while standard-costed stock is on hand; revalue or sell/count stock to zero first.' : undefined}>
                 <span>Standard</span>
                 <InlineEdit
                   kind="money"
@@ -176,7 +177,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                   display={item.standardCostCents === undefined ? undefined : formatCurrency(item.standardCostCents)}
                   placeholder="Set standard"
                   label={`Standard cost of ${item.name}`}
-                  canEdit={canChangeStock}
+                  canEdit={canChangeStock && !(standardCostingEnabled && item.quantityAtHand > 0)}
                   validate={v => (validStandardCost(v) === null ? 'A standard cost is zero or more' : null)}
                   onSave={v => onSaveField(item, 'standardCostCents', v)}
                   className="font-mono tabular-nums"
