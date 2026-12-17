@@ -35,17 +35,20 @@ type ChartRow = DocumentData & { id: string };
  * there is none; the commit creates it in the same transaction as the entries.
  */
 export function clearingAccount(accounts: ChartRow[], workspaceId: string, partnerId: string, type: 'asset' | 'liability', name: string, db: { collection(name: string): { doc(): { id: string } } }): ChartRow {
-  const tagged = accounts.find(a => a.role === 'intercompany' && a.intercompanyPartnerId === partnerId && a.type === type);
+  // IC1b: an archived account is never chosen
+  const live = accounts.filter(a => !a.isArchived && !a.archived);
+  const tagged = live.find(a => a.role === 'intercompany' && a.intercompanyPartnerId === partnerId && a.type === type);
   if (tagged) return tagged;
-  const legacy = accounts.find(a => !a.intercompanyPartnerId && a.type === type && String(a.name || '').trim().toLowerCase() === name.toLowerCase());
+  // a legacy account with this partner's name and no partner tag (and no other role) is reused; the commit
+  // tags it (needsPartnerTag) so a second partner company with the same name gets its own account
+  const legacy = live.find(a => !a.intercompanyPartnerId && (!a.role || a.role === 'intercompany') && a.type === type && String(a.name || '').trim().toLowerCase() === name.toLowerCase());
   if (legacy) return legacy;
-  const code = type === 'asset' ? '1300' : '2300';
   return {
     id: db.collection('chartAccounts').doc().id,
     workspaceId,
     name,
-    // a second partner's account does not reuse the code already in the chart
-    ...(accounts.some(a => a.code === code) ? {} : { code }),
+    // IC1b: the first free code in the range (1300–1399 or 2300–2399); none when the range is full
+    ...freeClearingCode(accounts, type === 'asset' ? 1300 : 2300),
     type,
     subtype: type === 'asset' ? 'other_current_asset' : 'other_current_liability',
     category: type === 'asset' ? 'Receivables' : 'Payables',
@@ -54,6 +57,17 @@ export function clearingAccount(accounts: ChartRow[], workspaceId: string, partn
     balanceCents: 0,
     createdAt: new Date().toISOString(),
   };
+}
+
+function freeClearingCode(accounts: ChartRow[], first: number): { code?: string } {
+  const taken = new Set(accounts.map(a => String(a.code ?? '').trim()));
+  for (let code = first; code < first + 100; code++) if (!taken.has(String(code))) return { code: String(code) };
+  return {};
+}
+
+/** True when an existing clearing account chosen for `partnerId` still has to be tagged with that partner (IC1b). */
+export function needsPartnerTag(account: ChartRow, chart: ChartRow[]): boolean {
+  return chart.some(a => a.id === account.id) && !account.intercompanyPartnerId;
 }
 
 async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition<typeof intercompanyInput>['prepare']>>[0], input: z.output<typeof intercompanyInput>) {
@@ -223,6 +237,9 @@ export const journalIntercompanyCommand: CommandDefinition<typeof intercompanyIn
     }
     if (!p.sourceAccounts.some(a => a.id === p.sourceClearing.id)) tx.create(ctx.db.collection('chartAccounts').doc(p.sourceClearing.id), p.sourceClearing);
     if (!p.targetAccounts.some(a => a.id === p.targetClearing.id)) tx.create(ctx.db.collection('chartAccounts').doc(p.targetClearing.id), p.targetClearing);
+    // IC1b: a reused legacy account is tagged with its partner so it is never shared with another one
+    if (needsPartnerTag(p.sourceClearing, p.sourceAccounts)) tx.update(ctx.db.collection('chartAccounts').doc(p.sourceClearing.id), { role: 'intercompany', intercompanyPartnerId: input.targetWorkspaceId });
+    if (needsPartnerTag(p.targetClearing, p.targetAccounts)) tx.update(ctx.db.collection('chartAccounts').doc(p.targetClearing.id), { role: 'intercompany', intercompanyPartnerId: input.sourceWorkspaceId });
     ledgerCreate(tx, ctx.db.collection('transactions').doc(p.sourceTxId), { ...p.validSource, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     ledgerCreate(tx, ctx.db.collection('transactions').doc(p.targetTxId), { ...p.validTarget, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     await writeServerAuditLog({ workspaceId: input.targetWorkspaceId, uid: ctx.actor, email: ctx.email, action: 'INTERCOMPANY_TRANSFER_POSTED', entityType: 'transaction', entityId: p.targetTxId, details: { description: `Posted intercompany receipt from ${p.sourceWsData.name}`, sourceWorkspaceId: input.sourceWorkspaceId, sourceTxId: p.sourceTxId, amountCents: p.targetCents } }, { db: ctx.db, tx });
