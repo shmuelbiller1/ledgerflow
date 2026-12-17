@@ -32,7 +32,7 @@ import {
   type DocumentData,
   type SetOptions,
 } from './firestore';
-import { assertGuestSession, guestSession } from './guestDatabase';
+import { assertGuestSession, guestSession, readGuestTable, SAMPLE_WORKSPACE_ID, writeGuestBatch } from './guestDatabase';
 
 /**
  * Every entry point starts here: no guest session, no write. The message is the one the demo already
@@ -47,6 +47,32 @@ export async function localAdd(table: string, data: DocumentData): Promise<strin
   requireLocalStore();
   const ref = await addDoc(collection(db, table), data);
   return ref.id;
+}
+
+/** Create a stable-id record or replay the original create without replacing later edits.
+ * The guest read and write are synchronous in one session, so competing calls cannot both
+ * observe an absent row. This is only for the sample company, never a server write.
+ */
+export function localCreateOrReplay(table: string, id: string, fields: DocumentData): void {
+  const session = guestSession();
+  if (!session) throw new Error('The sample company has closed.');
+  // Apply the same boundaries on a replay as on a new write; never let an existing row
+  // short-circuit invalid table/id or tenant checks.
+  if (['__proto__', 'prototype', 'constructor'].includes(table) || ['__proto__', 'prototype', 'constructor'].includes(id)) {
+    throw new Error('Invalid sample record.');
+  }
+  if ((fields.workspaceId !== undefined && fields.workspaceId !== SAMPLE_WORKSPACE_ID)
+      || (table === 'workspaces' && id !== SAMPLE_WORKSPACE_ID)) {
+    throw new Error('Only the sample company can be changed in the demo.');
+  }
+  const existing = readGuestTable(table, session).find(row => row.id === id)?.data;
+  if (existing) {
+    if (Object.entries(fields).some(([key, value]) => JSON.stringify(existing[key]) !== JSON.stringify(value))) {
+      throw new Error('This save identity already belongs to a different record.');
+    }
+    return;
+  }
+  writeGuestBatch([{ op: 'set', table, id, data: { ...fields, createdAt: new Date().toISOString() } }], session);
 }
 
 /** Write a record in the sample company, replacing it (`merge` keeps the fields it does not name). */

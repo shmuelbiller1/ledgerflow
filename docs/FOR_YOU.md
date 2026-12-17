@@ -14,6 +14,33 @@ removed from this list.
 
 Last updated: 2026-12-15 (RCC-1, #1349 merged: transfers between labels and opening balances by label added; defaults stated).
 
+## 17 Dec — #1392 (budget enforcement): two access/money questions (PR held until you answer)
+
+1. **Who may save or delete a budget?** #1392 makes it **owner only** (today: owner, accountant, bookkeeper).
+   Accountants lose it too, and the Budgets screen still shows the buttons to everyone.
+   **Default until you answer:** keep today's three roles; the PR is held. Reply "budgets owner only" or
+   "budgets owner + accountant" or "budgets as today".
+2. **May a blocking budget stop depreciation, an approved pay run or a recurring entry?** With
+   `budgetControl: 'block'`, #1392 refuses those too. **Default:** not merged until you decide; my suggestion
+   is that a budget *warns* on depreciation and payroll (they are not optional spending) and blocks the rest.
+   Reply "block all" or "warn on depreciation and payroll".
+
+(Also needed before merge, for the author: location stock counts skip the budget check, and a pay run's
+check uses the preview's amounts. Details in the PR review.)
+
+## 17 Dec — #1394 sandbox content hash migration: applied (done)
+
+Applied live on 17 Dec with your approval. The 4 Nov sandbox migrations are now also in the live history (issue #1371), so live and repo match: 104 = 104.
+
+### Earlier note
+
+#1394 merged on 17 Dec with `supabase/migrations/20261216130000_sandbox_ignore_ledger_health_in_content_version.sql`.
+Claude tried to apply it twice, but the Supabase approval prompt was closed by session restarts each time.
+It replaces one sandbox function so that the daily ledger-health refresh no longer marks every pending Flo
+draft as stale. It is safe to run twice. Until it runs, Flo drafts may ask for a re-check after the daily
+health job; nothing else is affected. To apply it, approve the prompt when Claude asks next, or run the
+file's SQL in the Supabase SQL editor (project ledgerflow).
+
 ## 16 Dec — Live database checked: every merged migration is applied (done)
 
 Claude applied the four migrations merged today and checked each on the live database afterwards:

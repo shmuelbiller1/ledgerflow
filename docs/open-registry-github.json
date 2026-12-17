@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T02:20:03.594Z",
+  "generatedAt": "2026-12-17T16:30:10.785Z",
   "issues": [
     {
       "number": 150,
@@ -1112,13 +1112,18 @@
         },
         {
           "id": "RV2",
-          "checked": false,
-          "text": "RV2 · A reverse \"replacement\", like `journal.create`, keeps a caller-sent `reversalEventId` and document-link `metadata`: the new entry can be born \"already reversed\" (it can never be reversed) or falsely \"owned\" by an invoice · pre-window"
+          "checked": true,
+          "text": "RV2 · A reverse \"replacement\", like `journal.create`, keeps a caller-sent `reversalEventId` and document-link `metadata`: the new entry can be born \"already reversed\" (it can never be reversed) or falsely \"owned\" by an invoice · pre-window · fixed in #1413 (289ef4eff)"
         },
         {
           "id": "IC1",
+          "checked": true,
+          "text": "IC1 · Intercompany picks its clearing account by name, not by counterparty: with three companies, A→C is booked to A's \"Due From B\" · `reverseRoutes.ts:322` at the base, moved by `a1cfc260d` (18 Nov) · fixed in #1413 (289ef4eff)"
+        },
+        {
+          "id": null,
           "checked": false,
-          "text": "IC1 · Intercompany picks its clearing account by name, not by counterparty: with three companies, A→C is booked to A's \"Due From B\" · `reverseRoutes.ts:322` at the base, moved by `a1cfc260d` (18 Nov)"
+          "text": "IC1b · Intercompany follow-ups from the audit of #1413: (1) an untagged legacy clearing account reused by name is never tagged with the partner id, so two partner companies with the same name would still share it; (2) when code 1300/2300 is taken the new account gets no code; (3) archived accounts are not excluded from the choice · found by the audit of #1413 (17 Dec)"
         },
         {
           "id": "MB1",
@@ -1547,8 +1552,20 @@
         },
         {
           "id": null,
+          "checked": true,
+          "text": "BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec) · fixed in #1407 (d13a4bb9e)",
+          "grade": "P2"
+        },
+        {
+          "id": null,
           "checked": false,
-          "text": "BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec)",
+          "text": "BL1c · A bank line's AI suggestion can be booked twice: \"create entry & match\" or pay-from-line replaces the suggested draft, and that draft can still be approved later, so the same money is posted twice · found by the audits of #1407 (17 Dec)",
+          "grade": "P2"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "BL1d · `ledgerHealthCheck` leaves out pending bank lines that carry a suggestion, so the health check undercounts unreconciled lines · found by the audits of #1407 (17 Dec)",
           "grade": "P2"
         },
         {
@@ -2287,8 +2304,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Record the four sandbox migrations as applied in the history (`supabase migration repair --status applied <version>`). Do not re-run them."
+          "checked": true,
+          "text": "Record the four sandbox migrations as applied in the history (`supabase migration repair --status applied <version>`). Do not re-run them. — done 17 Dec by AI #1: history rows inserted for the 4 versions (nothing re-run); live history now 104 = 104 repo files, names match."
         },
         {
           "id": null,
@@ -2529,6 +2546,14 @@
       "state": "merged"
     },
     "1349": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1392": {
+      "type": "pr",
+      "state": "open"
+    },
+    "1394": {
       "type": "pr",
       "state": "merged"
     }

@@ -14,6 +14,7 @@ import { z } from '../../lib/validation';
 import { assertPostingOpen } from '../../lib/periodLock';
 import { isPostable } from '../../lib/txFilters';
 import { settlesUnpostedRefusal } from './reconciliationAudit';
+import { stripServerOwnedEntryFields } from './ledgerEditGuards';
 import { errorMessage, type RequestUser } from '../auth/requestUser';
 import { assertSameRequest, requestPayloadHash } from '../utils/idempotency';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
@@ -182,7 +183,9 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   const seenTxIds = new Set<string>();
   const validatedTransactions: Transaction[] = options.preflight ? [...options.preflight.transactions] : [];
   const validationSource = options.preflight?.transactions || transactions || [];
-  for (const tx of validationSource) {
+  for (const raw of validationSource) {
+    // RV2: a bulk entry is hand-made too; the server alone marks an entry reversed or a correction of another
+    const tx = options.preflight ? raw : stripServerOwnedEntryFields(raw);
     if (tx.id) {
       if (seenTxIds.has(tx.id)) {
         throw new BulkRefusal(400, { error: `Duplicate transaction ID '${tx.id}' in bulk request payload.` });

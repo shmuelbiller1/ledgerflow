@@ -3150,5 +3150,20 @@
   "docs/coordination/AI-6.md:#1327-a [P1] `src/components/intelligence/assistantText.ts:233`: live and sandbox `TURN_UNCERTAIN` both map to · fixed in #1388 (6582c8d6d)": "OPEN-3149",
   "GitHub #1325:#1314 src/server/routes/sandboxRoutes.ts:~245 — `typeof workspace.currency === 'string' ? workspace.currency : 'USD'` (same as || 'USD') → refuse when no currency. · fixed in #1389 (7d5f13090)": "OPEN-3150",
   "docs/coordination/AI-2.md:`ApiHubKeys.tsx:49` discard keeps name/scopes/expiry/perMinute → reset them. · fixed in #1391 (ef97c02e6)": "OPEN-3151",
-  "docs/FOR_YOU.md:16 Dec — Live database checked: every merged migration is applied (done)": "OPEN-3152"
+  "docs/FOR_YOU.md:16 Dec — Live database checked: every merged migration is applied (done)": "OPEN-3152",
+  "GitHub #1329:BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec) · fixed in #1407 (d13a4bb9e)": "OPEN-3153",
+  "GitHub #1329:BL1c · A bank line's AI suggestion can be booked twice: \"create entry & match\" or pay-from-line replaces the suggested draft, and that draft can still be approved later, so the same money is posted twice · found by the a": "OPEN-3154",
+  "GitHub #1329:BL1d · `ledgerHealthCheck` leaves out pending bank lines that carry a suggestion, so the health check undercounts unreconciled lines · found by the audits of #1407 (17 Dec)": "OPEN-3155",
+  "docs/coordination/AI-2.md:`BudgetManager.tsx:99` discard keeps `editingBudget`/`newBudget`/labels → \"New budget\" after discarding an edit overwrites the edited budget. Reset in the discard callback. Fixed in #1394 (ee0f0b666).": "OPEN-3156",
+  "docs/coordination/AI-3.md:#1314 guest setup error: if `initializeGuestDatabase` throws, views say \"Loading the sample company…\" forever (`guestDatabase.ts:55`). Show an error with a retry. Fixed in #1394 (ee0f0b666).": "OPEN-3157",
+  "docs/coordination/AI-5.md:#1293 statement by entity: \"not in this statement\" lists payments of any date and direction (`statementByEntity.ts:293`). Apply `computeStatement`'s direction and date ≤ end filter first. Fixed in #1394 (ee0f0b666).": "OPEN-3158",
+  "docs/coordination/AI-5.md:#1276 receipt capture: a receipt with no stated currency is parsed as two decimals and labelled with the book currency (`receipt-capture.ts:153`). JPY \"12.50\" shows JPY 1250. Show it without a code, or refuse. Fixed in #": "OPEN-3159",
+  "docs/coordination/AI-5.md:#1237 receipt e-mail date: the Date header becomes a UTC day (`receiptEmailParser.ts:218`), so a bill can land in the previous (closed) period. Use the header's offset or the workspace time zone. Fixed in #1394 (ee0f0b66": "OPEN-3160",
+  "docs/FOR_YOU.md:17 Dec — #1392 (budget enforcement): two access/money questions (PR held until you answer)": "OPEN-3161",
+  "docs/FOR_YOU.md:Who may save or delete a budget? #1392 makes it owner only (today: owner, accountant, bookkeeper).": "OPEN-3162",
+  "docs/FOR_YOU.md:May a blocking budget stop depreciation, an approved pay run or a recurring entry? With": "OPEN-3163",
+  "GitHub #1322:IC1b · Intercompany follow-ups from the audit of #1413: (1) an untagged legacy clearing account reused by name is never tagged with the partner id, so two partner companies with the same name would still share it; (2) wh": "OPEN-3164",
+  "docs/FOR_YOU.md:17 Dec — one migration to apply: #1394 sandbox content hash (needs the Supabase connector)": "OPEN-3165",
+  "GitHub #1371:Record the four sandbox migrations as applied in the history (`supabase migration repair --status applied <version>`). Do not re-run them. — done 17 Dec by AI #1: history rows inserted for the 4 versions (nothing re-run)": "OPEN-3166",
+  "docs/FOR_YOU.md:17 Dec — #1394 sandbox content hash migration: applied (done)": "OPEN-3167"
 }

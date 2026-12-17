@@ -139,8 +139,11 @@ test('review P2: after paging to the final page, the 15s poll does not collapse 
   await waitFor(() => assert.ok(screen.getAllByText('page1@example.test').length >= 1));
   const callsAfterFirstPage = userCalls.length;
   assert.ok(callsAfterFirstPage >= 1, 'first page fetched');
-  // Page to the final page (null cursor).
-  fireEvent.click(screen.getByRole('button', { name: /load more/i }));
+  // Page to the final page (null cursor). A second first-page fetch (mount + the poll enabling)
+  // can still be in flight, when the button reads "Loading…" and is disabled: wait for it.
+  const loadMore = await screen.findByRole('button', { name: /load more/i });
+  await waitFor(() => assert.equal((loadMore as HTMLButtonElement).disabled, false));
+  fireEvent.click(loadMore);
   await waitFor(() => assert.ok(screen.getAllByText('page2@example.test').length >= 1));
   assert.ok(screen.getAllByText('page1@example.test').length >= 1, 'appended rows stay visible');
   const callsAfterPaging = userCalls.length;
