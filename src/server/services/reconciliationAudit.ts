@@ -69,7 +69,8 @@ export const SETTLE_FLAGS = ['isCleared', 'reconciled', 'isReconciled'] as const
  * already on stays allowed, so voiding or deleting an entry cleared earlier is not refused here.
  */
 export function settlesUnpostedRefusal(id: string, before: DocumentData | null | undefined, after: DocumentData): string | null {
-  const turnsOn = SETTLE_FLAGS.some(key => after[key] === true && before?.[key] !== true);
+  // read the way the readers do (truthy), so a sent 'true' string counts as turning the flag on
+  const turnsOn = SETTLE_FLAGS.some(key => Boolean(after[key]) && !before?.[key]);
   const refusal = turnsOn ? unpostedEntryRefusal(after) : null;
   return refusal ? `Transaction ${id} cannot be cleared or reconciled: ${refusal}` : null;
 }
