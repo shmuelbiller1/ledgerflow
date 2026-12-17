@@ -140,6 +140,7 @@ describe('Uniform Structure file screen', () => {
     setWorkspace(true);
     const urls = stubFetch(500, {});
     render(<UniformStructureReportView />);
+    fireEvent.change(screen.getByLabelText('Year'), { target: { value: '2026' } });
     await waitFor(() => assert.ok(screen.getByText(/opening balances could not be read from the server/)));
     assert.ok(urls.some(url => url.includes('/api/v1/balances?') && url.includes('asOf=2025-12-31') && url.includes('workspaceId=ws-a')), urls.join(' | '));
     fireEvent.click(screen.getByRole('checkbox', { name: /I understand this file has not passed/ }));
@@ -150,6 +151,7 @@ describe('Uniform Structure file screen', () => {
     setWorkspace(true);
     stubFetch(200, { accounts: {} });
     render(<UniformStructureReportView />);
+    fireEvent.change(screen.getByLabelText('Year'), { target: { value: '2026' } });
     await waitFor(() => assert.equal(screen.queryByText(/opening balances are still loading/), null));
 
     // record counts: A100 + 3 B100 + 3 B110 + 2 C100 (invoice 305, receipt 400) + D110 + D120 + Z900 = 12, no M100

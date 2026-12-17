@@ -174,7 +174,7 @@ function allocate(total: number, weights: number[]): number[] {
  * discount (1266) that makes 1265 × 1264 − 1266 = 1267 exactly, so Σ1267 = C100 net. Negative lines
  * (a returned item) are spread with their sign. Recorded figures only, no new rates.
  */
-function documentLines(doc: ExportableDocument, documentNo: string, netCents: number): DocumentLine[] {
+function documentLines(doc: ExportableDocument, documentNo: string, netCents: number, taxCents = 0): DocumentLine[] {
   const raw: Array<{ description: string; quantity: number; grossCents: number; rateCents?: number; vatRatePercent?: number }> = [];
   if ('items' in doc && doc.items && doc.items.length > 0) {
     for (const item of doc.items) {
@@ -198,7 +198,18 @@ function documentLines(doc: ExportableDocument, documentNo: string, netCents: nu
   // Nothing to spread over, or no net amount the lines can be scaled to: keep the lines as recorded.
   if (!Number.isFinite(entered) || entered <= 0 || entered - discount <= 0 || netCents <= 0) return asIs;
   const preDiscountNet = Math.round((netCents * entered) / (entered - discount));
-  const weights = raw.map(line => line.grossCents);
+  // Lines entered with VAT included and at different rates: each line's share of the net comes
+  // from its own amount without its own VAT (gross / (1 + rate)), so a 0% line is not charged part
+  // of another line's VAT. The document's recorded pricesIncludeTax decides; without one, the
+  // lines after the discount adding up to net + VAT does. Lines entered
+  // without VAT, or all at one rate, keep the plain spread by entered amount (the same proportions).
+  const rates = raw.map(line => line.vatRatePercent);
+  const mixedRates = new Set(rates).size > 1 && rates.every(rate => typeof rate === 'number' && Number.isFinite(rate) && rate >= 0);
+  const recordedInclusive = 'pricesIncludeTax' in doc ? doc.pricesIncludeTax : undefined;
+  const vatIncluded = recordedInclusive ?? (taxCents > 0 && Math.abs(entered - discount - (netCents + taxCents)) <= raw.length);
+  const weights = mixedRates && vatIncluded
+    ? raw.map(line => line.grossCents / (1 + (line.vatRatePercent as number) / 100))
+    : raw.map(line => line.grossCents);
   const pre = allocate(preDiscountNet, weights);
   const net = allocate(netCents, weights);
   return raw.map((line, i) => {
@@ -348,7 +359,7 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
     const amountInclVatCents = doc.amountCents;
     const documentNo = documentNumber(doc);
 
-    const lines = documentLines(doc, documentNo, amountInclVatCents - taxCents);
+    const lines = documentLines(doc, documentNo, amountInclVatCents - taxCents, taxCents);
     documents.push({
       documentType,
       documentNo,

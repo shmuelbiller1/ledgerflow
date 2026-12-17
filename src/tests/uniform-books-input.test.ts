@@ -473,3 +473,64 @@ test('UF3 (audit B1): the server\'s sums of earlier entries are used when given,
   const opening = Object.fromEntries(result.input.accounts.map(entry => [entry.accountKey, entry.openingBalanceCents]));
   assert.deepEqual(opening, { 1000: 570000, 2200: -120000, 4000: 0 });
 });
+
+// ---- review follow-ups: mixed VAT rates, and the restatement and openings in JPY books ----
+
+test('UF2 review: tax-included lines at different rates each lose only their own VAT', () => {
+  // 118.00 at 18% (100.00 + 18.00 VAT) and 100.00 at 0%: net 200.00, VAT 18.00, total 218.00.
+  // Spread by entered amount, the 0% line used to carry 91.74 and the 18% line 108.26.
+  const result = buildUniformBooksInput(source({
+    payments: [],
+    invoices: [invoice({
+      amountCents: 21800, taxAmountCents: 1800, pricesIncludeTax: true,
+      items: [
+        { id: 'i1', description: 'Taxed', quantity: 1, rateCents: 11800, amountCents: 11800, accountId: 'a2', taxRate: 18 },
+        { id: 'i2', description: 'Zero', quantity: 1, rateCents: 10000, amountCents: 10000, accountId: 'a2', taxRate: 0 },
+      ],
+    } as Partial<Invoice>)],
+  }));
+  assert.deepEqual(d110(result, '1001').map(l => [l.description, l.unitPriceExclVatCents, l.lineTotalCents, l.vatRatePercent]), [
+    ['Taxed', 10000, 10000, 18],
+    ['Zero', 10000, 10000, 0],
+  ]);
+});
+
+test('UF2 review: a JPY book restates tax-included lines in whole yen', () => {
+  // ¥1,100 at 10% (¥1,000 + ¥100) and ¥550 at 10% (¥500 + ¥50), 3 units: net ¥1,500, VAT ¥150, total ¥1,650
+  const result = buildUniformBooksInput(source({
+    baseCurrency: 'JPY',
+    payments: [],
+    invoices: [invoice({
+      currency: 'JPY', amountCents: 1650, taxAmountCents: 150, pricesIncludeTax: true,
+      items: [
+        { id: 'i1', description: 'Tea', quantity: 1, rateCents: 1100, amountCents: 1100, accountId: 'a2', taxRate: 10 },
+        { id: 'i2', description: 'Cups', quantity: 3, rateCents: 183, amountCents: 550, accountId: 'a2', taxRate: 10 },
+      ],
+    } as Partial<Invoice>)],
+  }));
+  const lines = d110(result, '1001');
+  // Cups: ¥500 over 3 units → unit ¥167 (rounded up), 3 × 167 = ¥501, line discount ¥1, total ¥500
+  assert.deepEqual(lines.map(l => [l.unitPriceExclVatCents, l.lineDiscountCents, l.lineTotalCents]), [[1000, undefined, 1000], [167, 1, 500]]);
+  assert.equal(result.baseCurrency, 'JPY');
+  const out = writeUniformFiles(result.input, { ...OPTIONS, baseCurrency: result.baseCurrency });
+  assert.ok(out.bkmvdataText.split('\r\n').some(row => row.startsWith('D110') && row.includes('+00000000000500')));
+});
+
+test('UF3 review: JPY opening balances carry earlier years in whole yen', () => {
+  const accounts = [
+    { id: 'bank', code: '1000', name: 'Bank', type: 'asset', openingBalanceCents: 100000 },
+    { id: 'sales', code: '4000', name: 'Sales', type: 'revenue', openingBalanceCents: 0 },
+  ] as ChartAccount[];
+  // ¥100,000 stored opening + ¥5,000 earned in 2024 = ¥105,000 at 1 Jan 2025
+  const fromHistory = buildUniformBooksInput(source({
+    baseCurrency: 'JPY', accounts, invoices: [], payments: [],
+    transactions: [tx('old', '2024-06-01', [line('o1', 'bank', 5000), line('o2', 'sales', -5000)])],
+  }));
+  assert.deepEqual(Object.fromEntries(fromHistory.input.accounts.map(e => [e.accountKey, e.openingBalanceCents])), { 1000: 105000, 4000: 0 });
+  // the server's sums win over the loaded history: ¥100,000 + ¥7,000 = ¥107,000
+  const fromServer = buildUniformBooksInput(source({
+    baseCurrency: 'JPY', accounts, invoices: [], payments: [], transactions: [],
+    priorEntryBalances: { bank: 7000, sales: -7000 },
+  }));
+  assert.deepEqual(Object.fromEntries(fromServer.input.accounts.map(e => [e.accountKey, e.openingBalanceCents])), { 1000: 107000, 4000: 0 });
+});

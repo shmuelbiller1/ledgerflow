@@ -65,9 +65,11 @@ function downloadUniformText(filename: string, text: string): void {
  * The browser leaves the entries of closed years to the server, so the B110 opening balances come
  * from here. `undefined` while it loads, `null` when it failed.
  */
-function usePriorEntryBalances(workspaceId: string | null | undefined, year: string, enabled: boolean): Record<string, number> | null | undefined {
+function usePriorEntryBalances(workspaceId: string | null | undefined, year: string, enabled: boolean, priorStamp: string): Record<string, number> | null | undefined {
   const asOf = /^\d{4}$/.test(year) ? `${String(Number(year) - 1).padStart(4, '0')}-12-31` : '';
-  const key = enabled && workspaceId && asOf ? [workspaceId, asOf].join('|') : '';
+  // priorStamp changes when an entry dated up to asOf is added, edited or removed here, so a
+  // backdated posting re-reads the openings (and blocks the download until that read answers).
+  const key = enabled && workspaceId && asOf ? [workspaceId, asOf, priorStamp].join('|') : '';
   const [answer, setAnswer] = useState<{ key: string; accounts: Record<string, number> | null } | null>(null);
   useEffect(() => {
     if (!key || !workspaceId) return;
@@ -138,7 +140,19 @@ export default function UniformStructureReportView({
   }, [scoped, thisYear]);
 
   const taxId = useMemo(() => ilDealerNumber(workspace?.taxProfiles), [workspace]);
-  const priorEntryBalances = usePriorEntryBalances(currentWorkspaceId, year, !isGuest);
+  const priorStamp = useMemo(() => {
+    const yearStart = `${year}-01-01`;
+    let count = 0;
+    let hash = 0;
+    for (const tx of scoped.transactions) {
+      if (!tx.date || tx.date >= yearStart) continue;
+      count += 1;
+      const text = [tx.id, tx.status, tx.date, (tx as { updatedAt?: unknown }).updatedAt ?? '', (tx.lines ?? []).map(line => [line.accountId, line.amountCents].join(':')).join(',')].join('~');
+      for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
+    }
+    return [count, (hash >>> 0).toString(36)].join('.');
+  }, [scoped.transactions, year]);
+  const priorEntryBalances = usePriorEntryBalances(currentWorkspaceId, year, !isGuest, priorStamp);
   const addressLine = workspace?.branding?.address;
   const raw = { transactions, accounts, invoices, bills, creditNotes, vendorCredits, payments, inventory };
 
