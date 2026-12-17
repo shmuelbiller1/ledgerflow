@@ -555,6 +555,31 @@ describe('E-50 review regressions: text extraction and document-local amounts', 
     assert.equal(email('Total 2 items $25.00\nGrand Total: $25.00').attachments[0].amountCents, 2500);
   });
 
+  it('G3 recheck: "$12.00 USD" is named by its code; subtotals, counts and addresses are not the tax or total', () => {
+    for (const [body, book, currency, total, tax] of [
+      ['Total: $12.00 USD', 'CAD', 'USD', 1200, 0],
+      ['Amount charged: $49.00 USD', 'AUD', 'USD', 4900, 0],
+      ['Grand Total: $1,234.56 CAD', 'USD', 'CAD', 123456, 0],
+      ['Total: 12.00 $ CAD', 'USD', 'CAD', 1200, 0],
+      ['Total: CA$ 12.00 USD', 'USD', 'CAD', 1200, 0],
+      ['סה"כ ללא מע"מ 100.00 מע"מ 18.00 סה"כ כולל מע"מ 118.00', 'ILS', 'ILS', 11800, 1800],
+      ['סה"כ חייב במע"מ: 100.00\nמע"מ: 18.00\nסה"כ לתשלום: 118.00', 'ILS', 'ILS', 11800, 1800],
+      ['Total excl. VAT: 100.00\nVAT: 20.00\nGrand Total: 120.00', 'EUR', 'EUR', 12000, 2000],
+      ['Tax total: 8.00\nTotal: 108.00', 'USD', 'USD', 10800, 800],
+      ['Tax ID: 12-3456789\nTotal: $40.00', 'USD', 'USD', 4000, 0],
+      ['Total: $9.99/month', 'USD', 'USD', 999, 0],
+      ['Grand Total: $110.00 123 Main St', 'USD', 'USD', 11000, 0],
+    ] as const) {
+      const row = email(body, { book }).attachments[0];
+      assert.equal(row.currency, currency, body);
+      assert.equal(row.amountCents, total, body);
+      assert.equal(row.taxAmountCents, tax, body);
+    }
+    for (const body of ['Total 2 bags', 'Total 3 tickets', 'Total: 2 x $12.00', 'סה"כ 3 מוצרים', "Total: 12'34"]) {
+      assert.equal(email(body).attachments[0].amountCents, 0, body);
+    }
+  });
+
   it('prefers embedded receipt evidence over conflicting email totals and references', () => {
     const parsed = email('Receipt #WRONG-99\nGrand Total: $999.00', {
       pdf: 'Receipt #RIGHT-42 - Tax: $10.00 - Grand Total: $110.00',

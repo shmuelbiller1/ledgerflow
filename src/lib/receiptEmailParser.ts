@@ -356,6 +356,8 @@ function detectCurrency(text: string, fallback: string): string {
  * a point between thousands, "1.234" all read as written on the receipt.
  */
 function normalizeNumericToken(raw: string, currency: string): string {
+  // Apostrophes only between groups of three (1'234.50); anything else is not an amount.
+  if (raw.includes("'") && !/^\d{1,3}(?:'\d{3})+(?:[.,]\d+)?$/.test(raw)) return '';
   const token = raw.replace(/[^\d.,]/g, '');
   let start = 0;
   let end = token.length;
@@ -389,7 +391,9 @@ function extractLabeledAmount(text: string, labels: RegExp[], currency: string, 
   for (const labelRe of labels) {
     const match = text.match(labelRe);
     if (!match?.[2]) continue;
-    const amountCurrency = signCurrency(match[1] || match[3], book) ?? currency;
+    // "$12.00 USD": a bare dollar sign before the amount is named by the code after it.
+    const sign = match[1] === '$' && match[3] ? match[3] : match[1] || match[3];
+    const amountCurrency = signCurrency(sign, book) ?? currency;
     const parsed = parseReceiptAmount(normalizeNumericToken(match[2], amountCurrency), amountCurrency);
     if (parsed !== null && parsed > 0) return { cents: parsed, currency: amountCurrency };
   }
@@ -429,20 +433,22 @@ function matchWorkspaceVendor(fromName: string, fromEmail: string, vendors: Vend
 // amount ("1 234,56") is not money here: the label then finds nothing rather than a wrong figure.
 const SIGN = String.raw`((?:US|CA|C|AU|A|NZ|HK|S|MX|R|NT)\$|USD|CAD|AUD|NZD|HKD|SGD|MXN|BRL|TWD|CHF|SEK|NOK|DKK|PLN|CZK|INR|ZAR|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?`;
 const HEBREW_SIGN = String.raw`(ILS|NIS|ש["״]ח|₪)?`;
-const NOT_MONEY = String.raw`(?![0-9]|[.,'][0-9]|\s[0-9]{3}(?![0-9])|[-/][0-9]|\s{0,32}%|\s{0,4}(?:kg|g|l|lbs?|gal|oz|ml|items?|pcs|units?|פריטים)(?![A-Za-z])|/)`;
+const UNITS = String.raw`(?:kg|g|l|lbs?|gal|oz|ml|items?|pcs|units?|bags?|tickets?|x|×|פריטים|מוצרים|יח['׳]?)`;
+const NOT_MONEY = String.raw`(?![0-9]|[.,'][0-9]|\s[0-9]{3}(?![0-9])(?!\s{1,4}[A-Za-z\u0590-\u05FF])|[-/][0-9]|\s{0,32}%|\s{0,4}${UNITS}(?![A-Za-z\u0590-\u05FF])|\s{0,2}/\s{0,2}${UNITS}(?![A-Za-z]))`;
 const AMOUNT = String.raw`([0-9](?:[0-9.,']{0,24}[0-9])?)${NOT_MONEY}`;
-const TRAILING_SIGN = String.raw`(?:\s{0,4}(€|£|₪|ש["״]ח|USD|CAD|AUD|NZD|HKD|SGD|MXN|BRL|TWD|CHF|SEK|NOK|DKK|PLN|CZK|INR|ZAR|ILS|NIS|EUR|GBP|JPY|KWD)(?![A-Za-z]))?`;
+const TRAILING_SIGN = String.raw`(?:\s{0,4}(?:\$\s{0,2}(?=[A-Z]{3}\b))?(€|£|₪|ש["״]ח|USD|CAD|AUD|NZD|HKD|SGD|MXN|BRL|TWD|CHF|SEK|NOK|DKK|PLN|CZK|INR|ZAR|ILS|NIS|EUR|GBP|JPY|KWD)(?![A-Za-z]))?`;
 const SEP = String.raw`\s{0,32}[:-]?\s{0,32}`;
 
 const TOTAL_LABELS = [
   new RegExp(String.raw`\b(?:grand\s{1,32}total|amount\s{1,32}due|total\s{1,32}paid|amount\s{1,32}charged)\b${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
   new RegExp(String.raw`(?:סה["״]כ\s{1,32}לתשלום|סה["״]כ\s{1,32}כולל\s{1,32}מע["״]מ|סכום\s{1,32}לתשלום|סה["״]כ)${SEP}${HEBREW_SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
-  new RegExp(String.raw`\btotal\b${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
+  new RegExp(String.raw`(?<!(?:tax|vat|gst)\s{1,4})\btotal\b${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
 ];
 
 const TAX_LABELS = [
-  new RegExp(String.raw`\b(?:sales\s{1,32}tax|vat|gst|input\s{1,32}tax|tax)\b${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
-  new RegExp(String.raw`(?:מע["״]מ)${SEP}${HEBREW_SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
+  // "Total excl. VAT: 100.00" / "Total before tax" is the subtotal, not the tax.
+  new RegExp(String.raw`(?<!(?:excl\.?|excluding|before|without|w/o|pre)\s{0,4})\b(?:sales\s{1,32}tax|vat|gst|input\s{1,32}tax|tax)\b(?:\s{1,4}(?:total|amount)\b)?(?!\s{0,4}(?:id|no\.?|number|#)(?![A-Za-z]))${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
+  new RegExp(String.raw`(?<!(?:ללא|לפני|כולל|חייב\s{0,4}ב|ב)\s{0,4})(?<!ב)(?:מע["״]מ)${SEP}${HEBREW_SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
 ];
 
 /**
