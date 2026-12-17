@@ -346,7 +346,7 @@ Your key, base URL and `ASSISTANT_MODEL_SIMPLE` were already there.
 - `ADMIN_ALERT_EMAIL`: where server alerts go.
 
 **Keys to save somewhere safe (a password manager), copied from Vercel → Settings → Environment Variables:**
-*(Owner, 17 Dec 2026: the critical encryption key is backed up in four places. If that was not `SYSTEM_SALT`, back that one up the same way; it is the one that cannot be recreated.)*
+*(Owner, 17 Dec 2026: `SYSTEM_SALT` is backed up in four places. Done.)*
 1. **`SYSTEM_SALT` — the important one.** Recovery codes and backup-file signatures are made with it. If it is lost or
    changed, everyone's recovery codes stop working and old backup files are refused. Never change it; copy it as-is to any
    new server.
@@ -1300,7 +1300,7 @@ Most real break-ins come from a stolen owner password, not from the code. Use an
 
 When done, tell Claude; nothing else needs to change in the app.
 
-**Owner update, 17 Dec 2026:** recovery codes saved for GitHub, Vercel and Supabase, and the critical encryption key backed up in four places. Not yet confirmed here: two-step on the email account, Stripe, Plaid and the AI provider, and the `main` branch rule (step 2). The rule still has no pull-request requirement (review agent, 17 Dec).
+**Owner update, 17 Dec 2026:** recovery codes saved for GitHub, Vercel and Supabase, and `SYSTEM_SALT` backed up in four places. Not yet confirmed here: two-step on the email account, Stripe, Plaid and the AI provider, and the `main` branch rule (step 2). The rule still has no pull-request requirement (review agent, 17 Dec).
 
 ## Uploaded files are checked before they are kept (3 Dec 2026, PR #1144)
 - **Done:** the server now looks at the real contents of every file attached in the app (receipts, Vault, attachments) and refuses web pages, scripts, SVG images, programs, the standard antivirus test file, a "PDF" or "image" that is not one, and names that would run when opened (`.html`, `.svg`, `.js`, `.exe`, `.bat` …). PDFs, images, Excel, Word, CSV and zip files are kept as before.
