@@ -3158,5 +3158,8 @@
   "docs/coordination/AI-3.md:#1314 guest setup error: if `initializeGuestDatabase` throws, views say \"Loading the sample company…\" forever (`guestDatabase.ts:55`). Show an error with a retry. Fixed in #1394 (ee0f0b666).": "OPEN-3157",
   "docs/coordination/AI-5.md:#1293 statement by entity: \"not in this statement\" lists payments of any date and direction (`statementByEntity.ts:293`). Apply `computeStatement`'s direction and date ≤ end filter first. Fixed in #1394 (ee0f0b666).": "OPEN-3158",
   "docs/coordination/AI-5.md:#1276 receipt capture: a receipt with no stated currency is parsed as two decimals and labelled with the book currency (`receipt-capture.ts:153`). JPY \"12.50\" shows JPY 1250. Show it without a code, or refuse. Fixed in #": "OPEN-3159",
-  "docs/coordination/AI-5.md:#1237 receipt e-mail date: the Date header becomes a UTC day (`receiptEmailParser.ts:218`), so a bill can land in the previous (closed) period. Use the header's offset or the workspace time zone. Fixed in #1394 (ee0f0b66": "OPEN-3160"
+  "docs/coordination/AI-5.md:#1237 receipt e-mail date: the Date header becomes a UTC day (`receiptEmailParser.ts:218`), so a bill can land in the previous (closed) period. Use the header's offset or the workspace time zone. Fixed in #1394 (ee0f0b66": "OPEN-3160",
+  "docs/FOR_YOU.md:17 Dec — #1392 (budget enforcement): two access/money questions (PR held until you answer)": "OPEN-3161",
+  "docs/FOR_YOU.md:Who may save or delete a budget? #1392 makes it owner only (today: owner, accountant, bookkeeper).": "OPEN-3162",
+  "docs/FOR_YOU.md:May a blocking budget stop depreciation, an approved pay run or a recurring entry? With": "OPEN-3163"
 }
