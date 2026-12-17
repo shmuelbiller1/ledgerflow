@@ -85,6 +85,25 @@ export class SharedRateLimiter {
       };
     }, { maxAttempts: 32 });
   }
+
+  /**
+   * Give back one use taken by `checkAndIncrement` in the window that ended at `resetTime`, for a
+   * limiter that counts only some outcomes (S-22: only wrong passwords). Counting first and giving
+   * back afterwards keeps concurrent attempts inside the cap; a give-back for a window that has
+   * already rolled over does nothing, and the count never goes below zero.
+   */
+  async refund(identifier: string, resetTime: number, workspaceId = ''): Promise<void> {
+    const keyHash = this.key(identifier, workspaceId);
+    const ref = this.db.collection(COLLECTION).doc(`rl_${keyHash}`);
+    const windowStart = resetTime - this.config.windowMs;
+    await this.db.runTransaction(async transaction => {
+      const snap = await transaction.get(ref);
+      const stored = snap.data() as Partial<StoredLimit> | undefined;
+      if (!snap.exists || !stored || stored.keyHash !== keyHash || stored.windowStart !== windowStart) return;
+      if (!Number.isSafeInteger(stored.count) || (stored.count ?? 0) <= 0) return;
+      transaction.set(ref, { keyHash, count: stored.count! - 1, windowStart, workspaceId } satisfies StoredLimit);
+    }, { maxAttempts: 32 });
+  }
 }
 
 /** Do not let DB outages silently disable protection on authentication routes. */

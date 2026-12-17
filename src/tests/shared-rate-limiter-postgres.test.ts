@@ -80,4 +80,33 @@ describe('S-01 shared PostgreSQL limiter', { skip: !url && 'LF_TEST_DATABASE_URL
     );
     assert.deepEqual(permissions.rows, [{ anon: false, member: false, sandbox: false }]);
   });
+
+  test('M3: a refund gives back exactly one use, across instances, and never goes below zero', async () => {
+    const config = { keyPrefix: 'm3-refund', windowMs: 60_000, max: 10 };
+    const intoWindow = Date.now() % config.windowMs;
+    if (intoWindow > config.windowMs - 5_000) await new Promise(r => setTimeout(r, config.windowMs - intoWindow + 50));
+    const a = new SharedRateLimiter(config, first);
+    const b = new SharedRateLimiter(config, second);
+    // 20 parallel sign-ins, every other one a success that gives its slot back: the 10 wrong ones fill
+    // the cap exactly, whichever order they commit in
+    const outcomes = await Promise.all(Array.from({ length: 20 }, async (_, i) => {
+      const limiter = i % 2 ? a : b;
+      const slot = await limiter.checkAndIncrement('email:m3@example.test', workspaceId);
+      if (slot.allowed && i % 4 < 2) await limiter.refund('email:m3@example.test', slot.resetTime, workspaceId);
+      return slot.allowed;
+    }));
+    assert.equal(outcomes.filter(Boolean).length >= 10, true);
+    const read = async () => (await first.pool.query<{ data: { count: number } }>(
+      `select data from public."rateLimitEntries" where workspace_id = $1 and data->>'keyHash' is not null order by id`, [workspaceId],
+    )).rows.map(r => r.data.count);
+    const before = await read();
+    const kept = outcomes.filter((ok, i) => ok && i % 4 >= 2).length;
+    assert.ok(before.includes(kept), `count ${before} should equal the ${kept} uses kept`);
+    // a refund for a window that already ended does nothing; one far past zero stays at zero
+    await a.refund('email:m3@example.test', 0, workspaceId);
+    assert.deepEqual(await read(), before);
+    for (let i = 0; i < kept + 3; i++) await b.refund('email:m3@example.test', Math.floor(Date.now() / 60_000) * 60_000 + 60_000, workspaceId);
+    assert.ok((await read()).includes(0));
+    assert.equal((await a.checkAndIncrement('email:m3@example.test', workspaceId)).remaining, 9);
+  });
 });
