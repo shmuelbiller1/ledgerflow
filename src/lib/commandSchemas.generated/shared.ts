@@ -383,6 +383,11 @@ const schemaPart212 = {
   "when": "The question is not in this workspace.",
   "next": "Check the question in this workspace."
 } as const;
+const schemaPart_d2ee36ac1d92ecd975cdcc835b2ffafb44a41f7c711ae71a10b2968d718df7fa = {
+  "code": "ROLE_REQUIRED",
+  "when": "The caller is not the workspace owner.",
+  "next": "Ask the owner to change the plan."
+} as const;
 const schemaPart213 = {
   "code": "UNAUTHENTICATED",
   "when": "The request has no signed-in person.",
@@ -441,11 +446,6 @@ const schemaPart224 = {
   "next": "Choose an ended month in YYYY-MM format."
 } as const;
 const schemaPart225 = { "workspaceId": schemaPart112, "customerId": schemaPart112 } as const;
-const schemaPart226 = {
-  "code": "ROLE_REQUIRED",
-  "when": "The caller is a viewer.",
-  "next": "Ask an owner, accountant or bookkeeper to change the plan."
-} as const;
 const schemaPart227 = {
   "code": "NOT_A_MEMBER",
   "when": "The caller is not a member of the workspace.",
@@ -1218,6 +1218,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part210: schemaPart210,
   part211: schemaPart211,
   part212: schemaPart212,
+  part_d2ee36ac1d92ecd975cdcc835b2ffafb44a41f7c711ae71a10b2968d718df7fa: schemaPart_d2ee36ac1d92ecd975cdcc835b2ffafb44a41f7c711ae71a10b2968d718df7fa,
   part213: schemaPart213,
   part214: schemaPart214,
   part215: schemaPart215,
@@ -1232,7 +1233,6 @@ export const COMMAND_SCHEMA_PARTS = {
   part223: schemaPart223,
   part224: schemaPart224,
   part225: schemaPart225,
-  part226: schemaPart226,
   part227: schemaPart227,
   part228: schemaPart228,
   part229: schemaPart229,

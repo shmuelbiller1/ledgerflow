@@ -45,7 +45,8 @@ export function entitySelection(entity: string): { dimensions: Record<string, st
     if (at <= 0) continue;
     const dimension = part.slice(0, at);
     if (!(dimension in dimensions)) order.push(dimension);
-    dimensions[dimension] = part.slice(at + 1);
+    const encodedValue = part.slice(at + 1);
+    try { dimensions[dimension] = decodeURIComponent(encodedValue); } catch { dimensions[dimension] = encodedValue; }
   }
   return { dimensions, order };
 }

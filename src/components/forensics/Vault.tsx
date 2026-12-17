@@ -310,17 +310,12 @@ function Vault() {
       }) ?? {};
       const createdTxId = resData.transaction?.id || resData.id || receiptOpId;
 
-      if (createdTxId) {
-        setDocuments(prev => prev.map(d => d.id === selectedDoc.id ? { ...d, linkedTransactionId: createdTxId } : d));
-        try {
-          await saveDocument(workspaceId || selectedDoc.workspaceId, {
-            id: selectedDoc.id,
-            linkedTransactionId: createdTxId,
-          });
-        } catch {
-          // Local state updated; non-blocking for guest/offline
-        }
-      }
+      if (!createdTxId) throw new Error('The ledger entry was created but its id was not returned. Check the ledger before retrying.');
+      await saveDocument(workspaceId || selectedDoc.workspaceId, {
+        id: selectedDoc.id,
+        linkedTransactionId: createdTxId,
+      });
+      setDocuments(prev => prev.map(d => d.id === selectedDoc.id ? { ...d, linkedTransactionId: createdTxId } : d));
 
       toast.success('Ledger injected and cryptographically linked!', { id: toastId });
       setExtractedData(null);

@@ -84,7 +84,7 @@ test('IC1: with three companies, A→B and A→C use two different Due From acco
   assert.equal(second.account.intercompanyPartnerId, third);
   assert.equal(second.account.name, 'Intercompany Due From Third');
   assert.equal(first.account.code, '1300');
-  assert.equal(second.account.code, undefined, 'the second partner account does not reuse code 1300');
+  assert.equal(second.account.code, '1301', 'the second partner account takes the next free code, not 1300 again');
   assert.equal(first.line.amountCents, 500); assert.equal(second.line.amountCents, 500);
   const receivedByThird = clearingLine(db, toThird.targetTxId, third);
   assert.equal(receivedByThird.account.type, 'liability');
@@ -110,4 +110,55 @@ test('IC1: a legacy clearing account named for this partner is kept; one named f
   db.seed('chartAccounts/legacy-other', { id: 'legacy-other', workspaceId: source, name: 'Intercompany Due From Someone Else', type: 'asset' });
   const result = ids(await run(db));
   assert.equal(clearingLine(db, result.sourceTxId, source).account.id, 'legacy-target');
+});
+
+// IC1b (#1322, audit of #1413)
+test('IC1b: a reused legacy account is tagged with its partner, so a second company with the same name gets its own', async () => {
+  const db = setup();
+  db.seed('chartAccounts/legacy-target', { id: 'legacy-target', workspaceId: source, name: 'Intercompany Due From Target', code: '1300', type: 'asset' });
+  const first = ids(await run(db));
+  assert.equal(clearingLine(db, first.sourceTxId, source).account.id, 'legacy-target');
+  const tagged = db.read('chartAccounts/legacy-target') as Record<string, unknown>;
+  assert.equal(tagged.intercompanyPartnerId, target);
+  assert.equal(tagged.role, 'intercompany');
+  // another company, also called "Target"
+  const twin = 'ws-twin';
+  db.seed(`workspaces/${twin}`, { uid: owner.uid, name: 'Target', currency: 'USD' });
+  db.seed('chartAccounts/twin-cash', { id: 'twin-cash', workspaceId: twin, name: 'Cash', type: 'asset', subtype: 'cash' });
+  const toTwin = ids(await run(db, { ...input, targetWorkspaceId: twin, targetAccountId: 'twin-cash' }, 'transfer-twin'));
+  const twinAccount = clearingLine(db, toTwin.sourceTxId, source).account;
+  assert.notEqual(twinAccount.id, 'legacy-target', 'the same name does not share the account');
+  assert.equal(twinAccount.intercompanyPartnerId, twin);
+  assert.equal(twinAccount.code, '1301');
+  // the first partner still uses its own account
+  const again = ids(await run(db, input, 'transfer-again'));
+  assert.equal(clearingLine(db, again.sourceTxId, source).account.id, 'legacy-target');
+});
+
+test('IC1b: an archived clearing account is not chosen, and a legacy account with another role is not reused', async () => {
+  const db = setup();
+  db.seed('chartAccounts/old-tagged', { id: 'old-tagged', workspaceId: source, name: 'Intercompany Due From Target', code: '1300', type: 'asset', role: 'intercompany', intercompanyPartnerId: target, isArchived: true });
+  db.seed('chartAccounts/other-role', { id: 'other-role', workspaceId: source, name: 'Intercompany Due From Target', code: '1301', type: 'asset', role: 'ar' });
+  const result = ids(await run(db));
+  const account = clearingLine(db, result.sourceTxId, source).account;
+  assert.ok(!['old-tagged', 'other-role'].includes(String(account.id)), String(account.id));
+  assert.equal(account.code, '1302', 'codes 1300 and 1301 are taken');
+  assert.equal(account.intercompanyPartnerId, target);
+  assert.equal((db.read('chartAccounts/other-role') as Record<string, unknown>).role, 'ar', 'not re-tagged');
+});
+
+test('owner review on #1428: a legacy account that holds a transfer with one company is not claimed by another of the same name', async () => {
+  const db = setup();
+  db.seed('chartAccounts/legacy-target', { id: 'legacy-target', workspaceId: source, name: 'Intercompany Due From Target', code: '1300', type: 'asset' });
+  // posted before accounts were tagged: a transfer to a company also named "Target", on the legacy account
+  const twin = 'ws-twin';
+  db.seed(`workspaces/${twin}`, { uid: owner.uid, name: 'Target', currency: 'USD' });
+  db.seed('transactions/old-twin', { id: 'old-twin', workspaceId: source, date: '2026-01-05', status: 'completed', type: 'actual',
+    metadata: { isIntercompany: true, targetWorkspaceId: twin }, lines: [{ accountId: 'legacy-target', amountCents: 5000 }, { accountId: 'cash', amountCents: -5000 }] });
+  const result = ids(await run(db));
+  const account = clearingLine(db, result.sourceTxId, source).account;
+  assert.notEqual(account.id, 'legacy-target', 'its balance with the other company is not reclassified');
+  assert.equal(account.intercompanyPartnerId, target);
+  const legacy = db.read('chartAccounts/legacy-target') as Record<string, unknown>;
+  assert.equal(legacy.intercompanyPartnerId, undefined, 'the legacy account is left untagged');
 });

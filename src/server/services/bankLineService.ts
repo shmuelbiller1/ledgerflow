@@ -1,11 +1,14 @@
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate } from './ledgerDoor';
+import { readReplacedSuggestion, retireReplacedSuggestion } from './bankLineSuggestion';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
 import { createPaymentInTransaction } from './paymentService';
+import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
+import type { Transaction } from '../../types';
 
 type PaymentRecord = DocumentData;
 
@@ -94,6 +97,8 @@ export async function payFromBankLineInTransaction(
   {
     const { ref, line, amountCents } = await readPendingLine(db, t, input.workspaceId, input.bankLineId);
     const bank = await readBankAccount(db, t, input.workspaceId, input.bankAccountId || line.accountId);
+    // BL1c: the line's suggested draft, read before the payment writes anything; voided with the match
+    const replaced = await readReplacedSuggestion(db, t, input.workspaceId, input.bankLineId, line, 'matched', 'payment');
     const isDeposit = amountCents > 0;
     const documentType = isDeposit ? 'invoice' : 'bill';
     const snaps = await t.getAll(...input.allocations.map(a => db.collection(isDeposit ? 'invoices' : 'bills').doc(a.documentId)));
@@ -120,6 +125,7 @@ export async function payFromBankLineInTransaction(
       allocations: input.allocations.map(a => ({ ...a, documentType })),
     });
     t.update(ref, { status: 'matched', matchedTransactionId: payment.transactionId, matchedPaymentId: payment.paymentId, accountId: bank.id, updatedAt: new Date().toISOString() });
+    retireReplacedSuggestion(t, replaced);
     return {
       record: payment.payment as PaymentRecord,
       result: { paymentId: payment.paymentId, transactionId: payment.transactionId, unappliedCents: Math.abs(amountCents) - allocated },
@@ -137,6 +143,23 @@ export interface SplitBankLineInput {
 
 export interface SplitBankLinePrepared {
   splits: SplitBankLineInput['splits'];
+  budgetWarnings?: BudgetWarning[];
+}
+
+/** Read budget exposure before the ledger transaction opens; policy is re-read and enforced inside it. */
+export async function prepareSplitBankLineBudget(db: Firestore, input: SplitBankLineInput): Promise<SplitBankLinePrepared> {
+  const base = prepareSplitBankLine(input);
+  const [lineSnap, wsSnap] = await Promise.all([db.collection('bankLines').doc(input.bankLineId).get(), db.collection('workspaces').doc(input.workspaceId).get()]);
+  const line = lineSnap.data(); const workspace = wsSnap.data();
+  if (!line || line.workspaceId !== input.workspaceId || !workspace) return base;
+  const amount = Number(line.amountCents);
+  if (!Number.isSafeInteger(amount) || !amount) return base;
+  const sign = amount > 0 ? 1 : -1;
+  const tx = { id: `budget-preview-${input.bankLineId}`, workspaceId: input.workspaceId, uid: input.uid, date: String(line.date).slice(0, 10), status: 'completed', type: 'actual', currency: String(workspace.currency || ''), totalAmountCents: Math.abs(amount), lines: [
+    { accountId: input.bankAccountId || String(line.accountId || ''), amountCents: sign * Math.abs(amount) },
+    ...input.splits.map(split => ({ accountId: split.accountId, amountCents: -sign * split.amountCents })),
+  ] } as unknown as Transaction;
+  return { ...base, budgetWarnings: await budgetWarningsFor(db, input.workspaceId, workspace, [tx]) };
 }
 
 /** Refuse a split with no lines before any transaction opens. */
@@ -146,7 +169,7 @@ export function prepareSplitBankLine(input: SplitBankLineInput): SplitBankLinePr
 }
 
 export async function splitBankLine(db: Firestore, input: SplitBankLineInput) {
-  const prepared = prepareSplitBankLine(input);
+  const prepared = await prepareSplitBankLineBudget(db, input);
   return db.runTransaction(async (t) => splitBankLineInTransaction(db, t, input, prepared));
 }
 
@@ -160,6 +183,8 @@ export async function splitBankLineInTransaction(
   {
     const { ref, line, amountCents } = await readPendingLine(db, t, input.workspaceId, input.bankLineId);
     const bank = await readBankAccount(db, t, input.workspaceId, input.bankAccountId || line.accountId);
+    // BL1c: the line's suggested draft, read before anything is written; voided with the match
+    const replaced = await readReplacedSuggestion(db, t, input.workspaceId, input.bankLineId, line, 'matched', 'split');
     const total = input.splits.reduce((sum, s) => sum + s.amountCents, 0);
     if (total !== Math.abs(amountCents)) {
       throw new BankLineError(400, `The lines add up to ${total} cents; the bank line is ${Math.abs(amountCents)} cents`);
@@ -185,8 +210,11 @@ export async function splitBankLineInTransaction(
         ...input.splits.map(s => ({ accountId: s.accountId, amountCents: -sign * s.amountCents, description: s.description || description })),
       ],
     }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
+    const warnings = await budgetWarningsFor(db, input.workspaceId, workspace, [ledgerTx as unknown as Transaction], t);
+    enforceBudgetControl(workspace, warnings);
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     t.update(ref, { status: 'matched', matchedTransactionId: ledgerTx.id, accountId: bank.id, updatedAt: new Date().toISOString() });
+    retireReplacedSuggestion(t, replaced);
     return { transactionId: ledgerTx.id };
   }
 }

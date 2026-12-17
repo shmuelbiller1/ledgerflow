@@ -10,12 +10,12 @@ export type SavedBudget = Budget & { name?: string; startDate?: string };
 export function budgetMonthAmount(budget: SavedBudget, month: string): number {
   const dated = /^\d{4}(-\d{2})?$/.test(budget.period);
   if (dated && !month.startsWith(budget.period)) return 0;
-  const start = budget.startDate?.slice(0, 7) || budget.createdAt.slice(0, 7);
+  // A calendar-dated cap already has its origin; older records need not carry a creation date.
+  const start = dated ? `${budget.period.slice(0, 4)}-01` : budget.startDate?.slice(0, 7) || budget.createdAt.slice(0, 7);
   if (!dated && (!/^\d{4}-\d{2}$/.test(start) || month < start)) return 0;
   const months = budget.period === 'yearly' || /^\d{4}$/.test(budget.period) ? 12 : budget.period === 'quarterly' ? 3 : budget.period === 'monthly' || /^\d{4}-\d{2}$/.test(budget.period) ? 1 : 0;
   if (!months || !Number.isSafeInteger(budget.amountCents)) return 0;
-  const origin = dated ? budget.period.slice(0, 4) + '-01' : start;
-  const index = (Number(month.slice(0, 4)) - Number(origin.slice(0, 4))) * 12 + Number(month.slice(5, 7)) - Number(origin.slice(5, 7));
+  const index = (Number(month.slice(0, 4)) - Number(start.slice(0, 4))) * 12 + Number(month.slice(5, 7)) - Number(start.slice(5, 7));
   const base = Math.trunc(budget.amountCents / months);
   return base + (index % months === months - 1 ? budget.amountCents - base * months : 0);
 }

@@ -17,6 +17,9 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   CONFLICT: { keepsServerWords: true,
     en: { title: 'This changed since you opened it', remedy: 'Refresh to see the latest version, then make your change again.' },
     he: { title: 'הרשומה השתנתה מאז שנפתחה', remedy: 'יש לרענן כדי לראות את הגרסה העדכנית ולבצע את השינוי שוב.' } },
+  ALREADY_RESOLVED: { keepsServerWords: true,
+    en: { title: 'This item was already dealt with', remedy: 'Refresh the list to see its current state; nothing more is needed.' },
+    he: { title: 'הפריט כבר טופל', remedy: 'יש לרענן את הרשימה כדי לראות את מצבו הנוכחי; אין צורך בפעולה נוספת.' } },
   LINK_TARGET_NOT_FOUND: {
     en: { title: 'That linked record is unavailable', remedy: 'Refresh and choose a record in this workspace, then attach the file again.' },
     he: { title: 'הרשומה המקושרת אינה זמינה', remedy: 'יש לרענן, לבחור רשומה בסביבת העבודה הזו ולצרף את הקובץ שוב.' } },

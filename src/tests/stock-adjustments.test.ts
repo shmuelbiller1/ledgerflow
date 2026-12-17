@@ -53,7 +53,7 @@ describe('Stock adjustments and counts', { skip: !url && 'LF_TEST_DATABASE_URL n
 
   after(async () => {
     server?.close();
-    for (const table of ['transactions', 'inventory', 'chartAccounts', 'idempotencyKeys', 'workspaces']) {
+    for (const table of ['transactions', 'stockMoves', 'dimensionNodes', 'budgets', 'inventory', 'chartAccounts', 'idempotencyKeys', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, other]]);
     }
     await db.terminate();
@@ -107,6 +107,45 @@ describe('Stock adjustments and counts', { skip: !url && 'LF_TEST_DATABASE_URL n
     const same = await post('owner', 'count', { counts: [{ itemId: id('washers'), counted: 20 }] });
     assert.equal(same.status, 400);
     assert.equal((await post('owner', 'adjust', { itemId: id('nuts'), quantityChange: 1, offsetAccountId: id('inv') })).status, 400);
+  });
+
+  test('a location count uses its own stock and blocks an over-budget variance in the writer transaction', async () => {
+    await db.collection('workspaces').doc(ws).update({ budgetControl: 'block' });
+    await db.collection('dimensionNodes').doc(id('loc-back')).set({ workspaceId: ws, dimensionId: 'location', description: 'Back room' });
+    await db.collection('stockMoves').doc(id('move-nuts')).set({
+      workspaceId: ws, itemId: id('nuts'), locationId: id('loc-back'), quantity: 2, quantityBefore: 0, quantityAfter: 2,
+      date: '2026-07-01', kind: 'opening', valueCents: 500,
+    });
+    const budgetRef = db.collection('budgets').doc(id('shrink-budget'));
+    // Earlier tests posted 1,486 of variance. Two units here cost 500, not all eight (2,000).
+    // This legacy dated cap has no creation timestamp: the calendar period alone defines it.
+    await budgetRef.set({
+      workspaceId: ws, targetType: 'account', targetId: id('shrink'), period: '2026-07', amountCents: 1800,
+    });
+    const before = (await db.collection('transactions').where('workspaceId', '==', ws).get()).size;
+    const movesBefore = (await db.collection('stockMoves').where('workspaceId', '==', ws).get()).size;
+    const count = () => post('owner', 'count', { locationId: id('loc-back'), counts: [{ itemId: id('nuts'), counted: 0 }] });
+    try {
+      const res = await count();
+      assert.equal(res.status, 409, await res.clone().text());
+      assert.match((await res.json()).error, /Over the budget/);
+      assert.equal((await qty('nuts'))?.quantityAtHand, 8, 'a blocked count leaves total stock untouched');
+      assert.equal((await db.collection('transactions').where('workspaceId', '==', ws).get()).size, before, 'no variance journal was committed');
+      assert.equal((await db.collection('stockMoves').where('workspaceId', '==', ws).get()).size, movesBefore, 'no stock move was committed');
+
+      // The same count fits a 2,100 cap only when the posting uses the location's two units.
+      await budgetRef.update({ amountCents: 2100 });
+      const allowed = await count();
+      assert.equal(allowed.status, 200, await allowed.clone().text());
+      const body = await allowed.json();
+      assert.equal(body.valueCents, -500);
+      assert.equal((await qty('nuts'))?.quantityAtHand, 6);
+      const journal = await entry(body.transactionId);
+      assert.deepEqual(journal?.lines.map((l: { accountId: string; amountCents: number }) => [l.accountId, l.amountCents]), [[id('inv'), -500], [id('shrink'), 500]]);
+    } finally {
+      await budgetRef.delete();
+      await db.collection('workspaces').doc(ws).update({ budgetControl: 'warn' });
+    }
   });
 
   test('recording a sale (/cogs): cost of 2 washers at 0.10 → COGS +0.20, inventory −0.20, 20 → 18; the same key twice posts once', async () => {

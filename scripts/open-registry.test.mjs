@@ -238,11 +238,12 @@ test('parseIssueBody keeps [~] partial and [X] ticked boxes as rows', () => {
 test('active AI-7 numbered queue entries are rows with their inline status', () => {
   const raw = scanSources();
   const ai7 = raw.filter(i => i.file === 'docs/coordination/AI-7.md' && i.line >= 13 && i.line <= 22);
-  assert.equal(ai7.length, 10, 'AI-7 lines 13–22 are ten numbered tasks with inline statuses');
+  assert.equal(ai7.length, 10, 'AI-7 lines 13–22 are ten numbered queue entries');
   const sourceLines = fs.readFileSync(path.join(ROOT, 'docs/coordination/AI-7.md'), 'utf8').split(/\r?\n/);
   for (const it of ai7) {
-    const marker = sourceLines[it.line - 1]?.match(/\[([ x~pP])\]/)?.[1]?.toLowerCase();
-    assert.equal(it.check, marker, `${it.sourceId} keeps its inline [${marker}] marker`);
+    const sourceStatus = sourceLines[it.line - 1]?.match(/\[([ x~pP])\]/i)?.[1].toLowerCase();
+    assert.ok(sourceStatus, `${it.sourceId} has an inline status marker`);
+    assert.equal(it.check, sourceStatus, `${it.sourceId} parsing preserves its inline status marker`);
     assert.ok(it.sourceId, `${it.line} must parse a source ID`);
   }
 });

@@ -88,7 +88,7 @@ export function computeProjectProfitability(input: ProjectProfitabilityInput): P
   if (projects) {
     for (const p of projects) {
       const displayName = String(p.name || '').trim();
-      if (p.id && displayName && p.status !== 'archived') {
+      if (p.id && displayName) {
         projectNameById.set(p.id.trim().toLowerCase(), displayName);
       }
     }
