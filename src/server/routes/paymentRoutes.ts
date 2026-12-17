@@ -12,7 +12,8 @@ import { CreditError } from '../services/creditService';
 import { DepositError } from '../services/depositService';
 import { writeServerAuditLog } from '../services/auditLogService';
 
-import { computePlatformFeeQuote, summarizePaymentVolume } from '../../lib/paymentVolumeFee';
+import { VENDOR_PAYOUT_FEE_CENTS, summarizePaymentVolume } from '../../lib/paymentVolumeFee';
+import { planFor } from '../../lib/plans';
 import { getStripe, type Stripe } from '../services/stripeService';
 import { executeCommand } from '../utils/commandExecutor';
 import {
@@ -263,11 +264,13 @@ export async function handlePayoutRun(
     }> = [];
     const failed: Array<{ vendorId: string; vendorName: string; message: string }> = [];
     let totalDisbursedCents = 0;
-    let totalPlatformFeeCents = 0;
+    const totalPlatformFeeCents = 0;
 
     for (const item of payouts) {
       try {
-        const feeQuote = computePlatformFeeQuote(item.amountCents, plan, 'vendor_payout');
+        // A marker-free pending transfer was sent with this historical quote in its metadata.
+        // It was not collected, but retrying Stripe with a different value would conflict.
+        const legacyPayoutFee = Math.min(item.amountCents, VENDOR_PAYOUT_FEE_CENTS[planFor(plan).id]);
         const fp = {
           workspaceId,
           uid: authReq.user.uid,
@@ -285,7 +288,7 @@ export async function handlePayoutRun(
           }
           return dest;
         };
-        const sendTransfer = async (paymentId: string, currency: string, destination: string) => {
+        const sendTransfer = async (paymentId: string, currency: string, destination: string, metadataVersion: unknown) => {
           const transfer = await stripe.transfers.create({
             amount: item.amountCents,
             currency,
@@ -296,7 +299,8 @@ export async function handlePayoutRun(
               vendorId: item.vendorId,
               payoutBatchId,
               operationId: item.operationId,
-              platformFeeCents: String(feeQuote.platformFeeCents),
+              // Legacy pending operations must retry the exact original parameters under the same Stripe key.
+              platformFeeCents: String(metadataVersion === 1 ? 0 : legacyPayoutFee),
             },
           }, { idempotencyKey: `payout_${workspaceId}_${item.operationId}`.slice(0, 255) });
           await db.collection('payments').doc(paymentId).update({
@@ -312,11 +316,11 @@ export async function handlePayoutRun(
             vendorName: item.vendorName,
             paymentId,
             amountCents: item.amountCents,
-            platformFeeCents: feeQuote.platformFeeCents,
+            platformFeeCents: 0,
             payoutReference,
           });
           totalDisbursedCents += baseCents;
-          totalPlatformFeeCents += feeQuote.platformFeeCents;
+          // Transfers send the full amount and collect no platform fee.
         };
 
         const replay = await committedPaymentReplay(db, workspaceId, item.operationId, authReq.user.uid, fp);
@@ -327,7 +331,7 @@ export async function handlePayoutRun(
           const stored = (storedSnap.exists ? storedSnap.data() : r.payment) || {};
           const existingRef = typeof stored.referenceNumber === 'string' && stored.referenceNumber ? stored.referenceNumber : r.referenceNumber;
           const cur = String(stored.currency || wsCurrency).toLowerCase();
-          const ref = existingRef || await sendTransfer(pid, cur, requireConnectDest());
+          const ref = existingRef || await sendTransfer(pid, cur, requireConnectDest(), stored.payoutTransferMetadataVersion);
           recordDone(pid, ref, Number(r.ledgerTransaction?.totalAmountCents) || item.amountCents);
           continue;
         }
@@ -353,10 +357,11 @@ export async function handlePayoutRun(
           },
           item.operationId,
           fp,
-        ) as { paymentId?: string; id?: string; payment?: { currency?: string }; ledgerTransaction?: { totalAmountCents?: number } };
+          { payoutTransferMetadataVersion: 1 },
+        ) as { paymentId?: string; id?: string; payment?: { currency?: string; payoutTransferMetadataVersion?: number }; ledgerTransaction?: { totalAmountCents?: number } };
         const pid = String(created.paymentId || created.id || item.operationId);
         const cur = String(created.payment?.currency || wsCurrency).toLowerCase();
-        const ref = await sendTransfer(pid, cur, dest);
+        const ref = await sendTransfer(pid, cur, dest, created.payment?.payoutTransferMetadataVersion);
         recordDone(pid, ref, Number(created.ledgerTransaction?.totalAmountCents) || item.amountCents);
       } catch (itemErr) {
         failed.push({
@@ -408,13 +413,13 @@ export async function handlePayoutRun(
 
 paymentRouter.post('/payout-run', (req, res) => handlePayoutRun(req, res));
 
-/** GET /api/v1/payments/volume-summary: monthly processed volume & platform fee revenue share. */
+/** Recorded monthly payment metadata by currency; not processor settlement or verified fee income. */
 paymentRouter.get('/volume-summary', async (req, res) => {
   const authReq = req as unknown as Partial<AuthenticatedRequest>;
   if (!authReq.user?.uid) return res.status(401).json({ status: 'error', message: 'Sign in required' });
   const workspaceId = String(req.query.workspaceId || '');
   const month = String(req.query.month || new Date().toISOString().slice(0, 7));
-  if (!workspaceId || !/^\d{4}-\d{2}$/.test(month)) {
+  if (!workspaceId || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
     return res.status(400).json({ status: 'error', message: 'workspaceId and YYYY-MM month are required' });
   }
   try {
@@ -422,8 +427,35 @@ paymentRouter.get('/volume-summary', async (req, res) => {
     const { data: wsData } = await validateWorkspaceMember(db, workspaceId, authReq.user);
     const snap = await db.collection('payments').where('workspaceId', '==', workspaceId).get();
     const rows = snap.docs.map(d => d.data() as Record<string, unknown>);
-    const summary = summarizePaymentVolume(rows as never, month, String(wsData?.plan || 'free'));
-    res.json({ status: 'success', summary });
+    const byCurrency = new Map<string, Record<string, unknown>[]>();
+    let unknownCurrencyCount = 0, invalidAmountCount = 0, unknownDateCount = 0;
+    for (const row of rows) {
+      if (row.status === 'void' || row.status === 'failed') continue;
+      const rawDate = row.paymentDate || row.date;
+      if (typeof rawDate !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(rawDate) || !isIsoDate(rawDate.slice(0, 10))) { unknownDateCount++; continue; }
+      if (rawDate.slice(0, 7) !== month) continue;
+      const raw = row.amountCents;
+      const amount = typeof raw === 'number' ? raw : typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : NaN;
+      if (!Number.isSafeInteger(amount) || amount < 0) { invalidAmountCount++; continue; }
+      if (amount === 0) continue;
+      const currency = typeof row.currency === 'string' && /^[a-zA-Z]{3}$/.test(row.currency) ? row.currency.toUpperCase() : null;
+      if (!currency) { unknownCurrencyCount++; continue; }
+      const group = byCurrency.get(currency) ?? [];
+      group.push(row);
+      byCurrency.set(currency, group);
+    }
+    const summariesByCurrency = [...byCurrency.entries()].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([currency, payments]) => {
+      const { platformFeesEarnedCents, ...summary } = summarizePaymentVolume(payments as never, month, String(wsData?.plan || 'free'));
+      // These are recorded metadata, not evidence of settled or earned revenue. The old plan
+      // allowance has no approved currency/scope and is not enforced.
+      return { ...summary, currency, recordedPlatformFeeCents: platformFeesEarnedCents, includedVolumeCents: null };
+    });
+    // Preserve a single-currency compatibility answer only when the entire input can be attributed.
+    // Never combine yen, fils, cents or unknown historical currencies in a single amount.
+    const summary = summariesByCurrency.length === 1 && unknownCurrencyCount === 0 && invalidAmountCount === 0 && unknownDateCount === 0 ? summariesByCurrency[0] : null;
+    res.json({ status: 'success', summary, summariesByCurrency, unknownCurrencyCount, invalidAmountCount, unknownDateCount,
+      currencyAndDateCoverageComplete: unknownCurrencyCount === 0 && invalidAmountCount === 0 && unknownDateCount === 0,
+      note: 'Card and bank categories describe recorded methods, not necessarily processed payments. Recorded fees and volumes are not reconciled processor settlement; refunds, disputes and incomplete records can change the outcome.' });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const refused = commandRefusalStatus({ code: serviceRefusalCode(err) });

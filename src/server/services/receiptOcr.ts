@@ -2,7 +2,7 @@
  * SBX-2 Part 6: reading receipts and invoice images, as a separate small service.
  *
  * - The image goes to the vision-capable model chosen for OCR (`assistantModels().ocr`; Gemini by
- *   default, or another priced provider the owner approved, see assistantModels.ts).
+ *   only when explicitly configured; see assistantModels.ts).
  * - The result is a **draft**: `{ status: 'draft', posted: false, … }`. This service writes nothing: no
  *   entry, no bill, no document row. The person sees the draft, edits or accepts it, and only their own
  *   save (the bill or receipt form, or a sandbox step they accept) records anything.
@@ -170,6 +170,7 @@ const RESPONSE_SCHEMA = {
 /** Reads one receipt or invoice image into a draft. Writes nothing anywhere. */
 export async function readDocumentDraft(client: ModelClient, raw: unknown, traces: AiCallTrace[] = [], models = assistantModels()): Promise<OcrDraft> {
   const input = ocrInput.parse(raw);
+  if (!models.ocr) throw new Error('Receipt model is not configured');
   // F-27: reading a receipt writes nothing, so a passing provider failure is asked again with backoff
   const traced = withModelRetry(tracedClient(client, traces))!;
   const response = await traced.models.generateContent({

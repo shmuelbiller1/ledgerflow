@@ -32,6 +32,15 @@ export interface StripeInvoiceSession {
   metadata?: Record<string, string> | null;
 }
 
+
+/** Only sessions created with one explicitly selected rail can identify the paid method from metadata.
+ * Older mixed-rail sessions are unknown: never silently classify them as cards. */
+export function checkoutRail(session: StripeInvoiceSession): 'card' | 'us_bank_account' | null {
+  if (session.metadata?.railSelectionVersion !== '1') return null;
+  const rail = session.metadata.rail;
+  return rail === 'card' || rail === 'us_bank_account' ? rail : null;
+}
+
 export type OnlinePaymentResult =
   | { status: 'recorded'; paymentId: string; overpaidCents?: number }
   | { status: 'already_processed' | 'pending' | 'not_found' | 'currency_mismatch' | 'nothing_due' };
@@ -91,10 +100,22 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() || {};
 
   if (session.payment_status !== 'paid') {
-    // e.g. a bank debit still clearing: the next event (async_payment_succeeded) records it
-    await invoiceRef.update({ paymentStatus: 'pending_settlement', updatedAt: new Date().toISOString() });
-    await markEvent('pending', workspaceId);
-    return { status: 'pending' };
+    // A late pending event must not overwrite the state of an already settled session. Check and
+    // write under the same serializable transaction as settlement, including historical events.
+    const pending = await db.runTransaction(async t => {
+      if ((await t.get(eventRef)).exists) return 'already_processed' as const;
+      const events = await t.get(db.collection('stripeProcessedEvents').where('workspaceId', '==', workspaceId).where('sessionId', '==', session.id));
+      const earlierPaid = events.docs.find(event => ['recorded', 'recorded_overpaid'].includes(String(event.data().outcome || '')));
+      const current = (await t.get(invoiceRef)).data();
+      const outcome = earlierPaid ? 'already_processed' : 'pending';
+      const now = new Date().toISOString();
+      if (outcome === 'pending' && current && calculateAmountDue(current as DocumentData) > 0) {
+        t.update(invoiceRef, { paymentStatus: 'pending_settlement', updatedAt: now });
+      }
+      t.set(eventRef, { id: eventId, type: eventType, sessionId: session.id, outcome, note: outcome, workspaceId, invoiceId: invoiceRef.id, processedAt: now });
+      return outcome;
+    });
+    return { status: pending };
   }
 
   const invoiceCurrency = String(invoice.currency || workspace.currency || 'USD').toLowerCase();
@@ -105,20 +126,34 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
   }
 
   const paidCents = Math.max(0, Math.round(Number(session.amount_total) || 0));
-  const dueCents = calculateAmountDue(invoice as DocumentData);
   if (paidCents <= 0) {
     await markEvent('nothing_paid', workspaceId);
     return { status: 'nothing_due' };
   }
   const cashAccountId = await clearingAccountId(db, workspaceId);
-  // INT-7: more than is due → its own account first, so the rest never sits on A/R
+  // INT-7: an actual overpayment needs a deposits account. Create it only after the session has
+  // passed the transactional duplicate check; a replay must not create unrelated chart accounts.
   const mappings = workspace.defaultAccountMappings as Record<string, string | undefined> | undefined;
-  if (paidCents > dueCents) await ensureCustomerDeposits(db, workspaceId, mappings);
   const paymentIntent = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
+  const rail = checkoutRail(session);
+  const quotedFee = session.metadata?.platformFeeCents;
+  const feeCents = typeof quotedFee === 'string' && /^\d+$/.test(quotedFee) ? Number(quotedFee) : NaN;
+  const validFee = rail && Number.isSafeInteger(feeCents) && feeCents >= 0 && feeCents <= paidCents;
   const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
 
   const run = () => db.runTransaction(async (t) => {
     if ((await t.get(eventRef)).exists) return null;
+    // The existing successful event is committed in the same serializable transaction as its
+    // payment. Checking session identity here also protects historical events without a migration;
+    // pending/failed events do not count as settled. Conflicting concurrent transactions retry.
+    const events = await t.get(db.collection('stripeProcessedEvents').where('workspaceId', '==', workspaceId).where('sessionId', '==', session.id));
+    const earlierPaid = events.docs.find(event => ['recorded', 'recorded_overpaid'].includes(String(event.data().outcome || '')));
+    if (earlierPaid) {
+      const paymentId = earlierPaid.data().paymentId;
+      t.set(eventRef, { id: eventId, type: eventType, outcome: 'already_processed', sessionId: session.id, workspaceId, invoiceId: invoiceRef.id,
+        ...(paymentId ? { paymentId } : {}), processedAt: new Date().toISOString() });
+      return null;
+    }
     // what is due now, inside the transaction: a payment recorded by hand a moment ago counts
     const current = (await t.get(invoiceRef)).data() || invoice;
     const due = calculateAmountDue(current as DocumentData);
@@ -132,7 +167,7 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
       uid: 'system',
       paymentDate: today,
       amountCents: paidCents,
-      paymentMethod: 'card',
+      paymentMethod: rail === 'us_bank_account' ? 'bank_transfer' : rail === 'card' ? 'card' : 'other',
       referenceNumber: paymentIntent || session.id,
       memo: `Paid online (Stripe ${session.id})`,
       customerId: invoice.customerId ? String(invoice.customerId) : undefined,
@@ -140,6 +175,9 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
       cashAccountId,
       // anything above what is due stays on the payment as unapplied (a credit for the customer)
       allocations: due > 0 ? [{ documentId: invoiceRef.id, documentType: 'invoice', amountCents: Math.min(paidCents, due) }] : [],
+    });
+    t.update(db.collection('payments').doc(payment.paymentId), {
+      metadata: { stripeSessionId: session.id, rail: rail ?? 'unknown', ...(validFee ? { platformFeeCents: feeCents } : {}) },
     });
     if (overpaidCents > 0) {
       t.update(db.collection('payments').doc(payment.paymentId), {
@@ -168,7 +206,7 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
     const preLeaseToken = randomUUID();
     const preClaimedLeases = new Map<string, string>([[outboxEnvelope.id, preLeaseToken]]);
     stageDomainEventsInTx(db, t, [outboxEnvelope], { preClaimedLeases });
-    t.set(eventRef, { id: eventId, type: eventType, sessionId: session.id, paymentId: payment.paymentId, outcome: overpaidCents > 0 ? 'recorded_overpaid' : 'recorded', workspaceId, invoiceId: invoiceRef.id, amountCents: paidCents, ...(overpaidCents > 0 ? { overpaidCents } : {}), processedAt: nowIso });
+    t.set(eventRef, { id: eventId, type: eventType, sessionId: session.id, paymentId: payment.paymentId, outcome: overpaidCents > 0 ? 'recorded_overpaid' : 'recorded', workspaceId, invoiceId: invoiceRef.id, currency: invoiceCurrency.toUpperCase(), amountCents: paidCents, ...(overpaidCents > 0 ? { overpaidCents } : {}), processedAt: nowIso });
     return { ...payment, overpaidCents, outboxEnvelope, preClaimedLeases };
   });
   let result: Awaited<ReturnType<typeof run>>;
@@ -176,7 +214,7 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
     result = await run();
   } catch (err) {
     if (!(err instanceof RetryOverpayment)) throw err;
-    // paid by hand between the first read and the transaction: make the deposits account, then once more
+    // The transaction found a genuine overpayment without its account: create it and retry.
     await ensureCustomerDeposits(db, workspaceId, mappings);
     result = await run();
   }

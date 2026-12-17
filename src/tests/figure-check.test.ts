@@ -155,7 +155,7 @@ const turnClient = (answers: Record<string, string>, seen: string[]): ModelClien
   } } };
 };
 const q = 'How much do customers owe us in total?';
-const rule = { choose: (reason: string) => chooseModel(q, reason, []), strong: DEFAULT_ASSISTANT_MODELS.strong };
+const rule = { choose: (reason: string) => chooseModel(q, reason, [], DEFAULT_ASSISTANT_MODELS), strong: DEFAULT_ASSISTANT_MODELS.strong };
 
 test('the real fallback: a believable but unbacked figure from the simple model goes to the strong model', async () => {
   const seen: string[] = [];

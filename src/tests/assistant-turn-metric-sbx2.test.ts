@@ -81,6 +81,8 @@ test('a model failure ends the turn as not ok, with what was measured so far', a
   assert.equal(answer, '');
   assert.equal(metric.ok, false);
   assert.equal(metric.modelCalls, 1);
+  assert.equal(metric.providerCostCents, undefined, 'a failed call with no provider usage is unknown, not free');
+  assert.deepEqual(metric.providerCostByModel, [{ model: 'gemini-2.5-flash', calls: 1, reportedCalls: 0 }]);
 });
 
 test('the same loop runs on an OpenAI-compatible endpoint (Arena): tools, tool results and usage translate', async () => {
@@ -181,4 +183,74 @@ test('the replay uses the real catalog search, and what it finds becomes callabl
   assert.ok(added.length > 0, 'the catalog finds a command for a recurring/monthly invoice');
   assert.ok(added.some(d => !offered.has(d.name)), 'at least one found command was not in the first 25');
   assert.deepEqual(replayDiscover('ask_books', found), [], 'only find_command results add tools');
+});
+
+test('provider-reported USD cost is stored separately from the estimate, including zero and partial coverage', async () => {
+  const { openAiCompatibleClient } = await import('../server/services/openAiCompatibleClient');
+  const replies = [
+    { choices: [{ message: { tool_calls: [{ id: '1', function: { name: 'ask_books', arguments: '{}' } }] } }], usage: { prompt_tokens: 100, cost: 0.002 } },
+    { choices: [{ message: { content: 'done' } }], usage: { prompt_tokens: 100, cost: 0 } },
+  ];
+  const client = openAiCompatibleClient({ baseUrl: 'https://example.test/v1', fetchImpl: (async () => Response.json(replies.shift())) as typeof fetch });
+  const { metric } = await runAssistantTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'q', tools: [{ name: 'ask_books' }], callTool: async () => ({}) });
+  assert.equal(metric.providerCostCalls, 2);
+  assert.equal(metric.providerCostCents, 0.2);
+  assert.notEqual(metric.costCents, metric.providerCostCents, 'rate-table estimate remains separate');
+  const rows: Array<Record<string, unknown>> = [];
+  await recordAssistantTurn({ collection: () => ({ doc: () => ({ set: async (row: Record<string, unknown>) => { rows.push(row); } }) }) } as never, 'ws', 'u', metric);
+  assert.equal((rows[0].assistantTurn as typeof metric).providerCostCents, 0.2);
+  assert.equal((rows[0].assistantTurn as typeof metric).providerCostCalls, 2);
+  const partial = turnMetric({ path: 'model', traces: [{ model: 'x', inputTokens: 0, outputTokens: 0, ms: 1, ok: true, providerCostCents: 0.1 }, { model: 'x', inputTokens: 0, outputTokens: 0, ms: 1, ok: true }], toolsOffered: 0, toolsCalled: [], answerMs: 1, totalMs: 1, ok: true });
+  assert.equal(partial.providerCostCalls, 1);
+  assert.equal(partial.modelCalls, 2);
+  assert.equal(partial.providerCostCents, 0.1);
+  assert.deepEqual(partial.providerCostByModel, [{ model: 'x', calls: 2, reportedCalls: 1, reportedCostCents: 0.1 }]);
+});
+
+test('invalid provider costs are ignored, not stored as zero or negative', async () => {
+  const { openAiCompatibleClient } = await import('../server/services/openAiCompatibleClient');
+  for (const cost of [-1, '0.2', null]) {
+    const client = openAiCompatibleClient({ baseUrl: 'https://example.test/v1', fetchImpl: (async () => Response.json({ choices: [{ message: { content: 'done' } }], usage: { cost } })) as typeof fetch });
+    const { metric } = await runAssistantTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'q', tools: [], callTool: async () => ({}) });
+    assert.equal(metric.providerCostCents, undefined);
+  }
+});
+
+test('provider costs from both the initial model and strong-model retry are accumulated', async () => {
+  const { answerTurn } = await import('../server/services/assistantRouter');
+  const client: ModelClient = { models: { generateContent: async req => req.model === 'first'
+    ? { text: 'The total is $999.', providerCostCents: 0.1 }
+    : { text: 'No amount is available.', providerCostCents: 0.2 } } };
+  const result = await answerTurn({ client, model: 'first', systemPrompt: 's', question: 'Explain my totals', currency: 'USD', tools: [], callTool: async () => ({}),
+    modelRule: { choose: () => ({ tier: 'simple', model: 'first', reason: 'simple' }), strong: 'second' } });
+  assert.equal(result.metric.modelCalls, 2);
+  assert.equal(result.metric.providerCostCalls, 2);
+  assert.ok(Math.abs(result.metric.providerCostCents! - 0.3) < 1e-12);
+  assert.deepEqual(result.metric.providerCostByModel, [
+    { model: 'first', calls: 1, reportedCalls: 1, reportedCostCents: 0.1 },
+    { model: 'second', calls: 1, reportedCalls: 1, reportedCostCents: 0.2 },
+  ]);
+});
+
+
+test('a failed provider response may report cost without leaking its error body or charging a success', async () => {
+  const { openAiCompatibleClient } = await import('../server/services/openAiCompatibleClient');
+  const client = openAiCompatibleClient({ baseUrl: 'https://example.test/v1', fetchImpl: (async () =>
+    Response.json({ usage: { cost: 0.003 }, error: { message: 'PRIVATE ERROR CONTENT' } }, { status: 503 })) as typeof fetch });
+  const { answer, metric } = await runAssistantTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'q', tools: [], callTool: async () => ({}) });
+  assert.equal(answer, '');
+  assert.equal(metric.ok, false);
+  assert.equal(metric.providerCostCents, 0.3);
+  assert.deepEqual(metric.providerCostByModel, [{ model: 'gemini-2.5-flash', calls: 1, reportedCalls: 1, reportedCostCents: 0.3 }]);
+  assert.doesNotMatch(JSON.stringify(metric), /PRIVATE ERROR CONTENT/);
+});
+
+test('a priced model with missing provider token usage is unpriced rather than silently free', async () => {
+  const { openAiCompatibleClient } = await import('../server/services/openAiCompatibleClient');
+  const client = openAiCompatibleClient({ baseUrl: 'https://example.test/v1', fetchImpl: (async () =>
+    new Response(JSON.stringify({ choices: [{ message: { content: 'answer' } }], usage: { cost: 0.01 } }))) as typeof fetch });
+  const { metric } = await runAssistantTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'q', tools: [], callTool: async () => ({}) });
+  assert.equal(metric.costCents, null);
+  assert.equal(metric.providerCostCents, 1);
+  assert.equal(metric.unreportedTokenCalls, 1);
 });

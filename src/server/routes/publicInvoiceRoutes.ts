@@ -1,5 +1,5 @@
 import express from 'express';
-import { optionalText, z } from '../../lib/validation';
+import { z } from '../../lib/validation';
 import { getDb } from '../db/firestore';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { calculateAmountDue, depositAppliedCents } from '../../lib/documentMath';
@@ -39,7 +39,7 @@ const publicInvoiceTokenParamsSchema = z.object({
 });
 
 const publicInvoicePayBodySchema = z.object({
-  paymentMethod: optionalText
+  paymentMethod: z.enum(['card', 'us_bank_account']).optional()
 }).passthrough();
 
 /**
@@ -172,14 +172,14 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     }
     const stripe = getStripe();
 
-    const requestedRail = parsedBody.data.paymentMethod;
-    const paymentMethodTypes: Array<'card' | 'us_bank_account'> =
-      requestedRail === 'us_bank_account'
-        ? ['us_bank_account']
-        : requestedRail === 'card'
-          ? ['card']
-          : ['card', 'us_bank_account'];
-    const feeRail = requestedRail === 'us_bank_account' ? 'us_bank_account' : 'card';
+    // A Checkout session must offer exactly the rail used for its application-fee quote.
+    // Existing callers without a choice retain card, rather than silently offering ACH at card rates.
+    const feeRail = parsedBody.data.paymentMethod ?? 'card';
+    // Stripe's US bank-account rail settles USD only; do not open an invalid non-USD session.
+    if (feeRail === 'us_bank_account' && String(invoice.currency || 'USD').toUpperCase() !== 'USD') {
+      return res.status(400).json({ error: 'US bank transfer is only available for USD invoices.' });
+    }
+    const paymentMethodTypes = [feeRail];
     const feeQuote = computePlatformFeeQuote(remainingBalance, String(wsData?.plan || 'free'), feeRail);
 
     // INT-6: one key per invoice and amount still due — a double click gets the same session, not a second one
@@ -209,6 +209,7 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
         platformFeeCents: String(feeQuote.platformFeeCents),
         platformFeeBps: String(feeQuote.platformFeeBps),
         rail: feeRail,
+        railSelectionVersion: '1',
       },
       // the money goes to the business's own Stripe account; the platform keeps only its fee
       payment_intent_data: {

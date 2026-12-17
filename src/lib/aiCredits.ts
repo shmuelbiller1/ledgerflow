@@ -17,6 +17,83 @@ export const PLAN_AI_CREDITS: Record<string, number> = {
   enterprise: 125_000,
 };
 
+/** Approved pack face values, not yet a checkout or a credit balance. Values are USD cents and
+ * integer thousandths of an AI credit, so fractional credit arithmetic never uses floating point.
+ * Only Pro/Enterprise may buy them; eligibility must use the eventual authoritative subscription
+ * policy, not a caller-supplied plan. No purchases are enabled by this catalog alone. */
+export const AI_CREDIT_PACKS = Object.freeze([
+  Object.freeze({ priceUsdCents: 1_000, creditMilliunits: 10_000_000 }),
+  Object.freeze({ priceUsdCents: 2_500, creditMilliunits: 25_000_000 }),
+  Object.freeze({ priceUsdCents: 5_000, creditMilliunits: 50_000_000 }),
+  Object.freeze({ priceUsdCents: 10_000, creditMilliunits: 100_000_000 }),
+] as const);
+
+/** Server-owned order shape for validating a future pack checkout. It is not an entitlement and
+ * MUST NOT come from browser input or Stripe metadata. This helper neither authenticates the Stripe
+ * event nor enforces subscription eligibility, grants, expiry, refunds or idempotency. */
+export interface AiCreditPackOrder {
+  checkoutSessionId: string;
+  priceUsdCents: number;
+  creditMilliunits: number;
+}
+
+/** A necessary, not sufficient, paid-session check for the approved catalog. The caller must obtain
+ * the session from authenticated Stripe data, load the immutable server-owned order, establish the
+ * paid subscription owner and eligibility, and atomically claim and reconcile the payment. */
+export function matchingPaidAiPack(order: AiCreditPackOrder, session: {
+  id?: unknown; mode?: unknown; payment_status?: unknown; currency?: unknown; amount_total?: unknown;
+}): { creditMilliunits: number } | null {
+  if (!order || typeof order.checkoutSessionId !== 'string' || !order.checkoutSessionId.trim() || !session) return null;
+  const pack = AI_CREDIT_PACKS.find(item => item.priceUsdCents === order.priceUsdCents && item.creditMilliunits === order.creditMilliunits);
+  if (!pack || session.id !== order.checkoutSessionId || session.mode !== 'payment' || session.payment_status !== 'paid' ||
+      typeof session.currency !== 'string' || session.currency.toLowerCase() !== 'usd' || session.amount_total !== pack.priceUsdCents) return null;
+  return { creditMilliunits: pack.creditMilliunits };
+}
+
+export interface PurchasedAiCreditPack {
+  id: string;
+  /** Canonical UTC instants, fixed when a purchase is granted. */
+  purchasedAt: string;
+  expiresAt: string;
+  remainingMilliunits: number;
+}
+
+/**
+ * Prepare (but do not persist) one allocation in integer thousandths. Included credits are spent
+ * before purchased credits; eligible packs are spent oldest first, with ID as a deterministic tie
+ * breaker. Expiry is an exclusive instant. An insufficient balance returns null, with no partial
+ * debits. This does not define admin-grant ordering or calculate a 12-month anniversary, and MUST
+ * be called under the eventual subscription-wide transactional lock before any real use.
+ */
+export function allocatePurchasedAiCredits(
+  requestedMilliunits: number,
+  includedAvailableMilliunits: number,
+  packs: readonly PurchasedAiCreditPack[],
+  now: Date,
+): { includedMilliunits: number; packDebits: Array<{ id: string; milliunits: number }> } | null {
+  const integer = (n: number) => Number.isSafeInteger(n) && n >= 0;
+  if (!integer(requestedMilliunits) || !integer(includedAvailableMilliunits) || !Number.isFinite(now.getTime())) throw new Error('Invalid credit amount or time');
+  const ids = new Set<string>();
+  const eligible = packs.filter(pack => {
+    const purchased = new Date(pack.purchasedAt);
+    const expires = new Date(pack.expiresAt);
+    if (typeof pack.id !== 'string' || !pack.id.trim() || ids.has(pack.id) || !integer(pack.remainingMilliunits) || !Number.isFinite(purchased.getTime()) || !Number.isFinite(expires.getTime()) ||
+        purchased.toISOString() !== pack.purchasedAt || expires.toISOString() !== pack.expiresAt || purchased >= expires) throw new Error('Invalid credit pack');
+    ids.add(pack.id);
+    return purchased.getTime() <= now.getTime() && now.getTime() < expires.getTime();
+  }).sort((a, b) => a.purchasedAt < b.purchasedAt ? -1 : a.purchasedAt > b.purchasedAt ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const includedMilliunits = Math.min(requestedMilliunits, includedAvailableMilliunits);
+  let left = requestedMilliunits - includedMilliunits;
+  const packDebits: Array<{ id: string; milliunits: number }> = [];
+  for (const pack of eligible) {
+    if (left === 0) break;
+    const milliunits = Math.min(left, pack.remainingMilliunits);
+    if (milliunits > 0) packDebits.push({ id: pack.id, milliunits });
+    left -= milliunits;
+  }
+  return left === 0 ? { includedMilliunits, packDebits } : null;
+}
+
 /** The markup for a workspace: its admin override when it is a sensible number (0–5 = 0%–500%), else the default. */
 export function markupFor(ws: Record<string, unknown> | undefined): number {
   const m = Number(ws?.aiCreditMarkup);

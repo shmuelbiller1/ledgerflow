@@ -20,7 +20,7 @@ type ChatMessage =
 
 interface ChatReply {
   choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> } }>;
-  usage?: { prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } };
+  usage?: { cost?: unknown; prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } };
 }
 
 /** Gemini `contents` → OpenAI `messages`. Tool call ids are made from position, which is stable within a turn. */
@@ -87,6 +87,11 @@ export function closedSchema(schema: unknown): unknown {
   return out;
 }
 
+/** usage.cost is USD; absence, strings, negative or non-finite values are never inferred. */
+function reportedCostCents(usd: unknown): number | undefined {
+  return typeof usd === 'number' && Number.isFinite(usd) && usd >= 0 && Number.isFinite(usd * 100) ? usd * 100 : undefined;
+}
+
 export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: string; fetchImpl?: typeof fetch; timeoutMs?: number }): ModelClient {
   const doFetch = options.fetchImpl ?? fetch;
   return { models: { async generateContent(req) {
@@ -110,7 +115,17 @@ export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: stri
       // F-26: a model that never answers ends the call instead of holding the request open
       signal: AbortSignal.timeout(options.timeoutMs ?? EXTERNAL_TIMEOUT_MS.ai),
     });
-    if (!res.ok) throw new Error(`Model endpoint answered ${res.status}`);
+    if (!res.ok) {
+      // Some providers attach usage to an unsuccessful response. Only retain the validated cost;
+      // never propagate their error body, which can contain prompts or account information.
+      const error = new Error(`Model endpoint answered ${res.status}`) as Error & { providerCostCents?: number };
+      try {
+        const body = await res.json() as ChatReply;
+        const cost = reportedCostCents(body.usage?.cost);
+        if (cost !== undefined) error.providerCostCents = cost;
+      } catch { /* Missing or malformed usage remains unknown. */ }
+      throw error;
+    }
     const reply = await res.json() as ChatReply;
     const message = reply.choices?.[0]?.message ?? {};
     const toolCalls = message.tool_calls ?? [];
@@ -119,11 +134,16 @@ export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: stri
       try { args = JSON.parse(c.function.arguments || '{}'); } catch { args = {}; }
       return { name: c.function.name, args };
     });
+    // This endpoint reports usage.cost in USD. Do not infer a cost when it is missing or invalid.
+    const usd = reply.usage?.cost;
+    const providerCostCents = reportedCostCents(usd);
     return {
+      ...(providerCostCents === undefined ? {} : { providerCostCents }),
       text: message.content ?? '',
       ...(functionCalls.length ? { functionCalls, candidates: [{ content: { role: 'model', parts: functionCalls.map(functionCall => ({ functionCall })) } }] } : {}),
-      usageMetadata: { promptTokenCount: reply.usage?.prompt_tokens ?? 0, candidatesTokenCount: reply.usage?.completion_tokens ?? 0,
-        cachedContentTokenCount: reply.usage?.prompt_tokens_details?.cached_tokens ?? 0 },
+      // Preserve absent token fields: the gateway must not turn missing usage into a zero-cost call.
+      usageMetadata: { promptTokenCount: reply.usage?.prompt_tokens, candidatesTokenCount: reply.usage?.completion_tokens,
+        cachedContentTokenCount: reply.usage?.prompt_tokens_details?.cached_tokens },
     };
   } } };
 }

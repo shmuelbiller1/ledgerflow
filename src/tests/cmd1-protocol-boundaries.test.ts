@@ -98,7 +98,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     const ref = db.collection('workspaces').doc(id);
     await ref.create({ uid, name: 'Protocol test', plan: 'starter', members: [uid], computeCreditBalance: 1_000, ...fields });
     t.after(async () => {
-      for (const table of ['invites', 'notifications', 'auditLogs', 'billingLedgerTraces', 'workspaceShards', 'stripeProcessedEvents', 'errorLogs']) {
+      for (const table of ['invites', 'notifications', 'auditLogs', 'billingLedgerTraces', 'workspaceShards', 'stripeProcessedEvents', 'errorLogs', 'idempotencyKeys']) {
         await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [id]);
       }
       await ref.delete();
@@ -161,6 +161,25 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     assert.deepEqual((await ws.ref.get()).data()?.roles, { [listed.uid]: 'accountant', [admin.uid]: 'bookkeeper' });
     assert.equal((await ws.rows('auditLogs')).size, 1);
     assert.equal((await ws.rows('notifications')).size, 1);
+  });
+
+  test('concurrent invitations cannot both reserve the last seat', async t => {
+    const owner = await person(t);
+    const outsider = await person(t);
+    const ws = await workspace(t, owner.uid, { plan: 'free', maxSeats: 2, roles: { [owner.uid]: 'owner' } });
+    const invite = async (email: string, token = owner.token) => {
+      const response = await fetch(`${origin}/api/v1/commands/workspace.invite`, {
+        method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json',
+          'idempotency-key': randomUUID(), 'x-forwarded-for': testClient },
+        body: JSON.stringify({ workspaceId: ws.id, input: { email, role: 'viewer' } }),
+      });
+      return { status: response.status, json: await response.json() };
+    };
+    assert.equal((await invite('forbidden@example.test', outsider.token)).status, 403);
+    const results = await Promise.all([invite('first@example.test'), invite('second@example.test')]);
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 402], JSON.stringify(results));
+    assert.equal((await ws.rows('invites')).docs.filter(doc => doc.data().status === 'pending').length, 1);
+    assert.deepEqual((await ws.ref.get()).data()?.members, [owner.uid]);
   });
 
   test('the named join previews without joining, requires two step, and replays without consuming a second seat', async t => {
@@ -287,47 +306,45 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     assert.equal((await ws.rows('auditLogs')).size, 0);
   });
 
-  test('AI tasks bill the execution and refund a failure; analysis and classification charge suggestions without posting', async t => {
+  test('legacy AI routes refuse without model calls or charges; classification remains available without posting', async t => {
     const owner = await person(t);
     const outsider = await person(t);
     const ws = await workspace(t, owner.uid, { creditCostMultiplier: 1, quotaCentsMultiplier: 1 });
     const { AIBackendService } = await import('../server/services/aiBackendService');
     const { getShardedCounterValue } = await import('../server/services/shardedCounterService');
     const credit = () => getShardedCounterValue(db, ws.id, 'computeCreditBalance', 1_000);
-    let fails = false;
-    const model = t.mock.method(AIBackendService, 'processTask', async () => {
-      assert.equal(await credit(), fails ? 700 : 850, 'the task is debited before executing');
-      if (fails) throw new Error('mocked provider outage');
-      return { suggestions: ['A receipt total to review'] };
-    });
+    const model = t.mock.method(AIBackendService, 'processTask', async () => ({ suggestions: [] }));
     const task = '/api/v1/ai/process';
     const receipt = { task: 'parse-receipt', payload: { workspaceId: ws.id, image: 'local-fixture' } };
+    assert.equal((await post(task, undefined, receipt)).status, 401);
     assert.equal((await post(task, outsider.token, receipt)).status, 403);
+    for (let i = 0; i < 2; i++) {
+      const result = await post(task, owner.token, receipt);
+      assert.equal(result.status, 503);
+      assert.equal(result.json.code, 'LEGACY_AI_UNAVAILABLE');
+    }
     assert.equal(model.mock.callCount(), 0);
-    assert.deepEqual(await post(task, owner.token, receipt), { status: 200, json: { suggestions: ['A receipt total to review'] } });
-    assert.equal(await credit(), 850);
-    fails = true;
-    assert.deepEqual(await post(task, owner.token, receipt), { status: 503, json: { status: 'error', message: 'mocked provider outage' } });
-    assert.equal(await credit(), 850, 'a failed retry is a new call but leaves no debit');
-    assert.equal(model.mock.callCount(), 2);
+    assert.equal(await credit(), 1000, 'no credits are charged by a disabled task');
 
     const localFetch = globalThis.fetch;
     let generated = 0;
     t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       const dest = input instanceof Request ? input.url : String(input);
       if (dest.startsWith(`${origin}/`)) return localFetch(input, init);
-      assert.equal(new URL(dest).hostname, 'generativelanguage.googleapis.com');
       generated++;
-      return Response.json({ candidates: [{ content: { role: 'model', parts: [{ text: '{"analysis":"A suggested review"}' }] } }],
-        usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 3, totalTokenCount: 11 } });
+      throw new Error('disabled endpoints must not call a provider');
     });
     const analyze = '/api/v1/brain/analyze';
     const question = { workspaceId: ws.id, prompt: 'What did you notice?', ephemeralData: [{ description: 'Unposted sample' }] };
+    assert.equal((await post(analyze, undefined, question)).status, 401);
+    assert.equal((await post(analyze, outsider.token, question)).status, 403);
     for (let i = 0; i < 2; i++) {
-      assert.deepEqual(await post(analyze, owner.token, question), { status: 200, json: { status: 'success', analysis: 'A suggested review' } });
+      const result = await post(analyze, owner.token, question);
+      assert.equal(result.status, 503);
+      assert.equal(result.json.code, 'LEGACY_AI_UNAVAILABLE');
     }
-    assert.equal(generated, 2);
-    assert.equal(await credit(), 828);
+    assert.equal(generated, 0);
+    assert.equal(await credit(), 1000);
 
     const single = { workspaceId: ws.id, description: 'A not yet posted shop visit' };
     const batch = { workspaceId: ws.id, descriptions: ['First not yet posted', 'Second not yet posted'] };
@@ -338,7 +355,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     assert.equal(b.status, 200, JSON.stringify(b.json));
     assert.equal(b.json.predictions.length, 2);
     const names = (await ws.rows('billingLedgerTraces')).docs.map(doc => doc.data().algorithmName).toSorted();
-    assert.deepEqual(names, ['AI_BRAIN_ANALYZE_QUERY', 'AI_BRAIN_ANALYZE_QUERY', 'AI_TASK_parse-receipt', 'ALGO_CLASSIFIER_BAYESIAN_BATCH', 'ALGO_CLASSIFIER_BAYESIAN_SINGLE']);
+    assert.deepEqual(names, ['ALGO_CLASSIFIER_BAYESIAN_BATCH', 'ALGO_CLASSIFIER_BAYESIAN_SINGLE']);
     for (const table of ['transactions', 'journalEntries', 'documents', 'invoices', 'auditLogs']) assert.equal((await ws.rows(table)).size, 0, table);
   });
 });

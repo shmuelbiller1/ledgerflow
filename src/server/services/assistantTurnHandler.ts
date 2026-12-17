@@ -372,7 +372,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     if (metric.path === 'model' && !client) {
       return reply({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' }, 503);
     }
-    await recordAssistantTurn(live, workspaceId, user.uid, metric, (reservation as { id: string } | null)?.id, markupFor(workspace));
+    await recordAssistantTurn(live, workspaceId, user.uid, metric, (reservation as { id: string } | null)?.id, markupFor(workspace), helpers.readOnly ? 'live-read' : 'sandbox');
     const after = usage && {
       ...usage,
       turns: usage.turns + 1,

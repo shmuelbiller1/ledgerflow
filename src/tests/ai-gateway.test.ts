@@ -30,3 +30,24 @@ test('each model call is recorded with tokens, measured time and the table price
   ]);
   assert.equal(tracedClient(null, traces), null);
 });
+
+test('missing or invalid token usage stays unpriced while provider-reported cost stays separate', async () => {
+  const replies = [
+    { text: 'answer', providerCostCents: 2 },
+    { text: 'answer', usageMetadata: { promptTokenCount: 10 }, providerCostCents: 3 },
+    { text: 'answer', usageMetadata: { promptTokenCount: -1, candidatesTokenCount: 2 } },
+    { text: 'answer', usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 2, cachedContentTokenCount: 6 } },
+    { text: 'answer', usageMetadata: { promptTokenCount: 0, candidatesTokenCount: 0 } },
+  ];
+  const traces: AiCallTrace[] = [];
+  const client = tracedClient({ models: { generateContent: async (_: { model: string }) => replies.shift() } }, traces)!;
+  for (let i = 0; i < 5; i++) await client.models.generateContent({ model: 'gemini-2.5-flash' });
+  for (const trace of traces.slice(0, 4)) {
+    assert.equal(trace.costCents, undefined, 'unknown/invalid counts are not an estimate of zero');
+    assert.equal(trace.tokenUsageIncomplete, true);
+  }
+  assert.equal(traces[0].providerCostCents, 2);
+  assert.equal(traces[1].providerCostCents, 3);
+  assert.equal(traces[4].costCents, 0, 'explicit zero token counts remain known zeros');
+  assert.equal(traces[4].tokenUsageIncomplete, undefined);
+});

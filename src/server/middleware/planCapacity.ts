@@ -94,7 +94,7 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
         if (requestedEntities > entityCap) {
           return res.status(402).json({
             status: 'error',
-            message: `Payment Required: Plan company/entity limit reached (${requestedEntities}/${entityCap}). Upgrade plan or add an extra entity slot.`,
+            message: `Payment Required: Plan company/entity limit reached (${requestedEntities}/${entityCap}). Review your plan in Settings → Billing & Plan.`,
             code: 'ENTITY_CAPACITY_EXCEEDED',
             cap: entityCap,
             current: requestedEntities,
@@ -106,25 +106,15 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
         if (currentClients >= clientCap) {
           return res.status(402).json({
             status: 'error',
-            message: `Payment Required: Plan accounting-firm client limit reached (${currentClients}/${clientCap}). Upgrade plan or add client slots.`,
+            message: `Payment Required: Plan accounting-firm client limit reached (${currentClients}/${clientCap}). Review your plan in Settings → Billing & Plan.`,
             code: 'FIRM_CLIENT_CAPACITY_EXCEEDED',
             cap: clientCap,
             current: currentClients,
           });
         }
       } else if (resource === 'rentalUnits') {
-        const unitCap = Number(wsData.maxRentalUnits || 0) || (limits.rentalUnits + Number(wsData.extraRentalUnits || 0));
-        const currentUnits = Number(wsData.rentalUnitCount ?? 0);
-        const adding = Array.isArray(req.body?.units) ? Math.max(1, req.body.units.length) : 1;
-        if (currentUnits + adding > unitCap) {
-          return res.status(402).json({
-            status: 'error',
-            message: `Payment Required: Plan rental unit limit reached (${currentUnits}/${unitCap}). Upgrade plan or add per-unit capacity.`,
-            code: 'RENTAL_UNIT_CAPACITY_EXCEEDED',
-            cap: unitCap,
-            current: currentUnits,
-          });
-        }
+        // CR-D4: legacy workspace caps and add-ons do not limit dimension values.
+        return next();
       } else if (resource === 'paymentVolume') {
         // Payment volume scales via platform revenue-share bps; never hard-block collecting cash unless explicitly capped.
         if (wsData.maxMonthlyPaymentVolumeCents && Number(wsData.currentMonthPaymentVolumeCents || 0) >= Number(wsData.maxMonthlyPaymentVolumeCents)) {
@@ -190,8 +180,8 @@ export interface WorkspaceUsage {
   entries: { used: number; limit: number | null };
   entities: { used: number; limit: number };
   firmClients: { used: number; limit: number };
-  rentalUnits: { used: number; limit: number };
-  paymentVolumeCents: { used: number; limit: number; platformFeeBps: number };
+  rentalUnits: { used: number; limit: null };
+  paymentVolumeCents: { used: number; limit: number; platformFeeBps: number; reliable: false };
   seats: { used: number; limit: number };
   storageMb: { used: number; limit: number };
   /** SBX-2 Part 7: the in-app assistant this month */
@@ -321,7 +311,7 @@ export function assistantLimitRefusal(usage: AssistantUsage): { code: 'ASSISTANT
 
 /**
  * Strategy 7 + L-15: what a workspace uses against its value-aligned plan meters:
- * companies/entities, accounting-firm clients, active rental units, monthly payment volume,
+ * companies/entities, accounting-firm clients, uncapped rental units, monthly payment volume,
  * people with access, and document storage — while entries are counted for visibility without a cap.
  */
 export async function workspaceUsage(db: Firestore, workspaceId: string): Promise<WorkspaceUsage | null> {
@@ -372,7 +362,9 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
       `select count(*)::int as n
          from ${db.tableSource('projects')}
         where workspace_id = $1
-          and (coalesce(data->>'unitType', '') = 'rental_unit' or coalesce((data->>'monthlyRentCents')::bigint, 0) > 0)`,
+          and (coalesce(data->>'unitType', '') = 'rental_unit' or
+            case when length(data->>'monthlyRentCents') <= 128 and data->>'monthlyRentCents' ~ '^[+-]?[0-9]+([.][0-9]+)?$'
+              then (data->>'monthlyRentCents')::numeric > 0 else false end)`,
       [workspaceId],
     ),
     db.pool.query(
@@ -410,12 +402,15 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
     },
     rentalUnits: {
       used: Math.max(rentalUnitsFromWs, Number(unitRes.rows[0]?.n || 0)),
-      limit: Number(ws.maxRentalUnits || 0) || (limits.rentalUnits + Number(ws.extraRentalUnits || 0)),
+      limit: null,
     },
     paymentVolumeCents: {
       used: Number(payRes.rows[0]?.vol || 0),
       limit: Number(ws.maxMonthlyPaymentVolumeCents || 0) || limits.paymentVolumeCents,
       platformFeeBps: limits.platformFeeBps,
+      // Kept only for old API consumers. This adds different currencies' minor units, includes
+      // accounting payments rather than processor settlement, and has no approved billing scope.
+      reliable: false,
     },
     seats: {
       used: Array.isArray(ws.members) ? ws.members.length : 1,

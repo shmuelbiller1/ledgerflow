@@ -6,7 +6,8 @@ import { BRAND_NAME } from '../config/brand';
  *
  * Strategy 7: Ledger entries are unlimited on every plan so bank feeds and automation are never
  * penalized. Plans meter what scales with customer value: companies/entities, accounting-firm
- * client books, active rental units, monthly processed payment volume, team seats, and storage.
+ * client books, monthly processed payment volume, team seats, and storage. Ordinary dimension
+ * values, including rental units, are not billing units.
  */
 export type PlanId = 'free' | 'growth' | 'pro' | 'enterprise';
 
@@ -17,8 +18,8 @@ export interface PlanLimits {
   entities: number;
   /** Included client books for accounting firms & bookkeepers. */
   firmClients: number;
-  /** Included active rental units for property & landlord books. */
-  rentalUnits: number;
+  /** Rental units are not capped. Retained for API compatibility. */
+  rentalUnits: null;
   /** Included monthly online invoice & vendor payout volume in cents. */
   paymentVolumeCents: number;
   /** Platform fee in basis points on card payments (ACH capped separately). */
@@ -39,14 +40,13 @@ export interface PlanLimits {
 export interface PlanAddOnPricing {
   extraEntityMonthlyUsd: number;
   extraFirmClientMonthlyUsd: number;
-  extraRentalUnitMonthlyUsd: number;
   ownerAdvisorMonthlyUsd: number;
 }
 
+/** Legacy reference values, not purchasable offers. Retained for compatibility pending owner policy. */
 export const PLAN_ADD_ON_PRICING: PlanAddOnPricing = {
   extraEntityMonthlyUsd: 39,
   extraFirmClientMonthlyUsd: 19,
-  extraRentalUnitMonthlyUsd: 1.5,
   ownerAdvisorMonthlyUsd: 29,
 };
 
@@ -68,7 +68,7 @@ export const PLANS: Plan[] = [
       transactions: null,
       entities: 1,
       firmClients: 1,
-      rentalUnits: 2,
+      rentalUnits: null,
       paymentVolumeCents: 1_000_000,
       platformFeeBps: 50,
       ownerAdvisorIncluded: false,
@@ -79,7 +79,7 @@ export const PLANS: Plan[] = [
     },
     features: [
       'Unlimited ledger entries & bank rules',
-      '1 company, up to 2 rental units',
+      '1 company · unlimited rental units',
       '1 person · 500 MB document vault',
       'All standard reports & English/Hebrew invoices',
     ],
@@ -91,7 +91,7 @@ export const PLANS: Plan[] = [
       transactions: null,
       entities: 1,
       firmClients: 5,
-      rentalUnits: 15,
+      rentalUnits: null,
       paymentVolumeCents: 5_000_000,
       platformFeeBps: 35,
       ownerAdvisorIncluded: false,
@@ -102,7 +102,7 @@ export const PLANS: Plan[] = [
     },
     features: [
       'Unlimited entries & calibrated auto-posting',
-      'Up to 5 firm clients or 15 rental units',
+      'Up to 5 firm clients · unlimited rental units',
       '5 people · $50k/mo payment volume tier',
       'Bank import, Pay-by-Bank (ACH) & multi-currency',
     ],
@@ -114,7 +114,7 @@ export const PLANS: Plan[] = [
       transactions: null,
       entities: 3,
       firmClients: 25,
-      rentalUnits: 75,
+      rentalUnits: null,
       paymentVolumeCents: 25_000_000,
       platformFeeBps: 20,
       ownerAdvisorIncluded: true,
@@ -124,8 +124,8 @@ export const PLANS: Plan[] = [
       assistantCentsPerMonth: 2_500,
     },
     features: [
-      'Unlimited entries · 3 companies ($39/extra)',
-      '25 firm clients · 75 rental units',
+      'Unlimited entries · 3 companies',
+      '25 firm clients · unlimited rental units',
       'Owner Advisor (late-payer & hiring scenarios)',
       'Self-balancing labels, payroll, stock & lender pack',
     ],
@@ -137,7 +137,7 @@ export const PLANS: Plan[] = [
       transactions: null,
       entities: 50,
       firmClients: 250,
-      rentalUnits: 1000,
+      rentalUnits: null,
       paymentVolumeCents: 250_000_000,
       platformFeeBps: 10,
       ownerAdvisorIncluded: true,
@@ -148,7 +148,7 @@ export const PLANS: Plan[] = [
     },
     features: [
       'Up to 50 consolidated companies & NCI eliminations',
-      '250 firm clients · 1,000 rental units',
+      '250 firm clients · unlimited rental units',
       'Zero vendor payout platform fee · 0.10% card tier',
       'Tamper-evident hash chain, US+IL dual tax & two-person rule',
     ],

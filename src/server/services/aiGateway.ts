@@ -38,12 +38,17 @@ export interface AiCallTrace {
   /** Input tokens the provider served from its prompt cache (part of inputTokens) */
   cachedInputTokens?: number;
   ms: number;
-  /** US cents; absent when the model has no price row */
+  /** True when required provider token counts are absent or invalid; numeric token fields then
+   * contain only validated known counts and are not a complete usage total. */
+  tokenUsageIncomplete?: true;
+  /** US cents; absent when the model has no price row or usage is incomplete. */
   costCents?: number;
+  /** Provider-reported cost in US cents, when available; separate from the rate-table estimate. */
+  providerCostCents?: number;
   ok: boolean;
 }
 
-interface GenerateResult { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; cachedContentTokenCount?: number } }
+interface GenerateResult { providerCostCents?: unknown; usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; cachedContentTokenCount?: number } }
 interface ModelsLike { generateContent: (req: { model: string } & Record<string, unknown>) => Promise<unknown> }
 
 /** The client with each generateContent call measured and recorded in `traces`. */
@@ -55,15 +60,27 @@ export function tracedClient<T extends object>(client: T | null, traces: AiCallT
       const started = now();
       try {
         const result = await inner.generateContent(req) as GenerateResult;
-        const inputTokens = result?.usageMetadata?.promptTokenCount || 0;
-        const outputTokens = result?.usageMetadata?.candidatesTokenCount || 0;
-        const cachedInputTokens = result?.usageMetadata?.cachedContentTokenCount || 0;
-        const cost = callCostCents(req.model, new Date().toISOString().slice(0, 10), inputTokens, outputTokens, cachedInputTokens);
-        traces.push({ model: req.model, inputTokens, outputTokens, ...(cachedInputTokens ? { cachedInputTokens } : {}),
+        const usage = result?.usageMetadata;
+        const tokenCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+        const inputTokens = tokenCount(usage?.promptTokenCount) ? usage.promptTokenCount : 0;
+        const outputTokens = tokenCount(usage?.candidatesTokenCount) ? usage.candidatesTokenCount : 0;
+        const cache = usage?.cachedContentTokenCount;
+        const cachedInputTokens = tokenCount(cache) ? cache : 0;
+        const complete = tokenCount(usage?.promptTokenCount) && tokenCount(usage?.candidatesTokenCount) &&
+          (cache === undefined || (tokenCount(cache) && cache <= inputTokens));
+        const cost = complete ? callCostCents(req.model, new Date().toISOString().slice(0, 10), inputTokens, outputTokens, cachedInputTokens) : undefined;
+        const reported = result?.providerCostCents;
+        const providerCost = typeof reported === 'number' && Number.isFinite(reported) && reported >= 0 ? reported : undefined;
+        traces.push({ model: req.model, inputTokens, outputTokens, ...(cachedInputTokens && complete ? { cachedInputTokens } : {}),
+          ...(!complete ? { tokenUsageIncomplete: true as const } : {}),
+          ...(providerCost === undefined ? {} : { providerCostCents: providerCost }),
           ms: Math.round(now() - started), ...(cost === undefined ? {} : { costCents: cost }), ok: true });
         return result;
       } catch (err) {
-        traces.push({ model: req.model, inputTokens: 0, outputTokens: 0, ms: Math.round(now() - started), ok: false });
+        const reported = err && typeof err === 'object' && 'providerCostCents' in err ? err.providerCostCents : undefined;
+        const providerCost = typeof reported === 'number' && Number.isFinite(reported) && reported >= 0 ? reported : undefined;
+        traces.push({ model: req.model, inputTokens: 0, outputTokens: 0, ms: Math.round(now() - started), ok: false,
+          ...(providerCost === undefined ? {} : { providerCostCents: providerCost }) });
         throw err;
       }
     },
@@ -75,7 +92,7 @@ export function tracedClient<T extends object>(client: T | null, traces: AiCallT
  * F-27: the client with each generateContent call retried with backoff when the provider fails in passing (a dropped
  * connection, a timeout, 429 or 5xx). A model call only reads — it suggests, the server posts — so asking again is
  * safe. Wrap the TRACED client (`withModelRetry(tracedClient(...))`) so every attempt is recorded with its own time,
- * and a failed attempt costs nothing in the record. A refusal (400, 401, 403) is final. Not used by the assistant
+ * and a failed attempt has unknown provider cost unless the provider reports it. A refusal (400, 401, 403) is final. Not used by the assistant
  * turn, which already falls back from the simple model to the strong one (assistantTurn.ts) and must not repeat a
  * step after a proposal.
  */

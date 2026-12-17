@@ -1,6 +1,6 @@
 /**
  * Usage (Strategy 7 + L-15): value-aligned meters (companies/entities, accounting-firm clients,
- * rental units, monthly payment volume, people with access, document storage) while confirming
+ * uncapped rental units, monthly payment volume, people with access, document storage) while confirming
  * ledger entries are unlimited on standard plans.
  */
 import { aiCreditBalance } from '../lib/aiCredits';
@@ -43,7 +43,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
 
   after(async () => {
     server?.close();
-    for (const table of ['transactions', 'quotaMeters', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    for (const table of ['transactions', 'quotaMeters', 'projects', 'payments', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     await db.terminate();
   });
 
@@ -65,8 +65,8 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
       entries: { used: 0, limit: null },
       entities: { used: 1, limit: 1 },
       firmClients: { used: 1, limit: 5 },
-      rentalUnits: { used: 0, limit: 15 },
-      paymentVolumeCents: { used: 0, limit: 5_000_000, platformFeeBps: 35 },
+      rentalUnits: { used: 0, limit: null },
+      paymentVolumeCents: { used: 0, limit: 5_000_000, platformFeeBps: 35, reliable: false },
       seats: { used: 2, limit: 5 },
       storageMb: { used: 12, limit: 5000 },
       // SBX-2 Part 7: this month's assistant use against the growth plan's allowance
@@ -74,6 +74,48 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
         credits: aiCreditBalance({ plan: 'growth' }, 0) },
     });
     assert.equal((await get('stranger')).status, 403);
+  });
+
+  test('legacy payment totals disclose that mixed currencies cannot be used as a money meter', async () => {
+    const month = new Date().toISOString().slice(0, 7);
+    for (const [currency, amountCents] of [['JPY', 10_000], ['KWD', 10_000]] as const) {
+      await db.collection('payments').doc(`${ws}_${currency}`).set({ workspaceId: ws, currency, amountCents, status: 'posted', paymentDate: `${month}-01` });
+    }
+    const read = (uid: string) => fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': uid } });
+    const response = await read('view-1');
+    assert.equal(response.status, 200);
+    const body = await response.json() as { usage: { paymentVolumeCents: { used: number; reliable: boolean } } };
+    assert.equal(body.usage.paymentVolumeCents.used, 20_000, 'compatibility field is the old sum of unlike minor units');
+    assert.equal(body.usage.paymentVolumeCents.reliable, false);
+    assert.equal((await read('outsider')).status, 403);
+  });
+
+  test('legacy rental cap is ignored without changing stored workspace data', async () => {
+    const legacy = { maxRentalUnits: 1, extraRentalUnits: 2, rentalUnits: ['a', 'b', 'c'] };
+    await db.collection('workspaces').doc(ws).update(legacy);
+    const response = await fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': 'view-1' } });
+    assert.equal(response.status, 200);
+    const body = await response.json() as { usage: { rentalUnits: { used: number; limit: number | null } } };
+    assert.deepEqual(body.usage.rentalUnits, { used: 3, limit: null });
+    const stored = (await db.collection('workspaces').doc(ws).get()).data()!;
+    assert.equal(stored.maxRentalUnits, legacy.maxRentalUnits);
+    assert.equal(stored.extraRentalUnits, legacy.extraRentalUnits);
+    assert.deepEqual(stored.rentalUnits, legacy.rentalUnits);
+  });
+
+  test('old malformed project rent data cannot break the uncapped rental usage response', async () => {
+    await db.collection('workspaces').doc(ws).update({ rentalUnits: [] });
+    const projects = [
+      { id: `${ws}_bad-rent`, workspaceId: ws, monthlyRentCents: 'not a number' },
+      { id: `${ws}_fractional-rent`, workspaceId: ws, monthlyRentCents: 125.5 },
+      { id: `${ws}_large-rent`, workspaceId: ws, monthlyRentCents: '9'.repeat(200) },
+      { id: `${ws}_unit`, workspaceId: ws, unitType: 'rental_unit' },
+    ];
+    for (const project of projects) await db.collection('projects').doc(project.id).set(project);
+    const response = await fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': 'view-1' } });
+    assert.equal(response.status, 200);
+    const body = await response.json() as { usage: { rentalUnits: { used: number; limit: number | null } } };
+    assert.deepEqual(body.usage.rentalUnits, { used: 2, limit: null }, 'valid unit and positive numeric value only');
   });
 
   // QT1: the screen reads the counter the quota gate refuses from — not a count of ledger rows. A workspace with
@@ -100,7 +142,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
 describe('Settings → Billing: usage', () => {
   afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
-  test('shows unlimited entries alongside value-aligned meters; near it from 80%; reached says what is refused', async () => {
+  test('shows unlimited entries and warns that legacy resource indicators do not prove enforcement', async () => {
     setComponentWorkspace('owner');
     const calls = stubFetchWithBodies(200, {
       status: 'success',
@@ -120,9 +162,13 @@ describe('Settings → Billing: usage', () => {
     await waitFor(() => assert.ok(screen.getByText('Usage on the Free plan')));
     assert.equal(calls[0].url, '/api/v1/workspaces/component-workspace/usage');
     assert.ok(screen.getByText(/420 journal entries this month · Unlimited entries/));
-    assert.equal(screen.getAllByRole('alert').length, 3, 'entities, rental units and seats reached');
-    assert.match(screen.getAllByRole('alert')[0].textContent || '', /new companies are refused/);
-    assert.ok(screen.getByText('Near the limit.'), 'storage at 82%');
+    assert.equal(screen.queryByText('Rental units'), null, 'legacy rental caps never show as enforced');
+    assert.equal(screen.queryByText('Monthly payment volume'), null, 'mixed currency sums are not a USD meter');
+    assert.ok(screen.getByText(/Payment volume is not available as a verified meter/));
+    assert.ok(screen.getByText(/Legacy resource figures are informational/));
+    assert.equal(screen.queryByText(/new companies are refused/), null);
+    assert.equal(screen.queryByText(/new people with access are refused/), null);
+    assert.ok(screen.getByText('Near the displayed reference value.'), 'storage at 82%');
   });
 
   test('assistant AI use is shown against the plan; at the limit it says book answers still work', async () => {
@@ -135,6 +181,15 @@ describe('Settings → Billing: usage', () => {
     assert.ok(screen.getByText('Assistant AI cost (this month)'));
     const alerts = screen.getAllByRole('alert').map(a => a.textContent || '');
     assert.ok(alerts.some(text => /Answers read straight from your books still work/.test(text)));
+  });
+
+  test('discloses unpriced AI turns instead of presenting an incomplete estimate as complete', async () => {
+    setComponentWorkspace('owner');
+    stubFetchWithBodies(200, { status: 'success', usage: { plan: 'growth', unlimited: false, seats: { used: 1, limit: 5 }, storageMb: { used: 0, limit: 500 },
+      assistant: { month: '2026-11', turns: 5, modelTurns: 3, costCents: 0, unpricedTurns: 2, limits: { modelTurns: 1000, costCents: 500 } } } });
+    render(<UsagePanel />);
+    await waitFor(() => assert.ok(screen.getByText(/2 AI turns have incomplete cost estimates/)));
+    assert.ok(screen.getByText(/The displayed estimate is incomplete/));
   });
 
   test('AI credits replace the raw cost row: used of plan + granted, with the reset date', async () => {

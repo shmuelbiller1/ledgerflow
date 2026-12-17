@@ -1,10 +1,8 @@
 /**
  * SBX-2 Part 6: two models, chosen by a written rule, and the model that reads receipts.
  *
- * Models (prices in src/lib/ai/modelPricing.ts, read from Google's pricing page on 2026-11-22):
- * - simple: `gemini-3.5-flash-lite` — $0.30 in / $2.50 out per million tokens, $0.03 cached input.
- * - strong: `gemini-3.8-flash` — $0.75 / $3.75 (cached $0.075) until 31 Dec 2026, then $1.50 / $7.50.
- * - ocr: `gemini-3.5-flash-lite` — the page lists image input at the text price.
+ * All three model names must be configured explicitly, be priced, and have a reachable provider.
+ * Missing or invalid configuration never falls back to another provider.
  *
  * The rule, in order (the first that applies decides; `reason` is logged with the turn):
  * 1. `ambiguous`: the router found the request vague or holding several questions, or it is vague
@@ -21,12 +19,7 @@
  * strong model with reason `simple-model-failed`. A turn is never moved to a *cheaper* model, and a
  * plan limit refuses the turn instead (Part 7).
  *
- * Providers: the owner approved providers other than Google on 22 Nov (docs/FOR_YOU.md). An override
- * (`ASSISTANT_MODEL_SIMPLE` / `_STRONG` / `_OCR`) is used only when the model has a price row for today
- * in src/lib/ai/modelPricing.ts — Part 7 meters cents, so an unpriced model would spend unseen — and,
- * for a model that is not Gemini, only when its OpenAI-compatible endpoint is set
- * (`ASSISTANT_MODEL_BASE_URL`, optional `ASSISTANT_MODEL_API_KEY`). The defaults stay Gemini until GLM's
- * quality is measured on the replay (no key yet); GLM-5.3-Flash would cut list price by half.
+ * Gemini is used only when explicitly configured; other models require their compatible endpoint.
  */
 import type { AnyCommandDefinition } from '../commands/types';
 import { priceOn } from '../../lib/ai/modelPricing';
@@ -38,9 +31,9 @@ export type ModelTier = 'simple' | 'strong';
 export interface ModelChoice { tier: ModelTier; model: string; reason: string }
 
 export const DEFAULT_ASSISTANT_MODELS = {
-  simple: 'gemini-3.5-flash-lite',
-  strong: 'gemini-3.8-flash',
-  ocr: 'gemini-3.5-flash-lite',
+  simple: 'gpt-6-luna',
+  strong: 'gpt-6.1-terra',
+  ocr: 'gpt-6-luna',
 } as const;
 
 export const isGeminiModel = (model: string) => /^gemini-[a-z0-9.-]+$/.test(model);
@@ -48,19 +41,23 @@ export const isGeminiModel = (model: string) => /^gemini-[a-z0-9.-]+$/.test(mode
 /** A model the assistant may use: priced today, and reachable (Gemini, or another provider's endpoint is set). */
 export function isApprovedModel(model: string, env: Record<string, string | undefined> = process.env, day = new Date().toISOString().slice(0, 10)): boolean {
   if (!/^[a-z0-9][a-z0-9.-]*$/.test(model) || !priceOn(model, day)) return false;
-  return isGeminiModel(model) || Boolean(env.ASSISTANT_MODEL_BASE_URL);
+  if (isGeminiModel(model)) return true;
+  try {
+    const url = new URL(env.ASSISTANT_MODEL_BASE_URL || '');
+    return url.protocol === 'https:' && !url.username && !url.password;
+  } catch { return false; }
 }
 
-/** The configured models; an override that is unpriced or unreachable is ignored. */
+/** Missing, invalid or unreachable model configuration is represented as unavailable, not a fallback. */
 export function assistantModels(env: Record<string, string | undefined> = process.env, day = new Date().toISOString().slice(0, 10)) {
-  const pick = (name: string | undefined, fallback: string) => {
+  const pick = (name: string | undefined) => {
     const model = name?.trim().toLowerCase();
-    return model && isApprovedModel(model, env, day) ? model : fallback;
+    return model && isApprovedModel(model, env, day) ? model : '';
   };
   return {
-    simple: pick(env.ASSISTANT_MODEL_SIMPLE, DEFAULT_ASSISTANT_MODELS.simple),
-    strong: pick(env.ASSISTANT_MODEL_STRONG, DEFAULT_ASSISTANT_MODELS.strong),
-    ocr: pick(env.ASSISTANT_MODEL_OCR, DEFAULT_ASSISTANT_MODELS.ocr),
+    simple: pick(env.ASSISTANT_MODEL_SIMPLE),
+    strong: pick(env.ASSISTANT_MODEL_STRONG),
+    ocr: pick(env.ASSISTANT_MODEL_OCR),
   };
 }
 
@@ -100,14 +97,28 @@ export function chooseModel(question: string, routerReason: string, commands: re
  * One client for the turn: Gemini models go to Google, any other approved model to the configured
  * OpenAI-compatible endpoint. Null when a model the turn may need has no way to be reached.
  */
-export function routedModelClient(gemini: ModelClient | null, env: Record<string, string | undefined> = process.env): ModelClient | null {
-  const other = env.ASSISTANT_MODEL_BASE_URL ? openAiCompatibleClient({ baseUrl: env.ASSISTANT_MODEL_BASE_URL, apiKey: env.ASSISTANT_MODEL_API_KEY }) : null;
-  const models = assistantModels(env);
-  const needsGemini = [models.simple, models.strong].some(isGeminiModel);
+function clientForModels(gemini: ModelClient | null, env: Record<string, string | undefined>, permitted: string[], required: string[]): ModelClient | null {
+  if (required.some(model => !model)) return null;
+  const needsGemini = required.some(isGeminiModel);
   if (needsGemini && !gemini) return null;
+  const other = env.ASSISTANT_MODEL_BASE_URL ? openAiCompatibleClient({ baseUrl: env.ASSISTANT_MODEL_BASE_URL, apiKey: env.ASSISTANT_MODEL_API_KEY }) : null;
   return { models: { generateContent: req => {
-    const target = isGeminiModel(String(req.model)) ? gemini : other;
+    const model = String(req.model);
+    if (!model || !permitted.includes(model)) throw new Error('model is not configured');
+    const target = isGeminiModel(model) ? gemini : other;
     if (!target) throw new Error('no client for this model');
     return target.models.generateContent(req);
   } } };
+}
+
+export function routedModelClient(gemini: ModelClient | null, env: Record<string, string | undefined> = process.env): ModelClient | null {
+  const models = assistantModels(env);
+  return clientForModels(gemini, env, [models.simple, models.strong, models.ocr], [models.simple, models.strong]);
+}
+
+/** OCR can use its configured model without requiring unrelated assistant models. This client is
+ * restricted to that one priced, reachable model; it does not authorize or meter an OCR request. */
+export function routedOcrModelClient(gemini: ModelClient | null, env: Record<string, string | undefined> = process.env): ModelClient | null {
+  const { ocr } = assistantModels(env);
+  return clientForModels(gemini, env, [ocr], [ocr]);
 }

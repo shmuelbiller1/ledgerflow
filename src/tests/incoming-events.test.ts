@@ -13,11 +13,15 @@ import { describeEmailEvent, describeStripeEvent, incomingEvents } from '../lib/
 
 describe('In words', () => {
   test('Stripe outcomes', () => {
-    assert.deepEqual(describeStripeEvent({ id: 'e1', type: 'checkout.session.completed', outcome: 'recorded', amountCents: 12000, invoiceId: 'inv1', processedAt: '2026-10-06T10:00:00Z' }),
-      { id: 'e1', source: 'stripe', at: '2026-10-06T10:00:00Z', what: 'Online card payment (120.00)', outcome: 'Payment recorded against the invoice', tone: 'ok', recordId: 'inv1' });
+    assert.deepEqual(describeStripeEvent({ id: 'e1', type: 'checkout.session.completed', outcome: 'recorded', currency: 'USD', amountCents: 12000, invoiceId: 'inv1', processedAt: '2026-10-06T10:00:00Z' }),
+      { id: 'e1', source: 'stripe', at: '2026-10-06T10:00:00Z', what: 'Online card payment (USD 120.00)', outcome: 'Payment recorded against the invoice', tone: 'ok', recordId: 'inv1' });
     assert.equal(describeStripeEvent({ type: 'checkout.session.completed', outcome: 'pending' }).tone, 'waiting');
     assert.equal(describeStripeEvent({ type: 'checkout.session.completed', note: 'currency_mismatch' }).outcome, 'Not recorded: paid in a different currency from the invoice');
     assert.equal(describeStripeEvent({ type: 'invoice.created' }).what, 'invoice.created');
+    assert.equal(describeStripeEvent({ type: 'checkout.session.completed', amountCents: 12345, currency: 'JPY' }).what, 'Online card payment (JPY 12345)');
+    assert.equal(describeStripeEvent({ type: 'checkout.session.completed', amountCents: 12345, currency: 'KWD' }).what, 'Online card payment (KWD 12.345)');
+    assert.equal(describeStripeEvent({ type: 'checkout.session.completed', amountCents: 12345 }).what, 'Online card payment');
+    assert.equal(describeStripeEvent({ outcome: 'already_processed' }).outcome, 'Payment was already recorded');
   });
 
   test('email reports; the send log itself is not an incoming event; newest first', () => {
