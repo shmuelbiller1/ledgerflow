@@ -240,7 +240,10 @@ export async function signInWithEmailAndPassword(_auth: Auth, email: string, pas
         secondFactorRequired: data.session ? pendingFactorId(data.session) !== null : false,
       };
     }
-    if (res.status === 400 || res.status === 401 || res.status === 429) {
+    // review on #1428: when the server could not check the account's attempt count, signing in directly with the
+    // provider would skip that cap, so the browser stops here instead of falling back
+    const capUnchecked = res.status === 503 && ((await res.clone().json().catch(() => ({}))) as { code?: string }).code === 'sign-in-unavailable';
+    if (res.status === 400 || res.status === 401 || res.status === 429 || capUnchecked) {
       const errBody = (await res.json().catch(() => ({}))) as { error?: string; code?: string };
       fail({ message: errBody.error || 'Invalid login credentials' }, errBody.code || 'invalid-credential');
     }

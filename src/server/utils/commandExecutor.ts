@@ -27,6 +27,7 @@ import {
   IMPLICIT_REPLAY_WINDOW_MS,
 } from './idempotency';
 import { logSafe, logSafeDetail } from './logSafe';
+import { responseRequestId } from '../http/serverKit';
 import { pendingEntries, QuotaPolicyUnavailable, quotaFailureBody, withMonthlyQuota } from '../quotaMeter';
 import { ZodError, type ZodType } from 'zod';
 
@@ -56,19 +57,18 @@ export function withLegacyInputIdempotencyHash<Schema extends ZodType, Result, P
   };
 }
 
+/** The response's request id on a JSON body that does not carry one yet (K3: one reader, serverKit's). */
+function withResponseRequestId<T>(res: Response, body: T): T {
+  if (!isRecord(body) || typeof body.requestId === 'string') return body;
+  const requestId = responseRequestId(res);
+  return requestId ? ({ ...body, requestId } as T) : body;
+}
+
 /**
  * Standardizes command execution with idempotency across legacy callers. New routes pass a
  * CommandInvocation and use the registered-command pipeline below; the string overload remains
  * only while old routes are converted in small batches.
  */
-function withResponseRequestId<T>(res: Response, body: T): T {
-  if (!isRecord(body) || typeof body.requestId === 'string') return body;
-  const raw = typeof res.getHeader === 'function' ? res.getHeader('x-request-id') : undefined;
-  const value = Array.isArray(raw) ? raw[0] : raw;
-  const requestId = typeof value === 'string' && value.trim() ? value.trim() : undefined;
-  return requestId ? ({ ...body, requestId } as T) : body;
-}
-
 async function executeLegacyCommand<T>(
   req: Request,
   res: Response,
