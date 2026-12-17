@@ -1,4 +1,4 @@
-/** Summarize already-exported ASSISTANT_TURN rows for offline reconciliation; no DB or provider access.
+/** Summarize already-exported assistant turns and legacy AI task rows for offline reconciliation; no DB or provider access.
  * Usage: node scripts/cr7-provider-cost-report.mjs [--confirm-aligned] < input.json
  * Input is { "metrics": [...], "invoice": [...] }; omit invoice for summary only. Metrics are
  * billingLedgerTraces data objects, prefiltered to a chosen UTC period and
@@ -16,7 +16,31 @@ export function summarizeProviderCosts(rows) {
   if (!Array.isArray(rows)) throw new Error('Expected an array of exported trace rows');
   const groups = new Map();
   let settledTurns = 0, unsettledReservations = 0, legacyUnattributedCalls = 0, malformedTurns = 0;
+  const add = (route, entry) => {
+    const key = JSON.stringify([route, entry.model]);
+    const current = groups.get(key) ?? { route, model: entry.model, calls: 0, reportedCalls: 0, reportedCostCents: null };
+    current.calls += entry.calls;
+    current.reportedCalls += entry.reportedCalls;
+    if (entry.reportedCalls) current.reportedCostCents = (current.reportedCostCents ?? 0) + entry.reportedCostCents;
+    if (!whole(current.calls) || !whole(current.reportedCalls) || (current.reportedCostCents !== null && !cost(current.reportedCostCents))) throw new Error('Report overflow');
+    groups.set(key, current);
+  };
   for (const row of rows) {
+    if (typeof row?.algorithmName === 'string' && row.algorithmName.startsWith('AI_TASK_')) {
+      // Historical task traces record each attempt individually, including failed attempts.
+      // Validate the whole row before counting anything so a malformed call cannot disappear.
+      if (!Array.isArray(row.calls) || row.calls.some(call => !call || !modelName(call.model) ||
+          (call.providerCostCents !== undefined && !cost(call.providerCostCents)))) {
+        malformedTurns++;
+        continue;
+      }
+      for (const call of row.calls) {
+        const reported = call.providerCostCents !== undefined;
+        add('legacy-task', { model: call.model, calls: 1, reportedCalls: reported ? 1 : 0,
+          ...(reported ? { reportedCostCents: call.providerCostCents } : {}) });
+      }
+      continue;
+    }
     if (!row || row.algorithmName !== 'ASSISTANT_TURN') continue;
     if (!row.assistantTurn || typeof row.assistantTurn !== 'object' || Array.isArray(row.assistantTurn)) { malformedTurns++; continue; }
     const turn = row.assistantTurn;
@@ -36,15 +60,7 @@ export function summarizeProviderCosts(rows) {
       malformedTurns++;
       continue;
     }
-    for (const entry of entries) {
-      const key = JSON.stringify([route, entry.model]);
-      const current = groups.get(key) ?? { route, model: entry.model, calls: 0, reportedCalls: 0, reportedCostCents: null };
-      current.calls += entry.calls;
-      current.reportedCalls += entry.reportedCalls;
-      if (entry.reportedCalls) current.reportedCostCents = (current.reportedCostCents ?? 0) + entry.reportedCostCents;
-      if (!whole(current.calls) || !whole(current.reportedCalls) || (current.reportedCostCents !== null && !cost(current.reportedCostCents))) throw new Error('Report overflow');
-      groups.set(key, current);
-    }
+    for (const entry of entries) add(route, entry);
   }
   return { settledTurns, unsettledReservations, legacyUnattributedCalls, malformedTurns,
     groups: [...groups.values()].map(g => ({ ...g, unreportedCalls: g.calls - g.reportedCalls,

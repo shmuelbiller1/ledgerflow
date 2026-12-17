@@ -82,6 +82,7 @@ test('a model failure ends the turn as not ok, with what was measured so far', a
   assert.equal(metric.ok, false);
   assert.equal(metric.modelCalls, 1);
   assert.equal(metric.providerCostCents, undefined, 'a failed call with no provider usage is unknown, not free');
+  assert.equal(metric.unreportedTokenCalls, 1, 'failed attempt token usage is unknown, not zero');
   assert.deepEqual(metric.providerCostByModel, [{ model: 'gemini-2.5-flash', calls: 1, reportedCalls: 0 }]);
 });
 
@@ -241,6 +242,7 @@ test('a failed provider response may report cost without leaking its error body 
   assert.equal(answer, '');
   assert.equal(metric.ok, false);
   assert.equal(metric.providerCostCents, 0.3);
+  assert.equal(metric.unreportedTokenCalls, 1, 'reported cost does not imply known token usage');
   assert.deepEqual(metric.providerCostByModel, [{ model: 'gemini-2.5-flash', calls: 1, reportedCalls: 1, reportedCostCents: 0.3 }]);
   assert.doesNotMatch(JSON.stringify(metric), /PRIVATE ERROR CONTENT/);
 });
@@ -288,7 +290,7 @@ test('when a fallback fails after an unpriced attempt, the original answer keeps
   assert.match(answer, /999/);
   assert.equal(metric.ok, true);
   assert.equal(metric.modelCalls, 3);
-  assert.equal(metric.unreportedTokenCalls, 1);
+  assert.equal(metric.unreportedTokenCalls, 2, 'the unpriced retry and its failed call both lack token usage');
   assert.equal(metric.costCents, null);
 });
 

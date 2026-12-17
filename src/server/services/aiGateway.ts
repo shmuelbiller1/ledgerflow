@@ -79,7 +79,7 @@ export function tracedClient<T extends object>(client: T | null, traces: AiCallT
       } catch (err) {
         const reported = err && typeof err === 'object' && 'providerCostCents' in err ? err.providerCostCents : undefined;
         const providerCost = typeof reported === 'number' && Number.isFinite(reported) && reported >= 0 ? reported : undefined;
-        traces.push({ model: req.model, inputTokens: 0, outputTokens: 0, ms: Math.round(now() - started), ok: false,
+        traces.push({ model: req.model, inputTokens: 0, outputTokens: 0, tokenUsageIncomplete: true, ms: Math.round(now() - started), ok: false,
           ...(providerCost === undefined ? {} : { providerCostCents: providerCost }) });
         throw err;
       }

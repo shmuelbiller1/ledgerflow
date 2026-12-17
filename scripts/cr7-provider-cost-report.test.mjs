@@ -110,3 +110,62 @@ test('malformed assistant rows cannot disappear and make invoice coverage appear
   }
   assert.throws(() => summarizeProviderCosts([row({ modelCalls: Number.MAX_SAFE_INTEGER }), row({ modelCalls: 1 })]), /overflow/);
 });
+
+test('legacy AI task attempts are included in provider reconciliation without exposing task data', () => {
+  const assistant = row({ modelCalls: 1, costRoute: 'sandbox', providerCostByModel: [{ model: 'luna', calls: 1, reportedCalls: 1, reportedCostCents: 2 }] });
+  const task = { algorithmName: 'AI_TASK_read-document', workspaceId: 'PRIVATE WORKSPACE', calls: [
+    { model: 'luna', ok: false, providerCostCents: 3, prompt: 'PRIVATE PROMPT' },
+    { model: 'luna', ok: true, providerCostCents: 0 },
+    { model: 'strong', ok: true },
+  ] };
+  const report = summarizeProviderCosts([assistant, task]);
+  assert.deepEqual(report.groups.find(g => g.route === 'legacy-task' && g.model === 'luna'),
+    { route: 'legacy-task', model: 'luna', calls: 2, reportedCalls: 2, reportedCostCents: 3, unreportedCalls: 0, complete: true });
+  assert.equal(report.groups.find(g => g.model === 'strong').unreportedCalls, 1);
+  const result = reconcileProviderInvoice(report, [{ model: 'luna', costCents: 8 }, { model: 'strong', costCents: 1 }], true);
+  assert.equal(result.find(x => x.model === 'luna').varianceCents, -3);
+  assert.equal(result.find(x => x.model === 'strong').varianceCents, null);
+  assert.doesNotMatch(JSON.stringify(report), /PRIVATE|read-document/);
+});
+
+test('malformed legacy task rows block invoice comparisons rather than disappearing', () => {
+  const assistant = row({ modelCalls: 1, costRoute: 'sandbox', providerCostByModel: [{ model: 'luna', calls: 1, reportedCalls: 1, reportedCostCents: 2 }] });
+  for (const calls of [undefined, null, {}, [{ model: 'luna', providerCostCents: -1 }], [{ model: 'secret name', providerCostCents: 1 }]]) {
+    const report = summarizeProviderCosts([assistant, { algorithmName: 'AI_TASK_read-document', calls }]);
+    assert.equal(report.malformedTurns, 1);
+    assert.equal(reconcileProviderInvoice(report, [{ model: 'luna', costCents: 2 }], true)[0].varianceCents, null);
+  }
+});
+
+test('stored legacy OCR traces stay workspace-scoped and block partial invoice coverage', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL required' }, async t => {
+  const dbUrl = new URL(process.env.LF_TEST_DATABASE_URL);
+  if (!['localhost', '127.0.0.1', '::1'].includes(dbUrl.hostname)) throw new Error('This test requires a disposable local database');
+  const { randomUUID } = await import('node:crypto');
+  const { Firestore } = await import('../src/server/db/firestore.ts');
+  const db = new Firestore({ connectionString: dbUrl.toString(), max: 2 });
+  const workspace = `cr7-task-${randomUUID()}`, other = `cr7-other-${randomUUID()}`;
+  t.after(async () => {
+    await db.pool.query('delete from public."billingLedgerTraces" where workspace_id = any($1)', [[workspace, other]]);
+    await db.terminate();
+  });
+  for (const [ws, calls] of [[workspace, [{ model: 'luna', ok: false, providerCostCents: 0.2 }, { model: 'luna', ok: true }]],
+    [other, [{ model: 'other-model', ok: true, providerCostCents: 500 }]]]) {
+    const id = randomUUID();
+    await db.collection('billingLedgerTraces').doc(id).set({ id, workspaceId: ws, uid: 'PRIVATE OWNER', algorithmName: 'AI_TASK_read-document', calls, timestamp: '2026-12-01T00:00:00.000Z' });
+  }
+  const result = await db.pool.query('select data from public."billingLedgerTraces" where workspace_id = $1', [workspace]);
+  const report = summarizeProviderCosts(result.rows.map(r => r.data));
+  assert.deepEqual(report.groups, [{ route: 'legacy-task', model: 'luna', calls: 2, reportedCalls: 1, reportedCostCents: 0.2, unreportedCalls: 1, complete: false }]);
+  assert.equal(reconcileProviderInvoice(report, [{ model: 'luna', costCents: 1 }], true)[0].varianceCents, null);
+  assert.doesNotMatch(JSON.stringify(report), /PRIVATE|other-model|read-document|cr7-task/);
+});
+
+test('legacy rate-table estimates are not treated as provider-reported cost and invalid rows are atomic', () => {
+  const report = summarizeProviderCosts([
+    { algorithmName: 'AI_TASK_parse-receipt', calls: [{ model: 'luna', ok: true, costCents: 5 }] },
+    { algorithmName: 'AI_TASK_chat', calls: [{ model: 'luna', providerCostCents: 50 }, { model: 'luna', providerCostCents: null }] },
+  ]);
+  assert.equal(report.malformedTurns, 1);
+  assert.deepEqual(report.groups, [{ route: 'legacy-task', model: 'luna', calls: 1, reportedCalls: 0, reportedCostCents: null, unreportedCalls: 1, complete: false }]);
+  assert.equal(reconcileProviderInvoice(report, [{ model: 'luna', costCents: 5 }], true)[0].varianceCents, null);
+});

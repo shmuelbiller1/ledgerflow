@@ -26,7 +26,7 @@ test('each model call is recorded with tokens, measured time and the table price
   assert.deepEqual(traces, [
     { model: 'gemini-2.5-flash', inputTokens: 1_000_000, outputTokens: 1_000_000, ms: 250, costCents: 280, ok: true },
     { model: 'unpriced-model', inputTokens: 1_000_000, outputTokens: 1_000_000, ms: 250, ok: true },
-    { model: 'broken', inputTokens: 0, outputTokens: 0, ms: 250, ok: false },
+    { model: 'broken', inputTokens: 0, outputTokens: 0, tokenUsageIncomplete: true, ms: 250, ok: false },
   ]);
   assert.equal(tracedClient(null, traces), null);
 });
