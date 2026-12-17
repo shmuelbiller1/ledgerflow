@@ -254,3 +254,64 @@ test('a priced model with missing provider token usage is unpriced rather than s
   assert.equal(metric.providerCostCents, 1);
   assert.equal(metric.unreportedTokenCalls, 1);
 });
+
+test('fallback retains missing-token counts for both model attempts, regardless of which answer is chosen', async () => {
+  const { answerTurn } = await import('../server/services/assistantRouter');
+  for (const [firstMissing, secondMissing, expected] of [[true, false, 1], [false, true, 1], [true, true, 2]] as const) {
+    const client: ModelClient = { models: { generateContent: async req => {
+      const first = req.model === 'gemini-2.5-flash';
+      const missing = first ? firstMissing : secondMissing;
+      return { text: first ? 'The total is $999.' : 'No amount is available.',
+        providerCostCents: first ? 0.1 : 0.2,
+        ...(!missing ? { usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 2 } } : {}) };
+    } } };
+    const { metric } = await answerTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'Explain my totals', currency: 'USD', tools: [], callTool: async () => ({}),
+      modelRule: { choose: () => ({ tier: 'simple', model: 'gemini-2.5-flash', reason: 'simple' }), strong: 'gemini-2.5-pro' } });
+    assert.equal(metric.modelCalls, 2);
+    assert.equal(metric.unreportedTokenCalls, expected);
+    assert.equal(metric.costCents, null, 'missing token usage cannot produce a full rate-table estimate');
+    assert.equal(metric.providerCostCalls, 2, 'provider-reported costs remain separate');
+  }
+});
+
+test('when a fallback fails after an unpriced attempt, the original answer keeps all attempt coverage', async () => {
+  const { answerTurn } = await import('../server/services/assistantRouter');
+  let fallbackCalls = 0;
+  const client: ModelClient = { models: { generateContent: async req => {
+    if (req.model === 'gemini-2.5-flash') return { text: 'The total is $999.', usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 2 } };
+    if (++fallbackCalls === 1) return { functionCalls: [{ name: 'ask_books', args: {} }] };
+    throw new Error('model unavailable');
+  } } };
+  const { metric, answer } = await answerTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'Explain my totals', currency: 'USD',
+    tools: [{ name: 'ask_books' }], callTool: async () => ({}),
+    modelRule: { choose: () => ({ tier: 'simple', model: 'gemini-2.5-flash', reason: 'simple' }), strong: 'gemini-2.5-pro' } });
+  assert.match(answer, /999/);
+  assert.equal(metric.ok, true);
+  assert.equal(metric.modelCalls, 3);
+  assert.equal(metric.unreportedTokenCalls, 1);
+  assert.equal(metric.costCents, null);
+});
+
+test('fallback missing-token count persists to only the selected workspace', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL required' }, async t => {
+  const url = new URL(process.env.LF_TEST_DATABASE_URL!);
+  if (!['localhost', '127.0.0.1', '::1'].includes(url.hostname)) throw new Error('Requires disposable local database');
+  const { randomUUID } = await import('node:crypto');
+  const { Firestore } = await import('../server/db/firestore');
+  const { answerTurn } = await import('../server/services/assistantRouter');
+  const db = new Firestore({ connectionString: url.toString(), max: 2 });
+  const ws = `cr7-fallback-${randomUUID()}`, other = `cr7-fallback-other-${randomUUID()}`;
+  t.after(async () => { await db.pool.query('delete from public."billingLedgerTraces" where workspace_id = any($1)', [[ws, other]]); await db.terminate(); });
+  const client: ModelClient = { models: { generateContent: async req => req.model === 'gemini-2.5-flash'
+    ? { text: 'The total is $999.', providerCostCents: 0.1 }
+    : { text: 'No amount is available.', providerCostCents: 0.2, usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 2 } } } };
+  const { metric } = await answerTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'Explain my totals', currency: 'USD', tools: [], callTool: async () => ({}),
+    modelRule: { choose: () => ({ tier: 'simple', model: 'gemini-2.5-flash', reason: 'simple' }), strong: 'gemini-2.5-pro' } });
+  await recordAssistantTurn(db, ws, 'owner', metric, undefined, undefined, 'live-read');
+  const selected = await db.pool.query('select data from public."billingLedgerTraces" where workspace_id = $1', [ws]);
+  const elsewhere = await db.pool.query('select data from public."billingLedgerTraces" where workspace_id = $1', [other]);
+  assert.equal(selected.rows.length, 1);
+  assert.equal(elsewhere.rows.length, 0);
+  assert.equal(selected.rows[0].data.assistantTurn.unreportedTokenCalls, 1);
+  assert.equal(selected.rows[0].data.assistantTurn.costCents, null);
+  assert.doesNotMatch(JSON.stringify(selected.rows[0].data), /Explain my totals|The total is/);
+});
