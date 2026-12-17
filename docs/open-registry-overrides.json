@@ -565,16 +565,16 @@
       "evidence": "Verified in the code on main by a review agent (17 Dec; full suite 11,254 pass, 0 fail): fixed, already handled or a false alarm. AI #1 spot-checked OPEN-051, 071, 345 and 1411 on main de5ceb392."
     },
     "docs/FOR_YOU.md:Must the approver be someone other than the person who entered the bill? *Default:* yes, unless the workspace has only one owner. Then the owner may approve their own bill, and that is recorded in the log.": {
-      "status": "done",
-      "evidence": "Verified in the code on main by a review agent (17 Dec; full suite 11,254 pass, 0 fail): fixed, already handled or a false alarm. AI #1 spot-checked OPEN-051, 071, 345 and 1411 on main de5ceb392."
+      "status": "needs-verification",
+      "evidence": "FOR_YOU 21 Nov update says server defaults were built, but the Settings field was still missing; verify current implementation and remaining work. Earlier review note: Verified in the code on main by a review agent (17 Dec; full suite 11,254 pass, 0 fail): fixed, already handled or a false alarm. AI #1 spot-checked OPEN-051, 071, 345 and 1411 on main de5ceb392."
     },
     "docs/FOR_YOU.md:Should the limit be set per workspace instead of fixed in the code? *Default:* yes, in Settings, starting at today's fixed amount.": {
-      "status": "done",
-      "evidence": "Verified in the code on main by a review agent (17 Dec; full suite 11,254 pass, 0 fail): fixed, already handled or a false alarm. AI #1 spot-checked OPEN-051, 071, 345 and 1411 on main de5ceb392."
+      "status": "needs-verification",
+      "evidence": "FOR_YOU 21 Nov update says server defaults were built, but the Settings field was still missing; verify current implementation and remaining work. Earlier review note: Verified in the code on main by a review agent (17 Dec; full suite 11,254 pass, 0 fail): fixed, already handled or a false alarm. AI #1 spot-checked OPEN-051, 071, 345 and 1411 on main de5ceb392."
     },
     "docs/FOR_YOU.md:For a bill in another currency, is the limit checked in the book's currency? *Default:* yes, at the bill's rate.": {
-      "status": "done",
-      "evidence": "Verified in the code on main by a review agent (17 Dec; full suite 11,254 pass, 0 fail): fixed, already handled or a false alarm. AI #1 spot-checked OPEN-051, 071, 345 and 1411 on main de5ceb392."
+      "status": "needs-verification",
+      "evidence": "FOR_YOU 21 Nov update says server defaults were built, but the Settings field was still missing; verify current implementation and remaining work. Earlier review note: Verified in the code on main by a review agent (17 Dec; full suite 11,254 pass, 0 fail): fixed, already handled or a false alarm. AI #1 spot-checked OPEN-051, 071, 345 and 1411 on main de5ceb392."
     },
     "docs/FOR_YOU.md:PAY-1: payroll import into frozen books or books scheduled for deletion": {
       "status": "done",
