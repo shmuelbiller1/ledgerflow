@@ -43,8 +43,8 @@ export const GiveAccessSchema = z.object({
   if (val.makeAdmin && val.removeAdmin) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Cannot grant and remove platform admin in the same request" });
   }
-  if (!val.level && !val.removeAdmin) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["level"], message: "Choose an access level or remove platform admin" });
+  if (!val.level && !val.removeAdmin && !val.makeAdmin) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["level"], message: "Choose an access level or a platform-admin change" });
   }
 });
 export type AccessLevel = NonNullable<z.infer<typeof GiveAccessSchema>["level"]>;
@@ -108,8 +108,10 @@ export async function giveAccess(
     const fields = workspaceFieldsFor(input.level);
     const overridden = await applyPlanOverride(db, actor, target,
       { bypassBilling: fields.bypassBilling === true, plan: String(fields.plan || "free") },
-      `Give access: ${input.level}`);
+      `Give access: ${input.level}`,
+      input.operationId);
     result.workspaces = overridden.workspaces;
+    result.stillBilled = overridden.stillBilled;
   }
 
   // 2. Platform-admin directory (its own atomic transaction; a failure is reported, access stands)

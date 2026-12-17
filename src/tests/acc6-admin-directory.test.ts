@@ -19,12 +19,35 @@ import type { Server } from 'node:http';
 import { callApi, closeServer, listenOnRandomPort, signTestJwt, useLiveApiEnv } from './helpers/liveApiServer';
 // the route module under test — imported so the authz inventory ties every directory endpoint to
 // this suite (authz-untested-ratchet), and so the mounting contract is checked here too
-import { registerAdminDirectoryRoutes } from '../server/routes/adminDirectoryRoutes';
+import { GrantCreateBody, GrantExtendBody, GrantRevokeBody, registerAdminDirectoryRoutes } from '../server/routes/adminDirectoryRoutes';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
 test('the directory routes register exactly one mounted entry point', () => {
   assert.equal(typeof registerAdminDirectoryRoutes, 'function');
+});
+
+test('grant route contracts accept every offered plan and enforce scope, reasons and operation ids', () => {
+  for (const level of ['full', 'growth', 'pro'] as const) {
+    const parsed = GrantCreateBody.parse({
+      email: 'tester@example.com', kind: 'complimentary', level,
+      scope: 'selected_workspaces', workspaceIds: ['ws-1'], reason: 'Approved cohort', operationId: 'operation-123',
+    });
+    assert.equal(parsed.level, level);
+    assert.deepEqual(parsed.workspaceIds, ['ws-1']);
+    assert.equal(parsed.operationId, 'operation-123');
+  }
+  assert.throws(() => GrantCreateBody.parse({
+    email: 'tester@example.com', kind: 'tester', level: 'pro', reason: 'Approved cohort',
+  }), /does not raise the plan meter/);
+  assert.throws(() => GrantCreateBody.parse({
+    email: 'tester@example.com', kind: 'tester', scope: 'selected_workspaces', reason: 'Approved cohort',
+  }), /Select at least one workspace/);
+  assert.throws(() => GrantExtendBody.parse({ expiresAt: '2027-01-01T00:00:00.000Z', reason: 'short' }), /at least 8/);
+  assert.equal(GrantExtendBody.parse({
+    expiresAt: '2027-01-01T00:00:00.000Z', reason: 'Extended cohort', operationId: 'operation-123',
+  }).operationId, 'operation-123');
+  assert.throws(() => GrantRevokeBody.parse({ reason: 'short' }), /at least 8/);
 });
 
 describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
@@ -107,6 +130,7 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
       await db.pool.query(`delete from public."platformGrants" where data->>'uid' = $1 or data->>'email' = $2`, [targetUid, targetEmail]);
       await db.pool.query('delete from public."auditLogs" where workspace_id = any($1::text[])', [[wsOwned, wsMember]]);
       await db.pool.query(`delete from public."auditLogs" where workspace_id = 'system' and (data->>'uid' = $1 or data->>'entityId' = $2)`, [adminUid, targetUid]);
+      await db.pool.query('delete from public."idempotencyKeys" where id like $1', [`%${tag}%`]);
       await db.pool.query('delete from auth.users where id in ($1::uuid, $2::uuid, $3::uuid)', [adminUid, targetUid, lonelyUid]);
       await db.terminate();
     }
@@ -596,16 +620,26 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
       assert.equal(grants[0].kind, 'tester');
       assert.ok(grants[0].expiresAt, 'an expiry was recorded from durationDays');
 
-      const extended = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/extend`, adminToken, {
+      const extendBody = {
         expiresAt: new Date(Date.now() + 21 * 86400_000).toISOString(),
         reason: 'Extending the tester window for the acceptance run',
-      });
+        operationId: `extend-route-${tag}`,
+      };
+      const extended = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/extend`, adminToken, extendBody);
       assert.equal(extended.status, 200, JSON.stringify(extended.json));
+      const extendedRetry = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/extend`, adminToken, extendBody);
+      assert.equal(extendedRetry.status, 200, JSON.stringify(extendedRetry.json));
+      assert.deepEqual(extendedRetry.json, extended.json, 'the HTTP extend retry replays the committed result');
 
-      const revoked = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/revoke`, adminToken, {
+      const revokeBody = {
         reason: 'Closing the tester grant after the acceptance run',
-      });
+        operationId: `revoke-route-${tag}`,
+      };
+      const revoked = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/revoke`, adminToken, revokeBody);
       assert.equal(revoked.status, 200, JSON.stringify(revoked.json));
+      const revokedRetry = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/revoke`, adminToken, revokeBody);
+      assert.equal(revokedRetry.status, 200, JSON.stringify(revokedRetry.json));
+      assert.deepEqual(revokedRetry.json, revoked.json, 'the HTTP revoke retry replays instead of double-revoking');
       const afterRevoke = await api('GET', `/api/v1/admin/platform-grants?uid=${nobodyUid}`, adminToken);
       assert.deepEqual((afterRevoke.json as { data: unknown[] }).data, [], 'active list no longer shows it');
       const withEnded = await api('GET', `/api/v1/admin/platform-grants?uid=${nobodyUid}&includeEnded=true`, adminToken);

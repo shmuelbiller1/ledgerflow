@@ -18,6 +18,12 @@ test('each level sets the fields the server already reads (bypassBilling, plan)'
   assert.equal(GiveAccessSchema.parse({ email: ' Dana@Example.com ', level: 'growth' }).email, 'dana@example.com');
   assert.throws(() => GiveAccessSchema.parse({ email: 'not-an-email', level: 'full' }));
   assert.throws(() => GiveAccessSchema.parse({ email: 'a@b.co', level: 'gold' }));
+  assert.equal(GiveAccessSchema.parse({ email: 'admin@example.com', makeAdmin: true }).makeAdmin, true,
+    'an admin-only grant is valid without a commercial access level');
+  assert.equal(GiveAccessSchema.parse({ email: 'admin@example.com', removeAdmin: true }).removeAdmin, true,
+    'an admin-only revocation is valid without a commercial access level');
+  assert.throws(() => GiveAccessSchema.parse({ email: 'admin@example.com' }),
+    'a request with neither access nor an admin change is still refused');
 });
 
 describe('Give access (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
@@ -39,6 +45,7 @@ describe('Give access (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set
   after(async () => {
     for (const id of ws) await db.pool.query('delete from public."workspaces" where id = $1', [id]);
     await db.pool.query('delete from public."users" where id = $1', [target.uid]);
+    await db.pool.query('delete from public."idempotencyKeys" where id like $1', [`%${sfx}%`]);
     await db.terminate();
   });
 
@@ -58,11 +65,16 @@ describe('Give access (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set
     assert.equal(audit.rows[0].n, 2);
   });
 
-  test('taking it away: back to Free, free access off', async () => {
+  test('taking it away: back to Free, free access off, with a replayable override and billing warning', async () => {
     const { giveAccess } = await import('../server/routes/giveAccessRoutes');
-    await giveAccess(db, { uid: 'admin-1', email: 'admin@ledgerflow.test' }, target, { level: 'none' });
+    const input = { level: 'none' as const, operationId: `op_none_${sfx}` };
+    const first = await giveAccess(db, { uid: 'admin-1', email: 'admin@ledgerflow.test' }, target, input);
+    assert.deepEqual(first.stillBilled, ['Dana Two'], 'the test subscription is reported, never cancelled');
+    const retry = await giveAccess(db, { uid: 'admin-1', email: 'admin@ledgerflow.test' }, target, input);
+    assert.deepEqual(retry, first, 'the compatibility adapter replays the committed plan override');
     const d = (await db.collection('workspaces').doc(ws[1]).get()).data()!;
     assert.deepEqual([d.bypassBilling, d.plan], [false, 'free']);
+    assert.equal(d.stripeSubscriptionId, 'sub_test', 'paid facts remain untouched');
   });
 
   test('a retried operation id replays the recorded role outcome and never re-grants a revoked admin (review P1)', async () => {

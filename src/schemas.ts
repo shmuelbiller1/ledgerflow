@@ -452,10 +452,16 @@ export const AdminWorkspaceDefaultsSchema = /* @__PURE__ */ (() => z.object({
   freeWorkspaceTxCap: optionalNonnegativeNumber,
 }).strict())();
 
+/** B5: preview the edited defaults before any workspace is changed. */
+export const AdminWorkspaceDefaultsPreviewSchema = /* @__PURE__ */ (() => z.object({
+  defaults: AdminWorkspaceDefaultsSchema,
+}).strict())();
+
 /** B5: apply the defaults to a chosen set of workspaces (the safe-preview targets). */
 export const AdminWorkspaceDefaultsApplySchema = /* @__PURE__ */ (() => z.object({
   defaults: AdminWorkspaceDefaultsSchema,
-  workspaceIds: z.array(z.string().min(1)).min(1),
+  workspaceIds: z.array(z.string().min(1)).min(1).max(100)
+    .transform(ids => [...new Set(ids)]),
 }).strict())();
 
 export const ReceiptLineItemSchema = /* @__PURE__ */ (() => z.object({
