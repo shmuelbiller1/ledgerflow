@@ -508,7 +508,7 @@ describe('E-50 review regressions: text extraction and document-local amounts', 
     for (const [body, total, tax] of [
       ['MwSt/VAT: 2,00 €\nTotal: 12,50 €', 1250, 200],
       ['VAT: 197,11 €\nGrand Total: 1.234,56 €', 123456, 19711],
-      ['Total: €1.234', 123400, 0],
+      ['Total: 1.234 €', 123400, 0],
       ['Total: EUR 1.234.567,89', 123456789, 0],
     ] as const) {
       const row = email(body).attachments[0];
@@ -522,6 +522,37 @@ describe('E-50 review regressions: text extraction and document-local amounts', 
     assert.equal(email('Grand Total: $1,234').attachments[0].amountCents, 123400);
     // A sentence full stop after the amount is not part of it.
     assert.equal(email('Your total: $12.50.').attachments[0].amountCents, 1250);
+  });
+
+  it('G3 audit: the total keeps the currency printed beside it, not a converted figure or a word', () => {
+    for (const [body, book, currency, total] of [
+      ['Total: CA$ 20.00 (US$ 14.60)', 'CAD', 'CAD', 2000],
+      ['Total: CAD 100.00 (approx. USD 73.00)', 'USD', 'CAD', 10000],
+      ['CAD design services\nTotal: $500.00', 'USD', 'USD', 50000],
+      ['Total: $500.00\nAll prices in Canadian dollars', 'USD', 'USD', 50000],
+      ['Total: 49,90 BRL', 'USD', 'BRL', 4990],
+      ['Total: R$ 49,90', 'BRL', 'BRL', 4990],
+      ['Total: NT$ 300', 'TWD', 'TWD', 30000],
+    ] as const) {
+      const row = email(body, { book }).attachments[0];
+      assert.equal(row.currency, currency, body);
+      assert.equal(row.amountCents, total, body);
+    }
+  });
+
+  it('G3 audit: quantities, dates, phone numbers and space-grouped figures are not read as the total', () => {
+    for (const body of [
+      'Total: 12.345 L', 'Total: 3.500 kg', 'Price $3.459/gal Total: $1.234/gal', 'Total 2 items',
+      'Total 555-1234', 'Total 12/05/2026', 'Total: 1.5 kg', 'Total: SEK 1 234,56',
+    ]) {
+      assert.equal(email(body).attachments[0].amountCents, 0, body);
+    }
+    // A point between thousands is read only where receipts write it that way.
+    assert.equal(email('Total: $1.234').attachments[0].amountCents, 0);
+    assert.equal(email('Total: 12.345', { book: 'USD' }).attachments[0].amountCents, 0);
+    assert.equal(email('Total: 1.234 €').attachments[0].amountCents, 123400);
+    assert.equal(email("Total: CHF 1'234.50").attachments[0].amountCents, 123450);
+    assert.equal(email('Total 2 items $25.00\nGrand Total: $25.00').attachments[0].amountCents, 2500);
   });
 
   it('prefers embedded receipt evidence over conflicting email totals and references', () => {
