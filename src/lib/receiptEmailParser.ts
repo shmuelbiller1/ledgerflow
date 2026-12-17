@@ -10,7 +10,6 @@ import { getDateInTimezoneISO } from './calendarDate';
 import type { Bill, Vendor } from '../types';
 import { isArchivedParty } from './contacts';
 import { extractEmbeddedDocumentText } from './documentLibrary';
-import { currencyDigits } from './currencyMinorUnits';
 import { parseReceiptAmount } from './snapReceipt';
 import { MAX_RECEIPT_BYTES } from './snapReceipt';
 
