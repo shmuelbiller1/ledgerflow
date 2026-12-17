@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-17 · Rows scanned: 2736 · Open: 745 (source-stated P0–P2: 135, unrated: 531, backlog P3: 79) · Decided: 29 · Done: 506 · Duplicates merged: 363
+Generated: 2026-12-17 · Rows scanned: 2736 · Open: 740 (source-stated P0–P2: 130, unrated: 531, backlog P3: 79) · Decided: 29 · Done: 511 · Duplicates merged: 363
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-17 · Rows scanned: 2736 · Open: 745 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 348 | listed and unticked in the source file |
+| Still open in its source | 343 | listed and unticked in the source file |
 | In progress | 104 | started, not finished ([~]) |
 | Waiting for an owner | 171 | questions/decisions that need the owner first |
 | Needs re-verification | 84 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **745** | sum of the rows above |
+| **Total open** | **740** | sum of the rows above |
 
-Severity coverage of those 745: **531 carry no severity** (no source states a grade — the check pass assigns it), 135 are source-graded P0–P2, 79 are P3 backlog.
+Severity coverage of those 740: **531 carry no severity** (no source states a grade — the check pass assigns it), 130 are source-graded P0–P2, 79 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 98 of 98 open rows that cite code have been read (on 2026-12-14): 41 still open in the code, 38 fixed in code (close candidates), 19 unclear; 0 cited rows not yet read. The other 647 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 98 of 98 open rows that cite code have been read (on 2026-12-14): 41 still open in the code, 38 fixed in code (close candidates), 19 unclear; 0 cited rows not yet read. The other 642 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 41 code-verified-still-open rows are, judged from the code: 21 none · 5 P2 · 15 P3.
 
@@ -53,14 +53,14 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | Severity | Open |
 |---|---|
 | P0 | 2 |
-| P1 | 45 |
-| P2 | 88 |
+| P1 | 42 |
+| P2 | 86 |
 | P3 | 79 |
 | unrated | 531 |
 
 | Owner | Open |
 |---|---|
-| unassigned | 193 |
+| unassigned | 188 |
 | Owner | 173 |
 | AI #1 | 157 |
 | AI #4 | 121 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 104 |
 | needs-owner | 171 |
 | needs-verification | 84 |
-| open | 348 |
+| open | 343 |
 | parked | 38 |
 
 ## Code check — 98 open rows read against the code (41 still open · 38 fixed · 19 unclear)
@@ -183,7 +183,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-354 | fixed | none | P3 | src/components/sales/salesColumns.tsx:141 | salesColumns:141 and billColumns:158 now call formatCurrency(amountCents, row.original.currency) — foreign invoices/bills show their own currency. |
 | OPEN-356 | fixed | none | P3 | src/components/reporting/CashForecast13WeekView.tsx:21-27 | CashForecast13WeekView centsFromText now reads readAmountCents(value, { currency }) (MU-01 comment: the typed amount is read in the currency own minor units, not a fixed x100). |
 
-## Open — source-stated P0–P2 (135) — work these first
+## Open — source-stated P0–P2 (130) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -193,9 +193,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-010 | P1 | AI #4 | needs-verification | PR-035: a viewer's backup export contains payroll and employee bank details (High) | FINDINGS.md (PR-035) | **fixed in code** — close candidate | AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). workspaceApiRoutes.ts:150-155 refuses the backup export (403) unless the caller has a ledger-writer role, so a viewer no longer gets employees/payRuns. · also GitHub #1081:0 · CONFLICT: FINDINGS.md says open; GitHub #1081 says done — verify by hand before closing |
 | OPEN-011 | P1 | AI #4 | needs-verification | PR-057: the payment-run bank file scales yen and dinar payments by 100 (High) | FINDINGS.md (PR-057) | **fixed in code** — close candidate | AI #1 code check 14 Dec on main 4221813d: fixed by #1094 (merged, c98dfb9cb). paymentRun.ts:80 uses csvMoneyForCurrency; run on main: 1234 minor units → USD 12.34, JPY 1234, KWD 1.234. · also GitHub #1081:0 · CONFLICT: FINDINGS.md says open; GitHub #1081 says done — verify by hand before closing |
 | OPEN-016 | P1 | unassigned | in-progress | W1 · Stripe Connect webhooks can never pass the signature check, so payouts, account updates and disconnects are never received; `payout.paid` also needs a setting that cannot be set · #1097 (INT-1 Stripe webhooks) — par | GitHub #1321 (W1) | no code cited | GitHub #1321:0 · source ID W1 · #1097, #1358 |
-| OPEN-020 | P1 | unassigned | open | UF1 · Uniform file (קובץ אחיד): the Appendix-1 document table is wrong from 325 up, bills are filed as *purchase orders* (500) and vendor credits as *cash withdrawals* (410), and D120 receipt lines are attached to tax in | GitHub #1322 (UF1) | no code cited | GitHub #1322:0 · source ID UF1 · #1037 |
-| OPEN-021 | P1 | unassigned | open | UF2 · Uniform file D110 lines: the unit price is the *tax-inclusive* price when prices include tax, and line discounts are ignored, so D110 ≠ C100 on those documents · #1037 | GitHub #1322 (UF2) | no code cited | GitHub #1322:0 · source ID UF2 · #1037 |
-| OPEN-022 | P1 | unassigned | open | UF3 · Uniform file B110 opening balance (field 1414) is the raw stored `openingBalanceCents`: earlier years' entries are ignored, and credit-type accounts keep the wrong sign · #1037 | GitHub #1322 (UF3) | no code cited | GitHub #1322:0 · source ID UF3 · #1037 |
 | OPEN-555 | P1 | unassigned | open | RV1 · `journal.reverse` reverses a *draft*: it posts a live `completed` reversal of an entry that never counted, which is a one-sided change to the GL · logic from `98afade4e` (10 Sep), moved by `a1cfc260d` (18 Nov) · fi | GitHub #1322 (RV1) | no code cited | AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:96 refuses only certified/void, never draft, and :162 posts the reversal as completed — a draft (never counted) gets a live opposite entry, a one-sided GL change. |
 | OPEN-556 | P1 | unassigned | open | RV2 · A reverse "replacement", like `journal.create`, keeps a caller-sent `reversalEventId` and document-link `metadata`: the new entry can be born "already reversed" (it can never be reversed) or falsely "owned" by an i | GitHub #1322 (RV2) | no code cited | AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:187-204 builds the replacement from ...replacement and ...(replacement.metadata), so a caller-sent reversalEventId and document-link metadata are kept on the new entry. |
 | OPEN-557 | P1 | unassigned | open | IC1 · Intercompany picks its clearing account by name, not by counterparty: with three companies, A→C is booked to A's "Due From B" · `reverseRoutes.ts:322` at the base, moved by `a1cfc260d` (18 Nov) · fixed in #1413 (28 | GitHub #1322 (IC1) | no code cited | AI #1 code check 15 Dec on main 4da5744: journalIntercompany.ts:73-74 takes the first account whose role is intercompany or whose name contains "intercompany", not one per counterparty; with three companies A→C can post to "Due From B". |
@@ -270,8 +267,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-144 | P2 | unassigned | open | MA18 · A bookkeeper can't issue an invoice over a customer's credit limit, but can raise or remove the limit and then issue it · #719 786e8aa48 | GitHub #1329 (MA18) | no code cited | GitHub #1329:0 · source ID MA18 · #719 |
 | OPEN-145 | P2 | unassigned | open | MA22 · EG-4 "block" is owner-only, but the budgets it enforces are not. A blocked bookkeeper (or a `write:ledger` key) can raise the budget, label it out of enforcement, or delete it, and then post · kept by #767 173c8c1 | GitHub #1329 (MA22) | no code cited | GitHub #1329:0 · source ID MA22 · #767 |
 | OPEN-147 | P2 | unassigned | open | MA8 · Vendor payout run: re-running a payout after its payment was voided sends the Stripe transfer anyway. The payment stays `void`, the bill is open, and nothing is booked for the money that left · replay branch from # | GitHub #1329 (MA8) | no code cited | GitHub #1329:0 · source ID MA8 · #640, #1094, #1325, #1094 |
-| OPEN-3154 | P2 | unassigned | open | BL1c · A bank line's AI suggestion can be booked twice: "create entry & match" or pay-from-line replaces the suggested draft, and that draft can still be approved later, so the same money is posted twice · found by the a | GitHub #1329 | no code cited | GitHub #1329:0 · #1407 |
-| OPEN-3155 | P2 | unassigned | open | BL1d · `ledgerHealthCheck` leaves out pending bank lines that carry a suggestion, so the health check undercounts unreconciled lines · found by the audits of #1407 (17 Dec) | GitHub #1329 | no code cited | GitHub #1329:0 · #1407 |
 | OPEN-153 | P2 | unassigned | open | MA6 · Self-proving eliminations still count a reversed intercompany entry, so `/consolidation/eliminate` says "ready to consolidate" while the books disagree by the full amount · #640 7ca902de7 | GitHub #1329 (MA6) | no code cited | GitHub #1329:0 · source ID MA6 · #640 |
 | OPEN-154 | P2 | unassigned | open | MA7 · The Consolidation screen runs the self-proving eliminations on the current workspace only, so every healthy intercompany transfer shows as "1 discrepancy" · #640 7ca902de7 | GitHub #1329 (MA7) | no code cited | GitHub #1329:0 · source ID MA7 · #640 |
 | OPEN-155 | P2 | unassigned | open | MA10 · The lender-ready package fails for any past period once one invoice or bill was settled by a credit note or a bad-debt write-off · #640 (throw added in bcdd8ea7d) | GitHub #1329 (MA10) | no code cited | GitHub #1329:0 · source ID MA10 · #640 |
@@ -1690,7 +1685,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (506) — kept for audit, not counted as open
+## Done (511) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1704,6 +1699,9 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-017 | P1 | unassigned | W2 · The record importer links each row's external id to the *next* row's record, so re-importing creates duplicates and updates the wrong customer or vendor · #1096 (INT-1 dedup) — fixed in #1358 (verified on main 10c6f | GitHub #1321 (W2) | GitHub #1321:0 · source ID W2 · #1096, #1358 |
 | OPEN-018 | P1 | unassigned | W3 · The allocation backfill stores one row when a payment settled the same document twice, and still reports "reconciled" · #1097 (EG-2 backfill) — fixed in #1358 (verified on main 10c6fe6 by AI #1) | GitHub #1321 (W3) | GitHub #1321:0 · source ID W3 · #1097, #1358 |
 | OPEN-019 | P1 | unassigned | W4 · EC Sales List and Intrastat count a foreign-currency invoice with no rate at 1:1, in the books' minor units · #1135 (T-10/T-11) · fixed in #1388 (6582c8d6d) | GitHub #1321 (W4) | GitHub #1321:0 · source ID W4 · #1135, #1388 |
+| OPEN-020 | P1 | unassigned | UF1 · Uniform file (קובץ אחיד): the Appendix-1 document table is wrong from 325 up, bills are filed as *purchase orders* (500) and vendor credits as *cash withdrawals* (410), and D120 receipt lines are attached to tax in | GitHub #1322 (UF1) | GitHub #1322:0 · source ID UF1 · #1037, #1416 |
+| OPEN-021 | P1 | unassigned | UF2 · Uniform file D110 lines: the unit price is the *tax-inclusive* price when prices include tax, and line discounts are ignored, so D110 ≠ C100 on those documents · #1037 fixed in #1416 (9c45a37aa) | GitHub #1322 (UF2) | GitHub #1322:0 · source ID UF2 · #1037, #1416 |
+| OPEN-022 | P1 | unassigned | UF3 · Uniform file B110 opening balance (field 1414) is the raw stored `openingBalanceCents`: earlier years' entries are ignored, and credit-type accounts keep the wrong sign · #1037 fixed in #1416 (9c45a37aa) | GitHub #1322 (UF3) | GitHub #1322:0 · source ID UF3 · #1037, #1416 |
 | OPEN-023 | P1 | unassigned | DR1 · `document.remove` deletes *any* row of the shared `documents` collection, not just attachments: a bookkeeper can delete invoiced or paid time entries, the hourly rates, journal templates and the approval-stage setu | GitHub #1322 (DR1) | GitHub #1322:0 · source ID DR1 · #899, #1364 |
 | OPEN-024 | P1 | unassigned | AS1 · `record.save` can rewrite an in-service asset's cost basis, salvage value, useful life and GL accounts, so disposal credits the asset account with an amount that was never capitalised · #822 `e2091e485` / #794 (18  | GitHub #1322 (AS1) | GitHub #1322:0 · source ID AS1 · #822, #794, #1387 |
 | OPEN-025 | P1 | unassigned | LC2 · After a landed cost, its charge bill and its receipt bills can still be voided or edited. Inventory keeps the landed amount while the bill's own entry goes away, so the charge account is double-credited and A/P is  | GitHub #1324 (LC2) | GitHub #1324:0 · source ID LC2 · #367, #1388 |
@@ -1740,6 +1738,8 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-146 | P2 | unassigned | MA23 · `record.save` changes a stocked item's `standardCostCents` while standard costing is on. The next delivery relieves Inventory at the new standard, and the GL Inventory account goes negative with no variance entry  | GitHub #1329 (MA23) | GitHub #1329:0 · source ID MA23 · #1009, #1394 |
 | OPEN-148 | P2 | unassigned | BL1 · A bank line can be matched to a void, draft, soft-deleted or ghost entry, on both the single-line and the batch path. The close checklist then counts it as matched while the money never reached the books · #891 51f | GitHub #1329 (BL1) | GitHub #1329:0 · source ID BL1 · #891, #1395 |
 | OPEN-3153 | P2 | unassigned | BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec) · fixed in #1407 (d13a4bb9e) | GitHub #1329 | GitHub #1329:0 · #1395, #1407 |
+| OPEN-3154 | P2 | unassigned | BL1c · A bank line's AI suggestion can be booked twice: "create entry & match" or pay-from-line replaces the suggested draft, and that draft can still be approved later, so the same money is posted twice · found by the a | GitHub #1329 | GitHub #1329:0 · #1407, #1416 |
+| OPEN-3183 | P2 | unassigned | BL1d · `ledgerHealthCheck` leaves out pending bank lines that carry a suggestion, so the health check undercounts unreconciled lines · found by the audits of #1407 (17 Dec) fixed in #1416 (9c45a37aa) | GitHub #1329 | GitHub #1329:0 · #1407, #1416 |
 | OPEN-149 | P2 | unassigned | MA14 · "Set label" on a selection fails for any cleared, reconciled or document entry, and one such entry makes the whole selection fail · #675 8302b0787 (EU-E2), against #685's guards · fixed in #1394 (ee0f0b666) | GitHub #1329 (MA14) | GitHub #1329:0 · source ID MA14 · #675, #685, #1394 |
 | OPEN-150 | P2 | unassigned | MA15 · "Always do this for …" saves a rule keyed on the first word of the bank text, so it catches PayPal, Zelle, Venmo, cheques, transfers and Google all at once, in both directions · #675 8302b0787 (EU-C3) · fixed in # | GitHub #1329 (MA15) | GitHub #1329:0 · source ID MA15 · #675, #1394 |
 | OPEN-151 | P2 | unassigned | MA17 · The Profit & Loss spreadsheet leaves out Cost of Goods Sold, so its lines don't add up to its own net income · since 8b6292cb4; #704 a16094d6e rewrote every row and kept the gap — ✅ verified DONE on main 93dc279c7 | GitHub #1329 (MA17) | GitHub #1329:0 · source ID MA17 · #704, #1349, #1349 |
@@ -1889,12 +1889,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-427 | P3 | unassigned | #1132 src/server/services/assistantTurnHandler.ts:187 — Only successful replies are stored for recovery (`reply()`). The 402 limit refusal (lines 187, 288), the 503 busy/unconfigured answers (190, 290, 293) and any reply | GitHub #1325 | GitHub #1325:0 · #1132 |
 | OPEN-428 | P3 | unassigned | #1146 src/components/sales/InvoiceRecordPage.tsx:370 — Changing a draft invoice's date in place saves only `date`; `dueDate` (date + terms) stays as it was → moving a Net 30 draft from Dec 1 to Jan 15 leaves it due Dec 3 | GitHub #1325 | GitHub #1325:0 · #1146, #1394 |
 | OPEN-432 | P3 | unassigned | #1225 src/server/services/reconciliationWriteService.ts:338 — the merge `{ ...existingTxData, id: op.id, ...safeData }` puts the client's `op.data` after the stored id, and `op.data` is an open dict (`optionalDict`) that | GitHub #1325 | GitHub #1325:0 · #1225 |
-| OPEN-3150 | P3 | unassigned | #1314 src/server/routes/sandboxRoutes.ts:~245 — `typeof workspace.currency === 'string' ? workspace.currency : 'USD'` (same as \|\| 'USD') → refuse when no currency. · fixed in #1389 (7d5f13090) | GitHub #1325 | GitHub #1325:0 · #1314, #1389 |
-| OPEN-439 | P3 | unassigned | MA19 · `creditnote.update` / `vendorcredit.update` accept a lower `remainingCents` with no application behind it · #746, #775 · _⚪ · Read_. [`documentPostService.ts:100-112`](https://github.com/shmuelbiller1/ledgerflow/b | GitHub #1329 (MA19) | GitHub #1329:0 · source ID MA19 · #746, #775 |
-| OPEN-440 | P3 | unassigned | CL1 · An expense claim's `state`/`decidedBy` are client-written except while `submitted`, so a bookkeeper can create a claim already "approved by" the owner · #857 4674d294d · _⚪ · Repro (PG)_. `assertClaimDecision` ([`d | GitHub #1329 (CL1) | GitHub #1329:0 · source ID CL1 · #857 |
-| OPEN-442 | P3 | unassigned | MA5 · The DB balance trigger skips `metadata.isGhost` = `"true"`/`"yes"`/`"1"` (a string), but the projection does not · trigger 20261111120000 · _⚪ · Repro (PG)_. An insert with `isGhost:"true"` and lines +100000/−1 was | GitHub #1329 (MA5) | GitHub #1329:0 · source ID MA5 · #1389 |
-| OPEN-444 | P3 | unassigned | MA12 · The automation trust metrics read flags nothing writes (`editedByHuman`, `acceptedUnchanged`, `suggestedAccountId`: 0 writers) · #640 · _⚪_. The no-touch rate in [`practiceService.ts:37-56`](https://github.com/shm | GitHub #1329 (MA12) | GitHub #1329:0 · source ID MA12 · #640, #1391 |
-| … | | | 306 more done rows (see `--json`) | | |
+| … | | | 311 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -3013,12 +3008,12 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1319 | 17 |
 | GitHub #1325 | 15 |
 | GitHub #1423 | 15 |
-| GitHub #1329 | 12 |
 | docs/coordination/AI-4.md | 12 |
-| GitHub #1322 | 10 |
+| GitHub #1329 | 10 |
 | GitHub #1067 | 10 |
 | docs/coordination/AI-7.md | 10 |
 | docs/coordination/AI-6.md | 8 |
+| GitHub #1322 | 7 |
 | docs/coordination/AI-10.md | 7 |
 | docs/coordination/AI-2.md | 7 |
 | GitHub #1372 | 6 |
@@ -3044,4 +3039,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-8.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-17T17:28:46.369Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-17T20:42:22.060Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

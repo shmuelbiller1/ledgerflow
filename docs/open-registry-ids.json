@@ -3180,5 +3180,6 @@
   "github:1423:CR6": "OPEN-3179",
   "github:1423:CR7": "OPEN-3180",
   "github:1423:CR8": "OPEN-3181",
-  "github:1423:CR11": "OPEN-3182"
+  "github:1423:CR11": "OPEN-3182",
+  "GitHub #1329:BL1d · `ledgerHealthCheck` leaves out pending bank lines that carry a suggestion, so the health check undercounts unreconciled lines · found by the audits of #1407 (17 Dec) fixed in #1416 (9c45a37aa)": "OPEN-3183"
 }

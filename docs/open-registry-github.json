@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T17:28:46.369Z",
+  "generatedAt": "2026-12-17T20:42:22.060Z",
   "issues": [
     {
       "number": 150,
@@ -1014,20 +1014,20 @@
         },
         {
           "id": "UF1",
-          "checked": false,
-          "text": "UF1 · Uniform file (קובץ אחיד): the Appendix-1 document table is wrong from 325 up, bills are filed as *purchase orders* (500) and vendor credits as *cash withdrawals* (410), and D120 receipt lines are attached to tax invoices and bills · #1037 (24 Nov) on E-54 `5512c72d4`",
+          "checked": true,
+          "text": "UF1 · Uniform file (קובץ אחיד): the Appendix-1 document table is wrong from 325 up, bills are filed as *purchase orders* (500) and vendor credits as *cash withdrawals* (410), and D120 receipt lines are attached to tax invoices and bills · #1037 (24 Nov) on E-54 `5512c72d4` fixed in #1416 (9c45a37aa)",
           "grade": "P1"
         },
         {
           "id": "UF2",
-          "checked": false,
-          "text": "UF2 · Uniform file D110 lines: the unit price is the *tax-inclusive* price when prices include tax, and line discounts are ignored, so D110 ≠ C100 on those documents · #1037",
+          "checked": true,
+          "text": "UF2 · Uniform file D110 lines: the unit price is the *tax-inclusive* price when prices include tax, and line discounts are ignored, so D110 ≠ C100 on those documents · #1037 fixed in #1416 (9c45a37aa)",
           "grade": "P1"
         },
         {
           "id": "UF3",
-          "checked": false,
-          "text": "UF3 · Uniform file B110 opening balance (field 1414) is the raw stored `openingBalanceCents`: earlier years' entries are ignored, and credit-type accounts keep the wrong sign · #1037",
+          "checked": true,
+          "text": "UF3 · Uniform file B110 opening balance (field 1414) is the raw stored `openingBalanceCents`: earlier years' entries are ignored, and credit-type accounts keep the wrong sign · #1037 fixed in #1416 (9c45a37aa)",
           "grade": "P1"
         },
         {
@@ -1558,14 +1558,14 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "BL1c · A bank line's AI suggestion can be booked twice: \"create entry & match\" or pay-from-line replaces the suggested draft, and that draft can still be approved later, so the same money is posted twice · found by the audits of #1407 (17 Dec)",
+          "checked": true,
+          "text": "BL1c · A bank line's AI suggestion can be booked twice: \"create entry & match\" or pay-from-line replaces the suggested draft, and that draft can still be approved later, so the same money is posted twice · found by the audits of #1407 (17 Dec) fixed in #1416 (9c45a37aa)",
           "grade": "P2"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "BL1d · `ledgerHealthCheck` leaves out pending bank lines that carry a suggestion, so the health check undercounts unreconciled lines · found by the audits of #1407 (17 Dec)",
+          "checked": true,
+          "text": "BL1d · `ledgerHealthCheck` leaves out pending bank lines that carry a suggestion, so the health check undercounts unreconciled lines · found by the audits of #1407 (17 Dec) fixed in #1416 (9c45a37aa)",
           "grade": "P2"
         },
         {
