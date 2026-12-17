@@ -580,6 +580,30 @@ describe('E-50 review regressions: text extraction and document-local amounts', 
     }
   });
 
+  it('G3 second recheck: whole space-grouped amounts, pre-tax totals, addresses and per-unit notes', () => {
+    for (const [body, book] of [
+      ['Total: 1 234 EUR', 'EUR'], ['Total: 1 234 kr', 'SEK'], ['Total: 1 234 SEK', 'USD'], ['Total: 12 345 CHF', 'CHF'],
+      ['Amount due: 2 500 EUR', 'EUR'], ['סה"כ לתשלום: 1 234 ש"ח', 'ILS'], ['Total: 12 345 items', 'USD'], ['Total: 1 234 Thank you', 'USD'],
+    ] as const) {
+      assert.equal(email(body, { book }).attachments[0].amountCents, 0, body);
+    }
+    for (const [body, book, total, tax] of [
+      ['Pre-tax total: 100.00\nTax: 8.00\nTotal: 108.00', 'USD', 10800, 800],
+      ['Total ex VAT: £100.00\nVAT: £20.00\nGrand Total: £120.00', 'GBP', 12000, 2000],
+      ['Discount total: 20.00 Total: 100.00', 'USD', 10000, 0],
+      ['רחוב הרצל 5 תל אביב\nמע"מ: 17.00\nסה"כ לתשלום: 117.00', 'ILS', 11700, 1700],
+      ['Prices include VAT\nTotal: £12.00', 'GBP', 1200, 0],
+      ['GST\nTotal: $10.50', 'AUD', 1050, 0],
+      ['Total: $12.00 x 2', 'USD', 1200, 0],
+      ['Total: $12.00 / ticket', 'USD', 1200, 0],
+      ['Total: 12.00 X-ray dept', 'USD', 1200, 0],
+    ] as const) {
+      const row = email(body, { book }).attachments[0];
+      assert.equal(row.amountCents, total, body);
+      assert.equal(row.taxAmountCents, tax, body);
+    }
+  });
+
   it('prefers embedded receipt evidence over conflicting email totals and references', () => {
     const parsed = email('Receipt #WRONG-99\nGrand Total: $999.00', {
       pdf: 'Receipt #RIGHT-42 - Tax: $10.00 - Grand Total: $110.00',

@@ -418,7 +418,13 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
       assert.equal(run.importedCount, 0);
       assert.equal((await postedTransactions(db)).length, 0, 'the refund from before the upgrade is not booked');
       const exceptions = await openExceptions(db);
-      assert.deepEqual(exceptions.map(e => [e.externalId, e.reasonCode]), [['txn_new_fee', 'UNMAPPED_ACCOUNT']]);
+      assert.deepEqual(exceptions.map(e => [e.externalId, e.reasonCode]).sort(), [['txn_new_fee', 'UNMAPPED_ACCOUNT'], ['txn_old_refund', 'VALIDATION_REFUSED']]);
+      // Listed, not lost: one retry books it once a person has checked it was not entered by hand.
+      const old = exceptions.find(e => e.externalId === 'txn_old_refund')!;
+      assert.match(old.message, /entered by hand/);
+      const retried = await retryQuarantinedSyncException(db as unknown as Firestore, { workspaceId, exceptionId: old.id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      assert.equal(retried.ok, true, JSON.stringify(retried));
+      assert.equal((await postedTransactions(db)).length, 1);
     } finally {
       unregister();
     }

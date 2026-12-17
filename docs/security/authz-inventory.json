@@ -51143,7 +51143,7 @@
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.balanceTransactions.list#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/integrations/stripeConnectService.ts",
-      "line": 521,
+      "line": 522,
       "operation": "stripe.balanceTransactions.list",
       "fingerprint": "ecb2f05c092ac75ba538c0ce8e88dbdc7426da6d10ab6f516637cd9dc3185641",
       "policy": "outbound-unreviewed",

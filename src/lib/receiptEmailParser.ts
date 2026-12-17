@@ -433,8 +433,11 @@ function matchWorkspaceVendor(fromName: string, fromEmail: string, vendors: Vend
 // amount ("1 234,56") is not money here: the label then finds nothing rather than a wrong figure.
 const SIGN = String.raw`((?:US|CA|C|AU|A|NZ|HK|S|MX|R|NT)\$|USD|CAD|AUD|NZD|HKD|SGD|MXN|BRL|TWD|CHF|SEK|NOK|DKK|PLN|CZK|INR|ZAR|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?`;
 const HEBREW_SIGN = String.raw`(ILS|NIS|ש["״]ח|₪)?`;
-const UNITS = String.raw`(?:kg|g|l|lbs?|gal|oz|ml|items?|pcs|units?|bags?|tickets?|x|×|פריטים|מוצרים|יח['׳]?)`;
-const NOT_MONEY = String.raw`(?![0-9]|[.,'][0-9]|\s[0-9]{3}(?![0-9])(?!\s{1,4}[A-Za-z\u0590-\u05FF])|[-/][0-9]|\s{0,32}%|\s{0,4}${UNITS}(?![A-Za-z\u0590-\u05FF])|\s{0,2}/\s{0,2}${UNITS}(?![A-Za-z]))`;
+const MEASURES = String.raw`(?:kg|g|l|lbs?|gal|oz|ml)`;
+const COUNTS = String.raw`(?:items?|pcs|units?|bags?|tickets?|פריטים|מוצרים|יח['׳]?)`;
+/** The amount just read had no decimal part ("2", "1 234"), so what follows may be a count or a group. */
+const WHOLE = String.raw`(?<![.,][0-9]{1,3})`;
+const NOT_MONEY = String.raw`(?![0-9]|[.,'][0-9]|[-/][0-9]|\s{0,32}%|${WHOLE}\s[0-9]{3}(?![0-9])|\s{0,4}(?:${MEASURES}|${COUNTS})(?![A-Za-z\u0590-\u05FF])|${WHOLE}\s{0,4}[x×](?=\s{0,4}[$€£₪¥]?\s{0,2}[0-9])|\s{0,2}/\s{0,2}${MEASURES}(?![A-Za-z]))`;
 const AMOUNT = String.raw`([0-9](?:[0-9.,']{0,24}[0-9])?)${NOT_MONEY}`;
 const TRAILING_SIGN = String.raw`(?:\s{0,4}(?:\$\s{0,2}(?=[A-Z]{3}\b))?(€|£|₪|ש["״]ח|USD|CAD|AUD|NZD|HKD|SGD|MXN|BRL|TWD|CHF|SEK|NOK|DKK|PLN|CZK|INR|ZAR|ILS|NIS|EUR|GBP|JPY|KWD)(?![A-Za-z]))?`;
 const SEP = String.raw`\s{0,32}[:-]?\s{0,32}`;
@@ -442,13 +445,13 @@ const SEP = String.raw`\s{0,32}[:-]?\s{0,32}`;
 const TOTAL_LABELS = [
   new RegExp(String.raw`\b(?:grand\s{1,32}total|amount\s{1,32}due|total\s{1,32}paid|amount\s{1,32}charged)\b${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
   new RegExp(String.raw`(?:סה["״]כ\s{1,32}לתשלום|סה["״]כ\s{1,32}כולל\s{1,32}מע["״]מ|סכום\s{1,32}לתשלום|סה["״]כ)${SEP}${HEBREW_SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
-  new RegExp(String.raw`(?<!(?:tax|vat|gst)\s{1,4})\btotal\b${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
+  new RegExp(String.raw`(?<!(?:tax|vat|gst|discount|tip|savings|shipping)[ \t]{1,4})(?<!pre-?tax[ \t]{0,4})\btotal\b${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
 ];
 
 const TAX_LABELS = [
   // "Total excl. VAT: 100.00" / "Total before tax" is the subtotal, not the tax.
-  new RegExp(String.raw`(?<!(?:excl\.?|excluding|before|without|w/o|pre)\s{0,4})\b(?:sales\s{1,32}tax|vat|gst|input\s{1,32}tax|tax)\b(?:\s{1,4}(?:total|amount)\b)?(?!\s{0,4}(?:id|no\.?|number|#)(?![A-Za-z]))${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
-  new RegExp(String.raw`(?<!(?:ללא|לפני|כולל|חייב\s{0,4}ב|ב)\s{0,4})(?<!ב)(?:מע["״]מ)${SEP}${HEBREW_SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
+  new RegExp(String.raw`(?<!(?:excl\.?|excluding|exclusive[ \t]{1,4}of|ex\.?|net[ \t]{1,4}of|before|without|w/o|pre)[ \t-]{0,4})\b(?:sales\s{1,32}tax|vat|gst|input\s{1,32}tax|tax)\b(?:\s{1,4}(?:total|amount)\b)?(?!\s{0,4}(?:id|no\.?|number|#)(?![A-Za-z]))${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
+  new RegExp(String.raw`(?<!(?:ללא|לפני|כולל|חייב[ \t]{0,4}ב)[ \t]{0,4})(?<!ב)(?:מע["״]מ)${SEP}${HEBREW_SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
 ];
 
 /**

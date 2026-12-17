@@ -323,9 +323,10 @@ interface StripeSyncCursor {
   top: number;
   after: string | null;
   /**
-   * M1 (#1372): refunds, Stripe fees and other balance types are booked only from this time (seconds)
-   * on. A connection that synced before they were booked starts them now, so a refund someone already
-   * entered by hand is not booked a second time; a new connection books them all (0).
+   * M1 (#1372): refunds, Stripe fees and other balance types are booked automatically only from this
+   * time (seconds) on. On a connection that synced before they were booked, older ones are listed as
+   * exceptions (a retry books one), so a refund someone already entered by hand is not booked twice;
+   * a new connection books them all (0).
    */
   wide: number;
 }
@@ -390,7 +391,7 @@ interface StripeBalanceRow {
 const PAYOUT_BALANCE_TYPES = new Set(['payout', 'payout_cancel', 'payout_failure', 'payout_minimum_balance_hold', 'payout_minimum_balance_release']);
 /** Sales and their refunds go against revenue (a refund as a reduction); Stripe's own fees to the fee account. */
 const SALE_BALANCE_TYPES = new Set(['charge', 'payment', 'refund', 'payment_refund']);
-const FEE_BALANCE_TYPES = new Set(['stripe_fee']);
+const FEE_BALANCE_TYPES = new Set(['stripe_fee', 'tax_fee']);
 
 function balanceKind(type: string): 'sale' | 'fee' | 'other' {
   if (SALE_BALANCE_TYPES.has(type)) return 'sale';
@@ -537,8 +538,20 @@ export function createStripeConnectSyncAdapter(
       for (const btxn of page.data) {
         // Payouts are booked from their own webhook (payout.paid / payout.failed), never twice here.
         if (PAYOUT_BALANCE_TYPES.has(btxn.type) || btxn.amount === 0) continue;
-        if (btxn.type !== 'charge' && btxn.type !== 'payment' && btxn.created < position.wide) continue;
-        records.push(buildBalanceTransactionItem(connection.workspaceId, btxn, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency));
+        const item = buildBalanceTransactionItem(connection.workspaceId, btxn, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency);
+        if (btxn.type !== 'charge' && btxn.type !== 'payment' && btxn.created < position.wide && !item.refusal) {
+          // Made before this connection booked refunds and fees: it may already have been entered by
+          // hand, so it is listed instead of booked. A retry books it; resolving it leaves it out.
+          records.push({
+            ...item,
+            refusal: {
+              reasonCode: 'VALIDATION_REFUSED',
+              message: `Stripe ${btxn.type} ${btxn.id} is from before LedgerFlow booked Stripe refunds and fees. If it was not entered by hand, retry this item to book it; if it was, mark it resolved.`,
+            },
+          });
+          continue;
+        }
+        records.push(item);
       }
 
       return { records, nextCursor: JSON.stringify(nextPosition), hasMore: page.has_more };
