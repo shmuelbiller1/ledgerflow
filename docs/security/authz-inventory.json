@@ -24813,7 +24813,7 @@
       "operation": "journal.intercompany",
       "source": "src/server/commands/journalIntercompany.ts",
       "line": 1,
-      "fingerprint": "f5d1a1ea773c1b0fd440f529ab5457ff45b00f4204bb39a95c129c379308419f",
+      "fingerprint": "46b68910081413ebb28051d0e2236a18e76c3b55712c4050e3e87679482d5acb",
       "policy": "command-workspace",
       "details": {
         "roles": [
