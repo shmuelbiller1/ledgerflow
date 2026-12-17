@@ -187,8 +187,12 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
         throw new HttpError('Replacement transaction must specify non-empty lines', 400);
       }
       const replId = replacement.id || db.collection('transactions').doc().id;
+      const replacementFields = { ...(replacement as Transaction & Record<string, unknown>) };
+      for (const key of ['reversalEventId', 'reversedBy', 'reversalOf']) delete replacementFields[key];
+      const replacementMetadata = { ...(replacement.metadata || {}) } as Record<string, unknown>;
+      for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', 'invoiceId', 'billId', 'paymentId', 'creditNoteId', 'vendorCreditId']) delete replacementMetadata[key];
       const replPayload: Record<string, unknown> = {
-        ...replacement,
+        ...replacementFields,
         id: replId,
         workspaceId: targetWsId,
         uid: user.uid,
@@ -204,7 +208,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
         parentEventId: id,
         lines: replacement.lines,
         metadata: {
-          ...(replacement.metadata || {}),
+          ...replacementMetadata,
           isCorrection: true,
           correctsTxId: id,
           correctionReason: reason || undefined

@@ -28,7 +28,7 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency 
         const project = lineLabel(line, 'project') || tx.projectId || null;
         let row = groups.get(project);
         if (!row) { row = { project, income: 0, expense: 0, net: 0, lines: 0 }; groups.set(project, row); }
-        const amount = lineAmount(line, tx);
+        const amount = lineAmount(line, tx, currency);
         const account = (line.accountName || '').toLowerCase();
         const category = (typeof line.category === 'string' ? line.category : '').toLowerCase();
         if (/income|revenue/.test(account) || /income|revenue/.test(category)) {
@@ -39,7 +39,7 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency 
       }
     }
     return [...groups.values()].filter(r => mode === 'all' || (mode === 'loss' ? r.net < 0 : r.income > 0 && r.net / r.income > 0.4)).sort((a, b) => b.net - a.net);
-  }, [transactions, mode]);
+  }, [transactions, mode, currency]);
   const income = rows.reduce((sum, r) => sum + r.income, 0), expense = rows.reduce((sum, r) => sum + r.expense, 0);
   const incomeLabel = reportText('r.section-income', 'Income'), expenseLabel = reportText('r.section-expense', 'Expenses');
   const netLabel = reportText('r.net-amount', 'Net amount'), marginLabel = reportText('r.margin-2', 'Margin');

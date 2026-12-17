@@ -31,7 +31,7 @@ export const PROFITABILITY_HEATMAP_ALGO: AlgorithmDefinition = {
              if (!projectData[projectId]) projectData[projectId] = { revenue: 0, costs: 0 };
              
              // PR-054: signed amounts. Revenue/income lines are credits (negative) -> negate; expenses/COGS are debits.
-            const amt = lineAmount(l, tx);
+            const amt = lineAmount(l, tx, ctx.reportingCurrency);
              
              if (type === 'income' || type === 'revenue' || cat === 'revenue') {
                 projectData[projectId].revenue += -amt;

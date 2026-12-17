@@ -319,7 +319,8 @@ export function computeSavedViewMetrics(
   transactions: Transaction[] = [],
   accounts: ChartAccount[] = [],
   _invoices: unknown[] = [],
-  _bills: unknown[] = []
+  _bills: unknown[] = [],
+  homeCurrency?: string
 ): ViewMetrics {
   const filter = view.filter || {};
   const searchLower = (filter.searchTerm || '').toLowerCase();
@@ -335,7 +336,7 @@ export function computeSavedViewMetrics(
   transactions.forEach((tx) => {
     if (!tx || !isPostable(tx)) return;
 
-    const absAmt = baseAbsoluteTotal(tx); // review on #1070: the bounds are in the books' currency
+    const absAmt = baseAbsoluteTotal(tx, homeCurrency); // review on #1070: the bounds are in the books' currency
     if (filter.minAmountCents !== undefined && absAmt < filter.minAmountCents) return;
     if (filter.maxAmountCents !== undefined && absAmt > filter.maxAmountCents) return;
 
@@ -390,7 +391,7 @@ export function computeSavedViewMetrics(
 
     tx.lines?.forEach((l) => {
       const acc = l.accountId ? accountMap.get(l.accountId) : null;
-      const amt = lineAmount(l, tx);
+      const amt = lineAmount(l, tx, homeCurrency);
       if (acc?.type === 'revenue') {
         txIncomeCents += (-amt); // Revenue is credit normal
       } else if (acc?.type === 'expense' || acc?.type === 'cost_of_goods') {
@@ -403,7 +404,7 @@ export function computeSavedViewMetrics(
       moneyOutCents += txExpenseCents;
       totalSumCents += (txIncomeCents - txExpenseCents);
     } else {
-      const txMagnitude = getAbsoluteTotal(tx);
+      const txMagnitude = getAbsoluteTotal(tx, homeCurrency);
       if (isInc || tx.type === 'income') {
         moneyInCents += txMagnitude;
         totalSumCents += txMagnitude;

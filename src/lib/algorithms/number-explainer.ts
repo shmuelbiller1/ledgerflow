@@ -5,7 +5,7 @@ import { isPostable, lineAmount, isRevenueAccount, isExpenseAccount } from '../t
 import { workspaceYearMonth } from '../utils';
 
 // Takes a number (e.g. net profit) and the transactions that make it up, and generates a natural sentence.
-export function explainNetProfit(transactions: readonly Transaction[], month: string, accounts?: readonly ChartAccount[]) {
+export function explainNetProfit(transactions: readonly Transaction[], month: string, accounts?: readonly ChartAccount[], homeCurrency?: string) {
     let revenue = 0;
     let expenses = 0;
     const expenseMap = new Map<string, number>();
@@ -23,7 +23,7 @@ export function explainNetProfit(transactions: readonly Transaction[], month: st
         if (Array.isArray(t.lines) && t.lines.length > 0) {
           t.lines.forEach(l => {
             const acc = accountMap?.get(l.accountId);
-            const amt = lineAmount(l, t);
+            const amt = lineAmount(l, t, homeCurrency);
             if (acc) {
               if (isRevenueAccount(acc) && amt < 0) {
                 txRev += Math.abs(amt);
@@ -95,7 +95,7 @@ export const NUMBER_EXPLAINER_ALGO: AlgorithmDefinition = {
     const targetMonth = Number(inputs?.targetMonth) || (workspaceYearMonth().month + 1);
     const monthStr = `${year}-${targetMonth.toString().padStart(2, '0')}`;
     
-    const result = explainNetProfit(transactions, monthStr, accounts);
+    const result = explainNetProfit(transactions, monthStr, accounts, ctx.reportingCurrency);
     const ms = performance.now() - start;
 
     return {

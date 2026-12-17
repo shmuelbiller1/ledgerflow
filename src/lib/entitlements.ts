@@ -94,6 +94,11 @@ export function grantPlanLevel(level: PlatformGrantLevel | undefined): PlanId | 
  * A malformed nonempty expiry is treated as **inactive**, never as "no expiry": a corrupted
  * legacy/imported record must not silently become indefinite access (review P2).
  */
+/** Tester classification never waives hard external-AI spend controls, even while workspace billing is bypassed. */
+export function aiSpendBypassed(billingBypassed: boolean, tester: boolean): boolean {
+  return billingBypassed && !tester;
+}
+
 export function platformGrantActive(grant: Pick<PlatformGrantRecord, 'status' | 'expiresAt'>, now: Date): boolean {
   if (grant.status !== 'active') return false;
   if (!grant.expiresAt) return true;

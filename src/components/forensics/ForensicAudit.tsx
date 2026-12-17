@@ -89,6 +89,7 @@ const ForensicAudit = React.memo(() => {
   // 2. Z-SCORE ANOMALY DETECTION
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
   const isGuest = useAuthStore(s => s.isGuest);
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const [scanResult, setScanResult] = useState<Scan | null>(null);
   const canScan = !isGuest && transactions.length >= 5 && Boolean(currentWorkspaceId);
   const scan = canScan && scanResult?.scope === currentWorkspaceId ? scanResult : null;
@@ -122,7 +123,7 @@ const ForensicAudit = React.memo(() => {
       if (!isPostable(t)) continue;
       
       // Unbalanced check
-      const lineSum = (t.lines || []).reduce((sum: number, l) => sum + lineAmount(l, t), 0);
+      const lineSum = (t.lines || []).reduce((sum: number, l) => sum + lineAmount(l, t, homeCurrency), 0);
       if (lineSum !== 0) unbalancedCount++;
       
       // Project Check
@@ -142,7 +143,7 @@ const ForensicAudit = React.memo(() => {
       { label: auditText('audit.check.duplicates', 'Potential Duplicate Entries'), count: duplicateCount, status: duplicateCount === 0 ? 'pass' : 'warn' },
       { label: auditText('audit.check.security', 'Security Protocols Active'), count: 4, status: 'pass' },
     ];
-  }, [transactions, auditText]);
+  }, [transactions, auditText, homeCurrency]);
 
   const benfordConfidence = useMemo(() => {
     if (!benfordAnalysis.length) return "N/A";

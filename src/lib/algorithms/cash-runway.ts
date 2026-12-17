@@ -40,7 +40,7 @@ export const CASH_RUNWAY_ALGO: AlgorithmDefinition = {
       if (tx.lines && tx.lines.length > 0) {
         tx.lines.forEach(l => {
           if (cashAccountIds.has(l.accountId)) {
-            netCashImpact += lineAmount(l, tx);
+            netCashImpact += lineAmount(l, tx, ctx.reportingCurrency);
             hasCashLine = true;
           }
         });

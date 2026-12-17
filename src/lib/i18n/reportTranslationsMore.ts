@@ -46,6 +46,12 @@ export const R11_REPORT_STRINGS: ScreenStringEntry[] = [
   { key: "r.this-report-reads-issued-invoices-cost-of-good", en: "This report reads issued invoices, cost of goods sold and posted entries: choose another period, sell something, or group by another dimension.", he: "הדוח קורא חשבוניות שהופקו, עלות מכר ופקודות שנרשמו: בחרו תקופה אחרת, מכרו משהו, או קבצו לפי מימד אחר." },
   { key: "r.this-report-shows-profit-and-loss-by-one-label-a", en: "This report shows profit and loss by one label at a time; with no labels it has nothing to group.", he: "הדוח מציג רווח והפסד לפי תווית אחת בכל פעם; בלי תוויות אין מה לקבץ." },
   { key: "r.no-item-on-hand-has-been-idle-for-that-long-ch", en: "No item on hand has been idle for that long: choose a shorter idle period, or widen the search.", he: "אין פריט במלאי שהיה ללא תנועה כל כך הרבה זמן: בחרו תקופת חוסר תנועה קצרה יותר, או הרחיבו את החיפוש." },
+  { key: 'r.this-item-register', en: 'this item register', he: 'מרשם הפריטים הזה' },
+  { key: 'r.no-matching-lines-in-loaded-preview', en: 'No matching lines are in the loaded preview.', he: 'אין שורות תואמות בתצוגה שנטענה.' },
+  { key: 'r.item-register-incomplete-retry', en: 'The selected source history is capped, so older lines may exist. Retry the named list before treating this as a complete period.', he: 'היסטוריית המקור שנבחרה מוגבלת, ולכן ייתכן שיש שורות ישנות יותר. נסו שוב את הרשימה המצוינת לפני שתתייחסו לכך כאל תקופה מלאה.' },
+  { key: 'r.loaded-preview-total', en: 'Loaded preview total', he: 'סך תצוגת הנתונים שנטענה' },
+  { key: 'r.this-comparison', en: 'this comparison', he: 'ההשוואה הזו' },
+  { key: 'r.no-loaded-entries-comparison-incomplete', en: 'No entries are in the loaded preview. This comparison may be incomplete; retry the capped lists before treating it as empty.', he: 'אין רישומים בתצוגה שנטענה. ייתכן שההשוואה אינה מלאה; נסו שוב את הרשימות המוגבלות לפני שתתייחסו אליה כריקה.' },
 ];
 
 export const MORE_REPORT_STRINGS: ScreenStringEntry[] = [

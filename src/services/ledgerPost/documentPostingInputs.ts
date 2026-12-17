@@ -12,7 +12,7 @@ export const DOCUMENT_JOURNAL_INPUTS = [
   'amountCents', 'discountCents', 'items', 'splits', 'lines', 'retainageCents', 'selfAssessedTaxCents',
   // tax
   'taxAmountCents', 'taxRate', 'taxCents', 'salesTaxCents', 'taxInclusive', 'taxVersion',
-  'taxBreakdown', 'taxCodeId', 'taxTreatment',
+  'taxBreakdown', 'taxCodeId', 'taxTreatment', 'metadata.customTaxSource',
   // currency, conversion and date
   'currency', 'exchangeRate', 'metadata.rateUsed', 'date', 'issueDate',
   // Changes accrual clearing, variance and payable lines, not just descriptive metadata.

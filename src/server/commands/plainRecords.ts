@@ -2,6 +2,7 @@ import { trimmedNonempty, optionalBool, trimmedId200, z } from '../../lib/valida
 
 import { HttpError } from '../auth/requestUser';
 import { guardPlainRecordDelete, guardPlainRecordSave } from './plainRecordGuards';
+import { deleteExternalEntityLinksByDocIdsInTx } from '../integrations/importerLinks';
 import { guardPurchaseOrderApproval } from './purchaseOrderApprovalGuard';
 import {
   PLAIN_RECORD_COLLECTIONS, PLAIN_RECORD_SERVER_KEYS, isPlainRecordCollection, type PlainRecordCollection,
@@ -130,7 +131,7 @@ export const recordSaveCommand: CommandDefinition<typeof recordSaveInput, Record
     const merged: RecordRow = create ? {} : { ...(existing ?? {}) };
     for (const [field, value] of Object.entries(data)) setAt(merged, field, value);
     for (const field of input.unset ?? []) unsetAt(merged, field);
-    guardPlainRecordSave(input.collection, existing, merged);
+    guardPlainRecordSave(input.collection, existing, merged, ctx.workspace);
     if (input.collection === 'purchaseOrders') guardPurchaseOrderApproval(existing, merged, { role: ctx.role, uid: ctx.user.uid, workspace: ctx.workspace, now });
     tx.set(ref, create
       ? { ...merged, id, uid: ctx.user.uid, workspaceId: ctx.workspaceId, createdAt: now, updatedAt: now }
@@ -182,7 +183,21 @@ export const recordDeleteCommand: CommandDefinition<typeof recordDeleteInput, Re
       throw Object.assign(new HttpError('This record is not in the selected workspace.', 404), { code: 'NOT_FOUND' });
     }
     guardPlainRecordDelete(input.collection, record);
+    const externalLinkId = record.externalLinkId;
+    const externalLinkRef = typeof externalLinkId === 'string' && externalLinkId
+      ? ctx.db.collection('externalEntityLinks').doc(externalLinkId)
+      : undefined;
+    // A plain record's editable externalLinkId is only a hint, never authority to delete another
+    // entity's import lineage. Read and bind it to this workspace, record and entity type first.
+    const externalLink = externalLinkRef ? (await tx.get(externalLinkRef)).data() as Record<string, unknown> | undefined : undefined;
+    const expectedExternalType = input.collection === 'inventory' ? 'inventoryItem' : undefined;
+    const ownsExternalLink = Boolean(externalLinkRef && externalLink
+      && expectedExternalType
+      && externalLink.workspaceId === record.workspaceId
+      && externalLink.internalId === record.id
+      && externalLink.entityType === expectedExternalType);
     tx.delete(ref);
+    if (ownsExternalLink && typeof externalLinkId === 'string' && externalLinkId) deleteExternalEntityLinksByDocIdsInTx(ctx.db, tx, [externalLinkId]);
     return { collection: input.collection, id: input.id, deleted: true as const };
   },
   async preview(ctx: CommandContext, input: DeleteInput) {

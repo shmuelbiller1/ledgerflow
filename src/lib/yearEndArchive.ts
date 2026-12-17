@@ -25,7 +25,7 @@ import { byCodeUnit } from './codeUnitOrder';
 /** The collections a year-end archive writes, in the order an accountant reads them. */
 export const YEAR_ARCHIVE_COLLECTIONS = [
   'transactions', 'invoices', 'bills', 'payments', 'creditNotes', 'vendorCredits', 'estimates',
-  'purchaseOrders', 'bankLines', 'expenses', 'journalEntries',
+  'purchaseOrders', 'bankLines', 'expenses', 'journalEntries', 'assets', 'loans', 'employees', 'projects', 'taxRates',
 ] as const;
 
 /**
@@ -63,7 +63,7 @@ export interface YearArchivePlan {
 }
 
 /** `accounts` is the chart of accounts as the server backup names it; `chartAccounts` is the same list under its older key. */
-const WHOLE_COLLECTIONS = ['customers', 'vendors', 'inventory', 'accounts', 'chartAccounts'] as const;
+const WHOLE_COLLECTIONS = ['customers', 'vendors', 'inventory', 'accounts', 'chartAccounts', 'assets', 'loans', 'employees', 'projects', 'taxRates'] as const;
 
 /** The year a record belongs to, or null when it carries no usable date. */
 export function recordYear(record: unknown): number | null {

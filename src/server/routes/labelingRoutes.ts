@@ -10,7 +10,7 @@ import type { AutoRule, Transaction as LedgerTransaction } from "../../types";
 type LabelAccount = { id: string; name: string; type?: string };
 type LabelInput = { id?: unknown; description?: unknown; memo?: unknown; payee?: unknown; date?: unknown; amountCents?: unknown; amount?: unknown };
 import { WorkspaceIdSchema } from "../../schemas";
-import { TruthEngine } from "../../modules/integrity/TruthEngine";
+import { parseImportedAmount } from '../../lib/importAmount';
 import { assertWorkspaceAccess, getDb } from "../db/firestore";
 import { baseAbsoluteTotal, isPostable } from "../../lib/txFilters";
 import { bookCurrencyFrom } from "../../lib/bookCurrency";
@@ -108,11 +108,15 @@ export function registerLabelingRoutes(app: express.Express, _ctx: ServerContext
         if (!wsSnap.empty) finalWorkspaceId = wsSnap.docs[0].id;
       }
 
+      let workspaceCurrency = 'USD'; // sandbox_labeling is a synthetic USD-only demo book
       if (!finalWorkspaceId) {
         finalWorkspaceId = "sandbox_labeling";
       } else {
-        // Only members may use a workspace's accounts and rules
+        // Only members may use a workspace's accounts and rules; parse amounts in its minor unit.
         await assertWorkspaceAccess(db, finalWorkspaceId, (req as AuthenticatedRequest).user).catch(() => { throw Object.assign(new Error("Not a member of this workspace"), { status: 403 }); });
+        const workspace = await db.collection('workspaces').doc(finalWorkspaceId).get();
+        const storedCurrency = workspace.data()?.currency;
+        if (typeof storedCurrency === 'string' && storedCurrency.trim()) workspaceCurrency = storedCurrency.trim().toUpperCase();
       }
 
       const { transactions } = req.body;
@@ -152,7 +156,7 @@ export function registerLabelingRoutes(app: express.Express, _ctx: ServerContext
       const labeledTransactions = (transactions as LabelInput[]).map((tx, idx: number) => {
         const rawDesc = String(tx.description || tx.memo || tx.payee || "").trim();
         const rawDate = String(tx.date || formatTzDate(new Date()));
-        const amountCents = typeof tx.amountCents === "number" ? tx.amountCents : TruthEngine.parseAmountToCents(typeof tx.amount === 'number' ? tx.amount : String(tx.amount || "0"));
+        const amountCents = typeof tx.amountCents === "number" ? tx.amountCents : parseImportedAmount(typeof tx.amount === 'number' ? tx.amount : String(tx.amount || "0"), workspaceCurrency);
         const payeeVal = String(tx.payee || "").trim();
 
         let matchedAccountName = "Uncategorized/Suspense";

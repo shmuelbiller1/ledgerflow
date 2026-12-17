@@ -78,7 +78,7 @@ test('an accepted order cannot have its lines and total rewritten', async () => 
   assert.equal(allowed.ok, true);
 });
 
-test('accept, decline and convert move the stage, and a converted quote stays converted', async () => {
+test('acceptance is a one-way agreement; declines are terminal and conversion stays one-way', async () => {
   const db = new MemoryDb();
   seedWorkspace(db);
   db.seed('estimates/est_1', { id: 'est_1', workspaceId, status: 'sent', number: 'EST-1' });
@@ -90,8 +90,21 @@ test('accept, decline and convert move the stage, and a converted quote stays co
   assert.equal(afterAccept.orderedBy, owner.uid);
   assert.equal(typeof afterAccept.orderedAt, 'string');
 
-  const declined = await runEstimateStatus(estimateStatusInput.parse({ id: 'est_1', status: 'declined' }), db);
+  const acceptedAt = afterAccept.orderedAt;
+  const acceptedAgain = await runEstimateStatus(estimateStatusInput.parse({ id: 'est_1', status: 'accepted' }), db);
+  assert.equal(acceptedAgain.ok, true);
+  assert.equal(db.read('estimates/est_1')!.orderedAt, acceptedAt, 'a retry does not rewrite the agreed timestamp');
+  const declineAccepted = await runEstimateStatus(estimateStatusInput.parse({ id: 'est_1', status: 'declined' }), db);
+  assert.equal(declineAccepted.ok, false, 'an accepted deal cannot be declined');
+  if (!declineAccepted.ok) assert.equal(declineAccepted.code, 'CONFLICT');
+  assert.equal(db.read('estimates/est_1')!.status, 'accepted');
+
+  db.seed('estimates/est_declined', { id: 'est_declined', workspaceId, status: 'sent', number: 'EST-2' });
+  const declined = await runEstimateStatus(estimateStatusInput.parse({ id: 'est_declined', status: 'declined' }), db);
   assert.equal(declined.ok, true);
+  const reaccepted = await runEstimateStatus(estimateStatusInput.parse({ id: 'est_declined', status: 'accepted' }), db);
+  assert.equal(reaccepted.ok, false, 'a declined quote is terminal');
+  assert.equal(db.read('estimates/est_declined')!.status, 'declined');
 
   const noInvoice = await runEstimateStatus(estimateStatusInput.parse({ id: 'est_1', status: 'converted' }), db);
   assert.equal(noInvoice.ok, false, 'a conversion names the invoice that took it over');

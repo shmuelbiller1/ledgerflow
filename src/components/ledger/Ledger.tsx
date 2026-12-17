@@ -106,7 +106,7 @@ const Ledger = React.memo(() => {
     description: tx.description || '',
     reference: tx.reference || tx.id,
     lines: (tx.lines || []).map(l => {
-      const amt = lineAmount(l, tx);
+      const amt = lineAmount(l, tx, bookCurrency);
       return {
         accountId: l.accountId,
         accountName: l.accountName || '',
@@ -116,7 +116,7 @@ const Ledger = React.memo(() => {
       };
     }),
     createdAt: tx.createdAt || new Date().toISOString()
-  })), [transactions]);
+  })), [transactions, bookCurrency]);
   useLedgerStore(s => s.reconciliations);
   useLedgerStore(s => s.bankLines || []);
   useLedgerStore(s => s.partners);

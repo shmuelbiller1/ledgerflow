@@ -164,7 +164,7 @@ export async function workspaceGrantState(
   workspaceId?: string,
   now = new Date(),
   t?: Transaction,
-): Promise<{ bypassed: boolean; covering: PlatformGrantRecord[] }> {
+ ): Promise<{ bypassed: boolean; covering: PlatformGrantRecord[]; tester: boolean }> {
   const untilRaw = typeof wsData.bypassBillingUntil === 'string' ? wsData.bypassBillingUntil : '';
   const until = untilRaw ? Date.parse(untilRaw) : null;
   const flagFresh = wsData.bypassBilling === true && (until === null || (Number.isFinite(until) && until > now.getTime()));
@@ -173,12 +173,12 @@ export async function workspaceGrantState(
   // enforcement path the moment an overlaid grant expires, not only after the daily sweep clears
   // the mirror — the original indefinite access was never removed.
   const legacyPreserved = wsData.legacyBypassBilling === true;
-  if (flagFresh && !grantId) return { bypassed: true, covering: [] };
+  if (flagFresh && !grantId) return { bypassed: true, covering: [], tester: false };
   // Same ownership definition as grant creation (review P1): creator AND co-owners.
   const owners = workspaceOwnerUids(wsData);
-  if (!owners.length) return { bypassed: legacyPreserved, covering: [] };
+  if (!owners.length) return { bypassed: legacyPreserved, covering: [], tester: false };
   const covering = await activeCoveringGrants(db, owners, workspaceId || String(wsData.id || ''), now, t);
-  return { bypassed: legacyPreserved || covering.length > 0, covering };
+  return { bypassed: legacyPreserved || covering.length > 0, covering, tester: covering.some(grant => grant.kind === 'tester') };
 }
 
 /**

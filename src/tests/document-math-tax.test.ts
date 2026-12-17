@@ -7,6 +7,7 @@ import { taxTotals } from './helpers/taxTotals';
 import { TransactionTemplates } from '../kernel/templates/TransactionTemplates';
 import type { Invoice } from '../types';
 import { makeInvoice } from './fixtures';
+import { taxLineStamp } from '../services/ledgerPost/postingCore';
 
 describe('Document Math & Tax Engine (§14 Findings AE, AF, AG, AH)', () => {
   test('normalizes tax rates cleanly', () => {
@@ -254,6 +255,25 @@ describe('Document Math & Tax Engine (§14 Findings AE, AF, AG, AH)', () => {
     const taxLine = postingLines.find(l => l.accountId === 'tax');
     assert.ok(taxLine, 'Tax line must exist');
     assert.equal(Math.abs(taxLine.amountCents), 825);
+  });
+
+  test('an approved invoice tax line retains custom jurisdiction parts and the rate source used', () => {
+    const taxBreakdown = [
+      { name: 'Texas state sales tax', rate: 6.25, level: 'state' as const, code: 'TX', ids: ['state-tx'], taxCents: 625 },
+      { name: 'Austin', rate: 2, level: 'city' as const, code: 'AUS', ids: ['city-austin'], taxCents: 200 },
+    ];
+    const stamp = taxLineStamp({
+      taxCodeId: 'custom', taxTreatment: 'standard', taxBreakdown,
+      metadata: { customTaxSource: 'opentaxrate:tx-2026q4' },
+    });
+    const lines = TransactionTemplates.buildInvoiceLines({
+      invoiceNumber: 'INV-TAX-SOURCE', customerName: 'Acme', totalCents: 10_825, taxCents: 825,
+      arAccount: { id: 'ar', name: 'A/R' }, revenueAccount: { id: 'rev', name: 'Revenue' },
+      taxAccount: { id: 'tax', name: 'Tax Payable' }, taxStamp: stamp,
+    });
+    const taxLine = lines.find(line => line.accountId === 'tax');
+    assert.deepEqual(taxLine?.taxBreakdown, taxBreakdown);
+    assert.equal(taxLine?.taxSource, 'opentaxrate:tx-2026q4');
   });
 
   test('calculates amount due with partial payments accurately', () => {

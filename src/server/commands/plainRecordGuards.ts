@@ -45,7 +45,7 @@ export const assetHasAccounting = (r: Row) =>
   || ASSET_SERVER_KEYS.some((k) => k !== 'accumulatedDepreciationCents' && !empty(r[k]));
 
 /** Throws when the merged row changes something only a ledger command may change. */
-export function guardPlainRecordSave(collection: string, existing: Row | undefined, merged: Row): void {
+export function guardPlainRecordSave(collection: string, existing: Row | undefined, merged: Row, workspace?: unknown): void {
   if (collection === 'assets') {
     if (existing && (existing.status === 'active' || assetHasAccounting(existing))) {
       for (const k of ASSET_POSTING_INPUTS) {
@@ -71,6 +71,12 @@ export function guardPlainRecordSave(collection: string, existing: Row | undefin
       }
     }
     if (existing && (num(existing.quantityAtHand) !== 0 || num(existing.quantityOnHand) !== 0)) {
+      // Standard-costed stock is carried in the GL at this value; a plain record save cannot
+      // silently change the basis of the next sale without posting the inventory variance.
+      if ((workspace as { standardCosting?: { enabled?: boolean } } | undefined)?.standardCosting?.enabled === true
+        && !same(existing.standardCostCents, merged.standardCostCents)) {
+        throw refused('The standard cost of an item with stock on hand changes only through a posted stock revaluation.', 'standardCostCents');
+      }
       for (const k of ['unitCostCents', 'averageCostCents', 'unitCostMicroCents'] as const) {
         if (!same(existing[k], merged[k])) throw refused(`"${k}" of an item with stock on hand changes only through a revaluation.`, k);
       }

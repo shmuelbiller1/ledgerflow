@@ -75,7 +75,7 @@ export const SEASONAL_BUDGET: AlgorithmDefinition = {
             (accountId && line.accountId !== accountId)
           )
             continue;
-          const amount = lineAmount(line, tx);
+          const amount = lineAmount(line, tx, ctx.reportingCurrency);
           if (!Number.isSafeInteger(amount))
             throw new Error(
               "A prior-year cost is not safe integer minor units.",

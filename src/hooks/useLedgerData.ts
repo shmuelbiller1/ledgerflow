@@ -14,7 +14,8 @@ import { useLedgerStore } from '../stores/useLedgerStore';
 import { useAuthStore } from '../stores/useAuthStore';
 import type { Transaction, ChartAccount, RecurringTransaction, Workspace, CustomTemplate, UserProfile, DimensionNode } from '../types';
 import { Scenario, useScenarioStore } from '../lib/scenarioStore';
-import { startGuestDatabase, subscribeGuestDatabase, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
+import { startGuestDatabase, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
+import { notifyGuestSetupError } from '../lib/guestSessionLifecycle';
 import { migrateWorkspaceDimensionNodesToCollection } from '../lib/migrations/dimensionNodesMigration';
 
 import { handleFirestoreError, OperationType } from '../lib/firebaseUtils';
@@ -60,11 +61,13 @@ export function useLedgerData() {
     // start (the startup file has a size budget, src/tests/stage6-footprint-optimization.test.ts).
     let closed = false;
     let stop: (() => void) | undefined;
-    void import('../lib/guestCompany').then(({ loadGuestCompany, publishGuestCompany }) => {
+    void import('../lib/guestCompany').then(({ loadGuestCompany, subscribeGuestCompany }) => {
       if (closed) return;
+      // Subscribe before loading: if initialization fails, the visible Retry path can recover and
+      // later sample writes still refresh the same store snapshots.
+      stop = subscribeGuestCompany();
       loadGuestCompany();
-      stop = subscribeGuestDatabase(publishGuestCompany);
-    });
+    }).catch((error: unknown) => { if (!closed) notifyGuestSetupError(error); });
     return () => { closed = true; stop?.(); };
   }, [user, isGuest, currentWorkspaceId, setCurrentWorkspaceId]);
 

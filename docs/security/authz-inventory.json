@@ -1774,7 +1774,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "7b4ac58b71b65463a0d9a8895d410a15b7915809",
+  "sourceRevision": "35e1be92fedb4d6c2766712c6ef26475533dd86b",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -12622,6 +12622,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -12995,6 +12996,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -13368,6 +13370,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -13741,6 +13744,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -14114,6 +14118,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -14487,6 +14492,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -14860,6 +14866,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -15233,6 +15240,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -15606,6 +15614,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -15979,6 +15988,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -16403,7 +16413,7 @@
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:assertGuestSession#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
-      "line": 60,
+      "line": 61,
       "operation": "assertGuestSession",
       "fingerprint": "d76c078f2eebabf4a7fe1eb69594d1379b52c7fcc39aa88594697a959abbbd8e",
       "policy": "browser-rls",
@@ -16490,7 +16500,7 @@
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:guestRows#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
-      "line": 129,
+      "line": 130,
       "operation": "guestRows",
       "fingerprint": "e543618a551d9ad1e55c2cb6d9bba8b230b96213a780dd135a1eaa65f692ed1a",
       "policy": "browser-rls",
@@ -16519,7 +16529,7 @@
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:guestRpc#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
-      "line": 134,
+      "line": 135,
       "operation": "guestRpc",
       "fingerprint": "2b12f7e30ce9d4de52e8f2391acfd41df2eee3769ed5a64c1d4c01edb9ea33c1",
       "policy": "browser-rls",
@@ -16577,7 +16587,7 @@
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:guestTableNames#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
-      "line": 63,
+      "line": 64,
       "operation": "guestTableNames",
       "fingerprint": "538212bae97bcfa2c0fd66603637304bbf9e5a06d9ca40b9f75b3b2c57b0b8ea",
       "policy": "browser-rls",
@@ -16608,7 +16618,7 @@
       "source": "src/lib/db/guestDatabase.ts",
       "line": 44,
       "operation": "initializeGuestDatabase",
-      "fingerprint": "98a1de40445024bd53f3d9dfc3e3760001522f4ca00e8301b5596b7d011b8a97",
+      "fingerprint": "22e2a1dfe8736dcbda3055d7aaeabf305b3cdc4a531d277cdf410db6287620d1",
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
@@ -16635,7 +16645,7 @@
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:queryGuestRows#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
-      "line": 145,
+      "line": 146,
       "operation": "queryGuestRows",
       "fingerprint": "06245d8439878069d40fe1cfc32f7e956d6e8e63b3acc8ae9af15d6adb81b895",
       "policy": "browser-rls",
@@ -16664,7 +16674,7 @@
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:readGuestTable#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
-      "line": 67,
+      "line": 68,
       "operation": "readGuestTable",
       "fingerprint": "4c1fda07fbcaa2f93dc4b08c3d4bd108b8f2568c1b91b3396f3eff2f249868f6",
       "policy": "browser-rls",
@@ -16722,7 +16732,7 @@
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:subscribeGuestDatabase#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
-      "line": 71,
+      "line": 72,
       "operation": "subscribeGuestDatabase",
       "fingerprint": "8f851e52645fbd4e88aad7e4769d56939ab39fd92f7a89b814e55fec30c694fb",
       "policy": "browser-rls",
@@ -16751,7 +16761,7 @@
       "id": "browser-db-function:src/lib/db/guestDatabase.ts:writeGuestBatch#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/guestDatabase.ts",
-      "line": 96,
+      "line": 97,
       "operation": "writeGuestBatch",
       "fingerprint": "d9880e942e0031497b3067fc83f0c9c3bc962fca5116093ad6432dec273bad7d",
       "policy": "browser-rls",
@@ -17260,6 +17270,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -17633,6 +17644,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -18006,6 +18018,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -18379,6 +18392,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -18752,6 +18766,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -19125,6 +19140,7 @@
         "src/tests/l94-step2-document-post.test.ts",
         "src/tests/l94-step2b-documents.test.ts",
         "src/tests/layers-guard.test.ts",
+        "src/tests/ledger-batch-labels.test.ts",
         "src/tests/ledger-edit-guards-db.test.ts",
         "src/tests/ledger-health.test.ts",
         "src/tests/live-snapshot.test.ts",
@@ -21732,7 +21748,7 @@
       "operation": "bill.create",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21819,6 +21835,7 @@
         "src/tests/recategorize.test.ts",
         "src/tests/remembered-choices-screen.test.tsx",
         "src/tests/remembered-decisions-sbx2.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -21850,7 +21867,7 @@
       "operation": "bill.delete",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21930,6 +21947,7 @@
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -21961,7 +21979,7 @@
       "operation": "bill.update",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22042,6 +22060,7 @@
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
         "src/tests/record-next-step.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -22073,7 +22092,7 @@
       "operation": "creditnote.create",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22154,6 +22173,7 @@
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -22185,7 +22205,7 @@
       "operation": "creditnote.delete",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22264,6 +22284,7 @@
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -22293,7 +22314,7 @@
       "operation": "creditnote.update",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22372,6 +22393,7 @@
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -22401,7 +22423,7 @@
       "operation": "invoice.create",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22493,6 +22515,7 @@
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
         "src/tests/record-next-step.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -22533,7 +22556,7 @@
       "operation": "invoice.delete",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22615,6 +22638,7 @@
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
         "src/tests/record-next-step.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -22647,7 +22671,7 @@
       "operation": "invoice.update",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22729,6 +22753,7 @@
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
         "src/tests/record-next-step.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -22761,7 +22786,7 @@
       "operation": "vendorcredit.create",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22841,6 +22866,7 @@
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -22870,7 +22896,7 @@
       "operation": "vendorcredit.delete",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -22949,6 +22975,7 @@
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -22978,7 +23005,7 @@
       "operation": "vendorcredit.update",
       "source": "src/server/commands/documents.ts",
       "line": 1,
-      "fingerprint": "9919a57c55638ef0b76c452eacfd9e7a442a8aba4b8e5fcc4138135fd90088a6",
+      "fingerprint": "9b5d22f60296adece3ad7afd54d7358ad7ae90604b8f6b34582728a660963671",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23057,6 +23084,7 @@
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
         "src/tests/recategorize.test.ts",
+        "src/tests/report-currency-and-capped-926.test.tsx",
         "src/tests/required-labels-refuse.test.tsx",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -23247,7 +23275,7 @@
       "operation": "estimate.convert",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
+      "fingerprint": "9aa9df96178e92d2cec42b04ace469c74e845e67e50c854d8b19e28d85499994",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23284,7 +23312,7 @@
       "operation": "estimate.dropship",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
+      "fingerprint": "9aa9df96178e92d2cec42b04ace469c74e845e67e50c854d8b19e28d85499994",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23320,7 +23348,7 @@
       "operation": "estimate.save",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
+      "fingerprint": "9aa9df96178e92d2cec42b04ace469c74e845e67e50c854d8b19e28d85499994",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -23357,7 +23385,7 @@
       "operation": "estimate.status",
       "source": "src/server/commands/estimates.ts",
       "line": 1,
-      "fingerprint": "8327434a7db96d8c1a51f15c50b7f4eaf848bf667f3e1e5035a8b82530b55ba2",
+      "fingerprint": "9aa9df96178e92d2cec42b04ace469c74e845e67e50c854d8b19e28d85499994",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24780,7 +24808,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "1bca36a738c87aa3e72ef45c2500d66c4aa8dc815a3316ca87630353a4eb26b6",
+      "fingerprint": "8597581bb01ec441ba8fbc5530a6bb7556673f10a7c6ffdd40b10cde31d25df6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26155,7 +26183,7 @@
       "operation": "record.delete",
       "source": "src/server/commands/plainRecords.ts",
       "line": 1,
-      "fingerprint": "f559742b72c807c23b1154a131958d42346d7a39c1e731990b713de216823ca0",
+      "fingerprint": "555255dbd5a1f0ad4a560793e5a4d64c58c74210c5f8d217dfe3d856fd6ed812",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26193,7 +26221,7 @@
       "operation": "record.save",
       "source": "src/server/commands/plainRecords.ts",
       "line": 1,
-      "fingerprint": "f559742b72c807c23b1154a131958d42346d7a39c1e731990b713de216823ca0",
+      "fingerprint": "555255dbd5a1f0ad4a560793e5a4d64c58c74210c5f8d217dfe3d856fd6ed812",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -38243,9 +38271,9 @@
       "id": "express-route:src/server/routes/aiRoutes.ts:aiRouter.post \"/process\"#1",
       "kind": "express-route",
       "source": "src/server/routes/aiRoutes.ts",
-      "line": 69,
+      "line": 70,
       "operation": "aiRouter.post \"/process\"",
-      "fingerprint": "373197aa2b075821cfdeb76b83261206bafc783dbdd51f93d49e874cbc2f37fd",
+      "fingerprint": "2f056b1d73ea8a4d572beeb8146e16b6c1bc3812fe02ef5680fefd5679611109",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -41500,7 +41528,7 @@
       "source": "src/server/routes/labelingRoutes.ts",
       "line": 100,
       "operation": "app.post \"/api/v1/label-transactions\"",
-      "fingerprint": "5b2991fd500499e6a4adbcc7625bff2a71d725b03606209b3fdbec6e6fc3e266",
+      "fingerprint": "f6a735fdffdb281f1953435ef4bbd3c23e3628d01c21a15d46718f3093eb85ef",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -41706,7 +41734,7 @@
       "source": "src/server/routes/logsUploadRoutes.ts",
       "line": 38,
       "operation": "app.post \"/api/upload-bank-csv\"",
-      "fingerprint": "5b77fc7940ebb579585b43dc4b650d231f9c2069431b2c974eaa8596d8ff86fe",
+      "fingerprint": "f34846d801cc3721864bbe1e9aecaaf8f50854d773a2d558e998d5585aca05ed",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -53754,6 +53782,21 @@
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261216130000_sandbox_ignore_ledger_health_in_content_version.sql:sandbox.content_version#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261216130000_sandbox_ignore_ledger_health_in_content_version.sql",
+      "line": 4,
+      "operation": "sandbox.content_version",
+      "fingerprint": "f10ed17469534b1715748a9d64d84120030021dc0b8dd3a6d8a299afa5978127",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "relatedTests": [],

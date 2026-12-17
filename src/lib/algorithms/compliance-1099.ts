@@ -97,7 +97,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
 
         if (isVendorMatch) {
           // Check if tx is cash-out to expense without a bill
-          const isCashOut = tx.lines?.some(e => lineAmount(e, tx) < 0);
+          const isCashOut = tx.lines?.some(e => lineAmount(e, tx, ctx.reportingCurrency) < 0);
           const hasExpense = tx.lines?.some(e => accounting.isExpense(e.accountId) || accounting.isCOGS(e.accountId));
 
           if (isCashOut && hasExpense) {
@@ -106,7 +106,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
             if (!isBillTx) {
               const expCents = tx.lines
                 .filter(l => (l.amountCents || 0) > 0)
-                .reduce((s, l) => s + lineAmount(l, tx), 0);
+                .reduce((s, l) => s + lineAmount(l, tx, ctx.reportingCurrency), 0);
               paidCents += expCents;
               sourceTransactionIds.add(tx.id);
             }

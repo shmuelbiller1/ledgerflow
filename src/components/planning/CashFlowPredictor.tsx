@@ -1,7 +1,7 @@
 import { resolveAccountRole } from '../../lib/accountUtils';
 import React, { useState, useMemo } from 'react';
 import { TrendingUp, Activity, BarChart, Zap, Calendar, ShieldAlert, CheckCircle2, UserPlus } from 'lucide-react';
-import { cn, formatCurrency, getLocalDateISO, readAmountCents } from '../../lib/utils';
+import { cn, formatCurrency, getLocalDateISO, readAmountCents, minorToMajor } from '../../lib/utils';
 import { StrategicEngine } from '../../services/strategicEngine';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
@@ -111,17 +111,17 @@ export default function CashFlowPredictor() {
       t.lines?.forEach(l => {
         const acc = accounts.find(a => a.id === l.accountId);
         if (acc && resolveAccountRole(acc) === 'cash') {
-          monthlyMap[m] += lineAmount(l, t) / 100;
+          monthlyMap[m] += minorToMajor(lineAmount(l, t, workspace?.currency), workspace?.currency);
         }
       });
     });
     if (serverMonths && cutFrom) {
       const cash = new Set(accounts.filter(a => resolveAccountRole(a) === 'cash').map(a => a.id));
       const m = cutFrom.slice(0, 7);
-      monthlyMap[m] = sumActivity(activity, m, m, id => cash.has(id), a => a.net) / 100;
+      monthlyMap[m] = minorToMajor(sumActivity(activity, m, m, id => cash.has(id), a => a.net), workspace?.currency);
     }
     return Object.entries(monthlyMap).sort((a, b) => a[0].localeCompare(b[0])).map(([m, val]) => ({ month: m, value: val }));
-  }, [transactions, accounts, serverMonths, activity, cutFrom]);
+  }, [transactions, accounts, serverMonths, activity, cutFrom, workspace?.currency]);
   
 
   return (

@@ -140,7 +140,7 @@ const austinTables = { 'US-TX': (_place: unknown, _date: string, category?: stri
 test('D-36 us-b: the invoice tax answer, kind by kind', () => {
   assert.deepEqual([...US_SUPPORTED_STATES], ['TX', 'CA', 'NY', 'WA', 'CO']);
   assert.deepEqual(['tx', 'CO', 'IL', '', undefined].map(isSupportedUsState), [true, true, false, false, false]);
-  const texasState = [{ level: 'state', name: 'Texas state sales tax', rate: 0.0625 }];
+  const texasState = [{ level: 'state', name: 'Texas state sales tax', rate: 0.0625, code: 'us-sales-tx-2000-01-01', ids: ['us-sales-tx-2000-01-01'] }];
   // no lines at all count as one line with no item
   assert.deepEqual(ask([]), { kind: 'rate', state: 'TX', verified: true, linesWithoutItem: 1, rate: 0.0625, components: texasState, localIncluded: false, categories: ['general'] });
   assert.deepEqual(ask(['general', '', null]), { kind: 'rate', state: 'TX', verified: true, linesWithoutItem: 1, rate: 0.0625, components: texasState, localIncluded: false, categories: ['general'] });

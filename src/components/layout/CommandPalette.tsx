@@ -242,7 +242,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           const accName = resolveAccountName(accounts, line.accountId, line.accountName);
           const lineHasMatchedDim = line.dimensions && matchedDimensionNodes.length > 0 && Object.values(line.dimensions).some(val => matchedDimensionNodes.includes(val as string));
           if (match(line.description) || match(accName) || matchArray(line.tags) || match(lineLabelText(line, 'project', dimensionNodes)) || match(lineLabelText(line, 'class', dimensionNodes)) || match(lineLabelText(line, 'location', dimensionNodes)) || lineHasMatchedDim) {
-            const amount = lineAmount(line, t);
+            const amount = lineAmount(line, t, booksCurrency);
             results.push({
               id: `tx-line-${t.id}-${line.accountId}`,
               type: 'data',

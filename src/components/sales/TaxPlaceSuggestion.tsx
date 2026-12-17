@@ -1,7 +1,7 @@
 import React from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { resolveSellerProfile, type TaxPlace } from '../../lib/tax/profile';
-import { resolveLineTax, type LineTaxReason } from '../../lib/tax/resolveLineTax';
+import { resolveLineTax, type LineTaxReason, type TaxJurisdictionPart } from '../../lib/tax/resolveLineTax';
 import { ruleRateTable } from '../../lib/tax/ruleRateTable';
 import { categoriesInWords, usInvoiceTax, US_SUPPORTED_STATES, type UsInvoiceTax } from '../../lib/tax/usInvoiceTax';
 import { useAddressRate } from '../../hooks/useAddressRate';
@@ -50,7 +50,7 @@ export default function TaxPlaceSuggestion({ customer, date, lineLabels, lineCat
   currentTreatment?: string;
   salesTreatments?: string[];
   exempt: boolean;
-  onUseRate: (rate: number, treatment?: 'zero_rated' | 'exempt', parts?: Array<{ name: string; rate: number }>) => void;
+  onUseRate: (rate: number, treatment?: 'zero_rated' | 'exempt', parts?: TaxJurisdictionPart[], source?: string) => void;
 }) {
   const profiles = useAuthStore(s => s.getCurrentWorkspace()?.taxProfiles);
   const dimensions = useAuthStore(s => s.getCurrentWorkspace()?.dimensions) || DEFAULT_WORKSPACE_DIMENSIONS;
@@ -127,7 +127,7 @@ function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, customer, d
   answer: Exclude<UsInvoiceTax, { kind: 'none' }>;
   who: string;
   currentRate: number;
-  onUseRate: (rate: number, treatment?: undefined, parts?: Array<{ name: string; rate: number }>) => void;
+  onUseRate: (rate: number, treatment?: undefined, parts?: TaxJurisdictionPart[], source?: string) => void;
   /** FLO-6: the saved customer whose address the server reads for the full local rate (OpenTaxRate) */
   customer: { workspaceId?: string | null; customerId?: string; hasAddress: boolean; revision?: string };
   date?: string;
@@ -143,7 +143,7 @@ function UsSalesTaxSuggestion({ answer, who, currentRate, onUseRate, customer, d
       <p role="status" className="text-xs text-[var(--muted)]">
         {who}expected sales tax {pct(addressRate.rate)} for the customer's address ({addressRate.components.map(c => `${c.name} ${pct(c.rate)}`).join(' + ')}), from the state's published tax areas.
         {answer.linesWithoutItem ? ` ${answer.linesWithoutItem} line(s) without an item are counted as general goods.` : ''}
-        {!same && <> <button type="button" onClick={() => onUseRate(addressRate.rate, undefined, addressRate.components.map(c => ({ name: c.name, rate: Math.round(c.rate * 1e8) / 1e6 })))} className={ACTION}>Use {pct(addressRate.rate)}</button></>}
+        {!same && <> <button type="button" onClick={() => onUseRate(addressRate.rate, undefined, addressRate.components.map(c => ({ ...c, rate: Math.round(c.rate * 1e8) / 1e6 })), addressRate.source)} className={ACTION}>Use {pct(addressRate.rate)}</button></>}
       </p>
     );
   }

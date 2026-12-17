@@ -1,5 +1,6 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
+import { convertMinorUnits } from '../currencyMinorUnits';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 
 export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
@@ -55,7 +56,7 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
         } else {
           return typeLower === 'expense' || typeLower === 'cost_of_goods' || catLower === 'cogs' || catLower === 'expense' || catLower === 'direct costs';
         }
-      }).reduce((sum, l) => sum + Math.abs(lineAmount(l, tx)), 0) || Math.abs(tx.totalAmountCents);
+      }).reduce((sum, l) => sum + Math.abs(lineAmount(l, tx, ctx.reportingCurrency)), 0) || Math.abs(convertMinorUnits(tx.totalAmountCents || 0, tx.exchangeRate || 1, tx.currency, ctx.reportingCurrency));
 
       const absAmount = Math.round(relevantCents * rate);
       if (absAmount === 0) return;

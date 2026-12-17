@@ -1,11 +1,11 @@
 import { Transaction, ChartAccount } from '../../types';
 import { formatCurrency } from '../../lib/moneyFormat';
-import { currencyDigits } from '../../lib/currencyMinorUnits';
+import { convertMinorUnits, currencyDigits } from '../../lib/currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 
 // Calculates running safe-to-spend balance based on virtual envelopes
-export function calculateSafeToSpend(transactions: readonly Transaction[], accounts: readonly ChartAccount[], options: { entityType?: string; taxRatePercent?: number } = {}) {
+export function calculateSafeToSpend(transactions: readonly Transaction[], accounts: readonly ChartAccount[], options: { entityType?: string; taxRatePercent?: number; homeCurrency?: string } = {}) {
     let revenue = 0;
     let expenses = 0;
     let rawCash = 0;
@@ -17,7 +17,9 @@ export function calculateSafeToSpend(transactions: readonly Transaction[], accou
         
         // Raw cash is the sum of positive vs negative transaction totals
         const rate = t.exchangeRate || 1;
-        const convertedCents = Math.round(t.totalAmountCents * rate);
+        const convertedCents = options.homeCurrency
+            ? convertMinorUnits(t.totalAmountCents, rate, t.currency || options.homeCurrency, options.homeCurrency)
+            : Math.round(t.totalAmountCents * rate);
         if (convertedCents > 0) {
             rawCash += convertedCents;
         } else {
@@ -30,7 +32,7 @@ export function calculateSafeToSpend(transactions: readonly Transaction[], accou
             t.lines.forEach(line => {
                 const account = accountMap.get(line.accountId);
                 if (account) {
-                    const amt = lineAmount(line, t);
+                    const amt = lineAmount(line, t, options.homeCurrency);
                     const catLower = (account.category || '').toLowerCase();
                     if (account.type === 'income' || account.type === 'revenue' || catLower === 'revenue' || catLower === 'income') {
                         // Ledger convention: revenue/income lines are credits (negative). Negate so a sale
@@ -116,7 +118,7 @@ export const TAX_SET_ASIDE_ALGO: AlgorithmDefinition = {
   compute: (ctx, inputs: { "entityType": string; [key: string]: unknown }) => {
     const { transactions, accounts } = ctx;
     const entityType = inputs['entityType'] || 'c_corp';
-    const result = calculateSafeToSpend(transactions, accounts, { entityType });
+    const result = calculateSafeToSpend(transactions, accounts, { entityType, homeCurrency: ctx.reportingCurrency });
     // The chart plots major units of the reporting currency (¥1,000, KWD 1.234), not assumed cents.
     const digits = currencyDigits(ctx.reportingCurrency);
     const majorOf = (minor: number) => Number((minor / 10 ** digits).toFixed(digits));

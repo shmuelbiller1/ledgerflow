@@ -54,6 +54,14 @@ function splitByAccount(totalCents: number, fallback: AccountRef, lineAccounts: 
  * entry balances on its own. Lines that already have labels are left as they are; each split adds
  * up exactly to the line it replaces, so the entry still balances.
  */
+function assertBalancedDocumentLines(kind: 'invoice' | 'bill', lines: TransactionLine[]): TransactionLine[] {
+  const total = lines.reduce((sum, line) => sum + Number(line.amountCents || 0), 0);
+  if (!Number.isSafeInteger(total) || total !== 0) {
+    throw new Error(`build${kind === 'invoice' ? 'Invoice' : 'Bill'}Lines produced an unbalanced entry (${total} minor units).`);
+  }
+  return lines;
+}
+
 export function spreadLabels(lines: TransactionLine[], lineAccounts: LineAccountWeight[] | undefined): TransactionLine[] {
   if (!lineAccounts || !lineAccounts.some(l => labelKey(l.dimensions))) return lines;
   const groups = new Map<string, { dimensions?: Record<string, string>; weight: number }>();
@@ -177,7 +185,7 @@ export class TransactionTemplates {
       }
     ];
 
-    if (retainageCents > 0 && params.retainageAccount) {
+    if (retainageCents !== 0 && params.retainageAccount) {
       lines.push({
         accountId: params.retainageAccount.id,
         accountName: params.retainageAccount.name,
@@ -187,7 +195,7 @@ export class TransactionTemplates {
       });
     }
 
-    if (discountCents > 0 && params.discountAccount) {
+    if (discountCents !== 0 && params.discountAccount) {
       lines.push({
         accountId: params.discountAccount.id,
         accountName: params.discountAccount.name,
@@ -208,18 +216,18 @@ export class TransactionTemplates {
       });
     }
 
-    if (taxCents > 0 && params.taxAccount) {
+    if (taxCents !== 0 && params.taxAccount) {
       lines.push({
         accountId: params.taxAccount.id,
         accountName: params.taxAccount.name,
-        amountCents: -taxCents, // Credit Tax Payable
+        amountCents: -taxCents, // Credit Tax Payable; negative tax reverses the leg
         description: `Sales tax collected on Invoice ${params.invoiceNumber}`,
         exchangeRate: rate,
         ...params.taxStamp
       });
     }
 
-    return spreadLabels(lines, params.lineAccounts);
+    return assertBalancedDocumentLines('invoice', spreadLabels(lines, params.lineAccounts));
   }
 
   /**
@@ -244,11 +252,11 @@ export class TransactionTemplates {
       ...(part.dimensions ? { dimensions: part.dimensions } : {})
     }));
 
-    if (taxCents > 0 && params.taxAccount) {
+    if (taxCents !== 0 && params.taxAccount) {
       lines.push({
         accountId: params.taxAccount.id,
         accountName: params.taxAccount.name,
-        amountCents: taxCents, // Debit Tax Asset / Recoverable Tax
+        amountCents: taxCents, // Debit Tax Asset / Recoverable Tax; negative tax reverses the leg
         description: `Input tax recoverable on Bill ${params.billNumber}`,
         exchangeRate: rate,
         ...params.taxStamp
@@ -263,7 +271,7 @@ export class TransactionTemplates {
       exchangeRate: rate
     });
 
-    if (retainageCents > 0 && params.retainageAccount) {
+    if (retainageCents !== 0 && params.retainageAccount) {
       lines.push({
         accountId: params.retainageAccount.id,
         accountName: params.retainageAccount.name,
@@ -273,7 +281,7 @@ export class TransactionTemplates {
       });
     }
 
-    if (discountCents > 0 && params.discountAccount) {
+    if (discountCents !== 0 && params.discountAccount) {
       lines.push({
         accountId: params.discountAccount.id,
         accountName: params.discountAccount.name,
@@ -283,7 +291,7 @@ export class TransactionTemplates {
       });
     }
 
-    return spreadLabels(lines, params.lineAccounts);
+    return assertBalancedDocumentLines('bill', spreadLabels(lines, params.lineAccounts));
   }
 
   /**

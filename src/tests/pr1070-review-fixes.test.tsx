@@ -105,6 +105,12 @@ describe('saved-view bounds are in the books\' currency', () => {
     assert.equal(computeSavedViewMetrics(view(10500), [euroEntry], accounts).matchingCount, 1);
     assert.equal(computeSavedViewMetrics(view(11500), [euroEntry], accounts).matchingCount, 0);
   });
+  test('a legacy EUR entry is measured in yen minor units for saved-view bounds', () => {
+    const accounts = [{ id: 'exp', type: 'expense' }, { id: 'bank', type: 'asset' }] as never;
+    const yenEntry = { ...euroEntry, exchangeRate: 160 };
+    assert.equal(computeSavedViewMetrics(view(15500), [yenEntry], accounts, [], [], 'JPY').matchingCount, 1);
+    assert.equal(computeSavedViewMetrics(view(16500), [yenEntry], accounts, [], [], 'JPY').matchingCount, 0);
+  });
 });
 
 describe('typed commands in a three-decimal currency', () => {

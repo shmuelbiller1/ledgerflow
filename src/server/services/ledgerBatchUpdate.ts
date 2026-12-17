@@ -13,6 +13,7 @@
  */
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
+import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { Transaction } from '../../types';
 import { assertPostingOpen } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
@@ -31,6 +32,29 @@ function homeDebits(tx: Transaction): number {
       : Math.round(Number(l.amountCents) * Number(l.exchangeRate ?? tx.exchangeRate ?? 1));
     return home > 0 ? sum + home : sum;
   }, 0);
+}
+
+
+function stableValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stableValue);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.keys(value as Record<string, unknown>).sort(byCodeUnit).map(key => [key, stableValue((value as Record<string, unknown>)[key])]));
+}
+
+function linesDifferOnlyByDimensions(before: unknown, after: unknown): boolean {
+  if (!Array.isArray(before) || !Array.isArray(after) || before.length !== after.length) return false;
+  let dimensionsChanged = false;
+  const onlyDimensionsChanged = before.every((raw, i) => {
+    if (!raw || typeof raw !== 'object' || !after[i] || typeof after[i] !== 'object') return false;
+    const left = { ...(raw as Record<string, unknown>) };
+    const right = { ...(after[i] as Record<string, unknown>) };
+    if (JSON.stringify(stableValue(left.dimensions)) !== JSON.stringify(stableValue(right.dimensions))) dimensionsChanged = true;
+    delete left.dimensions; delete right.dimensions;
+    return JSON.stringify(stableValue(left)) === JSON.stringify(stableValue(right));
+  });
+  // A byte-for-byte replay of the same lines is not a labelling action: source-linked entries
+  // must still refuse line rewrites, even when no amount would change.
+  return onlyDimensionsChanged && dimensionsChanged;
 }
 
 /** The most entries one batch may change. */
@@ -165,7 +189,8 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       const expectedUpdatedAt = updates[index].expectedUpdatedAt || updateData.expectedUpdatedAt;
       const settledFlag = entry?.isCleared === true || entry?.reconciled === true || entry?.isReconciled === true;
       const unsettles = ['isCleared', 'reconciled', 'isReconciled', 'reconciledAt'].some(key => key in updateData && updateData[key] !== entry?.[key]);
-      const touchesAmounts = updateData.lines !== undefined || updateData.status !== undefined || unsettles;
+      const labelsOnly = updateData.lines !== undefined && linesDifferOnlyByDimensions(entry?.lines, updateData.lines);
+      const touchesAmounts = (updateData.lines !== undefined && !labelsOnly) || updateData.status !== undefined || unsettles;
       // a locked or settled entry is one of the handler's 400s, message included — not a 403
       if (!actor.admin && ((entry?.status === 'certified' || entry?.status === 'void') || (settledFlag && touchesAmounts))) {
         throw Object.assign(new Error(`Forbidden: Transaction ${id} status is locked, cleared, or reconciled.`), { status: 400 });
@@ -184,7 +209,7 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
           delete updateData[key];
         }
       }
-      if ((updateData.lines !== undefined || updateData.status !== undefined)
+      if (((updateData.lines !== undefined && !labelsOnly) || updateData.status !== undefined)
         && (metadata.invoiceId || metadata.billId || metadata.paymentId || metadata.creditNoteId || metadata.vendorCreditId)) {
         throw Object.assign(new Error(`Entry ${id} belongs to a source document; update or void the document instead.`), { status: 400 });
       }

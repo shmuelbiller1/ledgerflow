@@ -34,6 +34,17 @@ describe('SBX-1 database handle', { skip: !url && 'LF_TEST_DATABASE_URL not set'
     await real.terminate();
   });
 
+  test('ledger-health refresh is excluded from reviewed workspace content versions', async () => {
+    const { rows } = await real.pool.query<{ before_version: string; health_version: string; changed_version: string }>(`
+      select
+        sandbox.content_version('{"id":"ws","currency":"USD","ledgerHealth":{"checkedAt":"old"}}'::jsonb) as before_version,
+        sandbox.content_version('{"id":"ws","currency":"USD","ledgerHealth":{"checkedAt":"new","findings":3}}'::jsonb) as health_version,
+        sandbox.content_version('{"id":"ws","currency":"EUR","ledgerHealth":{"checkedAt":"new"}}'::jsonb) as changed_version
+    `);
+    assert.equal(rows[0].before_version, rows[0].health_version, 'background health writes do not invalidate a pending review');
+    assert.notEqual(rows[0].before_version, rows[0].changed_version, 'real workspace settings changes still invalidate a pending review');
+  });
+
   test('untouched rows read live; writes, updates and tombstones belong only to that sandbox', async () => {
     const path = `customers/${id('customer')}`;
     const live = real.doc(path);

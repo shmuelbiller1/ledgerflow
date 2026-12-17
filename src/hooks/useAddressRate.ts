@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { runCommand } from '../lib/runCommand';
 import type { TaxComponent } from '../lib/tax/resolveLineTax';
 
-type Answer = { ok: true; rate: number; components: TaxComponent[]; state?: string } | { ok: false; reason?: string; message?: string };
-export type AddressRateState = { ok: true; rate: number; components: TaxComponent[]; note?: undefined } | { ok: false; note?: string };
+type Answer = { ok: true; rate: number; components: TaxComponent[]; state?: string; source?: string } | { ok: false; reason?: string; message?: string };
+export type AddressRateState = { ok: true; rate: number; components: TaxComponent[]; source?: string; note?: undefined } | { ok: false; note?: string };
 
 const NONE: AddressRateState = { ok: false };
 
@@ -31,7 +31,7 @@ export function useAddressRate(state: string | undefined, customer: { workspaceI
     runCommand<Answer>({ path: `/api/v1/tax/address-rate?${query}` })
       .then(a => {
         if (!live) return;
-        if (a?.ok) setAnswer({ key, state: a.state, value: { ok: true, rate: a.rate, components: a.components } });
+        if (a?.ok) setAnswer({ key, state: a.state, value: { ok: true, rate: a.rate, components: a.components, ...(a.source ? { source: a.source } : {}) } });
         else if (a && a.reason !== 'not-set-up') setAnswer({ key, value: { ok: false, note: a.message } });
       })
       .catch(() => { /* the state rate note stands */ });

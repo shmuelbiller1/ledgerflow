@@ -154,7 +154,8 @@ describe('B7: the Team screen reports the effective seat policy', () => {
       const url = String(input);
       if (url.includes('/api/v1/billing/status')) {
         // a grant covers this workspace: the effective policy is unlimited seats at plan pro
-        return json({ effectivePlan: 'pro', planSource: 'platform_grant', effectiveBillingBypassed: true, effectiveSeatLimit: 25 });
+        return json({ effectivePlan: 'pro', planSource: 'platform_grant', effectiveBillingBypassed: true, effectiveSeatLimit: 25,
+          effectiveGrantExpiresAt: '2027-06-30T00:00:00.000Z', hasSubscription: true });
       }
       if (url.endsWith('/members')) return json({ status: 'success', members: ['member-1'], ownerUid: 'test-user' });
       if (url.endsWith('/roles')) return json({ status: 'success', roles: { 'member-1': 'viewer' } });
@@ -165,6 +166,9 @@ describe('B7: the Team screen reports the effective seat policy', () => {
     await waitFor(() => {
       assert.ok(screen.getByText('2 / Unlimited Used'), 'the seat counter follows the effective bypass');
       assert.ok(screen.getByText('Unlimited seats'), 'the seat badge says unlimited');
+      assert.ok(screen.getByText(/platform grant/), 'the effective access source is shown');
+      assert.ok(screen.getByText(/through 2027-06-30/), 'the grant expiry is shown');
+      assert.ok(screen.getAllByRole('note').some(note => note.textContent?.includes('do not cancel it or stop its charges')), 'the screen clarifies Stripe charges remain separate');
     });
   });
 

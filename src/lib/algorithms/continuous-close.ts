@@ -3,7 +3,7 @@ import { Transaction } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { computeLedgerCloseAnchor } from '../auditHashChain';
 
-export function runContinuousCloseCheck(transactions: readonly Transaction[]) {
+export function runContinuousCloseCheck(transactions: readonly Transaction[], homeCurrency?: string) {
   const totalCount = transactions.length;
   const postedCount = transactions.filter(isPostable).length;
   const pendingCount = totalCount - postedCount;
@@ -15,7 +15,7 @@ export function runContinuousCloseCheck(transactions: readonly Transaction[]) {
   transactions.forEach(tx => {
     if (!isPostable(tx)) return;
     tx.lines.forEach(line => {
-      const amt = lineAmount(line, tx);
+      const amt = lineAmount(line, tx, homeCurrency);
       if (amt > 0) totalDebitsCents += amt;
       else totalCreditsCents += Math.abs(amt);
     });
@@ -48,7 +48,7 @@ export const CONTINUOUS_CLOSE_ALGO: AlgorithmDefinition = {
   inputs: [],
   compute: (ctx, _inputs) => {
     const { transactions } = ctx;
-    const res = runContinuousCloseCheck(transactions);
+    const res = runContinuousCloseCheck(transactions, ctx.reportingCurrency);
 
     return {
       metrics: [

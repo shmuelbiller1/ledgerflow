@@ -1,3 +1,4 @@
+import { getDateInTimezoneISO } from './calendarDate';
 /**
  * E-50: Receipt e-mail inbox parser: PDF/image attachments to draft bills (staging).
  *
@@ -209,13 +210,13 @@ function parseFromHeader(rawFrom: string): { fromName: string; fromEmail: string
   return { fromName: decoded.replace(/^"(.*)"$/, '$1').trim() || fromEmail, fromEmail };
 }
 
-function parseEmailDateISO(rawDate: string | undefined): string | undefined {
+function parseEmailDateISO(rawDate: string | undefined, timezone?: string): string | undefined {
   if (!rawDate) return undefined;
   const trimmed = rawDate.trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
   const parsed = new Date(trimmed);
   if (Number.isNaN(parsed.getTime())) return undefined;
-  return parsed.toISOString().slice(0, 10);
+  return getDateInTimezoneISO(parsed, timezone);
 }
 
 /** Extract text only; never return HTML for rendering. Drop raw script/style bodies, including malformed endings. */
@@ -386,7 +387,7 @@ const TAX_LABELS = [
  */
 export function parseReceiptEmail(
   rawEml: string,
-  options: { vendors?: Vendor[]; defaultCurrency: string },
+  options: { vendors?: Vendor[]; defaultCurrency: string; timezone?: string },
 ): ParsedReceiptEmail {
   const defaultCurrency = options.defaultCurrency.trim().toUpperCase();
   const vendors = options?.vendors || [];
@@ -394,7 +395,7 @@ export function parseReceiptEmail(
   const headers = parseHeaders(headerBlock);
   const { fromName, fromEmail } = parseFromHeader(headers.get('from') || '');
   const subject = decodeMimeHeaderWords(headers.get('subject') || '');
-  const sentDate = parseEmailDateISO(headers.get('date'));
+  const sentDate = parseEmailDateISO(headers.get('date'), options.timezone);
   const messageId = (headers.get('message-id') || '').trim() || undefined;
 
   const leaves = collectMimeLeaves(rawEml || '');

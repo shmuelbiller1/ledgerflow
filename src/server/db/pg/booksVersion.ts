@@ -55,7 +55,12 @@ export async function booksVersion(pool: Pool, workspaceId: string, sandboxId: s
   const only = onlyTables ? new Set([...onlyTables, 'workspaces']) : null;
   const live = all.filter(t => !NOT_READ_BY_CACHED_TOOLS.has(t) && (!only || only.has(t)));
   const parts = [
-    ...live.map(t => rowsPart(`l:${t}`, `public.${quoteIdent(t)}`, t === 'workspaces' ? 'id = $1' : 'workspace_id = $1')),
+    ...live.map(t => t === 'workspaces'
+      // ledgerHealth is an operational cache written by a scheduled job, not a book input. Hash the
+      // workspace's actual settings minus that field instead of xmin so a health refresh cannot make
+      // a pending Flo proposal look stale; real settings changes still change this version.
+      ? `select 'l:workspaces:' || count(*) || ':' || coalesce(sum(hashtextextended(id::text || ':' || (data - 'ledgerHealth')::text, 0)::numeric), 0) as part from public.${quoteIdent(t)} where id = $1`
+      : rowsPart(`l:${t}`, `public.${quoteIdent(t)}`, 'workspace_id = $1')),
     ...overlays.map(t => rowsPart(`o:${t}`, `sandbox.${quoteIdent(t)}`, 'sandbox_id = $2::uuid')),
   ];
   const { rows } = await pool.query<{ version: string }>(

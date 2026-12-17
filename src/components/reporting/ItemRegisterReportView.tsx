@@ -11,6 +11,8 @@ import { RowTable } from '../ui/RowTable';
 import { useReportText } from './useReportText';
 import { LoadingState } from '../ui/LoadingState';
 import ReportEmptyState from './ReportEmptyState';
+import { isCollectionCapped } from '../../lib/ledgerCollections';
+import { CappedCollectionsNote } from '../common/LoadedEntriesOnlyNote';
 
 const field = 'px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
 const qty = (n: number) => String(Math.round(n * 1e6) / 1e6);
@@ -25,6 +27,7 @@ export default function ItemRegisterReportView() {
   const { loading } = useLedgerCollections('inventory', 'invoices', 'bills');
   const home = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
   const items = useLedgerStore(s => s.inventory);
+  const truncated = useLedgerStore(s => s.truncatedCollections);
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
   const openRecord = useUIStore(s => s.openRecord);
@@ -39,6 +42,8 @@ export default function ItemRegisterReportView() {
     return side === 'sales' ? salesRegister(invoices || [], nameOf, from, to, itemId) : purchaseRegister(bills || [], nameOf, from, to, itemId);
   }, [side, items, invoices, bills, from, to, itemId]);
   const totals = useMemo(() => registerTotals(rows, home), [rows, home]);
+  const sourceKeys = side === 'sales' ? ['inventory', 'invoices'] as const : ['inventory', 'bills'] as const;
+  const capped = sourceKeys.filter(key => isCollectionCapped(truncated, key));
   const paged = usePagedRows(rows, `${side}|${from}|${to}|${itemId}`);
 
   return (
@@ -61,8 +66,14 @@ export default function ItemRegisterReportView() {
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={field} /></label>
       </div>
       {loading && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
+      {!loading && <CappedCollectionsNote testId="item-register-capped" keys={capped} what={reportText('r.this-item-register', 'this item register')} />}
       {/* R-11 / #926: "nothing loaded" is not "nothing in this period" */}
-      {!loading && rows.length === 0 && ((items || []).length === 0
+      {!loading && rows.length === 0 && (capped.length > 0
+        ? <ReportEmptyState
+            title={reportText('r.no-matching-lines-in-loaded-preview', 'No matching lines are in the loaded preview.')}
+            description={reportText('r.item-register-incomplete-retry', 'The selected source history is capped, so older lines may exist. Retry the named list before treating this as a complete period.')}
+          />
+        : (items || []).length === 0
         ? <ReportEmptyState
             title={reportText('r.no-items-loaded-yet-2', 'No items loaded yet')}
             description={reportText('r.add-items-in-inventory-then-the-lines-that-moved', 'Add items in Inventory; the invoice and bill lines that moved them then appear here.')}
@@ -71,7 +82,7 @@ export default function ItemRegisterReportView() {
             title={side === 'sales' ? reportText('r.no-invoice-stock-lines', 'No invoice lines with a stock item in this period.') : reportText('r.no-bill-stock-lines', 'No bill lines with a stock item in this period.')}
             description={reportText('r.choose-another-period-or-pick-a-single-item-above', 'Choose another period, or pick a single item above to see only its lines.')}
           />)}
-      {rows.length > 0 && (
+      {!loading && rows.length > 0 && (
         <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
           <RowTable
             windowed /* D-61: long list, drawn near the screen only */
@@ -86,7 +97,7 @@ export default function ItemRegisterReportView() {
             bodyClassName=""
             footer={totals.map(t => (
                 <tr key={t.itemId} className="font-semibold">
-                  <th scope="row" colSpan={4} className="text-left py-1 px-2">{reportText('r.total', 'Total')} <bdi>{t.itemName}</bdi></th>
+                  <th scope="row" colSpan={4} className="text-left py-1 px-2">{capped.length ? reportText('r.loaded-preview-total', 'Loaded preview total') : reportText('r.total', 'Total')} <bdi>{t.itemName}</bdi></th>
                   <td className="text-right font-mono py-1 px-2">{qty(t.quantity)}</td>
                   <td />
                   <td className="text-right font-mono py-1 px-2">{Object.entries(t.amounts).map(([c, cents]) => formatCurrency(cents, c)).join(' + ')}</td>

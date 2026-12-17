@@ -23,7 +23,7 @@ export interface ChartsData {
  * loaded entries with the server's balances folded in (src/lib/serverBalances.ts balanceEntries); the monthly figures
  * and the expense mix always read `transactions`.
  */
-export function computeChartsData(transactions: Transaction[], accounts: ChartAccount[], monthCount: 6 | 12, balanceTransactions?: Transaction[]): ChartsData {
+export function computeChartsData(transactions: Transaction[], accounts: ChartAccount[], monthCount: 6 | 12, balanceTransactions?: Transaction[], homeCurrency?: string): ChartsData {
   const byId = new Map(accounts.map(a => [a.id, a]));
   const months = new Map<string, ChartsMonth>();
   const balance = new Map<string, number>();
@@ -32,7 +32,7 @@ export function computeChartsData(transactions: Transaction[], accounts: ChartAc
     if (!isPostable(tx)) continue;
     const month = (tx.date || '').slice(0, 7);
     for (const line of tx.lines || []) {
-      const cents = lineAmount(line, tx);
+      const cents = lineAmount(line, tx, homeCurrency);
       if (line.accountId) balance.set(line.accountId, (balance.get(line.accountId) || 0) + cents);
       const account = line.accountId ? byId.get(line.accountId) : undefined;
       if (!month || !account) continue;
@@ -56,7 +56,7 @@ export function computeChartsData(transactions: Transaction[], accounts: ChartAc
     balance.clear();
     for (const tx of balanceTransactions) {
       if (!isPostable(tx)) continue;
-      for (const line of tx.lines || []) if (line.accountId) balance.set(line.accountId, (balance.get(line.accountId) || 0) + lineAmount(line, tx));
+      for (const line of tx.lines || []) if (line.accountId) balance.set(line.accountId, (balance.get(line.accountId) || 0) + lineAmount(line, tx, homeCurrency));
     }
   }
   const cashAccounts = accounts.filter(a => isCashAccount(a));
@@ -71,7 +71,7 @@ export function computeChartsData(transactions: Transaction[], accounts: ChartAc
     if (!isPostable(tx) || !shownMonths.has((tx.date || '').slice(0, 7))) continue;
     for (const line of tx.lines || []) {
       const account = line.accountId ? byId.get(line.accountId) : undefined;
-      if (account && isExpenseAccount(account)) inShown.set(account.name, (inShown.get(account.name) || 0) + lineAmount(line, tx));
+      if (account && isExpenseAccount(account)) inShown.set(account.name, (inShown.get(account.name) || 0) + lineAmount(line, tx, homeCurrency));
     }
   }
   const expenses = [...inShown.entries()]

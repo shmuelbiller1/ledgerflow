@@ -160,6 +160,17 @@ test('E-28 a document is all or nothing: one refused line drops the whole docume
   assert.match(result.skipped[0].reason, /7777/);
 });
 
+test('E-28 a refused line followed by a valid line still rejects the whole document', () => {
+  const csv = [
+    'ContactName,InvoiceNumber,InvoiceDate,DueDate,Description,Quantity,UnitAmount,AccountCode,TaxAmount',
+    'Acme,INV-9,01/02/2024,01/02/2024,Unknown account,1,10.00,7777,1.70',
+    'Acme,INV-9,01/02/2024,01/02/2024,Allowed line,1,100.00,4000,17.00',
+  ].join('\n');
+  const result = readXeroDocumentsCsv(csv, options);
+  assert.deepEqual(result.documents, [], 'the refused invoice is never rebuilt from its remaining lines');
+  assert.equal(result.skipped.some(entry => entry.number === 'INV-9'), true);
+});
+
 test('E-28 the same invoice number under two contacts is refused, not merged', () => {
   const csv = [
     'ContactName,InvoiceNumber,InvoiceDate,DueDate,Description,Quantity,UnitAmount,AccountCode,TaxAmount',

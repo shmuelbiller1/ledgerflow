@@ -206,13 +206,13 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
             accountId: id || line.accountName || 'unknown',
             transactionId: tx.id,
             date: tx.date,
-            amountCents: lineAmount(line, tx)
+            amountCents: lineAmount(line, tx, baseCurrency)
           });
           return;
         }
         const accId = acc.id;
         
-        const amt = lineAmount(line, tx);
+        const amt = lineAmount(line, tx, baseCurrency);
         const isDebitNature = acc.type === 'asset' || acc.type === 'expense' || acc.type === 'cost_of_goods';
         const delta = isDebitNature ? amt : -amt;
 
@@ -243,7 +243,7 @@ function useBalanceSheetModel({ accounts = [], formatCurrency, asOfDate: pageAsO
       isBalanced: totalAssets === totalClaims,
       orphanedLines
     };
-  }, [transactions, accounts, serverOpening]);
+  }, [transactions, accounts, serverOpening, baseCurrency]);
 
   const localCalculation = useMemo(() => {
     const current = getPeriodBalances(asOfDate);

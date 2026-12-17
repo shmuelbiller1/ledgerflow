@@ -13,10 +13,10 @@ import type { AutoRule } from '../types';
 
 const accounts = expenseAccounts('fuel');
 
-test('EU-C3: the merchant is the first real word', () => {
+test('EU-C3: the merchant key keeps enough of the merchant phrase to avoid broad rules', () => {
   assert.equal(merchantKey(undefined, 'SHELL 0042'), 'shell');
-  assert.equal(merchantKey(undefined, 'POS PURCHASE Corner Cafe'), 'corner');
-  assert.equal(merchantKey('Acme Hosting', 'ACH 99812'), 'acme', 'the payee first');
+  assert.equal(merchantKey(undefined, 'POS PURCHASE Corner Cafe'), 'corner cafe');
+  assert.equal(merchantKey('Acme Hosting', 'ACH 99812'), 'acme hosting', 'retain the identifying payee phrase');
   assert.equal(merchantKey(undefined, '0042 12/11'), '');
 });
 
@@ -32,6 +32,28 @@ test('EU-C3: the rule carries the account and the labels, and the next Shell lin
   assert.equal(ruleFromDecision({ description: '0042', accountId: 'fuel' }), null, 'no merchant, no rule');
 });
 
-test('EU-C3: a vocalized Hebrew merchant (niqqud) still gives a rule, keeping the text as written', () => {
-  assert.equal(merchantKey('שָׁלוֹם 0042'), 'שָׁלוֹם');
+
+test('EU-C3: generated rules match punctuation and Hebrew niqqud in the source merchant', () => {
+  for (const source of ['ACME-HOSTING', 'שָׁלוֹם 0042']) {
+    const generated = ruleFromDecision({ payee: source, accountId: 'fuel' });
+    assert.ok(generated, `${source} should produce a merchant rule`);
+    const suggestion = suggestFromRules(
+      [{ ...generated!, id: `r-${source}`, uid: 'u' } as AutoRule],
+      { description: source, amountCents: 1000, date: '2026-11-12' },
+      { accounts },
+    );
+    assert.equal(suggestion?.accountId, 'fuel', `${source} matches its own generated rule`);
+  }
+});
+
+test('EU-C3: generic payment rails do not become rules for every line on that rail', () => {
+  assert.equal(merchantKey('PayPal', 'PAYPAL *NETFLIX'), 'netflix');
+  assert.equal(merchantKey('Zelle', 'ZELLE PAYMENT'), '');
+  assert.equal(ruleFromDecision({ payee: 'Cheque', description: 'CHECK 0042', accountId: 'fuel' }), null);
+  const rule = ruleFromDecision({ payee: 'PayPal', description: 'PAYPAL *NETFLIX', accountId: 'fuel' });
+  assert.equal(rule?.condition?.descriptionContains, 'netflix');
+});
+
+test('EU-C3: a vocalized Hebrew merchant (niqqud) still gives a rule using a normalized match key', () => {
+  assert.equal(merchantKey('שָׁלוֹם 0042'), 'שלום');
 });

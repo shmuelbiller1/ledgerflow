@@ -151,7 +151,7 @@ export const ANOMALY_DETECTION_ALGO: AlgorithmDefinition = {
         const acc = accounts.find(a => a.id === line.accountId);
         const isExp = acc ? (accounting.isExpense(acc.id) || accounting.isCOGS(acc.id)) : false;
         if (isExp) {
-          const amt = lineAmount(line, tx);
+          const amt = lineAmount(line, tx, ctx.reportingCurrency);
           if (amt > 0) { // Expense debit
             allExpenseLineAmounts.push(amt);
             const group = byAccountLines.get(line.accountId) ?? [];

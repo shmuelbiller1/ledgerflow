@@ -3,6 +3,7 @@ import { computeMonthlyAverages, type MonthlyAverageSummary } from '../lib/repor
 import type { ChartAccount, Transaction } from '../types';
 import type { RangeReportRead } from './useServerRangeReport';
 import { useServerAccountReport } from './useServerBreakdown';
+import { useAuthStore } from '../stores/useAuthStore';
 
 const parseSummary = (body: Record<string, unknown>): MonthlyAverageSummary | null => {
   const summary = body.summary as MonthlyAverageSummary | undefined;
@@ -14,7 +15,8 @@ const parseSummary = (body: Record<string, unknown>): MonthlyAverageSummary | nu
  * (GET /api/v1/balances/monthly-averages) when the loaded lists may be short; transfers are left out, as on screen.
  */
 export function useServerMonthlyAverages(year: number): { summary: MonthlyAverageSummary } & RangeReportRead {
-  const compute = useCallback((accounts: ChartAccount[], transactions: Transaction[]) => computeMonthlyAverages(accounts, transactions, year), [year]);
+  const homeCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
+  const compute = useCallback((accounts: ChartAccount[], transactions: Transaction[]) => computeMonthlyAverages(accounts, transactions, year, homeCurrency), [year, homeCurrency]);
   const { report, ...read } = useServerAccountReport('monthly-averages', `${year}-01-01`, `${year}-12-31`, compute, parseSummary);
   return { summary: report, ...read };
 }

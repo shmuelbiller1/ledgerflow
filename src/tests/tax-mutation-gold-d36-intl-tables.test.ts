@@ -94,8 +94,8 @@ test('D-36 intl: line tax from the rules — rate components only, an exemption 
   const table = ruleRateTable(rules);
   // Austin, Texas: 6.25% state + 1% city = 7.25%; the use-tax rule applies but is not a rate on the line
   assert.deepEqual(table({ country: 'US', state: 'TX', city: 'Austin' }, '2026-06-01'), [
-    { level: 'state', name: 'Texas', rate: 0.0625 },
-    { level: 'city', name: 'Austin', rate: 0.01 },
+    { level: 'state', name: 'Texas', rate: 0.0625, code: 'tx', ids: ['tx'] },
+    { level: 'city', name: 'Austin', rate: 0.01, code: 'austin', ids: ['austin'] },
   ]);
   // groceries switch both rates off: zero is an answer
   assert.deepEqual(table({ country: 'US', state: 'TX', city: 'Austin' }, '2026-06-01', 'groceries'), []);

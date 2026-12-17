@@ -30,7 +30,7 @@ export const DUPONT_ANALYSIS_ALGO: AlgorithmDefinition = {
     transactions.forEach(tx => {
        if (!isPostable(tx)) return;
        tx.lines.forEach(l => {
-          const amt = lineAmount(l, tx);
+          const amt = lineAmount(l, tx, ctx.reportingCurrency);
           if (accounting.isRevenue(l.accountId)) {
              // PR-054: revenue lines are credits (negative); negate so sales add and credit notes/reversals subtract.
              revenue += -amt;

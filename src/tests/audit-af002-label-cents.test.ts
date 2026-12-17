@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TransactionTemplates } from '../kernel/templates/TransactionTemplates';
+import { spreadLabels, TransactionTemplates } from '../kernel/templates/TransactionTemplates';
 import type { TransactionLine } from '../types';
 
 const ar = { id: 'ar', name: 'A/R' };
@@ -75,6 +75,43 @@ test('AF-002 labelled payment: cash and the offset account split in the document
   assert.deepEqual(perLabelSums(lines), new Map([[JSON.stringify({ property: 'A' }), 0], [JSON.stringify({ property: 'B' }), 0]]));
 });
 
+test('AF-002 credit reversal preserves each original invoice label and balances per label', () => {
+  const invoice = TransactionTemplates.buildInvoiceLines({
+    invoiceNumber: 'INV-CREDIT', customerName: 'Cust', totalCents: 10_003, taxCents: 1_001,
+    arAccount: ar, revenueAccount: rev, taxAccount: taxAcct,
+    lineAccounts: [
+      { account: rev, weightCents: 7_000, dimensions: { property: 'A' } },
+      { account: rev, weightCents: 3_003, dimensions: { property: 'B' } },
+    ],
+  });
+  const credit = TransactionTemplates.buildReversalLines(invoice, 'Credit note');
+  assert.equal(entrySum(credit), 0);
+  for (const [, value] of perLabelSums(credit)) assert.equal(value, 0);
+  assert.deepEqual(
+    credit.map(line => line.amountCents),
+    invoice.map(line => -line.amountCents),
+    'credit reverses each posted leg, not a separately rounded reconstruction',
+  );
+});
+
+test('AF-002 labelled payment with an exchange-difference line still balances each label', () => {
+  const lines = [
+    { accountId: 'cash', accountName: 'Cash', amountCents: 10_003 },
+    { accountId: 'ar', accountName: 'A/R', amountCents: -9_900 },
+    { accountId: 'fx', accountName: 'FX gain/loss', amountCents: -103 },
+  ] as TransactionLine[];
+  const labelled = spreadLabels(lines, [
+    { account: rev, weightCents: 7_000, dimensions: { property: 'A' } },
+    { account: rev, weightCents: 3_003, dimensions: { property: 'B' } },
+  ]);
+  assert.equal(entrySum(labelled), 0);
+  for (const [, value] of perLabelSums(labelled)) assert.equal(value, 0);
+  for (const accountId of ['cash', 'ar', 'fx']) {
+    assert.equal(labelled.filter(line => line.accountId === accountId).reduce((sum, line) => sum + line.amountCents, 0),
+      lines.find(line => line.accountId === accountId)?.amountCents);
+  }
+});
+
 test('AF-002 labelled bill with tax and discount balances per label', () => {
   const lines = TransactionTemplates.buildBillLines({
     billNumber: 'B-1', vendorName: 'V', totalCents: 23499, taxCents: 3600, discountCents: 101,
@@ -105,11 +142,9 @@ test('AF-002 property: 2,000 random invoice shapes all balance as an entry and p
   }
 });
 
-test('AF-002-F1 (latent): negative tax on a negative total silently drops the tax line -> unbalanced entry', () => {
-  // Production posting guards amount <= 0 before calling the template (invoicePosting.ts/billPosting.ts),
-  // so this is not reachable through document posting today; it is a defensive-contract gap in the
-  // exported kernel primitive. Observed output locks the gap: no tax line is emitted because the
-  // template gates on taxCents > 0, leaving sum = -1800 instead of 0.
+test('AF-002-F1: negative tax on a negative total keeps the reverse tax leg and balances per label', () => {
+  // Production credit notes use exact reversals, but the exported template remains balanced when
+  // called directly with a negative document and negative tax.
   const lines = TransactionTemplates.buildInvoiceLines({
     invoiceNumber: 'CN-X', customerName: 'Cust', totalCents: -11800, taxCents: -1800,
     arAccount: ar, revenueAccount: rev, taxAccount: taxAcct,
@@ -118,6 +153,15 @@ test('AF-002-F1 (latent): negative tax on a negative total silently drops the ta
       { account: rev, weightCents: 5000, dimensions: { property: 'B' } },
     ],
   });
-  assert.equal(lines.some(l => l.accountId === 'tax'), false, 'OBSERVED DEFECT: negative tax line omitted');
-  assert.equal(entrySum(lines), -1800, 'OBSERVED DEFECT: unbalanced journal (-1800)');
+  assert.equal(lines.filter(l => l.accountId === 'tax').reduce((sum, line) => sum + line.amountCents, 0), 1800);
+  assert.equal(entrySum(lines), 0);
+  for (const [, value] of perLabelSums(lines)) assert.equal(value, 0);
+});
+
+test('AF-002 refuses to return an unbalanced entry when a required tax account is missing', () => {
+  assert.throws(() => TransactionTemplates.buildInvoiceLines({
+    invoiceNumber: 'INV-MISSING-TAX', customerName: 'Cust', totalCents: 11_800, taxCents: 1_800,
+    arAccount: ar, revenueAccount: rev,
+    lineAccounts: [{ account: rev, weightCents: 10_000, dimensions: { property: 'A' } }],
+  }), /unbalanced entry/);
 });

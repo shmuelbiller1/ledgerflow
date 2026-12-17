@@ -91,7 +91,7 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
       setError('Upload or paste a raw .eml receipt message first.');
       return;
     }
-    const parsed = parseReceiptEmail(emlText, { vendors: activeVendors, defaultCurrency });
+    const parsed = parseReceiptEmail(emlText, { vendors: activeVendors, defaultCurrency, timezone: workspace?.timezone });
     setParsedMeta({
       fromName: parsed.fromName,
       fromEmail: parsed.fromEmail,
