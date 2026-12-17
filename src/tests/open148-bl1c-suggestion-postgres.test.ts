@@ -126,6 +126,19 @@ describe('BL1c a replaced bank-line suggestion is voided (PostgreSQL)', { skip: 
     assert.equal(refused.ok, false, JSON.stringify(refused));
     assert.equal((await row('bankLines', line))?.status, 'pending');
     assert.equal((await row('transactions', draft))?.status, 'draft');
+
+    // the same with an empty edit of the draft, in either order
+    for (const order of ['draft-first', 'line-first'] as const) {
+      const pair = await suggestedLine(`empty-${order}`);
+      const other = await posted(`empty-${order}`);
+      const edit = { type: 'updateTransaction', id: pair.draft, data: {} };
+      const match = { type: 'updateBankLine', id: pair.line, data: { status: 'matched', matchedTransactionId: other } };
+      const result = await run('reconciliations.reconcile', { operations: order === 'draft-first' ? [edit, match] : [match, edit] });
+      assert.equal(result.ok, false, `${order}: ${JSON.stringify(result)}`);
+      assert.equal(result.status, 409, `${order}: ${JSON.stringify(result)}`);
+      assert.equal((await row('bankLines', pair.line))?.status, 'pending');
+      assert.equal((await row('transactions', pair.draft))?.status, 'draft');
+    }
   });
 
   test('splitting the line voids the suggestion', async () => {

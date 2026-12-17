@@ -9,7 +9,7 @@ import { stubFetch } from './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import UniformStructureReportView from '../components/reporting/UniformStructureReportView';
 import { UNIFORM_RECORD_LAYOUTS } from '../lib/tax/uniformStructure';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -145,6 +145,40 @@ describe('Uniform Structure file screen', () => {
     assert.ok(urls.some(url => url.includes('/api/v1/balances?') && url.includes('asOf=2025-12-31') && url.includes('workspaceId=ws-a')), urls.join(' | '));
     fireEvent.click(screen.getByRole('checkbox', { name: /I understand this file has not passed/ }));
     assert.equal((screen.getByRole('button', { name: 'Download INI.TXT' }) as HTMLButtonElement).disabled, true);
+  });
+
+  test('UF3: a backdated posting after the first read asks the server again and blocks the download until it answers', async () => {
+    setWorkspace(true);
+    const urls: string[] = [];
+    let release: (() => void) | null = null;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes('/api/v1/balances?') && urls.filter(u => u.includes('/api/v1/balances?')).length > 1) {
+        await new Promise<void>(resolve => { release = resolve; });
+      }
+      return new Response(JSON.stringify({ accounts: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }) as typeof fetch;
+    render(<UniformStructureReportView />);
+    fireEvent.change(screen.getByLabelText('Year'), { target: { value: '2026' } });
+    await waitFor(() => assert.equal(screen.queryByText(/opening balances are still loading/), null));
+    const firstReads = urls.filter(u => u.includes('/api/v1/balances?')).length;
+
+    // a 2025 entry is posted while the screen is open
+    act(() => {
+      useLedgerStore.setState({ transactions: [...transactions, {
+        id: 't0', workspaceId: 'ws-a', date: '2025-11-02', type: 'journal', status: 'posted',
+        totalAmountCents: 50_000, currency: 'ILS', description: 'Late 2025 sale',
+        lines: [{ id: 'l01', accountId: 'a1', amountCents: 50_000 }, { id: 'l02', accountId: 'a2', amountCents: -50_000 }],
+      }] as never });
+    });
+    await waitFor(() => assert.equal(urls.filter(u => u.includes('/api/v1/balances?')).length, firstReads + 1));
+    assert.ok(screen.getByText(/opening balances are still loading/));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I understand this file has not passed/ }));
+    assert.equal((screen.getByRole('button', { name: 'Download INI.TXT' }) as HTMLButtonElement).disabled, true);
+
+    await act(async () => { release?.(); });
+    await waitFor(() => assert.equal(screen.queryByText(/opening balances are still loading/), null));
   });
 
   test('a scoped acknowledged build downloads both files as ISO-8859-8 with the totals on screen', async () => {
