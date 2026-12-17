@@ -149,9 +149,9 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
   });
 
   test('OPEN-027: an old cursor (a bare id) starts again from the beginning instead of stopping', () => {
-    assert.deepEqual(parseStripeSyncCursor('txn_old_cursor'), { v: 2, floor: 0, top: 0, after: null });
-    assert.deepEqual(parseStripeSyncCursor(null), { v: 2, floor: 0, top: 0, after: null });
-    assert.deepEqual(parseStripeSyncCursor('{"v":2,"floor":10,"top":20,"after":"txn_a"}'), { v: 2, floor: 10, top: 20, after: 'txn_a' });
+    assert.deepEqual(parseStripeSyncCursor('txn_old_cursor', 999), { v: 2, floor: 0, top: 0, after: null, wide: 999 });
+    assert.deepEqual(parseStripeSyncCursor(null, 999), { v: 2, floor: 0, top: 0, after: null, wide: 0 });
+    assert.deepEqual(parseStripeSyncCursor('{"v":2,"floor":10,"top":20,"after":"txn_a","wide":5}', 999), { v: 2, floor: 10, top: 20, after: 'txn_a', wide: 5 });
   });
 
   test('H2: a charge in another currency than the books is quarantined, not booked at 1:1', async () => {
@@ -365,5 +365,62 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
     assert.equal((await postedTransactions(db)).length, 0, 'money that never arrived is not booked');
     const open = await openExceptions(db);
     assert.deepEqual(open.map(e => e.reasonCode), ['VALIDATION_REFUSED'], 'only the failure is waiting');
+  });
+  test('M1: refunds and Stripe fees are booked; payouts are left to their webhook; other types wait for a person', async () => {
+    const db = new StripeTestDb();
+    await db.collection('chartAccounts').doc('acc_stripe_fee').set({ workspaceId, name: 'Stripe fees', code: '6100', type: 'expense' });
+    const row = (id: string, type: string, amount: number, fee: number, created: number): Btxn => ({
+      id, amount, fee, net: amount - fee, currency: 'usd', created, type, status: 'available', description: `${type} ${id}`,
+    });
+    const stripe = fakeStripe([
+      row('txn_sale', 'charge', 10000, 320, 1764400000),
+      row('txn_refund', 'refund', -4000, 0, 1764400100),
+      row('txn_fee', 'stripe_fee', -500, 0, 1764400200),
+      row('txn_payout', 'payout', -5180, 0, 1764400300),
+      row('txn_adj', 'adjustment', -1500, 0, 1764400400),
+    ]);
+    const connectionId = await connect(db, stripe, 'USD');
+    const current = (await db.collection('integrationConnections').doc(connectionId).get()).data() as { metadata?: Record<string, unknown> };
+    await db.collection('integrationConnections').doc(connectionId).set({ ...current, metadata: { ...(current.metadata ?? {}), feeAccountId: 'acc_stripe_fee' } });
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter({ stripe }));
+    try {
+      const run = await sync(db, connectionId);
+      assert.equal(run.importedCount, 3, 'sale, refund and fee');
+      assert.equal(run.quarantinedCount, 1, 'the adjustment');
+      const posted = await db.collection('transactions').where('workspaceId', '==', workspaceId).get();
+      const byDescription = new Map(posted.docs.map(d => {
+        const t = d.data() as { description: string; lines: Array<{ accountId: string; amountCents: number }> };
+        return [t.description, t.lines] as const;
+      }));
+      assert.deepEqual(byDescription.get('refund txn_refund')?.map(l => [l.accountId, l.amountCents]), [['acc_stripe_cash', -4000], ['acc_stripe_rev', 4000]]);
+      assert.deepEqual(byDescription.get('stripe_fee txn_fee')?.map(l => [l.accountId, l.amountCents]), [['acc_stripe_cash', -500], ['acc_stripe_fee', 500]]);
+      assert.equal([...byDescription.keys()].some(k => k.includes('txn_payout')), false, 'a payout is not booked from the balance list');
+      const [exc] = await openExceptions(db);
+      assert.equal(exc?.externalId, 'txn_adj');
+      assert.equal(exc.reasonCode, 'VALIDATION_REFUSED');
+    } finally {
+      unregister();
+    }
+  });
+
+  test('M1: a Stripe fee with no fee account waits for one; an upgraded connection does not book old refunds', async () => {
+    const db = new StripeTestDb();
+    const stripe = fakeStripe([
+      { id: 'txn_old_refund', amount: -4000, fee: 0, net: -4000, currency: 'usd', created: 1764400000, type: 'refund', status: 'available', description: 'old refund' },
+      { id: 'txn_new_fee', amount: -500, fee: 0, net: -500, currency: 'usd', created: 4102444800, type: 'stripe_fee', status: 'available', description: 'fee' },
+    ]);
+    const connectionId = await connect(db, stripe, 'USD');
+    const current = (await db.collection('integrationConnections').doc(connectionId).get()).data() as Record<string, unknown>;
+    await db.collection('integrationConnections').doc(connectionId).set({ ...current, syncCursor: 'txn_legacy_cursor' });
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter({ stripe }));
+    try {
+      const run = await sync(db, connectionId);
+      assert.equal(run.importedCount, 0);
+      assert.equal((await postedTransactions(db)).length, 0, 'the refund from before the upgrade is not booked');
+      const exceptions = await openExceptions(db);
+      assert.deepEqual(exceptions.map(e => [e.externalId, e.reasonCode]), [['txn_new_fee', 'UNMAPPED_ACCOUNT']]);
+    } finally {
+      unregister();
+    }
   });
 });

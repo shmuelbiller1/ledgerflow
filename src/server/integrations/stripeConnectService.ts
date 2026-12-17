@@ -317,21 +317,40 @@ export async function refreshStripeConnectStatus(
  * (the import is idempotent by id and content). An old cursor (a bare id) starts again from the
  * beginning once, which books whatever the old cursor missed.
  */
-interface StripeSyncCursor { v: 2; floor: number; top: number; after: string | null }
+interface StripeSyncCursor {
+  v: 2;
+  floor: number;
+  top: number;
+  after: string | null;
+  /**
+   * M1 (#1372): refunds, Stripe fees and other balance types are booked only from this time (seconds)
+   * on. A connection that synced before they were booked starts them now, so a refund someone already
+   * entered by hand is not booked a second time; a new connection books them all (0).
+   */
+  wide: number;
+}
 
 /** A row Stripe makes visible a little after its `created` time is still listed by the next run. */
 const FLOOR_LOOKBACK_SECONDS = 3600;
 
-export function parseStripeSyncCursor(cursor: string | null): StripeSyncCursor {
+export function parseStripeSyncCursor(cursor: string | null, nowSeconds = Math.floor(Date.now() / 1000)): StripeSyncCursor {
   if (cursor && cursor.startsWith('{')) {
     try {
       const parsed = JSON.parse(cursor) as Partial<StripeSyncCursor>;
       if (parsed.v === 2 && Number.isSafeInteger(parsed.floor) && Number.isSafeInteger(parsed.top)) {
-        return { v: 2, floor: parsed.floor as number, top: parsed.top as number, after: typeof parsed.after === 'string' && parsed.after ? parsed.after : null };
+        return {
+          v: 2,
+          floor: parsed.floor as number,
+          top: parsed.top as number,
+          after: typeof parsed.after === 'string' && parsed.after ? parsed.after : null,
+          wide: Number.isSafeInteger(parsed.wide) ? (parsed.wide as number) : nowSeconds,
+        };
       }
     } catch { /* an unreadable cursor starts again from the beginning */ }
   }
-  return { v: 2, floor: 0, top: 0, after: null };
+  // No cursor: a connection's first sync books every type. An old or unreadable cursor: the sync
+  // already ran, so the newly booked types start now.
+  return { v: 2, floor: 0, top: 0, after: null, wide: cursor ? nowSeconds : 0 };
 }
 
 /** H2 (#1372): why a Stripe amount in `currency` cannot be booked in these books, or null when it can. */
@@ -367,6 +386,18 @@ interface StripeBalanceRow {
   description?: string | null;
 }
 
+/** Balance types that are payouts: booked from the payout webhooks, not from the balance list. */
+const PAYOUT_BALANCE_TYPES = new Set(['payout', 'payout_cancel', 'payout_failure', 'payout_minimum_balance_hold', 'payout_minimum_balance_release']);
+/** Sales and their refunds go against revenue (a refund as a reduction); Stripe's own fees to the fee account. */
+const SALE_BALANCE_TYPES = new Set(['charge', 'payment', 'refund', 'payment_refund']);
+const FEE_BALANCE_TYPES = new Set(['stripe_fee']);
+
+function balanceKind(type: string): 'sale' | 'fee' | 'other' {
+  if (SALE_BALANCE_TYPES.has(type)) return 'sale';
+  if (FEE_BALANCE_TYPES.has(type)) return 'fee';
+  return 'other';
+}
+
 /**
  * The journal entry for one Stripe balance transaction. The diagnostic payload keeps every field the
  * entry is built from (`kind: 'stripe_balance_transaction'`), so a row quarantined for its currency
@@ -382,9 +413,22 @@ function buildBalanceTransactionItem(
   const dateIso = new Date(btxn.created * 1000).toISOString().slice(0, 10);
   const currency = btxn.currency.toUpperCase();
   const description = btxn.description?.trim() || `Stripe ${btxn.type} ${btxn.id}`;
-  const refusal = currencyRefusal(currency, bookCurrency, `Stripe ${btxn.type} ${btxn.id}`);
-  const lines =
-    btxn.fee !== 0 && feeAccountId
+  const what = `Stripe ${btxn.type} ${btxn.id}`;
+  const kind = balanceKind(btxn.type);
+  // M1 (#1372): a balance type this sync cannot place is listed for a person instead of being skipped,
+  // so the clearing account's difference from the payouts can be explained.
+  const refusal = currencyRefusal(currency, bookCurrency, what)
+    ?? (kind === 'other'
+      ? { reasonCode: 'VALIDATION_REFUSED' as const, message: `${what} is not booked automatically: record it by hand against the Stripe clearing account, then mark this item resolved.` }
+      : kind === 'fee' && !feeAccountId
+        ? { reasonCode: 'UNMAPPED_ACCOUNT' as const, message: `${what} is a Stripe fee, and the connection has no fee account: set one, then retry this item.` }
+        : null);
+  const lines = kind === 'fee'
+    ? [
+        { accountId: cashAccountId, amountCents: btxn.net, description },
+        { accountId: feeAccountId, amountCents: -btxn.net, description },
+      ]
+    : btxn.fee !== 0 && feeAccountId
       ? [
           { accountId: cashAccountId, amountCents: btxn.net, description },
           { accountId: feeAccountId, amountCents: btxn.fee, description: `Stripe fee (${btxn.id})` },
@@ -437,7 +481,7 @@ function balanceRowFromSaved(saved: Record<string, unknown>, externalId: string)
   const type = typeof saved.type === 'string' ? saved.type : '';
   const currency = typeof saved.currency === 'string' ? saved.currency.trim() : '';
   if (saved.id !== externalId || amount === null || fee === null || net === null || created === null) return null;
-  if ((type !== 'charge' && type !== 'payment') || amount === 0 || net !== amount - fee) return null;
+  if (!type || PAYOUT_BALANCE_TYPES.has(type) || amount === 0 || net !== amount - fee) return null;
   return {
     id: externalId,
     amount,
@@ -486,12 +530,14 @@ export function createStripeConnectSyncAdapter(
       for (const btxn of page.data) if (Number.isSafeInteger(btxn.created) && btxn.created > top) top = btxn.created;
       const last = page.data.at(-1)?.id;
       const nextPosition: StripeSyncCursor = page.has_more && last
-        ? { v: 2, floor: position.floor, top, after: last }
-        : { v: 2, floor: Math.max(position.floor, top - FLOOR_LOOKBACK_SECONDS, 0), top, after: null };
+        ? { v: 2, floor: position.floor, top, after: last, wide: position.wide }
+        : { v: 2, floor: Math.max(position.floor, top - FLOOR_LOOKBACK_SECONDS, 0), top, after: null, wide: position.wide };
 
       const records: ExternalSyncItem[] = [];
       for (const btxn of page.data) {
-        if ((btxn.type !== 'charge' && btxn.type !== 'payment') || btxn.amount === 0) continue;
+        // Payouts are booked from their own webhook (payout.paid / payout.failed), never twice here.
+        if (PAYOUT_BALANCE_TYPES.has(btxn.type) || btxn.amount === 0) continue;
+        if (btxn.type !== 'charge' && btxn.type !== 'payment' && btxn.created < position.wide) continue;
         records.push(buildBalanceTransactionItem(connection.workspaceId, btxn, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency));
       }
 
