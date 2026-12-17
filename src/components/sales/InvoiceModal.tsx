@@ -152,6 +152,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const editingExisting = Boolean(initialInvoice?.id);
   // EU-I3: an invoice written (and perhaps already printed) on the free maker keeps its number
   const keepsOwnNumber = Boolean(initialInvoice?.number && initialInvoice?.metadata?.source === 'free-invoice-maker');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   useEffect(() => {
     // a new invoice gets the next number; an existing one keeps its own
     if (isOpen && !editingExisting && !keepsOwnNumber) {
@@ -181,7 +182,6 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const [emailSubject, setEmailSubject] = useState(() => savedText('emailSubject'));
   const [emailBody] = useState(() => savedText('emailBody'));
   const formRef = useRef<HTMLFormElement>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const fieldError = (id: string) => fieldErrors[id]
     ? <p id={`${id}-error`} role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{fieldErrors[id]}</p>
     : null;

@@ -98,6 +98,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const editingExisting = Boolean(initialBill?.id);
   // I-23: true once a due date was chosen on purpose (typed, given by the caller, or restored from a draft)
   const [dueTyped, setDueTyped] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [repeat, setRepeat] = useState<'' | 'weekly' | 'monthly' | 'quarterly' | 'yearly'>('');
   useEffect(() => {
     // an existing bill keeps its number; only a new one gets the next number in the series
@@ -126,7 +127,6 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const [attachments, setAttachments] = useState<File[]>([]);
   // labels stay above their field and a refusal shows under the field that caused it (D-87, as D-86)
   const formRef = useRef<HTMLFormElement>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fieldError = (id: string) => fieldErrors[id]
     ? <p id={`${id}-error`} role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{fieldErrors[id]}</p>
