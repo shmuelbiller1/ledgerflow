@@ -14367,7 +14367,7 @@
     },
     {
       "id": "command:src/server/commands/plainRecords.ts:record.delete#1",
-      "fingerprint": "159d43be44fed719bbd78fbaa79ec8c1ac10a202a45aa09595170559d786b8d9",
+      "fingerprint": "555255dbd5a1f0ad4a560793e5a4d64c58c74210c5f8d217dfe3d856fd6ed812",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14388,17 +14388,18 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/commands.test.ts"
+        "src/tests/commands.test.ts",
+        "src/tests/plain-record-commands.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "00c2ae248ec256cf75424e9531b6aff4bfb3606e",
-      "reviewedFingerprint": "f559742b72c807c23b1154a131958d42346d7a39c1e731990b713de216823ca0",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. The delete path treats externalLinkId as editable metadata, and deletes a link only after a transaction read confirms matching workspaceId, internalId, and inventoryItem entityType; tampered pointers preserve unrelated lineage (plain-record-commands.test.ts).",
+      "reviewedAtRevision": "2812d271f5258cacd74d639f8b953cec9052ff7d",
+      "reviewedFingerprint": "555255dbd5a1f0ad4a560793e5a4d64c58c74210c5f8d217dfe3d856fd6ed812",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/plainRecords.ts:record.save#1",
-      "fingerprint": "159d43be44fed719bbd78fbaa79ec8c1ac10a202a45aa09595170559d786b8d9",
+      "fingerprint": "555255dbd5a1f0ad4a560793e5a4d64c58c74210c5f8d217dfe3d856fd6ed812",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -14419,12 +14420,13 @@
         "capacity": null
       },
       "tests": [
-        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
-        "src/tests/asset-metadata-persistence.test.ts"
+        "src/tests/asset-metadata-persistence.test.ts",
+        "src/tests/plain-record-commands.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "00c2ae248ec256cf75424e9531b6aff4bfb3606e",
-      "reviewedFingerprint": "f559742b72c807c23b1154a131958d42346d7a39c1e731990b713de216823ca0",
+      "reviewedAtRevision": "2812d271f5258cacd74d639f8b953cec9052ff7d",
+      "reviewedFingerprint": "555255dbd5a1f0ad4a560793e5a4d64c58c74210c5f8d217dfe3d856fd6ed812",
       "reviewedPolicy": "command-workspace"
     },
     {

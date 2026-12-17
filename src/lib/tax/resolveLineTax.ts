@@ -10,6 +10,7 @@
  */
 import { ilVatAreaKeyFor, ilVatRateTable, isIlZeroArea } from './ilVat';
 import { IL_VAT_STANDARD, rateOn } from './ilVatRates';
+import { byCodeUnit } from '../codeUnitOrder';
 import { placeState, registrationKey, registrationsOn, type ResolvedProfile, type TaxPlace } from './profile';
 
 export interface TaxComponent {
@@ -182,7 +183,7 @@ export function taxChoiceFor<C>(rate: number, codes: Array<{ id: string; treatme
       String(p.name).trim().toLocaleLowerCase(),
       Math.round(Number(p.rate) * 1e6),
       typeof p.code === 'string' ? p.code.trim().toLocaleLowerCase() : '',
-      Array.isArray(p.ids) ? [...p.ids].map(id => String(id).trim()).sort() : [],
+      Array.isArray(p.ids) ? [...p.ids].map(id => String(id).trim()).sort(byCodeUnit) : [],
     ]).sort((a, b) => String(a[0]).localeCompare(String(b[0])) || Number(a[1]) - Number(b[1])));
     return key(components as ReadonlyArray<{ name: string; rate: number; code?: string; ids?: string[] }>) === key(jurisdictionParts);
   };

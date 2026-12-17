@@ -1774,7 +1774,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "00c2ae248ec256cf75424e9531b6aff4bfb3606e",
+  "sourceRevision": "2812d271f5258cacd74d639f8b953cec9052ff7d",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -26183,7 +26183,7 @@
       "operation": "record.delete",
       "source": "src/server/commands/plainRecords.ts",
       "line": 1,
-      "fingerprint": "159d43be44fed719bbd78fbaa79ec8c1ac10a202a45aa09595170559d786b8d9",
+      "fingerprint": "555255dbd5a1f0ad4a560793e5a4d64c58c74210c5f8d217dfe3d856fd6ed812",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26221,7 +26221,7 @@
       "operation": "record.save",
       "source": "src/server/commands/plainRecords.ts",
       "line": 1,
-      "fingerprint": "159d43be44fed719bbd78fbaa79ec8c1ac10a202a45aa09595170559d786b8d9",
+      "fingerprint": "555255dbd5a1f0ad4a560793e5a4d64c58c74210c5f8d217dfe3d856fd6ed812",
       "policy": "command-workspace",
       "details": {
         "roles": [

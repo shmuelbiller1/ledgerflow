@@ -13,6 +13,7 @@
  */
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
+import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { Transaction } from '../../types';
 import { assertPostingOpen } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
@@ -37,7 +38,7 @@ function homeDebits(tx: Transaction): number {
 function stableValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stableValue);
   if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.keys(value as Record<string, unknown>).sort().map(key => [key, stableValue((value as Record<string, unknown>)[key])]));
+  return Object.fromEntries(Object.keys(value as Record<string, unknown>).sort(byCodeUnit).map(key => [key, stableValue((value as Record<string, unknown>)[key])]));
 }
 
 function linesDifferOnlyByDimensions(before: unknown, after: unknown): boolean {
