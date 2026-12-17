@@ -28,7 +28,11 @@ Last updated: 2026-12-15 (RCC-1, #1349 merged: transfers between labels and open
 (Also needed before merge, for the author: location stock counts skip the budget check, and a pay run's
 check uses the preview's amounts. Details in the PR review.)
 
-## 17 Dec — one migration to apply: #1394 sandbox content hash (needs the Supabase connector)
+## 17 Dec — #1394 sandbox content hash migration: applied (done)
+
+Applied live on 17 Dec with your approval. The 4 Nov sandbox migrations are now also in the live history (issue #1371), so live and repo match: 104 = 104.
+
+### Earlier note
 
 #1394 merged on 17 Dec with `supabase/migrations/20261216130000_sandbox_ignore_ledger_health_in_content_version.sql`.
 Claude tried to apply it twice, but the Supabase approval prompt was closed by session restarts each time.
