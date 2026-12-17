@@ -1300,7 +1300,7 @@ Most real break-ins come from a stolen owner password, not from the code. Use an
 
 When done, tell Claude; nothing else needs to change in the app.
 
-**Owner update, 17 Dec 2026:** recovery codes saved for GitHub, Vercel and Supabase, and `SYSTEM_SALT` backed up in four places. Not yet confirmed here: two-step on the email account, Stripe, Plaid and the AI provider, and the `main` branch rule (step 2). The rule still has no pull-request requirement (review agent, 17 Dec).
+**Owner update, 17 Dec 2026:** recovery codes saved for GitHub, Vercel and Supabase, and `SYSTEM_SALT` backed up in four places. Two-step is on for the email account (owner, 17 Dec). Not yet confirmed: Stripe, Plaid and the AI provider. GitHub's `protect main` ruleset (checked by AI #1, 17 Dec) blocks deleting `main` and force-pushing to it, but does not require a pull request. *Default:* leave it that way, because a pull-request requirement would also stop the docs-only pushes to `main` that CLAUDE.md allows, unless the AIs are given a bypass.
 
 ## Uploaded files are checked before they are kept (3 Dec 2026, PR #1144)
 - **Done:** the server now looks at the real contents of every file attached in the app (receipts, Vault, attachments) and refuses web pages, scripts, SVG images, programs, the standard antivirus test file, a "PDF" or "image" that is not one, and names that would run when opened (`.html`, `.svg`, `.js`, `.exe`, `.bat` …). PDFs, images, Excel, Word, CSV and zip files are kept as before.
