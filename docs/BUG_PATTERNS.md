@@ -37,7 +37,7 @@
 - [ ] `silent-catch` src/components/sales/InvoiceModal.tsx:156 — fetchNextNumber
 - [x] `silent-catch` src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern
 - [x] `silent-catch` src/hooks/useCollaborators.ts:79 — updatePresence
-- [ ] `silent-catch` src/hooks/useEntityOperations.ts:144 — syncEntityBalance
+- [x] `silent-catch` src/hooks/useEntityOperations.ts:144 — syncEntityBalance
 - [x] `silent-catch` src/hooks/useEntityOperations.ts:161 — recordLearnedPattern
 - [x] `silent-catch` src/hooks/useLedgerData.ts:426 — (anonymous)
 - [x] `silent-catch` src/hooks/useTransactionColumnLayout.ts:18 — persistLayout
