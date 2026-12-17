@@ -209,8 +209,13 @@ describe('F-27: never for posting', () => {
   test('the AI retry wraps the one-shot tasks, not the assistant turn (which has its own fallback and must not repeat a step)', () => {
     const turn = fs.readFileSync('src/server/services/assistantTurn.ts', 'utf8');
     assert.ok(!/withModelRetry/.test(turn));
-    for (const file of ['src/server/services/aiBackendService.ts', 'src/server/services/receiptOcr.ts', 'src/server/routes/brainRoutes.ts']) {
+    for (const file of ['src/server/services/aiBackendService.ts', 'src/server/services/receiptOcr.ts']) {
       assert.match(fs.readFileSync(file, 'utf8'), /withModelRetry\(tracedClient\(/, `${file} retries outside the trace, so each attempt is recorded`);
     }
+    // The former brain model call is disabled, not an untraced retry. If it is restored, this
+    // assertion fails and the retry/trace and privacy boundaries must be independently reviewed.
+    const brain = fs.readFileSync('src/server/routes/brainRoutes.ts', 'utf8');
+    assert.match(brain, /LEGACY_AI_UNAVAILABLE/);
+    assert.doesNotMatch(brain, /generateContent|withModelRetry|openAiCompatibleClient|\bfetch\s*\(/);
   });
 });

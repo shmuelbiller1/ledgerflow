@@ -383,8 +383,10 @@ test('override keys are identities: file+title, never a line number or truncated
     const byId = new Map(after.map(i => [i.openId, i]));
     assert.equal(byId.get(target.openId).status, 'done', 'the addressed row takes the override');
     for (const other of four.slice(1)) {
-      assert.notEqual(byId.get(other.openId).status, 'done',
-        `${other.openId} must not inherit an override addressed to ${target.openId}`);
+      assert.equal(byId.get(other.openId).status, other.status,
+        `${other.openId} must retain its original status rather than inheriting ${target.openId}'s override`);
+      assert.deepEqual(byId.get(other.openId).override, other.override,
+        `${other.openId} must retain its own override, including if it was already done`);
     }
   } finally {
     fs.writeFileSync(ovPath, original);

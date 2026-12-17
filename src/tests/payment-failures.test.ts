@@ -62,12 +62,17 @@ describe('Payment failures (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
     assert.equal(await svc.recordSubscriptionPaymentFailed(db, ev('4'), 'invoice.payment_failed', { customer: 'cus_unknown' }), 'not_found');
   });
   test('new failed invoice and plan events retain Stripe currency, not an assumed exponent', async () => {
-    for (const [code, currency, amount, display] of [['jpy', 'JPY', 12345, 'JPY 12345'], ['kwd', 'KWD', 12345, 'KWD 12.345']] as const) {
+    const { notificationId } = await import('../server/services/notificationService');
+    for (const [code, currency, amount, display, notice] of [['jpy', 'JPY', 12345, 'JPY 12345', '¥12,345'], ['kwd', 'KWD', 12345, 'KWD 12.345', 'KWD 12.345']] as const) {
       const eventId = ev(`currency_${code}`);
       assert.equal(await svc.recordInvoicePaymentFailed(db, eventId, 'checkout.session.async_payment_failed', { metadata: { invoiceId: `${ws}_inv` }, amount_total: amount, currency: code }), 'recorded');
       const event = (await db.collection('stripeProcessedEvents').doc(eventId).get()).data()!;
       assert.equal(event.currency, currency);
       assert.equal(describeStripeEvent(event).what, `Online payment failed (${display})`);
+      const id = notificationId(ws, `payment-failed:${eventId}`, 'owner-1');
+      const notification = (await db.collection('notifications').doc(id).get()).data()!;
+      assert.ok(String(notification.message).replaceAll('\u00a0', ' ').includes(notice), String(notification.message));
+      assert.equal(await svc.recordInvoicePaymentFailed(db, eventId, 'checkout.session.async_payment_failed', { metadata: { invoiceId: `${ws}_inv` }, amount_total: amount, currency: code }), 'already_processed');
     }
     const planEvent = ev('currency_plan');
     await svc.recordSubscriptionPaymentFailed(db, planEvent, 'invoice.payment_failed', { subscription: `sub_${ws}`, amount_due: 12345, currency: 'kwd' });
@@ -79,6 +84,8 @@ describe('Payment failures (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
     const unknown = (await db.collection('stripeProcessedEvents').doc(absent).get()).data()!;
     assert.equal(unknown.currency, undefined);
     assert.equal(describeStripeEvent(unknown).what, 'Online payment failed');
+    const unknownNotice = (await db.collection('notifications').doc(notificationId(ws, `payment-failed:${absent}`, 'owner-1')).get()).data()!;
+    assert.equal(unknownNotice.message, "Acme's bank payment did not go through. The invoice is still open; they can pay again from its link.");
   });
 
 });
