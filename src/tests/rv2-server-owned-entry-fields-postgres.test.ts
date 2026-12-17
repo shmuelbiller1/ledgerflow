@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import pg from 'pg';
 import { pgWorkspaceCommands } from './helpers/pgWriteBoundary';
+import { seedBankAndSupplies } from './helpers/pgLedgerFixture';
 
 describe('RV2 server-owned entry fields (PostgreSQL)', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
   const WS = `rv2_${crypto.randomBytes(5).toString('hex')}`;
@@ -39,13 +40,7 @@ describe('RV2 server-owned entry fields (PostgreSQL)', { skip: !process.env.LF_T
     client = new pg.Client({ connectionString: process.env.LF_TEST_DATABASE_URL });
     await client.connect();
     commands = pgWorkspaceCommands();
-    await client.query('insert into public.workspaces (id, data) values ($1, $2)', [WS, {
-      uid: OWNER, name: 'RV2 Postgres', currency: 'USD', members: [OWNER], roles: { [OWNER]: 'owner' },
-    }]);
-    await client.query('insert into public."chartAccounts" (id, data) values ($1, $2), ($3, $4)', [
-      BANK, { workspaceId: WS, name: 'Checking', type: 'asset', category: 'Cash' },
-      SUPPLIES, { workspaceId: WS, name: 'Supplies', type: 'expense', category: 'Expense' },
-    ]);
+    await seedBankAndSupplies(client, WS, OWNER, 'RV2 Postgres');
   });
 
   after(async () => {
