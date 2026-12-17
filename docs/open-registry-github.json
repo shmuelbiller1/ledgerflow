@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T23:22:57.295Z",
+  "generatedAt": "2026-12-17T02:10:59.236Z",
   "issues": [
     {
       "number": 150,
@@ -1734,7 +1734,7 @@
     {
       "number": 1333,
       "title": "Frontend unification, readable controls & feature discoverability — master customer-experience checklist",
-      "state": "closed",
+      "state": "open",
       "owner": "unassigned",
       "checkboxes": [
         {
