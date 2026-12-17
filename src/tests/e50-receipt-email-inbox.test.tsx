@@ -408,7 +408,7 @@ describe('E-50: parseReceiptEmail & buildEmailStagedDraftBill (EN/HE, USD, ILS, 
 
 
 describe('E-50 review regressions: text extraction and document-local amounts', () => {
-  function email(body: string, options: { html?: boolean; images?: number; inlineLogo?: boolean; pdf?: string } = {}) {
+  function email(body: string, options: { html?: boolean; images?: number; inlineLogo?: boolean; pdf?: string; book?: string } = {}) {
     const parts = [
       'From: Receipts <receipts@example.test>', 'Subject: Your receipt',
       'Content-Type: multipart/mixed; boundary="review"', '', '--review',
@@ -422,7 +422,7 @@ describe('E-50 review regressions: text extraction and document-local amounts', 
     else for (let i = 0; i < (options.images ?? 1); i++) attach('image/png', `receipt-${i}.png`, VALID_PNG_B64);
     if (options.inlineLogo) attach('image/png', 'logo.png', VALID_PNG_B64, 'inline');
     parts.push('--review--');
-    return parseReceiptEmail(parts.join('\r\n'), { defaultCurrency: 'USD' });
+    return parseReceiptEmail(parts.join('\r\n'), { defaultCurrency: options.book ?? 'USD' });
   }
 
   it('drops script/style blocks with whitespace endings, quoted > attributes and case variants', () => {
@@ -478,6 +478,50 @@ describe('E-50 review regressions: text extraction and document-local amounts', 
     const parsed = email(`VAT${' '.repeat(50000)}20%\nGrand Total: KWD 11.000`);
     assert.equal(parsed.attachments[0].amountCents, 11000);
     assert.equal(parsed.attachments[0].taxAmountCents, 0);
+  });
+
+  it('G3 (#1237): CA$ / A$ / NZ$ receipts keep their own currency and amount, never USD 0', () => {
+    for (const [body, currency, total] of [
+      ['Grand Total: CA$ 45.20', 'CAD', 4520],
+      ['Total: C$45.20', 'CAD', 4520],
+      ['Amount charged: A$19.99', 'AUD', 1999],
+      ['Total: AU$ 19.99', 'AUD', 1999],
+      ['Total: NZ$ 12.00', 'NZD', 1200],
+      ['Total: US$ 7.50', 'USD', 750],
+      ['Total: CHF 30.00', 'CHF', 3000],
+    ] as const) {
+      const row = email(body).attachments[0];
+      assert.equal(row.currency, currency, body);
+      assert.equal(row.amountCents, total, body);
+    }
+  });
+
+  it('G3 (#1237): a bare "$" is the book\'s own dollar in a dollar book, and USD elsewhere', () => {
+    assert.equal(email('Total: $12.00', { book: 'CAD' }).attachments[0].currency, 'CAD');
+    assert.equal(email('Total: $12.00', { book: 'AUD' }).attachments[0].currency, 'AUD');
+    assert.equal(email('Total: $12.00', { book: 'USD' }).attachments[0].currency, 'USD');
+    assert.equal(email('Total: $12.00', { book: 'ILS' }).attachments[0].currency, 'USD');
+    assert.equal(email('Total: 12.00', { book: 'CAD' }).attachments[0].currency, 'CAD');
+  });
+
+  it('G3 (#1237): European totals are read as written, not as 0', () => {
+    for (const [body, total, tax] of [
+      ['MwSt/VAT: 2,00 €\nTotal: 12,50 €', 1250, 200],
+      ['VAT: 197,11 €\nGrand Total: 1.234,56 €', 123456, 19711],
+      ['Total: €1.234', 123400, 0],
+      ['Total: EUR 1.234.567,89', 123456789, 0],
+    ] as const) {
+      const row = email(body).attachments[0];
+      assert.equal(row.currency, 'EUR', body);
+      assert.equal(row.amountCents, total, body);
+      assert.equal(row.taxAmountCents, tax, body);
+    }
+    // Three-decimal books keep the point as a decimal, and US thousands still read as before.
+    assert.equal(email('Grand Total: KWD 1.234').attachments[0].amountCents, 1234);
+    assert.equal(email('Grand Total: $1,234.50').attachments[0].amountCents, 123450);
+    assert.equal(email('Grand Total: $1,234').attachments[0].amountCents, 123400);
+    // A sentence full stop after the amount is not part of it.
+    assert.equal(email('Your total: $12.50.').attachments[0].amountCents, 1250);
   });
 
   it('prefers embedded receipt evidence over conflicting email totals and references', () => {

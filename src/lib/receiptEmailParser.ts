@@ -10,6 +10,7 @@ import { getDateInTimezoneISO } from './calendarDate';
 import type { Bill, Vendor } from '../types';
 import { isArchivedParty } from './contacts';
 import { extractEmbeddedDocumentText } from './documentLibrary';
+import { currencyDigits } from './currencyMinorUnits';
 import { parseReceiptAmount } from './snapReceipt';
 import { MAX_RECEIPT_BYTES } from './snapReceipt';
 
@@ -307,29 +308,65 @@ function collectMimeLeaves(rawPart: string, depth = 0): RawMimeLeaf[] {
   return [{ contentType, charset, disposition, filename, encoding, body: bodyBlock }];
 }
 
+/** Dollar currencies whose receipts often print a bare "$" (G3, #1237). */
+const DOLLAR_BOOKS = new Set(['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'MXN']);
+const PREFIXED_DOLLARS: Array<[RegExp, string]> = [
+  [/\bUS\$|\bUSD\b/i, 'USD'],
+  [/\b(?:CA|C)\$|\bCAD\b/i, 'CAD'],
+  [/\b(?:AU|A)\$|\bAUD\b/i, 'AUD'],
+  [/\bNZ\$|\bNZD\b/i, 'NZD'],
+  [/\bHK\$|\bHKD\b/i, 'HKD'],
+  [/\bS\$|\bSGD\b/i, 'SGD'],
+  [/\bMX\$|\bMXN\b/i, 'MXN'],
+];
+const OTHER_CODES = /\b(CHF|SEK|NOK|DKK|PLN|CZK|INR|ZAR)\b/;
+
+/**
+ * The receipt's currency. A prefixed dollar (CA$, A$, NZ$, ...) is that currency, never USD; a bare
+ * "$" is the book's own currency when the book is in dollars (a Canadian shop prints "$" for CAD),
+ * and USD otherwise. With no sign at all the receipt is taken to be in the book's currency.
+ */
 function detectCurrency(text: string, fallback: string): string {
   if (/₪|ש["״]ח|\bILS\b|\bNIS\b/i.test(text)) return 'ILS';
   if (/\bKWD\b|ד\.כ/i.test(text)) return 'KWD';
   if (/\bJPY\b|¥/i.test(text)) return 'JPY';
   if (/\bEUR\b|€/i.test(text)) return 'EUR';
   if (/\bGBP\b|£/i.test(text)) return 'GBP';
-  if (/\bUSD\b|\$/i.test(text)) return 'USD';
-  return fallback.trim().toUpperCase();
+  for (const [re, code] of PREFIXED_DOLLARS) if (re.test(text)) return code;
+  const other = OTHER_CODES.exec(text.toUpperCase());
+  if (other) return other[1];
+  const book = fallback.trim().toUpperCase();
+  if (/\$/.test(text)) return DOLLAR_BOOKS.has(book) ? book : 'USD';
+  return book;
 }
 
-function normalizeNumericToken(raw: string): string {
+/**
+ * The amount as "1234.56": a European "1.234,56" or "12,50", a "1,234.56", and a "1.234" in a
+ * currency with fewer than three decimals (a thousands point) all read as written on the receipt.
+ */
+function normalizeNumericToken(raw: string, currency: string): string {
   const token = raw.replace(/[^\d.,]/g, '');
   let start = 0;
   let end = token.length;
   while (start < end && (token[start] === '.' || token[start] === ',')) start++;
   while (end > start && (token[end - 1] === '.' || token[end - 1] === ',')) end--;
   const cleaned = token.slice(start, end);
-  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(cleaned)) {
-    return cleaned.replace(/,/g, '');
+  const lastDot = cleaned.lastIndexOf('.');
+  const lastComma = cleaned.lastIndexOf(',');
+  if (lastDot >= 0 && lastComma >= 0) {
+    const decimal = lastDot > lastComma ? '.' : ',';
+    const group = decimal === '.' ? ',' : '.';
+    const [whole, fraction, ...rest] = cleaned.split(decimal);
+    if (rest.length || !new RegExp(`^\\d{1,3}(?:\\${group}\\d{3})*$`).test(whole)) return cleaned;
+    return `${whole.split(group).join('')}.${fraction}`;
   }
-  if (/^\d{1,3}(?:\.\d{3})+,\d+$/.test(cleaned)) {
-    return cleaned.replace(/\./g, '').replace(',', '.');
+  if (lastComma >= 0) {
+    if (/^\d{1,3}(?:,\d{3})+$/.test(cleaned)) return cleaned.replace(/,/g, '');
+    if (/^\d+,\d+$/.test(cleaned)) return cleaned.replace(',', '.');
+    return cleaned;
   }
+  if (/^\d{1,3}(?:\.\d{3}){2,}$/.test(cleaned)) return cleaned.replace(/\./g, '');
+  if (/^\d{1,3}\.\d{3}$/.test(cleaned) && currencyDigits(currency) < 3) return cleaned.replace('.', '');
   return cleaned;
 }
 
@@ -337,7 +374,7 @@ function extractLabeledAmountCents(text: string, labels: RegExp[], currency: str
   for (const labelRe of labels) {
     const match = text.match(labelRe);
     if (!match?.[1]) continue;
-    const cleanedNum = normalizeNumericToken(match[1]);
+    const cleanedNum = normalizeNumericToken(match[1], currency);
     const parsed = parseReceiptAmount(cleanedNum, currency);
     if (parsed !== null && parsed > 0) return parsed;
   }
@@ -371,15 +408,22 @@ function matchWorkspaceVendor(fromName: string, fromEmail: string, vendors: Vend
   return undefined;
 }
 
+// G3 (#1237): the sign before an amount may be a prefixed dollar (CA$, A$) or another ISO code, and the
+// amount may be written the European way (1.234,56); a trailing sign ("12,50 €") needs no prefix.
+const SIGN = String.raw`(?:(?:US|CA|C|AU|A|NZ|HK|S|MX)\$|USD|CAD|AUD|NZD|HKD|SGD|MXN|CHF|SEK|NOK|DKK|PLN|CZK|INR|ZAR|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?`;
+const HEBREW_SIGN = String.raw`(?:ILS|NIS|ש["״]ח|₪)?`;
+const AMOUNT = String.raw`([0-9](?:[0-9.,]{0,24}[0-9])?)(?![0-9]|[.,][0-9]|\s{0,32}%)`;
+const SEP = String.raw`\s{0,32}[:-]?\s{0,32}`;
+
 const TOTAL_LABELS = [
-  /\b(?:grand\s{1,32}total|amount\s{1,32}due|total\s{1,32}paid|amount\s{1,32}charged)\b\s{0,32}[:-]?\s{0,32}(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
-  /(?:סה["״]כ\s{1,32}לתשלום|סה["״]כ\s{1,32}כולל\s{1,32}מע["״]מ|סכום\s{1,32}לתשלום|סה["״]כ)\s{0,32}[:-]?\s{0,32}(?:ILS|NIS|ש["״]ח|₪)?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
-  /\btotal\b\s{0,32}[:-]?\s{0,32}(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|[$₪€£¥])?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
+  new RegExp(String.raw`\b(?:grand\s{1,32}total|amount\s{1,32}due|total\s{1,32}paid|amount\s{1,32}charged)\b${SEP}${SIGN}\s{0,32}${AMOUNT}`, 'i'),
+  new RegExp(String.raw`(?:סה["״]כ\s{1,32}לתשלום|סה["״]כ\s{1,32}כולל\s{1,32}מע["״]מ|סכום\s{1,32}לתשלום|סה["״]כ)${SEP}${HEBREW_SIGN}\s{0,32}${AMOUNT}`, 'i'),
+  new RegExp(String.raw`\btotal\b${SEP}${SIGN}\s{0,32}${AMOUNT}`, 'i'),
 ];
 
 const TAX_LABELS = [
-  /\b(?:sales\s{1,32}tax|vat|gst|input\s{1,32}tax|tax)\b\s{0,32}[:-]?\s{0,32}(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
-  /(?:מע["״]מ)\s{0,32}[:-]?\s{0,32}(?:ILS|NIS|ש["״]ח|₪)?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
+  new RegExp(String.raw`\b(?:sales\s{1,32}tax|vat|gst|input\s{1,32}tax|tax)\b${SEP}${SIGN}\s{0,32}${AMOUNT}`, 'i'),
+  new RegExp(String.raw`(?:מע["״]מ)${SEP}${HEBREW_SIGN}\s{0,32}${AMOUNT}`, 'i'),
 ];
 
 /**
