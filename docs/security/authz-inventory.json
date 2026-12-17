@@ -24892,6 +24892,7 @@
         "src/tests/commands.test.ts",
         "src/tests/evt1-int1-postgres.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
+        "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
         "src/tests/sandbox-step-admission.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26584,6 +26585,7 @@
       "relatedTests": [
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/odoo-gap-bank-statement-matrix.test.ts",
+        "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
         "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",

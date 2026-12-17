@@ -82,6 +82,9 @@ export async function clearEntriesInTransaction(
     } catch (error) {
       throw new ClearEntriesError(400, error instanceof Error ? error.message : String(error));
     }
+    // OPEN-148 (BL1b): only a posted entry can be cleared against the bank; clearing the mark again is always allowed
+    const unposted = undo ? null : unpostedEntryRefusal(txData as unknown as DocumentData);
+    if (unposted) throw new ClearEntriesError(409, `Transaction ${snap.id} cannot be cleared: ${unposted}`);
     if (!undo && typeof clearanceDate === 'string' && txData.date && clearanceDate < String(txData.date).slice(0, 10)) {
       throw new ClearEntriesError(400, `It can't clear the bank before the entry's own date (${String(txData.date).slice(0, 10)})`);
     }

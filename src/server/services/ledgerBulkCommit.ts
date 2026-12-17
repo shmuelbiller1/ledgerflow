@@ -429,6 +429,14 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       const postedIds = new Set(validatedTransactions.map(tx => tx.id));
       const unknown = bankLines.find(b => b.matchedTransactionId && !postedIds.has(b.matchedTransactionId));
       if (unknown) throw new LedgerPostingError(400, `Bank line ${unknown.id} points to a transaction outside this request`);
+      // OPEN-148 (BL1b): an imported line counts as matched only against a posted entry. A line whose entry is
+      // saved as a draft (an AI categorisation awaiting review) is stored pending with that entry as its
+      // suggestion; reconciling it posts the entry and matches the line (reconciliationWriteService).
+      const unpostedIds = new Set(validatedTransactions.filter(tx => !isPostable(tx)).map(tx => tx.id));
+      if (unpostedIds.size > 0) {
+        bankLines = bankLines.map(b => (b.status === 'matched' && b.matchedTransactionId && unpostedIds.has(b.matchedTransactionId)
+          ? { ...b, status: 'pending' as const } : b));
+      }
     }
     if ((await existingImportIdentities(db, t, wsId, bankLines)).size > 0) {
       throw new LedgerPostingError(409, 'Some of these statement lines were imported meanwhile. Import the file again; lines already there are skipped.');

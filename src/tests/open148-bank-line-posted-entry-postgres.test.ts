@@ -37,6 +37,8 @@ describe('OPEN-148 bank line clears only a posted entry (PostgreSQL)', { skip: !
   const run = (name: string, input: Record<string, unknown>) => commands.run(OWNER, WS, name, { workspaceId: WS, ...input });
 
   before(async () => {
+    // journal.bulk reaches the shared database handle, as the app does
+    process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
     client = new pg.Client({ connectionString: process.env.LF_TEST_DATABASE_URL });
     await client.connect();
     commands = pgWorkspaceCommands();
@@ -103,6 +105,52 @@ describe('OPEN-148 bank line clears only a posted entry (PostgreSQL)', { skip: !
     assert.equal((await row('bankLines', LINE))?.status, 'matched');
     assert.equal((await row('bankLines', LINE))?.matchedTransactionId, `${WS}_posted`);
     assert.equal((await row('transactions', `${WS}_posted`))?.status, 'reconciled');
+  });
+
+  test('BL1b: a statement import stores a line matched to a draft entry as pending, with the draft as its suggestion', async () => {
+    const line = (name: string, matched: string) => ({
+      id: `${WS}_${name}`, importIdentity: `${WS}-${name}`, date: '2026-10-21', amountCents: WITHDRAWAL, status: 'matched', matchedTransactionId: matched,
+    });
+    const journal = (name: string, status: string) => ({
+      id: `${WS}_${name}`, workspaceId: WS, date: '2026-10-21', description: name, currency: 'USD', type: 'actual', status,
+      lines: [{ accountId: SUPPLIES, amountCents: 5000 }, { accountId: BANK, amountCents: WITHDRAWAL }],
+    });
+    const imported = await run('journal.bulk', {
+      transactions: [journal('ai_draft', 'draft'), journal('reviewed', 'pending')],
+      bankLines: [line('line_ai', `${WS}_ai_draft`), line('line_reviewed', `${WS}_reviewed`)],
+    });
+    assert.ok(imported.ok, JSON.stringify(imported));
+    const aiLine = await row('bankLines', `${WS}_line_ai`);
+    assert.equal(aiLine?.status, 'pending', 'a line whose entry is a draft does not count as matched');
+    assert.equal(aiLine?.matchedTransactionId, `${WS}_ai_draft`, 'the draft stays attached as the suggestion');
+    assert.equal((await row('transactions', `${WS}_ai_draft`))?.status, 'draft');
+    const reviewedLine = await row('bankLines', `${WS}_line_reviewed`);
+    assert.equal(reviewedLine?.status, 'matched', 'a line whose entry was reviewed is still matched');
+    assert.equal(reviewedLine?.matchedTransactionId, `${WS}_reviewed`);
+  });
+
+  test('BL1b: clearing a draft or ghost entry against the bank is refused and writes nothing; undoing the mark still works', async () => {
+    for (const kind of ['draft', 'ghost', 'void'] as const) {
+      const id = `${WS}_${kind}`;
+      const before = await row('transactions', id);
+      const refused = await run('reconciliations.clear', { transactionIds: [`${WS}_posted`, id], clearanceDate: '2026-10-31' });
+      assert.ok(!refused.ok, `${kind}: ${JSON.stringify(refused)}`);
+      if (kind === 'void') {
+        // refused before this change too, as a locked status
+        assert.equal(refused.status, 400, `${kind}: ${JSON.stringify(refused)}`);
+      } else {
+        assert.equal(refused.status, 409, `${kind}: ${JSON.stringify(refused)}`);
+        assert.equal(refused.message, `Transaction ${id} cannot be cleared: ${REFUSAL}`, kind);
+      }
+      assert.deepEqual(await row('transactions', id), before, `${kind}: entry unchanged`);
+      assert.notEqual((await row('transactions', `${WS}_posted`))?.isCleared, true, `${kind}: the posted entry in the same batch was not cleared either`);
+    }
+    const ok = await run('reconciliations.clear', { transactionIds: [`${WS}_posted`], clearanceDate: '2026-10-31' });
+    assert.ok(ok.ok, JSON.stringify(ok));
+    assert.equal((await row('transactions', `${WS}_posted`))?.isCleared, true);
+    const undo = await run('reconciliations.clear', { transactionIds: [`${WS}_posted`], cleared: false });
+    assert.ok(undo.ok, JSON.stringify(undo));
+    assert.equal((await row('transactions', `${WS}_posted`))?.isCleared, false);
   });
 
   test('completing a reconciliation with a deleted or ghost entry is refused and leaves no record', async () => {
