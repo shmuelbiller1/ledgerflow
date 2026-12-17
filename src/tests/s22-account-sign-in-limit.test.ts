@@ -110,4 +110,23 @@ describe('S-22 per-account sign-in limit', () => {
       assert.equal(res.status, 503);
     } finally { server.close(); }
   });
+
+  test('M3 audit: the slot is given back before the answer is sent (a serverless function may stop after it)', async () => {
+    const app = express();
+    app.use(express.json());
+    let refunded = false;
+    const slow: AccountSignInLimiter = {
+      checkAndIncrement: async () => ({ allowed: true, remaining: 9, resetTime: Date.now() + 60_000, limit: 10 }),
+      refund: async () => { await new Promise(r => setTimeout(r, 150)); refunded = true; },
+    };
+    registerAuthRoutes(app, { db, accountSignInLimiter: slow });
+    const server = app.listen(0);
+    try {
+      const res = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/auth/password-sign-in`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'quick@example.test', password: 'right' }),
+      });
+      assert.equal(res.status, 200);
+      assert.equal(refunded, true, 'the refund finished before the response arrived');
+    } finally { server.close(); }
+  });
 });

@@ -119,21 +119,21 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
       return res.status(429).json(tooManyForAccount);
     }
     let wrongPassword = false;
-    try {
-      return await passwordSignIn();
-    } finally {
-      if (!wrongPassword) await limiter.refund(accountKey, slot.resetTime).catch(() => undefined);
-    }
+    // The answer is worked out first and sent last: the slot is given back BEFORE the response goes out,
+    // because a serverless function is not promised to run after it has answered (#1372 M3 audit).
+    const [status, body] = await passwordSignIn();
+    if (!wrongPassword) await limiter.refund(accountKey, slot.resetTime).catch(() => undefined);
+    return res.status(status).json(body);
 
-    async function passwordSignIn() {
+    async function passwordSignIn(): Promise<[number, Record<string, unknown>]> {
       let out: PasswordSignInProviderResult;
       try {
         out = await passwordSignInProvider(email, password);
       } catch {
-        return res.status(503).json({ error: "Sign-in service is temporarily unavailable." });
+        return [503, { error: "Sign-in service is temporarily unavailable." }];
       }
       if (out.ok && out.accessToken && out.refreshToken && out.user) {
-        return res.json({ access_token: out.accessToken, refresh_token: out.refreshToken, user: out.user });
+        return [200, { access_token: out.accessToken, refresh_token: out.refreshToken, user: out.user }];
       }
       if (out.status === 400 || out.status === 401) {
         wrongPassword = true; // counts even if recording the failed sign-in below throws
@@ -152,12 +152,12 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
             db,
           );
         }
-          return res.status(401).json({ error: "Invalid login credentials", code: "invalid-credential" });
+        return [401, { error: "Invalid login credentials", code: "invalid-credential" }];
       }
       if (out.status === 429) {
-        return res.status(429).json({ error: "Too many sign-in attempts. Please wait before trying again.", code: "too-many-requests" });
+        return [429, { error: "Too many sign-in attempts. Please wait before trying again.", code: "too-many-requests" }];
       }
-      return res.status(503).json({ error: "Sign-in service is temporarily unavailable." });
+      return [503, { error: "Sign-in service is temporarily unavailable." }];
     }
   });
 

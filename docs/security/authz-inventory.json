@@ -38896,7 +38896,7 @@
       "source": "src/server/routes/authRoutes.ts",
       "line": 104,
       "operation": "app.post \"/api/v1/auth/password-sign-in\"",
-      "fingerprint": "73e327adf9d699dadf33fca6a48fda5ac861e8794f41cb822bdaa47e0d1cb4fa",
+      "fingerprint": "54b26e8e5ea336ecd8780795110799fbabc225759e5f836c05e29719ccd76392",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",

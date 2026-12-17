@@ -244,6 +244,32 @@ describe('quick entry: what it sends', () => {
     assert.ok(toasts.of('error').some(t => /in SEK but your books are in USD/.test(t)));
   });
 
+  test('ME1 (OPEN-160): ordinary words that happen to be currency codes are prose, not currencies', async () => {
+    // TOP (paʻanga), ALL (lek) and CUP (Cuban peso) are ISO codes, but "20 top up", "30 all day" and "2 cup" are English
+    for (const sentence of ['Paid 20 top up cash today', 'Spent 30 all day parking cash today', 'Bought 2 cup of coffee for $8 cash today']) {
+      const toasts = captureToasts();
+      stubServer(serverScenarios.ok(), { isSave: isTxSave });
+      await openAndParse(sentence);
+      await save();
+      await settle();
+      assert.equal(toasts.of('error').filter(t => /currenc|your books are in/i.test(t)).length, 0, `${sentence}: ${toasts.of('error').join(' | ')}`);
+      cleanup();
+    }
+  });
+
+  test('ME1: a well-known code in lower case still counts, and any code in capitals still counts', async () => {
+    for (const [sentence, code] of [['paid 80 sek lunch cash today', 'SEK'], ['paid 20 TOP lunch cash today', 'TOP']] as const) {
+      const toasts = captureToasts();
+      const server = stubServer(serverScenarios.ok(), { isSave: isTxSave });
+      await openAndParse(sentence);
+      await save();
+      await settle();
+      assert.equal(server.saves().length, 0, sentence);
+      assert.ok(toasts.of('error').some(t => new RegExp(`in ${code} but your books are in USD`).test(t)), `${sentence}: ${toasts.of('error').join(' | ')}`);
+      cleanup();
+    }
+  });
+
   test('a dollar sign with a prefix names its own currency (R$ is reais, not dollars)', async () => {
     const toasts = captureToasts();
     const server = stubServer(serverScenarios.ok(), { isSave: isTxSave });
