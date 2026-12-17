@@ -341,7 +341,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
             <p className="font-semibold">A previous receipt save needs checking</p>
             <p>Check Documents and Bills or Expense claims in these books. The previous save may already have created a draft. Complete or reconcile that receipt before starting another capture.</p>
             {!confirmed && pendingAttempt && (
-              <button type="button" disabled={!locksAvailable || Boolean(billSaveIdentity.current)} className="min-h-11 underline"
+              <button type="button" disabled={!locksAvailable || retryingDraft || busy === 'saving'} className="min-h-11 underline"
                 onClick={() => { setResume(pendingRecovery); setPendingRecovery(null); setRecoveryChecked(false); setError(''); }}>
                 Resume previous receipt
               </button>
