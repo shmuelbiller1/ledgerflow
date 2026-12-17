@@ -207,6 +207,15 @@ describe('Bill dialog', () => {
     await new Promise(resolve => setTimeout(resolve, 50));
     assert.equal(none.length, 0);
   });
+
+  test('OPEN-188: when the next bill number cannot be read, the number field says so; typing a number clears it', async () => {
+    setup();
+    const note = await screen.findByText(/next number in your series could not be read/);
+    assert.equal(note.id, 'bill-number-error');
+    assert.equal(screen.getByLabelText('Bill Number').getAttribute('aria-describedby'), 'bill-number-error');
+    type(screen.getByLabelText('Bill Number'), 'B-2001');
+    await waitFor(() => assert.equal(screen.queryByText(/next number in your series could not be read/), null));
+  });
 });
 
 /** D-87: the bill form follows the same field rules as the invoice form (D-86). */

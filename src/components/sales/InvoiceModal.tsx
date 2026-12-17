@@ -163,6 +163,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           setInvoice(prev => ({ ...prev, number }));
         } catch (e) {
           console.error('Failed to fetch next invoice number', e);
+          // OPEN-191: say so under the number instead of keeping a made-up one silently
+          setFieldErrors(prev => ({ ...prev, 'inv-number': 'The next number in your series could not be read. Check this number before saving, or close and reopen to try again.' }));
         }
       };
       void fetchNextNumber();

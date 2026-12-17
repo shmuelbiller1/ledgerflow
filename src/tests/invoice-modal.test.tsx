@@ -298,4 +298,13 @@ describe('Invoice dialog', () => {
     fireEvent.click(screen.getByLabelText('Close'));
     assert.equal(closed, 2);
   });
+
+  test('OPEN-191: when the next invoice number cannot be read, the number field says so; typing a number clears it', async () => {
+    render(<InvoiceModal isOpen onClose={() => {}} onSave={() => {}} customers={customers} accounts={accounts} />);
+    const note = await screen.findByText(/next number in your series could not be read/);
+    assert.equal(note.id, 'inv-number-error');
+    assert.equal(screen.getByLabelText('Invoice Number').getAttribute('aria-describedby'), 'inv-number-error');
+    fireEvent.change(screen.getByLabelText('Invoice Number'), { target: { value: 'INV-2001' } });
+    await waitFor(() => assert.equal(screen.queryByText(/next number in your series could not be read/), null));
+  });
 });
