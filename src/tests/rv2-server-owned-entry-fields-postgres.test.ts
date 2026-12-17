@@ -1,7 +1,8 @@
 /**
  * RV2 (#1322, OPEN-556) against real migrated PostgreSQL: `reversalEventId` (the entry was already undone) and
  * `parentEventId` (the entry corrects another) are set only by the server. A hand-made entry sent through
- * journal.create, journal.bulk or a reversal's replacement keeps neither, so it can still be reversed. A
+ * journal.create, journal.bulk or a reversal's replacement keeps neither, so it can still be reversed, and
+ * journal.edit keeps both as stored. A
  * replacement keeps no source-document link either, so it is never taken for that document's own posting.
  */
 import test, { after, before, describe } from 'node:test';
@@ -103,5 +104,34 @@ describe('RV2 server-owned entry fields (PostgreSQL)', { skip: !process.env.LF_T
     assert.equal(metadata.memo, 'keep me');
     const again = await reverse(`${WS}_doc_replacement`);
     assert.ok(again.ok, `the replacement is not a document posting, so it can be reversed: ${JSON.stringify(again)}`);
+  });
+
+  test('journal.edit can neither set nor clear them: a partial update or a full rewrite keeps them as stored', async () => {
+    const created = await run('journal.create', { transaction: entry('edited') });
+    assert.ok(created.ok, JSON.stringify(created));
+    const id = `${WS}_edited`;
+    const partial = await run('journal.edit', { id, partialUpdate: { ...forged, notes: 'checked' } });
+    assert.ok(partial.ok, JSON.stringify(partial));
+    let saved = await row('transactions', id);
+    assert.equal(saved.reversalEventId, undefined, 'partial update cannot mark it reversed');
+    assert.equal(saved.parentEventId, undefined);
+    assert.equal(saved.notes, 'checked', 'the rest of the update is written');
+
+    const reversed = await reverse(id);
+    assert.ok(reversed.ok, JSON.stringify(reversed));
+    const mark = (await row('transactions', id)).reversalEventId;
+    assert.ok(mark, 'reversing marks the entry');
+    const cleared = await run('journal.edit', { id, partialUpdate: { reversalEventId: null, notes: 'again' } });
+    assert.ok(cleared.ok, JSON.stringify(cleared));
+    assert.equal((await row('transactions', id)).reversalEventId, mark, 'partial update cannot clear the mark');
+    const { reversalEventId: _dropped, ...rest } = await row('transactions', id);
+    const rewrite = await run('journal.edit', { id, transaction: { ...rest, id, description: 'rewritten', parentEventId: 'somebody-elses-entry' } });
+    assert.ok(rewrite.ok, JSON.stringify(rewrite));
+    saved = await row('transactions', id);
+    assert.equal(saved.description, 'rewritten');
+    assert.equal(saved.reversalEventId, mark, 'a full rewrite keeps the mark it did not send');
+    assert.equal(saved.parentEventId, undefined, 'a full rewrite cannot tie it to another entry');
+    const twice = await reverse(id);
+    assert.ok(!twice.ok, `still cannot be reversed twice: ${JSON.stringify(twice)}`);
   });
 });

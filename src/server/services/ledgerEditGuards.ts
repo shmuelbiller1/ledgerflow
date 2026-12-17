@@ -57,13 +57,24 @@ export const DOCUMENT_LINK_KEYS = ['invoiceId', 'billId', 'paymentId', 'creditNo
  * RV2 (#1322): fields only the server sets on an entry. `reversalEventId` says somebody already undid the
  * entry (so it can never be reversed), and `parentEventId` ties it to the entry it corrects (the rules
  * engine and recategorisation then leave it alone). A caller creating an entry by hand never sends them,
- * so they are dropped from every manual create path (journal.create, journal.bulk, a reversal's replacement).
+ * so they are dropped from every manual create path (journal.create, journal.bulk, a reversal's replacement,
+ * POST /transactions and /transactions/batch-create), and an edit keeps the stored values.
  */
 export const SERVER_OWNED_ENTRY_FIELDS = ['reversalEventId', 'parentEventId'] as const;
 
 export function stripServerOwnedEntryFields<T extends object>(entry: T): T {
   const copy = { ...entry } as Record<string, unknown>;
   for (const key of SERVER_OWNED_ENTRY_FIELDS) delete copy[key];
+  return copy as T;
+}
+
+/**
+ * An edit keeps the server-owned fields exactly as stored: a caller can neither set them nor clear them
+ * (clearing `reversalEventId` would let an entry already undone be reversed a second time).
+ */
+export function keepServerOwnedEntryFields<T extends object>(stored: Record<string, unknown>, next: T): T {
+  const copy = stripServerOwnedEntryFields(next) as Record<string, unknown>;
+  for (const key of SERVER_OWNED_ENTRY_FIELDS) if (stored[key] !== undefined) copy[key] = stored[key];
   return copy as T;
 }
 
