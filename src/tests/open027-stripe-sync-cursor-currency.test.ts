@@ -108,6 +108,26 @@ async function openExceptions(db: StripeTestDb) {
   return snap.docs.map(d => ({ id: d.id, ...(d.data() as { status: string; reasonCode: string; message: string; externalId: string }) })).filter(e => e.status === 'open');
 }
 
+
+/** A connected book with a payout bank account mapped, and a builder for its payout webhook events. */
+async function payoutBook(db: StripeTestDb, stripe: ReturnType<typeof fakeStripe>, currency: string) {
+  const connectionId = await connect(db, stripe, currency);
+  const ref = db.collection('integrationConnections').doc(connectionId);
+  const current = (await ref.get()).data() as { metadata?: Record<string, unknown> };
+  await ref.set({ ...current, metadata: { ...(current.metadata ?? {}), payoutBankAccountId: 'acc_bank' } });
+  const connection = (await ref.get()).data() as PublicIntegrationConnection;
+  const event = (id: string, eventType: string, object: Record<string, unknown>) => ({
+    db: db as unknown as Firestore,
+    connection,
+    provider: 'stripe' as const,
+    externalEventId: id,
+    eventType,
+    payload: { livemode: (connection.metadata as { livemode?: boolean }).livemode ?? true, account: connection.externalAccountId, data: { object } },
+    rawBody: Buffer.from('{}'),
+  });
+  return { connectionId, connection, event };
+}
+
 describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
   test('OPEN-027: a charge made after the first sync is booked by the next sync', async () => {
     const db = new StripeTestDb();
@@ -178,21 +198,10 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
   test('payout.paid without a currency, or in another currency, is quarantined and not booked in dollars', async () => {
     const db = new StripeTestDb();
     const stripe = fakeStripe([]);
-    const connectionId = await connect(db, stripe, 'ILS');
-    const current = (await db.collection('integrationConnections').doc(connectionId).get()).data() as { metadata?: Record<string, unknown> };
-    await db.collection('integrationConnections').doc(connectionId).set({ ...current, metadata: { ...(current.metadata ?? {}), payoutBankAccountId: 'acc_bank' } });
-    const connection = (await db.collection('integrationConnections').doc(connectionId).get()).data() as PublicIntegrationConnection;
+    const { connection, event: payoutEvent } = await payoutBook(db, stripe, 'ILS');
     assert.equal((connection.metadata as Record<string, unknown>).payoutBankAccountId, 'acc_bank');
     const processor = createStripeConnectWebhookProcessor();
-    const event = (id: string, object: Record<string, unknown>) => ({
-      db: db as unknown as Firestore,
-      connection,
-      provider: 'stripe' as const,
-      externalEventId: id,
-      eventType: 'payout.paid',
-      payload: { livemode: (connection.metadata as { livemode?: boolean }).livemode ?? true, account: connection.externalAccountId, data: { object } },
-      rawBody: Buffer.from('{}'),
-    });
+    const event = (id: string, object: Record<string, unknown>) => payoutEvent(id, 'payout.paid', object);
     await processor(event('evt_1', { id: 'po_nocur', amount: 5000, arrival_date: 1764400000 }));
     await processor(event('evt_2', { id: 'po_usd', amount: 5000, currency: 'usd', arrival_date: 1764400000 }));
     assert.equal((await postedTransactions(db)).length, 0, 'neither payout is booked');
@@ -214,10 +223,7 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
   test('OPEN-028: retrying a failed payout exception does not book the payout', async () => {
     const db = new StripeTestDb();
     const stripe = fakeStripe([]);
-    const connectionId = await connect(db, stripe, 'USD');
-    const current = (await db.collection('integrationConnections').doc(connectionId).get()).data() as { metadata?: Record<string, unknown> };
-    await db.collection('integrationConnections').doc(connectionId).set({ ...current, metadata: { ...(current.metadata ?? {}), payoutBankAccountId: 'acc_bank' } });
-    const connection = (await db.collection('integrationConnections').doc(connectionId).get()).data() as PublicIntegrationConnection;
+    const { connection } = await payoutBook(db, stripe, 'USD');
     await createStripeConnectWebhookProcessor()({
       db: db as unknown as Firestore,
       connection,
@@ -312,20 +318,9 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
   test('a payout parked for its currency is closed when Stripe later reports it failed', async () => {
     const db = new StripeTestDb();
     const stripe = fakeStripe([]);
-    const connectionId = await connect(db, stripe, 'USD');
-    const current = (await db.collection('integrationConnections').doc(connectionId).get()).data() as { metadata?: Record<string, unknown> };
-    await db.collection('integrationConnections').doc(connectionId).set({ ...current, metadata: { ...(current.metadata ?? {}), payoutBankAccountId: 'acc_bank' } });
-    const connection = (await db.collection('integrationConnections').doc(connectionId).get()).data() as PublicIntegrationConnection;
+    const { event: payoutEvent } = await payoutBook(db, stripe, 'USD');
     const processor = createStripeConnectWebhookProcessor();
-    const event = (id: string, eventType: string, object: Record<string, unknown>) => ({
-      db: db as unknown as Firestore,
-      connection,
-      provider: 'stripe' as const,
-      externalEventId: id,
-      eventType,
-      payload: { livemode: (connection.metadata as { livemode?: boolean }).livemode ?? true, account: connection.externalAccountId, data: { object } },
-      rawBody: Buffer.from('{}'),
-    });
+    const event = payoutEvent;
     await processor(event('evt_paid', 'payout.paid', { id: 'po_x', amount: 5000, currency: 'eur', arrival_date: 1764400000 }));
     await processor(event('evt_failed', 'payout.failed', { id: 'po_x', amount: 5000, currency: 'eur', failure_code: 'account_closed' }));
     await db.collection('workspaces').doc(workspaceId).update({ currency: 'EUR' });
@@ -345,20 +340,9 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
   test('audit: a payout.paid that arrives after payout.failed books nothing and reopens nothing', async () => {
     const db = new StripeTestDb();
     const stripe = fakeStripe([]);
-    const connectionId = await connect(db, stripe, 'USD');
-    const current = (await db.collection('integrationConnections').doc(connectionId).get()).data() as { metadata?: Record<string, unknown> };
-    await db.collection('integrationConnections').doc(connectionId).set({ ...current, metadata: { ...(current.metadata ?? {}), payoutBankAccountId: 'acc_bank' } });
-    const connection = (await db.collection('integrationConnections').doc(connectionId).get()).data() as PublicIntegrationConnection;
+    const { event: payoutEvent } = await payoutBook(db, stripe, 'USD');
     const processor = createStripeConnectWebhookProcessor();
-    const event = (id: string, eventType: string, object: Record<string, unknown>) => ({
-      db: db as unknown as Firestore,
-      connection,
-      provider: 'stripe' as const,
-      externalEventId: id,
-      eventType,
-      payload: { livemode: (connection.metadata as { livemode?: boolean }).livemode ?? true, account: connection.externalAccountId, data: { object } },
-      rawBody: Buffer.from('{}'),
-    });
+    const event = payoutEvent;
     // Mapped accounts and the books' own currency: on its own this paid event would book at once.
     await processor(event('evt_failed', 'payout.failed', { id: 'po_late', amount: 5000, currency: 'usd', failure_code: 'account_closed' }));
     await processor(event('evt_paid_late', 'payout.paid', { id: 'po_late', amount: 5000, currency: 'usd', arrival_date: 1764400000 }));
