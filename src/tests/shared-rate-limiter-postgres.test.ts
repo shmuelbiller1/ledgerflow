@@ -4,7 +4,7 @@
  */
 import test, { before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { Firestore } from '../server/db/pgFirestore';
 import { SharedRateLimiter } from '../server/middleware/sharedRateLimiter';
 
@@ -96,17 +96,19 @@ describe('S-01 shared PostgreSQL limiter', { skip: !url && 'LF_TEST_DATABASE_URL
       return slot.allowed;
     }));
     assert.equal(outcomes.filter(Boolean).length >= 10, true);
+    // this test's own counter, by its key: another test's row in the same workspace never stands in for it
+    const target = `rl_${createHash('sha256').update(JSON.stringify([config.keyPrefix, workspaceId, 'email:m3@example.test'])).digest('hex')}`;
     const read = async () => (await first.pool.query<{ data: { count: number } }>(
-      `select data from public."rateLimitEntries" where workspace_id = $1 and data->>'keyHash' is not null order by id`, [workspaceId],
-    )).rows.map(r => r.data.count);
+      `select data from public."rateLimitEntries" where id = $1`, [target],
+    )).rows[0]?.data.count;
     const before = await read();
     const kept = outcomes.filter((ok, i) => ok && i % 4 >= 2).length;
-    assert.ok(before.includes(kept), `count ${before} should equal the ${kept} uses kept`);
+    assert.equal(before, kept, `the count should equal the ${kept} uses kept`);
     // a refund for a window that already ended does nothing; one far past zero stays at zero
     await a.refund('email:m3@example.test', 0, workspaceId);
-    assert.deepEqual(await read(), before);
+    assert.equal(await read(), before);
     for (let i = 0; i < kept + 3; i++) await b.refund('email:m3@example.test', Math.floor(Date.now() / 60_000) * 60_000 + 60_000, workspaceId);
-    assert.ok((await read()).includes(0));
+    assert.equal(await read(), 0);
     assert.equal((await a.checkAndIncrement('email:m3@example.test', workspaceId)).remaining, 9);
   });
 });

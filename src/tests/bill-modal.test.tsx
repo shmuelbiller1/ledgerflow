@@ -212,6 +212,8 @@ describe('Bill dialog', () => {
     setup();
     const note = await screen.findByText(/next number in your series could not be read/);
     assert.equal(note.id, 'bill-number-error');
+    // review on #1428: the warning is never hidden in the closed 'More options' section
+    assert.equal(note.closest('details')?.open, true);
     assert.equal(screen.getByLabelText('Bill Number').getAttribute('aria-describedby'), 'bill-number-error');
     type(screen.getByLabelText('Bill Number'), 'B-2001');
     await waitFor(() => assert.equal(screen.queryByText(/next number in your series could not be read/), null));

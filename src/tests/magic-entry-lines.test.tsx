@@ -270,6 +270,26 @@ describe('quick entry: what it sends', () => {
     }
   });
 
+  test('ME1 review: a lower-case code that is not an English word still counts ("80 thb" in dollar books is refused)', async () => {
+    const toasts = captureToasts();
+    const server = stubServer(serverScenarios.ok(), { isSave: isTxSave });
+    await openAndParse('paid 80 thb lunch cash today');
+    await save();
+    await settle();
+    assert.equal(server.saves().length, 0);
+    assert.ok(toasts.of('error').some(t => /in THB but your books are in USD/.test(t)), toasts.of('error').join(' | '));
+  });
+
+  test('ME1 review: the amount the currency marks is saved, not an earlier count ("2 cup of coffee for $8" is $8)', async () => {
+    const server = stubServer(serverScenarios.ok(), { isSave: isTxSave });
+    await openAndParse('Bought 2 cup of coffee for $8 cash today');
+    await save();
+    await settle();
+    assert.equal(server.saves().length, 1);
+    const lines = (server.saves()[0].body as { transaction: { lines: { amountCents: number }[] } }).transaction.lines;
+    assert.deepEqual(lines.map(l => Math.abs(l.amountCents)), [800, 800]);
+  });
+
   test('a dollar sign with a prefix names its own currency (R$ is reais, not dollars)', async () => {
     const toasts = captureToasts();
     const server = stubServer(serverScenarios.ok(), { isSave: isTxSave });

@@ -196,7 +196,10 @@ async function quarantineRefusedItem(
     payload: item.diagnosticPayload,
     retryTarget: null,
     now,
+    keepClosed: true,
   });
+  // closed by a person between the read above and this write: it stays closed
+  if (exception.status !== 'open') return { status: 'skipped_closed' as const, exception };
   return {
     status: 'quarantined' as const,
     exception,

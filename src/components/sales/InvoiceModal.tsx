@@ -162,6 +162,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           if (!wsId) return;
           const number = await nextDocumentNumber(wsId, 'invoice');
           setInvoice(prev => ({ ...prev, number }));
+          setFieldErrors(({ 'inv-number': _stale, ...rest }) => rest);
         } catch (e) {
           console.error('Failed to fetch next invoice number', e);
           // OPEN-191: say so under the number instead of keeping a made-up one silently

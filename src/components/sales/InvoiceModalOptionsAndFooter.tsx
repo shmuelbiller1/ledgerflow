@@ -64,7 +64,7 @@ export function InvoiceMoreOptionsSection({
   fieldError,
 }: InvoiceMoreOptionsSectionProps) {
   return (
-    <DocumentMoreOptions kind="invoice" documentKey={initialId || 'new'} hasValues={hasInvoiceOptions(invoice, workspaceCurrency, { memo, terms, emailSubject, attachments: attachments.length })}>
+    <DocumentMoreOptions kind="invoice" documentKey={initialId || 'new'} hasValues={hasInvoiceOptions(invoice, workspaceCurrency, { memo, terms, emailSubject, attachments: attachments.length }) || Boolean(fieldErrors['inv-number'])}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <label htmlFor="inv-number" className="micro-label">Invoice Number</label>

@@ -504,6 +504,21 @@ describe('E-50 review regressions: text extraction and document-local amounts', 
     assert.equal(email('Total: 12.00', { book: 'CAD' }).attachments[0].currency, 'CAD');
   });
 
+  it('review on #1428: a code counts only in capitals, a foreign tax line is passed over, and a grouped figure that goes on is not money', () => {
+    const cad = email('Total: 12.00 Cad design services').attachments[0];
+    assert.deepEqual([cad.currency, cad.amountCents], ['USD', 1200]);
+    const cadCaps = email('Total: 12.00 CAD').attachments[0];
+    assert.deepEqual([cadCaps.currency, cadCaps.amountCents], ['CAD', 1200]);
+    // the first tax line is in francs; the receipt's own tax in dollars follows it
+    const tax = email('Tax: CHF 1.00\nTax: USD 2.00\nGrand Total: USD 20.00').attachments[0];
+    assert.deepEqual([tax.currency, tax.amountCents, tax.taxAmountCents], ['USD', 2000, 200]);
+    assert.equal(email('Tax: CHF 1.00\nGrand Total: USD 20.00').attachments[0].taxAmountCents, 0);
+    // "EUR 1.234 567" and "EUR 1.234 x 2" are not 1,234 euros; "EUR 1.234" alone is
+    assert.equal(email('Total: EUR 1.234 567').attachments[0].amountCents, 0);
+    assert.equal(email('Total: EUR 1.234 x 2').attachments[0].amountCents, 0);
+    assert.equal(email('Total: EUR 1.234').attachments[0].amountCents, 123400);
+  });
+
   it('G3 (#1237): European totals are read as written, not as 0', () => {
     for (const [body, total, tax] of [
       ['MwSt/VAT: 2,00 €\nTotal: 12,50 €', 1250, 200],

@@ -109,6 +109,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
           if (!wsId) return;
           const number = await nextDocumentNumber(wsId, 'bill');
           setBill(prev => ({ ...prev, number }));
+          setFieldErrors(({ 'bill-number': _stale, ...rest }) => rest);
         } catch (e) {
           console.error('Failed to fetch next bill number', e);
           // OPEN-188: say so under the number instead of keeping a made-up one silently
@@ -520,7 +521,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             </div>
           </div>
 
-          <DocumentMoreOptions kind="bill" documentKey={initialBill?.id || "new"} hasValues={hasBillOptions(bill, workspaceCurrency, { memo, repeat, attachments: attachments.length })}>
+          <DocumentMoreOptions kind="bill" documentKey={initialBill?.id || "new"} hasValues={hasBillOptions(bill, workspaceCurrency, { memo, repeat, attachments: attachments.length }) || Boolean(fieldErrors['bill-number'])}>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">

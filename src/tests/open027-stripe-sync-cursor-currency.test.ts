@@ -315,6 +315,26 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
     }
   });
 
+  test('review on #1428: a replayed payout keeps an ignored exception closed, and names an entry it already booked', async () => {
+    const db = new StripeTestDb();
+    const stripe = fakeStripe([]);
+    const { event } = await payoutBook(db, stripe, 'USD');
+    const processor = createStripeConnectWebhookProcessor();
+    // booked while the books were in dollars
+    await processor(event('evt_ok', 'payout.paid', { id: 'po_old', amount: 5000, currency: 'usd', arrival_date: 1764400000 }));
+    assert.equal((await postedTransactions(db)).length, 1);
+    await db.collection('workspaces').doc(workspaceId).update({ currency: 'EUR' });
+    await processor(event('evt_replay', 'payout.paid', { id: 'po_old', amount: 5000, currency: 'usd', arrival_date: 1764400000 }));
+    const [linked] = await openExceptions(db);
+    assert.equal(linked?.reasonCode, 'CURRENCY_MISMATCH');
+    assert.match(linked.message, /already booked earlier, as entry /);
+    // a person ignores it; Stripe sends the same event again: it stays ignored
+    await resolveSyncException(db as unknown as Firestore, { workspaceId, exceptionId: linked.id, actorUid: owner.uid, status: 'ignored', resolutionNote: 'corrected by hand' });
+    await processor(event('evt_replay_2', 'payout.paid', { id: 'po_old', amount: 5000, currency: 'usd', arrival_date: 1764400000 }));
+    assert.equal((await openExceptions(db)).length, 0, 'the ignored payout is not reopened');
+    assert.equal((await postedTransactions(db)).length, 1, 'nothing booked twice');
+  });
+
   test('a payout parked for its currency is closed when Stripe later reports it failed', async () => {
     const db = new StripeTestDb();
     const stripe = fakeStripe([]);

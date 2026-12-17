@@ -303,6 +303,8 @@ describe('Invoice dialog', () => {
     render(<InvoiceModal isOpen onClose={() => {}} onSave={() => {}} customers={customers} accounts={accounts} />);
     const note = await screen.findByText(/next number in your series could not be read/);
     assert.equal(note.id, 'inv-number-error');
+    // review on #1428: the warning is never hidden in the closed 'More options' section
+    assert.equal(note.closest('details')?.open, true);
     assert.equal(screen.getByLabelText('Invoice Number').getAttribute('aria-describedby'), 'inv-number-error');
     fireEvent.change(screen.getByLabelText('Invoice Number'), { target: { value: 'INV-2001' } });
     await waitFor(() => assert.equal(screen.queryByText(/next number in your series could not be read/), null));

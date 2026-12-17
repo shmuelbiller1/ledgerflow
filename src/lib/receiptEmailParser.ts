@@ -326,9 +326,9 @@ function signCurrency(sign: string | undefined, book: string): string | undefine
   if (raw === '€') return 'EUR';
   if (raw === '£') return 'GBP';
   if (raw === '¥') return 'JPY';
-  const code = raw.toUpperCase();
-  if (code === 'NIS') return 'ILS';
-  return AMOUNT_CODES.includes(code) ? code : undefined;
+  // an ISO code counts only as written, in capitals: "Total: 12.00 Cad design" is not Canadian dollars
+  if (raw === 'NIS') return 'ILS';
+  return AMOUNT_CODES.includes(raw) ? raw : undefined;
 }
 
 /**
@@ -387,15 +387,21 @@ function normalizeNumericToken(raw: string, currency: string): string {
  * (before or after), or `currency` when it carries none. A converted figure elsewhere on the receipt
  * ("CA$ 20.00 (US$ 14.60)") does not change the total's currency.
  */
-function extractLabeledAmount(text: string, labels: RegExp[], currency: string, book: string): { cents: number; currency: string } {
+function extractLabeledAmount(text: string, labels: RegExp[], currency: string, book: string, only?: string): { cents: number; currency: string } {
   for (const labelRe of labels) {
-    const match = text.match(labelRe);
-    if (!match?.[2]) continue;
-    // "$12.00 USD": a bare dollar sign before the amount is named by the code after it.
-    const sign = match[1] === '$' && match[3] ? match[3] : match[1] || match[3];
-    const amountCurrency = signCurrency(sign, book) ?? currency;
-    const parsed = parseReceiptAmount(normalizeNumericToken(match[2], amountCurrency), amountCurrency);
-    if (parsed !== null && parsed > 0) return { cents: parsed, currency: amountCurrency };
+    for (const match of text.matchAll(new RegExp(labelRe.source, labelRe.flags.includes('g') ? labelRe.flags : labelRe.flags + 'g'))) {
+      if (!match[2]) continue;
+      // "$12.00 USD": a bare dollar sign before the amount is named by the code after it.
+      const sign = match[1] === '$' && match[3] ? match[3] : match[1] || match[3];
+      const amountCurrency = signCurrency(sign, book) ?? currency;
+      // a tax in another currency than the total (a converted line) is not this receipt's tax: look further
+      if (only && amountCurrency !== only) continue;
+      // "EUR 1.234 567" / "EUR 1.234 x 2": a point-grouped whole amount followed by a group or a count is not money
+      if (POINT_THOUSANDS.has(amountCurrency) && /^\d{1,3}(?:\.\d{3})+$/.test(match[2])
+        && /^(?:\s[0-9]{3}(?![0-9])|\s{0,4}[x×]\s{0,4}[$€£₪¥]?\s{0,2}[0-9])/.test(text.slice((match.index ?? 0) + match[0].length))) continue;
+      const parsed = parseReceiptAmount(normalizeNumericToken(match[2], amountCurrency), amountCurrency);
+      if (parsed !== null && parsed > 0) return { cents: parsed, currency: amountCurrency };
+    }
   }
   return { cents: 0, currency };
 }
@@ -557,8 +563,8 @@ export function parseReceiptEmail(
     const total = extractLabeledAmount(combinedText, TOTAL_LABELS, detectCurrency(combinedText, defaultCurrency), defaultCurrency);
     const currency = total.currency;
     const amountCents = total.cents;
-    const tax = extractLabeledAmount(combinedText, TAX_LABELS, currency, defaultCurrency);
     // A tax figure in another currency than the total (a converted line) is not this receipt's tax.
+    const tax = extractLabeledAmount(combinedText, TAX_LABELS, currency, defaultCurrency, currency);
     const rawTax = tax.currency === currency ? tax.cents : 0;
     const taxAmountCents = amountCents > 0 && rawTax > 0 && rawTax < amountCents ? rawTax : 0;
     const documentNumber = extractDocumentNumber(combinedText);

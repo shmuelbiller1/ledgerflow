@@ -644,6 +644,8 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
       const wsSnap = await db.collection('workspaces').doc(connection.workspaceId).get();
       const refusal = currencyRefusal(currency, bookCurrencyFrom(wsSnap.data()) ?? '', `Stripe payout ${payoutId}`);
       if (refusal) {
+        // a payout booked before this check existed names its entry, so that entry is corrected, not doubled
+        const link = await findExternalEntityLink(db, { workspaceId: connection.workspaceId, provider: 'stripe', connectionId: connection.id, entityType: 'transaction', externalId: payoutId });
         await quarantineSyncException(db, {
           workspaceId: connection.workspaceId,
           connectionId: connection.id,
@@ -651,8 +653,11 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
           entityType: 'transaction',
           externalId: payoutId,
           reasonCode: refusal.reasonCode,
-          message: refusal.message,
+          message: link
+            ? `${refusal.message} It was already booked earlier, as entry ${link.internalId}: correct that entry instead of recording it again, then mark this item resolved.`
+            : refusal.message,
           payload: { kind: 'stripe_payout', payoutId, amountCents: rawAmount, amount: rawAmount, currency, date: dateIso, description },
+          keepClosed: true,
         });
         return;
       }
@@ -667,6 +672,7 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
           reasonCode: 'UNMAPPED_ACCOUNT',
           message: 'Stripe payout received before cashAccountId and payoutBankAccountId were mapped on the connection.',
           payload: { kind: 'stripe_payout', payoutId, amountCents: rawAmount, amount: rawAmount, currency, date: dateIso, description },
+          keepClosed: true,
         });
         return;
       }
