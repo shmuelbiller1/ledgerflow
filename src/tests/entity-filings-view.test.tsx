@@ -85,24 +85,24 @@ test('ARCH-3: a tax treatment kept in Settings → Facts makes its filing due', 
 
 test('ARCH-3: a combination of label values is evaluated on the facts of all its parts', () => {
   workspaceWith(
-    { books: { place: { country: 'IL' } }, labels: { 'world:tx': { place: { country: 'US', state: 'TX' } } } },
+    { books: { place: { country: 'IL' } }, labels: { 'world:New York': { place: { country: 'US', state: 'NY' } } } },
     { labels: { 'entity:llc': [{ attribute: 'taxTreatment', value: 'partnership', evidence: { kind: 'declared' } }] } },
   );
-  useLedgerStore.setState({ dimensionNodes: [{ id: 'tx', dimensionId: 'world', description: 'Texas' }, { id: 'llc', dimensionId: 'entity', description: 'The LLC' }] } as never);
+  useLedgerStore.setState({ dimensionNodes: [{ id: 'New York', dimensionId: 'world', description: 'New York' }, { id: 'llc', dimensionId: 'entity', description: 'The LLC' }] } as never);
   render(<EntityFilingsCalendarView/>);
-  // neither part alone owes a US partnership return: Texas has no treatment, the LLC alone is in Israel (the books)
+  // neither part alone owes a US partnership return: New York has no treatment, the LLC alone is in Israel (the books)
   assert.equal(dueRows().some(cells => cells[1] === 'Form 1065'), false);
   const add = screen.getByRole('button', { name: 'Add combination' }) as HTMLButtonElement;
   assert.equal(add.disabled, true, 'one value is not a combination');
-  fireEvent.change(screen.getByLabelText('world'), { target: { value: 'tx' } });
+  fireEvent.change(screen.getByLabelText('world'), { target: { value: 'New York' } });
   assert.equal(add.disabled, true);
   fireEvent.change(screen.getByLabelText('entity'), { target: { value: 'llc' } });
   fireEvent.click(add);
   const row = dueRows().find(cells => cells[1] === 'Form 1065');
-  assert.ok(row, 'the Texas LLC owes the partnership return');
-  assert.equal(row[0], 'entity:llc+world:tx');
+  assert.ok(row, 'the New York LLC owes the partnership return');
+  assert.equal(row[0], 'entity:llc+world:New%20York');
   // removing the combination removes what it owes
-  fireEvent.click(screen.getByRole('button', { name: 'Remove combination entity:llc+world:tx' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove combination entity:llc+world:New%20York' }));
   assert.equal(dueRows().some(cells => cells[1] === 'Form 1065'), false);
 });
 

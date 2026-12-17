@@ -38,7 +38,7 @@ export interface ThresholdAssessment {
   comparable: boolean;
   progressPercent: number | null;
   remainingCents: number | null;
-  result: 'below' | 'at' | 'over' | 'currency-mismatch';
+  result: 'below' | 'at' | 'over' | 'potentially-over' | 'currency-mismatch';
   /**
    * ARCH-3: posted sales in the period, with this activity, made on days when the entity's facts (country, …) did not
    * meet the rule — for example before its country fact started. They are not in `salesCents`; shown, never dropped.
@@ -365,9 +365,10 @@ export function registrationThresholdWatch(input: RegistrationThresholdWatchInpu
         }
         const baseCurrency = input.baseCurrency?.toUpperCase();
         const comparable = Boolean(baseCurrency && baseCurrency === rule.effect.currency);
+        const evaluatedCents = salesCents + undecidedCents;
         const progressPercent = comparable ? salesCents / rule.effect.thresholdCents * 100 : null;
         const remainingCents = comparable ? rule.effect.thresholdCents - salesCents : null;
-        const result = !comparable ? 'currency-mismatch' : salesCents > rule.effect.thresholdCents ? 'over' : salesCents === rule.effect.thresholdCents ? 'at' : 'below';
+        const result = !comparable ? 'currency-mismatch' : salesCents > rule.effect.thresholdCents ? 'over' : evaluatedCents > rule.effect.thresholdCents ? 'potentially-over' : salesCents === rule.effect.thresholdCents ? 'at' : 'below';
         rows.push({
           id: `${entityId}|${activityValue}|${rule.id}|${window.start}`,
           entityId,

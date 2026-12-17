@@ -58,6 +58,8 @@ for (const width of [390, 1280])
     test(`EU-B1 New opens each form and can repeat on the same page ${width}px ${theme}`, async ({
       page,
     }) => {
+      // This exercises six distinct create forms plus shortcuts and dismissal in one browser page.
+      test.setTimeout(60_000);
       await page.setViewportSize({ width, height: 900 });
       await page.route("**/api/**", (route) => route.fulfill({ json: {} }));
       await page.route("**/rest/v1/**", (route) =>

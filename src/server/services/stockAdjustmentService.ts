@@ -10,6 +10,8 @@ import { stockByLocation, type StockMove } from '../../lib/stockMoves';
 import { isConsignorLocationNode, resolveLocationNode } from '../../lib/consignmentStock';
 import type { DimensionNode } from '../../types';
 import { isStandardizing, validStandardCost } from '../../lib/standardCostSettings';
+import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
+import type { Transaction as LedgerTransaction } from '../../types';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string };
 
@@ -67,6 +69,7 @@ export interface StockAdjustmentAccounts {
   currency: string;
   /** W-02: whether the stock history is set up (a count at a location needs it). */
   historyKept: boolean;
+  budgetWarnings?: BudgetWarning[];
 }
 
 /** The checks and reads ahead of the write (read-only); the command runner and `adjustStock` share them. */
@@ -78,12 +81,27 @@ export async function prepareAdjustStock(db: Firestore, input: StockAdjustmentIn
   const inventoryAcc = accounts.get(input.inventoryAccountId);
   const offsetAcc = accounts.get(input.offsetAccountId);
   if (!inventoryAcc || !offsetAcc) throw new StockAdjustmentError(400, 'Choose accounts from this workspace');
-  return {
-    inventoryAcc: { id: inventoryAcc.id, name: inventoryAcc.name },
-    offsetAcc: { id: offsetAcc.id, name: offsetAcc.name },
-    currency: String(input.wsData?.currency || 'USD'),
-    historyKept: await stockMovesReady(db),
-  };
+  const historyKept = await stockMovesReady(db);
+  let budgetWarnings: BudgetWarning[] = [];
+  // A location count needs its location-specific opening quantity; defer that uncommon plan to
+  // the posting's established stock-history check rather than budget against the total item count.
+  if (!(input.kind === 'count' && input.locationId)) {
+    const itemDocs = await Promise.all(input.changes.map(change => db.collection('inventory').doc(change.itemId).get()));
+    const changes = input.changes.flatMap((change, i) => {
+      const item = itemDocs[i].data();
+      if (!item || item.workspaceId !== workspaceId) return [];
+      const before = Number(item.quantityAtHand) || 0;
+      const delta = input.kind === 'count' ? Number(change.counted) - before : Number(change.quantityChange) || 0;
+      const unitCost = input.kind === 'purchase' && change.unitCostCents !== undefined ? change.unitCostCents : Number(item.unitCostCents) || 0;
+      const valueCents = Math.round(delta * unitCost);
+      return valueCents ? [{ accountId: inventoryAcc.id, amountCents: valueCents }, { accountId: offsetAcc.id, amountCents: -valueCents }] : [];
+    });
+    if (changes.length) {
+      const planned = { id: 'stock-adjustment-budget-preview', workspaceId, uid: input.user.uid, date, status: 'completed', type: 'journal', currency: String(input.wsData?.currency || ''), totalAmountCents: Math.abs(changes.filter(x => x.amountCents > 0).reduce((a, x) => a + x.amountCents, 0)), lines: changes } as unknown as LedgerTransaction;
+      budgetWarnings = await budgetWarningsFor(db, workspaceId, input.wsData as Record<string, unknown>, [planned]);
+    }
+  }
+  return { inventoryAcc: { id: inventoryAcc.id, name: inventoryAcc.name }, offsetAcc: { id: offsetAcc.id, name: offsetAcc.name }, currency: String(input.wsData?.currency || 'USD'), historyKept, budgetWarnings };
 }
 
 export async function adjustStock(db: Firestore, input: StockAdjustmentInput): Promise<StockAdjustmentResult> {
@@ -104,7 +122,7 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
   if (input.locationId) {
     const locNodes = (
       await t.get(db.collection('dimensionNodes').where('workspaceId', '==', workspaceId).where('dimensionId', '==', 'location'))
-    ).docs.map(d => d.data() as unknown as DimensionNode);
+    ).docs.map(d => ({ ...d.data(), id: d.id }) as unknown as DimensionNode);
     const resolved = resolveLocationNode(input.locationId, locNodes);
     if (isConsignorLocationNode(resolved)) {
       throw new StockAdjustmentError(
@@ -170,6 +188,12 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
         description: `${m.name}: ${m.before} → ${m.after}`,
       }));
       lines.push({ id: `line-${lines.length + 1}`, accountId: offsetAcc.id, accountName: offsetAcc.name, amountCents: -valueCents, description: input.reason ? `${label}: ${input.reason}` : label });
+      const planned = {
+        id: 'stock-adjustment-budget-plan', workspaceId, uid: input.user.uid, date, status: 'completed', type: 'journal', currency,
+        totalAmountCents: Math.abs(valueCents), lines,
+      } as unknown as LedgerTransaction;
+      const warnings = await budgetWarningsFor(db, workspaceId, ws, [planned], t);
+      enforceBudgetControl(ws, warnings);
       const tx = await TransactionValidator.validateAndPrepare({
         id: db.collection('transactions').doc().id,
         workspaceId,

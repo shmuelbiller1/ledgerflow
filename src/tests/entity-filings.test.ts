@@ -1,7 +1,7 @@
 /** The filings each entity owes for a year, with evidence (PLAN §10). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entityFilings } from '../lib/tax/entityFilings';
+import { entityFilings, entitySelection } from '../lib/tax/entityFilings';
 import type { FactSources } from '../lib/rules/facts';
 
 const verified = { kind: 'authority' as const, ref: 'letter', verifiedBy: 'acct', verifiedAt: '2026-01-10' };
@@ -13,6 +13,11 @@ const sources: FactSources = {
     'world:np': [{ attribute: 'country', value: 'US' }, { attribute: 'exemptStatus', value: 'recognized_exempt' }],
   },
 };
+
+test('label values containing plus signs survive entity key encoding and parsing', () => {
+  const encoded = `world:${encodeURIComponent('x+y')}`;
+  assert.deepEqual(entitySelection(encoded), { dimensions: { world: 'x+y' }, order: ['world'] });
+});
 
 test('each entity\'s filings: the books (Israeli company), a verified S corporation, a declared one, a declared exemption', () => {
   const [books, tx, ny, np] = entityFilings(sources, ['world:tx', 'world:ny', 'world:np'], 2026);

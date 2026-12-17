@@ -40,6 +40,8 @@ export interface LenderReadyPackageInput {
   invoices: readonly Invoice[];
   bills: readonly Bill[];
   payments?: readonly Payment[];
+  /** Immutable dated settlements (credits and write-offs as well as cash), in document minor units. */
+  settlementAllocations?: ReadonlyArray<{ documentId: string; documentType: 'invoice' | 'bill'; date: string; amountCents: number; kind?: string; sourceType?: string; sourceId?: string; reversedBy?: string }>;
   reconciliations?: ReadonlyArray<ReconciliationSession | {
     accountId?: string;
     bankAccountId?: string;
@@ -126,6 +128,7 @@ function reconstructDocumentOpenCentsAsOf(
   cutoffDate: string,
   generatedDay: string,
   payments: readonly Payment[] | undefined,
+  allocations: LenderReadyPackageInput['settlementAllocations'],
 ): number {
   if (doc.status === 'draft' || doc.status === 'void' || (doc.status as string) === 'cancelled') return 0;
   const docDate = String(doc.date || '').slice(0, 10);
@@ -141,7 +144,7 @@ function reconstructDocumentOpenCentsAsOf(
       '',
   ).slice(0, 10);
 
-  if (payments === undefined) {
+  if (payments === undefined && !allocations?.length) {
     if (cutoffDate >= generatedDay || (currentPaidCents === 0 && doc.status !== 'paid')) {
       return calculateAmountDue(doc);
     }
@@ -156,7 +159,21 @@ function reconstructDocumentOpenCentsAsOf(
 
   let settledThroughCutoff = 0;
   let settledAllTime = 0;
-  for (const p of payments) {
+  const coveredPayments = new Map<string, number>();
+  for (const row of allocations || []) {
+    if (row.documentId !== doc.id || row.documentType !== side || !row.date) continue;
+    // Deposit applications already reduce netObligationCents above; other allocation events are additive.
+    if (row.kind === 'deposit') continue;
+    const cents = Math.trunc(Number(row.amountCents) || 0);
+    if (!cents) continue;
+    if (row.sourceType === 'payment' && row.sourceId && ['payment', 'advance_application'].includes(String(row.kind || ''))) {
+      const key = `${row.sourceId}|${doc.id}`;
+      coveredPayments.set(key, (coveredPayments.get(key) || 0) + Math.max(0, cents));
+    }
+    settledAllTime += cents;
+    if (row.date.slice(0, 10) <= cutoffDate) settledThroughCutoff += cents;
+  }
+  for (const p of payments || []) {
     const pStatus = String((p as { status?: string }).status || 'completed');
     if (pStatus === 'void' || pStatus === 'reversed' || pStatus === 'failed' || pStatus === 'draft') continue;
     const pDay = String((p as { paymentDate?: string }).paymentDate || p.date || '').slice(0, 10);
@@ -175,6 +192,7 @@ function reconstructDocumentOpenCentsAsOf(
         matchedCents += Math.max(0, Math.trunc(p.amountCents || 0));
       }
     }
+    matchedCents = Math.max(0, matchedCents - (coveredPayments.get(`${p.id}|${doc.id}`) || 0));
     if (matchedCents <= 0) continue;
     settledAllTime += matchedCents;
     if (pDay && pDay <= cutoffDate) {
@@ -377,7 +395,7 @@ export function buildLenderReadyPackage(
   const generatedDay = String(input.generatedAt || '').slice(0, 10) || input.period.to;
 
   for (const inv of input.invoices) {
-    const dueCents = reconstructDocumentOpenCentsAsOf(inv, 'invoice', input.period.to, generatedDay, input.payments);
+    const dueCents = reconstructDocumentOpenCentsAsOf(inv, 'invoice', input.period.to, generatedDay, input.payments, input.settlementAllocations);
     if (dueCents <= 0) continue;
     const invDate = String(inv.date || '').slice(0, 10);
     // The row keeps the document's own figure in its own currency; the total is converted to home.
@@ -398,7 +416,7 @@ export function buildLenderReadyPackage(
   }
 
   for (const bill of input.bills) {
-    const dueCents = reconstructDocumentOpenCentsAsOf(bill, 'bill', input.period.to, generatedDay, input.payments);
+    const dueCents = reconstructDocumentOpenCentsAsOf(bill, 'bill', input.period.to, generatedDay, input.payments, input.settlementAllocations);
     if (dueCents <= 0) continue;
     const billDate = String(bill.date || '').slice(0, 10);
     openPayablesCents += convertMinorUnits(dueCents, bill.exchangeRate && bill.exchangeRate > 0 ? bill.exchangeRate : 1, bill.currency || currency, currency);

@@ -48,14 +48,11 @@ import { CREDIT_LIMIT_METADATA_KEY } from '../lib/customerCreditLimits';
 import { deriveScopedOperationKey, requestPayloadHash } from '../server/utils/idempotency';
 import { RMAS_METADATA_FIELD, WARRANTIES_METADATA_FIELD, warrantyRecordKey } from '../lib/warehouseRecords';
 import { autoRuleCreateCommand, autoRuleCreateInput, autoRuleUpdateCommand, autoRuleUpdateInput, autoRuleGroupCommand, autoRuleGroupInput, autoRuleRecordHitsCommand, autoRuleRecordHitsInput, autoRuleDeleteCommand, autoRuleDeleteInput } from '../server/commands/autoRules';
-
 import {
   captureResponse, fakeRequest, invocationInput, MemoryDb, owner, recordingCommand, ReplayOnRetryMemoryDb,
   runnerDependencies, seedWorkspace, type TestCounters, workspaceId,
 } from './helpers/commandTestUtils';
 import { REGISTERED_COMMAND_AREAS, REGISTERED_COMMAND_NAMES } from './fixtures/registeredCommands';
-
-
 test('the default registry is sorted and unique across the registered command domains', () => {
   const registry = createDefaultCommandRegistry();
   assert.deepEqual(registry.names(), [...REGISTERED_COMMAND_NAMES]);
@@ -98,8 +95,6 @@ test('the default registry is sorted and unique across the registered command do
     assert.equal(schema.type, 'object', `${command.name} exposes a JSON Schema object`);
   }
 });
-
-
 test('invoice.create and bill.create expose the existing document schemas and reject unsafe ids or incomplete bills', () => {
   const invoiceExample = invoiceCreateCommand.describe.example as { invoice: Record<string, unknown> };
   const billExample = billCreateCommand.describe.example as { bill: Record<string, unknown> };
@@ -113,7 +108,6 @@ test('invoice.create and bill.create expose the existing document schemas and re
   const { dueDate: _dueDate, ...incompleteBill } = billExample.bill;
   assert.equal(billCreateInput.safeParse({ bill: incompleteBill }).success, false);
 });
-
 test('document CRUD commands publish valid examples and keep document ids and workspace scope out of update data', () => {
   const creditExample = creditNoteCreateCommand.describe.example as { creditNote: Record<string, unknown> };
   const vendorExample = vendorCreditCreateCommand.describe.example as { vendorCredit: Record<string, unknown> };

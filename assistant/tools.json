@@ -2539,7 +2539,7 @@
     },
     {
       "name": "propose_budget_delete",
-      "description": "Propose budget.delete for review; never apply it to the live books. Remove one budget line; do not use it to remove a posting or an account, which have their own commands.\nExample input: {\"id\":\"budget_rent_2026_11\"}\nNOT_FOUND: The objective is not in the selected workspace. Reload the plan and choose an objective in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to change the plan.",
+      "description": "Propose budget.delete for review; never apply it to the live books. Remove one budget line; do not use it to remove a posting or an account, which have their own commands.\nExample input: {\"id\":\"budget_rent_2026_11\"}\nNOT_FOUND: The objective is not in the selected workspace. Reload the plan and choose an objective in this workspace.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to change the plan.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
@@ -2557,7 +2557,7 @@
     },
     {
       "name": "propose_budget_save",
-      "description": "Propose budget.save for review; never apply it to the live books. Add or change a budget line — a plan for one account over one cycle; do not use it to record spending, which is a posting.\nExample input: {\"targetId\":\"acct_rent\",\"targetType\":\"account\",\"amountCents\":250000,\"period\":\"monthly\",\"startDate\":\"2026-11-01\"}\nINVALID_INPUT: The amount is not whole cents, the cycle is not monthly, quarterly or yearly, or the start date is not a day. Send the amount in cents and the date as YYYY-MM-DD.\nNOT_FOUND: The objective being changed is not in the selected workspace. Reload the plan and choose an objective in this workspace.\nROLE_REQUIRED: The caller is a viewer. Ask an owner, accountant or bookkeeper to change the plan.",
+      "description": "Propose budget.save for review; never apply it to the live books. Add or change a budget line — a plan for one account over one cycle; do not use it to record spending, which is a posting.\nExample input: {\"targetId\":\"acct_rent\",\"targetType\":\"account\",\"amountCents\":250000,\"period\":\"monthly\",\"startDate\":\"2026-11-01\"}\nINVALID_INPUT: The amount is not whole cents, the cycle is not monthly, quarterly or yearly, or the start date is not a day. Send the amount in cents and the date as YYYY-MM-DD.\nNOT_FOUND: The objective being changed is not in the selected workspace. Reload the plan and choose an objective in this workspace.\nROLE_REQUIRED: The caller is not the workspace owner. Ask the owner to change the plan.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {
