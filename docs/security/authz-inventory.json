@@ -1774,7 +1774,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "35e1be92fedb4d6c2766712c6ef26475533dd86b",
+  "sourceRevision": "db7ef5d628c78debb74177291a9fe8e344989521",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -24855,7 +24855,7 @@
       "operation": "journal.create",
       "source": "src/server/commands/ledger.ts",
       "line": 1,
-      "fingerprint": "02398cbdaaf3e31e8bbab892a0be0a32d823f4cdc374e6e3e6fd63e6e7c64e2f",
+      "fingerprint": "140bc58a53f6b002d99e2ff49eacfbe2b2a8cd800e92a1bac5b3bf5efe89a335",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25537,7 +25537,7 @@
       "operation": "payroll.approval",
       "source": "src/server/commands/payroll.ts",
       "line": 1,
-      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
+      "fingerprint": "8fec9fef4b34155ba71b03caaaa5003cada240b5f83a95dcc5f9c710f5b116fa",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25572,7 +25572,7 @@
       "operation": "payroll.approve",
       "source": "src/server/commands/payroll.ts",
       "line": 1,
-      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
+      "fingerprint": "8fec9fef4b34155ba71b03caaaa5003cada240b5f83a95dcc5f9c710f5b116fa",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25609,7 +25609,7 @@
       "operation": "payroll.import",
       "source": "src/server/commands/payroll.ts",
       "line": 1,
-      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
+      "fingerprint": "8fec9fef4b34155ba71b03caaaa5003cada240b5f83a95dcc5f9c710f5b116fa",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25645,7 +25645,7 @@
       "operation": "payroll.posting",
       "source": "src/server/commands/payroll.ts",
       "line": 1,
-      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
+      "fingerprint": "8fec9fef4b34155ba71b03caaaa5003cada240b5f83a95dcc5f9c710f5b116fa",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25679,7 +25679,7 @@
       "operation": "payroll.reject",
       "source": "src/server/commands/payroll.ts",
       "line": 1,
-      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
+      "fingerprint": "8fec9fef4b34155ba71b03caaaa5003cada240b5f83a95dcc5f9c710f5b116fa",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25714,7 +25714,7 @@
       "operation": "payroll.run",
       "source": "src/server/commands/payroll.ts",
       "line": 1,
-      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
+      "fingerprint": "8fec9fef4b34155ba71b03caaaa5003cada240b5f83a95dcc5f9c710f5b116fa",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25753,7 +25753,7 @@
       "operation": "payroll.undo",
       "source": "src/server/commands/payroll.ts",
       "line": 1,
-      "fingerprint": "7196d3f2ba4a3aecdeac2ac6348e6fed591d503e7cd5fd25b77a70717de4a7ff",
+      "fingerprint": "8fec9fef4b34155ba71b03caaaa5003cada240b5f83a95dcc5f9c710f5b116fa",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -46661,7 +46661,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.delete '/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 311,
+      "line": 310,
       "operation": "transactionRouter.delete '/:id'",
       "fingerprint": "ed7663a17270024ede8a28dea3ce7b22cc2b26a2a96d2c70c28703f7934b15db",
       "policy": "route-unreviewed",
@@ -46714,7 +46714,7 @@
       "source": "src/server/routes/transactions/crudRoutes.ts",
       "line": 134,
       "operation": "transactionRouter.post '/'",
-      "fingerprint": "6939e1db98abfa04f9232182ff9922439703d7f1333077dd85d471c5e75dd50e",
+      "fingerprint": "9ac2bf0c4dd23aaeb6733d372b46cf6783fcd13223cdb78af077f0ace7986e34",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -46744,7 +46744,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/batch-create'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 233,
+      "line": 232,
       "operation": "transactionRouter.post '/batch-create'",
       "fingerprint": "5538cc37c078deb1971dd65872acce1a758b01c98408a0f2d6c82b7bb1a287ff",
       "policy": "route-unreviewed",
@@ -46772,7 +46772,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.put '/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 287,
+      "line": 286,
       "operation": "transactionRouter.put '/:id'",
       "fingerprint": "39c5d250dc0126d3dedafb9986225cfb0b7086e600d2b6a59fb11111e510bc8e",
       "policy": "route-unreviewed",
