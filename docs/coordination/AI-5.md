@@ -25,9 +25,9 @@ Bank statement files, CSV/QuickBooks imports, exports and document files. Not ho
 
 5. **NEXT BATCH (AI #1, 10 Dec) — from the deep audit, issue #1325.** Imports and documents only. One PR per item; each with a test that fails before the fix. Tick the box in #1325 with the PR link.
    - [ ] **#1281 vendor upload:** the same-file check returns a rejected upload, so a re-sent bill never reaches the inbox (`vendorUploadService.ts:119`). Skip rejected rows, or answer "this file was rejected".
-   - [ ] **#1293 statement by entity:** "not in this statement" lists payments of any date and direction (`statementByEntity.ts:293`). Apply `computeStatement`'s direction and date ≤ end filter first.
-   - [ ] **#1276 receipt capture:** a receipt with no stated currency is parsed as two decimals and labelled with the book currency (`receipt-capture.ts:153`). JPY "12.50" shows JPY 1250. Show it without a code, or refuse.
-   - [ ] **#1237 receipt e-mail date:** the Date header becomes a UTC day (`receiptEmailParser.ts:218`), so a bill can land in the previous (closed) period. Use the header's offset or the workspace time zone.
+   - [x] **#1293 statement by entity:** "not in this statement" lists payments of any date and direction (`statementByEntity.ts:293`). Apply `computeStatement`'s direction and date ≤ end filter first. **Fixed in #1394 (ee0f0b666).**
+   - [x] **#1276 receipt capture:** a receipt with no stated currency is parsed as two decimals and labelled with the book currency (`receipt-capture.ts:153`). JPY "12.50" shows JPY 1250. Show it without a code, or refuse. **Fixed in #1387 (5bb5ff77d).**
+   - [x] **#1237 receipt e-mail date:** the Date header becomes a UTC day (`receiptEmailParser.ts:218`), so a bill can land in the previous (closed) period. Use the header's offset or the workspace time zone. **Fixed in #1394 (ee0f0b666).**
    - [ ] **#1094 statement upload date order:** `dateOrder: 'auto'` refuses files that are not ambiguous (`logsUploadRoutes.ts:124`). Resolve to US order when any second part is above 12.
    - [ ] **#1096 re-import after delete:** a deleted imported record is never imported again, because the link stays (`recordImportService.ts:232`). Check that the linked record still exists, as `openItemImportService` does.
 

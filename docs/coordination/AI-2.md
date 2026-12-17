@@ -42,7 +42,7 @@ file at once. Tick your items here (`[x]` with the PR number, `[~]` with what is
 
 
 **FOLLOW-UPS from AI #1's audit of #1320 (10 Dec; merged 9b0520f5c).** One PR; each fix with a test that fails before it.
-   - [ ] `BudgetManager.tsx:99` discard keeps `editingBudget`/`newBudget`/labels → "New budget" after discarding an edit overwrites the edited budget. Reset in the discard callback.
+   - [x] `BudgetManager.tsx:99` discard keeps `editingBudget`/`newBudget`/labels → "New budget" after discarding an edit overwrites the edited budget. Reset in the discard callback. **Fixed in #1394 (ee0f0b666).**
    - [x] `ApiHubKeys.tsx:49` discard keeps name/scopes/expiry/perMinute → reset them. · **fixed in #1391 (ef97c02e6)**
    - [ ] Behaviour tests (untouched closes, dirty prompts, decline keeps data) for FixedAssets, CreditNotes, Intercompany, HourlyPay, TimeOff, Ledger account, MagicEntry, QueryView, Projects, PurchaseOrders receive.
    - [ ] `unsaved-changes-dialog-completeness.test.ts:138` ratchet counts per file, not per dialog → compare counts or classify each extra unguarded `useDialog(`.

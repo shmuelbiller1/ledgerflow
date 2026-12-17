@@ -27,7 +27,7 @@
 - [x] `silent-catch` src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate
 - [x] `silent-catch` src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize
 - [x] `silent-catch` src/components/ledger/StatementImporter.tsx:335 — saveColumnLayout
-- [ ] `silent-catch` src/components/ledger/TransactionGridShared.tsx:56 — handleEvaluateAndSave
+- [x] `silent-catch` src/components/ledger/TransactionGridShared.tsx:56 — handleEvaluateAndSave
 - [ ] `silent-catch` src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus
 - [x] `silent-catch` src/components/platform/ToolsCatalog.tsx:139 — (anonymous)
 - [ ] `silent-catch` src/components/platform/useApiHubModel.ts:94 — loadBillingStatus
