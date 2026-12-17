@@ -509,6 +509,10 @@ describe('E-50 review regressions: text extraction and document-local amounts', 
     assert.deepEqual([cad.currency, cad.amountCents], ['USD', 1200]);
     const cadCaps = email('Total: 12.00 CAD').attachments[0];
     assert.deepEqual([cadCaps.currency, cadCaps.amountCents], ['CAD', 1200]);
+    // the same for the codes looked for anywhere in the text: "Eur design" is not euros
+    for (const word of ['Eur', 'eur', 'Gbp', 'jpy', 'Kwd', 'nis', 'Ils'])
+      assert.equal(email(`Total: 12.00 ${word} design services`).attachments[0].currency, 'USD', word);
+    assert.equal(email('Total: 12.00 EUR').attachments[0].currency, 'EUR');
     // the first tax line is in francs; the receipt's own tax in dollars follows it
     const tax = email('Tax: CHF 1.00\nTax: USD 2.00\nGrand Total: USD 20.00').attachments[0];
     assert.deepEqual([tax.currency, tax.amountCents, tax.taxAmountCents], ['USD', 2000, 200]);

@@ -338,11 +338,12 @@ function signCurrency(sign: string | undefined, book: string): string | undefine
  */
 function detectCurrency(text: string, fallback: string): string {
   const book = fallback.trim().toUpperCase();
-  if (/₪|ש["״]ח|\bILS\b|\bNIS\b/i.test(text)) return 'ILS';
-  if (/\bKWD\b|ד\.כ/i.test(text)) return 'KWD';
-  if (/\bJPY\b|¥/i.test(text)) return 'JPY';
-  if (/\bEUR\b|€/i.test(text)) return 'EUR';
-  if (/\bGBP\b|£/i.test(text)) return 'GBP';
+  // codes count only in capitals, as in signCurrency: "12.00 Eur design" is not euros
+  if (/₪|ש["״]ח|\bILS\b|\bNIS\b/.test(text)) return 'ILS';
+  if (/\bKWD\b|ד\.כ/.test(text)) return 'KWD';
+  if (/\bJPY\b|¥/.test(text)) return 'JPY';
+  if (/\bEUR\b|€/.test(text)) return 'EUR';
+  if (/\bGBP\b|£/.test(text)) return 'GBP';
   const prefixed = /\b(US|CA|C|AU|A|NZ|HK|S|MX|R|NT)\$/i.exec(text);
   if (prefixed) return PREFIXED_DOLLARS[prefixed[1].toUpperCase()];
   const coded = new RegExp(String.raw`\b(${AMOUNT_CODES.join('|')})\s?[0-9]|[0-9]\s?(${AMOUNT_CODES.join('|')})\b`).exec(text);
