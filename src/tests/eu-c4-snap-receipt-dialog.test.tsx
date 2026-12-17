@@ -13,7 +13,8 @@ import SnapReceiptDialog, { type ReceiptWrites } from '../components/layout/Snap
 import { markComponentCollectionsLoaded, setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import { SAMPLE_UID, SAMPLE_WORKSPACE_ID } from '../lib/db/guestDatabase';
+import { SAMPLE_UID, SAMPLE_WORKSPACE_ID, startGuestDatabase, initializeGuestDatabase, endGuestDatabase, guestRows } from '../lib/db/guestDatabase';
+import { saveDocument } from '../lib/recordWrites';
 import { documentSaveInput } from '../server/commands/attachments';
 import type { Vendor, Workspace } from '../types';
 
@@ -46,8 +47,20 @@ describe('EU-C4: Snap a receipt', () => {
   let calls: Call[] = [];
   let closed = 0;
   beforeEach(() => {
+    const held = new Set<string>();
+    Object.defineProperty(window.navigator, 'locks', { configurable: true, value: {
+      async request(key: string, options: LockOptions, run: (lock: object | null) => Promise<void>) {
+        assert.equal(options.ifAvailable, true);
+        if (held.has(key)) return run(null);
+        held.add(key);
+        try { await run({}); } finally { held.delete(key); }
+      },
+    } });
     calls = [];
     closed = 0;
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith('ledgerflow:receipt-pending:')) window.localStorage.removeItem(key);
+    }
     setComponentWorkspace('owner');
     useLedgerStore.setState({ vendors });
     markComponentCollectionsLoaded('vendors');
@@ -61,6 +74,7 @@ describe('EU-C4: Snap a receipt', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
     await waitFor(() => assert.equal(closed, 1));
     assert.deepEqual(calls.map(([name]) => name), ['saveDocument', 'saveBill', 'linkDocument']);
+    assert.equal(Object.keys(window.localStorage).some(k => k.startsWith('ledgerflow:receipt-pending:')), false, 'a completed receipt clears its checkpoint');
     const documentData = calls[0][1][0] as Record<string, unknown>;
     assert.deepEqual({ ...documentData, createdAt: 'x', fileUrl: String(documentData.fileUrl).slice(0, 15) }, {
       uid: 'test-user', workspaceId: 'component-workspace', name: 'Receipt 2026-11-12.jpg', fileUrl: 'data:image/jpeg',
@@ -77,14 +91,14 @@ describe('EU-C4: Snap a receipt', () => {
   });
 
   test('the signed-in receipt flow links the original file through document.save', async (t) => {
-    const writes: Array<{ command: string; workspaceId: string; input: Record<string, unknown>; status: number }> = [];
+    const writes: Array<{ command: string; workspaceId: string; input: Record<string, unknown>; operationId: string | null; status: number }> = [];
     const documentId = 'saved-receipt';
     t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
       const command = String(url).split('/').at(-1) ?? '';
       if (!['document.save', 'bill.create'].includes(command)) return Response.json({ status: 'success', data: {} });
       const body = JSON.parse(String(init?.body)) as { workspaceId: string; input: Record<string, unknown> };
       const status = command === 'document.save' && !documentSaveInput.safeParse(body.input).success ? 400 : 200;
-      writes.push({ command, ...body, status });
+      writes.push({ command, ...body, operationId: new Headers(init?.headers).get('Idempotency-Key'), status });
       return status === 200
         ? Response.json({ status: 'success', data: command === 'document.save' ? { id: documentId } : { transactions: [] } })
         : Response.json({ status: 'error', message: 'Document save input refused' }, { status });
@@ -99,8 +113,10 @@ describe('EU-C4: Snap a receipt', () => {
     ]);
     assert.equal(writes[0].input.id, undefined, 'a new file uses the server-assigned ID');
     assert.equal(writes[0].input.uid, undefined, 'ownership stays with the signed-in session');
+    assert.ok(writes[0].operationId, 'the document-create command is idempotent');
     const bill = writes[1].input.bill as { id: string; status: string; amountCents: number; metadata: { receiptDocId: string } };
     assert.deepEqual([bill.status, bill.amountCents, bill.metadata.receiptDocId], ['draft', 4_250, documentId]);
+    assert.equal(writes[1].operationId, writes[0].operationId, 'the receipt workflow reuses the operation ID across its separately scoped commands');
     assert.deepEqual(writes[2].input, {
       id: documentId, linkedCollection: 'bills', linkedId: bill.id, linkedLabel: 'Corner Hardware receipt (draft)',
     });
@@ -113,14 +129,186 @@ describe('EU-C4: Snap a receipt', () => {
     assert.deepEqual(options, ['Choose a vendor', 'Corner Hardware']);
   });
 
-  test('a refused bill keeps the dialog open and says the photo is in Documents', async () => {
-    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls, { saveBill: 'the database refused it' })} />);
+  test('a refused bill can be retried without duplicating the photo or bill identity', async () => {
+    const identities: unknown[] = [];
+    const bills: unknown[] = [];
+    let attempts = 0;
+    const writes: ReceiptWrites = {
+      saveDocument: async (...args) => { calls.push(['saveDocument', args]); return 'doc-retry'; },
+      saveBill: async (bill, identity) => {
+        calls.push(['saveBill', [bill, identity]]);
+        bills.push(bill);
+        identities.push(identity);
+        attempts++;
+        if (attempts === 1) throw new Error('the database refused it');
+        return 'bill-retry';
+      },
+      linkDocument: async (...args) => { calls.push(['linkDocument', args]); },
+    };
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={writes} />);
     await fillIn();
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
     const alert = await screen.findByRole('alert');
-    assert.equal(alert.textContent, 'The photo is saved in Documents, but the database refused it. Open Documents to try again.');
+    assert.equal(alert.textContent, 'The photo is saved in Documents, but the database refused it. Retry the draft save; the same photo and draft identity will be reused.');
     assert.equal(closed, 0);
-    assert.deepEqual(calls.map(([name]) => name), ['saveDocument', 'saveBill']);
+    assert.equal((screen.getByLabelText('Amount') as HTMLInputElement).disabled, true, 'the payload is frozen for an idempotent retry');
+    act(() => useLedgerStore.setState({ vendors: vendors.map(v => v.id === 'v1' ? { ...v, name: 'Renamed supplier' } : v) }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry draft save' })); });
+    await waitFor(() => assert.equal(closed, 1));
+    assert.deepEqual(calls.map(([name]) => name), ['saveDocument', 'saveBill', 'saveBill', 'linkDocument']);
+    assert.equal(identities[0], identities[1], 'the stable command identity is reused on retry');
+    assert.equal((identities[0] as { id: string }).id.length > 0, true);
+    assert.deepEqual(bills[0], bills[1], 'a subscribed vendor rename must not change the retried bill payload');
+    assert.deepEqual(calls[3][1], ['doc-retry', { linkedCollection: 'bills', linkedId: 'bill-retry', linkedLabel: 'Corner Hardware receipt (draft)' }]);
+  });
+
+  test('a refused photo save stops before a bill; its idempotency key is reused on retry', async () => {
+    let photos = 0;
+    let bills = 0;
+    const photoOperationIds: Array<string | undefined> = [];
+    const writes: ReceiptWrites = {
+      saveDocument: async (_data, operationId) => { photos++; photoOperationIds.push(operationId); if (photos === 1) throw new Error('storage refused the photo'); return 'doc-after-retry'; },
+      saveBill: async () => { bills++; return 'bill-after-retry'; },
+      linkDocument: async () => {},
+    };
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={writes} />);
+    await fillIn();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
+    assert.equal((await screen.findByRole('alert')).textContent, 'Not saved: storage refused the photo. Retry with the same receipt details; the photo save will be replayed safely.');
+    assert.equal(closed, 0);
+    assert.equal(bills, 0, 'a refusal before attachment persistence never creates a bill');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry draft save' })); });
+    await waitFor(() => assert.equal(closed, 1));
+    assert.equal(photos, 2);
+    assert.equal(photoOperationIds[0], photoOperationIds[1], 'the photo create is replayable after an uncertain response');
+    assert.equal(bills, 1);
+  });
+
+  test('a replacement photo must finish loading before Save can use it', async (t) => {
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls)} />);
+    await fillIn();
+    let finishRead: () => void = () => { throw new Error('No pending photo read'); };
+    t.mock.method(window.FileReader.prototype, 'readAsDataURL', function (this: FileReader) {
+      finishRead = () => {
+        Object.defineProperty(this, 'result', { value: 'data:image/jpeg;base64,BAUG' });
+        this.dispatchEvent(new window.Event('load'));
+      };
+    });
+    const photo = new window.File([new Uint8Array([4, 5, 6])], 'replacement.jpg', { type: 'image/jpeg' });
+    fireEvent.change(screen.getByTestId('snap-receipt-photo'), { target: { files: [photo] } });
+    const save = screen.getByRole('button', { name: 'Save draft' }) as HTMLButtonElement;
+    assert.equal(save.disabled, true);
+    fireEvent.click(save);
+    assert.deepEqual(calls, []);
+    await act(async () => { finishRead(); });
+    assert.equal(save.disabled, false);
+    await act(async () => { fireEvent.click(save); });
+    await waitFor(() => assert.equal(closed, 1));
+    assert.equal((calls[0][1][0] as Record<string, unknown>).fileUrl, 'data:image/jpeg;base64,BAUG');
+  });
+
+  test('sample-company document creates replay a stable identity and do not overwrite the saved link', async () => {
+    startGuestDatabase();
+    try {
+      initializeGuestDatabase({ workspaces: { [SAMPLE_WORKSPACE_ID]: { id: SAMPLE_WORKSPACE_ID } } });
+      const photo = { name: 'Receipt.jpg', fileUrl: 'data:image/jpeg;base64,AQID', mimeType: 'image/jpeg', sizeBytes: 3 };
+      const options = { operationId: '0123456789abcdef0123456789abcdef' };
+      const first = await saveDocument(SAMPLE_WORKSPACE_ID, photo, options);
+      await saveDocument(SAMPLE_WORKSPACE_ID, { id: first.id, linkedCollection: 'bills', linkedId: 'bill-sample' });
+      const replay = await saveDocument(SAMPLE_WORKSPACE_ID, photo, options);
+      assert.deepEqual(replay, first);
+      assert.equal(guestRows('documents').length, 1);
+      assert.equal(guestRows('documents')[0].data.linkedId, 'bill-sample');
+      await assert.rejects(saveDocument(SAMPLE_WORKSPACE_ID, { ...photo, name: 'Other.jpg' }, options), /different record/);
+      assert.equal(guestRows('documents').length, 1);
+    } finally {
+      endGuestDatabase();
+    }
+  });
+
+  test('simultaneous tabs cannot both start a save even before a checkpoint is visible', async () => {
+    // Both portals prepare their receipts against empty storage before either clicks Save.
+    const open = () => render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls)} />);
+    open();
+    await fillIn();
+    const first = screen.getByRole('button', { name: 'Save draft' });
+    const portal = first.closest('[role="dialog"]')!;
+    const parent = portal.parentElement!;
+    portal.remove();
+    open();
+    await fillIn();
+    const second = screen.getByRole('button', { name: 'Save draft' });
+    parent.appendChild(portal);
+    await act(async () => { fireEvent.click(first); fireEvent.click(second); });
+    assert.deepEqual(calls.map(([name]) => name), ['saveDocument', 'saveBill', 'linkDocument']);
+    assert.ok(screen.getByText(/another tab is saving/i));
+  });
+
+  test('a lost response survives dialog reopening and requires explicit reconciliation before recapture', async () => {
+    const writes = stubWrites(calls, { saveBill: 'response lost after commit' });
+    const first = render(<SnapReceiptDialog onClose={() => { closed++; }} writes={writes} />);
+    await fillIn();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
+    await screen.findByRole('button', { name: 'Retry draft save' });
+    const identity = calls[1][1][1] as { id: string };
+    const key = Object.keys(window.localStorage).find(k => k.startsWith('ledgerflow:receipt-pending:'));
+    assert.ok(key);
+    assert.equal(window.localStorage.getItem(key), identity.id, 'only a random draft reference is persisted');
+    first.unmount(); // new component, like reloading; no in-memory identity survives
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls)} />);
+    assert.match((await screen.findByRole('alert')).textContent || '', /previous receipt save needs checking/i);
+    assert.equal((screen.getByTestId('snap-receipt-photo') as HTMLInputElement).disabled, true);
+    const start = screen.getByRole('button', { name: 'Start a new receipt' }) as HTMLButtonElement;
+    assert.equal(start.disabled, true);
+    fireEvent.click(start);
+    assert.equal(calls.length, 2, 'no second document or draft is created without reconciliation');
+    fireEvent.click(screen.getByRole('checkbox', { name: /I checked the previous receipt/i }));
+    fireEvent.click(start);
+    assert.equal(window.localStorage.getItem(key), identity.id, 'acknowledgement alone cannot prove completion');
+    act(() => { useLedgerStore.setState({ bills: [{ id: identity.id } as ReturnType<typeof useLedgerStore.getState>['bills'][number]] }); });
+    await act(async () => { fireEvent.click(start); });
+    assert.equal(window.localStorage.getItem(key), null);
+    assert.equal((screen.getByTestId('snap-receipt-photo') as HTMLInputElement).disabled, false);
+  });
+
+  test('an attachment-link failure retains the checkpoint for manual recovery', async () => {
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls, { linkDocument: 'link refused' })} />);
+    await fillIn();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
+    await waitFor(() => assert.equal(closed, 1));
+    const key = Object.keys(window.localStorage).find(k => k.startsWith('ledgerflow:receipt-pending:'));
+    assert.ok(key);
+    assert.equal(window.localStorage.getItem(key), (calls[1][1][1] as { id: string }).id);
+  });
+
+  test('a failed checkpoint write refuses the receipt before any document or bill request', async (t) => {
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={stubWrites(calls)} />);
+    await fillIn();
+    t.mock.method(window.Storage.prototype, 'setItem', () => { throw new Error('storage blocked'); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save draft' })); });
+    assert.match((await screen.findByRole('alert')).textContent || '', /No receipt write was started/);
+    assert.deepEqual(calls, []);
+  });
+
+  test('a duplicate click while a save is pending makes only one draft request', async () => {
+    let finishBill: (id: string) => void = () => {};
+    let billAttempts = 0;
+    const writes = { ...stubWrites(calls), saveBill: () => {
+      billAttempts++;
+      return new Promise<string>(resolve => { finishBill = resolve; });
+    } } as ReceiptWrites;
+    render(<SnapReceiptDialog onClose={() => { closed++; }} writes={writes} />);
+    await fillIn();
+    const saveButton = screen.getByRole('button', { name: 'Save draft' });
+    await act(async () => {
+      fireEvent.click(saveButton);
+      fireEvent.click(saveButton);
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    await waitFor(() => assert.equal(billAttempts, 1));
+    assert.deepEqual(calls.map(([name]) => name), ['saveDocument']);
+    await act(async () => { finishBill('bill-1'); });
+    await waitFor(() => assert.equal(closed, 1));
   });
 
   test('switching workspace drops the receipt instead of saving it into the other books', async () => {

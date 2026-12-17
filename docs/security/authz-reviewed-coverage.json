@@ -9408,6 +9408,20 @@
       "reviewedPolicy": "browser-rls"
     },
     {
+      "id": "browser-db-function:src/lib/db/localStore.ts:localCreateOrReplay#1",
+      "fingerprint": "c6671d158eb62c838c2e65db4898f66b72d0e8deb968f25739784bd8b6d0cb41",
+      "policy": "browser-rls",
+      "details": {},
+      "tests": [
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/eu-c4-snap-receipt-dialog.test.tsx"
+      ],
+      "assertions": "Source-reviewed guest-only stable create/replay: reads and writes use the same active guest session; no network or server client. Test assertions exercise missing session, wrong workspace on both new and existing IDs, forbidden table/id keys, payload mismatch, exact replay, preservation of a subsequent attachment link and one persisted local record. Execution of expanded tests pending CI.",
+      "reviewedAtRevision": "5750e9107c0276e74c0bcf77af4a26b17f4b6716",
+      "reviewedFingerprint": "c6671d158eb62c838c2e65db4898f66b72d0e8deb968f25739784bd8b6d0cb41",
+      "reviewedPolicy": "browser-rls"
+    },
+    {
       "id": "browser-db-function:src/lib/db/localStore.ts:localDelete#1",
       "fingerprint": "d652648136cbd5b5e14e684cca7b16d02bdcd5e6c60d2816cb5d323919b6d0a7",
       "policy": "browser-rls",

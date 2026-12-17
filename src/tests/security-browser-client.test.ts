@@ -26,6 +26,7 @@ const SCAN_ROOTS = ['src'];
 
 /** Every file allowed to touch browser storage — each reviewed as UI state only, never secrets. */
 const ALLOWED_STORAGE_FILES = new Set([
+  'src/components/layout/SnapReceiptDialog.tsx', // Scoped random draft reference only; no receipt contents.
   'src/components/Dashboard.tsx', // dashboard widget/layout preference keys
   'src/components/collaboration/TimeTimer.tsx', // timer state
   'src/components/collaboration/TimeView.tsx', // pending-invoice draft state

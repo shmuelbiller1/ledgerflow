@@ -16,7 +16,7 @@
  */
 import { runNamedCommand } from './commandByName';
 import { FieldValue } from './db/firestore';
-import { localAdd, localDelete, localGet, localSet, localUpdate, localUpdateMany } from './db/localStore';
+import { localAdd, localCreateOrReplay, localDelete, localGet, localSet, localUpdate, localUpdateMany } from './db/localStore';
 import { guestSession } from './db/guestDatabase';
 import { sameRecordValue } from './editableRecords';
 import { PLAIN_RECORD_SERVER_KEYS } from './plainRecords';
@@ -270,7 +270,11 @@ const SERVER_OWNED_DOCUMENT_KEYS = ['uid', 'workspaceId', 'createdAt', 'updatedA
  * `document.save` writes `uid`, `workspaceId` and `createdAt` from the session — the one collection where a tab
  * could otherwise file something into a workspace it could not write, and date it from its own clock.
  */
-export async function saveDocument(workspaceId: string, row: Record<string, unknown>): Promise<{ id: string }> {
+export async function saveDocument(
+  workspaceId: string,
+  row: Record<string, unknown>,
+  options: { operationId?: string } = {},
+): Promise<{ id: string }> {
   const { id, ...fields } = row;
   for (const key of SERVER_OWNED_DOCUMENT_KEYS) delete fields[key];
   if (guestSession()) {
@@ -289,10 +293,17 @@ export async function saveDocument(workspaceId: string, row: Record<string, unkn
       return { id };
     }
     const createMeta = typeof ocrText === 'string' ? { metadata: { ocrText } } : {};
-    return { id: await localAdd('documents', { ...guestFields, ...createMeta, workspaceId, createdAt: new Date().toISOString() }) };
+    const createFields = { ...guestFields, ...createMeta, workspaceId };
+    if (options.operationId) {
+      if (!/^[a-zA-Z0-9_-]{1,128}$/.test(options.operationId)) throw new Error('Invalid document save identity.');
+      const stableId = `doc_op_${options.operationId}`;
+      localCreateOrReplay('documents', stableId, createFields);
+      return { id: stableId };
+    }
+    return { id: await localAdd('documents', { ...createFields, createdAt: new Date().toISOString() }) };
   }
   // An ID selects an existing row; without it the command only accepts a new file.
-  return runNamedCommand<{ id: string }>('document.save', id === undefined ? fields : { ...fields, id }, { workspaceId });
+  return runNamedCommand<{ id: string }>('document.save', id === undefined ? fields : { ...fields, id }, { workspaceId, ...(options.operationId ? { operationId: options.operationId } : {}) });
 }
 
 /** Many label values at once (the settings screen's save and its backfill), up to the command's own 450. */
