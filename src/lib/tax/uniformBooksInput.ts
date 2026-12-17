@@ -199,7 +199,7 @@ function documentLines(doc: ExportableDocument, documentNo: string, netCents: nu
   if (!Number.isFinite(entered) || entered <= 0 || entered - discount <= 0 || netCents <= 0) return asIs;
   const preDiscountNet = Math.round((netCents * entered) / (entered - discount));
   // Lines entered with VAT included and at different rates: each line's share of the net comes
-  // from its own amount without its own VAT (gross / (1 + rate)), so a 0% line is not charged part
+  // from its own amount without its own VAT (its gross without its own rate of VAT), so a 0% line is not charged part
   // of another line's VAT. The document's recorded pricesIncludeTax decides; without one, the
   // lines after the discount adding up to net + VAT does. Lines entered
   // without VAT, or all at one rate, keep the plain spread by entered amount (the same proportions).
@@ -208,7 +208,8 @@ function documentLines(doc: ExportableDocument, documentNo: string, netCents: nu
   const recordedInclusive = 'pricesIncludeTax' in doc ? doc.pricesIncludeTax : undefined;
   const vatIncluded = recordedInclusive ?? (taxCents > 0 && Math.abs(entered - discount - (netCents + taxCents)) <= raw.length);
   const weights = mixedRates && vatIncluded
-    ? raw.map(line => line.grossCents / (1 + (line.vatRatePercent as number) / 100))
+    // a spreading weight, not a tax figure: gross × 100 / (100 + rate) is the line's share without its own VAT
+    ? raw.map(line => (line.grossCents * 100) / (100 + (line.vatRatePercent as number)))
     : raw.map(line => line.grossCents);
   const pre = allocate(preDiscountNet, weights);
   const net = allocate(netCents, weights);

@@ -9,6 +9,7 @@
  * Read-only: nothing is filed, posted or paid, and no acceptance is claimed until the file has
  * passed the Tax Authority simulator.
  */
+import { isPostable, lineAmount } from '../../lib/txFilters';
 import { useEffect, useMemo, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -144,10 +145,11 @@ export default function UniformStructureReportView({
     const yearStart = `${year}-01-01`;
     let count = 0;
     let hash = 0;
+    // only entries that count toward balances; posting, voiding or deleting one changes this set
     for (const tx of scoped.transactions) {
-      if (!tx.date || tx.date >= yearStart) continue;
+      if (!isPostable(tx) || !tx.date || tx.date >= yearStart) continue;
       count += 1;
-      const text = [tx.id, tx.status, tx.date, (tx as { updatedAt?: unknown }).updatedAt ?? '', (tx.lines ?? []).map(line => [line.accountId, line.amountCents].join(':')).join(',')].join('~');
+      const text = [tx.id, tx.date, (tx as { updatedAt?: unknown }).updatedAt ?? '', (tx.lines ?? []).map(line => [line.accountId, lineAmount(line, tx)].join(':')).join(',')].join('~');
       for (let i = 0; i < text.length; i += 1) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) | 0;
     }
     return [count, (hash >>> 0).toString(36)].join('.');
