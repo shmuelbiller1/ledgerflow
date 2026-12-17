@@ -2,6 +2,7 @@ import { nonempty, unknownDict, z } from '../../lib/validation';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerMark } from './ledgerDoor';
+import { readReplacedSuggestion, retireReplacedSuggestion } from './bankLineSuggestion';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { BankLineUpdateSchema } from '../../schemas';
@@ -177,7 +178,10 @@ export async function updateBankLineInTransaction(
       if (refusal) throw new UpdateBankLineError(400, refusal);
     }
   }
+  // BL1c: matching a pending line to another entry retires the draft it suggested
+  const replaced = await readReplacedSuggestion(db, t, input.workspaceId, input.id, stored, finalStatus, finalMatch);
   t.update(db.collection('bankLines').doc(input.id), { ...validatedData, updatedAt: FieldValue.serverTimestamp() });
+  retireReplacedSuggestion(t, replaced);
   return { id: input.id, data: validatedData };
 }
 
