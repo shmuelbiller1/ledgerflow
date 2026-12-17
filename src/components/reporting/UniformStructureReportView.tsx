@@ -67,7 +67,7 @@ function downloadUniformText(filename: string, text: string): void {
  */
 function usePriorEntryBalances(workspaceId: string | null | undefined, year: string, enabled: boolean): Record<string, number> | null | undefined {
   const asOf = /^\d{4}$/.test(year) ? `${String(Number(year) - 1).padStart(4, '0')}-12-31` : '';
-  const key = enabled && workspaceId && asOf ? `${workspaceId}|${asOf}` : '';
+  const key = enabled && workspaceId && asOf ? [workspaceId, asOf].join('|') : '';
   const [answer, setAnswer] = useState<{ key: string; accounts: Record<string, number> | null } | null>(null);
   useEffect(() => {
     if (!key || !workspaceId) return;
