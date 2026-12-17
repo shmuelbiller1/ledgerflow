@@ -1,0 +1,243 @@
+/**
+ * OPEN-027 (#1325, #1096): a later Stripe sync must book charges made after the first sync.
+ * OPEN-028 (#1325, #1097): retrying a failed payout's sync exception must never book the payout.
+ * #1325 (#1097, payout.paid): a payout without a currency is not booked in dollars.
+ * H2 (#1372): an amount in another currency than the books' is quarantined, not booked at 1:1.
+ */
+import test, { afterEach, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { integrationStripeConnectRefreshCommand, integrationStripeConnectStartCommand } from '../server/commands/integrations';
+import type { Firestore } from '../server/db/firestore';
+import { flushScheduledOutboxDrains } from '../server/events/outboxDispatcher';
+import {
+  createStripeConnectSyncAdapter,
+  createStripeConnectWebhookProcessor,
+  parseStripeSyncCursor,
+  setStripeConnectClientForTests,
+  type StripeConnectClientLike,
+} from '../server/integrations/stripeConnectService';
+import { registerIntegrationSyncAdapter, retryQuarantinedSyncException, runIntegrationConnectionSync } from '../server/integrations/syncEngine';
+import type { PublicIntegrationConnection } from '../server/integrations/connectionVault';
+import { runRegisteredCommand } from '../server/utils/commandExecutor';
+import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
+
+class StripeTestDb extends MemoryDb {
+  async tables(): Promise<Set<string>> {
+    return new Set(['integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions', 'integrationInboxEvents', 'outboxEvents', 'stockMoves', 'paymentAllocations']);
+  }
+}
+
+afterEach(async () => {
+  setStripeConnectClientForTests(null);
+  await flushScheduledOutboxDrains();
+});
+
+type Btxn = { id: string; amount: number; fee: number; net: number; currency: string; created: number; type: string; status: string; description: string };
+const charge = (id: string, created: number, currency = 'usd'): Btxn => ({
+  id, amount: 10000, fee: 320, net: 9680, currency, created, type: 'charge', status: 'available', description: `Order ${id}`,
+});
+
+/** A fake Stripe that lists like the real one: newest first, `created.gte` and `starting_after`, `limit` rows a page. */
+function fakeStripe(rows: Btxn[]): StripeConnectClientLike & { calls: unknown[] } {
+  const calls: unknown[] = [];
+  return {
+    calls,
+    accounts: {
+      async create() {
+        return { id: 'acct_open027', charges_enabled: false, payouts_enabled: false, details_submitted: false, default_currency: 'usd', business_profile: { name: 'Acme' } };
+      },
+      async retrieve() {
+        return { id: 'acct_open027', charges_enabled: true, payouts_enabled: true, details_submitted: true, default_currency: 'usd', requirements: { disabled_reason: null }, business_profile: { name: 'Acme' } };
+      },
+    },
+    accountLinks: { async create() { return { url: 'https://connect.stripe.com/setup/s/acct_open027/test', expires_at: 1800000000 }; } },
+    balanceTransactions: {
+      async list(params) {
+        calls.push(params);
+        let list = [...rows].sort((a, b) => b.created - a.created || (a.id < b.id ? 1 : -1));
+        if (params.created?.gte !== undefined) list = list.filter(r => r.created >= params.created!.gte!);
+        if (params.starting_after) {
+          const at = list.findIndex(r => r.id === params.starting_after);
+          list = at < 0 ? [] : list.slice(at + 1);
+        }
+        return { data: list.slice(0, params.limit), has_more: list.length > params.limit };
+      },
+    },
+  };
+}
+
+async function connect(db: StripeTestDb, stripe: StripeConnectClientLike, currency = 'USD'): Promise<string> {
+  seedWorkspace(db, workspaceId, { twoStepVerified: true, currency });
+  await db.collection('chartAccounts').doc('acc_stripe_cash').set({ workspaceId, name: 'Stripe Clearing', code: '1050', type: 'asset', role: 'cash' });
+  await db.collection('chartAccounts').doc('acc_stripe_rev').set({ workspaceId, name: 'Online Sales', code: '4010', type: 'income', role: 'revenue' });
+  await db.collection('chartAccounts').doc('acc_bank').set({ workspaceId, name: 'Bank', code: '1000', type: 'asset', role: 'cash' });
+  setStripeConnectClientForTests(stripe);
+  const twoFactorOwner = { ...owner, twoFactorVerified: true, amr: [{ method: 'pwd' }, { method: 'totp' }] };
+  const startInput = {
+    returnUrl: 'https://app.ledgerflow.example/integrations?done=1',
+    refreshUrl: 'https://app.ledgerflow.example/integrations?refresh=1',
+    country: 'US',
+    cashAccountId: 'acc_stripe_cash',
+    revenueAccountId: 'acc_stripe_rev',
+  };
+  const deps = runnerDependencies(db);
+  const started = await runRegisteredCommand(fakeRequest(twoFactorOwner as never, startInput), { definition: integrationStripeConnectStartCommand, workspaceId, input: startInput }, deps);
+  if (!started.ok) throw new Error(`start failed: ${JSON.stringify(started)}`);
+  const connectionId = (started.data as { connection: { id: string } }).connection.id;
+  const refreshInput = { connectionId };
+  const refreshed = await runRegisteredCommand(fakeRequest(owner, refreshInput), { definition: integrationStripeConnectRefreshCommand, workspaceId, input: refreshInput }, deps);
+  if (!refreshed.ok) throw new Error('refresh failed');
+  return connectionId;
+}
+
+async function sync(db: StripeTestDb, connectionId: string) {
+  const result = await runIntegrationConnectionSync(db as unknown as Firestore, { workspaceId, connectionId, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+  assert.equal(result.kind, 'completed');
+  if (result.kind !== 'completed') throw new Error('sync did not complete');
+  return result.run;
+}
+
+async function postedTransactions(db: StripeTestDb) {
+  const snap = await db.collection('transactions').where('workspaceId', '==', workspaceId).get();
+  return snap.docs.map(d => d.data() as { status?: string; description?: string; currency?: string });
+}
+
+async function openExceptions(db: StripeTestDb) {
+  const snap = await db.collection('syncExceptions').where('workspaceId', '==', workspaceId).get();
+  return snap.docs.map(d => ({ id: d.id, ...(d.data() as { status: string; reasonCode: string; message: string; externalId: string }) })).filter(e => e.status === 'open');
+}
+
+describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
+  test('OPEN-027: a charge made after the first sync is booked by the next sync', async () => {
+    const db = new StripeTestDb();
+    const rows = [charge('txn_1', 1764400000), charge('txn_2', 1764400100)];
+    const stripe = fakeStripe(rows);
+    const connectionId = await connect(db, stripe);
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter({ stripe }));
+    try {
+      const first = await sync(db, connectionId);
+      assert.equal(first.importedCount, 2);
+      rows.push(charge('txn_3', 1764500000));
+      const second = await sync(db, connectionId);
+      assert.equal(second.importedCount, 1, 'the new charge is booked');
+      const third = await sync(db, connectionId);
+      assert.equal(third.importedCount, 0, 'nothing is booked twice');
+      assert.equal((await postedTransactions(db)).length, 3);
+    } finally {
+      unregister();
+    }
+  });
+
+  test('OPEN-027: a run that pages through more than one page still reaches charges made later', async () => {
+    const db = new StripeTestDb();
+    const rows = Array.from({ length: 5 }, (_, i) => charge(`txn_p${i}`, 1764400000 + i * 10));
+    const stripe = fakeStripe(rows);
+    const connectionId = await connect(db, stripe);
+    const adapter = createStripeConnectSyncAdapter({ stripe });
+    const connection = (await db.collection('integrationConnections').doc(connectionId).get()).data() as PublicIntegrationConnection;
+    const page1 = await adapter.pullPage({ connection, credentials: {}, cursor: null, pageSize: 2, bookCurrency: 'USD' });
+    assert.deepEqual(page1.records.map(r => r.externalId), ['txn_p4', 'txn_p3']);
+    const page2 = await adapter.pullPage({ connection, credentials: {}, cursor: page1.nextCursor, pageSize: 2, bookCurrency: 'USD' });
+    const page3 = await adapter.pullPage({ connection, credentials: {}, cursor: page2.nextCursor, pageSize: 2, bookCurrency: 'USD' });
+    assert.deepEqual([...page2.records, ...page3.records].map(r => r.externalId), ['txn_p2', 'txn_p1', 'txn_p0']);
+    assert.equal(page3.hasMore, false);
+    rows.push(charge('txn_new', 1764600000));
+    const next = await adapter.pullPage({ connection, credentials: {}, cursor: page3.nextCursor, pageSize: 2, bookCurrency: 'USD' });
+    assert.ok(next.records.some(r => r.externalId === 'txn_new'), 'the next run lists the new charge');
+    assert.ok(!next.records.some(r => r.externalId === 'txn_p0'), 'and not the old ones below the floor');
+  });
+
+  test('OPEN-027: an old cursor (a bare id) starts again from the beginning instead of stopping', () => {
+    assert.deepEqual(parseStripeSyncCursor('txn_old_cursor'), { v: 2, floor: 0, top: 0, after: null });
+    assert.deepEqual(parseStripeSyncCursor(null), { v: 2, floor: 0, top: 0, after: null });
+    assert.deepEqual(parseStripeSyncCursor('{"v":2,"floor":10,"top":20,"after":"txn_a"}'), { v: 2, floor: 10, top: 20, after: 'txn_a' });
+  });
+
+  test('H2: a charge in another currency than the books is quarantined, not booked at 1:1', async () => {
+    const db = new StripeTestDb();
+    const stripe = fakeStripe([charge('txn_eur', 1764400000, 'eur'), charge('txn_usd', 1764400100, 'usd')]);
+    const connectionId = await connect(db, stripe, 'USD');
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter({ stripe }));
+    try {
+      const run = await sync(db, connectionId);
+      assert.equal(run.importedCount, 1);
+      assert.equal(run.quarantinedCount, 1);
+      const posted = await postedTransactions(db);
+      assert.equal(posted.length, 1);
+      const exceptions = await openExceptions(db);
+      assert.equal(exceptions.length, 1);
+      assert.equal(exceptions[0].externalId, 'txn_eur');
+      assert.equal(exceptions[0].reasonCode, 'CURRENCY_MISMATCH');
+      assert.match(exceptions[0].message, /EUR.*USD/);
+    } finally {
+      unregister();
+    }
+  });
+
+  test('payout.paid without a currency, or in another currency, is quarantined and not booked in dollars', async () => {
+    const db = new StripeTestDb();
+    const stripe = fakeStripe([]);
+    const connectionId = await connect(db, stripe, 'ILS');
+    const current = (await db.collection('integrationConnections').doc(connectionId).get()).data() as { metadata?: Record<string, unknown> };
+    await db.collection('integrationConnections').doc(connectionId).set({ ...current, metadata: { ...(current.metadata ?? {}), payoutBankAccountId: 'acc_bank' } });
+    const connection = (await db.collection('integrationConnections').doc(connectionId).get()).data() as PublicIntegrationConnection;
+    assert.equal((connection.metadata as Record<string, unknown>).payoutBankAccountId, 'acc_bank');
+    const processor = createStripeConnectWebhookProcessor();
+    const event = (id: string, object: Record<string, unknown>) => ({
+      db: db as unknown as Firestore,
+      connection,
+      provider: 'stripe' as const,
+      externalEventId: id,
+      eventType: 'payout.paid',
+      payload: { livemode: (connection.metadata as { livemode?: boolean }).livemode ?? true, account: connection.externalAccountId, data: { object } },
+      rawBody: Buffer.from('{}'),
+    });
+    await processor(event('evt_1', { id: 'po_nocur', amount: 5000, arrival_date: 1764400000 }));
+    await processor(event('evt_2', { id: 'po_usd', amount: 5000, currency: 'usd', arrival_date: 1764400000 }));
+    assert.equal((await postedTransactions(db)).length, 0, 'neither payout is booked');
+    const exceptions = await openExceptions(db);
+    assert.deepEqual(exceptions.map(e => [e.externalId, e.reasonCode]).sort(), [['po_nocur', 'CURRENCY_MISMATCH'], ['po_usd', 'CURRENCY_MISMATCH']]);
+
+    // A retry still refuses while the currencies differ.
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter({ stripe }));
+    try {
+      for (const exc of exceptions) {
+        await retryQuarantinedSyncException(db as unknown as Firestore, { workspaceId, exceptionId: exc.id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+      }
+      assert.equal((await postedTransactions(db)).length, 0, 'a retry does not book them either');
+    } finally {
+      unregister();
+    }
+  });
+
+  test('OPEN-028: retrying a failed payout exception does not book the payout', async () => {
+    const db = new StripeTestDb();
+    const stripe = fakeStripe([]);
+    const connectionId = await connect(db, stripe, 'USD');
+    const current = (await db.collection('integrationConnections').doc(connectionId).get()).data() as { metadata?: Record<string, unknown> };
+    await db.collection('integrationConnections').doc(connectionId).set({ ...current, metadata: { ...(current.metadata ?? {}), payoutBankAccountId: 'acc_bank' } });
+    const connection = (await db.collection('integrationConnections').doc(connectionId).get()).data() as PublicIntegrationConnection;
+    await createStripeConnectWebhookProcessor()({
+      db: db as unknown as Firestore,
+      connection,
+      provider: 'stripe',
+      externalEventId: 'evt_fail',
+      eventType: 'payout.failed',
+      payload: {
+        livemode: (connection.metadata as { livemode?: boolean }).livemode ?? true,
+        account: connection.externalAccountId,
+        data: { object: { id: 'po_failed', amount: 7000, currency: 'usd', failure_code: 'account_closed' } },
+      },
+      rawBody: Buffer.from('{}'),
+    });
+    const [exc] = await openExceptions(db);
+    assert.equal(exc?.externalId, 'po_failed');
+    const unregister = registerIntegrationSyncAdapter('stripe', createStripeConnectSyncAdapter({ stripe }));
+    try {
+      await retryQuarantinedSyncException(db as unknown as Firestore, { workspaceId, exceptionId: exc.id, actorUser: owner, runnerDependencies: runnerDependencies(db) });
+    } finally {
+      unregister();
+    }
+    assert.equal((await postedTransactions(db)).length, 0, 'money that never arrived is not booked');
+  });
+});

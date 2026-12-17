@@ -4,6 +4,7 @@ import type { RequestUser } from '../auth/requestUser';
 import type { Firestore } from '../db/firestore';
 import { logger } from '../utils/logger';
 import { ingestExternalRecordViaCommand, type IngestExternalRecordInput } from './commandIngestion';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import {
   getIntegrationCredentials,
   markConnectionReauthRequired,
@@ -16,6 +17,7 @@ import {
 import type { ExternalEntityLinkRecord, ExternalLinkEntityType } from './externalLinks';
 import {
   completeIntegrationSyncRun,
+  quarantineSyncException,
   startIntegrationSyncRun,
   type IntegrationSyncRunRecord,
   type SyncExceptionReasonCode,
@@ -33,6 +35,12 @@ export interface ExternalSyncItem {
   input: Record<string, unknown>;
   onExistingLink?: (existing: ExternalEntityLinkRecord) => { commandName: string; input: Record<string, unknown> };
   diagnosticPayload?: Record<string, unknown>;
+  /**
+   * The adapter already knows this record cannot be booked as it is (H2: a Stripe balance in another
+   * currency than the books', with no rate to convert it): it is quarantined with this reason and its
+   * command never runs. A retry asks the adapter again (`fetchEntity`).
+   */
+  refusal?: { reasonCode: SyncExceptionReasonCode; message: string };
 }
 
 export interface IntegrationSyncPage {
@@ -47,6 +55,8 @@ export interface IntegrationSyncAdapter {
     credentials: IntegrationCredentialMaterial;
     cursor: string | null;
     pageSize: number;
+    /** The books' currency (upper case), or '' when the workspace never set one. */
+    bookCurrency?: string;
   }): Promise<IntegrationSyncPage>;
   fetchEntity?(params: {
     connection: PublicIntegrationConnection;
@@ -54,6 +64,8 @@ export interface IntegrationSyncAdapter {
     entityType: ExternalLinkEntityType;
     externalId: string;
     exception?: SyncExceptionRecord;
+    /** The books' currency (upper case), or '' when the workspace never set one. */
+    bookCurrency?: string;
   }): Promise<ExternalSyncItem | null>;
   refreshCredentials?(params: {
     connection: PublicIntegrationConnection;
@@ -147,6 +159,35 @@ async function releaseConnectionSyncLease(db: Firestore, wsId: string, connId: s
   });
 }
 
+/** An item its adapter refused: quarantined with the adapter's reason, its command never run. */
+async function quarantineRefusedItem(
+  db: Firestore,
+  wsId: string,
+  connId: string,
+  provider: IntegrationProvider,
+  item: ExternalSyncItem,
+  refusal: NonNullable<ExternalSyncItem['refusal']>,
+  now: () => Date,
+) {
+  const exception = await quarantineSyncException(db, {
+    workspaceId: wsId,
+    connectionId: connId,
+    provider,
+    entityType: item.entityType,
+    externalId: item.externalId,
+    reasonCode: refusal.reasonCode,
+    message: refusal.message,
+    payload: item.diagnosticPayload,
+    retryTarget: null,
+    now,
+  });
+  return {
+    status: 'quarantined' as const,
+    exception,
+    refusal: { ok: false as const, status: 422, command: item.commandName, code: refusal.reasonCode, message: refusal.message },
+  };
+}
+
 export type RunConnectionSyncOutcome =
   | { kind: 'completed'; run: IntegrationSyncRunRecord }
   | { kind: 'busy' }
@@ -195,6 +236,7 @@ function forwardIngest(
   runnerDependencies: IngestExternalRecordInput['runnerDependencies'],
   now: () => Date,
 ) {
+  if (item.refusal) return quarantineRefusedItem(db, wsId, connId, provider, item, item.refusal, now);
   return ingestExternalRecordViaCommand({
     db,
     workspaceId: wsId,
@@ -250,6 +292,7 @@ export async function runIntegrationConnectionSync(
     if (!auth.ok) return { kind: 'reauth_required', connection: auth.connection };
 
     const wsSnap = await db.collection('workspaces').doc(input.workspaceId).get();
+    const bookCurrency = bookCurrencyFrom(wsSnap.data()) ?? '';
     const actorUser: RequestUser = input.actorUser ?? {
       uid: String(wsSnap.data()?.uid ?? auth.connection.createdBy ?? 'system'),
       email_verified: true,
@@ -266,7 +309,7 @@ export async function runIntegrationConnectionSync(
 
     try {
       for (let p = 0; p < maxPages; p++) {
-        const page = await adapter.pullPage({ connection: auth.connection, credentials: auth.credentials, cursor, pageSize });
+        const page = await adapter.pullPage({ connection: auth.connection, credentials: auth.credentials, cursor, pageSize, bookCurrency });
         for (const item of page.records) {
           const res = await forwardIngest(
             db,
@@ -387,12 +430,14 @@ export async function retryQuarantinedSyncException(
     let item: ExternalSyncItem | null = null;
     if (adapter?.fetchEntity) {
       try {
+        const bookCurrency = bookCurrencyFrom((await db.collection('workspaces').doc(input.workspaceId).get()).data()) ?? '';
         item = await adapter.fetchEntity({
           connection: auth.connection,
           credentials: auth.credentials,
           entityType: exc.entityType,
           externalId: exc.externalId,
           exception: exc,
+          bookCurrency,
         });
       } catch (err) {
         const status = (err as { status?: unknown })?.status;

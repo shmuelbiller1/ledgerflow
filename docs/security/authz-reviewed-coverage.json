@@ -29042,18 +29042,18 @@
     },
     {
       "id": "outbound-call-candidate:src/server/integrations/stripeConnectService.ts:stripe.balanceTransactions.list#1",
-      "fingerprint": "3baeacdf4f0aac25401e2f55f2a30741e36a52f4472911bee534652960c8a483",
+      "fingerprint": "ecb2f05c092ac75ba538c0ce8e88dbdc7426da6d10ab6f516637cd9dc3185641",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ limit: pageSize, ...(cursor ? { starting_after: cursor } : {}) }",
+        "targetExpression": "{ limit: pageSize, ...(position.floor > 0 ? { created: { gte: position.floor } } : {}), ...(position.after ? { starting_after: position.after } : {}), }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "tests": [
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): official vendor SDK call (stripe.balanceTransactions.list in src/server/integrations/stripeConnectService.ts) communicates exclusively with fixed provider API endpoints (Stripe, Plaid, or Google Gemini) outside transaction command stages using server-managed credentials; pinned in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "assertions": "SEC-13(l): official vendor SDK call (stripe.balanceTransactions.list in src/server/integrations/stripeConnectService.ts) communicates exclusively with fixed provider API endpoints (Stripe, Plaid, or Google Gemini) outside transaction command stages using server-managed credentials; pinned in security-sec13l. OPEN-027 (#1325): the list call adds only a created.gte floor and a starting_after from the stored cursor; it still targets the connection's own stripeAccount.",
+      "reviewedAtRevision": "8c3b272249d1b239ee169366b3398aab1979a182",
       "reviewedFingerprint": "3baeacdf4f0aac25401e2f55f2a30741e36a52f4472911bee534652960c8a483",
       "reviewedPolicy": "outbound-unreviewed"
     },

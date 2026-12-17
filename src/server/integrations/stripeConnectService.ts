@@ -26,6 +26,7 @@ import {
   type IntegrationSyncAdapter,
 } from './syncEngine';
 import { quarantineSyncException } from './syncQuarantine';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 
 export interface StripeConnectClientLike {
   accounts: {
@@ -52,7 +53,7 @@ export interface StripeConnectClientLike {
   };
   balanceTransactions?: {
     list(
-      params: { limit: number; starting_after?: string },
+      params: { limit: number; starting_after?: string; created?: { gte?: number } },
       options?: { stripeAccount?: string },
     ): Promise<{
       data: Array<{
@@ -305,11 +306,54 @@ export async function refreshStripeConnectStatus(
   return { connection };
 }
 
+/**
+ * OPEN-027 (#1096): Stripe lists balance transactions newest first. The sync used to page with
+ * `starting_after` and keep the oldest id as its cursor, so after the first run every later run asked
+ * only for rows older than that one, and no new charge or fee was ever booked.
+ *
+ * The cursor now holds a floor (`created` in seconds): each run lists everything created at or after
+ * it, newest first, paging down with `starting_after`; when the run reaches the end, the floor moves
+ * up to the newest row seen. Rows on the floor's own second are listed again and skipped as unchanged
+ * (the import is idempotent by id and content). An old cursor (a bare id) starts again from the
+ * beginning once, which books whatever the old cursor missed.
+ */
+interface StripeSyncCursor { v: 2; floor: number; top: number; after: string | null }
+
+export function parseStripeSyncCursor(cursor: string | null): StripeSyncCursor {
+  if (cursor && cursor.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(cursor) as Partial<StripeSyncCursor>;
+      if (parsed.v === 2 && Number.isSafeInteger(parsed.floor) && Number.isSafeInteger(parsed.top)) {
+        return { v: 2, floor: parsed.floor as number, top: parsed.top as number, after: typeof parsed.after === 'string' && parsed.after ? parsed.after : null };
+      }
+    } catch { /* an unreadable cursor starts again from the beginning */ }
+  }
+  return { v: 2, floor: 0, top: 0, after: null };
+}
+
+/** H2 (#1372): why a Stripe amount in `currency` cannot be booked in these books, or null when it can. */
+function currencyRefusal(currency: string, bookCurrency: string | undefined, what: string): ExternalSyncItem['refusal'] | null {
+  if (bookCurrency === undefined) return null; // a caller that does not know the books' currency (older engines)
+  if (!bookCurrency) {
+    return { reasonCode: 'CURRENCY_MISMATCH', message: `Set the workspace currency before syncing Stripe: ${what} is in ${currency || 'no currency'}.` };
+  }
+  if (!currency) {
+    return { reasonCode: 'CURRENCY_MISMATCH', message: `${what} has no currency, so it is not booked.` };
+  }
+  if (currency !== bookCurrency) {
+    return {
+      reasonCode: 'CURRENCY_MISMATCH',
+      message: `${what} is in ${currency}, but the books are in ${bookCurrency}. It is not booked at 1:1; record it by hand at the rate used, then mark this item ignored.`,
+    };
+  }
+  return null;
+}
+
 export function createStripeConnectSyncAdapter(
   deps: { stripe?: StripeConnectClientLike } = {},
 ): IntegrationSyncAdapter {
   return {
-    async pullPage({ connection, cursor, pageSize }) {
+    async pullPage({ connection, cursor, pageSize, bookCurrency }) {
       const stripe = resolveStripeClient(deps.stripe);
       const connectedAccountId = connection.externalAccountId;
       if (!stripe.balanceTransactions || !connectedAccountId) {
@@ -327,10 +371,21 @@ export function createStripeConnectSyncAdapter(
         );
       }
 
+      const position = parseStripeSyncCursor(cursor);
       const page = await stripe.balanceTransactions.list(
-        { limit: pageSize, ...(cursor ? { starting_after: cursor } : {}) },
+        {
+          limit: pageSize,
+          ...(position.floor > 0 ? { created: { gte: position.floor } } : {}),
+          ...(position.after ? { starting_after: position.after } : {}),
+        },
         { stripeAccount: connectedAccountId },
       );
+      let top = position.top;
+      for (const btxn of page.data) if (Number.isSafeInteger(btxn.created) && btxn.created > top) top = btxn.created;
+      const last = page.data.at(-1)?.id;
+      const nextPosition: StripeSyncCursor = page.has_more && last
+        ? { v: 2, floor: position.floor, top, after: last }
+        : { v: 2, floor: Math.max(position.floor, top), top, after: null };
 
       const records: ExternalSyncItem[] = [];
       for (const btxn of page.data) {
@@ -338,6 +393,7 @@ export function createStripeConnectSyncAdapter(
         const dateIso = new Date(btxn.created * 1000).toISOString().slice(0, 10);
         const currency = btxn.currency.toUpperCase();
         const description = btxn.description?.trim() || `Stripe ${btxn.type} ${btxn.id}`;
+        const refusal = currencyRefusal(currency, bookCurrency, `Stripe ${btxn.type} ${btxn.id}`);
         const lines =
           btxn.fee !== 0 && feeAccountId
             ? [
@@ -368,17 +424,18 @@ export function createStripeConnectSyncAdapter(
             },
           },
           diagnosticPayload: { id: btxn.id, type: btxn.type, currency, amount: btxn.amount, fee: btxn.fee, net: btxn.net },
+          ...(refusal ? { refusal } : {}),
         });
       }
 
-      return { records, nextCursor: page.data.at(-1)?.id ?? cursor, hasMore: page.has_more };
+      return { records, nextCursor: JSON.stringify(nextPosition), hasMore: page.has_more };
     },
-    async fetchEntity({ connection, entityType, externalId, exception }) {
+    async fetchEntity({ connection, entityType, externalId, exception, bookCurrency }) {
       if (entityType !== 'transaction') return null;
       const saved = asObj(exception?.sanitizedPayload);
-      if (saved.kind !== 'stripe_payout' && !(typeof saved.payoutId === 'string' && saved.payoutId.trim())) {
-        return null;
-      }
+      // OPEN-028 (#1097): only a paid payout parked for its account mapping is booked on retry. A failed
+      // payout's record also carries a payoutId; booking it would post money that never arrived.
+      if (saved.kind !== 'stripe_payout') return null;
       const meta = asObj(connection.metadata);
       const clearingAccountId = typeof meta.cashAccountId === 'string' ? meta.cashAccountId.trim() : '';
       const payoutBankAccountId = typeof meta.payoutBankAccountId === 'string' ? meta.payoutBankAccountId.trim() : '';
@@ -397,17 +454,20 @@ export function createStripeConnectSyncAdapter(
             ? Math.round(saved.amount)
             : 0;
       if (!payoutId || rawAmount <= 0) return null;
+      const currency = typeof saved.currency === 'string' && saved.currency.trim() ? saved.currency.trim().toUpperCase() : '';
 
-      return buildPayoutSyncItem({
+      const item = buildPayoutSyncItem({
         workspaceId: connection.workspaceId,
         payoutId,
         amountCents: rawAmount,
-        currency: typeof saved.currency === 'string' && saved.currency.trim() ? saved.currency.trim().toUpperCase() : 'USD',
+        currency,
         dateIso: typeof saved.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(saved.date) ? saved.date : new Date().toISOString().slice(0, 10),
         description: typeof saved.description === 'string' && saved.description.trim() ? saved.description.trim() : `Stripe payout ${payoutId}`,
         clearingAccountId,
         payoutBankAccountId,
       });
+      const refusal = currencyRefusal(currency, bookCurrency ?? '', `Stripe payout ${payoutId}`);
+      return refusal ? { ...item, refusal } : item;
     },
   };
 }
@@ -582,9 +642,25 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
 
       const clearingAccountId = typeof connMeta.cashAccountId === 'string' ? connMeta.cashAccountId.trim() : '';
       const payoutBankAccountId = typeof connMeta.payoutBankAccountId === 'string' ? connMeta.payoutBankAccountId.trim() : '';
-      const currency = typeof obj.currency === 'string' && obj.currency.trim() ? obj.currency.trim().toUpperCase() : 'USD';
+      // #1097 (line 585) / H2 (#1372): no dollar guess, and no 1:1 booking of a payout in another currency.
+      const currency = typeof obj.currency === 'string' && obj.currency.trim() ? obj.currency.trim().toUpperCase() : '';
       const dateIso = eventDateIso(obj);
       const description = typeof obj.description === 'string' && obj.description.trim() ? obj.description.trim() : `Stripe payout ${payoutId}`;
+      const wsSnap = await db.collection('workspaces').doc(connection.workspaceId).get();
+      const refusal = currencyRefusal(currency, bookCurrencyFrom(wsSnap.data()) ?? '', `Stripe payout ${payoutId}`);
+      if (refusal) {
+        await quarantineSyncException(db, {
+          workspaceId: connection.workspaceId,
+          connectionId: connection.id,
+          provider: 'stripe',
+          entityType: 'transaction',
+          externalId: payoutId,
+          reasonCode: refusal.reasonCode,
+          message: refusal.message,
+          payload: { kind: 'stripe_payout', payoutId, amountCents: rawAmount, amount: rawAmount, currency, date: dateIso, description },
+        });
+        return;
+      }
 
       if (!clearingAccountId || !payoutBankAccountId) {
         await quarantineSyncException(db, {
