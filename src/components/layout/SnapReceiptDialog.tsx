@@ -45,6 +45,19 @@ export interface ReceiptSaveIdentity {
   postingDay: string;
 }
 
+// Older checkpoints contain just a bill UUID. They can be reconciled but lack a replay key.
+function readAttempt(raw: string | null): ReceiptSaveIdentity | null {
+  if (!raw) return null;
+  try {
+    const { id, operationId, timestamp, postingDay } = JSON.parse(raw);
+    if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)
+      || typeof operationId !== 'string' || !/^[0-9a-f]{32}$/i.test(operationId)
+      || typeof timestamp !== 'string' || new Date(timestamp).toISOString() !== timestamp
+      || typeof postingDay !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(postingDay)) return null;
+    return { id, operationId, timestamp, postingDay };
+  } catch { return null; }
+}
+
 export interface ReceiptWrites {
   saveDocument(data: Record<string, unknown>, operationId?: string): Promise<string>;
   saveBill(bill: ReturnType<typeof receiptDraftBill> | ReturnType<typeof receiptClaimDraft>, identity?: ReceiptSaveIdentity): Promise<string | null>;
@@ -95,17 +108,21 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
   // a receipt belongs to the books it was snapped in: a change of person or workspace drops it
   const scope = `${user?.uid || ''}:${workspace?.id || ''}`;
   const openedIn = useRef(scope);
-  // Persist only the random draft identity, never a receipt photo, vendor, date or amount.
+  // Persist replay IDs and attempt timing, never a receipt photo, vendor, receipt date or amount.
   // A lost response can leave a committed draft; reopening must not silently begin another.
   const recoveryKey = `ledgerflow:receipt-pending:${JSON.stringify([user?.uid || '', workspace?.id || ''])}`;
   const [pendingRecovery, setPendingRecovery] = useState<string | null>(() => {
     try { return window.localStorage.getItem(recoveryKey); } catch { return null; }
   });
+  const locksAvailable = typeof window.navigator.locks?.request === 'function';
+  const [resume, setResume] = useState<string | null>(null);
+  const pendingAttempt = readAttempt(pendingRecovery);
+  const pendingId = pendingAttempt?.id ?? pendingRecovery;
   const [recoveryChecked, setRecoveryChecked] = useState(false);
   useEffect(() => {
     const changed = (event: StorageEvent) => {
       if (event.key !== recoveryKey) return;
-      if (billSaveIdentity.current && event.newValue === billSaveIdentity.current.id) return;
+      if (billSaveIdentity.current && event.newValue === JSON.stringify(billSaveIdentity.current)) return;
       setPendingRecovery(event.newValue);
       setRecoveryChecked(false);
     };
@@ -113,7 +130,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
     return () => window.removeEventListener('storage', changed);
   }, [recoveryKey]);
 
-  const confirmed = useLedgerStore(s => s.bills.some(bill => bill.id === pendingRecovery));
+  const confirmed = useLedgerStore(s => s.bills.some(bill => bill.id === pendingId));
   const acknowledgeRecovery = async () => {
     if (!confirmed) return;
     if (!recoveryChecked || !pendingRecovery || savingRef.current) return;
@@ -224,7 +241,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
       await window.navigator.locks.request(recoveryKey, { ifAvailable: true }, async lock => {
         if (!lock) { setError('Another tab is saving a receipt. Check that save before continuing.'); return; }
         const uuid = () => globalThis.crypto.randomUUID();
-        const identity = billSaveIdentity.current || {
+        const identity = billSaveIdentity.current || readAttempt(resume) || {
           id: uuid(),
           operationId: uuid().replaceAll('-', ''),
           timestamp: new Date().toISOString(),
@@ -233,12 +250,18 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         // Record the attempt before its first network write. If browser storage cannot save
         // the checkpoint, refuse the new write instead of promising safe recovery after reload.
         const previousAttempt = window.localStorage.getItem(recoveryKey);
-        if (previousAttempt && previousAttempt !== identity.id) {
+        const checkpoint = JSON.stringify(identity);
+        // A resumed form is never permission to start a fresh operation, even after another tab clears it.
+        if ((resume || billSaveIdentity.current) && previousAttempt !== checkpoint) {
+          setError('The previous save changed in another tab. Close this dialog and check your drafts.');
+          return;
+        }
+        if (previousAttempt && previousAttempt !== checkpoint) {
           setPendingRecovery(previousAttempt);
           setRecoveryChecked(false);
           return;
         }
-        window.localStorage.setItem(recoveryKey, identity.id);
+        window.localStorage.setItem(recoveryKey, checkpoint);
         billSaveIdentity.current = identity;
         // Capture the first attempt's facts before any await, including subscribed vendor data.
         // The server hashes the request, so a later subscription update must not change a retry.
@@ -279,7 +302,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
           });
           // A successful link is the end of the capture workflow. Never clear another
           // attempt's checkpoint (for example, another tab writing in these same books).
-          if (window.localStorage.getItem(recoveryKey) === identity.id) window.localStorage.removeItem(recoveryKey);
+          if (window.localStorage.getItem(recoveryKey) === checkpoint) window.localStorage.removeItem(recoveryKey);
           if (mounted.current) toast.success(purpose === 'reimbursement'
             ? 'Receipt saved as an expense claim draft. Say who paid in Purchases to submit it.'
             : 'Receipt saved as a draft bill. Nothing is posted until it is approved.');
@@ -290,7 +313,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
       });
     } catch (err) {
       const why = err instanceof Error ? err.message : String(err);
-      setRetryingDraft(true);
+      setRetryingDraft(Boolean(billSaveIdentity.current));
       setError(receiptDocId
         ? `The photo is saved in Documents, but ${why}. Retry the draft save; the same photo and draft identity will be reused.`
         : billSaveIdentity.current
@@ -311,17 +334,26 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
             <X aria-hidden="true" size={20} />
           </button>
         </div>
+        {!locksAvailable && <p role="alert">Receipt saving requires Web Locks to prevent duplicates. Open this page over HTTPS in an up-to-date browser.</p>}
+        {resume && !pendingRecovery && <p role="status">Resuming the previous receipt. Choose the original photo and enter the same details to retry without starting a second draft.</p>}
         {pendingRecovery && (
           <div role="alert" className="space-y-2 rounded-lg border border-[var(--line)] p-3 text-sm">
             <p className="font-semibold">A previous receipt save needs checking</p>
             <p>Check Documents and Bills or Expense claims in these books. The previous save may already have created a draft. Complete or reconcile that receipt before starting another capture.</p>
-            {!confirmed && <p>Waiting for the draft to appear in these books. If it does not appear, retry in the original tab or contact support with the draft reference.</p>}
-            {/^[0-9a-f-]{36}$/i.test(pendingRecovery) && <p className="break-all text-xs">Draft reference: {pendingRecovery}</p>}
+            {!confirmed && pendingAttempt && (
+              <button type="button" disabled={!locksAvailable || Boolean(billSaveIdentity.current)} className="min-h-11 underline"
+                onClick={() => { setResume(pendingRecovery); setPendingRecovery(null); setRecoveryChecked(false); setError(''); }}>
+                Resume previous receipt
+              </button>
+            )}
+            {!confirmed && !pendingAttempt && <p>Older save: retry in the original tab or contact support with the draft reference.</p>}
+            {confirmed && <p>Draft found. Check the photo in Documents separately; the attachment link has not been verified.</p>}
+            {pendingId && /^[0-9a-f-]{36}$/i.test(pendingId) && <p className="break-all text-xs">Draft reference: {pendingId}</p>}
             <label className="flex min-h-11 items-center gap-2">
               <input type="checkbox" checked={recoveryChecked} onChange={e => setRecoveryChecked(e.target.checked)} />
-              I checked the previous receipt and resolved any existing draft or incomplete attachment.
+              I checked the previous receipt draft and want to start a different receipt.
             </label>
-            <button type="button" disabled={!confirmed || !recoveryChecked || busy === 'saving'} onClick={acknowledgeRecovery} className="min-h-11 w-full rounded-lg border border-[var(--line)] disabled:opacity-50">Start a new receipt</button>
+            <button type="button" disabled={!locksAvailable || !confirmed || !recoveryChecked || busy === 'saving'} onClick={acknowledgeRecovery} className="min-h-11 w-full rounded-lg border border-[var(--line)] disabled:opacity-50">Start a new receipt</button>
           </div>
         )}
         <label htmlFor={ids.photo} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--line)] px-3 py-3 text-sm cursor-pointer">
@@ -329,7 +361,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
             ? <img src={preview} alt="Snapped receipt" className="max-h-40 rounded-lg object-contain" />
             : <><Camera aria-hidden="true" size={18} /> Take or choose a photo</>}
         </label>
-        <input id={ids.photo} data-testid="snap-receipt-photo" type="file" accept="image/*" capture="environment" disabled={Boolean(pendingRecovery) || busy !== '' || photoLoading || retryingDraft} className="sr-only"
+        <input id={ids.photo} data-testid="snap-receipt-photo" type="file" accept="image/*" capture="environment" disabled={!locksAvailable || Boolean(pendingRecovery) || busy !== '' || photoLoading || retryingDraft} className="sr-only"
           onChange={e => { void choose(e.target.files?.[0]); e.target.value = ''; }} />
         {file && (
           <button type="button" disabled={busy !== '' || photoLoading || retryingDraft} onClick={() => void readIt()} className="w-full min-h-11 rounded-xl border border-[var(--line)] text-sm disabled:opacity-50">
@@ -375,7 +407,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         <p className="text-xs text-[var(--muted)]">{purpose === 'reimbursement'
           ? 'Saved as an expense claim draft with the photo attached. Nothing is claimed or posted until you say who paid and it is approved.'
           : 'Saved as a draft bill with the photo attached. Nothing is posted until it is approved; match it to the bank payment later.'}</p>
-        <button type="button" disabled={Boolean(pendingRecovery) || Boolean(problem) || busy !== '' || photoLoading} onClick={() => void save()} className="w-full min-h-11 rounded-xl bg-[var(--text)] text-[var(--surface)] font-semibold disabled:opacity-50">
+        <button type="button" disabled={!locksAvailable || Boolean(pendingRecovery) || Boolean(problem) || busy !== '' || photoLoading} onClick={() => void save()} className="w-full min-h-11 rounded-xl bg-[var(--text)] text-[var(--surface)] font-semibold disabled:opacity-50">
           {busy === 'saving' ? 'Saving…' : retryingDraft ? 'Retry draft save' : purpose === 'reimbursement' ? 'Save claim draft' : 'Save draft'}
         </button>
       </div>
