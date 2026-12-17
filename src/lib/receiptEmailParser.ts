@@ -307,41 +307,104 @@ function collectMimeLeaves(rawPart: string, depth = 0): RawMimeLeaf[] {
   return [{ contentType, charset, disposition, filename, encoding, body: bodyBlock }];
 }
 
-function detectCurrency(text: string, fallback: string): string {
-  if (/₪|ש["״]ח|\bILS\b|\bNIS\b/i.test(text)) return 'ILS';
-  if (/\bKWD\b|ד\.כ/i.test(text)) return 'KWD';
-  if (/\bJPY\b|¥/i.test(text)) return 'JPY';
-  if (/\bEUR\b|€/i.test(text)) return 'EUR';
-  if (/\bGBP\b|£/i.test(text)) return 'GBP';
-  if (/\bUSD\b|\$/i.test(text)) return 'USD';
-  return fallback.trim().toUpperCase();
+/** Dollar currencies whose receipts often print a bare "$" (G3, #1237). */
+const DOLLAR_BOOKS = new Set(['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'MXN']);
+/** ISO codes read beside an amount, exactly as written (upper case: "nok" or "Cad design" is a word). */
+const AMOUNT_CODES = ['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'MXN', 'BRL', 'TWD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'INR', 'ZAR', 'ILS', 'NIS', 'EUR', 'GBP', 'JPY', 'KWD'];
+const PREFIXED_DOLLARS: Record<string, string> = { US: 'USD', CA: 'CAD', C: 'CAD', AU: 'AUD', A: 'AUD', NZ: 'NZD', HK: 'HKD', S: 'SGD', MX: 'MXN', R: 'BRL', NT: 'TWD' };
+/** Currencies whose receipts write a point between thousands (1.234,56 € / 1.234 kr). */
+const POINT_THOUSANDS = new Set(['EUR', 'DKK', 'NOK', 'SEK', 'PLN', 'CZK', 'BRL']);
+
+/** The currency a sign printed beside an amount names, or undefined for an unknown sign. */
+function signCurrency(sign: string | undefined, book: string): string | undefined {
+  const raw = (sign || '').trim();
+  if (!raw) return undefined;
+  if (raw === '$') return DOLLAR_BOOKS.has(book) ? book : 'USD';
+  const prefixed = /^([A-Za-z]{1,2})\$$/.exec(raw);
+  if (prefixed) return PREFIXED_DOLLARS[prefixed[1].toUpperCase()];
+  if (/^(?:₪|ש["״]ח)$/.test(raw)) return 'ILS';
+  if (raw === '€') return 'EUR';
+  if (raw === '£') return 'GBP';
+  if (raw === '¥') return 'JPY';
+  // an ISO code counts only as written, in capitals: "Total: 12.00 Cad design" is not Canadian dollars
+  if (raw === 'NIS') return 'ILS';
+  return AMOUNT_CODES.includes(raw) ? raw : undefined;
 }
 
-function normalizeNumericToken(raw: string): string {
+/**
+ * The receipt's currency when the total itself carries no sign: an unambiguous sign anywhere, a
+ * prefixed dollar (CA$, A$, ...), an ISO code written beside a number, a bare "$" (the book's own
+ * dollar in a dollar book, USD otherwise), and with nothing at all the book's currency.
+ */
+function detectCurrency(text: string, fallback: string): string {
+  const book = fallback.trim().toUpperCase();
+  // codes count only in capitals, as in signCurrency: "12.00 Eur design" is not euros
+  if (/₪|ש["״]ח|\bILS\b|\bNIS\b/.test(text)) return 'ILS';
+  if (/\bKWD\b|ד\.כ/.test(text)) return 'KWD';
+  if (/\bJPY\b|¥/.test(text)) return 'JPY';
+  if (/\bEUR\b|€/.test(text)) return 'EUR';
+  if (/\bGBP\b|£/.test(text)) return 'GBP';
+  const prefixed = /\b(US|CA|C|AU|A|NZ|HK|S|MX|R|NT)\$/i.exec(text);
+  if (prefixed) return PREFIXED_DOLLARS[prefixed[1].toUpperCase()];
+  const coded = new RegExp(String.raw`\b(${AMOUNT_CODES.join('|')})\s?[0-9]|[0-9]\s?(${AMOUNT_CODES.join('|')})\b`).exec(text);
+  if (coded) return signCurrency(coded[1] || coded[2], book) ?? book;
+  if (/\$/.test(text)) return DOLLAR_BOOKS.has(book) ? book : 'USD';
+  return book;
+}
+
+/**
+ * The amount as "1234.56": "1.234,56", "12,50", "1,234.56", "1'234.50" and, in a currency that writes
+ * a point between thousands, "1.234" all read as written on the receipt.
+ */
+function normalizeNumericToken(raw: string, currency: string): string {
+  // Apostrophes only between groups of three (1'234.50); anything else is not an amount.
+  if (raw.includes("'") && !/^\d{1,3}(?:'\d{3})+(?:[.,]\d+)?$/.test(raw)) return '';
   const token = raw.replace(/[^\d.,]/g, '');
   let start = 0;
   let end = token.length;
   while (start < end && (token[start] === '.' || token[start] === ',')) start++;
   while (end > start && (token[end - 1] === '.' || token[end - 1] === ',')) end--;
   const cleaned = token.slice(start, end);
-  if (/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(cleaned)) {
-    return cleaned.replace(/,/g, '');
+  const lastDot = cleaned.lastIndexOf('.');
+  const lastComma = cleaned.lastIndexOf(',');
+  if (lastDot >= 0 && lastComma >= 0) {
+    const decimal = lastDot > lastComma ? '.' : ',';
+    const group = decimal === '.' ? ',' : '.';
+    const [whole, fraction, ...rest] = cleaned.split(decimal);
+    if (rest.length || !new RegExp(`^\\d{1,3}(?:\\${group}\\d{3})*$`).test(whole)) return cleaned;
+    return `${whole.split(group).join('')}.${fraction}`;
   }
-  if (/^\d{1,3}(?:\.\d{3})+,\d+$/.test(cleaned)) {
-    return cleaned.replace(/\./g, '').replace(',', '.');
+  if (lastComma >= 0) {
+    if (/^\d{1,3}(?:,\d{3})+$/.test(cleaned)) return cleaned.replace(/,/g, '');
+    if (/^\d+,\d+$/.test(cleaned)) return cleaned.replace(',', '.');
+    return cleaned;
   }
+  if (POINT_THOUSANDS.has(currency) && /^\d{1,3}(?:\.\d{3})+$/.test(cleaned)) return cleaned.replace(/\./g, '');
   return cleaned;
 }
 
-function extractLabeledAmountCents(text: string, labels: RegExp[], currency: string): number {
+/**
+ * The first labelled amount that reads as money, with the currency of the sign printed beside it
+ * (before or after), or `currency` when it carries none. A converted figure elsewhere on the receipt
+ * ("CA$ 20.00 (US$ 14.60)") does not change the total's currency.
+ */
+function extractLabeledAmount(text: string, labels: RegExp[], currency: string, book: string, only?: string): { cents: number; currency: string } {
   for (const labelRe of labels) {
-    const match = text.match(labelRe);
-    if (!match?.[1]) continue;
-    const cleanedNum = normalizeNumericToken(match[1]);
-    const parsed = parseReceiptAmount(cleanedNum, currency);
-    if (parsed !== null && parsed > 0) return parsed;
+    for (const match of text.matchAll(new RegExp(labelRe.source, labelRe.flags.includes('g') ? labelRe.flags : labelRe.flags + 'g'))) {
+      if (!match[2]) continue;
+      // "$12.00 USD": a bare dollar sign before the amount is named by the code after it.
+      const sign = match[1] === '$' && match[3] ? match[3] : match[1] || match[3];
+      const amountCurrency = signCurrency(sign, book) ?? currency;
+      // a tax in another currency than the total (a converted line) is not this receipt's tax: look further
+      if (only && amountCurrency !== only) continue;
+      // "EUR 1.234 567" / "EUR 1.234 x 2": a point-grouped whole amount followed by a group or a count is not money
+      if (POINT_THOUSANDS.has(amountCurrency) && /^\d{1,3}(?:\.\d{3})+$/.test(match[2])
+        && /^(?:\s[0-9]{3}(?![0-9])|\s{0,4}[x×]\s{0,4}[$€£₪¥]?\s{0,2}[0-9])/.test(text.slice((match.index ?? 0) + match[0].length))) continue;
+      const parsed = parseReceiptAmount(normalizeNumericToken(match[2], amountCurrency), amountCurrency);
+      if (parsed !== null && parsed > 0) return { cents: parsed, currency: amountCurrency };
+    }
   }
-  return 0;
+  return { cents: 0, currency };
 }
 
 function extractDocumentNumber(text: string): string | undefined {
@@ -371,15 +434,32 @@ function matchWorkspaceVendor(fromName: string, fromEmail: string, vendors: Vend
   return undefined;
 }
 
+// G3 (#1237): the sign before an amount may be a prefixed dollar (CA$, A$) or an ISO code, a sign may
+// follow it ("12,50 €"), and the amount may be written the European way (1.234,56) or with apostrophes
+// (1'234.50). A number that is a quantity, a date, a phone number or the start of a space-grouped
+// amount ("1 234,56") is not money here: the label then finds nothing rather than a wrong figure.
+const SIGN = String.raw`((?:US|CA|C|AU|A|NZ|HK|S|MX|R|NT)\$|USD|CAD|AUD|NZD|HKD|SGD|MXN|BRL|TWD|CHF|SEK|NOK|DKK|PLN|CZK|INR|ZAR|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?`;
+const HEBREW_SIGN = String.raw`(ILS|NIS|ש["״]ח|₪)?`;
+const MEASURES = String.raw`(?:kg|g|l|lbs?|gal|oz|ml)`;
+const COUNTS = String.raw`(?:items?|pcs|units?|bags?|tickets?|פריטים|מוצרים|יח['׳]?)`;
+/** The amount just read had no decimal part ("2", "1 234"), so what follows may be a count or a group. */
+const WHOLE = String.raw`(?<![.,][0-9]{1,3})`;
+const NOT_MONEY = String.raw`(?![0-9]|[.,'][0-9]|[-/][0-9]|\s{0,32}%|${WHOLE}\s[0-9]{3}(?![0-9])|\s{0,4}(?:${MEASURES}|${COUNTS})(?![A-Za-z\u0590-\u05FF])|${WHOLE}\s{0,4}[x×](?=\s{0,4}[$€£₪¥]?\s{0,2}[0-9])|\s{0,2}/\s{0,2}${MEASURES}(?![A-Za-z]))`;
+const AMOUNT = String.raw`([0-9](?:[0-9.,']{0,24}[0-9])?)${NOT_MONEY}`;
+// A trailing sign is on the amount's own line: a code on the next line names another figure (owner review #1428).
+const TRAILING_SIGN = String.raw`(?:[ \t]{0,4}(?:\$[ \t]{0,2}(?=[A-Z]{3}\b))?(€|£|₪|ש["״]ח|USD|CAD|AUD|NZD|HKD|SGD|MXN|BRL|TWD|CHF|SEK|NOK|DKK|PLN|CZK|INR|ZAR|ILS|NIS|EUR|GBP|JPY|KWD)(?![A-Za-z]))?`;
+const SEP = String.raw`\s{0,32}[:-]?\s{0,32}`;
+
 const TOTAL_LABELS = [
-  /\b(?:grand\s{1,32}total|amount\s{1,32}due|total\s{1,32}paid|amount\s{1,32}charged)\b\s{0,32}[:-]?\s{0,32}(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
-  /(?:סה["״]כ\s{1,32}לתשלום|סה["״]כ\s{1,32}כולל\s{1,32}מע["״]מ|סכום\s{1,32}לתשלום|סה["״]כ)\s{0,32}[:-]?\s{0,32}(?:ILS|NIS|ש["״]ח|₪)?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
-  /\btotal\b\s{0,32}[:-]?\s{0,32}(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|[$₪€£¥])?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
+  new RegExp(String.raw`\b(?:grand\s{1,32}total|amount\s{1,32}due|total\s{1,32}paid|amount\s{1,32}charged)\b${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
+  new RegExp(String.raw`(?:סה["״]כ\s{1,32}לתשלום|סה["״]כ\s{1,32}כולל\s{1,32}מע["״]מ|סכום\s{1,32}לתשלום|סה["״]כ)${SEP}${HEBREW_SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
+  new RegExp(String.raw`(?<!(?:tax|vat|gst|discount|tip|savings|shipping)[ \t]{1,4})(?<!pre-?tax[ \t]{0,4})\btotal\b${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
 ];
 
 const TAX_LABELS = [
-  /\b(?:sales\s{1,32}tax|vat|gst|input\s{1,32}tax|tax)\b\s{0,32}[:-]?\s{0,32}(?:USD|ILS|NIS|EUR|GBP|JPY|KWD|ש["״]ח|[$₪€£¥])?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
-  /(?:מע["״]מ)\s{0,32}[:-]?\s{0,32}(?:ILS|NIS|ש["״]ח|₪)?\s{0,32}([0-9][0-9,]*(?:\.[0-9]{1,3})?)(?![0-9.,]|\s{0,32}%)/i,
+  // "Total excl. VAT: 100.00" / "Total before tax" is the subtotal, not the tax.
+  new RegExp(String.raw`(?<!(?:excl\.?|excluding|exclusive[ \t]{1,4}of|ex\.?|net[ \t]{1,4}of|before|without|w/o|pre)[ \t-]{0,4})\b(?:sales\s{1,32}tax|vat|gst|input\s{1,32}tax|tax)\b(?:\s{1,4}(?:total|amount)\b)?(?!\s{0,4}(?:id|no\.?|number|#)(?![A-Za-z]))${SEP}${SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
+  new RegExp(String.raw`(?<!(?:ללא|לפני|כולל|חייב[ \t]{0,4}ב)[ \t]{0,4})(?<!ב)(?:מע["״]מ)${SEP}${HEBREW_SIGN}\s{0,32}${AMOUNT}${TRAILING_SIGN}`, 'i'),
 ];
 
 /**
@@ -482,9 +562,12 @@ export function parseReceiptEmail(
   for (const att of attachments) {
     // Never copy one email-wide amount/reference to several independent receipts.
     const combinedText = att.ocrText?.trim() || (attachments.length === 1 ? [subject, bodyText].join('\n') : '');
-    const currency = detectCurrency(combinedText, defaultCurrency);
-    const amountCents = extractLabeledAmountCents(combinedText, TOTAL_LABELS, currency);
-    const rawTax = extractLabeledAmountCents(combinedText, TAX_LABELS, currency);
+    const total = extractLabeledAmount(combinedText, TOTAL_LABELS, detectCurrency(combinedText, defaultCurrency), defaultCurrency);
+    const currency = total.currency;
+    const amountCents = total.cents;
+    // A tax figure in another currency than the total (a converted line) is not this receipt's tax.
+    const tax = extractLabeledAmount(combinedText, TAX_LABELS, currency, defaultCurrency, currency);
+    const rawTax = tax.currency === currency ? tax.cents : 0;
     const taxAmountCents = amountCents > 0 && rawTax > 0 && rawTax < amountCents ? rawTax : 0;
     const documentNumber = extractDocumentNumber(combinedText);
 

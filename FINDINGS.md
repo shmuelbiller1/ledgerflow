@@ -1040,6 +1040,8 @@ KWD: statement says 1.250 -> charge.amountCents 1250 -> line text "12.50" -> cla
 
 ## PR-052: OFX export writes home-currency hundredths under the account's currency (Medium)
 
+**Status: fixed in #1428 (2bf5a52d3)** — TRNAMT and the balance use the export currency's own minor units (test: USD 1.00 at 0.3 in KWD books gives 0.300).
+
 **Where:** `src/lib/ofx-exporter.ts`: `CURDEF` from `account.currency` (15, 58); `TRNAMT` = `lineAmount(line, tx) / 100` with `toFixed(2)` (70-73, 84); `LEDGERBAL` = `account.balanceCents / 100` with `DTASOF` = period end (95-96). Used by `components/platform/settings/WorkspaceExportDialog.tsx` and `DeveloperSettings.tsx`.
 
 **What happens:**

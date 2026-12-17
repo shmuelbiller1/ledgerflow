@@ -98,6 +98,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const editingExisting = Boolean(initialBill?.id);
   // I-23: true once a due date was chosen on purpose (typed, given by the caller, or restored from a draft)
   const [dueTyped, setDueTyped] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [repeat, setRepeat] = useState<'' | 'weekly' | 'monthly' | 'quarterly' | 'yearly'>('');
   useEffect(() => {
     // an existing bill keeps its number; only a new one gets the next number in the series
@@ -108,9 +109,11 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
           if (!wsId) return;
           const number = await nextDocumentNumber(wsId, 'bill');
           setBill(prev => ({ ...prev, number }));
+          setFieldErrors(({ 'bill-number': _stale, ...rest }) => rest);
         } catch (e) {
           console.error('Failed to fetch next bill number', e);
-          toast.error('Could not fetch the next bill number. Please enter one or retry.');
+          // OPEN-188: say so under the number instead of keeping a made-up one silently
+          setFieldErrors(prev => ({ ...prev, 'bill-number': 'The next number in your series could not be read. Check this number before saving, or close and reopen to try again.' }));
         }
       };
       void fetchNextNumber();
@@ -125,7 +128,6 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const [attachments, setAttachments] = useState<File[]>([]);
   // labels stay above their field and a refusal shows under the field that caused it (D-87, as D-86)
   const formRef = useRef<HTMLFormElement>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fieldError = (id: string) => fieldErrors[id]
     ? <p id={`${id}-error`} role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{fieldErrors[id]}</p>
@@ -519,7 +521,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             </div>
           </div>
 
-          <DocumentMoreOptions kind="bill" documentKey={initialBill?.id || "new"} hasValues={hasBillOptions(bill, workspaceCurrency, { memo, repeat, attachments: attachments.length })}>
+          <DocumentMoreOptions kind="bill" documentKey={initialBill?.id || "new"} hasValues={hasBillOptions(bill, workspaceCurrency, { memo, repeat, attachments: attachments.length }) || Boolean(fieldErrors['bill-number'])}>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">

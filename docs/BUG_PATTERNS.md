@@ -31,10 +31,12 @@
 - [ ] `silent-catch` src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus
 - [x] `silent-catch` src/components/platform/ToolsCatalog.tsx:139 — (anonymous)
 - [ ] `silent-catch` src/components/platform/useApiHubModel.ts:94 — loadBillingStatus
-- [ ] `silent-catch` src/components/purchases/BillModal.tsx:110 — fetchNextNumber
+- [x] `silent-catch` src/components/purchases/BillModal.tsx:110 — fetchNextNumber
+  - fixed in #1428 (2bf5a52d3): the form shows a warning under the number
 - [x] `silent-catch` src/components/purchases/ExpenseClaims.tsx:29 — saveRates
 - [x] `silent-catch` src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber
-- [ ] `silent-catch` src/components/sales/InvoiceModal.tsx:156 — fetchNextNumber
+- [x] `silent-catch` src/components/sales/InvoiceModal.tsx:156 — fetchNextNumber
+  - fixed in #1428 (2bf5a52d3): the form shows a warning under the number
 - [x] `silent-catch` src/hooks/transactionActions/postingHelpers.ts:121 — recordRulePattern
 - [x] `silent-catch` src/hooks/useCollaborators.ts:79 — updatePresence
 - [x] `silent-catch` src/hooks/useEntityOperations.ts:144 — syncEntityBalance

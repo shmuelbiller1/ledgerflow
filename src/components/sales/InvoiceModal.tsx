@@ -152,6 +152,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const editingExisting = Boolean(initialInvoice?.id);
   // EU-I3: an invoice written (and perhaps already printed) on the free maker keeps its number
   const keepsOwnNumber = Boolean(initialInvoice?.number && initialInvoice?.metadata?.source === 'free-invoice-maker');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   useEffect(() => {
     // a new invoice gets the next number; an existing one keeps its own
     if (isOpen && !editingExisting && !keepsOwnNumber) {
@@ -161,9 +162,11 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
           if (!wsId) return;
           const number = await nextDocumentNumber(wsId, 'invoice');
           setInvoice(prev => ({ ...prev, number }));
+          setFieldErrors(({ 'inv-number': _stale, ...rest }) => rest);
         } catch (e) {
           console.error('Failed to fetch next invoice number', e);
-          toast.error('Could not fetch the next invoice number. Please enter one or retry.');
+          // OPEN-191: say so under the number instead of keeping a made-up one silently
+          setFieldErrors(prev => ({ ...prev, 'inv-number': 'The next number in your series could not be read. Check this number before saving, or close and reopen to try again.' }));
         }
       };
       void fetchNextNumber();
@@ -180,7 +183,6 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const [emailSubject, setEmailSubject] = useState(() => savedText('emailSubject'));
   const [emailBody] = useState(() => savedText('emailBody'));
   const formRef = useRef<HTMLFormElement>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const fieldError = (id: string) => fieldErrors[id]
     ? <p id={`${id}-error`} role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{fieldErrors[id]}</p>
     : null;

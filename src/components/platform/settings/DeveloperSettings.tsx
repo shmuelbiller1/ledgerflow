@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
+import { useAuthStore } from '../../../stores/useAuthStore';
 import ReadCounterPanel from './ReadCounterPanel';
 import { useUIStore } from '../../../stores/useUIStore';
 import { Globe, Webhook, Download, Database, RefreshCw, ChevronRight, FileJson, Trash2, Copy } from 'lucide-react';
@@ -11,11 +12,11 @@ import { BRAND } from '../../../config/brand';
 
 export default function DeveloperSettings() {
   const transactions = useLedgerStore(state => state.transactions);
-  const baseCurrency = useLedgerStore(state => state.baseCurrency);
   const rawAccounts = useLedgerStore(state => state.accounts);
   const computedAccounts = useLedgerStore(state => state.computedAccounts);
   const accounts = computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const language = useUIStore(state => state.language);
   const developerMode = useUIStore(state => state.developerMode);
   const setDeveloperMode = useUIStore(state => state.setDeveloperMode);
@@ -37,9 +38,15 @@ export default function DeveloperSettings() {
       return;
     }
     const defaultAcc = accounts[0];
-    const exportAccount = { ...defaultAcc, currency: defaultAcc.currency || baseCurrency };
-    if (!exportAccount.currency) { toast.error('Set the books currency before exporting OFX.'); return; }
-    const ofx = generateOFX(transactions.filter(t => t.lines.some(l => l.accountId === defaultAcc.id)), exportAccount);
+    // OPEN-084: amounts are book-currency amounts, so the file is in the book currency; an account
+    // kept in another currency is refused rather than labelled with the wrong one
+    const book = String(bookCurrency || '').trim().toUpperCase();
+    const own = String(defaultAcc.currency || book).trim().toUpperCase();
+    if (!book || own !== book) {
+      toast.error(book ? `This account is kept in ${own}; export it from Settings > Export.` : 'Set the workspace currency before exporting.');
+      return;
+    }
+    const ofx = generateOFX(transactions.filter(t => t.lines.some(l => l.accountId === defaultAcc.id)), { ...defaultAcc, currency: book });
     const blob = new Blob([ofx], { type: 'application/x-ofx' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

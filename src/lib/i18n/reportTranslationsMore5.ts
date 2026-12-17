@@ -563,6 +563,8 @@ export const REPORT_STRINGS_5: ScreenStringEntry[] = [
   { key: 'r.uniform-choose-workspace', en: 'Choose a workspace before downloading.', he: 'בחרו סביבת עבודה לפני ההורדה.' },
   { key: 'r.uniform-lists-loading', en: 'The bookkeeping lists have not finished loading for this workspace.', he: 'רשימות הנהלת החשבונות טרם נטענו לסביבת עבודה זו.' },
   { key: 'r.uniform-lists-failed', en: 'A bookkeeping list failed to load; refresh and try again.', he: 'טעינת רשימת הנהלת חשבונות נכשלה; רעננו ונסו שוב.' },
+  { key: 'r.uniform-openings-loading', en: 'The opening balances are still loading from the server.', he: 'יתרות הפתיחה עדיין נטענות מהשרת.' },
+  { key: 'r.uniform-openings-failed', en: 'The opening balances could not be read from the server; refresh and try again.', he: 'לא ניתן היה לקרוא את יתרות הפתיחה מהשרת; רעננו ונסו שוב.' },
   { key: 'r.uniform-list-hit-limit', en: 'A bookkeeping list hit its limit; older records may be missing.', he: 'רשימת הנהלת חשבונות הגיעה לגבול שלה; רשומות ישנות עלולות להיעדר.' },
   { key: 'r.uniform-cache-other-workspace', en: 'The bookkeeping cache contains records from a different workspace.', he: 'מטמון הנהלת החשבונות מכיל רשומות מסביבת עבודה אחרת.' },
   { key: 'r.form856-excluded-heading', en: 'Left out of these totals', he: 'לא נכלל בסכומים אלה' },

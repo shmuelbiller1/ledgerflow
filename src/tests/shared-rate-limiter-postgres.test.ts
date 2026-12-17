@@ -4,7 +4,7 @@
  */
 import test, { before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { Firestore } from '../server/db/pgFirestore';
 import { SharedRateLimiter } from '../server/middleware/sharedRateLimiter';
 
@@ -79,5 +79,36 @@ describe('S-01 shared PostgreSQL limiter', { skip: !url && 'LF_TEST_DATABASE_URL
        has_any_column_privilege('lf_sandbox', 'public."rateLimitEntries"', 'SELECT') as sandbox`,
     );
     assert.deepEqual(permissions.rows, [{ anon: false, member: false, sandbox: false }]);
+  });
+
+  test('M3: a refund gives back exactly one use, across instances, and never goes below zero', async () => {
+    const config = { keyPrefix: 'm3-refund', windowMs: 60_000, max: 10 };
+    const intoWindow = Date.now() % config.windowMs;
+    if (intoWindow > config.windowMs - 5_000) await new Promise(r => setTimeout(r, config.windowMs - intoWindow + 50));
+    const a = new SharedRateLimiter(config, first);
+    const b = new SharedRateLimiter(config, second);
+    // 20 parallel sign-ins, every other one a success that gives its slot back: the 10 wrong ones fill
+    // the cap exactly, whichever order they commit in
+    const outcomes = await Promise.all(Array.from({ length: 20 }, async (_, i) => {
+      const limiter = i % 2 ? a : b;
+      const slot = await limiter.checkAndIncrement('email:m3@example.test', workspaceId);
+      if (slot.allowed && i % 4 < 2) await limiter.refund('email:m3@example.test', slot.resetTime, workspaceId);
+      return slot.allowed;
+    }));
+    assert.equal(outcomes.filter(Boolean).length >= 10, true);
+    // this test's own counter, by its key: another test's row in the same workspace never stands in for it
+    const target = `rl_${createHash('sha256').update(JSON.stringify([config.keyPrefix, workspaceId, 'email:m3@example.test'])).digest('hex')}`;
+    const read = async () => (await first.pool.query<{ data: { count: number } }>(
+      `select data from public."rateLimitEntries" where id = $1`, [target],
+    )).rows[0]?.data.count;
+    const before = await read();
+    const kept = outcomes.filter((ok, i) => ok && i % 4 >= 2).length;
+    assert.equal(before, kept, `the count should equal the ${kept} uses kept`);
+    // a refund for a window that already ended does nothing; one far past zero stays at zero
+    await a.refund('email:m3@example.test', 0, workspaceId);
+    assert.equal(await read(), before);
+    for (let i = 0; i < kept + 3; i++) await b.refund('email:m3@example.test', Math.floor(Date.now() / 60_000) * 60_000 + 60_000, workspaceId);
+    assert.equal(await read(), 0);
+    assert.equal((await a.checkAndIncrement('email:m3@example.test', workspaceId)).remaining, 9);
   });
 });

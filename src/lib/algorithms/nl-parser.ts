@@ -44,6 +44,18 @@ function normalizeGroupedAmount(token: string): string {
   return token;
 }
 
+/** Codes read in any letter case next to an amount ('80 sek'); none of them is an everyday English word. */
+export const WELL_KNOWN_CURRENCY_CODES: ReadonlySet<string> = new Set(['USD', 'EUR', 'GBP', 'ILS', 'NIS', 'JPY', 'CAD', 'AUD', 'NZD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'BRL', 'MXN', 'INR', 'CNY', 'HKD', 'SGD', 'ZAR', 'KRW', 'KWD', 'AED', 'SAR']);
+const KNOWN_CODE_ALT = [...WELL_KNOWN_CURRENCY_CODES].join('|').toLowerCase();
+const MARKED_AMOUNT = new RegExp(`(?:[$€£₪¥₹]\\s*|\\b(?:${KNOWN_CODE_ALT})\\s*)(\\d)|(\\d)(?:[\\d,.]*\\d)?\\s*(?:${KNOWN_CODE_ALT})\\b`);
+
+/** Where the amount a currency marks starts ('2 cups for $8' → the 8), when one does; on lower-cased text. */
+function markedAmountAt(lower: string): number | undefined {
+  const m = MARKED_AMOUNT.exec(lower);
+  if (!m) return undefined;
+  return m[1] !== undefined ? m.index + m[0].length - 1 : m.index;
+}
+
 // Deterministic PEG-lite parsing for natural language entries and commands. MU-01: the amount is in `currency`'s
 // minor units when given ("spent 5000" in yen books is ¥5,000, not 500,000 yen); cents when not.
 export function parseNaturalLanguageEntry(text: string, currency?: string): ParsedCommandIntent {
@@ -92,7 +104,9 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
 
     // Amount extraction
     let amountToken = '';
-    const amtMatch = firstAmountText(lower);
+    // the amount a currency marks wins over an earlier count ('Bought 2 cup of coffee for $8' is $8, not $2)
+    const markedAt = markedAmountAt(lower);
+    const amtMatch = firstAmountText(markedAt === undefined ? lower : lower.slice(markedAt));
     if (amtMatch !== undefined) {
       // OPEN-157: the whole first number, thousands separators included ("$12,000" is 12,000, not 12.00;
       // "1,234,567" is not 1); normalizeGroupedAmount accepts only well-formed grouping and a decimal comma,
@@ -100,7 +114,7 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
       // review on #1070: a three-decimal currency keeps all of its own decimals (KWD "1.234" is 1234 fils,
       // not 1230). The first amount starts at the text's first digit.
       const places = Math.max(2, currencyDigits(currency));
-      amountToken = /^\d(?:[\d,.]*\d)?/.exec(lower.slice(lower.indexOf(amtMatch)))?.[0] ?? amtMatch;
+      amountToken = /^\d(?:[\d,.]*\d)?/.exec(lower.slice(markedAt ?? lower.indexOf(amtMatch)))?.[0] ?? amtMatch;
       const plain = /^(\d+)(?:\.(\d+))?/.exec(normalizeGroupedAmount(amountToken)) ?? /^(\d+)/.exec(amtMatch);
       const full = plain ? plain[1] + (plain[2] ? '.' + plain[2].slice(0, places) : '') : amtMatch;
       amountCents = parseAmountToCents(full, { currency });

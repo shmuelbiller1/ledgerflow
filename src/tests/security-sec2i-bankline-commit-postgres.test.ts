@@ -134,20 +134,26 @@ describePostgresEs256('SEC-2i: live bank-line authority at commit', 'sec2ipg', [
       }
     }
 
-    const clearRace = await raceEntry(clearEntry, () => ctx.call('POST', '/api/v1/commands/reconciliations.clear', ctx.tokens.ownerA, { workspaceId: ctx.wsA, input: { transactionIds: [clearEntry] } }));
-    assert.equal(clearRace.response.status, 400, clearRace.response.text);
-    assert.match(clearRace.response.text, /period|locked/i);
-    assert.deepEqual(await snapshot(), clearRace.expected, 'clear refusal must change no row/audit/outbox');
-    await ctx.db.collection('workspaces').doc(ctx.wsA).update({ lockDate: '' });
+    try {
+      const clearRace = await raceEntry(clearEntry, () => ctx.call('POST', '/api/v1/commands/reconciliations.clear', ctx.tokens.ownerA, { workspaceId: ctx.wsA, input: { transactionIds: [clearEntry] } }));
+      assert.equal(clearRace.response.status, 400, clearRace.response.text);
+      assert.match(clearRace.response.text, /period|locked/i);
+      assert.deepEqual(await snapshot(), clearRace.expected, 'clear refusal must change no row/audit/outbox');
+    } finally { await ctx.db.collection('workspaces').doc(ctx.wsA).update({ lockDate: '' }); }
     const clear = await ctx.call('POST', '/api/v1/commands/reconciliations.clear', ctx.tokens.ownerA, { workspaceId: ctx.wsA, input: { transactionIds: [clearEntry] } });
     assert.equal(clear.status, 200, clear.text);
     assert.equal((await ctx.db.collection('transactions').doc(clearEntry).get()).data()?.isCleared, true);
+    // A successful control commits an outbox event before its asynchronous subscribers finish.
+    // Settle that event before the next refusal's exact database snapshot; otherwise delivery
+    // of the earlier success can look like a write by the rejected complete command.
+    await flushScheduledOutboxDrains();
 
-    const completeRace = await raceEntry(completeEntry, () => ctx.call('POST', '/api/v1/commands/reconciliations.complete', ctx.tokens.ownerA, { workspaceId: ctx.wsA, input: { accountId: key('bank'), statementDate: '2026-11-30', statementBalanceCents: 3000, reconciledTransactionIds: [completeEntry] } }));
-    assert.equal(completeRace.response.status, 409, completeRace.response.text);
-    assert.match(completeRace.response.text, /period|locked/i);
-    assert.deepEqual(await snapshot(), completeRace.expected, 'complete refusal must change no row/audit/outbox');
-    await ctx.db.collection('workspaces').doc(ctx.wsA).update({ lockDate: '' });
+    try {
+      const completeRace = await raceEntry(completeEntry, () => ctx.call('POST', '/api/v1/commands/reconciliations.complete', ctx.tokens.ownerA, { workspaceId: ctx.wsA, input: { accountId: key('bank'), statementDate: '2026-11-30', statementBalanceCents: 3000, reconciledTransactionIds: [completeEntry] } }));
+      assert.equal(completeRace.response.status, 409, completeRace.response.text);
+      assert.match(completeRace.response.text, /period|locked/i);
+      assert.deepEqual(await snapshot(), completeRace.expected, 'complete refusal must change no row/audit/outbox');
+    } finally { await ctx.db.collection('workspaces').doc(ctx.wsA).update({ lockDate: '' }); }
     const complete = await ctx.call('POST', '/api/v1/commands/reconciliations.complete', ctx.tokens.bookkeeperA, { workspaceId: ctx.wsA, input: { accountId: key('bank'), statementDate: '2026-11-30', statementBalanceCents: 3000, reconciledTransactionIds: [completeEntry] } });
     assert.equal(complete.status, 200, complete.text);
     const completeData = (complete.json as { data: { reconciliationId: string } }).data;

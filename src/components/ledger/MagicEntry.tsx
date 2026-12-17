@@ -26,11 +26,17 @@ const DOLLAR_BOOKS = new Set(['USD', 'CAD', 'AUD', 'NZD', 'SGD', 'HKD']);
  * Whether the currencies a typed sentence names ('$80', '80 EUR') all fit books kept in `books`.
  * A bare '$' is any dollar, so it fits dollar books; two different markers never fit.
  */
+/** ISO codes that are also everyday English words: written in lower or mixed case they are prose ('20 top up'). */
+const CODES_THAT_ARE_WORDS = new Set(['ALL', 'BAM', 'BOB', 'COP', 'CUP', 'ERN', 'GEL', 'MAD', 'MOP', 'NAD', 'PEN', 'RON', 'RUB', 'SOS', 'TOP', 'TRY']);
+
 function typedCurrencyProblem(text: string, books?: string): string | null {
   const named = new Set<string>();
-  // any ISO 4217 code written next to the amount ('80 SEK', 'BRL 80'), or in capitals anywhere ('from USD account')
+  // any ISO 4217 code written in capitals next to the amount ('80 SEK', 'BRL 80') or anywhere ('from USD account');
+  // in lower or mixed case a code counts too ('80 thb'), except codes that are everyday words: those are prose,
+  // not currencies ('Paid 20 top up' is not Tongan paʻanga, '30 all day' not lek, '2 cup' not Cuban pesos)
   const codeWords = [
-    ...[...text.matchAll(/\d\s*([A-Za-z]{3})\b|\b([A-Za-z]{3})\s*\d/g)].map(m => m[1] || m[2]),
+    ...[...text.matchAll(/\d\s*([A-Za-z]{3})\b|\b([A-Za-z]{3})\s*\d/g)].map(m => m[1] || m[2])
+      .filter(w => w === w.toUpperCase() || !CODES_THAT_ARE_WORDS.has(w.toUpperCase())),
     // Standalone codes remain uppercase-only, so ordinary prose like "for" is not treated as a currency.
     ...[...text.matchAll(/\b([A-Z]{3})\b/g)].map(m => m[1]),
   ];
