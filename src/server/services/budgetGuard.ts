@@ -17,7 +17,7 @@ import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
  * counts). Over the budget, and this request adds to it: a warning. The workspace's `budgetControl` decides:
  * 'warn' (the default) answers `budgetWarnings` and posts; 'block' refuses (409 with the first warning's words);
  * 'off' checks nothing. Only an owner changes it (PUT /workspaces/:id/budget-control; not in lf_rules allowed_keys).
- * The actual is read outside the save's transaction: two saves at the same moment may both pass a block.
+ * A hard block must be evaluated on the same serializable connection as the posting.
  */
 export type BudgetControl = 'off' | 'warn' | 'block';
 export const BUDGET_CONTROLS: BudgetControl[] = ['off', 'warn', 'block'];
@@ -59,9 +59,9 @@ const monthEnd = (month: string) => {
 };
 
 /**
- * The warnings for these entries (empty when nothing goes over or the workspace's control is 'off'). Reads through the
- * pool, so it is called BEFORE the save's database transaction (a transaction holds a connection: reading through
- * the pool inside it can wait forever on a pool of one); the save then applies `enforceBudgetControl` inside.
+ * The warnings for these entries (empty when nothing goes over or control is 'off'). Pass the writer transaction
+ * for authoritative checks; without it this is an advisory pool read only. Never read through the pool while
+ * holding a writer connection.
  */
 export async function budgetWarningsFor(db: Firestore, workspaceId: string, workspace: Record<string, unknown> | undefined, entries: Transaction[], transaction?: FirestoreTransaction): Promise<BudgetWarning[]> {
   if (budgetControlOf(workspace) === 'off' || entries.length === 0) return [];
@@ -96,7 +96,7 @@ export async function budgetWarningsFor(db: Firestore, workspaceId: string, work
       if (budgetCents <= 0) continue;
       const startDate = `${span[0]}-01`, endDate = monthEnd(span[span.length - 1]);
       const inPeriod = entries.filter(tx => { const d = transactionDate(tx); return d >= startDate && d <= endDate; });
-      const thisCents = sumEntries(inPeriod).accounts[account.id] || 0;
+      const thisCents = sumEntries(inPeriod, [], currency).accounts[account.id] || 0;
       if (thisCents <= 0) continue;
       let actualCents: number;
       if (transaction) {

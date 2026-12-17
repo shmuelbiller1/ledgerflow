@@ -10,6 +10,7 @@ import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import type { ChartAccount, Transaction as LedgerEntry } from '../../types';
 import { lineAmount } from '../../lib/txFilters';
 import { writeServerAuditLog } from './auditLogService';
+import { budgetWarningsFor, enforceBudgetControl } from './budgetGuard';
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 
 /**
@@ -149,7 +150,7 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
       ];
       return lines[0].amountCents > 0 ? lines : [lines[1], lines[0]];
     };
-    const entries: DocumentData[] = [];
+    const entries: LedgerEntry[] = [];
     try {
       const description = `${side.heading}: ${label}, spread over ${input.months} months`;
       entries.push(await TransactionValidator.validateAndPrepare({
@@ -173,6 +174,8 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
       throw err;
     }
 
+    // Check the actual validated installment journals on the writer connection before any write.
+    if (kind === 'bill') enforceBudgetControl(workspace, await budgetWarningsFor(db, input.workspaceId, workspace, entries, t));
     for (const e of entries) ledgerCreate(t, db.collection('transactions').doc(String(e.id)), { ...e, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     const schedule = {
       id: scheduleId, amountCents: input.amountCents, months: input.months, startMonth: spread.startMonth,

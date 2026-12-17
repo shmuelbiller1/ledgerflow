@@ -169,4 +169,37 @@ describe('audit DR-01 / DR-02: a spread follows the document posting', { skip: !
       await finish(app);
     }
   });
+  test('hard budget: concurrent bill spreads cannot jointly overspend a future month', async () => {
+    const app = await startAuditApp('spreadbudget', accounts, await routes());
+    const { ws, id, call, db } = app;
+    try {
+      for (const name of ['a', 'b']) {
+        const billId = id(name);
+        await call(`/api/v1/documents/bills/${billId}/post`, { workspaceId: ws, action: 'create', data: {
+          id: billId, workspaceId: ws, vendorId: 'v', vendorName: 'Insurance', number: name, date: '2026-02-01',
+          dueDate: '2026-02-28', status: 'approved', currency: 'USD', amountCents: 12000, taxAmountCents: 0,
+          splits: [{ id: 's1', description: 'Policy', amountCents: 12000, accountId: id('ins') }],
+        } });
+      }
+      await db.collection('budgets').doc(id('cap')).set({
+        workspaceId: ws, targetType: 'account', targetId: id('ins'), period: '2026-03', amountCents: 10000, createdAt: '2026-03-01',
+      });
+      await db.collection('workspaces').doc(ws).update({ budgetControl: 'block' });
+      const results = await Promise.all(['a', 'b'].map(name => raw(app, `/api/v1/workspaces/${ws}/bills/${id(name)}/spread`, {
+        expenseAccountId: id('ins'), prepaidAccountId: id('pre'), amountCents: 12000, months: 2, startMonth: '2026-03',
+      })));
+      assert.deepEqual(results.map(r => r.status).sort((x, y) => x - y), [200, 409], JSON.stringify(results));
+      const rows = (await db.collection('transactions').where('workspaceId', '==', ws).get()).docs.map(d => d.data());
+      const recognition = rows.filter(e => e.metadata?.type === 'prepaid-recognition');
+      assert.equal(recognition.length, 2, 'only one schedule was posted');
+      const march = recognition.filter(e => String(e.date).startsWith('2026-03'));
+      assert.equal(march.flatMap(e => e.lines as Array<{ accountId: string; amountCents: number }>).filter(l => l.accountId === id('ins')).reduce((s, l) => s + l.amountCents, 0), 6000);
+      const bills = await Promise.all(['a', 'b'].map(name => db.collection('bills').doc(id(name)).get()));
+      assert.equal(bills.filter(b => b.data()?.prepaidSchedule).length, 1);
+    } finally {
+      await db.collection('budgets').doc(id('cap')).delete();
+      await finish(app);
+    }
+  });
+
 });

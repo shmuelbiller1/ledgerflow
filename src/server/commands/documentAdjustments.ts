@@ -12,9 +12,6 @@ import { ownerOrAccountantRequired, viewerForbidden } from './sharedRefusals';
 import { reverseWriteOff, writeOffInvoice } from '../services/badDebtService';
 import { spreadBillExpense, spreadInvoiceRevenue, undoBillSpread, undoInvoiceSpread } from '../services/prepaidService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
-import { spreadPlan } from '../../lib/prepaidSchedule';
-import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from '../services/budgetGuard';
-import type { Transaction as LedgerTransaction } from '../../types';
 
 const WRITERS = ['owner', 'accountant', 'bookkeeper'] as const;
 const ADMINS = ['owner', 'accountant'] as const;
@@ -114,30 +111,11 @@ export const billSpreadInput = z.object({
   prepaidAccountId: optionalId200,
 }).strict();
 
-export const billSpreadCommand: CommandDefinition<typeof billSpreadInput, Record<string, unknown>, BudgetWarning[]> = {
+export const billSpreadCommand: CommandDefinition<typeof billSpreadInput, Record<string, unknown>> = {
   name: 'bill.spread', apiKeyScope: 'write:transactions',
   input: billSpreadInput,
   roles: [...WRITERS],
-  async prepare(ctx, input) {
-    const bill = (await ctx.db.collection('bills').doc(input.billId).get()).data();
-    const workspace = await ctx.db.collection('workspaces').doc(ctx.workspaceId).get();
-    if (!bill || bill.workspaceId !== ctx.workspaceId || !workspace.exists) return [];
-    const date = String(bill.date || bill.issueDate || '').slice(0, 10);
-    const schedule = spreadPlan({ date, amountCents: input.amountCents, months: input.months, startMonth: input.startMonth || date.slice(0, 7) });
-    const entries = [
-      { id: `budget-spread-${input.billId}-initial`, workspaceId: ctx.workspaceId, uid: ctx.actor, date, status: 'completed', type: 'actual', totalAmountCents: input.amountCents,
-        lines: [{ accountId: input.expenseAccountId, amountCents: -input.amountCents }] } as unknown as LedgerTransaction,
-      ...schedule.map(part => ({
-        id: `budget-spread-${input.billId}-${part.installment}`, workspaceId: ctx.workspaceId, uid: ctx.actor,
-        date: part.date, status: 'completed', type: 'actual', totalAmountCents: part.amountCents,
-        lines: [{ accountId: input.expenseAccountId, amountCents: part.amountCents }],
-      } as unknown as LedgerTransaction)),
-    ];
-    return budgetWarningsFor(ctx.db, ctx.workspaceId, workspace.data(), entries);
-  },
   async handler(ctx, tx, input) {
-    const ws = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
-    enforceBudgetControl(ws, (ctx.prepared as BudgetWarning[] | undefined) || []);
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
     return spreadBillExpense(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, tx) as Promise<Record<string, unknown>>;
   },

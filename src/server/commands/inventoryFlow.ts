@@ -13,15 +13,13 @@ import {
   type DeliveryAccounts,
 } from '../services/deliveryService';
 import {
-  landInTransaction, prepareLandedCost, previewLandedCostPlan, undoLandedCostInTransaction, type LandedCostInput, type LandedCostUndoInput,
+  landInTransaction, prepareLandedCost, undoLandedCostInTransaction, type LandedCostInput, type LandedCostUndoInput,
 } from '../services/landedCostService';
 import { prepareStockClosing, writeStockClosingInTransaction } from '../services/stockClosingService';
 import { setNegativeStockPolicyInTransaction } from '../services/stockPolicyService';
 import { prepareTransferStock, transferStockInTransaction } from '../services/stockTransferService';
 import { consignmentMoveInTransaction, prepareConsignmentMove } from '../services/consignmentMoveService';
 import type { CommandContext, CommandDefinition } from './types';
-import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from '../services/budgetGuard';
-import type { Transaction as LedgerTransaction } from '../../types';
 import { money, STOCK_PERIOD_REFUSAL, STOCK_ROLES, todayIn } from './inventoryStock';
 
 /**
@@ -393,28 +391,17 @@ const landedCostFor = (ctx: { workspaceId: string; actor: string; email?: string
   user: { uid: ctx.actor, email: ctx.email, admin: ctx.user.admin },
 } as LandedCostInput);
 
-export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLandedCostInput, Record<string, unknown>, BudgetWarning[]> = {
+export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLandedCostInput, Record<string, unknown>> = {
   name: 'inventory.landedcost', apiKeyScope: 'write:transactions',
   input: inventoryLandedCostInput,
   roles: ACCOUNTANTS,
   // a locked day is not a refusal here: the service moves the landing to today and says so (movedToOpenDay)
   resolveDate() { return undefined; },
   async prepare(ctx, input: InventoryLandedCostInput) {
-    // A dry run only calculates the plan; a real post preflights the exact planned expense/COGS legs
-    // outside the writer transaction, then the workspace control is re-read inside that transaction.
-    if (input.dryRun) { await prepareLandedCost(ctx.db, landedCostFor(ctx, input)); return []; }
-    const planned = await previewLandedCostPlan(ctx.db, landedCostFor(ctx, input));
-    const candidate = {
-      id: planned.entryId, workspaceId: ctx.workspaceId, uid: ctx.actor, date: planned.date,
-      status: 'completed', type: 'journal', currency: String(ctx.workspace.currency || ''),
-      totalAmountCents: planned.chargeCents,
-      lines: planned.entryLines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents })),
-    } as unknown as LedgerTransaction;
-    return budgetWarningsFor(ctx.db, ctx.workspaceId, ctx.workspace, [candidate]);
+    // Validate the request and stock-history readiness without holding a writer connection.
+    await prepareLandedCost(ctx.db, landedCostFor(ctx, input));
   },
   async handler(ctx, tx, input: InventoryLandedCostInput) {
-    const wsNow = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
-    enforceBudgetControl(wsNow, (ctx.prepared as BudgetWarning[] | undefined) || []);
     const result = await landInTransaction(ctx.db, tx, landedCostFor(ctx, input));
     return { ...result };
   },

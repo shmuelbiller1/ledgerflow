@@ -44,6 +44,7 @@ import { movingAverageCents, unitCostMicroCentsOf } from './cogsStockService';
 import { ledgerWrite } from './ledgerDoor';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
 import { writeServerAuditLog } from './auditLogService';
+import { budgetWarningsFor, enforceBudgetControl } from './budgetGuard';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
 export const LANDED_COST_TYPE = 'landed-cost';
@@ -389,6 +390,8 @@ export async function landInTransaction(db: Firestore, t: DbTransaction, input: 
     },
     lines: entryLines.map((l, i) => ({ id: `line-${i + 1}`, ...l })),
   }, { workspaceId, user: { uid: user.uid, admin: user.admin }, wsData: ws as never }, undefined, t);
+  // The final journal reflects stock changes and the actual posting date on every retry.
+  enforceBudgetControl(ws, await budgetWarningsFor(db, workspaceId, ws, [tx], t));
   // not metadata.billId: that names a bill's own posting (billPosting.ts), which this entry is not
   await ledgerWrite(t, ref, { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() } as never);
   // EG-6 review: one move per item (its lines together), so a replay adds the value once, as the posting averaged it
