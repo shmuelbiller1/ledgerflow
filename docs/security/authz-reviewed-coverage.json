@@ -21165,7 +21165,7 @@
     },
     {
       "id": "express-route:src/server/routes/authRoutes.ts:app.post \"/api/v1/auth/password-sign-in\"#1",
-      "fingerprint": "73e327adf9d699dadf33fca6a48fda5ac861e8794f41cb822bdaa47e0d1cb4fa",
+      "fingerprint": "54b26e8e5ea336ecd8780795110799fbabc225759e5f836c05e29719ccd76392",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21186,8 +21186,8 @@
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
         "src/tests/batch6-pr1097-review-fixes.test.tsx"
       ],
-      "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB. M3 (#1372): per-account cap moved to the shared Postgres limiter; slot taken before the provider call and refunded unless 401; 503 when the count cannot be read (s22-account-sign-in-limit, shared-rate-limiter-postgres).",
-      "reviewedAtRevision": "5b6183e406f0bc0f99c5ba839c9e3a1d2ab15060",
+      "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB. M3 (#1372): per-account cap moved to the shared Postgres limiter; slot taken before the provider call and refunded unless 401; 503 when the count cannot be read (s22-account-sign-in-limit, shared-rate-limiter-postgres). M3 audit: refund before the response is sent (serverless-safe).",
+      "reviewedAtRevision": "b25710ce77776b650f660cad87e98bdfc2776433",
       "reviewedFingerprint": "f989203bec3ef9ef6adbe29cd5bd06cef0cd5c0601cf2012b3835c3f31a7dbd7",
       "reviewedPolicy": "route-unreviewed"
     },
