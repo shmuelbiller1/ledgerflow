@@ -83,7 +83,8 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       // entry is audited and written (the quota counts it; an edit must not drop the entry out of the count)
       safe = keepManualJournalMarker(current, safe);
       // RV2: who reversed or corrected the entry is the server's to record; a partial update can't set or clear it
-      for (const key of SERVER_OWNED_ENTRY_FIELDS) delete safe[key];
+      // (a dotted key such as `parentEventId.x` included: it would write a nested value under the field)
+      for (const key of Object.keys(safe)) if ((SERVER_OWNED_ENTRY_FIELDS as readonly string[]).includes(key.split('.')[0])) delete safe[key];
       // OPEN-148 (BL1b): only a posted entry can be marked cleared or reconciled against the bank
       const unposted = settlesUnpostedRefusal(input.id, current, { ...current, ...safe });
       if (unposted) fail(unposted, 409);

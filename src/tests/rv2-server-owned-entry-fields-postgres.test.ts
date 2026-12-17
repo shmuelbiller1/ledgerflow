@@ -1,7 +1,7 @@
 /**
  * RV2 (#1322, OPEN-556) against real migrated PostgreSQL: `reversalEventId` (the entry was already undone) and
  * `parentEventId` (the entry corrects another) are set only by the server. A hand-made entry sent through
- * journal.create, journal.bulk or a reversal's replacement keeps neither, so it can still be reversed, and
+ * journal.create, journal.bulk, a reconcile createTransaction or a reversal's replacement keeps neither, so it can still be reversed, and
  * journal.edit keeps both as stored. A
  * replacement keeps no source-document link either, so it is never taken for that document's own posting.
  */
@@ -28,9 +28,9 @@ describe('RV2 server-owned entry fields (PostgreSQL)', { skip: !process.env.LF_T
     totalAmountCents: 5000, lines: [{ accountId: SUPPLIES, amountCents: 5000 }, { accountId: BANK, amountCents: -5000 }], ...extra,
   });
   const forged = { reversalEventId: 'somebody-elses-reversal', parentEventId: 'somebody-elses-entry' };
-  // journal.bulk names its workspace in the input; journal.create and journal.reverse take it from the command
+  // journal.bulk and reconcile name their workspace in the input; journal.create and journal.reverse take it from the command
   const run = (name: string, input: Record<string, unknown>) =>
-    commands.run(OWNER, WS, name, name === 'journal.bulk' ? { workspaceId: WS, ...input } : input);
+    commands.run(OWNER, WS, name, ['journal.bulk', 'reconciliations.reconcile'].includes(name) ? { workspaceId: WS, ...input } : input);
   const reverse = (id: string, extra: Record<string, unknown> = {}) =>
     run('journal.reverse', { id, reversalDate: '2026-10-25', reason: 'Wrong account', ...extra });
 
@@ -105,7 +105,7 @@ describe('RV2 server-owned entry fields (PostgreSQL)', { skip: !process.env.LF_T
     const created = await run('journal.create', { transaction: entry('edited') });
     assert.ok(created.ok, JSON.stringify(created));
     const id = `${WS}_edited`;
-    const partial = await run('journal.edit', { id, partialUpdate: { ...forged, notes: 'checked' } });
+    const partial = await run('journal.edit', { id, partialUpdate: { ...forged, 'parentEventId.x': 'y', 'reversalEventId.x': 'y', notes: 'checked' } });
     assert.ok(partial.ok, JSON.stringify(partial));
     let saved = await row('transactions', id);
     assert.equal(saved.reversalEventId, undefined, 'partial update cannot mark it reversed');
@@ -128,5 +128,17 @@ describe('RV2 server-owned entry fields (PostgreSQL)', { skip: !process.env.LF_T
     assert.equal(saved.parentEventId, undefined, 'a full rewrite cannot tie it to another entry');
     const twice = await reverse(id);
     assert.ok(!twice.ok, `still cannot be reversed twice: ${JSON.stringify(twice)}`);
+  });
+
+  test('a reconcile createTransaction drops them too, and the entry can be reversed', async () => {
+    const id = `${WS}_reconciled`;
+    const created = await run('reconciliations.reconcile', { operations: [{ type: 'createTransaction', id, data: entry('reconciled', forged) }] });
+    assert.ok(created.ok, JSON.stringify(created));
+    const saved = await row('transactions', id);
+    assert.ok(saved, 'entry saved');
+    assert.equal(saved.reversalEventId, undefined);
+    assert.equal(saved.parentEventId, undefined);
+    const reversed = await reverse(id);
+    assert.ok(reversed.ok, JSON.stringify(reversed));
   });
 });

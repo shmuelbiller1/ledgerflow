@@ -35,6 +35,7 @@ export async function startTransactionRoutes(ws: string, owner: string, name: st
   await db.collection('chartAccounts').doc(`${ws}_bank`).set({ workspaceId: ws, name: 'Checking', type: 'asset', category: 'Cash' });
   await db.collection('chartAccounts').doc(`${ws}_supplies`).set({ workspaceId: ws, name: 'Supplies', type: 'expense', category: 'Expense' });
   const app = express();
+  app.disable('x-powered-by');
   app.use(express.json());
   app.use((req, _res, next) => { (req as unknown as { user: unknown }).user = { uid: owner, email: 'owner@example.test' }; next(); });
   app.use('/api/v1/transactions', transactionRouter);
