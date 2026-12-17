@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import InlineEdit from '../components/ui/InlineEdit';
+import { TransactionGridBody } from '../components/ledger/TransactionGridBody';
+import type { TransactionGridModel } from '../components/ledger/TransactionGrid';
 import { inlineEditText, parseInlineValue } from '../lib/inlineEdit';
 import { lastOrderLines } from '../lib/purchaseOrders';
 import { typedAmountCents } from '../lib/entryQuery';
@@ -17,7 +19,8 @@ import { parseNaturalLanguageEntry } from '../lib/algorithms/nl-parser';
 import { parseOpeningRows } from '../lib/partyOpeningBalance';
 import { parseCorporateCardCsv } from '../lib/corporateCardImport';
 import { TransactionQueryEngine, type QueryEngineOptions } from '../lib/TransactionQueryEngine';
-import type { PurchaseOrder } from '../types';
+import type { FilterCriteria, PurchaseOrder } from '../types';
+import { useLedgerStore } from '../stores/useLedgerStore';
 
 type NormalizedTransaction = QueryEngineOptions['normalized'][number];
 
@@ -105,5 +108,47 @@ describe('MU-01: edit in place on screen', () => {
     fireEvent.change(kwd, { target: { value: '2.5' } });
     await act(async () => { fireEvent.keyDown(kwd, { key: 'Enter' }); });
     assert.deepEqual(saved, [1500, 2500]);
+  });
+});
+
+describe('OPEN-357: register Min/Max inputs keep currency display while using query scale', () => {
+  afterEach(() => cleanup());
+  const gridModel = (filterCriteria: FilterCriteria, onFilterApplied: (next: FilterCriteria) => void): TransactionGridModel => ({
+    naturalColumnOrder: [], columnOrder: [], stats: { inflowCents: 0, outflowCents: 0, count: 0 }, formId: 'register-filter',
+    filterCriteria, onFilterApplied, setSearchTerm: () => {}, viewMode: 'grid', selectedIds: new Set<string>(), setSelectedIds: () => {},
+    sortConfig: null, handleSort: () => {}, transactionsWithBalance: [], totalBalancedSum: 0, selectedMetricsResult: { sum: 0, mean: 0 },
+    activeFilterColumn: 'amount', setActiveFilterColumn: () => {}, columnSearchTerms: {}, setColumnSearchTerms: () => {}, show: () => false,
+    columnFilterValues: {}, toggleColumnFilter: () => {}, pivotData: [], isMobileGrid: false, isTabletGrid: false, rowHeight: 48,
+    gridCols: '1fr', itemData: {}, itemKey: () => 'empty', navigationFields: [], gridAnnouncement: '', onGridFocusChange: () => {},
+    onGridEdit: () => {}, focusedCell: null, editingCell: null,
+  } as unknown as TransactionGridModel);
+
+  test('JPY and KWD bounds compare at the engine scale and still display in the typed currency', () => {
+    const fixtures = [
+      { currency: 'JPY', min: '5000', max: '250000', minFilter: 50, maxFilter: 2500 },
+      { currency: 'KWD', min: '5.000', max: '250.000', minFilter: 50, maxFilter: 2500 },
+    ];
+    for (const fixture of fixtures) {
+      useLedgerStore.setState({ baseCurrency: fixture.currency });
+      function Probe() {
+        const [filterCriteria, onFilterApplied] = React.useState<FilterCriteria>({});
+        return <>
+          <TransactionGridBody model={gridModel(filterCriteria, onFilterApplied)} />
+          <output data-testid="min-filter-value">{String(filterCriteria.minAmount ?? '')}</output>
+          <output data-testid="max-filter-value">{String(filterCriteria.maxAmount ?? '')}</output>
+        </>;
+      }
+      render(<Probe />);
+      const min = screen.getByLabelText('Min Value') as HTMLInputElement;
+      const max = screen.getByLabelText('Max Value') as HTMLInputElement;
+      fireEvent.change(min, { target: { value: fixture.min } });
+      fireEvent.change(max, { target: { value: fixture.max } });
+
+      assert.equal((screen.getByLabelText('Min Value') as HTMLInputElement).value, fixture.min);
+      assert.equal((screen.getByLabelText('Max Value') as HTMLInputElement).value, fixture.max);
+      assert.equal(screen.getByTestId('min-filter-value').textContent, String(fixture.minFilter));
+      assert.equal(screen.getByTestId('max-filter-value').textContent, String(fixture.maxFilter));
+      cleanup();
+    }
   });
 });

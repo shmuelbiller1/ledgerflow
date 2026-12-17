@@ -58,6 +58,13 @@ export function withoutMember(uid: string, data: Record<string, unknown>): Recor
   delete roles[uid];
   const members = (Array.isArray(data.members) ? (data.members as string[]) : []).filter(m => m !== uid);
   const update: Record<string, unknown> = { roles, members };
+  if (Array.isArray(data.approvalDelegates)) {
+    update.approvalDelegates = data.approvalDelegates.filter(delegate => {
+      if (!delegate || typeof delegate !== 'object' || Array.isArray(delegate)) return false;
+      const grant = delegate as { from?: unknown; to?: unknown };
+      return grant.from !== uid && grant.to !== uid;
+    });
+  }
   if (data.uid === uid) {
     const nextOwner = Object.entries(roles).find(([, role]) => role === 'owner')?.[0];
     if (nextOwner) update.uid = nextOwner;

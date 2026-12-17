@@ -336,7 +336,9 @@ describe('Security sweep (database)', { skip: !url && 'LF_TEST_DATABASE_URL not 
         return JSON.stringify({ [key || 'updatedAt']: '2026-01-16T00:00:00.000Z' });
       };
       for (const table of docTables) {
-        const seedId = table === 'workspaces' ? dbWs : `secdb_seed_${tag}`;
+        const seedId = table === 'workspaces' ? dbWs
+          : table === 'estimateSignLinks' ? crypto.createHash('sha256').update(`secdb_seed_${tag}`).digest('hex')
+            : `secdb_seed_${tag}`;
         let seeded = table === 'workspaces';
         if (!seeded) {
           // The seed only has to exist; it is not a valid entry. Skip the triggers for this one insert where the

@@ -18,6 +18,7 @@ import PublicEstimatePage from '../components/sales/PublicEstimatePage';
 import { EstimateSignLink } from '../components/sales/EstimateSignLink';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
+import { estimateSignLinkId, hashSigningToken } from '../server/services/estimateSignService';
 
 describe('The rules', () => {
   test('who can sign what, and what a signature needs', () => {
@@ -75,7 +76,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
   });
   after(async () => {
     server?.close();
-    for (const table of ['estimates', 'auditLogs', 'notifications', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    for (const table of ['estimateSignLinks', 'estimates', 'auditLogs', 'notifications', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     await db.terminate();
   });
 
@@ -98,6 +99,8 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     assert.equal(signed.status, 200, JSON.stringify(signed.body));
     assert.equal(signed.body.signedBy, 'Dana Levi');
     const est = (await db.collection('estimates').doc(`${ws}_e1`).get()).data()!;
+    assert.equal(est.signToken, undefined, 'the signing token is not stored on the member-readable estimate');
+    assert.equal((await db.collection('estimateSignLinks').doc(estimateSignLinkId(ws, `${ws}_e1`)).get()).data()?.token, token);
     assert.deepEqual([est.status, est.orderedBy, typeof est.orderedAt, est.signature.name, est.signature.userAgent], ['accepted', 'customer', 'string', 'Dana Levi', 'TestBrowser/1']);
     assert.ok(est.signature.ip, 'the address is kept');
     assert.equal((await sign(token, { name: 'Someone Else', agree: true })).status, 409, 'signed once');
@@ -111,8 +114,11 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
   });
 
   test('an expired estimate cannot be signed', async () => {
-    await db.collection('estimates').doc(`${ws}_old`).update({ signToken: `es_${'a'.repeat(48)}` });
-    const res = await sign(`es_${'a'.repeat(48)}`, { name: 'Dana Levi', agree: true });
+    const token = `es_${'a'.repeat(48)}`;
+    await db.collection('estimateSignLinks').doc(estimateSignLinkId(ws, `${ws}_old`)).set({
+      workspaceId: ws, estimateId: `${ws}_old`, token, tokenHash: hashSigningToken(token), createdBy: 'book-1', createdAt: '2020-01-01T00:00:00.000Z',
+    });
+    const res = await sign(token, { name: 'Dana Levi', agree: true });
     assert.equal(res.status, 409);
     assert.match(String(res.body.message), /expired/);
   });

@@ -91,7 +91,6 @@
  "fixed-hundred|src/lib/tax/usNexus.ts|usd": 1,
  "fixed-hundred|src/lib/tax/usW2Review.ts|exactW2Cents": 1,
  "fixed-hundred|src/lib/threeWayMatchEngine.ts|performThreeWayMatch": 3,
- "fixed-hundred|src/lib/TransactionQueryEngine.ts|typedAmount": 1,
  "fixed-hundred|src/lib/vendor1099Readiness.ts|vendor1099CsvRows": 2,
  "fixed-hundred|src/lib/xeroDocumentsImport.ts|readXeroDocumentsCsv": 2,
  "fixed-hundred|src/server/commands/assets.ts|preview": 2,

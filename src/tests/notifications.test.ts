@@ -25,6 +25,7 @@ describe('Who is notified', () => {
     assert.deepEqual(notificationRecipients(workspace, 'payment.received', new Map()).sort(), ['acct', 'book', 'late', 'owner']);
     assert.deepEqual(notificationRecipients(workspace, 'payment.received', new Map(), 'book').sort(), ['acct', 'late', 'owner']);
     assert.deepEqual(notificationRecipients(workspace, 'member.invited', new Map()), ['owner']);
+    assert.deepEqual(notificationRecipients(workspace, 'estimate.signing_links_reset', new Map()), ['owner']);
     const prefs = new Map([['acct', { 'payment.received': false }], ['owner', { 'payment.received': true }]]);
     assert.deepEqual(notificationRecipients(workspace, 'payment.received', prefs).sort(), ['book', 'late', 'owner']);
   });
