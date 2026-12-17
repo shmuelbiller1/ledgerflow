@@ -377,7 +377,7 @@ test('UF2 audit: a recorded unit price that does not multiply out still gives Σ
   }));
   const [line] = d110(result, '1001');
   assert.equal(line.lineTotalCents, 1000);
-  assert.equal(line.unitPriceExclVatCents * line.quantity - (line.lineDiscountCents ?? 0), 1000);
+  assert.equal((line.unitPriceExclVatCents ?? 0) * line.quantity - (line.lineDiscountCents ?? 0), 1000);
   const out = writeUniformFiles(result.input, { ...OPTIONS, baseCurrency: result.baseCurrency });
   const row = out.bkmvdataText.split('\r\n').find(r => r.startsWith('D110'))!;
   assert.ok(row.includes('+00000000001000'), row);
