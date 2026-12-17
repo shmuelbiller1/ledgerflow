@@ -25,6 +25,7 @@
 import { isPostable, lineAmount, isTransactionInDateRange } from '../txFilters';
 import { balancesAsOf } from '../closingSnapshot';
 import { openingDebitCents } from '../accountUtils';
+import { includedTaxExact } from '../documentMath';
 import type {
   Bill,
   ChartAccount,
@@ -208,8 +209,8 @@ function documentLines(doc: ExportableDocument, documentNo: string, netCents: nu
   const recordedInclusive = 'pricesIncludeTax' in doc ? doc.pricesIncludeTax : undefined;
   const vatIncluded = recordedInclusive ?? (taxCents > 0 && Math.abs(entered - discount - (netCents + taxCents)) <= raw.length);
   const weights = mixedRates && vatIncluded
-    // Divide by a dimensionless VAT multiplier: the weight stays in the books' minor units.
-    ? raw.map(line => line.grossCents / (1 + (line.vatRatePercent as number) / 100))
+    // Keep the allocation weights unrounded, including negative lines, in the books' minor units.
+    ? raw.map(line => line.grossCents - includedTaxExact(line.grossCents, (line.vatRatePercent as number) / 100))
     : raw.map(line => line.grossCents);
   const pre = allocate(preDiscountNet, weights);
   const net = allocate(netCents, weights);
