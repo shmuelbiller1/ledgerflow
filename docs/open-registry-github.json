@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T06:00:59.118Z",
+  "generatedAt": "2026-12-17T16:30:10.785Z",
   "issues": [
     {
       "number": 150,
@@ -2304,8 +2304,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Record the four sandbox migrations as applied in the history (`supabase migration repair --status applied <version>`). Do not re-run them."
+          "checked": true,
+          "text": "Record the four sandbox migrations as applied in the history (`supabase migration repair --status applied <version>`). Do not re-run them. — done 17 Dec by AI #1: history rows inserted for the 4 versions (nothing re-run); live history now 104 = 104 repo files, names match."
         },
         {
           "id": null,
