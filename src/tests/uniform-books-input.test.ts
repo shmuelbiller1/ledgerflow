@@ -355,7 +355,7 @@ test('UF2: a document discount is spread over the lines as line discounts', () =
   assert.ok(rows[0].includes('-00000000006000+00000000054000'), rows[0]);
 });
 
-test('UF2: lines that already add up to the net are written as recorded', () => {
+test('UF2: lines that already add up to the net keep their unit price and carry their total', () => {
   const result = buildUniformBooksInput(source({
     payments: [],
     invoices: [invoice({
@@ -363,7 +363,24 @@ test('UF2: lines that already add up to the net are written as recorded', () => 
       items: [{ id: 'i1', description: 'A', quantity: 4, rateCents: 2500, amountCents: 10000, accountId: 'a2', taxRate: 18 }],
     } as Partial<Invoice>)],
   }));
-  assert.deepEqual(d110(result, '1001'), [{ description: 'A', quantity: 4, unitPriceExclVatCents: 2500, vatRatePercent: 18 }]);
+  assert.deepEqual(d110(result, '1001'), [{ description: 'A', quantity: 4, unitPriceExclVatCents: 2500, lineDiscountCents: undefined, lineTotalCents: 10000, vatRatePercent: 18 }]);
+});
+
+test('UF2 audit: a recorded unit price that does not multiply out still gives Σ1267 = net', () => {
+  // 3 × 333 = 999, but the line (and the document) is 1000: the writer used to put 999 in 1267.
+  const result = buildUniformBooksInput(source({
+    payments: [],
+    invoices: [invoice({
+      amountCents: 1180, taxAmountCents: 180,
+      items: [{ id: 'i1', description: 'A', quantity: 3, rateCents: 333, amountCents: 1000, accountId: 'a2', taxRate: 18 }],
+    } as Partial<Invoice>)],
+  }));
+  const [line] = d110(result, '1001');
+  assert.equal(line.lineTotalCents, 1000);
+  assert.equal(line.unitPriceExclVatCents * line.quantity - (line.lineDiscountCents ?? 0), 1000);
+  const out = writeUniformFiles(result.input, { ...OPTIONS, baseCurrency: result.baseCurrency });
+  const row = out.bkmvdataText.split('\r\n').find(r => r.startsWith('D110'))!;
+  assert.ok(row.includes('+00000000001000'), row);
 });
 
 // ---- UF3: B110 opening balance = balance at the end of the year before ----

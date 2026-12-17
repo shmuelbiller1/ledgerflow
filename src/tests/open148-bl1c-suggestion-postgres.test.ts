@@ -116,6 +116,18 @@ describe('BL1c a replaced bank-line suggestion is voided (PostgreSQL)', { skip: 
     await assertRetired(single.draft, single.line);
   });
 
+  test('audit: one batch that edits the suggested draft and matches its line elsewhere is refused', async () => {
+    const { line, draft } = await suggestedLine('editboth');
+    const target = await posted('editboth');
+    const refused = await run('reconciliations.reconcile', { operations: [
+      { type: 'updateTransaction', id: draft, data: { isCleared: false } },
+      { type: 'updateBankLine', id: line, data: { status: 'matched', matchedTransactionId: target } },
+    ] });
+    assert.equal(refused.ok, false, JSON.stringify(refused));
+    assert.equal((await row('bankLines', line))?.status, 'pending');
+    assert.equal((await row('transactions', draft))?.status, 'draft');
+  });
+
   test('splitting the line voids the suggestion', async () => {
     const { line, draft } = await suggestedLine('split');
     const result = await run('reconciliations.banklinesplit', { id: line, splits: [{ accountId: SUPPLIES, amountCents: 3000 }, { accountId: SUPPLIES, amountCents: 2000 }] });

@@ -193,7 +193,8 @@ function documentLines(doc: ExportableDocument, documentNo: string, netCents: nu
   const entered = raw.reduce((acc, line) => acc + line.grossCents, 0);
   const discount = 'discountCents' in doc ? Math.max(0, Math.round(doc.discountCents || 0)) : 0;
   const asIs = raw.map(line => ({ description: line.description, quantity: line.quantity, unitPriceExclVatCents: line.rateCents, vatRatePercent: line.vatRatePercent }));
-  if (entered === netCents && discount === 0) return asIs;
+  // Lines that already add up to the net go through the same identity (P = N), so a recorded unit
+  // price that does not multiply out (3 × 333 for 1000) still gives Σ1267 = net.
   // Nothing to spread over, or no net amount the lines can be scaled to: keep the lines as recorded.
   if (!Number.isFinite(entered) || entered <= 0 || entered - discount <= 0 || netCents <= 0) return asIs;
   const preDiscountNet = Math.round((netCents * entered) / (entered - discount));

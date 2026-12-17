@@ -1,7 +1,7 @@
 import type { DocumentData, Firestore } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerCreate, ledgerRewrite } from './ledgerDoor';
-import { readReplacedSuggestion, retireReplacedSuggestion, type ReplacedSuggestion } from './bankLineSuggestion';
+import { readReplacedSuggestion, replacedSuggestionId, retireReplacedSuggestion, type ReplacedSuggestion } from './bankLineSuggestion';
 import { revaluationEntryLock } from './stockRevaluationService';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -203,7 +203,14 @@ export async function reconcileInTransaction(
     if (storedLine.workspaceId !== workspaceId) continue;
     const nextStatus = op.data?.status ?? storedLine.status;
     const nextId = op.data && 'matchedTransactionId' in op.data ? op.data.matchedTransactionId : storedLine.matchedTransactionId;
-    if (typeof storedLine.matchedTransactionId === 'string' && txSnaps.has(storedLine.matchedTransactionId)) continue;
+    if (typeof storedLine.matchedTransactionId === 'string' && txSnaps.has(storedLine.matchedTransactionId)) {
+      // The same request edits the draft this line suggested and matches the line elsewhere: the edit
+      // would undo the void, leaving a draft that books the same money twice once approved.
+      if (replacedSuggestionId(storedLine, nextStatus, nextId)) {
+        throw new ReconcileError(409, `Bank line ${op.id} is matched to another entry in this request, so the draft it suggested cannot also be edited here. Edit or void that draft separately.`);
+      }
+      continue;
+    }
     const found = await readReplacedSuggestion(db, t, workspaceId, op.id, storedLine, nextStatus, nextId);
     if (found) replacedSuggestions.set(op.id, found);
   }
