@@ -300,6 +300,8 @@ export async function quarantineSyncException(
     payload?: Record<string, unknown>;
     retryTarget?: SyncExceptionRetryTarget | null;
     now?: () => Date;
+    /** A resolved or ignored exception stays closed (read inside the transaction), instead of reopening. */
+    keepClosed?: boolean;
   },
 ): Promise<SyncExceptionRecord> {
   const nowIso = (input.now?.() ?? new Date()).toISOString();
@@ -324,6 +326,7 @@ export async function quarantineSyncException(
       tx.set(ref, updated);
       return updated;
     }
+    if (input.keepClosed && existing && existing.workspaceId === input.workspaceId) return existing;
 
     const created: SyncExceptionRecord = {
       id,

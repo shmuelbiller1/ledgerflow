@@ -88,6 +88,9 @@ export async function mountJourney(page: Page, options: JourneyOptions): Promise
     if (request.method() !== 'GET') requests.push(record);
     const reply = options.api?.(record);
     if (reply) return route.fulfill({ status: reply.status ?? 200, json: reply.json });
+    // a new document asks the server for its next number; answer like the server does,
+    // so a form does not show its "number could not be read" warning (OPEN-188/191) in every journey
+    if (request.method() === 'POST' && new URL(url).pathname.endsWith('/next-number')) return route.fulfill({ json: { number: '1001' } });
     return route.fulfill({ json: {} });
   });
 

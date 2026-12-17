@@ -1,6 +1,7 @@
 import type { DocumentData, Firestore } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerCreate, ledgerRewrite } from './ledgerDoor';
+import { readReplacedSuggestion, replacedSuggestionId, retireReplacedSuggestion, type ReplacedSuggestion } from './bankLineSuggestion';
 import { revaluationEntryLock } from './stockRevaluationService';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -193,6 +194,27 @@ export async function reconcileInTransaction(
     }
   }
 
+  // BL1c: a pending line matched here to a different entry retires the draft it suggested (read now,
+  // voided with the writes). A draft this request changes itself is left to that change.
+  const replacedSuggestions = new Map<string, ReplacedSuggestion>();
+  for (const op of operations) {
+    if (op.type !== 'updateBankLine') continue;
+    const storedLine = bankLineSnaps.get(op.id)?.data?.() || {};
+    if (storedLine.workspaceId !== workspaceId) continue;
+    const nextStatus = op.data?.status ?? storedLine.status;
+    const nextId = op.data && 'matchedTransactionId' in op.data ? op.data.matchedTransactionId : storedLine.matchedTransactionId;
+    if (typeof storedLine.matchedTransactionId === 'string' && txSnaps.has(storedLine.matchedTransactionId)) {
+      // The same request edits the draft this line suggested and matches the line elsewhere: the edit
+      // would undo the void, leaving a draft that books the same money twice once approved.
+      if (replacedSuggestionId(storedLine, nextStatus, nextId)) {
+        throw new ReconcileError(409, `Bank line ${op.id} is matched to another entry in this request, so the draft it suggested cannot also be edited here. Edit or void that draft separately.`);
+      }
+      continue;
+    }
+    const found = await readReplacedSuggestion(db, t, workspaceId, op.id, storedLine, nextStatus, nextId);
+    if (found) replacedSuggestions.set(op.id, found);
+  }
+
   // Ownership is per cash-account movement. A completed statement marks the whole transaction
   // reconciled, while a transfer can still have one unmatched cash leg in another account.
   // Read persisted matched lines now, inside the same transaction, and key their ownership by
@@ -365,6 +387,8 @@ export async function reconcileInTransaction(
         }
         : {};
       writes.push(() => t.update(lineRef, { ...validatedData, ...correction, updatedAt: FieldValue.serverTimestamp() }));
+      const replaced = replacedSuggestions.get(op.id);
+      if (replaced) writes.push(() => retireReplacedSuggestion(t, replaced));
     } else if (op.type === 'updateTransaction') {
       const txSnap = txSnaps.get(op.id);
       if (!txSnap || !txSnap.exists || txSnap.data()?.workspaceId !== workspaceId) {

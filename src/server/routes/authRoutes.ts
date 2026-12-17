@@ -12,6 +12,7 @@ import { safeFetch } from "../utils/safeFetch";
 import { recordAuthEvent } from "../services/authAuditService";
 import { writeServerAuditLog } from "../services/auditLogService";
 import { authAuditRateLimiter, authRateLimiter } from "../middleware/rateLimiters";
+import { SharedRateLimiter } from "../middleware/sharedRateLimiter";
 import { listAuthSessions, revokeAuthSession } from "../services/authSessionService";
 import { getWorkspaceMemberSecurity } from "../services/memberSecurityService";
 
@@ -74,7 +75,10 @@ function isPersonSignIn(user: RequestUser): boolean {
   return !user.usedApiKeyId && !user.developerWorkspaceId && !user.assistantSandboxId;
 }
 
-export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerContext> & { db?: Firestore }): void {
+/** The per-account sign-in counter: a SharedRateLimiter, or a stand-in with the same two calls (tests). */
+export type AccountSignInLimiter = Pick<SharedRateLimiter, 'checkAndIncrement' | 'refund'>;
+
+export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerContext> & { db?: Firestore; accountSignInLimiter?: AccountSignInLimiter }): void {
   const resolveDb = () => ctx?.db ?? getDb();
   const PasswordBody = z.object({ email: trimmedText.email().max(254), password: nonempty.max(1024) }).strict();
   const signInLimiter = rateLimit({
@@ -89,52 +93,73 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
   // Only wrong passwords count (401): a success, a malformed request or the provider being down does not. Unknown
   // emails are capped the same way, so the 429 says nothing about whether an account exists. The provider's own
   // password endpoint (which the browser falls back to) is covered by the provider's rate limits, not by this cap.
-  const accountSignInLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 10,
-    requestWasSuccessful: (_req, res) => res.statusCode !== 401,
-    skipSuccessfulRequests: true,
-    keyGenerator: req => `email:${String((req.body as { email?: unknown } | undefined)?.email ?? "").trim().toLowerCase().slice(0, 254)}`,
-    standardHeaders: true,
-    legacyHeaders: false,
-    message: { error: "Too many sign-in attempts for this account. Please wait before trying again.", code: "too-many-requests" },
-  });
+  // M3 (#1372): the count is kept in Postgres (rateLimitEntries, the email only as a hash), so every server
+  // instance shares it. An attempt takes a slot before the provider is asked and gives it back unless the
+  // password was wrong, so parallel guesses cannot slip past the cap. If the count cannot be read, sign-in
+  // answers 503 instead of running unlimited.
+  let accountLimiter: AccountSignInLimiter | undefined = ctx?.accountSignInLimiter;
+  const accountSignInLimiter = (): AccountSignInLimiter => (accountLimiter ??= new SharedRateLimiter({ keyPrefix: 'password-sign-in-account', windowMs: 15 * 60 * 1000, max: 10 }, resolveDb()));
+  const tooManyForAccount = { error: "Too many sign-in attempts for this account. Please wait before trying again.", code: "too-many-requests" };
 
-  app.post("/api/v1/auth/password-sign-in", signInLimiter, accountSignInLimiter, async (req, res) => {
+  app.post("/api/v1/auth/password-sign-in", signInLimiter, async (req, res) => {
     const parsed = PasswordBody.safeParse(req.body || {});
     if (!parsed.success) return res.status(400).json({ error: "Valid email and password are required." });
     const email = parsed.data.email.toLowerCase();
-    let out: PasswordSignInProviderResult;
+    const password = parsed.data.password;
+    const limiter = accountSignInLimiter();
+    const accountKey = `email:${email}`;
+    let slot: Awaited<ReturnType<AccountSignInLimiter['checkAndIncrement']>>;
     try {
-      out = await passwordSignInProvider(email, parsed.data.password);
+      slot = await limiter.checkAndIncrement(accountKey);
     } catch {
-      return res.status(503).json({ error: "Sign-in service is temporarily unavailable." });
+      // the code tells the browser not to go round this route to the provider: the cap could not be checked
+      return res.status(503).json({ error: "Sign-in service is temporarily unavailable.", code: "sign-in-unavailable" });
     }
-    if (out.ok && out.accessToken && out.refreshToken && out.user) {
-      return res.json({ access_token: out.accessToken, refresh_token: out.refreshToken, user: out.user });
+    if (!slot.allowed) {
+      res.setHeader("Retry-After", String(Math.max(1, Math.ceil((slot.resetTime - Date.now()) / 1000))));
+      return res.status(429).json(tooManyForAccount);
     }
-    if (out.status === 400 || out.status === 401) {
-      const db = resolveDb();
-      const acct = await resolveAccountByEmail(db, email);
-      if (acct?.uid) {
-        await recordAuthEvent(
-          {
-            uid: acct.uid,
-            email: acct.email || email,
-            event: "failed_login",
-            ip: req.ip || req.socket.remoteAddress || "unknown",
-            userAgent: String(req.headers["user-agent"] || "unknown").slice(0, 300),
-            metadata: { source: "password_sign_in" },
-          },
-          db,
-        );
+    let wrongPassword = false;
+    // The answer is worked out first and sent last: the slot is given back BEFORE the response goes out,
+    // because a serverless function is not promised to run after it has answered (#1372 M3 audit).
+    const [status, body] = await passwordSignIn();
+    if (!wrongPassword) await limiter.refund(accountKey, slot.resetTime).catch(() => undefined);
+    return res.status(status).json(body);
+
+    async function passwordSignIn(): Promise<[number, Record<string, unknown>]> {
+      let out: PasswordSignInProviderResult;
+      try {
+        out = await passwordSignInProvider(email, password);
+      } catch {
+        return [503, { error: "Sign-in service is temporarily unavailable." }];
       }
-      return res.status(401).json({ error: "Invalid login credentials", code: "invalid-credential" });
+      if (out.ok && out.accessToken && out.refreshToken && out.user) {
+        return [200, { access_token: out.accessToken, refresh_token: out.refreshToken, user: out.user }];
+      }
+      if (out.status === 400 || out.status === 401) {
+        wrongPassword = true; // counts even if recording the failed sign-in below throws
+        const db = resolveDb();
+        const acct = await resolveAccountByEmail(db, email);
+        if (acct?.uid) {
+          await recordAuthEvent(
+            {
+              uid: acct.uid,
+              email: acct.email || email,
+              event: "failed_login",
+              ip: req.ip || req.socket.remoteAddress || "unknown",
+              userAgent: String(req.headers["user-agent"] || "unknown").slice(0, 300),
+              metadata: { source: "password_sign_in" },
+            },
+            db,
+          );
+        }
+        return [401, { error: "Invalid login credentials", code: "invalid-credential" }];
+      }
+      if (out.status === 429) {
+        return [429, { error: "Too many sign-in attempts. Please wait before trying again.", code: "too-many-requests" }];
+      }
+      return [503, { error: "Sign-in service is temporarily unavailable." }];
     }
-    if (out.status === 429) {
-      return res.status(429).json({ error: "Too many sign-in attempts. Please wait before trying again.", code: "too-many-requests" });
-    }
-    return res.status(503).json({ error: "Sign-in service is temporarily unavailable." });
   });
 
   const RevokeBody = z.object({ sessionId: z.string().uuid().optional() }).strict();

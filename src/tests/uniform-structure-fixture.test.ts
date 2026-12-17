@@ -77,7 +77,15 @@ test('document types and payment methods cover the spec appendices', () => {
   assert.equal(UNIFORM_DOCUMENT_TYPES['305'], 'Tax Invoice');
   assert.equal(UNIFORM_DOCUMENT_TYPES['320'], 'Tax Invoice / Receipt');
   assert.equal(UNIFORM_DOCUMENT_TYPES['330'], 'Credit Tax Invoice');
-  assert.equal(Object.keys(UNIFORM_DOCUMENT_TYPES).length, 17);
+  // UF1: spec 1.31 Appendix 1 — receipts are 400, purchase tax invoices 700, purchase credits 710
+  assert.equal(UNIFORM_DOCUMENT_TYPES['400'], 'Receipt');
+  assert.equal(UNIFORM_DOCUMENT_TYPES['500'], 'Purchase Order');
+  assert.equal(UNIFORM_DOCUMENT_TYPES['700'], 'Purchase Tax Invoice');
+  assert.equal(UNIFORM_DOCUMENT_TYPES['710'], 'Purchase Credit');
+  assert.deepEqual(Object.keys(UNIFORM_DOCUMENT_TYPES), [
+    '100', '200', '205', '210', '300', '305', '310', '320', '330', '340', '345', '400', '405', '410', '420',
+    '500', '600', '610', '700', '710', '800', '810', '820', '830', '840', '900', '910',
+  ]);
   assert.equal(UNIFORM_PAYMENT_METHODS['1'], 'Cash');
   assert.equal(UNIFORM_PAYMENT_METHODS['3'], 'Credit card');
   assert.equal(Object.keys(UNIFORM_PAYMENT_METHODS).length, 9);

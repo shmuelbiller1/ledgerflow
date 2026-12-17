@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T17:28:46.369Z",
+  "generatedAt": "2026-12-17T22:12:11.556Z",
   "issues": [
     {
       "number": 150,
@@ -1014,20 +1014,20 @@
         },
         {
           "id": "UF1",
-          "checked": false,
-          "text": "UF1 · Uniform file (קובץ אחיד): the Appendix-1 document table is wrong from 325 up, bills are filed as *purchase orders* (500) and vendor credits as *cash withdrawals* (410), and D120 receipt lines are attached to tax invoices and bills · #1037 (24 Nov) on E-54 `5512c72d4`",
+          "checked": true,
+          "text": "UF1 · Uniform file (קובץ אחיד): the Appendix-1 document table is wrong from 325 up, bills are filed as *purchase orders* (500) and vendor credits as *cash withdrawals* (410), and D120 receipt lines are attached to tax invoices and bills · #1037 (24 Nov) on E-54 `5512c72d4` fixed in #1416 (9c45a37aa)",
           "grade": "P1"
         },
         {
           "id": "UF2",
-          "checked": false,
-          "text": "UF2 · Uniform file D110 lines: the unit price is the *tax-inclusive* price when prices include tax, and line discounts are ignored, so D110 ≠ C100 on those documents · #1037",
+          "checked": true,
+          "text": "UF2 · Uniform file D110 lines: the unit price is the *tax-inclusive* price when prices include tax, and line discounts are ignored, so D110 ≠ C100 on those documents · #1037 fixed in #1416 (9c45a37aa)",
           "grade": "P1"
         },
         {
           "id": "UF3",
-          "checked": false,
-          "text": "UF3 · Uniform file B110 opening balance (field 1414) is the raw stored `openingBalanceCents`: earlier years' entries are ignored, and credit-type accounts keep the wrong sign · #1037",
+          "checked": true,
+          "text": "UF3 · Uniform file B110 opening balance (field 1414) is the raw stored `openingBalanceCents`: earlier years' entries are ignored, and credit-type accounts keep the wrong sign · #1037 fixed in #1416 (9c45a37aa)",
           "grade": "P1"
         },
         {
@@ -1122,8 +1122,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "IC1b · Intercompany follow-ups from the audit of #1413: (1) an untagged legacy clearing account reused by name is never tagged with the partner id, so two partner companies with the same name would still share it; (2) when code 1300/2300 is taken the new account gets no code; (3) archived accounts are not excluded from the choice · found by the audit of #1413 (17 Dec)"
+          "checked": true,
+          "text": "IC1b · Intercompany follow-ups from the audit of #1413: (1) an untagged legacy clearing account reused by name is never tagged with the partner id, so two partner companies with the same name would still share it; (2) when code 1300/2300 is taken the new account gets no code; (3) archived accounts are not excluded from the choice · found by the audit of #1413 (17 Dec) — fixed in #1428 (2bf5a52d3)"
         },
         {
           "id": "MB1",
@@ -1214,14 +1214,14 @@
       "checkboxes": [
         {
           "id": null,
-          "checked": false,
-          "text": "#1096 src/server/integrations/stripeConnectService.ts:331 — balanceTransactions.list pages with starting_after and stores the oldest id as cursor (374); Stripe lists newest first → after the first sync no new charge or fee is ever booked, silently → page forward with ending_before / created[gt] from the newest synced id.",
+          "checked": true,
+          "text": "#1096 src/server/integrations/stripeConnectService.ts:331 — balanceTransactions.list pages with starting_after and stores the oldest id as cursor (374); Stripe lists newest first → after the first sync no new charge or fee is ever booked, silently → page forward with ending_before / created[gt] from the newest synced id. — fixed in #1428 (2bf5a52d3)",
           "grade": "P1"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1097 src/server/integrations/stripeConnectService.ts:379 — fetchEntity accepts any quarantined payload with a payoutId, not only kind 'stripe_payout' → a quarantined payout.failed event (line 565) retried by a user is posted as received (Dr bank / Cr clearing) though no money arrived → require saved.kind==='stripe_payout', drop the payoutId fallback.",
+          "checked": true,
+          "text": "#1097 src/server/integrations/stripeConnectService.ts:379 — fetchEntity accepts any quarantined payload with a payoutId, not only kind 'stripe_payout' → a quarantined payout.failed event (line 565) retried by a user is posted as received (Dr bank / Cr clearing) though no money arrived → require saved.kind==='stripe_payout', drop the payoutId fallback. — fixed in #1428 (2bf5a52d3)",
           "grade": "P1"
         },
         {
@@ -1394,8 +1394,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1097 src/server/integrations/stripeConnectService.ts:585 — `: 'USD'` fallback (also 405) → payout without currency posted as USD → quarantine/refuse.",
+          "checked": true,
+          "text": "#1097 src/server/integrations/stripeConnectService.ts:585 — `: 'USD'` fallback (also 405) → payout without currency posted as USD → quarantine/refuse. — fixed in #1428 (2bf5a52d3)",
           "grade": "P3"
         },
         {
@@ -1558,14 +1558,14 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "BL1c · A bank line's AI suggestion can be booked twice: \"create entry & match\" or pay-from-line replaces the suggested draft, and that draft can still be approved later, so the same money is posted twice · found by the audits of #1407 (17 Dec)",
+          "checked": true,
+          "text": "BL1c · A bank line's AI suggestion can be booked twice: \"create entry & match\" or pay-from-line replaces the suggested draft, and that draft can still be approved later, so the same money is posted twice · found by the audits of #1407 (17 Dec) fixed in #1416 (9c45a37aa)",
           "grade": "P2"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "BL1d · `ledgerHealthCheck` leaves out pending bank lines that carry a suggestion, so the health check undercounts unreconciled lines · found by the audits of #1407 (17 Dec)",
+          "checked": true,
+          "text": "BL1d · `ledgerHealthCheck` leaves out pending bank lines that carry a suggestion, so the health check undercounts unreconciled lines · found by the audits of #1407 (17 Dec) fixed in #1416 (9c45a37aa)",
           "grade": "P2"
         },
         {
@@ -1710,8 +1710,8 @@
         },
         {
           "id": "ME1",
-          "checked": false,
-          "text": "ME1 · Quick entry refuses ordinary sentences because any three-letter word next to a number is read as a currency code: \"Paid 20 top up\", \"Spent 30 all day parking\", \"Bought 2 cup of coffee for $8\" · #431 a7c203852 (28 Oct)",
+          "checked": true,
+          "text": "ME1 · Quick entry refuses ordinary sentences because any three-letter word next to a number is read as a currency code: \"Paid 20 top up\", \"Spent 30 all day parking\", \"Bought 2 cup of coffee for $8\" · #431 a7c203852 (28 Oct) — fixed in #1428 (2bf5a52d3)",
           "grade": "P2"
         },
         {
@@ -2327,8 +2327,8 @@
         },
         {
           "id": "G3",
-          "checked": false,
-          "text": "G3 · The email-receipt parser books CA$/A$ receipts as USD with amount 0, tags a CAD book's own \"$\" receipts as USD, and reads EU totals as 0 · #1237"
+          "checked": true,
+          "text": "G3 · The email-receipt parser books CA$/A$ receipts as USD with amount 0, tags a CAD book's own \"$\" receipts as USD, and reads EU totals as 0 · #1237 — fixed in #1428 (2bf5a52d3)"
         },
         {
           "id": "G4",
@@ -2347,23 +2347,23 @@
         },
         {
           "id": "K3",
-          "checked": false,
-          "text": "K3 · `withResponseRequestId` was inserted between `executeLegacyCommand` and its JSDoc, and duplicates `responseRequestId` in `serverKit.ts` · #1290"
+          "checked": true,
+          "text": "K3 · `withResponseRequestId` was inserted between `executeLegacyCommand` and its JSDoc, and duplicates `responseRequestId` in `serverKit.ts` · #1290 — fixed in #1428 (2bf5a52d3)"
         },
         {
           "id": "H2",
-          "checked": false,
-          "text": "H2 · Stripe charges and payouts in a foreign currency are booked 1:1 in the home currency · #1096"
+          "checked": true,
+          "text": "H2 · Stripe charges and payouts in a foreign currency are booked 1:1 in the home currency · #1096 — fixed in #1428 (2bf5a52d3)"
         },
         {
           "id": "M1",
-          "checked": false,
-          "text": "M1 · The Stripe sync imports only `charge`/`payment` rows, so the clearing account can never match the payouts · #1096"
+          "checked": true,
+          "text": "M1 · The Stripe sync imports only `charge`/`payment` rows, so the clearing account can never match the payouts · #1096 — fixed in #1428 (2bf5a52d3)"
         },
         {
           "id": "M3",
-          "checked": false,
-          "text": "M3 · The per-account cap on password sign-in is in memory per server instance · #1131 (S-22)"
+          "checked": true,
+          "text": "M3 · The per-account cap on password sign-in is in memory per server instance · #1131 (S-22) — fixed in #1428 (2bf5a52d3)"
         },
         {
           "id": "L1",

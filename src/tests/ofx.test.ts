@@ -92,4 +92,24 @@ describe('OFX Exporter Utility', () => {
     assert.match(ofx, /<ACCTTYPE>CREDITLINE/);
     assert.match(ofx, /<BALAMT>-1250\.00/);
   });
+
+  test('OPEN-084: an account with no currency is refused, never written as USD; yen and dinars keep their own decimals', () => {
+    assert.throws(() => generateOFX([], { ...mockCheckingAccount, currency: undefined } as never), /account currency/);
+    assert.throws(() => generateOFX([], { ...mockCheckingAccount, currency: '' }), /account currency/);
+    const yen = generateOFX([], { ...mockCheckingAccount, currency: 'JPY', balanceCents: 10_000 });
+    assert.match(yen, /<CURDEF>JPY/);
+    assert.match(yen, /<BALAMT>10000\n/);
+    const dinar = generateOFX([], { ...mockCheckingAccount, currency: 'KWD', balanceCents: 1_250 });
+    assert.match(dinar, /<BALAMT>1\.250\n/);
+  });
+  test('owner review on #1428: a legacy foreign line with no stored home amount is converted into the book currency', () => {
+    // USD 1.00 at 0.3 KWD per dollar, kept in dinar books before home amounts were stored: 0.300 KWD, not 0.030
+    const legacy = {
+      id: 'tx-fx', uid: 'user-1', workspaceId: 'ws-1', date: '2026-03-20', description: 'Legacy USD line',
+      currency: 'USD', exchangeRate: 0.3,
+      lines: [{ accountId: mockCheckingAccount.id, amountCents: 100 }, { accountId: 'income', amountCents: -100 }],
+    } as unknown as Transaction;
+    const ofx = generateOFX([legacy], { ...mockCheckingAccount, currency: 'KWD' }, { startDate: '2026-03-01', endDate: '2026-03-31' });
+    assert.match(ofx, /<TRNAMT>0\.300\n/);
+  });
 });

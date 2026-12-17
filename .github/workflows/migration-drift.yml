@@ -1,0 +1,43 @@
+name: Migration drift (#1371)
+
+# Compares supabase/migrations on main with the live database's migration history. It is NOT a
+# pull-request check: migrations are applied to the live database only after their PR merges, so a
+# new migration is "pending" (a warning) for 24 hours after it lands on main and fails only after
+# that. A live migration that is not in the repo fails at once. Reads the history through the
+# Supabase Management API with the SUPABASE_ACCESS_TOKEN the backup check already uses — no
+# database password is stored in GitHub.
+on:
+  schedule:
+    - cron: '41 6 * * *'   # 06:41 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migration-drift
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    name: Live migration history matches main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # each migration's landing date comes from git history
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+        env:
+          HUSKY: '0'
+      - name: Compare the live migration history with supabase/migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          MIGRATION_GRACE_HOURS: ${{ vars.MIGRATION_GRACE_HOURS || '24' }}
+        run: npx tsx scripts/migration-drift.ts
