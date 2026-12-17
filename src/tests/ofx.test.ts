@@ -92,4 +92,14 @@ describe('OFX Exporter Utility', () => {
     assert.match(ofx, /<ACCTTYPE>CREDITLINE/);
     assert.match(ofx, /<BALAMT>-1250\.00/);
   });
+
+  test('OPEN-084: an account with no currency is refused, never written as USD; yen and dinars keep their own decimals', () => {
+    assert.throws(() => generateOFX([], { ...mockCheckingAccount, currency: undefined } as never), /account currency/);
+    assert.throws(() => generateOFX([], { ...mockCheckingAccount, currency: '' }), /account currency/);
+    const yen = generateOFX([], { ...mockCheckingAccount, currency: 'JPY', balanceCents: 10_000 });
+    assert.match(yen, /<CURDEF>JPY/);
+    assert.match(yen, /<BALAMT>10000\n/);
+    const dinar = generateOFX([], { ...mockCheckingAccount, currency: 'KWD', balanceCents: 1_250 });
+    assert.match(dinar, /<BALAMT>1\.250\n/);
+  });
 });

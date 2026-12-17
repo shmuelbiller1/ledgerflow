@@ -13,7 +13,9 @@ export function generateOFX(transactions: Transaction[], account: ChartAccount, 
   const timestamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
   const role = resolveAccountRole(account);
 
-  const curDef = (account.currency || 'USD').toUpperCase();
+  // PR-052 / money rule: never assume a currency. The caller passes the account's (book) currency.
+  const curDef = String(account.currency || '').trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(curDef)) throw new Error('OFX export needs the account currency');
   const bankId = account.bankId || '999999999';
   const acctId = account.code || account.id;
 
