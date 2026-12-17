@@ -36,7 +36,9 @@ export function buildHealthCheckReport(
 
   const pending = transactions.filter(t => t.status === 'draft' || t.status === 'pending').length;
   const anomalies = transactions.filter(t => t.isFlagged).length;
-  const unreconciled = bankLines.filter(l => !l.matchedTransactionId).length;
+  // BL1d (#1329): a pending line that carries a suggestion (an AI draft as matchedTransactionId, BL1b) is still
+  // waiting; the same rule as the close checklist (closeChecklist.ts)
+  const unreconciled = bankLines.filter(l => l.status === 'pending' || !l.matchedTransactionId).length;
   const balanced = Math.abs(trialBalanceNet) === 0;
 
   const results: HealthCheckResult[] = [
