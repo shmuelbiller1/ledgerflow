@@ -130,14 +130,15 @@ describe('OPEN-148 bank line clears only a posted entry (PostgreSQL)', { skip: !
   });
 
   test('BL1b: clearing a draft or ghost entry against the bank is refused and writes nothing; undoing the mark still works', async () => {
-    for (const kind of ['draft', 'ghost', 'void'] as const) {
+    for (const kind of ['draft', 'ghost', 'deleted', 'void'] as const) {
       const id = `${WS}_${kind}`;
       const before = await row('transactions', id);
       const refused = await run('reconciliations.clear', { transactionIds: [`${WS}_posted`, id], clearanceDate: '2026-10-31' });
       assert.ok(!refused.ok, `${kind}: ${JSON.stringify(refused)}`);
       if (kind === 'void') {
-        // refused before this change too, as a locked status
+        // refused before this change too: void and failed are locked statuses
         assert.equal(refused.status, 400, `${kind}: ${JSON.stringify(refused)}`);
+        assert.match(String(refused.message), /locked/i, `${kind}: ${refused.message}`);
       } else {
         assert.equal(refused.status, 409, `${kind}: ${JSON.stringify(refused)}`);
         assert.equal(refused.message, `Transaction ${id} cannot be cleared: ${REFUSAL}`, kind);
@@ -145,12 +146,33 @@ describe('OPEN-148 bank line clears only a posted entry (PostgreSQL)', { skip: !
       assert.deepEqual(await row('transactions', id), before, `${kind}: entry unchanged`);
       assert.notEqual((await row('transactions', `${WS}_posted`))?.isCleared, true, `${kind}: the posted entry in the same batch was not cleared either`);
     }
+    // clearing the mark again is always allowed, also on an unposted entry
+    const undoDraft = await run('reconciliations.clear', { transactionIds: [`${WS}_draft`], cleared: false });
+    assert.ok(undoDraft.ok, JSON.stringify(undoDraft));
+    assert.equal((await row('transactions', `${WS}_draft`))?.isCleared, false);
     const ok = await run('reconciliations.clear', { transactionIds: [`${WS}_posted`], clearanceDate: '2026-10-31' });
     assert.ok(ok.ok, JSON.stringify(ok));
     assert.equal((await row('transactions', `${WS}_posted`))?.isCleared, true);
     const undo = await run('reconciliations.clear', { transactionIds: [`${WS}_posted`], cleared: false });
     assert.ok(undo.ok, JSON.stringify(undo));
     assert.equal((await row('transactions', `${WS}_posted`))?.isCleared, false);
+  });
+
+  test('BL1b: a batch edit cannot mark a draft or ghost entry cleared or reconciled; a posted entry can be', async () => {
+    for (const kind of ['draft', 'ghost'] as const) {
+      const id = `${WS}_${kind}`;
+      for (const flags of [{ isCleared: true }, { isReconciled: true }, { reconciled: true }]) {
+        const before = await row('transactions', id);
+        const refused = await run('journal.batchupdate', { updates: [{ id: `${WS}_posted`, data: { notes: 'first row' } }, { id, data: flags }] });
+        assert.ok(!refused.ok, `${kind} ${JSON.stringify(flags)}: ${JSON.stringify(refused)}`);
+        assert.equal(refused.status, 409, `${kind}: ${JSON.stringify(refused)}`);
+        assert.equal(refused.message, `Transaction ${id} cannot be cleared or reconciled: ${REFUSAL}`);
+        assert.deepEqual(await row('transactions', id), before, `${kind}: entry unchanged`);
+        assert.notEqual((await row('transactions', `${WS}_posted`))?.notes, 'first row', 'the earlier row in the batch was not written');
+      }
+    }
+    const reviewed = await run('journal.batchupdate', { updates: [{ id: `${WS}_draft`, data: { isReviewed: true } }] });
+    assert.ok(reviewed.ok, `a flag that does not clear the bank still works on a draft: ${JSON.stringify(reviewed)}`);
   });
 
   test('completing a reconciliation with a deleted or ghost entry is refused and leaves no record', async () => {

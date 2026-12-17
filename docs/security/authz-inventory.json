@@ -27948,6 +27948,7 @@
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
         "src/tests/openapi.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/payroll-and-journal-commands.test.ts",

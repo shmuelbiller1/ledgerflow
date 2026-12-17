@@ -431,7 +431,8 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       if (unknown) throw new LedgerPostingError(400, `Bank line ${unknown.id} points to a transaction outside this request`);
       // OPEN-148 (BL1b): an imported line counts as matched only against a posted entry. A line whose entry is
       // saved as a draft (an AI categorisation awaiting review) is stored pending with that entry as its
-      // suggestion; reconciling it posts the entry and matches the line (reconciliationWriteService).
+      // suggestion. The user approves the draft in the Inbox, then matches the line to the posted entry;
+      // matching alone does not post the draft.
       const unpostedIds = new Set(validatedTransactions.filter(tx => !isPostable(tx)).map(tx => tx.id));
       if (unpostedIds.size > 0) {
         bankLines = bankLines.map(b => (b.status === 'matched' && b.matchedTransactionId && unpostedIds.has(b.matchedTransactionId)
