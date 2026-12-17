@@ -181,7 +181,7 @@ test('UF1: every posted customer payment is its own receipt (400), applied or no
   const result = buildUniformBooksInput(books);
   assert.deepEqual(result.input.documents, [{
     documentType: '400', documentNo: 'R-7', issueDate: '20250305', customerName: 'Walk-in',
-    amountInclVatCents: 5000, lines: [],
+    amountAfterDiscountExclVatCents: 5000, vatAmountCents: 0, amountInclVatCents: 5000, lines: [],
     payments: [{ paymentMethod: '1', amountCents: 5000, date: '20250305' }],
   }]);
   assert.equal(result.skipped.vendorPayments, 1);
@@ -391,4 +391,68 @@ test('UF3: opening balances carry earlier years, debit positive; income and expe
   const out = writeUniformFiles(result.input, { ...OPTIONS, baseCurrency: result.baseCurrency });
   const loanRow = out.bkmvdataText.split('\r\n').find(row => row.startsWith('B110') && row.includes('Loan'))!;
   assert.ok(loanRow.includes('-00000001000000'), loanRow);
+});
+
+test('UF2 (audit B2): a negative line is restated with its sign, so Σ1267 still equals C100 net', () => {
+  // tax-inclusive at 18%: 2,360.00 sold, 1,180.00 returned → 1,180.00 incl. VAT = 1,000.00 + 180.00
+  const result = buildUniformBooksInput(source({
+    payments: [],
+    invoices: [invoice({
+      amountCents: 118000, taxAmountCents: 18000, pricesIncludeTax: true,
+      items: [
+        { id: 'i1', description: 'Sold', quantity: 2, rateCents: 118000, amountCents: 236000, accountId: 'a2', taxRate: 18 },
+        { id: 'i2', description: 'Returned', quantity: 1, rateCents: -118000, amountCents: -118000, accountId: 'a2', taxRate: 18 },
+      ],
+    } as Partial<Invoice>)],
+  }));
+  const lines = d110(result, '1001');
+  assert.deepEqual(lines.map(l => [l.unitPriceExclVatCents, l.lineDiscountCents, l.lineTotalCents]), [[100000, undefined, 200000], [-100000, undefined, -100000]]);
+  assert.equal(lines.reduce((acc, l) => acc + (l.lineTotalCents ?? 0), 0), 100000);
+});
+
+test('UF2 (audit note 3): unit × quantity − discount = line total on every restated line', () => {
+  // 3 × 393.33… incl. 18% → net 1,000.00: the unit is rounded up and the gap is a 0.01 line discount
+  const result = buildUniformBooksInput(source({
+    payments: [],
+    invoices: [invoice({
+      amountCents: 118000, taxAmountCents: 18000, pricesIncludeTax: true, discountCents: 0,
+      items: [{ id: 'i1', description: 'Three', quantity: 3, rateCents: 39333, amountCents: 118000, accountId: 'a2', taxRate: 18 }],
+    } as Partial<Invoice>)],
+  }));
+  const [line] = d110(result, '1001');
+  assert.deepEqual([line.unitPriceExclVatCents, line.lineDiscountCents, line.lineTotalCents], [33334, 2, 100000]);
+  assert.equal(line.unitPriceExclVatCents! * line.quantity - (line.lineDiscountCents ?? 0), line.lineTotalCents);
+  for (const discount of [0, 777, 15000]) {
+    const r = buildUniformBooksInput(source({
+      payments: [],
+      invoices: [invoice({
+        amountCents: 100000, taxAmountCents: 15254, pricesIncludeTax: true, discountCents: discount,
+        items: [
+          { id: 'a', description: 'A', quantity: 3, rateCents: 33333, amountCents: 100000, accountId: 'a2', taxRate: 18 },
+          { id: 'b', description: 'B', quantity: 7, rateCents: 1429, amountCents: 10000, accountId: 'a2', taxRate: 18 },
+        ],
+      } as Partial<Invoice>)],
+    }));
+    const doc = r.input.documents.find(entry => entry.documentNo === '1001')!;
+    for (const l of doc.lines) {
+      assert.equal(Math.round(l.unitPriceExclVatCents! * l.quantity) - (l.lineDiscountCents ?? 0), l.lineTotalCents, `discount ${discount}`);
+      assert.ok((l.lineDiscountCents ?? 0) >= 0, 'a positive line never gets a negative discount');
+    }
+    assert.equal(doc.lines.reduce((acc, l) => acc + (l.lineTotalCents ?? 0), 0), doc.amountAfterDiscountExclVatCents, `discount ${discount}`);
+  }
+});
+
+test('UF3 (audit B1): the server\'s sums of earlier entries are used when given, on top of the stored opening', () => {
+  const accounts = [
+    { id: 'bank', code: '1000', name: 'Bank', type: 'asset', openingBalanceCents: 500000 },
+    { id: 'loan', code: '2200', name: 'Loan', type: 'liability', openingBalanceCents: 100000 },
+    { id: 'sales', code: '4000', name: 'Sales', type: 'revenue' },
+  ] as ChartAccount[];
+  // the browser holds none of 2025 (a closed year); the server says 2025 added 700.00 to the bank
+  const result = buildUniformBooksInput(source({
+    taxYear: '2026', accounts, invoices: [], payments: [], transactions: [],
+    priorEntryBalances: { bank: 70000, loan: -20000, sales: -70000 },
+  }));
+  const opening = Object.fromEntries(result.input.accounts.map(entry => [entry.accountKey, entry.openingBalanceCents]));
+  assert.deepEqual(opening, { 1000: 570000, 2200: -120000, 4000: 0 });
 });

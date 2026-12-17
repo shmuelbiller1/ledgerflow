@@ -24,6 +24,7 @@
  */
 import { isPostable, lineAmount, isTransactionInDateRange } from '../txFilters';
 import { balancesAsOf } from '../closingSnapshot';
+import { openingDebitCents } from '../accountUtils';
 import type {
   Bill,
   ChartAccount,
@@ -66,6 +67,13 @@ export interface UniformBooksSource {
   withholdingFileNo?: string;
   accounts: readonly ChartAccount[];
   transactions: readonly Transaction[];
+  /**
+   * UF3: the server's sums of every posted entry dated up to 31 Dec of the year before, by account id,
+   * debit positive, without the accounts' stored openings (GET /api/v1/balances). The browser does
+   * not hold the entries of closed years, so the screen passes this; without it the loaded entries
+   * are summed (tests and callers that hold every entry).
+   */
+  priorEntryBalances?: Readonly<Record<string, number>>;
   invoices: readonly Invoice[];
   bills: readonly Bill[];
   creditNotes: readonly CreditNote[];
@@ -162,8 +170,9 @@ function allocate(total: number, weights: number[]): number[] {
  * sit before the document discount, so when they do not add up to the document's net amount
  * (C100 1221) they are restated: the pre-discount net is P = N·G/(G−D) (G the lines as entered,
  * D the discount in the same terms), P and N are spread over the lines by their entered amount,
- * and each line gets unit price (1265) from its share of P, discount (1266) = share of P − share
- * of N, and total (1267) = share of N, so Σ1267 = C100 net. Recorded figures only, no new rates.
+ * and each line gets unit price (1265) from its share of P, total (1267) = its share of N, and the
+ * discount (1266) that makes 1265 × 1264 − 1266 = 1267 exactly, so Σ1267 = C100 net. Negative lines
+ * (a returned item) are spread with their sign. Recorded figures only, no new rates.
  */
 function documentLines(doc: ExportableDocument, documentNo: string, netCents: number): DocumentLine[] {
   const raw: Array<{ description: string; quantity: number; grossCents: number; rateCents?: number; vatRatePercent?: number }> = [];
@@ -186,19 +195,25 @@ function documentLines(doc: ExportableDocument, documentNo: string, netCents: nu
   const asIs = raw.map(line => ({ description: line.description, quantity: line.quantity, unitPriceExclVatCents: line.rateCents, vatRatePercent: line.vatRatePercent }));
   if (entered === netCents && discount === 0) return asIs;
   // Nothing to spread over, or no net amount the lines can be scaled to: keep the lines as recorded.
-  if (!Number.isFinite(entered) || entered <= 0 || entered - discount <= 0 || netCents <= 0 || raw.some(line => line.grossCents < 0)) return asIs;
+  if (!Number.isFinite(entered) || entered <= 0 || entered - discount <= 0 || netCents <= 0) return asIs;
   const preDiscountNet = Math.round((netCents * entered) / (entered - discount));
   const weights = raw.map(line => line.grossCents);
   const pre = allocate(preDiscountNet, weights);
   const net = allocate(netCents, weights);
-  return raw.map((line, i) => ({
-    description: line.description,
-    quantity: line.quantity,
-    unitPriceExclVatCents: line.quantity > 0 ? Math.round(pre[i] / line.quantity) : pre[i],
-    lineDiscountCents: pre[i] - net[i] || undefined,
-    lineTotalCents: net[i],
-    vatRatePercent: line.vatRatePercent,
-  }));
+  return raw.map((line, i) => {
+    // The spec's line identity is 1265 × 1264 − 1266 = 1267. The unit price is rounded away from zero
+    // so the discount that closes the gap keeps the sign of a reduction (≥ 0 on a positive line).
+    const unit = line.quantity > 0 ? (pre[i] >= 0 ? Math.ceil(pre[i] / line.quantity) : Math.floor(pre[i] / line.quantity)) : pre[i];
+    const beforeDiscount = line.quantity > 0 ? Math.round(unit * line.quantity) : unit;
+    return {
+      description: line.description,
+      quantity: line.quantity,
+      unitPriceExclVatCents: unit,
+      lineDiscountCents: beforeDiscount - net[i] || undefined,
+      lineTotalCents: net[i],
+      vatRatePercent: line.vatRatePercent,
+    };
+  });
 }
 
 /**
@@ -257,7 +272,9 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
   const referencedKeys = new Set(journalEntries.map(entry => entry.accountKey));
   // UF3: balance at the end of the year before, debit positive (balancesAsOf), summed per key
   const priorYearEnd = `${String(Number(year) - 1).padStart(4, '0')}-12-31`;
-  const prior = balancesAsOf(source.accounts as ChartAccount[], source.transactions as Transaction[], priorYearEnd).balances;
+  const prior: Record<string, number> = source.priorEntryBalances
+    ? Object.fromEntries(source.accounts.map(account => [account.id, openingDebitCents(account) + (source.priorEntryBalances?.[account.id] ?? 0)]))
+    : balancesAsOf(source.accounts as ChartAccount[], source.transactions as Transaction[], priorYearEnd).balances;
   const openingByKey = new Map<string, number>();
   let earlierProfitAccounts = 0;
   for (const account of source.accounts) {
@@ -368,6 +385,9 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
       documentNo,
       issueDate: date8,
       customerName: payment.contactName,
+      // spec clarification 4: a receipt carries the amount received; it has no VAT of its own
+      amountAfterDiscountExclVatCents: payment.amountCents,
+      vatAmountCents: 0,
       amountInclVatCents: payment.amountCents,
       lines: [],
       payments: [{ paymentMethod: PAYMENT_METHOD_CODES[payment.method] ?? '9', amountCents: payment.amountCents, date: date8 }],

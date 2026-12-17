@@ -9,7 +9,7 @@ import { stubFetch } from './helpers/dom';
 import test, { afterEach, beforeEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import UniformStructureReportView from '../components/reporting/UniformStructureReportView';
 import { UNIFORM_RECORD_LAYOUTS } from '../lib/tax/uniformStructure';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -136,9 +136,21 @@ describe('Uniform Structure file screen', () => {
     assert.ok(screen.getByText(/File build, not a filing/));
   });
 
+  test('UF3: the download waits for the server\'s opening balances, and a failed read blocks it', async () => {
+    setWorkspace(true);
+    const urls = stubFetch(500, {});
+    render(<UniformStructureReportView />);
+    await waitFor(() => assert.ok(screen.getByText(/opening balances could not be read from the server/)));
+    assert.ok(urls.some(url => url.includes('/api/v1/balances?') && url.includes('asOf=2025-12-31') && url.includes('workspaceId=ws-a')), urls.join(' | '));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I understand this file has not passed/ }));
+    assert.equal((screen.getByRole('button', { name: 'Download INI.TXT' }) as HTMLButtonElement).disabled, true);
+  });
+
   test('a scoped acknowledged build downloads both files as ISO-8859-8 with the totals on screen', async () => {
     setWorkspace(true);
+    stubFetch(200, { accounts: {} });
     render(<UniformStructureReportView />);
+    await waitFor(() => assert.equal(screen.queryByText(/opening balances are still loading/), null));
 
     // record counts: A100 + 3 B100 + 3 B110 + 2 C100 (invoice 305, receipt 400) + D110 + D120 + Z900 = 12, no M100
     // (RowTable makes the first column a row header, the rest are cells)

@@ -9,7 +9,7 @@
  * Read-only: nothing is filed, posted or paid, and no acceptance is claimed until the file has
  * passed the Tax Authority simulator.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FileText } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -18,6 +18,8 @@ import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
+import { runCommand } from '../../lib/runCommand';
+import { workspaceScope } from '../../lib/serverAction';
 import { RowTable } from '../ui/RowTable';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
@@ -56,6 +58,30 @@ function downloadUniformText(filename: string, text: string): void {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/**
+ * UF3: the server's sums of every posted entry up to 31 Dec of the year before (GET /api/v1/balances).
+ * The browser leaves the entries of closed years to the server, so the B110 opening balances come
+ * from here. `undefined` while it loads, `null` when it failed.
+ */
+function usePriorEntryBalances(workspaceId: string | null | undefined, year: string, enabled: boolean): Record<string, number> | null | undefined {
+  const asOf = /^\d{4}$/.test(year) ? `${String(Number(year) - 1).padStart(4, '0')}-12-31` : '';
+  const key = enabled && workspaceId && asOf ? `${workspaceId}|${asOf}` : '';
+  const [answer, setAnswer] = useState<{ key: string; accounts: Record<string, number> | null } | null>(null);
+  useEffect(() => {
+    if (!key || !workspaceId) return;
+    const scope = workspaceScope(() => useAuthStore.getState().currentWorkspaceId);
+    let live = true;
+    runCommand<{ accounts?: Record<string, number> }>({ path: `/api/v1/balances?${new URLSearchParams({ workspaceId, asOf }).toString()}` })
+      .then(body => {
+        if (!body?.accounts || typeof body.accounts !== 'object') throw new Error('balances: no accounts in the answer');
+        if (live && scope.isCurrent()) setAnswer({ key, accounts: body.accounts });
+      })
+      .catch(() => { if (live && scope.isCurrent()) setAnswer({ key, accounts: null }); });
+    return () => { live = false; };
+  }, [key, workspaceId, asOf]);
+  return answer && answer.key === key ? answer.accounts : undefined;
 }
 
 export default function UniformStructureReportView({
@@ -112,6 +138,7 @@ export default function UniformStructureReportView({
   }, [scoped, thisYear]);
 
   const taxId = useMemo(() => ilDealerNumber(workspace?.taxProfiles), [workspace]);
+  const priorEntryBalances = usePriorEntryBalances(currentWorkspaceId, year, !isGuest);
   const addressLine = workspace?.branding?.address;
   const raw = { transactions, accounts, invoices, bills, creditNotes, vendorCredits, payments, inventory };
 
@@ -123,14 +150,16 @@ export default function UniformStructureReportView({
     },
     taxYear: year,
     baseCurrency,
-    accounts: scoped.accounts,    transactions: scoped.transactions,
+    accounts: scoped.accounts,
+    transactions: scoped.transactions,
+    ...(priorEntryBalances ? { priorEntryBalances } : {}),
     invoices: scoped.invoices,
     bills: scoped.bills,
     creditNotes: scoped.creditNotes,
     vendorCredits: scoped.vendorCredits,
     payments: scoped.payments,
     inventoryItemCount: scoped.inventory.length,
-  }), [workspace?.name, taxId, addressLine, year, baseCurrency, scoped]);
+  }), [workspace?.name, taxId, addressLine, year, baseCurrency, scoped, priorEntryBalances]);
 
   const out = useMemo(() => {
     const now = new Date();
@@ -165,6 +194,10 @@ export default function UniformStructureReportView({
     ...(NEEDED_KEYS
       .filter(key => raw[key].length >= LEDGER_COLLECTIONS[key].cap)
       .map(() => reportText('r.uniform-list-hit-limit', 'A bookkeeping list hit its limit; older records may be missing.'))),
+    ...(!isGuest && priorEntryBalances === undefined
+      ? [reportText('r.uniform-openings-loading', 'The opening balances are still loading from the server.')] : []),
+    ...(!isGuest && priorEntryBalances === null
+      ? [reportText('r.uniform-openings-failed', 'The opening balances could not be read from the server; refresh and try again.')] : []),
     ...(foreign.length > 0
       ? [reportText('r.uniform-cache-other-workspace', 'The bookkeeping cache contains records from a different workspace.')] : []),
     ...(built.input.journalEntries.length === 0 && built.input.documents.length === 0

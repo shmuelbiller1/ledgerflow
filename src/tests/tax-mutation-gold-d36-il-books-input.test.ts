@@ -120,7 +120,8 @@ test('D-36 il-books: the assembled input, written out by hand', () => {
     { accountKey: 'ghost', accountName: 'ghost', trialBalanceCode: 'ghost', trialBalanceCodeDescription: 'Not in the chart of accounts', totalDebitsCents: 2500, totalCreditsCents: 0 },
   ]);
   const receipt = (documentNo: string, paymentMethod: string, amountCents: number, customerName?: string) => ({
-    documentType: '400', documentNo, issueDate: '20250601', customerName, amountInclVatCents: amountCents, lines: [],
+    documentType: '400', documentNo, issueDate: '20250601', customerName,
+    amountAfterDiscountExclVatCents: amountCents, vatAmountCents: 0, amountInclVatCents: amountCents, lines: [],
     payments: [{ paymentMethod, amountCents, date: '20250601' }],
   });
   assert.deepEqual(result.input.documents, [
