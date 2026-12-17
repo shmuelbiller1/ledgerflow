@@ -286,7 +286,7 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
       const [exc] = await openExceptions(db);
       assert.equal(exc?.reasonCode, 'CURRENCY_MISMATCH');
       assert.match(exc.message, /already booked earlier/);
-      assert.doesNotMatch(exc.message, /record it by hand at the rate used, then mark this item ignored\.$/);
+      assert.doesNotMatch(exc.message, /record it by hand/);
     } finally {
       unregister();
     }
@@ -341,5 +341,29 @@ describe('Stripe Connect sync (OPEN-027, OPEN-028, H2)', () => {
       unregister();
     }
     assert.equal((await postedTransactions(db)).length, 0);
+  });
+  test('audit: a payout.paid that arrives after payout.failed books nothing and reopens nothing', async () => {
+    const db = new StripeTestDb();
+    const stripe = fakeStripe([]);
+    const connectionId = await connect(db, stripe, 'USD');
+    const current = (await db.collection('integrationConnections').doc(connectionId).get()).data() as { metadata?: Record<string, unknown> };
+    await db.collection('integrationConnections').doc(connectionId).set({ ...current, metadata: { ...(current.metadata ?? {}), payoutBankAccountId: 'acc_bank' } });
+    const connection = (await db.collection('integrationConnections').doc(connectionId).get()).data() as PublicIntegrationConnection;
+    const processor = createStripeConnectWebhookProcessor();
+    const event = (id: string, eventType: string, object: Record<string, unknown>) => ({
+      db: db as unknown as Firestore,
+      connection,
+      provider: 'stripe' as const,
+      externalEventId: id,
+      eventType,
+      payload: { livemode: (connection.metadata as { livemode?: boolean }).livemode ?? true, account: connection.externalAccountId, data: { object } },
+      rawBody: Buffer.from('{}'),
+    });
+    // Mapped accounts and the books' own currency: on its own this paid event would book at once.
+    await processor(event('evt_failed', 'payout.failed', { id: 'po_late', amount: 5000, currency: 'usd', failure_code: 'account_closed' }));
+    await processor(event('evt_paid_late', 'payout.paid', { id: 'po_late', amount: 5000, currency: 'usd', arrival_date: 1764400000 }));
+    assert.equal((await postedTransactions(db)).length, 0, 'money that never arrived is not booked');
+    const open = await openExceptions(db);
+    assert.deepEqual(open.map(e => e.reasonCode), ['VALIDATION_REFUSED'], 'only the failure is waiting');
   });
 });

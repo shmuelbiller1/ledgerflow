@@ -41,7 +41,7 @@ export interface ExternalSyncItem {
    * currency than the books', with no rate to convert it): it is quarantined with this reason and its
    * command never runs. A retry asks the adapter again (`fetchEntity`), which rebuilds it from the saved diagnostic payload.
    */
-  refusal?: { reasonCode: SyncExceptionReasonCode; message: string };
+  refusal?: { reasonCode: SyncExceptionReasonCode; message: string; /** The reason alone, without what to do about it. */ detail?: string };
 }
 
 export interface IntegrationSyncPage {
@@ -183,7 +183,7 @@ async function quarantineRefusedItem(
   }
   const link = await findExternalEntityLink(db, { workspaceId: wsId, provider, connectionId: connId, entityType: item.entityType, externalId: item.externalId });
   const message = link
-    ? `${refusal.message} It was already booked earlier, without conversion, as entry ${link.internalId}: correct that entry instead of recording it again, then mark this item resolved.`
+    ? `${refusal.detail ?? refusal.message} It was already booked earlier, as entry ${link.internalId}: correct that entry instead of recording it again, then mark this item resolved.`
     : refusal.message;
   const exception = await quarantineSyncException(db, {
     workspaceId: wsId,

@@ -337,15 +337,19 @@ export function parseStripeSyncCursor(cursor: string | null): StripeSyncCursor {
 /** H2 (#1372): why a Stripe amount in `currency` cannot be booked in these books, or null when it can. */
 function currencyRefusal(currency: string, bookCurrency: string | undefined, what: string): ExternalSyncItem['refusal'] | null {
   if (!bookCurrency) {
-    return { reasonCode: 'CURRENCY_MISMATCH', message: `Set the workspace currency before syncing Stripe: ${what} is in ${currency || 'no currency'}.` };
+    const detail = `${what} is in ${currency || 'no currency'}, and the workspace has no currency set.`;
+    return { reasonCode: 'CURRENCY_MISMATCH', detail, message: `${detail} Set the workspace currency, then retry this item.` };
   }
   if (!currency) {
-    return { reasonCode: 'CURRENCY_MISMATCH', message: `${what} has no currency, so it is not booked.` };
+    const detail = `${what} has no currency.`;
+    return { reasonCode: 'CURRENCY_MISMATCH', detail, message: `${detail} It is not booked.` };
   }
   if (currency !== bookCurrency) {
+    const detail = `${what} is in ${currency}, but the books are in ${bookCurrency}.`;
     return {
       reasonCode: 'CURRENCY_MISMATCH',
-      message: `${what} is in ${currency}, but the books are in ${bookCurrency}. It is not booked at 1:1; record it by hand at the rate used, then mark this item ignored.`,
+      detail,
+      message: `${detail} It is not booked at 1:1; record it by hand at the rate used, then mark this item ignored.`,
     };
   }
   return null;
@@ -559,6 +563,25 @@ function eventDateIso(obj: Record<string, unknown>): string {
   return new Date(sec * 1000).toISOString().slice(0, 10);
 }
 
+/** Whether Stripe already reported this payout failed (its failure exception or its reversal link). */
+async function payoutAlreadyFailed(
+  db: Firestore,
+  connection: { id: string; workspaceId: string },
+  payoutId: string,
+): Promise<boolean> {
+  const link = await findExternalEntityLink(db, {
+    workspaceId: connection.workspaceId,
+    provider: 'stripe',
+    connectionId: connection.id,
+    entityType: 'transaction',
+    externalId: payoutId,
+  });
+  if (link?.externalVersion === 'failed') return true;
+  const failureId = syncExceptionDocId({ workspaceId: connection.workspaceId, connectionId: connection.id, entityType: 'transaction', externalId: payoutId, reasonCode: 'VALIDATION_REFUSED' });
+  const failure = (await db.collection('syncExceptions').doc(failureId).get()).data() as { workspaceId?: string; sanitizedPayload?: Record<string, unknown> } | undefined;
+  return failure?.workspaceId === connection.workspaceId && typeof failure.sanitizedPayload?.failureCode === 'string';
+}
+
 export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
   return async (ctx: InboundWebhookContext): Promise<void> => {
     const { db, connection, eventType, payload } = ctx;
@@ -726,6 +749,9 @@ export function createStripeConnectWebhookProcessor(): InboundWebhookProcessor {
       const payoutId = typeof obj.id === 'string' && obj.id.trim() ? obj.id.trim() : '';
       const rawAmount = typeof obj.amount === 'number' && Number.isFinite(obj.amount) ? Math.round(obj.amount) : 0;
       if (!payoutId || rawAmount <= 0) return;
+      // Stripe does not promise event order, and a failed delivery is sent again later: a paid event
+      // that arrives after Stripe said the payout failed books nothing and reopens nothing.
+      if (await payoutAlreadyFailed(db, connection, payoutId)) return;
 
       const clearingAccountId = typeof connMeta.cashAccountId === 'string' ? connMeta.cashAccountId.trim() : '';
       const payoutBankAccountId = typeof connMeta.payoutBankAccountId === 'string' ? connMeta.payoutBankAccountId.trim() : '';
