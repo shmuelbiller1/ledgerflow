@@ -5,6 +5,9 @@
 import type { RefusalEntry } from './refusalCodes';
 
 export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
+  LEGACY_AI_UNAVAILABLE: {
+    en: { title: 'This AI feature is temporarily unavailable', remedy: 'No credits were charged. Try again when the feature is available.' },
+    he: { title: 'תכונת הבינה המלאכותית אינה זמינה כרגע', remedy: 'לא חויבו קרדיטים. אפשר לנסות שוב כשהתכונה תהיה זמינה.' } },
   INVALID_INPUT: { keepsServerWords: true,
     en: { title: 'Something in the form needs fixing', remedy: 'Correct it and save again.' },
     he: { title: 'יש לתקן משהו בטופס', remedy: 'יש לתקן ולשמור שוב.' } },

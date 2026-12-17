@@ -12,8 +12,9 @@ import { describeStripeEvent } from '../lib/incomingEvents';
 
 describe('Failed payments in words', () => {
   test('both outcomes read as problems', () => {
-    assert.deepEqual([describeStripeEvent({ type: 'checkout.session.async_payment_failed', outcome: 'payment_failed', amountCents: 50000 }).what, describeStripeEvent({ outcome: 'payment_failed' }).tone],
-      ['Online payment failed (500.00)', 'problem']);
+    assert.deepEqual([describeStripeEvent({ type: 'checkout.session.async_payment_failed', outcome: 'payment_failed', amountCents: 50000, currency: 'USD' }).what, describeStripeEvent({ outcome: 'payment_failed' }).tone],
+      ['Online payment failed (USD 500.00)', 'problem']);
+    assert.equal(describeStripeEvent({ type: 'checkout.session.async_payment_failed', outcome: 'payment_failed', amountCents: 50000 }).what, 'Online payment failed', 'legacy rows without currency must not guess');
     assert.equal(describeStripeEvent({ type: 'invoice.payment_failed', outcome: 'subscription_payment_failed' }).outcome, 'The plan could not be charged; update the card in Billing');
   });
 });
@@ -60,4 +61,24 @@ describe('Payment failures (database)', { skip: !url && 'LF_TEST_DATABASE_URL no
     assert.deepEqual(await told('subscription.payment_failed'), [{ uid: 'owner-1', message: 'The card for your plan could not be charged ($29.00). Update it in Settings → Billing to keep the plan.' }]);
     assert.equal(await svc.recordSubscriptionPaymentFailed(db, ev('4'), 'invoice.payment_failed', { customer: 'cus_unknown' }), 'not_found');
   });
+  test('new failed invoice and plan events retain Stripe currency, not an assumed exponent', async () => {
+    for (const [code, currency, amount, display] of [['jpy', 'JPY', 12345, 'JPY 12345'], ['kwd', 'KWD', 12345, 'KWD 12.345']] as const) {
+      const eventId = ev(`currency_${code}`);
+      assert.equal(await svc.recordInvoicePaymentFailed(db, eventId, 'checkout.session.async_payment_failed', { metadata: { invoiceId: `${ws}_inv` }, amount_total: amount, currency: code }), 'recorded');
+      const event = (await db.collection('stripeProcessedEvents').doc(eventId).get()).data()!;
+      assert.equal(event.currency, currency);
+      assert.equal(describeStripeEvent(event).what, `Online payment failed (${display})`);
+    }
+    const planEvent = ev('currency_plan');
+    await svc.recordSubscriptionPaymentFailed(db, planEvent, 'invoice.payment_failed', { subscription: `sub_${ws}`, amount_due: 12345, currency: 'kwd' });
+    const event = (await db.collection('stripeProcessedEvents').doc(planEvent).get()).data()!;
+    assert.equal(event.currency, 'KWD');
+    assert.equal(describeStripeEvent(event).what, 'Plan payment (KWD 12.345)');
+    const absent = ev('currency_absent');
+    await svc.recordInvoicePaymentFailed(db, absent, 'checkout.session.async_payment_failed', { metadata: { invoiceId: `${ws}_inv` }, amount_total: 12345 });
+    const unknown = (await db.collection('stripeProcessedEvents').doc(absent).get()).data()!;
+    assert.equal(unknown.currency, undefined);
+    assert.equal(describeStripeEvent(unknown).what, 'Online payment failed');
+  });
+
 });

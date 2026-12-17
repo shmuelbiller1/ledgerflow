@@ -173,4 +173,3 @@ export function seatLimitFor(plan: string | undefined | null, maxSeats?: unknown
 }
 
 /** Yearly billing: 20% off, shown per month. */
-export const YEARLY_DISCOUNT = 0.2;

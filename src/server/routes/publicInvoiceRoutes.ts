@@ -175,8 +175,10 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     // A Checkout session must offer exactly the rail used for its application-fee quote.
     // Existing callers without a choice retain card, rather than silently offering ACH at card rates.
     const feeRail = parsedBody.data.paymentMethod ?? 'card';
+    // Retain the existing legacy USD default consistently for both rail eligibility and Stripe.
+    const checkoutCurrency = String(invoice.currency || 'usd').toLowerCase();
     // Stripe's US bank-account rail settles USD only; do not open an invalid non-USD session.
-    if (feeRail === 'us_bank_account' && String(invoice.currency || 'USD').toUpperCase() !== 'USD') {
+    if (feeRail === 'us_bank_account' && checkoutCurrency !== 'usd') {
       return res.status(400).json({ error: 'US bank transfer is only available for USD invoices.' });
     }
     const paymentMethodTypes = [feeRail];
@@ -188,7 +190,7 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
       line_items: [
         {
           price_data: {
-            currency: (invoice.currency || 'usd').toLowerCase(),
+            currency: checkoutCurrency,
             product_data: {
               name: `Invoice ${invoice.number || 'Payment'}`,
               description: `Payment for ${invoice.customerName || 'Services'}`
