@@ -80,8 +80,10 @@ export async function budgetWarningsFor(db: Firestore, workspaceId: string, work
   const currency = String(workspace?.currency || 'USD');
   const warnings: BudgetWarning[] = [];
   for (const budget of budgets) {
-    const target = budget.targetId.toLocaleLowerCase();
-    const matches = accounts.filter(a => a.id === budget.targetId || (a.name || '').toLocaleLowerCase() === target || a.code?.toLocaleLowerCase() === target);
+    const targetId = typeof budget.targetId === 'string' ? budget.targetId : '';
+    if (!targetId) continue;
+    const target = targetId.toLocaleLowerCase();
+    const matches = accounts.filter(a => a.id === targetId || (typeof a.name === 'string' && a.name.toLocaleLowerCase() === target) || (typeof a.code === 'string' && a.code.toLocaleLowerCase() === target));
     const account = matches.find(a => a.id === budget.targetId) || (matches.length === 1 ? matches[0] : undefined);
     if (!account || !touched.has(account.id) || !['expense', 'cost_of_goods'].includes(account.type)) continue;
     const months = new Set(entries.filter(tx => (tx.lines || []).some(l => l?.accountId === account.id)).map(tx => transactionDate(tx).slice(0, 7)).filter(Boolean));
