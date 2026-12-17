@@ -53,7 +53,7 @@ describe('Stock adjustments and counts', { skip: !url && 'LF_TEST_DATABASE_URL n
 
   after(async () => {
     server?.close();
-    for (const table of ['transactions', 'inventory', 'chartAccounts', 'idempotencyKeys', 'workspaces']) {
+    for (const table of ['transactions', 'stockMoves', 'dimensionNodes', 'budgets', 'inventory', 'chartAccounts', 'idempotencyKeys', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[ws, other]]);
     }
     await db.terminate();
@@ -107,6 +107,23 @@ describe('Stock adjustments and counts', { skip: !url && 'LF_TEST_DATABASE_URL n
     const same = await post('owner', 'count', { counts: [{ itemId: id('washers'), counted: 20 }] });
     assert.equal(same.status, 400);
     assert.equal((await post('owner', 'adjust', { itemId: id('nuts'), quantityChange: 1, offsetAccountId: id('inv') })).status, 400);
+  });
+
+  test('a location count uses its own stock and blocks an over-budget variance in the writer transaction', async () => {
+    await db.collection('workspaces').doc(ws).update({ budgetControl: 'block' });
+    await db.collection('dimensionNodes').doc(id('loc-back')).set({ workspaceId: ws, dimensionId: 'location', description: 'Back room' });
+    await db.collection('stockMoves').doc(id('move-nuts')).set({
+      workspaceId: ws, itemId: id('nuts'), locationId: id('loc-back'), quantity: 2, quantityBefore: 0, quantityAfter: 2,
+      date: '2026-07-01', kind: 'opening', valueCents: 500,
+    });
+    await db.collection('budgets').doc(id('shrink-budget')).set({
+      workspaceId: ws, targetType: 'account', targetId: id('shrink'), period: '2026-07', amountCents: 100,
+    });
+    const before = (await db.collection('transactions').where('workspaceId', '==', ws).get()).size;
+    const res = await post('owner', 'count', { locationId: id('loc-back'), counts: [{ itemId: id('nuts'), counted: 0 }] });
+    assert.equal(res.status, 409, await res.clone().text());
+    assert.equal((await qty('nuts'))?.quantityAtHand, 8, 'a blocked count leaves total stock untouched');
+    assert.equal((await db.collection('transactions').where('workspaceId', '==', ws).get()).size, before, 'no variance journal was committed');
   });
 
   test('recording a sale (/cogs): cost of 2 washers at 0.10 → COGS +0.20, inventory −0.20, 20 → 18; the same key twice posts once', async () => {
