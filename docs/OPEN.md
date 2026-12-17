@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-17 · Rows scanned: 2735 · Open: 744 (source-stated P0–P2: 135, unrated: 530, backlog P3: 79) · Decided: 29 · Done: 506 · Duplicates merged: 363
+Generated: 2026-12-17 · Rows scanned: 2736 · Open: 745 (source-stated P0–P2: 135, unrated: 531, backlog P3: 79) · Decided: 29 · Done: 506 · Duplicates merged: 363
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-17 · Rows scanned: 2735 · Open: 744 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 347 | listed and unticked in the source file |
+| Still open in its source | 348 | listed and unticked in the source file |
 | In progress | 104 | started, not finished ([~]) |
 | Waiting for an owner | 171 | questions/decisions that need the owner first |
 | Needs re-verification | 84 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **744** | sum of the rows above |
+| **Total open** | **745** | sum of the rows above |
 
-Severity coverage of those 744: **530 carry no severity** (no source states a grade — the check pass assigns it), 135 are source-graded P0–P2, 79 are P3 backlog.
+Severity coverage of those 745: **531 carry no severity** (no source states a grade — the check pass assigns it), 135 are source-graded P0–P2, 79 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 98 of 98 open rows that cite code have been read (on 2026-12-14): 41 still open in the code, 38 fixed in code (close candidates), 19 unclear; 0 cited rows not yet read. The other 646 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 98 of 98 open rows that cite code have been read (on 2026-12-14): 41 still open in the code, 38 fixed in code (close candidates), 19 unclear; 0 cited rows not yet read. The other 647 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 41 code-verified-still-open rows are, judged from the code: 21 none · 5 P2 · 15 P3.
 
@@ -56,11 +56,11 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 45 |
 | P2 | 88 |
 | P3 | 79 |
-| unrated | 530 |
+| unrated | 531 |
 
 | Owner | Open |
 |---|---|
-| unassigned | 192 |
+| unassigned | 193 |
 | Owner | 173 |
 | AI #1 | 157 |
 | AI #4 | 121 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 104 |
 | needs-owner | 171 |
 | needs-verification | 84 |
-| open | 347 |
+| open | 348 |
 | parked | 38 |
 
 ## Code check — 98 open rows read against the code (41 still open · 38 fixed · 19 unclear)
@@ -323,7 +323,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (530): the source states no severity — assign it in the check pass
+## Open — unrated (531): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -399,20 +399,21 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3131 | unrated | unassigned | open | Nightly stability completes (link the run) | GitHub #1373 | no code cited | GitHub #1373:0 |
 | OPEN-3132 | unrated | unassigned | open | Read the failing step's log and fix the cause (the setting, or a PAT/App token for `create-pull-request`) | GitHub #1374 | no code cited | GitHub #1374:0 |
 | OPEN-3133 | unrated | unassigned | open | A refresh PR opens automatically after the next merge | GitHub #1374 | no code cited | GitHub #1374:0 |
-| OPEN-3168 | unrated | unassigned | open | CR-D1 (P1) · Online invoice payments lose money on every card charge. `publicInvoiceRoutes.ts:215-216` makes a Stripe *destination charge* (`transfer_data.destination` + `application_fee_amount`). On a destination charge | GitHub #1423 (CR-D1) | no code cited | GitHub #1423:0 · source ID CR-D1 |
+| OPEN-3168 | unrated | unassigned | open | CR-D1 (P1) · Online invoice payments lose money on every card charge. `publicInvoiceRoutes.ts:215-216` makes a Stripe *destination charge* (`transfer_data.destination` + `application_fee_amount`). Under standard US card  | GitHub #1423 (CR-D1) | no code cited | GitHub #1423:0 · source ID CR-D1 |
 | OPEN-3169 | unrated | unassigned | open | CR-D2 · A second active Supabase project ("ledger flow", ca-central-1). It may be billed. Is it needed? | GitHub #1423 (CR-D2) | no code cited | GitHub #1423:0 · source ID CR-D2 |
-| OPEN-3170 | unrated | unassigned | open | CR-D3 · Add-on prices are shown but nothing can buy them. Extra entity $39, client $19, rental unit $1.50 and Owner Advisor $29 appear on the pricing page, but there is no checkout or renewal for them. Hide them, or buil | GitHub #1423 (CR-D3) | no code cited | GitHub #1423:0 · source ID CR-D3 |
-| OPEN-3171 | unrated | unassigned | open | CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). What the code does today (`src/lib/plans.ts`): | GitHub #1423 (CR-D4) | no code cited | GitHub #1423:0 · source ID CR-D4 |
-| OPEN-3172 | unrated | unassigned | open | CR9 (P3) · If the owner keeps any per-unit or per-entity limit, wire it through the counts the usage screen already computes. Today the gate reads a stored count nobody writes. After CR-D4. | GitHub #1423 (CR9) | no code cited | GitHub #1423:0 · source ID CR9 |
-| OPEN-3173 | unrated | unassigned | open | CR10 (P3) · Protect capacity for large reports (from the review). There is no limit on concurrent heavy report requests per workspace. Measure first (report time on a 2,000-unit test book), then decide whether a per-work | GitHub #1423 (CR10) | no code cited | GitHub #1423:0 · source ID CR10 |
+| OPEN-3170 | unrated | unassigned | open | CR-D3 · Add-on prices are shown but nothing can buy them. Extra entity $39, client $19, rental unit $1.50 and Owner Advisor $29 appear on the pricing page, but no checkout/renewal was found. Resolve CR-D4 first: do not b | GitHub #1423 (CR-D3) | no code cited | GitHub #1423:0 · source ID CR-D3 |
+| OPEN-3171 | unrated | unassigned | open | CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). Align commercial policy with the existing industry-independent coordinate model, rather than treating a property business as the default. | GitHub #1423 (CR-D4) | no code cited | GitHub #1423:0 · source ID CR-D4 |
+| OPEN-3172 | unrated | unassigned | open | CR9 (P3) · Implement the approved industry-neutral commercial capacity policy (after CR-D4). Inventory every use of rental-unit, firm-client and entity plan fields in pricing, admin/billing, effective entitlement, comman | GitHub #1423 (CR9) | no code cited | GitHub #1423:0 · source ID CR9 |
+| OPEN-3173 | unrated | unassigned | open | CR10 (P3) · Protect capacity for large reports (from the review). Benchmark before setting workload limits; use synthetic isolated books with 100/1,000/10,000 dimension values, increasing actual journal lines (e.g. 10k/1 | GitHub #1423 (CR10) | no code cited | GitHub #1423:0 · source ID CR10 |
 | OPEN-3174 | unrated | unassigned | open | CR1 (P2) · Invoice checkout offers card and ACH but always records the card fee. With no `paymentMethod`, the session offers both, but the fee quote and metadata say `card` (`publicInvoiceRoutes.ts:175-187`). Rail-level  | GitHub #1423 (CR1) | no code cited | GitHub #1423:0 · source ID CR1 |
 | OPEN-3175 | unrated | unassigned | open | CR2 (P2) · Vendor payouts record a platform fee that is never collected. `paymentRoutes.ts:289-319` transfers `item.amountCents` in full, yet adds `platformFeeCents` to the metadata and to `totalPlatformFeeCents`. Report | GitHub #1423 (CR2) | no code cited | GitHub #1423:0 · source ID CR2 |
 | OPEN-3176 | unrated | unassigned | open | CR3 (P2) · The pricing page offers annual billing at 20% off, but checkout only creates monthly prices. `billingRoutes.ts:62` uses `interval: 'month'`. Hide the toggle until annual billing is built. | GitHub #1423 (CR3) | no code cited | GitHub #1423:0 · source ID CR3 |
 | OPEN-3177 | unrated | unassigned | open | CR4 (P2) · The assistant's model defaults are still Gemini. `assistantModels.ts:40-42`: an invalid or unpriced override, or a non-Gemini model with no base URL, falls back to Gemini. Production uses GPT-6 Luna, so missin | GitHub #1423 (CR4) | no code cited | GitHub #1423:0 · source ID CR4 |
-| OPEN-3178 | unrated | unassigned | open | CR5 (P3) · The Free plan's seat count disagrees. The plan lists 1. Invitations use `seatLimitFor`, which never goes below 5. `workspace.addmember` uses the plan's 1. | GitHub #1423 (CR5) | no code cited | GitHub #1423:0 · source ID CR5 |
-| OPEN-3179 | unrated | unassigned | open | CR6 (P2) · Several plan limits are shown but not enforced. `planCapacity.ts` has gates for entities, firm clients, rental units, payment volume and storage, but nothing calls them, and storage use is never written. Wire  | GitHub #1423 (CR6) | no code cited | GitHub #1423:0 · source ID CR6 |
-| OPEN-3180 | unrated | unassigned | open | CR7 (P3) · AI cost is estimated, not taken from the provider. Cost comes from the repo's rate table. The saved evaluation endpoint reported 16–18% more. Store the provider-reported cost where the endpoint returns one. | GitHub #1423 (CR7) | no code cited | GitHub #1423:0 · source ID CR7 |
+| OPEN-3178 | unrated | unassigned | open | CR5 (P3) · The Free plan's seat count disagrees. The plan lists 1; invitations use `seatLimitFor`, which never goes below 5; `workspace.addmember` uses a different capacity calculation. Owner approves the actual seat pol | GitHub #1423 (CR5) | no code cited | GitHub #1423:0 · source ID CR5 · #1335 |
+| OPEN-3179 | unrated | unassigned | open | CR6 (P2) · Several plan limits are shown but not enforced. `planCapacity.ts` has gates for entities, firm clients, rental units, payment volume and storage, with no production callers found for these resources; storage u | GitHub #1423 (CR6) | no code cited | GitHub #1423:0 · source ID CR6 · #1335 |
+| OPEN-3180 | unrated | unassigned | open | CR7 (P3) · AI cost is estimated, not taken from the provider. Cost comes from the repo's rate table; the saved evaluation endpoint reported 16–18% more. Store provider-reported cost where actually available, retaining to | GitHub #1423 (CR7) | no code cited | GitHub #1423:0 · source ID CR7 · #1335 |
 | OPEN-3181 | unrated | unassigned | open | CR8 (P3) · `docs/DB_POOLING.md` gives the serverless pool default as 10. The code (`pg/poolConfig.ts`) uses 5. | GitHub #1423 (CR8) | no code cited | GitHub #1423:0 · source ID CR8 |
+| OPEN-3182 | unrated | unassigned | open | CR11 (P3) · Evidence-based per-plan cost and pricing model (before final price decisions). Use the owner's `LedgerFlow_AI_Testing_Complete_Archive.md` and saved repo evaluation evidence: latest Luna-only 104 questions, 1 | GitHub #1423 (CR11) | no code cited | GitHub #1423:0 · source ID CR11 |
 | OPEN-608 | unrated | unassigned | in-progress | AF-002: by-label rounding on invoice/bill tax/discount/receivable allocation; payment/credit/FX extensions. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: payment/credit/FX extensions named in the box not  | GitHub #150 (AF-002) | no code cited | GitHub #150:0 · source ID AF-002 |
 | OPEN-612 | unrated | unassigned | in-progress | AF-006: restore races, report-cache authorization freshness and remote database TLS. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: without DATABASE_CA_CERT the pool connects unauthenticated (warning only) | GitHub #150 (AF-006) | no code cited | GitHub #150:0 · source ID AF-006 |
 | OPEN-613 | unrated | unassigned | open | Complete the remaining full subsystem/function audit and regression ledger. | GitHub #150 | no code cited | GitHub #150:0 |
@@ -3011,7 +3012,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1335 | 27 |
 | GitHub #1319 | 17 |
 | GitHub #1325 | 15 |
-| GitHub #1423 | 14 |
+| GitHub #1423 | 15 |
 | GitHub #1329 | 12 |
 | docs/coordination/AI-4.md | 12 |
 | GitHub #1322 | 10 |
@@ -3043,4 +3044,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-8.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-17T17:10:52.623Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-17T17:28:46.369Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
