@@ -56,3 +56,58 @@ test('a replay does not expose target information after target access is revoked
   db.seed(`workspaces/${target}`, { uid: 'other', currency: 'USD' });
   const retry = await run(db, input, 'transfer-revoke'); assert.equal(retry.ok, false); assert.equal(db.entries('transactions').length, 2);
 });
+
+// IC1 (#1322): the clearing account is the partner company's and the direction's, never the first "Intercompany" account
+const third = 'ws-third';
+const clearingLine = (db: MemoryDb, txId: string, workspaceId: string) => {
+  const entry = db.read(`transactions/${txId}`)! as { lines: Array<{ accountId: string; amountCents: number }> };
+  const line = entry.lines.find(l => (db.read(`chartAccounts/${l.accountId}`) as { role?: string; name?: string } | undefined)?.name?.startsWith('Intercompany'))!;
+  const account = db.read(`chartAccounts/${line.accountId}`) as Record<string, unknown>;
+  assert.equal(account.workspaceId, workspaceId);
+  return { line, account };
+};
+const ids = (result: Awaited<ReturnType<typeof run>>) => {
+  assert.equal(result.ok, true, !result.ok ? String(result.error || result.message) : '');
+  return (result as { data: { sourceTxId: string; targetTxId: string } }).data;
+};
+
+test('IC1: with three companies, A→B and A→C use two different Due From accounts in A', async () => {
+  const db = setup();
+  db.seed(`workspaces/${third}`, { uid: owner.uid, name: 'Third', currency: 'USD' });
+  db.seed('chartAccounts/third-cash', { id: 'third-cash', workspaceId: third, name: 'Cash', type: 'asset', subtype: 'cash' });
+  const toTarget = ids(await run(db));
+  const toThird = ids(await run(db, { ...input, targetWorkspaceId: third, targetAccountId: 'third-cash' }, 'transfer-third'));
+  const first = clearingLine(db, toTarget.sourceTxId, source);
+  const second = clearingLine(db, toThird.sourceTxId, source);
+  assert.notEqual(first.account.id, second.account.id, 'a separate account per partner');
+  assert.equal(first.account.intercompanyPartnerId, target);
+  assert.equal(second.account.intercompanyPartnerId, third);
+  assert.equal(second.account.name, 'Intercompany Due From Third');
+  assert.equal(first.account.code, '1300');
+  assert.equal(second.account.code, undefined, 'the second partner account does not reuse code 1300');
+  assert.equal(first.line.amountCents, 500); assert.equal(second.line.amountCents, 500);
+  const receivedByThird = clearingLine(db, toThird.targetTxId, third);
+  assert.equal(receivedByThird.account.type, 'liability');
+  assert.equal(receivedByThird.account.intercompanyPartnerId, source);
+});
+
+test('IC1: a transfer back the other way debits a Due From account, not the Due To liability', async () => {
+  const db = setup();
+  const there = ids(await run(db));
+  const backInput = { sourceWorkspaceId: target, targetWorkspaceId: source, amountCents: 200, date: '2026-02-02', sourceAccountId: 'target-cash', targetAccountId: 'source-cash' };
+  const back = ids(await runRegisteredCommand(fakeRequest(owner, backInput, 'transfer-back'), { definition: withLegacyInputIdempotencyHash(journalIntercompanyCommand), workspaceId: target, input: backInput }, runnerDependencies(db, counters())));
+  const owedToSource = clearingLine(db, there.targetTxId, target).account;
+  const owedBySource = clearingLine(db, back.sourceTxId, target);
+  assert.equal(owedToSource.type, 'liability');
+  assert.equal(owedBySource.account.type, 'asset');
+  assert.notEqual(owedBySource.account.id, owedToSource.id);
+  assert.equal(owedBySource.line.amountCents, 200, 'the asset is debited');
+});
+
+test('IC1: a legacy clearing account named for this partner is kept; one named for another partner is not used', async () => {
+  const db = setup();
+  db.seed('chartAccounts/legacy-target', { id: 'legacy-target', workspaceId: source, name: 'Intercompany Due From Target', code: '1300', type: 'asset' });
+  db.seed('chartAccounts/legacy-other', { id: 'legacy-other', workspaceId: source, name: 'Intercompany Due From Someone Else', type: 'asset' });
+  const result = ids(await run(db));
+  assert.equal(clearingLine(db, result.sourceTxId, source).account.id, 'legacy-target');
+});
