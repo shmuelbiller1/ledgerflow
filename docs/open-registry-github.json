@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T02:10:59.236Z",
+  "generatedAt": "2026-12-17T02:20:03.594Z",
   "issues": [
     {
       "number": 150,
@@ -25,9 +25,8 @@
         },
         {
           "id": "AF-004",
-          "checked": false,
-          "partial": true,
-          "text": "AF-004: tax fact-owner semantics and unsupported rule-pack presentation on real invoice/return path. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: invoice tax hint (TaxPlaceSuggestion.tsx:3,61) still uses the old resolveSellerProfile — not yet one authoritative path"
+          "checked": true,
+          "text": "AF-004: tax fact-owner semantics and unsupported rule-pack presentation on real invoice/return path. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: invoice tax hint (TaxPlaceSuggestion.tsx:3,61) still uses the old resolveSellerProfile — not yet one authoritative path · fixed in #1394 (ee0f0b666)"
         },
         {
           "id": "AF-005",
@@ -1196,8 +1195,8 @@
         },
         {
           "id": "XR1",
-          "checked": false,
-          "text": "XR1 · The Xero invoice/bill import can keep a document after refusing one of its lines. The refusal empties the lines collected *so far*, later rows of the same number are appended again, and net/tax/total are never reset · `28e57c160` (22 Oct, E-28)",
+          "checked": true,
+          "text": "XR1 · The Xero invoice/bill import can keep a document after refusing one of its lines. The refusal empties the lines collected *so far*, later rows of the same number are appended again, and net/tax/total are never reset · `28e57c160` (22 Oct, E-28) · fixed in #1394 (ee0f0b666)",
           "grade": "P3"
         }
       ]
@@ -1312,7 +1311,7 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1272 src/components/purchases/ExpenseClaims.tsx:174 — When the \"who paid?\" form opens for a snapped receipt, the amount is filled by taking the locale-formatted `formatCurrency` text, keeping only `[\\d.,-]` and then deleting every comma. → In a workspace or browser using de-DE, fr-FR, es-ES, it-IT or nl-NL, €1.234,56 becomes \"1.23456\". The claim then opens and gets submitted with the wrong amount. → Fill the field from minor units directly, e.g. `minorToMajor(draft.amountCents, cur).toFixed(cur",
           "grade": "P2"
         },
@@ -1378,9 +1377,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "#1094 src/services/ledgerPost/paymentPosting.ts:81 — reversal `|| 'USD'` and rate `|| 1`; chequePdf.ts:65 `payment.currency || 'USD'` → legacy payment reversed as USD at 1; ¥10,000 cheque prints $100.00 → use workspace currency or refuse. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: chequePdf.ts:65 still payment.currency || 'USD' · fixed in #1389 (7d5f13090)",
+          "checked": true,
+          "text": "#1094 src/services/ledgerPost/paymentPosting.ts:81 — reversal `|| 'USD'` and rate `|| 1`; chequePdf.ts:65 `payment.currency || 'USD'` → legacy payment reversed as USD at 1; ¥10,000 cheque prints $100.00 → use workspace currency or refuse. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: chequePdf.ts:65 still payment.currency || 'USD' · fixed in #1389 (7d5f13090) · fixed in #1389 (7d5f13090)",
           "grade": "P3"
         },
         {
@@ -1415,8 +1413,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1146 src/components/sales/InvoiceRecordPage.tsx:370 — Changing a draft invoice's date in place saves only `date`; `dueDate` (date + terms) stays as it was → moving a Net 30 draft from Dec 1 to Jan 15 leaves it due Dec 31, before its own invoice date → recompute `dueDate` from the terms, or at least refuse a due date earlier than the invoice date.",
+          "checked": true,
+          "text": "#1146 src/components/sales/InvoiceRecordPage.tsx:370 — Changing a draft invoice's date in place saves only `date`; `dueDate` (date + terms) stays as it was → moving a Net 30 draft from Dec 1 to Jan 15 leaves it due Dec 31, before its own invoice date → recompute `dueDate` from the terms, or at least refuse a due date earlier than the invoice date. · fixed in #1394 (ee0f0b666)",
           "grade": "P3"
         },
         {
@@ -1513,8 +1511,8 @@
         },
         {
           "id": "MA21",
-          "checked": false,
-          "text": "MA21 · `estimate.status` has no stage rules except \"converted is final\". An accepted order can be declined and re-accepted, which unlocks the agreed deal for `record.save`, rewrites who accepted and when, and a declined order still delivers · #774 93401dd60 (17 Nov), lock from #822/#870",
+          "checked": true,
+          "text": "MA21 · `estimate.status` has no stage rules except \"converted is final\". An accepted order can be declined and re-accepted, which unlocks the agreed deal for `record.save`, rewrites who accepted and when, and a declined order still delivers · #774 93401dd60 (17 Nov), lock from #822/#870 · fixed in #1394 (ee0f0b666)",
           "grade": "P2"
         },
         {
@@ -1531,8 +1529,8 @@
         },
         {
           "id": "MA23",
-          "checked": false,
-          "text": "MA23 · `record.save` changes a stocked item's `standardCostCents` while standard costing is on. The next delivery relieves Inventory at the new standard, and the GL Inventory account goes negative with no variance entry · #1009 b94200347 added the guard to `inventoryitem.save` only",
+          "checked": true,
+          "text": "MA23 · `record.save` changes a stocked item's `standardCostCents` while standard costing is on. The next delivery relieves Inventory at the new standard, and the GL Inventory account goes negative with no variance entry · #1009 b94200347 added the guard to `inventoryitem.save` only · fixed in #1394 (ee0f0b666)",
           "grade": "P2"
         },
         {
@@ -1555,14 +1553,14 @@
         },
         {
           "id": "MA14",
-          "checked": false,
-          "text": "MA14 · \"Set label\" on a selection fails for any cleared, reconciled or document entry, and one such entry makes the whole selection fail · #675 8302b0787 (EU-E2), against #685's guards",
+          "checked": true,
+          "text": "MA14 · \"Set label\" on a selection fails for any cleared, reconciled or document entry, and one such entry makes the whole selection fail · #675 8302b0787 (EU-E2), against #685's guards · fixed in #1394 (ee0f0b666)",
           "grade": "P2"
         },
         {
           "id": "MA15",
-          "checked": false,
-          "text": "MA15 · \"Always do this for …\" saves a rule keyed on the first word of the bank text, so it catches PayPal, Zelle, Venmo, cheques, transfers and Google all at once, in both directions · #675 8302b0787 (EU-C3)",
+          "checked": true,
+          "text": "MA15 · \"Always do this for …\" saves a rule keyed on the first word of the bank text, so it catches PayPal, Zelle, Venmo, cheques, transfers and Google all at once, in both directions · #675 8302b0787 (EU-C3) · fixed in #1394 (ee0f0b666)",
           "grade": "P2"
         },
         {
@@ -1573,8 +1571,8 @@
         },
         {
           "id": "MA2",
-          "checked": false,
-          "text": "MA2 · The year-end archive silently drops earlier years' fixed assets, loans, employees, projects and tax rates · 7f80b7973 #623 (11 Nov)",
+          "checked": true,
+          "text": "MA2 · The year-end archive silently drops earlier years' fixed assets, loans, employees, projects and tax rates · 7f80b7973 #623 (11 Nov) · fixed in #1394 (ee0f0b666)",
           "grade": "P2"
         },
         {
@@ -1683,8 +1681,8 @@
         },
         {
           "id": "CC1",
-          "checked": false,
-          "text": "CC1 · The corporate-card CSV import reads a decimal comma as a thousands separator: \"412,50\" is booked as 41,250.00 · 23f969175 (23 Oct, A-132; on main before this window). Not #1081 PR-051 (that one was the `toFixed(2)` round trip at line 238)",
+          "checked": true,
+          "text": "CC1 · The corporate-card CSV import reads a decimal comma as a thousands separator: \"412,50\" is booked as 41,250.00 · 23f969175 (23 Oct, A-132; on main before this window). Not #1081 PR-051 (that one was the `toFixed(2)` round trip at line 238) · fixed in #1394 (ee0f0b666)",
           "grade": "P2"
         },
         {
@@ -2032,8 +2030,7 @@
         },
         {
           "id": "A5",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "A5 Define tester and complimentary access as durable audited grants with reason, actor, dates/expiry (optional), scope, status, history and revocation. Tester must not imply platform admin, access to other customers' books, or unbounded external AI spend. Show sandbox/sample environment vs ordinary live account clearly. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: (1) a tester grant lifts every AI cap: any covering grant makes workspaceBillingBypassed true, aiRoutes.ts:121-171 t"
         },
         {
@@ -2308,8 +2305,8 @@
       "checkboxes": [
         {
           "id": "G1",
-          "checked": false,
-          "text": "G1 · Email-receipt bill ids are global, so a second workspace that imports the same email gets 403 \"does not belong to authorized workspace\" · #1237"
+          "checked": true,
+          "text": "G1 · Email-receipt bill ids are global, so a second workspace that imports the same email gets 403 \"does not belong to authorized workspace\" · #1237 · fixed in #1394 (ee0f0b666)"
         },
         {
           "id": "G3",
@@ -2323,8 +2320,8 @@
         },
         {
           "id": "G5",
-          "checked": false,
-          "text": "G5 · Saving the dunning schedule rewrites all of `reminderSettings` from the screen's cached copy (lost update; a missing copy writes `enabled:false`) · #1237 · _read only_"
+          "checked": true,
+          "text": "G5 · Saving the dunning schedule rewrites all of `reminderSettings` from the screen's cached copy (lost update; a missing copy writes `enabled:false`) · #1237 · _read only_ · fixed in #1394 (ee0f0b666)"
         },
         {
           "id": "K1",
@@ -2358,8 +2355,8 @@
         },
         {
           "id": "L3",
-          "checked": false,
-          "text": "L3 · An OFX export with a real balance of 0 uses the period sum · #1094 (PR-052)"
+          "checked": true,
+          "text": "L3 · An OFX export with a real balance of 0 uses the period sum · #1094 (PR-052) · fixed in #1394 (ee0f0b666)"
         },
         {
           "id": "L6",
