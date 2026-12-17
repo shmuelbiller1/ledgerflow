@@ -3162,5 +3162,6 @@
   "docs/FOR_YOU.md:17 Dec — #1392 (budget enforcement): two access/money questions (PR held until you answer)": "OPEN-3161",
   "docs/FOR_YOU.md:Who may save or delete a budget? #1392 makes it owner only (today: owner, accountant, bookkeeper).": "OPEN-3162",
   "docs/FOR_YOU.md:May a blocking budget stop depreciation, an approved pay run or a recurring entry? With": "OPEN-3163",
-  "GitHub #1322:IC1b · Intercompany follow-ups from the audit of #1413: (1) an untagged legacy clearing account reused by name is never tagged with the partner id, so two partner companies with the same name would still share it; (2) wh": "OPEN-3164"
+  "GitHub #1322:IC1b · Intercompany follow-ups from the audit of #1413: (1) an untagged legacy clearing account reused by name is never tagged with the partner id, so two partner companies with the same name would still share it; (2) wh": "OPEN-3164",
+  "docs/FOR_YOU.md:17 Dec — one migration to apply: #1394 sandbox content hash (needs the Supabase connector)": "OPEN-3165"
 }
