@@ -13,6 +13,7 @@ import { LedgerPostingError, prepareStockMoves } from './cogsStockService';
 import { z } from '../../lib/validation';
 import { assertPostingOpen } from '../../lib/periodLock';
 import { isPostable } from '../../lib/txFilters';
+import { settlesUnpostedRefusal } from './reconciliationAudit';
 import { errorMessage, type RequestUser } from '../auth/requestUser';
 import { assertSameRequest, requestPayloadHash } from '../utils/idempotency';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
@@ -208,6 +209,12 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   // BF-08 step 2: a delivery's cost entries are made by the delivery (Deliver on the order), never posted directly
   const delivery = validatedTransactions.find(tx => tx.metadata?.type === DELIVERY_COGS_TYPE || tx.metadata?.type === DELIVERY_RETURN_TYPE);
   if (delivery) throw new BulkRefusal(400, { error: 'Deliver goods from the order (Deliver), not as an entry', transactionId: delivery.id });
+
+  // OPEN-148 (BL1b): an entry that is not posted cannot be saved cleared or reconciled against the bank
+  for (const tx of validatedTransactions) {
+    const unposted = settlesUnpostedRefusal(tx.id, null, tx as unknown as Record<string, unknown>);
+    if (unposted) throw new BulkRefusal(409, { error: unposted, transactionId: tx.id });
+  }
 
   // Z-12: a required label whose rule refuses stops an entry a person typed without it. Entries
   // made with bank lines imported in this request are saved and listed instead: an import never stops.

@@ -10,6 +10,7 @@ import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerRewrite, ledgerUpdateFields } from '../services/ledgerDoor';
 import { revaluationEntryLock } from '../services/stockRevaluationService';
 import { auditSnapshot, certifyRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedStatusRefusal } from '../services/ledgerEditGuards';
+import { settlesUnpostedRefusal } from '../services/reconciliationAudit';
 import { keepManualJournalMarker } from '../journalEntryClass';
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
 import type { CommandDefinition } from './types';
@@ -81,6 +82,9 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       // QT1: a partial update replaces `metadata` whole, so a stored manual-journal marker is put back before the
       // entry is audited and written (the quota counts it; an edit must not drop the entry out of the count)
       safe = keepManualJournalMarker(current, safe);
+      // OPEN-148 (BL1b): only a posted entry can be marked cleared or reconciled against the bank
+      const unposted = settlesUnpostedRefusal(input.id, current, { ...current, ...safe });
+      if (unposted) fail(unposted, 409);
       const after = auditSnapshot({ ...current, ...safe } as Partial<Entry>);
       ledgerUpdateFields(tx, ref, { ...safe, updatedAt: FieldValue.serverTimestamp() });
       return { transactionId: input.id, before, after, partial: true };
@@ -105,6 +109,8 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const save = { ...validated } as Entry & { expectedUpdatedAt?: unknown }; delete save.expectedUpdatedAt;
     // QT1: as for a partial update, a full rewrite of a manual journal keeps the server's marker
     const kept = keepManualJournalMarker(current, save);
+    const unposted = settlesUnpostedRefusal(input.id, current, kept as unknown as Record<string, unknown>);
+    if (unposted) fail(unposted, 409);
     const after = auditSnapshot(kept);
     ledgerRewrite(tx, ref, { ...kept, updatedAt: FieldValue.serverTimestamp() });
     return { transactionId: input.id, transaction: prepared.transaction, before, after, partial: false };

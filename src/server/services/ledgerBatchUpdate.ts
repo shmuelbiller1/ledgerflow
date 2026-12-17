@@ -22,7 +22,7 @@ import { checkLedgerEntry } from './ledgerDoor';
 import { revaluationEntryLock } from './stockRevaluationService';
 import { writeServerAuditLog } from './auditLogService';
 import { auditSnapshot, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
-import { unpostedEntryRefusal } from './reconciliationAudit';
+import { settlesUnpostedRefusal } from './reconciliationAudit';
 
 /** The entry's home-currency debits, read the way the reports read them (a line's own base amount or rate first). */
 function homeDebits(tx: Transaction): number {
@@ -165,9 +165,8 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       const updateData = { ...updates[index].data } as Record<string, unknown>;
       // OPEN-148 (BL1b): only a posted entry can be marked cleared or reconciled against the bank. The entry is
       // judged as it will be after this update, so posting it and clearing it in one batch row still works.
-      const settles = ['isCleared', 'reconciled', 'isReconciled'].some(key => updateData[key] === true);
-      const unposted = settles ? unpostedEntryRefusal({ ...(entry || {}), ...updateData }) : null;
-      if (unposted) throw Object.assign(new Error(`Transaction ${id} cannot be cleared or reconciled: ${unposted}`), { status: 409 });
+      const unposted = settlesUnpostedRefusal(id, entry, { ...(entry || {}), ...updateData });
+      if (unposted) throw Object.assign(new Error(unposted), { status: 409 });
       const expectedUpdatedAt = updates[index].expectedUpdatedAt || updateData.expectedUpdatedAt;
       const settledFlag = entry?.isCleared === true || entry?.reconciled === true || entry?.isReconciled === true;
       const unsettles = ['isCleared', 'reconciled', 'isReconciled', 'reconciledAt'].some(key => key in updateData && updateData[key] !== entry?.[key]);
