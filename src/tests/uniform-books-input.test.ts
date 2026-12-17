@@ -534,3 +534,20 @@ test('UF3 review: JPY opening balances carry earlier years in whole yen', () => 
   }));
   assert.deepEqual(Object.fromEntries(fromServer.input.accounts.map(e => [e.accountKey, e.openingBalanceCents])), { 1000: 107000, 4000: 0 });
 });
+
+test('UF2 review: mixed VAT rates preserve JPY minor units without a two-decimal assumption', () => {
+  // ¥1,100 at 10% and ¥500 at 0%: net ¥1,500 plus ¥100 VAT.
+  const result = buildUniformBooksInput(source({
+    baseCurrency: 'JPY', payments: [],
+    invoices: [invoice({
+      currency: 'JPY', amountCents: 1600, taxAmountCents: 100, pricesIncludeTax: true,
+      items: [
+        { id: 'i1', description: 'Taxed', quantity: 1, rateCents: 1100, amountCents: 1100, accountId: 'a2', taxRate: 10 },
+        { id: 'i2', description: 'Zero', quantity: 1, rateCents: 500, amountCents: 500, accountId: 'a2', taxRate: 0 },
+      ],
+    } as Partial<Invoice>)],
+  }));
+  assert.deepEqual(d110(result, '1001').map(l => [l.unitPriceExclVatCents, l.lineTotalCents, l.vatRatePercent]), [
+    [1000, 1000, 10], [500, 500, 0],
+  ]);
+});

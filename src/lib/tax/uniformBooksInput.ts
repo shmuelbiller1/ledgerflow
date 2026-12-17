@@ -208,8 +208,8 @@ function documentLines(doc: ExportableDocument, documentNo: string, netCents: nu
   const recordedInclusive = 'pricesIncludeTax' in doc ? doc.pricesIncludeTax : undefined;
   const vatIncluded = recordedInclusive ?? (taxCents > 0 && Math.abs(entered - discount - (netCents + taxCents)) <= raw.length);
   const weights = mixedRates && vatIncluded
-    // a spreading weight, not a tax figure: gross × 100 / (100 + rate) is the line's share without its own VAT
-    ? raw.map(line => (line.grossCents * 100) / (100 + (line.vatRatePercent as number)))
+    // Divide by a dimensionless VAT multiplier: the weight stays in the books' minor units.
+    ? raw.map(line => line.grossCents / (1 + (line.vatRatePercent as number) / 100))
     : raw.map(line => line.grossCents);
   const pre = allocate(preDiscountNet, weights);
   const net = allocate(netCents, weights);
