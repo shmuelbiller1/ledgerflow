@@ -227,9 +227,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
 
   // ONE database transaction: the document change, the ledger entries, stock moved by cost of
   // goods sold entries, and the idempotency record all commit together or not at all.
-  // EG-4: the budget figures are read before the transaction (through the pool; never while it holds a connection)
-  const plannedBudgetWarnings = options.preflight?.budgetWarnings
-    ?? await budgetWarningsFor(db, wsId, wsData, validatedTransactions);
   const commit = async (t: FirestoreTransaction) => {
     let body: Record<string, unknown> = { status: 'ok', count: validatedTransactions.length, ...(skippedDuplicates ? { skippedDuplicates } : {}) };
     // S-09 & #1073 §2: pure approval transition metadata; dispatched via `internal.approval_notifications`
@@ -403,7 +400,8 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     }
     // EG-4: the budget control as the workspace has it now, after a replay is recognised (a replay adds nothing)
     let budgetWarnings: BudgetWarning[];
-    try { budgetWarnings = enforceBudgetControl(wsNow, plannedBudgetWarnings); } catch (err) {
+    const freshBudgetWarnings = await budgetWarningsFor(db, wsId, wsNow, validatedTransactions, t);
+    try { budgetWarnings = enforceBudgetControl(wsNow, freshBudgetWarnings); } catch (err) {
       if (err instanceof BudgetBlocked) throw new BulkRefusal(409, { error: err.message, code: 'OVER_BUDGET', budgetWarnings: err.warnings });
       throw err;
     }

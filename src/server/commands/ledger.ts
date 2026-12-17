@@ -73,7 +73,8 @@ export const journalCreateCommand: CommandDefinition<typeof journalCreateInput, 
     const prepared = ctx.prepared as JournalPrepared;
     const wsNow = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
     try {
-      const budgetWarnings = enforceBudgetControl(wsNow, prepared.planned);
+      const freshWarnings = await budgetWarningsFor(ctx.db, ctx.workspaceId, wsNow, [prepared.transaction], tx);
+      const budgetWarnings = enforceBudgetControl(wsNow, freshWarnings);
       const ref = ctx.db.collection('transactions').doc(prepared.transaction.id);
       if ((await tx.get(ref)).exists) throw new HttpError('Duplicate request processing: Transaction ID already exists', 409);
       // QT1: the API transaction quota counts the entries these gated creates save, so the entry is stamped

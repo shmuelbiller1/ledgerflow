@@ -153,7 +153,6 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       }
     }
     let validatedTx: Transaction;
-    let planned: BudgetWarning[];
     try {
       if (!transaction || !transaction.workspaceId) throw new HttpError('Invalid payload', 400);
       // a copy: req.body stays the client's JSON, which the idempotency fingerprint is computed from
@@ -173,7 +172,6 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       // OPEN-148 (BL1b): a new entry that is not posted cannot arrive cleared or reconciled
       const unposted = settlesUnpostedRefusal(String(validatedTx.id), null, validatedTx as unknown as DocumentData);
       if (unposted) throw new HttpError(unposted, 409);
-      planned = await budgetWarningsFor(db, validatedTx.workspaceId, wsData, [validatedTx]);
     } catch (err) {
       // answered as executeCommand answers a refusal (an unexpected error: 500 without its words)
       const status = (err as { status?: number }).status || 500;
@@ -187,7 +185,8 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       // audit F3 (5 Nov): membership and the closed period as the workspace has them now, inside the save; the
       // entry was prepared against an earlier read, and the month may have been closed in between
       assertStillOpen(wsNow, user, [validatedTx.date]);
-      try { budgetWarnings = enforceBudgetControl(wsNow, planned); } catch (err) {
+      const freshWarnings = await budgetWarningsFor(db, validatedTx.workspaceId, wsNow, [validatedTx], t);
+      try { budgetWarnings = enforceBudgetControl(wsNow, freshWarnings); } catch (err) {
         if (err instanceof BudgetBlocked) throw new HttpError(err.message, 409);
         throw err;
       }

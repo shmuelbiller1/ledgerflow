@@ -1,4 +1,4 @@
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction as FirestoreTransaction } from '../db/firestore';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import type { ChartAccount, Transaction } from '../../types';
 import { balancesAsOf, sumEntries } from './balanceService';
@@ -63,23 +63,21 @@ const monthEnd = (month: string) => {
  * pool, so it is called BEFORE the save's database transaction (a transaction holds a connection: reading through
  * the pool inside it can wait forever on a pool of one); the save then applies `enforceBudgetControl` inside.
  */
-export async function budgetWarningsFor(db: Firestore, workspaceId: string, workspace: Record<string, unknown> | undefined, entries: Transaction[]): Promise<BudgetWarning[]> {
+export async function budgetWarningsFor(db: Firestore, workspaceId: string, workspace: Record<string, unknown> | undefined, entries: Transaction[], transaction?: FirestoreTransaction): Promise<BudgetWarning[]> {
   if (budgetControlOf(workspace) === 'off' || entries.length === 0) return [];
-  const budgets = (await db.collection('budgets').where('workspaceId', '==', workspaceId).get()).docs
+  const budgetsQuery = db.collection('budgets').where('workspaceId', '==', workspaceId);
+  const budgetsSnap = transaction ? await transaction.get(budgetsQuery) : await budgetsQuery.get();
+  const budgets = budgetsSnap.docs
     .map(d => ({ ...d.data(), id: d.id }) as SavedBudget)
     // EU-E5: a budget for one label value (metadata.label) is not an account-wide limit; it is compared in Profit
     // by Label only, until enforcement can be scoped to the label
     .filter(b => b.targetType === 'account' && typeof b.targetId === 'string' && !budgetLabel(b as { metadata?: unknown }));
   if (budgets.length === 0) return [];
   const touched = new Set(entries.flatMap(tx => (tx.lines || []).map(l => l?.accountId)).filter(Boolean));
-  const accounts = (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs
-    .map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
+  const accountsQuery = db.collection('chartAccounts').where('workspaceId', '==', workspaceId);
+  const accountsSnap = transaction ? await transaction.get(accountsQuery) : await accountsQuery.get();
+  const accounts = accountsSnap.docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
   const currency = String(workspace?.currency || 'USD');
-  const balances = new Map<string, Promise<Record<string, number>>>();
-  const balanceAt = (date: string) => {
-    if (!balances.has(date)) balances.set(date, balancesAsOf(db, workspaceId, date).then(b => b.accounts));
-    return balances.get(date)!;
-  };
   const warnings: BudgetWarning[] = [];
   for (const budget of budgets) {
     const target = budget.targetId.toLocaleLowerCase();
@@ -98,8 +96,18 @@ export async function budgetWarningsFor(db: Firestore, workspaceId: string, work
       const inPeriod = entries.filter(tx => { const d = transactionDate(tx); return d >= startDate && d <= endDate; });
       const thisCents = sumEntries(inPeriod).accounts[account.id] || 0;
       if (thisCents <= 0) continue;
-      const [end, before] = await Promise.all([balanceAt(endDate), balanceAt(shift(startDate, -1))]);
-      const actualCents = (end[account.id] || 0) - (before[account.id] || 0);
+      let actualCents: number;
+      if (transaction) {
+        // Read the period's committed postings on the writer's serializable connection. Concurrent postings
+        // now conflict/retry instead of both relying on an outside-the-transaction budget snapshot.
+        const actualQuery = db.collection('transactions').where('workspaceId', '==', workspaceId)
+          .where('date', '>=', startDate).where('date', '<', shift(endDate, 1));
+        const actualSnap = await transaction.get(actualQuery);
+        actualCents = sumEntries(actualSnap.docs.map(d => ({ ...d.data(), id: d.id } as Transaction)), [], currency).accounts[account.id] || 0;
+      } else {
+        const [end, before] = await Promise.all([balancesAsOf(db, workspaceId, endDate).then(b => b.accounts), balancesAsOf(db, workspaceId, shift(startDate, -1)).then(b => b.accounts)]);
+        actualCents = (end[account.id] || 0) - (before[account.id] || 0);
+      }
       const totalCents = actualCents + thisCents;
       if (totalCents <= budgetCents) continue;
       const money = (c: number) => formatCurrency(c, currency);

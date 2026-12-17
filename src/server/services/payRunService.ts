@@ -251,9 +251,9 @@ function readOnlyTx(): Tx {
 }
 
 /** Exact expense lines for a pay run, read-only, so a budget preflight can happen before the writer transaction. */
-export async function payRunBudgetPreview(db: Firestore, input: PostPayRunInput): Promise<LedgerEntry | null> {
+export async function payRunBudgetPreview(db: Firestore, input: PostPayRunInput, transaction?: Tx): Promise<LedgerEntry | null> {
   {
-    const t = readOnlyTx();
+    const t = transaction || readOnlyTx();
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
     if (!workspace) return null;
     const role = workspaceRole(workspace, input.uid);
@@ -358,10 +358,10 @@ async function waitingRun(t: Tx, db: Firestore, input: Actor & { payRunId: strin
 }
 
 /** Budget preflight for approving the immutable, stored pay-run lines. */
-export async function payRunApprovalBudgetPreview(db: Firestore, input: Actor & { payRunId: string }): Promise<LedgerEntry | null> {
-  const run = (await db.collection('payRuns').doc(input.payRunId).get()).data() as StoredRun | undefined;
+export async function payRunApprovalBudgetPreview(db: Firestore, input: Actor & { payRunId: string }, transaction?: Tx): Promise<LedgerEntry | null> {
+  const run = (await (transaction ? transaction.get(db.collection('payRuns').doc(input.payRunId)) : db.collection('payRuns').doc(input.payRunId).get())).data() as StoredRun | undefined;
   if (!run || run.workspaceId !== input.workspaceId || !Array.isArray(run.employees) || !run.employees.length || !run.accountIds) return null;
-  const chosen = await chooseAccounts(readOnlyTx(), db, input.workspaceId, run.accountIds);
+  const chosen = await chooseAccounts(transaction || readOnlyTx(), db, input.workspaceId, run.accountIds);
   const totals = totalsOfLines(run.employees);
   const lines = payRunLines(totals, chosen);
   return { id: `payrun-approval-budget-${input.payRunId}`, workspaceId: input.workspaceId, uid: input.uid, date: run.date,

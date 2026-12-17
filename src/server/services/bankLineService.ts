@@ -185,7 +185,6 @@ export async function splitBankLineInTransaction(
     }
     if (input.splits.some(s => s.accountId === bank.id)) throw new BankLineError(400, 'A split line cannot use the bank account itself');
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data() || {};
-    enforceBudgetControl(workspace, _prepared?.budgetWarnings || []);
     const sign = amountCents > 0 ? 1 : -1; // money in: DR bank, CR each split; money out: the reverse
     const description = String(line.description || 'Bank line');
     const ledgerTx = await TransactionValidator.validateAndPrepare({
@@ -205,6 +204,8 @@ export async function splitBankLineInTransaction(
         ...input.splits.map(s => ({ accountId: s.accountId, amountCents: -sign * s.amountCents, description: s.description || description })),
       ],
     }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
+    const warnings = await budgetWarningsFor(db, input.workspaceId, workspace, [ledgerTx as unknown as Transaction], t);
+    enforceBudgetControl(workspace, warnings);
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     t.update(ref, { status: 'matched', matchedTransactionId: ledgerTx.id, accountId: bank.id, updatedAt: new Date().toISOString() });
     return { transactionId: ledgerTx.id };

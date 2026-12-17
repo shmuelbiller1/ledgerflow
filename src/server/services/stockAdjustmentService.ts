@@ -118,7 +118,6 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
   // would leave the account out of step with the standard-valued stock. These paths were not converted to the
   // standard basis, so they are refused for standard items until they are.
   const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() as Record<string, unknown> | undefined;
-  enforceBudgetControl(ws, prepared.budgetWarnings || []);
   const standardizing = isStandardizing(ws);
   if (input.locationId) {
     const locNodes = (
@@ -189,6 +188,12 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
         description: `${m.name}: ${m.before} → ${m.after}`,
       }));
       lines.push({ id: `line-${lines.length + 1}`, accountId: offsetAcc.id, accountName: offsetAcc.name, amountCents: -valueCents, description: input.reason ? `${label}: ${input.reason}` : label });
+      const planned = {
+        id: 'stock-adjustment-budget-plan', workspaceId, uid: input.user.uid, date, status: 'completed', type: 'journal', currency,
+        totalAmountCents: Math.abs(valueCents), lines,
+      } as unknown as LedgerTransaction;
+      const warnings = await budgetWarningsFor(db, workspaceId, ws, [planned], t);
+      enforceBudgetControl(ws, warnings);
       const tx = await TransactionValidator.validateAndPrepare({
         id: db.collection('transactions').doc().id,
         workspaceId,
