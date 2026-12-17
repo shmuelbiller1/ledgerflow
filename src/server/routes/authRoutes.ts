@@ -112,7 +112,8 @@ export function registerAuthRoutes(app: express.Express, ctx?: Partial<ServerCon
     try {
       slot = await limiter.checkAndIncrement(accountKey);
     } catch {
-      return res.status(503).json({ error: "Sign-in service is temporarily unavailable." });
+      // the code tells the browser not to go round this route to the provider: the cap could not be checked
+      return res.status(503).json({ error: "Sign-in service is temporarily unavailable.", code: "sign-in-unavailable" });
     }
     if (!slot.allowed) {
       res.setHeader("Retry-After", String(Math.max(1, Math.ceil((slot.resetTime - Date.now()) / 1000))));

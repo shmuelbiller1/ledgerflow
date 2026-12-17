@@ -12,6 +12,7 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/firestore';
+import { signInWithEmailAndPassword } from '../lib/db/auth';
 import { registerAuthRoutes, setPasswordSignInProviderForTests, type AccountSignInLimiter } from '../server/routes/authRoutes';
 
 /** One counter for all instances, fixed window, like SharedRateLimiter's check, increment and refund. */
@@ -108,7 +109,26 @@ describe('S-22 per-account sign-in limit', () => {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'a@example.test', password: 'right' }),
       });
       assert.equal(res.status, 503);
+      assert.equal(((await res.json()) as { code?: string }).code, 'sign-in-unavailable');
     } finally { server.close(); }
+  });
+
+  test('review on #1428: the browser does not go round an unchecked cap by signing in with the provider directly', async () => {
+    const realFetch = globalThis.fetch;
+    const asked: string[] = [];
+    globalThis.fetch = (async (url: RequestInfo | URL) => {
+      asked.push(String(url));
+      if (String(url).endsWith('/api/v1/auth/password-sign-in')) {
+        return new Response(JSON.stringify({ error: 'Sign-in service is temporarily unavailable.', code: 'sign-in-unavailable' }), { status: 503, headers: { 'content-type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({ access_token: 'x', refresh_token: 'y', user: { id: 'u' } }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as typeof fetch;
+    try {
+      await assert.rejects(signInWithEmailAndPassword({} as never, 'a@example.test', 'right'), (err: { code?: string }) => err.code === 'auth/sign-in-unavailable');
+      assert.deepEqual(asked.filter(u => !u.endsWith('/api/v1/auth/password-sign-in')), [], 'the provider is not asked');
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 
   test('M3 audit: the slot is given back before the answer is sent (a serverless function may stop after it)', async () => {

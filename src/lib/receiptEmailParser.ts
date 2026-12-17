@@ -445,7 +445,8 @@ const COUNTS = String.raw`(?:items?|pcs|units?|bags?|tickets?|פריטים|מו�
 const WHOLE = String.raw`(?<![.,][0-9]{1,3})`;
 const NOT_MONEY = String.raw`(?![0-9]|[.,'][0-9]|[-/][0-9]|\s{0,32}%|${WHOLE}\s[0-9]{3}(?![0-9])|\s{0,4}(?:${MEASURES}|${COUNTS})(?![A-Za-z\u0590-\u05FF])|${WHOLE}\s{0,4}[x×](?=\s{0,4}[$€£₪¥]?\s{0,2}[0-9])|\s{0,2}/\s{0,2}${MEASURES}(?![A-Za-z]))`;
 const AMOUNT = String.raw`([0-9](?:[0-9.,']{0,24}[0-9])?)${NOT_MONEY}`;
-const TRAILING_SIGN = String.raw`(?:\s{0,4}(?:\$\s{0,2}(?=[A-Z]{3}\b))?(€|£|₪|ש["״]ח|USD|CAD|AUD|NZD|HKD|SGD|MXN|BRL|TWD|CHF|SEK|NOK|DKK|PLN|CZK|INR|ZAR|ILS|NIS|EUR|GBP|JPY|KWD)(?![A-Za-z]))?`;
+// A trailing sign is on the amount's own line: a code on the next line names another figure (owner review #1428).
+const TRAILING_SIGN = String.raw`(?:[ \t]{0,4}(?:\$[ \t]{0,2}(?=[A-Z]{3}\b))?(€|£|₪|ש["״]ח|USD|CAD|AUD|NZD|HKD|SGD|MXN|BRL|TWD|CHF|SEK|NOK|DKK|PLN|CZK|INR|ZAR|ILS|NIS|EUR|GBP|JPY|KWD)(?![A-Za-z]))?`;
 const SEP = String.raw`\s{0,32}[:-]?\s{0,32}`;
 
 const TOTAL_LABELS = [

@@ -319,6 +319,19 @@ export async function refreshStripeConnectStatus(
 }
 
 
+/** Review on #1428: a refund or fee from before this connection booked them waits for a person, whatever else refuses it. */
+function historicalItem(item: ExternalSyncItem, btxn: { type: string; id: string }): ExternalSyncItem {
+  const note = `Stripe ${btxn.type} ${btxn.id} is from before ${BRAND_NAME} booked Stripe refunds and fees.`;
+  const ask = 'If it was not entered by hand, retry this item to book it; if it was, mark it ignored.';
+  return {
+    ...item,
+    diagnosticPayload: { ...item.diagnosticPayload, historical: true },
+    refusal: item.refusal
+      ? { ...item.refusal, message: `${item.refusal.message} ${note} Before retrying, check it was not entered by hand.` }
+      : { reasonCode: 'VALIDATION_REFUSED', message: `${note} ${ask}` },
+  };
+}
+
 export function createStripeConnectSyncAdapter(
   deps: { stripe?: StripeConnectClientLike } = {},
 ): IntegrationSyncAdapter {
@@ -362,16 +375,11 @@ export function createStripeConnectSyncAdapter(
         // Payouts are booked from their own webhook (payout.paid / payout.failed), never twice here.
         if (PAYOUT_BALANCE_TYPES.has(btxn.type) || btxn.amount === 0) continue;
         const item = buildBalanceTransactionItem(connection.workspaceId, btxn, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency);
-        if (btxn.type !== 'charge' && btxn.type !== 'payment' && btxn.created < position.wide && !item.refusal) {
-          // Made before this connection booked refunds and fees: it may already have been entered by
-          // hand, so it is listed instead of booked. A retry books it; resolving it leaves it out.
-          records.push({
-            ...item,
-            refusal: {
-              reasonCode: 'VALIDATION_REFUSED',
-              message: `Stripe ${btxn.type} ${btxn.id} is from before ${BRAND_NAME} booked Stripe refunds and fees. If it was not entered by hand, retry this item to book it; if it was, mark it resolved.`,
-            },
-          });
+        if (btxn.type !== 'charge' && btxn.type !== 'payment' && btxn.created < position.wide) {
+          // Made before this connection booked refunds and fees: it may already have been entered by hand, so
+          // it is listed instead of booked; the row remembers it, so a retry after another refusal (a missing
+          // fee account, the currency) asks again before booking (review on #1428)
+          records.push(historicalItem(item, btxn));
           continue;
         }
         records.push(item);
@@ -389,10 +397,23 @@ export function createStripeConnectSyncAdapter(
         const revenueAccountId = typeof meta.revenueAccountId === 'string' ? meta.revenueAccountId : '';
         const feeAccountId = typeof meta.feeAccountId === 'string' ? meta.feeAccountId : '';
         if (!row || !cashAccountId || !revenueAccountId) return null;
-        return buildBalanceTransactionItem(connection.workspaceId, row, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency);
+        const built = buildBalanceTransactionItem(connection.workspaceId, row, { cashAccountId, revenueAccountId, feeAccountId }, bookCurrency);
+        // a historical row parked for another reason is not booked by that retry: it asks about a hand entry first;
+        // retrying the item that asks (VALIDATION_REFUSED) is the person's answer
+        if (saved.historical === true && exception?.reasonCode !== 'VALIDATION_REFUSED') return historicalItem(built, row);
+        return saved.historical === true ? { ...built, diagnosticPayload: { ...built.diagnosticPayload, historical: true } } : built;
       }
       // OPEN-028 (#1097): only a paid payout parked for its account mapping or currency is booked on
       // retry. A failed payout's record also carries a payoutId; booking it would post money that never arrived.
+      if (!saved.kind && exception?.retryTarget) {
+        // owner review on #1428: a record parked before this release carries only its stored command; that
+        // command is held to the same currency rule as a rebuilt row, so it is never booked at 1:1
+        const stored = asObj(exception.retryTarget.input);
+        const legacyCurrency = String(stored.currency ?? saved.currency ?? '').trim().toUpperCase();
+        const refusal = currencyRefusal(legacyCurrency, bookCurrency, `Stripe record ${externalId}`);
+        if (refusal) throw httpErr(refusal.message, 422, refusal.reasonCode);
+        return null;
+      }
       if (saved.kind !== 'stripe_payout') return null;
       const clearingAccountId = typeof meta.cashAccountId === 'string' ? meta.cashAccountId.trim() : '';
       const payoutBankAccountId = typeof meta.payoutBankAccountId === 'string' ? meta.payoutBankAccountId.trim() : '';

@@ -5,7 +5,7 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { computeIntercompanyIdentityHash } from '../../lib/selfBalancingDimensions';
 import { lockMessage, postingLock } from '../../lib/periodLock';
 import { HttpError } from '../auth/requestUser';
-import { isWorkspaceMemberData, FieldValue, type DocumentData } from '../db/firestore';
+import { isWorkspaceMemberData, FieldValue, type DocumentData, type Firestore } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { ledgerCreate } from '../services/ledgerDoor';
 import { writeServerAuditLog } from '../services/auditLogService';
@@ -34,14 +34,17 @@ type ChartRow = DocumentData & { id: string };
  * the company sending, a liability ("Due To") for the one receiving. Returns a new, unsaved account when
  * there is none; the commit creates it in the same transaction as the entries.
  */
-export function clearingAccount(accounts: ChartRow[], workspaceId: string, partnerId: string, type: 'asset' | 'liability', name: string, db: { collection(name: string): { doc(): { id: string } } }): ChartRow {
+export function clearingAccount(accounts: ChartRow[], workspaceId: string, partnerId: string, type: 'asset' | 'liability', name: string, db: { collection(name: string): { doc(): { id: string } } }, history: ReadonlyMap<string, ReadonlySet<string>> = new Map()): ChartRow {
   // IC1b: an archived account is never chosen
   const live = accounts.filter(a => !a.isArchived && !a.archived);
   const tagged = live.find(a => a.role === 'intercompany' && a.intercompanyPartnerId === partnerId && a.type === type);
   if (tagged) return tagged;
   // a legacy account with this partner's name and no partner tag (and no other role) is reused; the commit
   // tags it (needsPartnerTag) so a second partner company with the same name gets its own account
-  const legacy = live.find(a => !a.intercompanyPartnerId && (!a.role || a.role === 'intercompany') && a.type === type && String(a.name || '').trim().toLowerCase() === name.toLowerCase());
+  // owner review on #1428: only when its intercompany history names this partner alone; an account that holds
+  // transfers with another company of the same name is left as it is, and this partner gets its own account
+  const legacy = live.find(a => !a.intercompanyPartnerId && (!a.role || a.role === 'intercompany') && a.type === type && String(a.name || '').trim().toLowerCase() === name.toLowerCase()
+    && [...(history.get(a.id) ?? [])].every(other => other === partnerId));
   if (legacy) return legacy;
   return {
     id: db.collection('chartAccounts').doc().id,
@@ -63,6 +66,21 @@ function freeClearingCode(accounts: ChartRow[], first: number): { code?: string 
   const taken = new Set(accounts.map(a => String(a.code ?? '').trim()));
   for (let code = first; code < first + 100; code++) if (!taken.has(String(code))) return { code: String(code) };
   return {};
+}
+
+/** For each account, the partner companies its intercompany entries name (owner review on #1428). */
+export async function intercompanyPartnersByAccount(db: Firestore, workspaceId: string): Promise<Map<string, Set<string>>> {
+  const entries = (await db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.isIntercompany', '==', true).get()).docs.map((d: { data(): DocumentData }) => d.data());
+  const partners = new Map<string, Set<string>>();
+  for (const entry of entries) {
+    const meta = (entry.metadata ?? {}) as { targetWorkspaceId?: unknown; sourceWorkspaceId?: unknown };
+    const partner = String(meta.targetWorkspaceId ?? meta.sourceWorkspaceId ?? '');
+    for (const line of (entry.lines ?? []) as { accountId?: string }[]) {
+      if (!line?.accountId) continue;
+      partners.set(line.accountId, (partners.get(line.accountId) ?? new Set()).add(partner));
+    }
+  }
+  return partners;
 }
 
 /** True when an existing clearing account chosen for `partnerId` still has to be tagged with that partner (IC1b). */
@@ -116,8 +134,9 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
   // first account named "Intercompany" booked a transfer A→C to A's "Due From B", so the pairwise
   // Due From / Due To no longer matched. A legacy account (no partner id) is still used when its name
   // is exactly the one created for this partner.
-  const sourceClearing = clearingAccount(sourceAccounts, sourceWorkspaceId, targetWorkspaceId, 'asset', `Intercompany Due From ${targetWsData.name || 'Target'}`, db);
-  const targetClearing = clearingAccount(targetAccounts, targetWorkspaceId, sourceWorkspaceId, 'liability', `Intercompany Due To ${sourceWsData.name || 'Source'}`, db);
+  const [sourceHistory, targetHistory] = await Promise.all([intercompanyPartnersByAccount(db, sourceWorkspaceId), intercompanyPartnersByAccount(db, targetWorkspaceId)]);
+  const sourceClearing = clearingAccount(sourceAccounts, sourceWorkspaceId, targetWorkspaceId, 'asset', `Intercompany Due From ${targetWsData.name || 'Target'}`, db, sourceHistory);
+  const targetClearing = clearingAccount(targetAccounts, targetWorkspaceId, sourceWorkspaceId, 'liability', `Intercompany Due To ${sourceWsData.name || 'Source'}`, db, targetHistory);
 
   // 3. Prepare Reciprocal Transactions
   const sourceTxId = db.collection('transactions').doc().id;

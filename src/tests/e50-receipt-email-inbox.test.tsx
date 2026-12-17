@@ -519,6 +519,15 @@ describe('E-50 review regressions: text extraction and document-local amounts', 
     assert.equal(email('Total: EUR 1.234').attachments[0].amountCents, 123400);
   });
 
+  it('owner review on #1428: a currency code on the next line does not name the total', () => {
+    for (const nl of ['\n', '\r\n']) {
+      const two = email(`Grand Total: $100.00${nl}USD equivalent: $72.00`, { book: 'CAD' }).attachments[0];
+      assert.deepEqual([two.currency, two.amountCents], ['CAD', 10000]);
+    }
+    const same = email('Grand Total: $100.00 USD', { book: 'CAD' }).attachments[0];
+    assert.deepEqual([same.currency, same.amountCents], ['USD', 10000]);
+  });
+
   it('G3 (#1237): European totals are read as written, not as 0', () => {
     for (const [body, total, tax] of [
       ['MwSt/VAT: 2,00 €\nTotal: 12,50 €', 1250, 200],

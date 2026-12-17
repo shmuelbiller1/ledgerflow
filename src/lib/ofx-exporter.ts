@@ -77,7 +77,7 @@ NEWFILEUID:NONE
   const body = transactions.map(tx => {
     // Find the line corresponding to this account to get the specific amount
     const accountLine = tx.lines.find(l => l.accountId === account.id);
-    const amountCents = accountLine ? lineAmount(accountLine, tx) : 0;
+    const amountCents = accountLine ? lineAmount(accountLine, tx, curDef) : 0;
     const amount = major(amountCents);
     
     // OFX uses bank/statement perspective:
@@ -106,7 +106,7 @@ NEWFILEUID:NONE
   const ledgerSumCents = asOfDate
     ? (account.balanceCents ?? transactions.filter(tx => tx.date && tx.date <= asOfDate).reduce((sum, tx) => {
         const l = tx.lines.find(li => li.accountId === account.id);
-        return sum + (l ? lineAmount(l, tx) : 0);
+        return sum + (l ? lineAmount(l, tx, curDef) : 0);
       }, 0))
     : (account.balanceCents ?? 0);
   const balamt = major(ledgerSumCents);

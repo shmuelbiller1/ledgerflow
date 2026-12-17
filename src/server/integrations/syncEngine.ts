@@ -244,7 +244,24 @@ async function refreshIfExpired(
   return { ok: true, connection, credentials: refreshed };
 }
 
-function forwardIngest(
+/**
+ * Owner review on #1428: a person's "ignored" decision (recorded by hand, or not to be booked) is about the
+ * record, not about one refusal reason. A later sync or retry of the same record, refused for another reason
+ * or not refused at all, does not import it while any exception for it stays ignored.
+ */
+async function ignoredDecision(db: Firestore, wsId: string, connId: string, item: ExternalSyncItem): Promise<SyncExceptionRecord | null> {
+  const snap = await db.collection('syncExceptions')
+    .where('workspaceId', '==', wsId)
+    .where('connectionId', '==', connId)
+    .where('entityType', '==', item.entityType)
+    .where('externalId', '==', item.externalId)
+    .where('status', '==', 'ignored')
+    .limit(1)
+    .get();
+  return (snap.docs[0]?.data() as SyncExceptionRecord | undefined) ?? null;
+}
+
+async function forwardIngest(
   db: Firestore,
   wsId: string,
   connId: string,
@@ -255,6 +272,8 @@ function forwardIngest(
   runnerDependencies: IngestExternalRecordInput['runnerDependencies'],
   now: () => Date,
 ) {
+  const ignored = await ignoredDecision(db, wsId, connId, item);
+  if (ignored) return { status: 'skipped_closed' as const, exception: ignored };
   if (item.refusal) return quarantineRefusedItem(db, wsId, connId, provider, item, item.refusal, now);
   return ingestExternalRecordViaCommand({
     db,
