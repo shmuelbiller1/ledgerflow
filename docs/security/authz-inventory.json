@@ -12645,7 +12645,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -13020,7 +13019,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -13395,7 +13393,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -13770,7 +13767,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -14145,7 +14141,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -14520,7 +14515,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -14895,7 +14889,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -15270,7 +15263,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -15645,7 +15637,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -16020,7 +16011,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -17303,7 +17293,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -17678,7 +17667,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -18053,7 +18041,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -18428,7 +18415,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -18803,7 +18789,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -19178,7 +19163,6 @@
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
         "src/tests/online-payments.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/opening-balances.test.ts",
         "src/tests/operational-reports-server.test.tsx",
         "src/tests/order-invoice-limit.test.ts",
@@ -24717,7 +24701,7 @@
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "7211b8bda565ea8b392c74f6a3a3d9639d75849e69092e252876af3f280c59d1",
+      "fingerprint": "c4c5312a13b39c4249970e6dfedf7dcdc8cc7a7bfacd4e7112708524603e41d9",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24752,7 +24736,7 @@
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "7211b8bda565ea8b392c74f6a3a3d9639d75849e69092e252876af3f280c59d1",
+      "fingerprint": "c4c5312a13b39c4249970e6dfedf7dcdc8cc7a7bfacd4e7112708524603e41d9",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24777,6 +24761,7 @@
         "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
         "src/tests/qt1-journal-create-marker.test.ts",
         "src/tests/qt1-monthly-api-quota-pg.test.ts",
+        "src/tests/rv2-server-owned-entry-fields-postgres.test.ts",
         "src/tests/security-sec2e-postgres.test.ts",
         "src/tests/security-sec2e-sec10-completion.test.ts"
       ],
@@ -24788,7 +24773,7 @@
       "operation": "journal.intercompany",
       "source": "src/server/commands/journalIntercompany.ts",
       "line": 1,
-      "fingerprint": "a2fb3c14d8338bb156769cea110ffac8db63f1e9be9857a72d8ad7dacd98df41",
+      "fingerprint": "f5d1a1ea773c1b0fd440f529ab5457ff45b00f4204bb39a95c129c379308419f",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24825,7 +24810,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "8597581bb01ec441ba8fbc5530a6bb7556673f10a7c6ffdd40b10cde31d25df6",
+      "fingerprint": "5d6d4e43666abc11dac2c09d3e2fdea4238bf6c8fafe257bd6a545f613fbc0d8",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24848,6 +24833,7 @@
       "relatedTests": [
         "src/tests/journal-reverse-command.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
+        "src/tests/rv2-server-owned-entry-fields-postgres.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts",
         "src/tests/security-sec2e-sec10-completion.test.ts",
         "src/tests/security-sec6-money-integrity.test.ts"
@@ -24860,7 +24846,7 @@
       "operation": "journal.create",
       "source": "src/server/commands/ledger.ts",
       "line": 1,
-      "fingerprint": "02398cbdaaf3e31e8bbab892a0be0a32d823f4cdc374e6e3e6fd63e6e7c64e2f",
+      "fingerprint": "94f32ca26831e92073e9adc64bcd0f4fae2e7baaaa0da6bafb12d54b49d09104",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24897,6 +24883,7 @@
         "src/tests/qt1-monthly-api-quota-pg.test.ts",
         "src/tests/qt1-monthly-api-quota.test.ts",
         "src/tests/report-date-display-guard.test.ts",
+        "src/tests/rv2-server-owned-entry-fields-postgres.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/sec11-restore-proof.test.ts",
@@ -24939,6 +24926,7 @@
         "src/tests/evt1-int1-postgres.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
         "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
+        "src/tests/rv2-server-owned-entry-fields-postgres.test.ts",
         "src/tests/sandbox-step-admission.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26713,6 +26701,7 @@
         "src/tests/open148-bank-line-posted-entry.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/reconcile-commands.test.ts",
+        "src/tests/rv2-server-owned-entry-fields-postgres.test.ts",
         "src/tests/sandbox-review-flo15.test.tsx",
         "src/tests/security-s8-s38-s39-isolation.test.ts",
         "src/tests/security-sec13c-money-routes.test.ts"
@@ -28008,6 +27997,7 @@
         "src/tests/route-policy-coverage.test.ts",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/run-command.test.ts",
+        "src/tests/rv2-create-routes-postgres.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
@@ -28134,6 +28124,7 @@
         "src/tests/route-policy-coverage.test.ts",
         "src/tests/rule-account-actions.test.tsx",
         "src/tests/run-command.test.ts",
+        "src/tests/rv2-create-routes-postgres.test.ts",
         "src/tests/sandbox-assistant-token-routes.test.ts",
         "src/tests/sdk-client.test.ts",
         "src/tests/sec-scan-1-and-api-hardening.test.ts",
@@ -33317,7 +33308,6 @@
         "src/tests/main-path-labels.test.ts",
         "src/tests/main-path.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
-        "src/tests/open148-crud-create-postgres.test.ts",
         "src/tests/openapi.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/petty-cash.test.ts",
@@ -46666,7 +46656,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.delete '/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 311,
+      "line": 313,
       "operation": "transactionRouter.delete '/:id'",
       "fingerprint": "ed7663a17270024ede8a28dea3ce7b22cc2b26a2a96d2c70c28703f7934b15db",
       "policy": "route-unreviewed",
@@ -46692,7 +46682,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.get '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 53,
+      "line": 54,
       "operation": "transactionRouter.get '/'",
       "fingerprint": "d6510d7eb1f21f4167fc52beba8423b66c8b059c2796a3672015f0eddc3275cc",
       "policy": "route-unreviewed",
@@ -46717,9 +46707,9 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 134,
+      "line": 135,
       "operation": "transactionRouter.post '/'",
-      "fingerprint": "6939e1db98abfa04f9232182ff9922439703d7f1333077dd85d471c5e75dd50e",
+      "fingerprint": "3f30d57519bcb2165e055374b508187a58a9c96110740d88576757ff176b163c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -46734,7 +46724,8 @@
           "db.collection('idempotencyKeys').doc(deriveScopedOperationKey(String(workspaceId).trim(), 'TRANSACTION_CREATE', operationId)).get",
           "deriveScopedOperationKey",
           "executeCommand",
-          "isWorkspaceMemberData"
+          "isWorkspaceMemberData",
+          "stripServerOwnedEntryFields"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -46749,9 +46740,9 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/batch-create'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 233,
+      "line": 235,
       "operation": "transactionRouter.post '/batch-create'",
-      "fingerprint": "5538cc37c078deb1971dd65872acce1a758b01c98408a0f2d6c82b7bb1a287ff",
+      "fingerprint": "a2afb014262e565f6cb6e57a2dbc384af56cb3d250d3ebf2dc4882b6f8795198",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -46762,7 +46753,8 @@
         "guardCallCandidates": [
           "(transactions as Array<Record<string, unknown>>).entries",
           "executeCommand",
-          "isWorkspaceMemberData"
+          "isWorkspaceMemberData",
+          "stripServerOwnedEntryFields"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -46777,7 +46769,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.put '/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 287,
+      "line": 289,
       "operation": "transactionRouter.put '/:id'",
       "fingerprint": "39c5d250dc0126d3dedafb9986225cfb0b7086e600d2b6a59fb11111e510bc8e",
       "policy": "route-unreviewed",

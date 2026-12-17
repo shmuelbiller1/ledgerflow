@@ -6,56 +6,25 @@
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import type { AddressInfo } from 'node:net';
-import type { Server } from 'node:http';
-import express from 'express';
-import type { Firestore } from '../server/db/firestore';
+import { startTransactionRoutes, type TransactionRoutes } from './helpers/pgLedgerFixture';
 
 describe('OPEN-148 create routes refuse a cleared unposted entry (PostgreSQL)', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
   const WS = `o148c_${crypto.randomBytes(5).toString('hex')}`;
   const OWNER = 'o148c-owner';
   const REFUSAL = 'Only a posted entry can clear a bank line. This entry is void, a draft, deleted or a simulation: match the posted entry instead.';
-  let server: Server;
-  let base = '';
-  let db: Firestore;
+  let routes: TransactionRoutes;
 
   // $50.00 in USD cents
   const entry = (id: string, extra: Record<string, unknown>) => ({
     id, workspaceId: WS, date: '2026-10-18', description: id, currency: 'USD', exchangeRate: 1, type: 'actual', status: 'completed',
     totalAmountCents: 5000, lines: [{ accountId: `${WS}_supplies`, amountCents: 5000 }, { accountId: `${WS}_bank`, amountCents: -5000 }], ...extra,
   });
-  const post = async (path: string, body: unknown) => {
-    const res = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    return { status: res.status, body: await res.json().catch(() => ({})) as Record<string, unknown> };
-  };
-  const stored = async (id: string) => (await db.collection('transactions').doc(id).get()).data();
   const text = (body: Record<string, unknown>) => String(body.error ?? body.message ?? '');
 
-  before(async () => {
-    process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
-    const { getDb } = await import('../server/db/firestore');
-    const { transactionRouter } = await import('../server/routes/transactionRoutes');
-    db = getDb();
-    await db.collection('workspaces').doc(WS).set({ uid: OWNER, name: 'BL1b routes', currency: 'USD', timezone: 'UTC', members: [OWNER], roles: { [OWNER]: 'owner' } });
-    await db.collection('chartAccounts').doc(`${WS}_bank`).set({ workspaceId: WS, name: 'Checking', type: 'asset', category: 'Cash' });
-    await db.collection('chartAccounts').doc(`${WS}_supplies`).set({ workspaceId: WS, name: 'Supplies', type: 'expense', category: 'Expense' });
-    const app = express();
-    app.use(express.json());
-    app.use((req, _res, next) => { (req as unknown as { user: unknown }).user = { uid: OWNER, email: 'owner@example.test' }; next(); });
-    app.use('/api/v1/transactions', transactionRouter);
-    server = app.listen(0);
-    base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  });
-
-  after(async () => {
-    server?.close();
-    if (!db) return;
-    for (const collection of ['transactions', 'chartAccounts', 'auditLogs', 'outboxEvents', 'idempotencyKeys']) {
-      const snap = await db.collection(collection).where('workspaceId', '==', WS).get();
-      for (const doc of snap.docs) await doc.ref.delete();
-    }
-    await db.collection('workspaces').doc(WS).delete();
-  });
+  before(async () => { routes = await startTransactionRoutes(WS, OWNER, 'BL1b routes'); });
+  after(async () => { await routes?.close(); });
+  const post = (path: string, body: unknown) => routes.post(path, body);
+  const stored = (id: string) => routes.stored(id);
 
   test('a draft or ghost entry sent cleared or reconciled is refused and not created', async () => {
     const unposted: Record<string, Record<string, unknown>> = { draft: { status: 'draft' }, ghost: { metadata: { isGhost: true } } };

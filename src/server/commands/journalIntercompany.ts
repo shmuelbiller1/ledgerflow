@@ -28,6 +28,34 @@ async function authorizeTarget(ctx: Parameters<NonNullable<CommandDefinition<typ
   return data;
 }
 
+type ChartRow = DocumentData & { id: string };
+/**
+ * The clearing account in `workspaceId` for dealings with `partnerId` on one side: an asset ("Due From") for
+ * the company sending, a liability ("Due To") for the one receiving. Returns a new, unsaved account when
+ * there is none; the commit creates it in the same transaction as the entries.
+ */
+export function clearingAccount(accounts: ChartRow[], workspaceId: string, partnerId: string, type: 'asset' | 'liability', name: string, db: { collection(name: string): { doc(): { id: string } } }): ChartRow {
+  const tagged = accounts.find(a => a.role === 'intercompany' && a.intercompanyPartnerId === partnerId && a.type === type);
+  if (tagged) return tagged;
+  const legacy = accounts.find(a => !a.intercompanyPartnerId && a.type === type && String(a.name || '').trim().toLowerCase() === name.toLowerCase());
+  if (legacy) return legacy;
+  const code = type === 'asset' ? '1300' : '2300';
+  return {
+    id: db.collection('chartAccounts').doc().id,
+    workspaceId,
+    name,
+    // a second partner's account does not reuse the code already in the chart
+    ...(accounts.some(a => a.code === code) ? {} : { code }),
+    type,
+    subtype: type === 'asset' ? 'other_current_asset' : 'other_current_liability',
+    category: type === 'asset' ? 'Receivables' : 'Payables',
+    role: 'intercompany',
+    intercompanyPartnerId: partnerId,
+    balanceCents: 0,
+    createdAt: new Date().toISOString(),
+  };
+}
+
 async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition<typeof intercompanyInput>['prepare']>>[0], input: z.output<typeof intercompanyInput>) {
   const { sourceWorkspaceId, targetWorkspaceId, amountCents, description, date, sourceAccountId, targetAccountId, targetAmountCents: givenTargetCents } = input;
   const user = ctx.user; const db = ctx.db;
@@ -70,39 +98,12 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
   const sourceAccounts = sourceAccsSnap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentData & { id: string }));
   const targetAccounts = targetAccsSnap.docs.map(d => ({ id: d.id, ...d.data() } as DocumentData & { id: string }));
 
-  let sourceClearing = sourceAccounts.find(a => a.role === 'intercompany' || (a.name || '').toLowerCase().includes('intercompany'));
-  let targetClearing = targetAccounts.find(a => a.role === 'intercompany' || (a.name || '').toLowerCase().includes('intercompany'));
-
-  // Create clearing accounts if missing (persisted inside the atomic runTransaction below)
-  if (!sourceClearing) {
-    const ref = db.collection('chartAccounts').doc();
-    sourceClearing = {
-      id: ref.id,
-      workspaceId: sourceWorkspaceId,
-      name: `Intercompany Due From ${targetWsData.name || 'Target'}`,
-      code: '1300',
-      type: 'asset',
-      subtype: 'other_current_asset',
-      category: 'Receivables',
-      balanceCents: 0,
-      createdAt: new Date().toISOString()
-    };
-  }
-
-  if (!targetClearing) {
-    const ref = db.collection('chartAccounts').doc();
-    targetClearing = {
-      id: ref.id,
-      workspaceId: targetWorkspaceId,
-      name: `Intercompany Due To ${sourceWsData.name || 'Source'}`,
-      code: '2300',
-      type: 'liability',
-      subtype: 'other_current_liability',
-      category: 'Payables',
-      balanceCents: 0,
-      createdAt: new Date().toISOString()
-    };
-  }
+  // IC1 (#1322): the clearing account belongs to one partner company and one direction. Picking the
+  // first account named "Intercompany" booked a transfer A→C to A's "Due From B", so the pairwise
+  // Due From / Due To no longer matched. A legacy account (no partner id) is still used when its name
+  // is exactly the one created for this partner.
+  const sourceClearing = clearingAccount(sourceAccounts, sourceWorkspaceId, targetWorkspaceId, 'asset', `Intercompany Due From ${targetWsData.name || 'Target'}`, db);
+  const targetClearing = clearingAccount(targetAccounts, targetWorkspaceId, sourceWorkspaceId, 'liability', `Intercompany Due To ${sourceWsData.name || 'Source'}`, db);
 
   // 3. Prepare Reciprocal Transactions
   const sourceTxId = db.collection('transactions').doc().id;
@@ -184,10 +185,10 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
   const accountsOf = (list: Array<DocumentData & { id: string }>, clearing: DocumentData & { id: string }) =>
     new Map<string, { workspaceId?: string; name?: string }>([...list, clearing].map(a => [a.id, { workspaceId: a.workspaceId, name: a.name }]));
   const [validSource, validTarget] = await Promise.all([
-    TransactionValidator.validateAndPrepare(sourceTx, { db, workspaceId: sourceWorkspaceId, user, wsData: sourceWsData, accountsMap: accountsOf(sourceAccounts, sourceClearing as DocumentData & { id: string }) }),
-    TransactionValidator.validateAndPrepare(targetTx, { db, workspaceId: targetWorkspaceId, user, wsData: targetWsData, accountsMap: accountsOf(targetAccounts, targetClearing as DocumentData & { id: string }) })
+    TransactionValidator.validateAndPrepare(sourceTx, { db, workspaceId: sourceWorkspaceId, user, wsData: sourceWsData, accountsMap: accountsOf(sourceAccounts, sourceClearing) }),
+    TransactionValidator.validateAndPrepare(targetTx, { db, workspaceId: targetWorkspaceId, user, wsData: targetWsData, accountsMap: accountsOf(targetAccounts, targetClearing) })
   ]);
-  return { sourceWsData, targetWsData, sourceAccounts, targetAccounts, sourceClearing: sourceClearing!, targetClearing: targetClearing!, sourceTxId, targetTxId, sharedIdentityHash, validSource, validTarget, targetCents };
+  return { sourceWsData, targetWsData, sourceAccounts, targetAccounts, sourceClearing, targetClearing, sourceTxId, targetTxId, sharedIdentityHash, validSource, validTarget, targetCents };
 }
 
 export const journalIntercompanyCommand: CommandDefinition<typeof intercompanyInput, IntercompanyResult, IntercompanyPrepared> = {

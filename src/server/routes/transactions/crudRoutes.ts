@@ -23,6 +23,7 @@ import { enforceDoubleEntrySafety, ifMatchVersion } from './helpers';
 import { FieldsError, parseFields, pickFields } from '../../http/sparseFields';
 import { refusedLabels, refusedLabelsMessage } from '../../../lib/requiredLabels';
 import { documentPostedByServer } from '../../services/serverPostedDocuments';
+import { stripServerOwnedEntryFields } from '../../services/ledgerEditGuards';
 import { asManualJournal } from '../../journalEntryClass';
 import { settlesUnpostedRefusal } from '../../services/reconciliationAudit';
 
@@ -157,7 +158,8 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
     try {
       if (!transaction || !transaction.workspaceId) throw new HttpError('Invalid payload', 400);
       // a copy: req.body stays the client's JSON, which the idempotency fingerprint is computed from
-      const draft = { ...transaction, uid: user.uid };
+      // RV2: a hand-made entry never arrives already reversed or tied to an entry it does not correct
+      const draft = { ...stripServerOwnedEntryFields(transaction), uid: user.uid };
       if (!draft.totalAmountCents) draft.totalAmountCents = getAbsoluteTotal(draft);
       const parsed = TransactionSchema.safeParse(draft);
       if (!parsed.success) throw Object.assign(new HttpError('Schema validation failed', 400), { details: parsed.error.issues });
@@ -245,7 +247,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const prepared: Transaction[] = [];
       const ids = new Set<string>();
       for (const [index, raw] of (transactions as Array<Record<string, unknown>>).entries()) {
-        const entry: Record<string, unknown> = { ...(raw || {}), workspaceId, uid: user.uid };
+        const entry: Record<string, unknown> = { ...stripServerOwnedEntryFields(raw || {}), workspaceId, uid: user.uid };
         if (!entry.totalAmountCents) entry.totalAmountCents = getAbsoluteTotal(entry as unknown as Transaction);
         const parsed = TransactionSchema.safeParse(entry);
         if (!parsed.success) throw Object.assign(new HttpError(`Entry ${index}: schema validation failed`, 400), { details: parsed.error.issues });

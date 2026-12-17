@@ -12,6 +12,7 @@ import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { HttpError } from '../auth/requestUser';
 import { documentPostedByServer } from '../services/serverPostedDocuments';
 import { settlesUnpostedRefusal } from '../services/reconciliationAudit';
+import { stripServerOwnedEntryFields } from '../services/ledgerEditGuards';
 import { asManualJournal } from '../journalEntryClass';
 import type { CommandContext, CommandDefinition } from './types';
 
@@ -32,7 +33,8 @@ async function prepareJournal(ctx: Omit<CommandContext, 'prepared' | 'afterCommi
   const raw = input.transaction;
   if (!raw.workspaceId) throw new HttpError('Invalid payload', 400);
   if (raw.workspaceId !== ctx.workspaceId) throw new HttpError('Input workspaceId must match the command workspace', 400);
-  const draft = { ...raw, uid: ctx.actor } as Record<string, unknown>;
+  // RV2: reversalEventId / parentEventId are the server's to set (a sent one would make the entry unreversible)
+  const draft = { ...stripServerOwnedEntryFields(raw), uid: ctx.actor } as Record<string, unknown>;
   if (!draft.totalAmountCents) draft.totalAmountCents = getAbsoluteTotal(draft as unknown as Transaction);
   const parsed = TransactionSchema.safeParse(draft);
   if (!parsed.success) throw Object.assign(new HttpError('Schema validation failed', 400), { details: parsed.error.issues });

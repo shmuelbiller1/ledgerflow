@@ -24,7 +24,7 @@ import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../utils/formatTzDate';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { revaluationEntryLock } from '../services/stockRevaluationService';
-import { documentEntryRefusal } from '../services/ledgerEditGuards';
+import { DOCUMENT_LINK_KEYS, documentEntryRefusal, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
 import type { CommandDefinition } from './types';
 
 export const journalReverseInput = z.object({
@@ -188,9 +188,10 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       }
       const replId = replacement.id || db.collection('transactions').doc().id;
       const replacementFields = { ...(replacement as Transaction & Record<string, unknown>) };
-      for (const key of ['reversalEventId', 'reversedBy', 'reversalOf']) delete replacementFields[key];
+      for (const key of ['reversedBy', 'reversalOf', ...SERVER_OWNED_ENTRY_FIELDS]) delete replacementFields[key];
       const replacementMetadata = { ...(replacement.metadata || {}) } as Record<string, unknown>;
-      for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', 'invoiceId', 'billId', 'paymentId', 'creditNoteId', 'vendorCreditId']) delete replacementMetadata[key];
+      // RV2: a replacement is hand-made, so it never keeps a document link (it would be taken for that document's posting)
+      for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', ...DOCUMENT_LINK_KEYS]) delete replacementMetadata[key];
       const replPayload: Record<string, unknown> = {
         ...replacementFields,
         id: replId,

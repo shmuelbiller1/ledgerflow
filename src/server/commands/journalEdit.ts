@@ -9,7 +9,7 @@ import { HttpError } from '../auth/requestUser';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerRewrite, ledgerUpdateFields } from '../services/ledgerDoor';
 import { revaluationEntryLock } from '../services/stockRevaluationService';
-import { auditSnapshot, certifyRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedStatusRefusal } from '../services/ledgerEditGuards';
+import { auditSnapshot, certifyRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedStatusRefusal, keepServerOwnedEntryFields, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
 import { settlesUnpostedRefusal } from '../services/reconciliationAudit';
 import { keepManualJournalMarker } from '../journalEntryClass';
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
@@ -82,6 +82,9 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       // QT1: a partial update replaces `metadata` whole, so a stored manual-journal marker is put back before the
       // entry is audited and written (the quota counts it; an edit must not drop the entry out of the count)
       safe = keepManualJournalMarker(current, safe);
+      // RV2: who reversed or corrected the entry is the server's to record; a partial update can't set or clear it
+      // (a dotted key such as `parentEventId.x` included: it would write a nested value under the field)
+      for (const key of Object.keys(safe)) if ((SERVER_OWNED_ENTRY_FIELDS as readonly string[]).includes(key.split('.')[0])) delete safe[key];
       // OPEN-148 (BL1b): only a posted entry can be marked cleared or reconciled against the bank
       const unposted = settlesUnpostedRefusal(input.id, current, { ...current, ...safe });
       if (unposted) fail(unposted, 409);
@@ -108,7 +111,8 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     }
     const save = { ...validated } as Entry & { expectedUpdatedAt?: unknown }; delete save.expectedUpdatedAt;
     // QT1: as for a partial update, a full rewrite of a manual journal keeps the server's marker
-    const kept = keepManualJournalMarker(current, save);
+    // RV2: a full rewrite keeps who reversed or corrected the entry as stored
+    const kept = keepServerOwnedEntryFields(current, keepManualJournalMarker(current, save));
     const unposted = settlesUnpostedRefusal(input.id, current, kept as unknown as Record<string, unknown>);
     if (unposted) fail(unposted, 409);
     const after = auditSnapshot(kept);

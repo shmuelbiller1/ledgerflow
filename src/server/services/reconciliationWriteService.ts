@@ -9,6 +9,7 @@ import { assertPostingOpen } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
 import type { Transaction } from '../../types';
 import { cashMovementRefusal, settlesUnpostedRefusal, unpostedEntryRefusal } from './reconciliationAudit';
+import { stripServerOwnedEntryFields } from './ledgerEditGuards';
 import { bookCurrencyFrom, BOOK_CURRENCY_MISSING } from '../../lib/bookCurrency';
 
 export { cashMovementRefusal } from './reconciliationAudit';
@@ -451,8 +452,9 @@ export async function reconcileInTransaction(
       const txSnap = txSnaps.get(op.id);
       if (txSnap && txSnap.exists) throw new ReconcileError(400, `Transaction ${op.id} already exists`);
 
+      // RV2: a hand-made entry never arrives already reversed or tied to an entry it does not correct
       const payload = {
-        ...(op.data || {}),
+        ...stripServerOwnedEntryFields(op.data || {}),
         id: op.id,
         workspaceId,
         uid: actor.uid,
