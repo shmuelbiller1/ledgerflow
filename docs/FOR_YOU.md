@@ -28,6 +28,15 @@ Last updated: 2026-12-15 (RCC-1, #1349 merged: transfers between labels and open
 (Also needed before merge, for the author: location stock counts skip the budget check, and a pay run's
 check uses the preview's amounts. Details in the PR review.)
 
+## 17 Dec — one migration to apply: #1394 sandbox content hash (needs the Supabase connector)
+
+#1394 merged on 17 Dec with `supabase/migrations/20261216130000_sandbox_ignore_ledger_health_in_content_version.sql`.
+Claude tried to apply it twice, but the Supabase approval prompt was closed by session restarts each time.
+It replaces one sandbox function so that the daily ledger-health refresh no longer marks every pending Flo
+draft as stale. It is safe to run twice. Until it runs, Flo drafts may ask for a re-check after the daily
+health job; nothing else is affected. To apply it, approve the prompt when Claude asks next, or run the
+file's SQL in the Supabase SQL editor (project ledgerflow).
+
 ## 16 Dec — Live database checked: every merged migration is applied (done)
 
 Claude applied the four migrations merged today and checked each on the live database afterwards:
