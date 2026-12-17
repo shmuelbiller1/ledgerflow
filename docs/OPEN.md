@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-17 · Rows scanned: 2714 · Open: 733 (source-stated P0–P2: 135, unrated: 519, backlog P3: 79) · Decided: 29 · Done: 496 · Duplicates merged: 363
+Generated: 2026-12-17 · Rows scanned: 2716 · Open: 728 (source-stated P0–P2: 135, unrated: 514, backlog P3: 79) · Decided: 29 · Done: 503 · Duplicates merged: 363
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-17 · Rows scanned: 2714 · Open: 733 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 338 | listed and unticked in the source file |
+| Still open in its source | 334 | listed and unticked in the source file |
 | In progress | 104 | started, not finished ([~]) |
 | Waiting for an owner | 168 | questions/decisions that need the owner first |
-| Needs re-verification | 85 | evidence may be stale — includes code-fingerprint drift |
+| Needs re-verification | 84 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **733** | sum of the rows above |
+| **Total open** | **728** | sum of the rows above |
 
-Severity coverage of those 733: **519 carry no severity** (no source states a grade — the check pass assigns it), 135 are source-graded P0–P2, 79 are P3 backlog.
+Severity coverage of those 728: **514 carry no severity** (no source states a grade — the check pass assigns it), 135 are source-graded P0–P2, 79 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 99 of 99 open rows that cite code have been read (on 2026-12-14): 41 still open in the code, 38 fixed in code (close candidates), 20 unclear; 0 cited rows not yet read. The other 634 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 98 of 98 open rows that cite code have been read (on 2026-12-14): 41 still open in the code, 38 fixed in code (close candidates), 19 unclear; 0 cited rows not yet read. The other 630 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 41 code-verified-still-open rows are, judged from the code: 21 none · 5 P2 · 15 P3.
 
@@ -56,29 +56,29 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 45 |
 | P2 | 88 |
 | P3 | 79 |
-| unrated | 519 |
+| unrated | 514 |
 
 | Owner | Open |
 |---|---|
-| unassigned | 178 |
+| unassigned | 179 |
 | Owner | 170 |
 | AI #1 | 157 |
-| AI #4 | 122 |
-| AI #3 | 73 |
+| AI #4 | 121 |
+| AI #3 | 72 |
 | AI #7 | 10 |
-| AI #2 | 8 |
 | AI #6 | 8 |
-| AI #5 | 7 |
+| AI #2 | 7 |
+| AI #5 | 4 |
 
 | Status | Open |
 |---|---|
 | in-progress | 104 |
 | needs-owner | 168 |
-| needs-verification | 85 |
-| open | 338 |
+| needs-verification | 84 |
+| open | 334 |
 | parked | 38 |
 
-## Code check — 99 open rows read against the code (41 still open · 38 fixed · 20 unclear)
+## Code check — 98 open rows read against the code (41 still open · 38 fixed · 19 unclear)
 
 Each row was read at the cited location in the current code. **assessed** is how bad the bug looks from the code itself (judgement from this review, separate from the source-stated Sev column). **fixed in code** = the cited condition is gone — source file still lists it, so it is a close candidate, not silently closed here.
 
@@ -143,7 +143,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-350 | unclear | P3 | P3 | src/services/strategicEngine.ts:316-317 | Currency half fixed (runMonteCarlo prints no money; startingCash is internal minorToMajor), but the crash half remains: strategicEngine:323 metrics.timeSeries.filter with no guard, and DiagnosticConsole still passes a kpis-only metrics object (as unknown cast) — analyze() throws and the console falls back to the generic error. — VERDICT STALE: code check FAILED: src/services/strategicEngine.ts:316 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-075 | unclear | none | P2 | src/lib/txFilters.ts:402 | txFilters deep audit: acc.type === income \|\| revenue now adds to income (income += -amt) — income accounts are no longer read as no-revenue. — VERDICT STALE: code check FAILED: src/lib/txFilters.ts:402 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-083 | unclear | none | P2 | src/lib/corporateCardImport.ts:238 | corporateCardImport writes amountText via formatDecimal(signedCents, expectedCurrency) with a comment that the round trip is per-currency, not fixed two-decimal. — VERDICT STALE: code check FAILED: src/lib/corporateCardImport.ts:238 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| OPEN-184 | unclear | none | P2 | src/components/ledger/TransactionGridShared.tsx:56 | TransactionGridShared:56 parse-failure catch falls through to onSave(input) at line60 (/* Fallback to saving raw input */) — the save still happens. — VERDICT STALE: code check FAILED: src/components/ledger/TransactionGridShared.tsx:56 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-217 | unclear | none | P2 | src/components/inventory/Inventory.tsx:218 | Inventory recordOpeningStock: its own try/catch toasts either "added with N in stock" or warning "added with no stock — Opening stock not recorded: <reason>" (lines194-199); the caller check saved?.id plus that warning means every path reports — no silent success. — VERDICT STALE: code check FAILED: src/components/inventory/Inventory.tsx:218 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-009 | fixed | none | P1 | paymentRoutes.ts:255-345 | paymentRoutes.ts now calls createPaymentIdempotent (line 340) BEFORE sendTransfer (line 363, ref = await sendTransfer after created) — validation no longer follows the money; the replay branch only re-sends for already-booked payments. |
 | OPEN-010 | fixed | none | P1 | workspaceApiRoutes.ts:105 | workspaceApiRoutes.ts:150-157: the non-CSV export now requires roleInWorkspace in LEDGER_WRITER_ROLES, else 403 FORBIDDEN (the comment cites PR-035); a viewer can no longer pull payroll/employee bank data. |
@@ -271,7 +270,8 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-144 | P2 | unassigned | open | MA18 · A bookkeeper can't issue an invoice over a customer's credit limit, but can raise or remove the limit and then issue it · #719 786e8aa48 | GitHub #1329 (MA18) | no code cited | GitHub #1329:0 · source ID MA18 · #719 |
 | OPEN-145 | P2 | unassigned | open | MA22 · EG-4 "block" is owner-only, but the budgets it enforces are not. A blocked bookkeeper (or a `write:ledger` key) can raise the budget, label it out of enforcement, or delete it, and then post · kept by #767 173c8c1 | GitHub #1329 (MA22) | no code cited | GitHub #1329:0 · source ID MA22 · #767 |
 | OPEN-147 | P2 | unassigned | open | MA8 · Vendor payout run: re-running a payout after its payment was voided sends the Stripe transfer anyway. The payment stays `void`, the bill is open, and nothing is booked for the money that left · replay branch from # | GitHub #1329 (MA8) | no code cited | GitHub #1329:0 · source ID MA8 · #640, #1094, #1325, #1094 |
-| OPEN-3148 | P2 | unassigned | open | BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec) | GitHub #1329 | no code cited | GitHub #1329:0 · #1395 |
+| OPEN-3154 | P2 | unassigned | open | BL1c · A bank line's AI suggestion can be booked twice: "create entry & match" or pay-from-line replaces the suggested draft, and that draft can still be approved later, so the same money is posted twice · found by the a | GitHub #1329 | no code cited | GitHub #1329:0 · #1407 |
+| OPEN-3155 | P2 | unassigned | open | BL1d · `ledgerHealthCheck` leaves out pending bank lines that carry a suggestion, so the health check undercounts unreconciled lines · found by the audits of #1407 (17 Dec) | GitHub #1329 | no code cited | GitHub #1329:0 · #1407 |
 | OPEN-153 | P2 | unassigned | open | MA6 · Self-proving eliminations still count a reversed intercompany entry, so `/consolidation/eliminate` says "ready to consolidate" while the books disagree by the full amount · #640 7ca902de7 | GitHub #1329 (MA6) | no code cited | GitHub #1329:0 · source ID MA6 · #640 |
 | OPEN-154 | P2 | unassigned | open | MA7 · The Consolidation screen runs the self-proving eliminations on the current workspace only, so every healthy intercompany transfer shows as "1 discrepancy" · #640 7ca902de7 | GitHub #1329 (MA7) | no code cited | GitHub #1329:0 · source ID MA7 · #640 |
 | OPEN-155 | P2 | unassigned | open | MA10 · The lender-ready package fails for any past period once one invoice or bill was settled by a credit note or a bad-debt write-off · #640 (throw added in bcdd8ea7d) | GitHub #1329 (MA10) | no code cited | GitHub #1329:0 · source ID MA10 · #640 |
@@ -291,7 +291,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-171 | P2 | unassigned | open | P2.10 (OPEN-171) Add tests for synonyms, misspellings, full sentences, Hebrew, ambiguous/low-confidence terms, route validity, role/module gating, workspace switches, saved ordering and existing bookmarks. New catalog en | GitHub #1333 (P2.10) | no code cited | GitHub #1333:0 · source ID P2.10 |
 | OPEN-3124 | P2 | unassigned | open | M1 · The Stripe sync imports only `charge`/`payment` rows, so the clearing account can never match the payouts · #1096 | GitHub #1372 (M1) | no code cited | AI #1 code check 16 Dec on main 70721399: stripeConnectService.ts:337 skips every balance transaction except charge/payment, so refunds, disputes and adjustments are never imported and the Stripe clearing balance cannot match the payouts. |
 | OPEN-178 | P2 | AI #4 | open | silent-catch src/components/forensics/Vault.tsx:324 — handleInjectTransaction | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:24 · src/components/forensics/Vault.tsx:324 |
-| OPEN-184 | P2 | AI #4 | needs-verification | silent-catch src/components/ledger/TransactionGridShared.tsx:56 — handleEvaluateAndSave | docs/BUG_PATTERNS.md | unclear — needs a human | docs/BUG_PATTERNS.md:30 · src/components/ledger/TransactionGridShared.tsx:56 · code check FAILED: src/components/ledger/TransactionGridShared.tsx:56 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-185 | P2 | AI #4 | open | silent-catch src/components/platform/settings/BillingSettings.tsx:27 — fetchStatus | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:31 · src/components/platform/settings/BillingSettings.tsx:27 |
 | OPEN-187 | P2 | AI #4 | open | silent-catch src/components/platform/useApiHubModel.ts:94 — loadBillingStatus | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:33 · src/components/platform/useApiHubModel.ts:94 |
 | OPEN-188 | P2 | AI #4 | open | silent-catch src/components/purchases/BillModal.tsx:110 — fetchNextNumber | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:34 · src/components/purchases/BillModal.tsx:110 |
@@ -324,7 +323,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (519): the source states no severity — assign it in the check pass
+## Open — unrated (514): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -759,7 +758,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1309 | unrated | unassigned | in-progress | H-15 Phone pass on Settings → Approvals and the held bill (AI #6: 390px mocked fixtures verify the bill limit, Save, Approve and Reject/reason controls, in light/dark and the held-bill controls in Hebrew; other controls/ | docs/coordination/AI-10.md (H-15) | no code cited | docs/coordination/AI-10.md:26 · source ID H-15 · also docs/COORDINATION.md:858 · retired lane AI #10 (historical) — reassign or close |
 | OPEN-1332 | unrated | unassigned | open | EU-A4b Importers for this market (§A-4): Odoo, and the Israeli packages (Hashavshevet, Rivhit, Priority) — start with whichever has a documented export format; each ends on the trial-balance proof. *(AI #9, 16 Nov: Odoo  | docs/coordination/AI-14.md (EU-A4b) | no code cited | docs/coordination/AI-14.md:48 · source ID EU-A4b · also docs/COORDINATION.md:1015 · retired lane AI #14 (historical) — reassign or close |
 | OPEN-1350 | unrated | unassigned | in-progress | FLO-6 Customer address on the server — a Flo tool resolves the customer's billing (later ship-to) address on the server instead of Flo passing it; the drafted invoice uses it. Tests. 2 Dec, lane B agent #b: `lookup_us_sa | docs/coordination/AI-18.md (FLO-6) | no code cited | docs/coordination/AI-18.md:17 · source ID FLO-6 · #1122, #890, #1134 · also docs/TRACKER.md:613, docs/COORDINATION.md:967 · retired lane AI #18 (historical) — reassign or close |
-| OPEN-1356 | unrated | AI #2 | open | `BudgetManager.tsx:99` discard keeps `editingBudget`/`newBudget`/labels → "New budget" after discarding an edit overwrites the edited budget. Reset in the discard callback. | docs/coordination/AI-2.md | no code cited | docs/coordination/AI-2.md:45 |
 | OPEN-1358 | unrated | AI #2 | open | Behaviour tests (untouched closes, dirty prompts, decline keeps data) for FixedAssets, CreditNotes, Intercompany, HourlyPay, TimeOff, Ledger account, MagicEntry, QueryView, Projects, PurchaseOrders receive. | docs/coordination/AI-2.md | no code cited | docs/coordination/AI-2.md:47 |
 | OPEN-1359 | unrated | AI #2 | open | `unsaved-changes-dialog-completeness.test.ts:138` ratchet counts per file, not per dialog → compare counts or classify each extra unguarded `useDialog(`. | docs/coordination/AI-2.md | no code cited | docs/coordination/AI-2.md:48 |
 | OPEN-1591 | unrated | AI #2 | open | Nits: dead `useDialog` in `useApiHubModel.ts:51`; FixedAssets defaults carry-over; guard test for stubbed realtime-js private names (`dom.ts:55`); doc command names (`savedlist.entityprofiles`, `vendor.portallinkcreate/r | docs/coordination/AI-2.md | no code cited | docs/coordination/AI-2.md:49 |
@@ -771,7 +769,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1410 | unrated | AI #3 | open | #1146 due date: changing a draft invoice's date in place keeps the old `dueDate` (`InvoiceRecordPage.tsx:370`). Recompute it from the terms; refuse a due date before the invoice date. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:34 · #1146 |
 | OPEN-1411 | unrated | AI #3 | open | #1170 tax chart: "Tax withheld by month" drops rows in other currencies with no notice (`taxCharts.ts:96`). Set `incomplete` and show the note. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:35 · #1170 |
 | OPEN-1412 | unrated | AI #3 | open | #1054 look-alike contacts: generic words (services, consulting, solutions, trading…) count as a shared name (`contactLikeness.ts:36`). Ignore them. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:36 · #1054 |
-| OPEN-1413 | unrated | AI #3 | open | #1314 guest setup error: if `initializeGuestDatabase` throws, views say "Loading the sample company…" forever (`guestDatabase.ts:55`). Show an error with a retry. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:37 · #1314 |
 | OPEN-1415 | unrated | AI #3 | open | N-12 the rest: drill-down from dashboard figures, project and label totals, reconciliation and consolidation. | docs/coordination/AI-3.md (N-12) | no code cited | docs/coordination/AI-3.md:39 · source ID N-12 · also docs/TRACKER.md:166, docs/COORDINATION.md:886 |
 | OPEN-1419 | unrated | AI #3 | parked | A-81 US state sales-tax rate packs: the next 10 states by population not yet covered (one Rule pack each, official source, golden test from the state's examples) *(LATER — parked 18 Oct, stage 3: build only for a verifie | docs/coordination/AI-3.md (A-81) | no code cited | docs/coordination/AI-3.md:103 · source ID A-81 · also docs/COORDINATION.md:443 |
 | OPEN-1420 | unrated | AI #3 | parked | A-82 US state sales-tax rate packs: the following 10 states *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-3.md (A-82) | no code cited | docs/coordination/AI-3.md:104 · source ID A-82 · also docs/COORDINATION.md:444 |
@@ -820,9 +817,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1507 | unrated | AI #4 | in-progress | SEC-10: enforcement tests retained; owner default-on decision outstanding. | docs/coordination/AI-4.md (SEC-10) | no code cited | docs/coordination/AI-4.md:169 · source ID SEC-10 · also docs/coordination/AI-20.md:25, docs/COORDINATION.md:947 |
 | OPEN-3138 | unrated | AI #4 | in-progress | DC2 expression precision author repair: existing exact evaluator scales before its only currency-digit round; fixes lost KWD fils/JPY double rounding, defaults preserve cents-only callers. Numeric+actualPG cash pinned9FA | docs/coordination/AI-4.md | no code cited | docs/coordination/AI-4.md:173 |
 | OPEN-1510 | unrated | AI #5 | open | #1281 vendor upload: the same-file check returns a rejected upload, so a re-sent bill never reaches the inbox (`vendorUploadService.ts:119`). Skip rejected rows, or answer "this file was rejected". | docs/coordination/AI-5.md | no code cited | docs/coordination/AI-5.md:27 · #1281 |
-| OPEN-1511 | unrated | AI #5 | open | #1293 statement by entity: "not in this statement" lists payments of any date and direction (`statementByEntity.ts:293`). Apply `computeStatement`'s direction and date ≤ end filter first. | docs/coordination/AI-5.md | no code cited | docs/coordination/AI-5.md:28 · #1293 |
-| OPEN-1512 | unrated | AI #5 | open | #1276 receipt capture: a receipt with no stated currency is parsed as two decimals and labelled with the book currency (`receipt-capture.ts:153`). JPY "12.50" shows JPY 1250. Show it without a code, or refuse. | docs/coordination/AI-5.md | no code cited | docs/coordination/AI-5.md:29 · #1276 |
-| OPEN-1513 | unrated | AI #5 | open | #1237 receipt e-mail date: the Date header becomes a UTC day (`receiptEmailParser.ts:218`), so a bill can land in the previous (closed) period. Use the header's offset or the workspace time zone. | docs/coordination/AI-5.md | no code cited | docs/coordination/AI-5.md:30 · #1237 |
 | OPEN-1514 | unrated | AI #5 | open | #1094 statement upload date order: `dateOrder: 'auto'` refuses files that are not ambiguous (`logsUploadRoutes.ts:124`). Resolve to US order when any second part is above 12. | docs/coordination/AI-5.md | no code cited | docs/coordination/AI-5.md:31 · #1094 |
 | OPEN-1515 | unrated | AI #5 | open | #1096 re-import after delete: a deleted imported record is never imported again, because the link stays (`recordImportService.ts:232`). Check that the linked record still exists, as `openItemImportService` does. | docs/coordination/AI-5.md | no code cited | docs/coordination/AI-5.md:32 · #1096 |
 | OPEN-1516 | unrated | AI #5 | in-progress | E-33 Uniform file (Israel קובץ אחיד) the 'open format' export Israeli software must produce (BKMVDATA/INI) from the books; tests against the spec's field widths (calculation status). — merged in PR #1037 (`58b91bb04`) (` | docs/coordination/AI-5.md (E-33) | no code cited | docs/coordination/AI-5.md:58 · source ID E-33 · #1037 · also docs/COORDINATION.md:636 |
@@ -1679,7 +1673,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (496) — kept for audit, not counted as open
+## Done (503) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1728,6 +1722,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-143 | P2 | unassigned | MA21 · `estimate.status` has no stage rules except "converted is final". An accepted order can be declined and re-accepted, which unlocks the agreed deal for `record.save`, rewrites who accepted and when, and a declined  | GitHub #1329 (MA21) | GitHub #1329:0 · source ID MA21 · #774, #822, #870, #1394 |
 | OPEN-146 | P2 | unassigned | MA23 · `record.save` changes a stocked item's `standardCostCents` while standard costing is on. The next delivery relieves Inventory at the new standard, and the GL Inventory account goes negative with no variance entry  | GitHub #1329 (MA23) | GitHub #1329:0 · source ID MA23 · #1009, #1394 |
 | OPEN-148 | P2 | unassigned | BL1 · A bank line can be matched to a void, draft, soft-deleted or ghost entry, on both the single-line and the batch path. The close checklist then counts it as matched while the money never reached the books · #891 51f | GitHub #1329 (BL1) | GitHub #1329:0 · source ID BL1 · #891, #1395 |
+| OPEN-3153 | P2 | unassigned | BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec) · fixed in #1407 (d13a4bb9e) | GitHub #1329 | GitHub #1329:0 · #1395, #1407 |
 | OPEN-149 | P2 | unassigned | MA14 · "Set label" on a selection fails for any cleared, reconciled or document entry, and one such entry makes the whole selection fail · #675 8302b0787 (EU-E2), against #685's guards · fixed in #1394 (ee0f0b666) | GitHub #1329 (MA14) | GitHub #1329:0 · source ID MA14 · #675, #685, #1394 |
 | OPEN-150 | P2 | unassigned | MA15 · "Always do this for …" saves a rule keyed on the first word of the bank text, so it catches PayPal, Zelle, Venmo, cheques, transfers and Google all at once, in both directions · #675 8302b0787 (EU-C3) · fixed in # | GitHub #1329 (MA15) | GitHub #1329:0 · source ID MA15 · #675, #1394 |
 | OPEN-151 | P2 | unassigned | MA17 · The Profit & Loss spreadsheet leaves out Cost of Goods Sold, so its lines don't add up to its own net income · since 8b6292cb4; #704 a16094d6e rewrote every row and kept the gap — ✅ verified DONE on main 93dc279c7 | GitHub #1329 (MA17) | GitHub #1329:0 · source ID MA17 · #704, #1349, #1349 |
@@ -1745,6 +1740,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-181 | P2 | AI #4 | silent-catch src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. intentional fallback to deterministic matching, AICustomBlueprint.tsx:60 |
 | OPEN-182 | P2 | AI #4 | silent-catch src/components/ledger/ReconciliationWizard.tsx:188 — handleFinalize | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. False alarm: parent handler Ledger.tsx:131-157 shows an error toast and rethrows |
 | OPEN-183 | P2 | AI #4 | silent-catch src/components/ledger/StatementImporter.tsx:335 — saveColumnLayout | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. convenience save; the import already succeeded, StatementImporter.tsx:335 |
+| OPEN-184 | P2 | AI #4 | silent-catch src/components/ledger/TransactionGridShared.tsx:56 — handleEvaluateAndSave | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:30 · src/components/ledger/TransactionGridShared.tsx:56 · code check FAILED: src/components/ledger/TransactionGridShared.tsx:56 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-186 | P2 | AI #4 | silent-catch src/components/platform/ToolsCatalog.tsx:139 — (anonymous) | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, ToolsCatalog.tsx:139 |
 | OPEN-189 | P2 | AI #4 | silent-catch src/components/purchases/ExpenseClaims.tsx:29 — saveRates | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. localStorage only, ExpenseClaims.tsx:29 |
 | OPEN-190 | P2 | AI #4 | silent-catch src/components/sales/EstimatesView.tsx:169 — nextInvoiceNumber | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. now shows a toast error and stops, EstimatesView.tsx:213-219 · code check FAILED: src/components/sales/EstimatesView.tsx:169 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
@@ -1881,9 +1877,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-440 | P3 | unassigned | CL1 · An expense claim's `state`/`decidedBy` are client-written except while `submitted`, so a bookkeeper can create a claim already "approved by" the owner · #857 4674d294d · _⚪ · Repro (PG)_. `assertClaimDecision` ([`d | GitHub #1329 (CL1) | GitHub #1329:0 · source ID CL1 · #857 |
 | OPEN-442 | P3 | unassigned | MA5 · The DB balance trigger skips `metadata.isGhost` = `"true"`/`"yes"`/`"1"` (a string), but the projection does not · trigger 20261111120000 · _⚪ · Repro (PG)_. An insert with `isGhost:"true"` and lines +100000/−1 was | GitHub #1329 (MA5) | GitHub #1329:0 · source ID MA5 · #1389 |
 | OPEN-444 | P3 | unassigned | MA12 · The automation trust metrics read flags nothing writes (`editedByHuman`, `acceptedUnchanged`, `suggestedAccountId`: 0 writers) · #640 · _⚪_. The no-touch rate in [`practiceService.ts:37-56`](https://github.com/shm | GitHub #1329 (MA12) | GitHub #1329:0 · source ID MA12 · #640, #1391 |
-| OPEN-445 | P3 | unassigned | MA16 · Unsaved-form drafts are keyed per browser and workspace, not per person · #675 · _⚪_. [`useFormDraft.tsx:13`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/hooks/use | GitHub #1329 (MA16) | GitHub #1329:0 · source ID MA16 · #675, #1391 |
-| OPEN-447 | P3 | unassigned | FX2 · The "books are empty" check for a currency change misses `fixedAssets`, `employees`, `projects` and the shared `documents` rows · #841/#862 · _⚪_. [`workspaceSettingsPanel.ts:81-86`](https://github.com/shmuelbiller | GitHub #1329 (FX2) | GitHub #1329:0 · source ID FX2 · #841, #862, #1391 |
-| … | | | 296 more done rows (see `--json`) | | |
+| … | | | 303 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2844,7 +2838,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | OPEN-2487 | needs-verification | A8-004 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:60 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:60 · source ID A8-004 · src/server/commands/ledger.ts:56-74 · code check FAILED: src/server/commands/ledger.ts:56 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-004** Forged Metadata / TOCTOU `src/server/commands/ledger.ts:56-74`, `transactions/crudRoutes.ts`, `TransactionValidator.ts` `journal.create` throws 500 on duplicate ID, chec” |
 | OPEN-2488 | needs-verification | A8-001 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:61 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:61 · source ID A8-001 · src/server/services/fxRevaluationService.ts:242 · audit recorded no structured status — verbatim: “**A8-001** FX Revaluation Deadlock `src/server/services/fxRevaluationService.ts:242,315,347` Duplicate-date check counts reversed/void entries, while `undoRevaluation` creates a re” |
 | OPEN-2489 | needs-verification | A8-002 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:62 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:62 · source ID A8-002 · src/server/commands/periods.ts:103-108 · audit recorded no structured status — verbatim: “**A8-002** Multi-Currency Display `src/server/commands/periods.ts:103-108,116` `period.yearclose` hardcodes `/ 100` when formatting net income for JPY (0-decimal) and KWD (3-decima” |
-| OPEN-2490 | needs-verification | A8-006 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:63 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:63 · source ID A8-006 · src/server/services/ledgerBulkCommit.ts:383 · audit recorded no structured status — verbatim: “**A8-006** Approval TOCTOU `src/server/services/ledgerBulkCommit.ts:383` Uses stale pre-transaction `wsData` when evaluating `serverApproval` instead of in-transaction `wsNow`. **F” |
+| OPEN-2490 | needs-verification | A8-006 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:63 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:63 · source ID A8-006 · src/server/services/ledgerBulkCommit.ts:383 · code check FAILED: src/server/services/ledgerBulkCommit.ts:383 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**A8-006** Approval TOCTOU `src/server/services/ledgerBulkCommit.ts:383` Uses stale pre-transaction `wsData` when evaluating `serverApproval` instead of in-transaction `wsNow`. **F” |
 | OPEN-2491 | needs-verification | A8-011b | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:64 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:64 · source ID A8-011b · src/server/services/assetTransferService.ts:115-128 · audit recorded no structured status — verbatim: “**A8-011b** Asset Transfer Undo `src/server/services/assetTransferService.ts:115-128`, `depreciationService.ts:66` `undoTransfer` allows undoing an account transfer after post-tran” |
 | OPEN-2492 | needs-verification | A8-014 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:65 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:65 · source ID A8-014 · src/server/services/payRunService.ts:163-173 · audit recorded no structured status — verbatim: “**A8-014** Payroll Approval Period Lock `src/server/services/payRunService.ts:163-173` `postPayRun` skips `postingLock` check when `payrollApproval` or `twoPersonOn` saves a run as” |
 | OPEN-2493 | needs-verification | A8-021 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:66 | audit/agent8-2026-11-16/01-CHECKPOINT-AND-FINDINGS.md:66 · source ID A8-021 · src/server/services/stockClosingService.ts:71-73 · audit recorded no structured status — verbatim: “**A8-021** Serializable Isolation `src/server/services/stockClosingService.ts:71-73` `writeStockClosing` reads `transactions`, `chartAccounts`, `inventory` via `db` outside its ser” |
@@ -2994,27 +2988,27 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/FOR_YOU.md | 166 |
 | docs/TRACKER.md | 156 |
 | FINDINGS.md | 60 |
-| docs/BUG_PATTERNS.md | 50 |
-| docs/coordination/AI-3.md | 40 |
+| docs/BUG_PATTERNS.md | 49 |
+| docs/coordination/AI-3.md | 39 |
 | GitHub #1333 | 38 |
 | docs/TODO_2.md | 33 |
 | GitHub #1335 | 27 |
 | GitHub #1319 | 17 |
 | GitHub #1325 | 15 |
+| GitHub #1329 | 12 |
 | docs/coordination/AI-4.md | 12 |
-| GitHub #1329 | 11 |
 | GitHub #1067 | 10 |
 | docs/coordination/AI-7.md | 10 |
 | GitHub #1322 | 9 |
 | docs/coordination/AI-6.md | 8 |
-| docs/coordination/AI-2.md | 8 |
 | GitHub #1372 | 7 |
 | docs/coordination/AI-10.md | 7 |
-| docs/coordination/AI-5.md | 7 |
+| docs/coordination/AI-2.md | 7 |
 | GitHub #1332 | 6 |
 | GitHub #1324 | 5 |
 | GitHub #1081 | 4 |
 | GitHub #150 | 4 |
+| docs/coordination/AI-5.md | 4 |
 | docs/coordination/AI-9.md | 4 |
 | GitHub #1321 | 2 |
 | GitHub #1317 | 2 |
@@ -3032,4 +3026,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-8.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-17T02:20:03.594Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-17T02:22:05.573Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

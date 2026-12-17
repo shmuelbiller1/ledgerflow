@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T02:20:03.594Z",
+  "generatedAt": "2026-12-17T02:22:05.573Z",
   "issues": [
     {
       "number": 150,
@@ -1547,8 +1547,20 @@
         },
         {
           "id": null,
+          "checked": true,
+          "text": "BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec) · fixed in #1407 (d13a4bb9e)",
+          "grade": "P2"
+        },
+        {
+          "id": null,
           "checked": false,
-          "text": "BL1b · Statement import marks a bank line matched to an AI-categorised draft entry, so the close checklist counts it as done · found by the independent audit of #1395 (16 Dec)",
+          "text": "BL1c · A bank line's AI suggestion can be booked twice: \"create entry & match\" or pay-from-line replaces the suggested draft, and that draft can still be approved later, so the same money is posted twice · found by the audits of #1407 (17 Dec)",
+          "grade": "P2"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "BL1d · `ledgerHealthCheck` leaves out pending bank lines that carry a suggestion, so the health check undercounts unreconciled lines · found by the audits of #1407 (17 Dec)",
           "grade": "P2"
         },
         {
