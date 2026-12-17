@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-17 · Rows scanned: 2719 · Open: 731 (source-stated P0–P2: 135, unrated: 517, backlog P3: 79) · Decided: 29 · Done: 503 · Duplicates merged: 363
+Generated: 2026-12-17 · Rows scanned: 2720 · Open: 732 (source-stated P0–P2: 135, unrated: 518, backlog P3: 79) · Decided: 29 · Done: 503 · Duplicates merged: 363
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-17 · Rows scanned: 2719 · Open: 731 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 334 | listed and unticked in the source file |
+| Still open in its source | 335 | listed and unticked in the source file |
 | In progress | 104 | started, not finished ([~]) |
 | Waiting for an owner | 171 | questions/decisions that need the owner first |
 | Needs re-verification | 84 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **731** | sum of the rows above |
+| **Total open** | **732** | sum of the rows above |
 
-Severity coverage of those 731: **517 carry no severity** (no source states a grade — the check pass assigns it), 135 are source-graded P0–P2, 79 are P3 backlog.
+Severity coverage of those 732: **518 carry no severity** (no source states a grade — the check pass assigns it), 135 are source-graded P0–P2, 79 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 98 of 98 open rows that cite code have been read (on 2026-12-14): 41 still open in the code, 38 fixed in code (close candidates), 19 unclear; 0 cited rows not yet read. The other 633 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 98 of 98 open rows that cite code have been read (on 2026-12-14): 41 still open in the code, 38 fixed in code (close candidates), 19 unclear; 0 cited rows not yet read. The other 634 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 41 code-verified-still-open rows are, judged from the code: 21 none · 5 P2 · 15 P3.
 
@@ -56,11 +56,11 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 45 |
 | P2 | 88 |
 | P3 | 79 |
-| unrated | 517 |
+| unrated | 518 |
 
 | Owner | Open |
 |---|---|
-| unassigned | 179 |
+| unassigned | 180 |
 | Owner | 173 |
 | AI #1 | 157 |
 | AI #4 | 121 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 104 |
 | needs-owner | 171 |
 | needs-verification | 84 |
-| open | 334 |
+| open | 335 |
 | parked | 38 |
 
 ## Code check — 98 open rows read against the code (41 still open · 38 fixed · 19 unclear)
@@ -198,7 +198,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-022 | P1 | unassigned | open | UF3 · Uniform file B110 opening balance (field 1414) is the raw stored `openingBalanceCents`: earlier years' entries are ignored, and credit-type accounts keep the wrong sign · #1037 | GitHub #1322 (UF3) | no code cited | GitHub #1322:0 · source ID UF3 · #1037 |
 | OPEN-555 | P1 | unassigned | open | RV1 · `journal.reverse` reverses a *draft*: it posts a live `completed` reversal of an entry that never counted, which is a one-sided change to the GL · logic from `98afade4e` (10 Sep), moved by `a1cfc260d` (18 Nov) · fi | GitHub #1322 (RV1) | no code cited | AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:96 refuses only certified/void, never draft, and :162 posts the reversal as completed — a draft (never counted) gets a live opposite entry, a one-sided GL change. |
 | OPEN-556 | P1 | unassigned | open | RV2 · A reverse "replacement", like `journal.create`, keeps a caller-sent `reversalEventId` and document-link `metadata`: the new entry can be born "already reversed" (it can never be reversed) or falsely "owned" by an i | GitHub #1322 (RV2) | no code cited | AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:187-204 builds the replacement from ...replacement and ...(replacement.metadata), so a caller-sent reversalEventId and document-link metadata are kept on the new entry. |
-| OPEN-557 | P1 | unassigned | open | IC1 · Intercompany picks its clearing account by name, not by counterparty: with three companies, A→C is booked to A's "Due From B" · `reverseRoutes.ts:322` at the base, moved by `a1cfc260d` (18 Nov) | GitHub #1322 (IC1) | no code cited | AI #1 code check 15 Dec on main 4da5744: journalIntercompany.ts:73-74 takes the first account whose role is intercompany or whose name contains "intercompany", not one per counterparty; with three companies A→C can post to "Due From B". |
+| OPEN-557 | P1 | unassigned | open | IC1 · Intercompany picks its clearing account by name, not by counterparty: with three companies, A→C is booked to A's "Due From B" · `reverseRoutes.ts:322` at the base, moved by `a1cfc260d` (18 Nov) · fixed in #1413 (28 | GitHub #1322 (IC1) | no code cited | AI #1 code check 15 Dec on main 4da5744: journalIntercompany.ts:73-74 takes the first account whose role is intercompany or whose name contains "intercompany", not one per counterparty; with three companies A→C can post to "Due From B". |
 | OPEN-027 | P1 | unassigned | open | #1096 src/server/integrations/stripeConnectService.ts:331 — balanceTransactions.list pages with starting_after and stores the oldest id as cursor (374); Stripe lists newest first → after the first sync no new charge or f | GitHub #1325 | no code cited | GitHub #1325:0 · #1096 |
 | OPEN-028 | P1 | unassigned | open | #1097 src/server/integrations/stripeConnectService.ts:379 — fetchEntity accepts any quarantined payload with a payoutId, not only kind 'stripe_payout' → a quarantined payout.failed event (line 565) retried by a user is p | GitHub #1325 | no code cited | GitHub #1325:0 · #1097 |
 | OPEN-036 | P1 | unassigned | open | P1.1 (OPEN-036) Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc. | GitHub #1333 (P1.1) | no code cited | GitHub #1333:0 · source ID P1.1 |
@@ -323,7 +323,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (517): the source states no severity — assign it in the check pass
+## Open — unrated (518): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -361,6 +361,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-541 | unrated | unassigned | in-progress | RLS is real and tested. `supabase/tests/rls.test.sql` is 1,598 lines verifying: outsiders see nothing, viewers read but cannot write, bookkeepers cannot post or set lock dates, invite tokens are owner-only, browser direc | GitHub #1319 | no code cited | GitHub #1319:0 |
 | OPEN-546 | unrated | unassigned | in-progress | Assistant read scope does not leak sensitive data. Issue #1029: the assistant's read tools use a key-name denylist that misses employee pay/direct-deposit and vendor banking/tax identifiers. Fix the denylist (or switch t | GitHub #1319 | no code cited | GitHub #1319:0 · #1029 |
 | OPEN-548 | unrated | unassigned | open | Count what fraction of the month-end close is actually automated today. Anomaly detection, duplicate detection, bank rules, AI categorization, reconciliation — all present. Measure the real percentage of lines that auto- | GitHub #1319 | no code cited | GitHub #1319:0 |
+| OPEN-3164 | unrated | unassigned | open | IC1b · Intercompany follow-ups from the audit of #1413: (1) an untagged legacy clearing account reused by name is never tagged with the partner id, so two partner companies with the same name would still share it; (2) wh | GitHub #1322 | no code cited | GitHub #1322:0 · #1413, #1413 |
 | OPEN-559 | unrated | unassigned | in-progress | A1 Trace all admin screens, settings, routes, commands, scripts, DB columns/JSON fields/RLS, Stripe events, auth claims, user/workspace limits, caches and test-account provisioning. Produce a reader/writer matrix (file,  | GitHub #1335 (A1) | no code cited | GitHub #1335:0 · source ID A1 |
 | OPEN-562 | unrated | Owner | needs-owner | A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Reche | GitHub #1335 (A4) | no code cited | Checked 15 Dec on main 576aae2c4: scope all_owned_workspaces also covers workspaces the person owns later (platformGrantService.ts:261, coversFutureWorkspaces), and ownership is re-checked in the grant transaction (:390). Whether future-owned workspaces should be covered is the owner's call (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
 | OPEN-564 | unrated | Owner | needs-owner | A6 Inventory all quota/limit gates (seats, companies, storage, transactions where applicable, API, compute, AI credits/cost/rate caps); document exactly which are waived by which grant, retaining safety/security ceilings | GitHub #1335 (A6) | no code cited | Checked 15 Dec on main 576aae2c4: which gates each grant kind waives is a commercial choice the owner has not made yet (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
@@ -3000,9 +3001,9 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1325 | 15 |
 | GitHub #1329 | 12 |
 | docs/coordination/AI-4.md | 12 |
+| GitHub #1322 | 10 |
 | GitHub #1067 | 10 |
 | docs/coordination/AI-7.md | 10 |
-| GitHub #1322 | 9 |
 | docs/coordination/AI-6.md | 8 |
 | GitHub #1372 | 7 |
 | docs/coordination/AI-10.md | 7 |
@@ -3029,4 +3030,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-8.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-17T03:02:09.670Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-17T03:25:47.868Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
