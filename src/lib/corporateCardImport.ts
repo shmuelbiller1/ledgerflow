@@ -118,10 +118,13 @@ function parseSignedAmountCents(raw: string, currency?: string): number | null {
   // integer; otherwise normalize the final comma to the decimal mark.
   if (numeric.includes(',') && !numeric.includes('.')) {
     const digits = currencyDigits(currency);
-    const comma = numeric.lastIndexOf(',');
-    const tail = numeric.length - comma - 1;
-    if (tail === digits && comma > 0 && !/^\d{1,3}(,\d{3})+$/.test(numeric)) numeric = `${numeric.slice(0, comma).replace(/,/g, '')}.${numeric.slice(comma + 1)}`;
-    else numeric = numeric.replace(/,/g, '');
+    const unsigned = numeric.replace(/^[+-]/, '');
+    const comma = unsigned.lastIndexOf(',');
+    const tail = unsigned.length - comma - 1;
+    if (tail === digits && comma > 0 && !/^\d{1,3}(,\d{3})+$/.test(unsigned)) {
+      const sign = numeric.match(/^[+-]/)?.[0] || '';
+      numeric = `${sign}${unsigned.slice(0, comma).replace(/,/g, '')}.${unsigned.slice(comma + 1)}`;
+    } else numeric = numeric.replace(/,/g, '');
   } else numeric = numeric.replace(/,/g, '');
   if (!/^[+-]?\d+(\.\d{1,4})?$/.test(numeric)) return null;
   const neg = parenNeg || numeric.startsWith('-');

@@ -9,7 +9,7 @@ import { ConfirmButton } from '../ui/ConfirmButton';
 import { toast } from 'sonner';
 import { StrategicEngine } from '../../services/strategicEngine';
 import { TruthEngine } from '../../modules/integrity/TruthEngine';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import {
   Package, Plus, Trash2, Edit2, BarChart3, Database, Zap,
@@ -82,8 +82,18 @@ function InventorySessionBoundary() {
   const guestKey = useGuestSessionKey();
   const guestReady = useGuestReady();
   const guestError = useGuestSetupError();
+  const guestSubscription = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => guestSubscription.current?.(), []);
   if (guest && (!guestKey || !guestReady)) {
-    if (guestError) return <div role="alert" className="space-y-3 p-4"><p>The sample company could not be loaded: {guestError}</p><button type="button" className="min-h-11 underline" onClick={() => { clearGuestSetupError(); void import('../../lib/guestCompany').then(({ loadGuestCompany, publishGuestCompany }) => { loadGuestCompany(); publishGuestCompany(); }).catch(notifyGuestSetupError); }}>Retry loading sample company</button></div>;
+    if (guestError) return <div role="alert" className="space-y-3 p-4"><p>The sample company could not be loaded: {guestError}</p><button type="button" className="min-h-11 underline" onClick={() => {
+      clearGuestSetupError();
+      guestSubscription.current?.();
+      guestSubscription.current = undefined;
+      void import('../../lib/guestCompany').then(({ loadGuestCompany, subscribeGuestCompany }) => {
+        guestSubscription.current = subscribeGuestCompany();
+        loadGuestCompany();
+      }).catch(notifyGuestSetupError);
+    }}>Retry loading sample company</button></div>;
     return <p role="status">Loading the sample company…</p>;
   }
   return <InventoryForSession key={JSON.stringify([workspaceId, uid, identity, guest ? guestKey : null])} />;

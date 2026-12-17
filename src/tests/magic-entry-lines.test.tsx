@@ -166,6 +166,16 @@ describe('quick entry: what it sends', () => {
     assert.ok(toasts.of('error').some(t => /in EUR but your books are in USD/.test(t)));
   });
 
+  test('lowercase ISO currency next to an amount is still refused rather than posted in book currency', async () => {
+    const toasts = captureToasts();
+    const server = stubServer(serverScenarios.ok(), { isSave: isTxSave });
+    await openAndParse('paid 80 eur for hosting');
+    await save();
+    await settle();
+    assert.equal(server.saves().length, 0);
+    assert.ok(toasts.of('error').some(t => /in EUR but your books are in USD/.test(t)));
+  });
+
   // Codex on #1137: the local parser reads "Amazon" as the payee. Before, it was dropped, so the plan took the
   // merchant's name for the Amazon card and paid from it without asking; now it asks, and the payee is saved.
   test('EU-B6: the payee the local parser reads is the merchant, never the money account', async () => {

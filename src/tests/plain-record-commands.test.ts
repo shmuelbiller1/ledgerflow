@@ -308,14 +308,28 @@ test('OPEN-146: plain record saves cannot change standard-cost basis with stock 
   assert.equal(updated.ok, true);
 });
 
-test('OPEN-1515: deleting an imported plain record removes its deterministic external link in the same transaction', async () => {
+test('OPEN-1515: deleting an imported inventory item removes only its own external link in the same transaction', async () => {
   const db = seeded();
-  db.seed('taxRates/imported', { id: 'imported', workspaceId, name: 'Imported rate', externalLinkId: 'csv-import:link-1' });
-  db.seed('externalEntityLinks/csv-import:link-1', { id: 'csv-import:link-1', workspaceId, externalId: 'upstream-1' });
-  const result = await remove(db, { collection: 'taxRates', id: 'imported' });
+  db.seed('inventory/imported', { id: 'imported', workspaceId, name: 'Imported item', externalLinkId: 'csv-import:link-1' });
+  db.seed('externalEntityLinks/csv-import:link-1', {
+    id: 'csv-import:link-1', workspaceId, entityType: 'inventoryItem', internalId: 'imported', externalId: 'upstream-1',
+  });
+  const result = await remove(db, { collection: 'inventory', id: 'imported' });
   assert.equal(result.ok, true);
   assert.equal(db.read('externalEntityLinks/csv-import:link-1'), undefined);
-  assert.equal(db.read('taxRates/imported'), undefined);
+  assert.equal(db.read('inventory/imported'), undefined);
+});
+
+test('OPEN-1515: an edited externalLinkId cannot delete another workspace or record\'s lineage', async () => {
+  const db = seeded();
+  db.seed('inventory/attacker', { id: 'attacker', workspaceId, name: 'Attacker record', externalLinkId: 'other-link' });
+  db.seed('externalEntityLinks/other-link', {
+    id: 'other-link', workspaceId, entityType: 'inventoryItem', internalId: 'victim', externalId: 'upstream-victim',
+  });
+  const result = await remove(db, { collection: 'inventory', id: 'attacker' });
+  assert.equal(result.ok, true);
+  assert.equal(db.read('externalEntityLinks/other-link')?.internalId, 'victim');
+  assert.equal(db.read('inventory/attacker'), undefined);
 });
 
 test('LN1: a generic save cannot rewrite a loan\'s instalment list or re-price it once money moved', async () => {

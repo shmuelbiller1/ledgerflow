@@ -37,6 +37,10 @@ export function hasEffectiveRuleCondition(cond: AutoRule['condition'] | undefine
     || Boolean(cond.dateRange?.start || cond.dateRange?.end);
 }
 
+function normalizeDescriptionMatch(value: string): string {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
 export function evaluateRuleCondition(rule: AutoRule, tx: Transaction): boolean {
   if (rule.isActive === false || rule.groupIsActive === false) return false;
   const cond = rule.condition;
@@ -45,12 +49,15 @@ export function evaluateRuleCondition(rule: AutoRule, tx: Transaction): boolean 
   const desc = (tx.description || '').toLowerCase();
   const payee = (tx.payee || '').toLowerCase();
 
-  // 1. Description contains
+  // 1. Description contains. The generated merchant key and source text use this same normalization,
+  // so punctuation and Hebrew niqqud don't make an immediately-created rule miss its source transaction.
   if (cond.descriptionContains && cond.descriptionContains.trim().length > 0) {
     const searchTarget = cond.descriptionContains.trim().toLowerCase();
-    if (!desc.includes(searchTarget) && !payee.includes(searchTarget)) {
-      return false;
-    }
+    const normalizedTarget = normalizeDescriptionMatch(searchTarget);
+    const matches = normalizedTarget
+      ? normalizeDescriptionMatch(tx.description || '').includes(normalizedTarget) || normalizeDescriptionMatch(tx.payee || '').includes(normalizedTarget)
+      : desc.includes(searchTarget) || payee.includes(searchTarget);
+    if (!matches) return false;
   }
 
   // 1b. Description starts with

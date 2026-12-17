@@ -69,6 +69,13 @@ describe('A-134 corporate card CSV import + async file guard', () => {
     assert.equal(kwd.charges[0].amountText, '1.250', 'KWD has three minor units');
   });
 
+  test('a leading sign does not disable thousands grouping in three-decimal currencies', () => {
+    const csv = ['Date,Merchant,Amount,Currency', '2026-10-12,Hotel,"+1,234",KWD'].join('\n');
+    const result = parseCorporateCardCsv(csv, { claimCurrency: 'KWD' });
+    assert.equal(result.charges[0].amountCents, 1_234_000, 'KWD 1,234 is 1,234,000 minor units');
+    assert.equal(result.charges[0].amountText, '1234.000');
+  });
+
   test('quoted decimal-comma amount is read as a decimal, not a thousands separator', () => {
     const csv = ['Date,Merchant,Amount,Currency', '2026-10-12,Hotel,"412,50",USD'].join('\n');
     const result = parseCorporateCardCsv(csv, { claimCurrency: 'USD' });

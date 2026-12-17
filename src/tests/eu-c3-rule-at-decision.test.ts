@@ -33,6 +33,19 @@ test('EU-C3: the rule carries the account and the labels, and the next Shell lin
 });
 
 
+test('EU-C3: generated rules match punctuation and Hebrew niqqud in the source merchant', () => {
+  for (const source of ['ACME-HOSTING', 'שָׁלוֹם 0042']) {
+    const generated = ruleFromDecision({ payee: source, accountId: 'fuel' });
+    assert.ok(generated, `${source} should produce a merchant rule`);
+    const suggestion = suggestFromRules(
+      [{ ...generated!, id: `r-${source}`, uid: 'u' } as AutoRule],
+      { description: source, amountCents: 1000, date: '2026-11-12' },
+      { accounts },
+    );
+    assert.equal(suggestion?.accountId, 'fuel', `${source} matches its own generated rule`);
+  }
+});
+
 test('EU-C3: generic payment rails do not become rules for every line on that rail', () => {
   assert.equal(merchantKey('PayPal', 'PAYPAL *NETFLIX'), 'netflix');
   assert.equal(merchantKey('Zelle', 'ZELLE PAYMENT'), '');

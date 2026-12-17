@@ -128,6 +128,22 @@ test('A-72: Entity A only: 250.00 + 1,000.00 − 400.00 = 850.00', () => {
   assert.equal(statement.endingBalanceCents, 85000);
 });
 
+test('pre-period allocated payments remain available to compute an entity statement opening balance', () => {
+  const priorInvoice = invoice('INV-PRIOR', 10_000, '2026-01-10', 'Entity A');
+  const priorPayment = payment('PAY-PRIOR', 10_000, '2026-01-20', [
+    { documentId: 'INV-PRIOR', amountCents: 10_000 },
+  ]);
+  const scoped = scopeStatementDocuments(
+    { invoices: [priorInvoice], bills: [], payments: [priorPayment], credits: [] },
+    'Entity A', 'world', { startDate: '2026-02-01', endDate: '2026-02-28' },
+  );
+  assert.deepEqual(scoped.payments.map(p => p.id), ['PAY-PRIOR']);
+  assert.equal(scoped.paymentsWithoutScope, 0, 'pre-period omissions do not inflate diagnostics for this period');
+  const statement = computeStatement(customer, scoped.invoices, [], scoped.payments, '2026-02-01', '2026-02-28', 'customer');
+  assert.equal(statement.openingBalanceCents, 0);
+  assert.equal(statement.endingBalanceCents, 0);
+});
+
 test('A-72: Entity B only: 0.00 + 600.00 − 600.00 = 0.00', () => {
   const scoped = scopeStatementDocuments({ invoices, bills: [], payments, credits: [] }, 'Entity B');
   assert.deepEqual(scoped.invoices.map(i => i.id), ['INV-B']);

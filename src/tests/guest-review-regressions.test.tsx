@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
-import { loadGuestCompany, publishGuestCompany, replaceGuestCompany } from '../lib/guestCompany';
+import { loadGuestCompany, publishGuestCompany, replaceGuestCompany, subscribeGuestCompany } from '../lib/guestCompany';
 import { endGuestDatabase, startGuestDatabase, initializeGuestDatabase, guestSession, guestReady, guestRows, writeGuestBatch } from '../lib/db/guestDatabase';
 import { readGuestStages, saveGuestStages, saveGuestAlerts } from '../lib/guestSettings';
 import { saveGuestNumbering, allocateGuestNumber } from '../lib/guestNumbering';
@@ -20,6 +20,16 @@ import { setComponentWorkspace } from './helpers/componentFixtures';
 const initial = useAuthStore.getState();
 afterEach(() => { cleanup(); useAuthStore.getState().setIsGuest(false); useAuthStore.setState(initial); endGuestDatabase(); sessionStorage.clear(); });
 function sample() { useAuthStore.setState({ user: null, isGuest: false }); useAuthStore.getState().setIsGuest(true); loadGuestCompany(); }
+
+test('retry-safe guest subscription republishes later database writes', () => {
+  sample();
+  const stop = subscribeGuestCompany();
+  const item = guestRows('inventory')[0];
+  assert.ok(item);
+  writeGuestBatch([{ op: 'update', table: 'inventory', id: item.id, data: { unitCostCents: 4321 } }], guestSession()!);
+  assert.equal(useLedgerStore.getState().inventory.find(row => row.id === item.id)?.unitCostCents, 4321);
+  stop();
+});
 
 test('sample customer metadata patches preserve unrelated and protected history and delete null-marked keys', async () => {
   sample();

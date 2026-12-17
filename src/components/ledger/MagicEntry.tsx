@@ -30,7 +30,8 @@ function typedCurrencyProblem(text: string, books?: string): string | null {
   const named = new Set<string>();
   // any ISO 4217 code written next to the amount ('80 SEK', 'BRL 80'), or in capitals anywhere ('from USD account')
   const codeWords = [
-    ...[...text.matchAll(/\d\s*([A-Z]{3})\b|\b([A-Z]{3})\s*\d/g)].map(m => m[1] || m[2]),
+    ...[...text.matchAll(/\d\s*([A-Za-z]{3})\b|\b([A-Za-z]{3})\s*\d/g)].map(m => m[1] || m[2]),
+    // Standalone codes remain uppercase-only, so ordinary prose like "for" is not treated as a currency.
     ...[...text.matchAll(/\b([A-Z]{3})\b/g)].map(m => m[1]),
   ];
   for (const w of codeWords) {

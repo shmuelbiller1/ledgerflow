@@ -292,13 +292,13 @@ export function scopeStatementDocuments<I, B, P, C>(
   let unappliedCents = 0;
   for (const payment of payments) {
     const date = String(propertyOf(payment, 'date') || '').slice(0, 10);
-    if ((options.startDate && date < options.startDate) || (options.endDate && date > options.endDate)) continue;
+    const inReportingPeriod = (!options.startDate || date >= options.startDate) && (!options.endDate || date <= options.endDate);
     if (options.direction && propertyOf(payment, 'direction') !== options.direction) continue;
     const all = allocationsOf(payment);
     const inScope = all.filter(a => documentIds.has(a.documentId));
     const posted = isPostedPayment(payment);
-    if (posted) {
-      // Only a posted payment is money on the statement, so only its missing part is reported.
+    if (posted && inReportingPeriod) {
+      // Only a posted payment in the reporting period is counted in excluded-payment diagnostics.
       const amountRaw = propertyOf(payment, 'amountCents');
       const amount = Math.abs(typeof amountRaw === 'number' && Number.isFinite(amountRaw) ? amountRaw : 0);
       const applied = all.reduce((sum, a) => sum + Math.abs(a.amountCents), 0);
