@@ -59,7 +59,7 @@ const invoices = [
 
 const payments = [
   {
-    id: 'p1', workspaceId: 'ws-a', direction: 'received', method: 'bank_transfer',
+    id: 'p1', workspaceId: 'ws-a', number: 'R-1', direction: 'received', method: 'bank_transfer',
     amountCents: 1_180_000, status: 'posted', date: '2026-03-20', unappliedCents: 0,
     allocations: [{ documentId: 'inv1', documentType: 'invoice', amountCents: 1_180_000 }],
   },
@@ -140,7 +140,7 @@ describe('Uniform Structure file screen', () => {
     setWorkspace(true);
     render(<UniformStructureReportView />);
 
-    // record counts: A100 + 3 B100 + 3 B110 + C100 + D110 + D120 + Z900 = 11, no M100
+    // record counts: A100 + 3 B100 + 3 B110 + 2 C100 (invoice 305, receipt 400) + D110 + D120 + Z900 = 12, no M100
     // (RowTable makes the first column a row header, the rest are cells)
     const countsTable = screen.getByRole('table', { name: 'Records in BKMVDATA.TXT' });
     const countRows = within(countsTable).getAllByRole('row').slice(1);
@@ -149,9 +149,9 @@ describe('Uniform Structure file screen', () => {
         within(row).getByRole('rowheader').textContent,
         ...within(row).getAllByRole('cell').map(cell => cell.textContent),
       ]),
-      [['A100', '1'], ['B100', '3'], ['B110', '3'], ['C100', '1'], ['D110', '1'], ['D120', '1'], ['Z900', '1']],
+      [['A100', '1'], ['B100', '3'], ['B110', '3'], ['C100', '2'], ['D110', '1'], ['D120', '1'], ['Z900', '1']],
     );
-    assert.match(screen.getByText(/Total records/).textContent || '', /11/);
+    assert.match(screen.getByText(/Total records/).textContent || '', /12/);
     const balance = screen.getByText(/Journal balance/).parentElement?.textContent || '';
     assert.ok(balance.includes(formatCurrency(1_180_000, 'ILS')), balance);
     assert.ok(balance.includes('='), 'debits and credits shown as equal');

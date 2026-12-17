@@ -10,14 +10,20 @@
  * Deliberate limitations, surfaced as `notes` the screen shows:
  * - Inventory (M100) is not written: opening/in/out totals per item are not carried by the
  *   item records, and fabricating them would misstate the stock file. `inventory` is empty.
- * - Payments only attach to documents this export writes, dated inside the period; unapplied
- *   cash has no document to sit under (D120 needs one) and is counted in `skipped`.
+ * - UF1: each posted customer payment of the period is written as its own receipt (type 400)
+ *   with a D120 line, as spec 1.31 §4.5 describes; D120 lines never sit under a tax invoice or a
+ *   bill. Payments made to vendors are not documents this business issues and are not written.
+ * - UF3: an account's opening balance (B110 field 1414) is its balance at the end of the year
+ *   before — the stored opening plus every earlier posted entry, debit positive. Income and
+ *   expense accounts open at zero: the books record no year-end close, so earlier years' profit is
+ *   not moved into an equity account here, and a note says so.
  * - Document numbers come from the record itself; a document with no number is reported by
  *   the writer as a problem rather than given an invented number.
  *
  * Pure: no store, no I/O.
  */
 import { isPostable, lineAmount, isTransactionInDateRange } from '../txFilters';
+import { balancesAsOf } from '../closingSnapshot';
 import type {
   Bill,
   ChartAccount,
@@ -78,10 +84,10 @@ export interface UniformBooksResult {
   skipped: {
     /** Documents in the period that are drafts/void and therefore not written. */
     documents: number;
-    /** Posted payments in the period with no allocation to an exported document. */
-    paymentsUnapplied: number;
-    /** Allocations in the period whose document is not part of this export. */
-    allocationsToSkippedDocuments: number;
+    /** Posted customer payments in the period with no number, written without one (the writer reports it). */
+    receiptsWithoutNumber: number;
+    /** Posted payments made to vendors in the period: not receipts, so not written. */
+    vendorPayments: number;
   };
   /** Base currency and תיק ניכויים, passed through for the writer's options. */
   baseCurrency: string;
@@ -91,6 +97,7 @@ export interface UniformBooksResult {
 const INVOICE_STATUSES = new Set(['pending', 'sent', 'paid', 'partially_paid', 'overdue', 'approved', 'invoiced']);
 const BILL_STATUSES = new Set(['pending', 'approved', 'paid', 'partially_paid', 'overdue', 'unpaid']);
 const CREDIT_STATUSES = new Set(['open', 'applied', 'partially_applied']);
+const PROFIT_AND_LOSS_TYPES = new Set(['income', 'revenue', 'expense', 'cost_of_goods', 'cogs']);
 
 const PAYMENT_METHOD_CODES: Record<string, UniformPaymentMethod> = {
   cash: '1',
@@ -137,6 +144,63 @@ function inYear(date8: string, year: string): boolean {
   return date8.slice(0, 4) === year;
 }
 
+type DocumentLine = UniformFixtureInput['documents'][number]['lines'][number];
+
+/** Split `total` over `weights` in proportion, whole units, largest remainder; Σ result = total. */
+function allocate(total: number, weights: number[]): number[] {
+  const sum = weights.reduce((acc, w) => acc + w, 0);
+  const exact = weights.map(w => (total * w) / sum);
+  const out = exact.map(Math.floor);
+  let left = total - out.reduce((acc, v) => acc + v, 0);
+  const order = exact.map((v, i) => [v - Math.floor(v), i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+  for (let k = 0; left > 0 && k < order.length; k += 1, left -= 1) out[order[k][1]] += 1;
+  return out;
+}
+
+/**
+ * D110 lines of one document. UF2: the lines as entered can include VAT (prices-include-tax) and
+ * sit before the document discount, so when they do not add up to the document's net amount
+ * (C100 1221) they are restated: the pre-discount net is P = N·G/(G−D) (G the lines as entered,
+ * D the discount in the same terms), P and N are spread over the lines by their entered amount,
+ * and each line gets unit price (1265) from its share of P, discount (1266) = share of P − share
+ * of N, and total (1267) = share of N, so Σ1267 = C100 net. Recorded figures only, no new rates.
+ */
+function documentLines(doc: ExportableDocument, documentNo: string, netCents: number): DocumentLine[] {
+  const raw: Array<{ description: string; quantity: number; grossCents: number; rateCents?: number; vatRatePercent?: number }> = [];
+  if ('items' in doc && doc.items && doc.items.length > 0) {
+    for (const item of doc.items) {
+      raw.push({ description: item.description, quantity: item.quantity, grossCents: item.amountCents, rateCents: item.rateCents, vatRatePercent: item.taxRate });
+    }
+  } else if ('splits' in doc && doc.splits && doc.splits.length > 0) {
+    for (const split of doc.splits) {
+      const quantity = split.quantity && split.quantity > 0 ? split.quantity : 1;
+      raw.push({ description: split.description || documentNo, quantity, grossCents: split.amountCents, rateCents: Math.round(split.amountCents / quantity), vatRatePercent: split.taxRate ?? documentTaxRate(doc) });
+    }
+  } else {
+    // No recorded lines (credits, line-less invoices): one line carrying the document's own
+    // figures — quantity 1 so the line total is exactly the amount, never a rounded guess.
+    return [{ description: documentNo, quantity: 1, unitPriceExclVatCents: Math.max(0, netCents), vatRatePercent: documentTaxRate(doc) }];
+  }
+  const entered = raw.reduce((acc, line) => acc + line.grossCents, 0);
+  const discount = 'discountCents' in doc ? Math.max(0, Math.round(doc.discountCents || 0)) : 0;
+  const asIs = raw.map(line => ({ description: line.description, quantity: line.quantity, unitPriceExclVatCents: line.rateCents, vatRatePercent: line.vatRatePercent }));
+  if (entered === netCents && discount === 0) return asIs;
+  // Nothing to spread over, or no net amount the lines can be scaled to: keep the lines as recorded.
+  if (!Number.isFinite(entered) || entered <= 0 || entered - discount <= 0 || netCents <= 0 || raw.some(line => line.grossCents < 0)) return asIs;
+  const preDiscountNet = Math.round((netCents * entered) / (entered - discount));
+  const weights = raw.map(line => line.grossCents);
+  const pre = allocate(preDiscountNet, weights);
+  const net = allocate(netCents, weights);
+  return raw.map((line, i) => ({
+    description: line.description,
+    quantity: line.quantity,
+    unitPriceExclVatCents: line.quantity > 0 ? Math.round(pre[i] / line.quantity) : pre[i],
+    lineDiscountCents: pre[i] - net[i] || undefined,
+    lineTotalCents: net[i],
+    vatRatePercent: line.vatRatePercent,
+  }));
+}
+
 /**
  * Build the writer's input for one calendar tax year.
  *
@@ -147,7 +211,7 @@ function inYear(date8: string, year: string): boolean {
 export function buildUniformBooksInput(source: UniformBooksSource): UniformBooksResult {
   const notes: string[] = [];
   const problems: string[] = [];
-  const skipped = { documents: 0, paymentsUnapplied: 0, allocationsToSkippedDocuments: 0 };
+  const skipped = { documents: 0, receiptsWithoutNumber: 0, vendorPayments: 0 };
   const base = String(source.baseCurrency || 'ILS').trim().toUpperCase();
   const sameCurrency = (currency: string | undefined): boolean =>
     !currency || String(currency).trim().toUpperCase() === base;
@@ -191,6 +255,24 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
 
   // ---- Accounts: every chart account, plus the period's debit/credit totals from the journal ----
   const referencedKeys = new Set(journalEntries.map(entry => entry.accountKey));
+  // UF3: balance at the end of the year before, debit positive (balancesAsOf), summed per key
+  const priorYearEnd = `${String(Number(year) - 1).padStart(4, '0')}-12-31`;
+  const prior = balancesAsOf(source.accounts as ChartAccount[], source.transactions as Transaction[], priorYearEnd).balances;
+  const openingByKey = new Map<string, number>();
+  let earlierProfitAccounts = 0;
+  for (const account of source.accounts) {
+    const cents = prior[account.id] ?? 0;
+    if (!cents) continue;
+    if (PROFIT_AND_LOSS_TYPES.has(String(account.type || ''))) {
+      earlierProfitAccounts += 1;
+      continue;
+    }
+    const key = account.code || account.id;
+    openingByKey.set(key, (openingByKey.get(key) ?? 0) + cents);
+  }
+  if (earlierProfitAccounts > 0) {
+    notes.push(`${earlierProfitAccounts} income or expense account(s) have entries before ${year}; they open the year at zero and that earlier profit or loss is not added to an equity account's opening balance, because the books record no year-end close.`);
+  }
   const seenKeys = new Set<string>();
   const accounts: UniformFixtureInput['accounts'] = [];
   for (const account of source.accounts) {
@@ -202,7 +284,7 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
       accountName: account.name,
       trialBalanceCode: account.code || account.id,
       trialBalanceCodeDescription: account.category || account.type || account.name,
-      openingBalanceCents: account.openingBalanceCents,
+      openingBalanceCents: openingByKey.get(accountKey) ?? 0,
       totalDebitsCents: debitByAccount.get(accountKey) ?? 0,
       totalCreditsCents: creditByAccount.get(accountKey) ?? 0,
     });
@@ -223,7 +305,6 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
   }
 
   // ---- Documents: issued records of the year, mapped to the spec's Appendix 1 types ----
-  const exportedDocumentIds = new Map<string, { documentType: UniformDocumentType; documentNo: string }>();
   const documents: UniformFixtureInput['documents'] = [];
 
   const addDocument = (
@@ -248,39 +329,8 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
     const taxCents = documentTaxCents(doc);
     const amountInclVatCents = doc.amountCents;
     const documentNo = documentNumber(doc);
-    exportedDocumentIds.set(doc.id, { documentType, documentNo });
 
-    const lines: UniformFixtureInput['documents'][number]['lines'] = [];
-    if ('items' in doc && doc.items && doc.items.length > 0) {
-      for (const item of doc.items) {
-        lines.push({
-          description: item.description,
-          quantity: item.quantity,
-          unitPriceExclVatCents: item.rateCents,
-          vatRatePercent: item.taxRate,
-        });
-      }
-    } else if ('splits' in doc && doc.splits && doc.splits.length > 0) {
-      for (const split of doc.splits) {
-        const quantity = split.quantity && split.quantity > 0 ? split.quantity : 1;
-        lines.push({
-          description: split.description || documentNo,
-          quantity,
-          unitPriceExclVatCents: Math.round(split.amountCents / quantity),
-          vatRatePercent: split.taxRate ?? documentTaxRate(doc),
-        });
-      }
-    } else {
-      // No recorded lines (credits, line-less invoices): one line carrying the document's own
-      // figures — quantity 1 so the line total is exactly the amount, never a rounded guess.
-      lines.push({
-        description: documentNo,
-        quantity: 1,
-        unitPriceExclVatCents: Math.max(0, amountInclVatCents - taxCents),
-        vatRatePercent: documentTaxRate(doc),
-      });
-    }
-
+    const lines = documentLines(doc, documentNo, amountInclVatCents - taxCents);
     documents.push({
       documentType,
       documentNo,
@@ -295,50 +345,45 @@ export function buildUniformBooksInput(source: UniformBooksSource): UniformBooks
   };
 
   for (const invoice of source.invoices) addDocument(invoice, '305', invoice.customerName, INVOICE_STATUSES);
-  for (const bill of source.bills) addDocument(bill, '500', bill.vendorName, BILL_STATUSES);
+  for (const bill of source.bills) addDocument(bill, '700', bill.vendorName, BILL_STATUSES);
   for (const credit of source.creditNotes) addDocument(credit, '330', credit.customerName, CREDIT_STATUSES);
-  for (const credit of source.vendorCredits) addDocument(credit, '410', credit.vendorName, CREDIT_STATUSES);
+  for (const credit of source.vendorCredits) addDocument(credit, '710', credit.vendorName, CREDIT_STATUSES);
 
-  documents.sort((a, b) => (a.issueDate === b.issueDate ? a.documentNo.localeCompare(b.documentNo) : a.issueDate.localeCompare(b.issueDate)));
-
-  // ---- Payments applied to exported documents, as D120 rows under their document ----
+  // ---- UF1: each posted customer payment is its own receipt (400) with its D120 line ----
   for (const payment of source.payments) {
     const date8 = uniformDate8(payment.date);
     if (!inYear(date8, year) || payment.status !== 'posted') continue;
-    const code = PAYMENT_METHOD_CODES[payment.method] ?? '9';
-    for (const allocation of payment.allocations || []) {
-      if (allocation.amountCents > 0 && !exportedDocumentIds.has(allocation.documentId)) {
-        skipped.allocationsToSkippedDocuments += 1;
-      }
-    }
-    const applicable = (payment.allocations || []).filter(allocation => {
-      const target = exportedDocumentIds.get(allocation.documentId);
-      return target && allocation.amountCents > 0;
-    });
-    if (applicable.length === 0) {
-      skipped.paymentsUnapplied += 1;
+    if (payment.direction !== 'received') {
+      skipped.vendorPayments += 1;
       continue;
     }
     if (!sameCurrency(payment.currency)) {
       problems.push(`A posted payment on ${date8} is in ${payment.currency}; the Uniform Structure file needs ${source.baseCurrency} amounts, so it cannot be written.`);
       continue;
     }
-    for (const allocation of applicable) {
-      const target = exportedDocumentIds.get(allocation.documentId)!;
-      const document = documents.find(doc => doc.documentNo === target.documentNo && doc.documentType === target.documentType);
-      if (!document) continue;
-      document.payments.push({ paymentMethod: code, amountCents: allocation.amountCents, date: date8 });
-    }
+    const documentNo = documentNumber(payment);
+    if (!documentNo) skipped.receiptsWithoutNumber += 1;
+    documents.push({
+      documentType: '400',
+      documentNo,
+      issueDate: date8,
+      customerName: payment.contactName,
+      amountInclVatCents: payment.amountCents,
+      lines: [],
+      payments: [{ paymentMethod: PAYMENT_METHOD_CODES[payment.method] ?? '9', amountCents: payment.amountCents, date: date8 }],
+    });
   }
+
+  documents.sort((a, b) => (a.issueDate === b.issueDate ? a.documentNo.localeCompare(b.documentNo) : a.issueDate.localeCompare(b.issueDate)));
 
   if (skipped.documents > 0) {
     notes.push(`${skipped.documents} draft or void document(s) in ${year} are not written to the file.`);
   }
-  if (skipped.paymentsUnapplied > 0) {
-    notes.push(`${skipped.paymentsUnapplied} posted payment(s) in ${year} are not applied to an exported document and are not written as D120 records.`);
+  if (skipped.receiptsWithoutNumber > 0) {
+    notes.push(`${skipped.receiptsWithoutNumber} posted customer payment(s) in ${year} have no receipt number; the writer reports each one rather than inventing a number.`);
   }
-  if (skipped.allocationsToSkippedDocuments > 0) {
-    notes.push(`${skipped.allocationsToSkippedDocuments} payment allocation(s) in ${year} point at documents this file does not include.`);
+  if (skipped.vendorPayments > 0) {
+    notes.push(`${skipped.vendorPayments} posted payment(s) to vendors in ${year} are not receipts and are not written as documents.`);
   }
   if (source.inventoryItemCount > 0) {
     notes.push(`${source.inventoryItemCount} inventory item(s) exist, but M100 stock records are not written by this version: opening/in/out totals are not carried by the item records and are not invented.`);

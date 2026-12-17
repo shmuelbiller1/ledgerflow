@@ -548,8 +548,12 @@ export function writeUniformFiles(input: UniformFixtureInput, options: UniformWr
         1265: line.unitPriceExclVatCents !== undefined
           ? fmtAmount(ctx, line.unitPriceExclVatCents, 15, `Unit price of document ${doc.documentNo} line ${index + 1}`, false)
           : undefined,
-        1267: line.unitPriceExclVatCents !== undefined
-          ? fmtAmount(ctx, Math.round(line.unitPriceExclVatCents * line.quantity), 15, `Line total of document ${doc.documentNo} line ${index + 1}`, false)
+        // UF2: a discount reduces the document, so it is written negative (spec note 2.4)
+        1266: line.lineDiscountCents
+          ? fmtAmount(ctx, -Math.abs(line.lineDiscountCents), 15, `Line discount of document ${doc.documentNo} line ${index + 1}`, false)
+          : undefined,
+        1267: line.lineTotalCents !== undefined || line.unitPriceExclVatCents !== undefined
+          ? fmtAmount(ctx, line.lineTotalCents ?? Math.round((line.unitPriceExclVatCents ?? 0) * line.quantity), 15, `Line total of document ${doc.documentNo} line ${index + 1}`, false)
           : undefined,
         1268: line.vatRatePercent !== undefined
           ? fmtNum(ctx, String(Math.round(line.vatRatePercent * 100)), 4, `VAT rate of document ${doc.documentNo} line ${index + 1}`, false)

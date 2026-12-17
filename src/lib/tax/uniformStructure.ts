@@ -337,25 +337,38 @@ export const UNIFORM_RECORD_LAYOUTS: readonly UniformRecordLayout[] = [
 /** The spec's system constant, written in fields 1005 (A000), 1104 (A100) and 1154 (Z900). */
 export const UNIFORM_SYSTEM_CONSTANT = '&OF1.31&';
 
-/** Document type codes (spec Appendix 1). */
+/**
+ * Document type codes — spec 1.31 Appendix 1 (נספח 1), copied from the published table. UF1: the
+ * earlier table here was wrong from 325 up (400 was "Debit Note", 500 "Supplier Invoice"…).
+ */
 export const UNIFORM_DOCUMENT_TYPES = {
   '100': 'Order',
   '200': 'Delivery Note',
+  '205': 'Agent Delivery Note',
   '210': 'Return Note',
   '300': 'Invoice / Transaction Invoice',
   '305': 'Tax Invoice',
+  '310': 'Consolidated Invoice',
   '320': 'Tax Invoice / Receipt',
-  '325': 'Credit Note',
   '330': 'Credit Tax Invoice',
-  '340': 'Receipt',
-  '400': 'Debit Note',
-  '410': 'General Credit Note',
-  '420': 'Transfer Note',
-  '430': 'Purchase Document',
-  '500': 'Supplier Invoice',
-  '600': 'Consolidated Receipt',
-  '700': 'Credit Card Charge / Credit',
-  '710': 'Credit Card Receipt',
+  '340': 'Reserve Invoice',
+  '345': 'Agent Invoice',
+  '400': 'Receipt',
+  '405': 'Donation Receipt',
+  '410': 'Cash Withdrawal',
+  '420': 'Bank Deposit',
+  '500': 'Purchase Order',
+  '600': 'Purchase Delivery Note',
+  '610': 'Purchase Return',
+  '700': 'Purchase Tax Invoice',
+  '710': 'Purchase Credit',
+  '800': 'Opening Stock',
+  '810': 'General Stock In',
+  '820': 'General Stock Out',
+  '830': 'Warehouse Transfer',
+  '840': 'Stock Count Adjustment',
+  '900': 'Production Report - In',
+  '910': 'Production Report - Out',
 } as const;
 
 export type UniformDocumentType = keyof typeof UNIFORM_DOCUMENT_TYPES;
@@ -423,6 +436,10 @@ export interface UniformFixtureInput {
       description: string;
       quantity: number;
       unitPriceExclVatCents?: number;
+      /** UF2: field 1266, the line's discount (written negative, as a reducing amount). */
+      lineDiscountCents?: number;
+      /** UF2: field 1267, the line's total after its discount, excl. VAT; defaults to unit × quantity. */
+      lineTotalCents?: number;
       vatRatePercent?: number;
     }>;
     payments: Array<{

@@ -1,9 +1,10 @@
 /**
  * E-33: the books → Uniform Structure assembler. Hand-worked from small book records: only
  * postable in-year entries become B100 lines, issued documents map to the spec's Appendix 1
- * types (305/500/330/410), applied posted payments become D120 rows, drafts and unapplied
- * cash are counted and reported instead of written, and the assembled input feeds the writer
- * to a downloadable file.
+ * types (305/700/330/710; UF1), each posted customer payment becomes its own receipt (400) with
+ * its D120 row, D110 lines add up to the document's net (UF2), B110 openings carry earlier
+ * years (UF3), drafts are counted and reported instead of written, and the assembled input
+ * feeds the writer to a downloadable file.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -74,6 +75,8 @@ function source(overrides: Partial<UniformBooksSource> = {}): UniformBooksSource
     payments: [
       {
         id: 'p1',
+        number: 'R-1',
+        contactName: 'Acme',
         direction: 'received',
         method: 'bank_transfer',
         amountCents: 1180000,
@@ -105,16 +108,18 @@ test('assembled books feed the writer to a downloadable file with the expected r
   const counts = Object.fromEntries(out.recordCounts.map(entry => [entry.code, entry.count]));
   assert.equal(counts.B100, 3, 'three journal lines');
   assert.equal(counts.B110, 3, 'three chart accounts');
-  assert.equal(counts.C100, 1, 'one invoice as document 305');
-  assert.equal(counts.D120, 1, 'the applied payment');
+  assert.equal(counts.C100, 2, 'the invoice (305) and the receipt (400)');
+  assert.equal(counts.D120, 1, 'the receipt\'s payment line');
   assert.equal(out.journalDebitsCents, 1180000);
   assert.equal(out.journalCreditsCents, 1180000);
   assert.deepEqual(out.documentTypeTotals, [
     { documentType: '305', count: 1, totalInclVatCents: 1180000, vatAmountCents: 180000 },
+    { documentType: '400', count: 1, totalInclVatCents: 1180000, vatAmountCents: 0 },
   ]);
-  // the payment wrote as bank transfer (method 4) under the invoice
+  // the payment wrote as bank transfer (method 4) under its own receipt, not under the invoice
   const d120 = out.bkmvdataText.split('\r\n').find(row => row.startsWith('D120'));
   assert.ok(d120);
+  assert.equal(d120.slice(UNIFORM_D120.fields[0].width + 9 + 9, UNIFORM_D120.fields[0].width + 9 + 9 + 3), '400');
   let methodOffset = 0; // the fields array includes recordCode itself
   for (const field of UNIFORM_D120.fields) {
     if (field.key === 'paymentMethod') break;
@@ -155,39 +160,66 @@ test('non-postable and out-of-year journal entries never reach B100', () => {
   assert.equal(result.input.journalEntries[0].transactionNo, '1');
 });
 
-test('a posted payment with no exported document is counted and reported, never written', () => {
+test('UF1: every posted customer payment is its own receipt (400), applied or not; drafts and vendor payments are not', () => {
   const books = source({
     invoices: [],
     payments: [
       {
-        id: 'p1',
-        direction: 'received',
-        method: 'cash',
-        amountCents: 5000,
-        status: 'posted',
-        allocations: [{ documentId: 'missing', documentType: 'invoice', amountCents: 5000 }],
-        unappliedCents: 5000,
-        date: '2025-03-05',
+        id: 'p1', number: 'R-7', contactName: 'Walk-in', direction: 'received', method: 'cash', amountCents: 5000, status: 'posted',
+        allocations: [{ documentId: 'missing', documentType: 'invoice', amountCents: 5000 }], unappliedCents: 0, date: '2025-03-05',
       } as unknown as Payment,
       {
-        id: 'p2',
-        direction: 'received',
-        method: 'check',
-        amountCents: 100,
-        status: 'draft',
-        allocations: [],
-        unappliedCents: 100,
-        date: '2025-03-06',
+        id: 'p2', number: 'R-8', direction: 'received', method: 'check', amountCents: 100, status: 'draft',
+        allocations: [], unappliedCents: 100, date: '2025-03-06',
+      } as unknown as Payment,
+      {
+        id: 'p3', number: 'PM-1', direction: 'made', method: 'bank_transfer', amountCents: 7000, status: 'posted',
+        allocations: [], unappliedCents: 7000, date: '2025-03-07',
       } as unknown as Payment,
     ],
   });
   const result = buildUniformBooksInput(books);
-  assert.equal(result.skipped.paymentsUnapplied, 1, 'the posted one; drafts are ignored entirely');
-  assert.equal(result.input.documents.length, 0);
-  assert.ok(result.notes.some(note => /not applied to an exported document/.test(note)), result.notes.join(' | '));
+  assert.deepEqual(result.input.documents, [{
+    documentType: '400', documentNo: 'R-7', issueDate: '20250305', customerName: 'Walk-in',
+    amountInclVatCents: 5000, lines: [],
+    payments: [{ paymentMethod: '1', amountCents: 5000, date: '20250305' }],
+  }]);
+  assert.equal(result.skipped.vendorPayments, 1);
+  assert.ok(result.notes.some(note => /payment\(s\) to vendors in 2025 are not receipts/.test(note)), result.notes.join(' | '));
+  const out = writeUniformFiles(result.input, { ...OPTIONS, baseCurrency: result.baseCurrency });
+  assert.deepEqual(out.problems, []);
 });
 
-test('documents map to the spec types: bill 500, credit note 330, vendor credit 410', () => {
+test('UF1: D120 rows never sit under a tax invoice, even when two documents share a number', () => {
+  const books = source({
+    invoices: [invoice({ id: 'inv1', number: '1001' })],
+    bills: [
+      { id: 'b1', number: '1001', vendorName: 'V1', amountCents: 1000, taxAmountCents: 0, status: 'paid', date: '2025-03-02' } as unknown as Bill,
+      { id: 'b2', number: '1001', vendorName: 'V2', amountCents: 2000, taxAmountCents: 0, status: 'paid', date: '2025-03-03' } as unknown as Bill,
+    ],
+  });
+  const result = buildUniformBooksInput(books);
+  for (const doc of result.input.documents) {
+    assert.equal(doc.payments.length, doc.documentType === '400' ? 1 : 0, `${doc.documentType} ${doc.documentNo}`);
+  }
+  assert.deepEqual(result.input.documents.map(doc => `${doc.documentType}:${doc.documentNo}:${doc.customerName}`).sort(),
+    ['305:1001:Acme', '400:R-1:Acme', '700:1001:V1', '700:1001:V2']);
+});
+
+test('UF1: a customer payment with no number is reported, never given an invented number', () => {
+  const books = source({
+    payments: [{
+      id: 'p9', direction: 'received', method: 'cash', amountCents: 100, status: 'posted', allocations: [], unappliedCents: 100, date: '2025-03-05',
+    } as unknown as Payment],
+  });
+  const result = buildUniformBooksInput(books);
+  assert.equal(result.skipped.receiptsWithoutNumber, 1);
+  const out = writeUniformFiles(result.input, { ...OPTIONS, baseCurrency: result.baseCurrency });
+  assert.equal(out.canDownload, false);
+  assert.ok(out.problems.some(problem => /Document number .*is missing/.test(problem)), out.problems.join(' | '));
+});
+
+test('documents map to the spec types: bill 700, credit note 330, vendor credit 710 (UF1)', () => {
   const books = source({
     invoices: [],
     transactions: [],
@@ -213,13 +245,13 @@ test('documents map to the spec types: bill 500, credit note 330, vendor credit 
   });
   const result = buildUniformBooksInput(books);
   const byType = Object.fromEntries(result.input.documents.map(doc => [doc.documentType, doc]));
-  assert.deepEqual(Object.keys(byType).sort(), ['330', '410', '500']);
-  assert.equal(byType['500'].documentNo, 'B-9');
-  assert.equal(byType['500'].customerName, 'Supply Co');
-  assert.equal(byType['500'].amountInclVatCents, 236000);
-  assert.equal(byType['500'].lines.length, 1, 'one split → one D110 line');
+  assert.deepEqual(Object.keys(byType).sort(), ['330', '700', '710']);
+  assert.equal(byType['700'].documentNo, 'B-9');
+  assert.equal(byType['700'].customerName, 'Supply Co');
+  assert.equal(byType['700'].amountInclVatCents, 236000);
+  assert.equal(byType['700'].lines.length, 1, 'one split → one D110 line');
   assert.equal(byType['330'].lines.length, 1, 'line-less credit note → one synthetic line');
-  assert.equal(byType['410'].lines[0].quantity, 1);
+  assert.equal(byType['710'].lines[0].quantity, 1);
 });
 
 test('inventory never gets invented: M100 is empty and the gap is a note', () => {
@@ -240,7 +272,7 @@ test('a foreign-currency document or payment blocks the file instead of being wr
     ],
     payments: [
       {
-        id: 'p1', direction: 'received', method: 'cash', amountCents: 5000, currency: 'USD',
+        id: 'p1', number: 'R-2', direction: 'received', method: 'cash', amountCents: 5000, currency: 'USD',
         status: 'posted', date: '2025-03-05', unappliedCents: 0,
         allocations: [{ documentId: 'inv1', documentType: 'invoice', amountCents: 5000 }],
       } as unknown as Payment,
@@ -250,7 +282,7 @@ test('a foreign-currency document or payment blocks the file instead of being wr
   assert.deepEqual(result.input.documents.map(doc => doc.documentNo), ['1001'], 'the USD invoice is not written as ILS');
   assert.ok(result.problems.some(problem => /Document 1002 is in USD/.test(problem) && /cannot be written/.test(problem)), result.problems.join(' | '));
   assert.ok(result.problems.some(problem => /posted payment on 20250305 is in USD/.test(problem)), result.problems.join(' | '));
-  assert.deepEqual(result.input.documents[0].payments, [], 'no D120 rows from the USD payment');
+  assert.deepEqual(result.input.documents.flatMap(doc => doc.payments), [], 'no receipt or D120 rows from the USD payment');
   // a base-currency document with the same shape passes with no problems
   const clean = buildUniformBooksInput(source({ payments: [] }));
   assert.deepEqual(clean.problems, []);
@@ -277,4 +309,86 @@ test('a journal account outside the chart is reported and still gets an account 
   assert.ok(result.input.accounts.some(entry => entry.accountKey === 'ghost'));
   const out = writeUniformFiles(result.input, { ...OPTIONS, baseCurrency: result.baseCurrency });
   assert.equal(out.canDownload, true, 'the assembler supplied the B110 the journal needs');
+});
+
+// ---- UF2: D110 lines add up to the document's net amount ----
+
+function d110(result: ReturnType<typeof buildUniformBooksInput>, documentNo: string) {
+  return result.input.documents.find(doc => doc.documentNo === documentNo)!.lines;
+}
+
+test('UF2: prices entered with tax included are written without it, and Σ line totals = C100 net', () => {
+  // one line 1,180.00 entered tax-inclusive at 18%: the document is 1,000.00 + 180.00 VAT
+  const result = buildUniformBooksInput(source({
+    payments: [],
+    invoices: [invoice({
+      amountCents: 118000, taxAmountCents: 18000, pricesIncludeTax: true,
+      items: [{ id: 'i1', description: 'Chair', quantity: 2, rateCents: 59000, amountCents: 118000, accountId: 'a2', taxRate: 18 }],
+    } as Partial<Invoice>)],
+  }));
+  assert.deepEqual(d110(result, '1001'), [
+    { description: 'Chair', quantity: 2, unitPriceExclVatCents: 50000, lineDiscountCents: undefined, lineTotalCents: 100000, vatRatePercent: 18 },
+  ]);
+});
+
+test('UF2: a document discount is spread over the lines as line discounts', () => {
+  // lines 600.00 + 400.00, discount 100.00, then 18% VAT: net 900.00, VAT 162.00, total 1,062.00
+  const result = buildUniformBooksInput(source({
+    payments: [],
+    invoices: [invoice({
+      amountCents: 106200, taxAmountCents: 16200, discountCents: 10000,
+      items: [
+        { id: 'i1', description: 'A', quantity: 3, rateCents: 20000, amountCents: 60000, accountId: 'a2', taxRate: 18 },
+        { id: 'i2', description: 'B', quantity: 1, rateCents: 40000, amountCents: 40000, accountId: 'a2', taxRate: 18 },
+      ],
+    } as Partial<Invoice>)],
+  }));
+  const lines = d110(result, '1001');
+  assert.deepEqual(lines.map(l => [l.unitPriceExclVatCents, l.lineDiscountCents, l.lineTotalCents]), [[20000, 6000, 54000], [40000, 4000, 36000]]);
+  const doc = result.input.documents.find(entry => entry.documentNo === '1001')!;
+  assert.equal(lines.reduce((acc, l) => acc + (l.lineTotalCents ?? 0), 0), doc.amountAfterDiscountExclVatCents);
+  // the writer puts the discount in 1266 as a negative amount and the total in 1267
+  const out = writeUniformFiles(result.input, { ...OPTIONS, baseCurrency: result.baseCurrency });
+  assert.deepEqual(out.problems, []);
+  const rows = out.bkmvdataText.split('\r\n').filter(row => row.startsWith('D110'));
+  assert.equal(rows.length, 2);
+  assert.ok(rows[0].includes('-00000000006000+00000000054000'), rows[0]);
+});
+
+test('UF2: lines that already add up to the net are written as recorded', () => {
+  const result = buildUniformBooksInput(source({
+    payments: [],
+    invoices: [invoice({
+      amountCents: 11800, taxAmountCents: 1800,
+      items: [{ id: 'i1', description: 'A', quantity: 4, rateCents: 2500, amountCents: 10000, accountId: 'a2', taxRate: 18 }],
+    } as Partial<Invoice>)],
+  }));
+  assert.deepEqual(d110(result, '1001'), [{ description: 'A', quantity: 4, unitPriceExclVatCents: 2500, vatRatePercent: 18 }]);
+});
+
+// ---- UF3: B110 opening balance = balance at the end of the year before ----
+
+test('UF3: opening balances carry earlier years, debit positive; income and expense open at zero', () => {
+  const accounts = [
+    { id: 'bank', code: '1000', name: 'Bank', type: 'asset', openingBalanceCents: 1000000 },
+    { id: 'loan', code: '2200', name: 'Loan', type: 'liability', openingBalanceCents: 1000000 },
+    { id: 'sales', code: '4000', name: 'Sales', type: 'revenue', openingBalanceCents: 0 },
+  ] as ChartAccount[];
+  const result = buildUniformBooksInput(source({
+    accounts,
+    invoices: [],
+    payments: [],
+    transactions: [
+      tx('old', '2024-06-01', [line('o1', 'bank', 50000), line('o2', 'sales', -50000)]),
+      tx('older-draft', '2024-06-02', [line('d1', 'bank', 999), line('d2', 'sales', -999)], 'draft'),
+      tx('new', '2025-02-01', [line('n1', 'bank', 7000), line('n2', 'sales', -7000)]),
+    ],
+  }));
+  const opening = Object.fromEntries(result.input.accounts.map(entry => [entry.accountKey, entry.openingBalanceCents]));
+  // bank 10,000.00 stored + 500.00 earned in 2024; the 2025 entry is the year's activity, not its opening
+  assert.deepEqual(opening, { 1000: 1050000, 2200: -1000000, 4000: 0 });
+  assert.ok(result.notes.some(note => /1 income or expense account\(s\) have entries before 2025/.test(note)), result.notes.join(' | '));
+  const out = writeUniformFiles(result.input, { ...OPTIONS, baseCurrency: result.baseCurrency });
+  const loanRow = out.bkmvdataText.split('\r\n').find(row => row.startsWith('B110') && row.includes('Loan'))!;
+  assert.ok(loanRow.includes('-00000001000000'), loanRow);
 });
