@@ -184,9 +184,13 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     setRoleNote(`Saved: ${forRole === 'owner' ? 'owners' : `${forRole}s`} who have not arranged their own start from this layout.`);
   };
   const move = (id: DashboardWidget, direction: number) => {
-    const order = [...layout.order], index = order.indexOf(id), target = index + direction;
-    if (target < 0 || target >= order.length) return;
-    [order[index], order[target]] = [order[target], order[index]]; changeLayout({ ...layout, order });
+    const group = PRIMARY_WIDGETS.includes(id) ? PRIMARY_WIDGETS : MORE_WIDGETS;
+    const members = layout.order.filter(widget => group.includes(widget));
+    const index = members.indexOf(id), target = index + direction;
+    if (index < 0 || target < 0 || target >= members.length) return;
+    const order = [...layout.order];
+    const from = order.indexOf(id), to = order.indexOf(members[target]);
+    [order[from], order[to]] = [order[to], order[from]]; changeLayout({ ...layout, order });
   };
   const scoped = useMemo(() => {
     const belongs = (record: { workspaceId?: string }) => !workspaceId || record.workspaceId === workspaceId;
@@ -353,7 +357,12 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     </section>
     {children}
     {valid && <p className="text-sm text-[var(--muted)]">Previous period: {data?.previousPeriod.startDate} to {data?.previousPeriod.endDate}. Sparklines show 12 calendar months ending at the selected date.</p>}
-    <details className="group"><summary className="cursor-pointer min-h-11 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)]">Customize widgets<ChevronDown aria-hidden="true" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="space-y-1">{layout.order.map((id, index) => <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={`Move ${LABELS[id]} up`} disabled={index === 0} onClick={() => move(id, -1)} className="min-h-11 min-w-11 underline disabled:opacity-40">Up</button><button type="button" aria-label={`Move ${LABELS[id]} down`} disabled={index === layout.order.length - 1} onClick={() => move(id, 1)} className="min-h-11 min-w-11 underline disabled:opacity-40">Down</button></div>)}</div><button type="button" onClick={resetLayout} className="min-h-11 underline">Reset layout</button>
+    <details className="group"><summary className="cursor-pointer min-h-11 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)]">Customize widgets<ChevronDown aria-hidden="true" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="space-y-1">{layout.order.map(id => {
+        const group = PRIMARY_WIDGETS.includes(id) ? PRIMARY_WIDGETS : MORE_WIDGETS;
+        const members = layout.order.filter(widget => group.includes(widget));
+        const index = members.indexOf(id);
+        return <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={`Move ${LABELS[id]} up`} disabled={index === 0} onClick={() => move(id, -1)} className="min-h-11 min-w-11 underline disabled:opacity-40">Up</button><button type="button" aria-label={`Move ${LABELS[id]} down`} disabled={index === members.length - 1} onClick={() => move(id, 1)} className="min-h-11 min-w-11 underline disabled:opacity-40">Down</button></div>;
+      })}</div><button type="button" onClick={resetLayout} className="min-h-11 underline">Reset layout</button>
       {role === 'owner' && <div className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2">Starting dashboard for<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? 'owners' : `${r}s`}</option>)}</select></label><button type="button" onClick={() => void giveToRole()} className="min-h-11 underline">Give them this layout</button>{roleNote && <p role="status">{roleNote}</p>}</div>}</details>
     {storageError && <p role="status">Layout changed for this visit; this browser could not save it.</p>}
     {valid && (() => {

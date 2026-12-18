@@ -18,6 +18,7 @@ test('dashboard layout persists by user/workspace, resets, and hides misleading 
   localStorage.clear(); globalThis.fetch = (async () => new Response(JSON.stringify({ banks: [] }), { status: 200 })) as typeof fetch;
   const view = render(<DashboardWidgets />);
   assert.match(screen.getByRole('alert').textContent || '', /Incomplete data: transactions/);
+  assert.equal((screen.getByRole('button', { name: 'Move Net worth up' }) as HTMLButtonElement).disabled, true);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Revenue' }));
   assert.equal(screen.queryByRole('article', { name: 'Revenue' }), null);
   fireEvent.click(screen.getByRole('button', { name: 'Move You owe up' }));
