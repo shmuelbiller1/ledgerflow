@@ -23,6 +23,7 @@ import { ledgerWrite } from './ledgerDoor';
 import { allocateInTransaction } from './numberingService';
 import { notify } from './notificationService';
 import { logger } from '../utils/logger';
+import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl } from './budgetGuard';
 
 export interface ProcessRecurringResult {
   processedCount: number;
@@ -293,6 +294,11 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
     settleHomeCurrency(entryToPost, bookCurrencyOf(wsNow));
     // #654: the total is the settled home-currency debits, as every validated entry's is
     entryToPost.totalAmountCents = getAbsoluteTotal(entryToPost);
+    const plannedBudgetWarnings = await budgetWarningsFor(db, rule.workspaceId, wsNow, [entryToPost], tx);
+    try { enforceBudgetControl(wsNow, plannedBudgetWarnings); } catch (err) {
+      if (err instanceof BudgetBlocked) throw new Error(err.message, { cause: err });
+      throw err;
+    }
     await ledgerWrite(tx, txRef, entryToPost as unknown as Record<string, unknown>);
     tx.update(db.collection('recurring').doc(rule.id), {
       nextOccurrence, lastOccurrence: date, generatedCount: (Number(ruleSnap.data()?.generatedCount) || 0) + 1,

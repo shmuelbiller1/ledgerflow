@@ -7,6 +7,8 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
 import { createPaymentInTransaction } from './paymentService';
+import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
+import type { Transaction } from '../../types';
 
 type PaymentRecord = DocumentData;
 
@@ -141,6 +143,23 @@ export interface SplitBankLineInput {
 
 export interface SplitBankLinePrepared {
   splits: SplitBankLineInput['splits'];
+  budgetWarnings?: BudgetWarning[];
+}
+
+/** Read budget exposure before the ledger transaction opens; policy is re-read and enforced inside it. */
+export async function prepareSplitBankLineBudget(db: Firestore, input: SplitBankLineInput): Promise<SplitBankLinePrepared> {
+  const base = prepareSplitBankLine(input);
+  const [lineSnap, wsSnap] = await Promise.all([db.collection('bankLines').doc(input.bankLineId).get(), db.collection('workspaces').doc(input.workspaceId).get()]);
+  const line = lineSnap.data(); const workspace = wsSnap.data();
+  if (!line || line.workspaceId !== input.workspaceId || !workspace) return base;
+  const amount = Number(line.amountCents);
+  if (!Number.isSafeInteger(amount) || !amount) return base;
+  const sign = amount > 0 ? 1 : -1;
+  const tx = { id: `budget-preview-${input.bankLineId}`, workspaceId: input.workspaceId, uid: input.uid, date: String(line.date).slice(0, 10), status: 'completed', type: 'actual', currency: String(workspace.currency || ''), totalAmountCents: Math.abs(amount), lines: [
+    { accountId: input.bankAccountId || String(line.accountId || ''), amountCents: sign * Math.abs(amount) },
+    ...input.splits.map(split => ({ accountId: split.accountId, amountCents: -sign * split.amountCents })),
+  ] } as unknown as Transaction;
+  return { ...base, budgetWarnings: await budgetWarningsFor(db, input.workspaceId, workspace, [tx]) };
 }
 
 /** Refuse a split with no lines before any transaction opens. */
@@ -150,7 +169,7 @@ export function prepareSplitBankLine(input: SplitBankLineInput): SplitBankLinePr
 }
 
 export async function splitBankLine(db: Firestore, input: SplitBankLineInput) {
-  const prepared = prepareSplitBankLine(input);
+  const prepared = await prepareSplitBankLineBudget(db, input);
   return db.runTransaction(async (t) => splitBankLineInTransaction(db, t, input, prepared));
 }
 
@@ -191,6 +210,8 @@ export async function splitBankLineInTransaction(
         ...input.splits.map(s => ({ accountId: s.accountId, amountCents: -sign * s.amountCents, description: s.description || description })),
       ],
     }, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t);
+    const warnings = await budgetWarningsFor(db, input.workspaceId, workspace, [ledgerTx as unknown as Transaction], t);
+    enforceBudgetControl(workspace, warnings);
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     t.update(ref, { status: 'matched', matchedTransactionId: ledgerTx.id, accountId: bank.id, updatedAt: new Date().toISOString() });
     retireReplacedSuggestion(t, replaced);

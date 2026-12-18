@@ -164,18 +164,27 @@ function localeWritesDecimalComma(localeOverride?: string): boolean {
 
 /**
  * AF-011: many locales write the decimal with a comma ('12,50', '1.234,56', '1 234,56 €'). The comma is the
- * decimal point only when it is the last separator and exactly two digits follow it.
+ * decimal point only when it is the last separator and the currency's full minor-unit precision follows it.
  * Normalization only, not validation. TruthEngine reuses this rule on numeric literals
  * rather than maintaining a different separator heuristic (DC1 / PR-046).
  */
-export function normalizeAmountSeparators(text: string, opts: { complete?: boolean; locale?: string } = {}): string {
-  const m = text.match(/^([^\d,.]*)(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:[ ']\d{3})+|\d+),(\d{2})([^\d,.]*)$/);
+export function normalizeAmountSeparators(text: string, opts: { complete?: boolean; locale?: string; currency?: string } = {}): string {
+  const digits = currencyDigits(opts.currency);
+  // Keep the expression static for audit scanners; parsing precision is bounded below by the currency rules.
+  const m = text.match(/^([^\d,.]*)(\d{1,3}(?:\.\d{3})+|\d{1,3}(?:[ ']\d{3})+|\d+),(\d{1,4})([^\d,.]*)$/);
   if (!m) return text;
-  if (opts.complete && /^\d{1,3}$/.test(m[2]) && !localeWritesDecimalComma(opts.locale)) return text;
+  const commaDecimal = localeWritesDecimalComma(opts.locale);
+  const decimalDigits = Math.max(2, digits); // JPY can still parse localized fractional input, then round to whole yen.
+  if (m[3].length > decimalDigits) return text;
+  // Three trailing digits after a comma are grouping in decimal-point locales, even for pasted text.
+  if (m[3].length === 3 && !commaDecimal) return text;
+  // Completed localized input must carry the currency's full minor-unit precision.
+  if (opts.complete && commaDecimal && m[3].length !== decimalDigits) return text;
+  if (opts.complete && /^\d{1,3}$/.test(m[2]) && !commaDecimal) return text;
   return `${m[1]}${m[2].replace(/\./g, '')}.${m[3]}${m[4]}`;
 }
 
-export function isAmountText(val: string, opts: { complete?: boolean; locale?: string } = {}): boolean {
+export function isAmountText(val: string, opts: { complete?: boolean; locale?: string; currency?: string } = {}): boolean {
   const text = normalizeAmountSeparators(plainAmountText(val), opts);
   const inner = text.replace(/^\(/, '').replace(/\)$/, '').trim();
   if (!/\d/.test(inner)) return false;
@@ -202,7 +211,7 @@ export function parseAmountToCents(val: string | number | undefined | null, opts
     if (!Number.isFinite(val)) return 0;
     return new Decimal(val).mul(divisor).round().toNumber();
   }
-  const text = normalizeAmountSeparators(plainAmountText(val), { locale: opts.locale });
+  const text = normalizeAmountSeparators(plainAmountText(val), { locale: opts.locale, currency: opts.currency });
   if (!/\d/.test(text)) return 0;
   if (/\d[\s\p{L}\p{Sc}]*[+*/×÷=][\s\p{L}\p{Sc}(]*\d/u.test(text)) throw new Error(`"${text}" is not an amount`);
   const cleanStr = text.replace(/[^0-9.-]/g, '');
@@ -218,7 +227,7 @@ export function parseAmountToCents(val: string | number | undefined | null, opts
  */
 export function readAmountCents(val: string | null | undefined, opts: { locale?: string; currency?: string } = {}): number | null {
   const text = val == null ? '' : String(val);
-  if (!text.trim() || !isAmountText(text, { complete: true, locale: opts.locale })) return null;
+  if (!text.trim() || !isAmountText(text, { complete: true, locale: opts.locale, currency: opts.currency })) return null;
   const letters = plainAmountText(text).replace(/[A-Za-z]{1,3}(?=\s*\p{Sc})/gu, '').match(/[A-Za-z]+/g) || [];
   if (letters.some(w => w.length !== 3)) return null;
   try {

@@ -398,8 +398,8 @@ export const inventoryLandedCostCommand: CommandDefinition<typeof inventoryLande
   // a locked day is not a refusal here: the service moves the landing to today and says so (movedToOpenDay)
   resolveDate() { return undefined; },
   async prepare(ctx, input: InventoryLandedCostInput) {
-    // a dry run only calculates the plan: it writes nothing, so the command runner treats it as a preview
-    if (!input.dryRun) await prepareLandedCost(ctx.db, landedCostFor(ctx, input));
+    // Validate the request and stock-history readiness without holding a writer connection.
+    await prepareLandedCost(ctx.db, landedCostFor(ctx, input));
   },
   async handler(ctx, tx, input: InventoryLandedCostInput) {
     const result = await landInTransaction(ctx.db, tx, landedCostFor(ctx, input));

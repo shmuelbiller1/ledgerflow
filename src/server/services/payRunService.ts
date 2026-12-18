@@ -12,7 +12,7 @@ import { isCashAccount } from '../../lib/txFilters';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
 import { addDaysYMD } from '../../lib/fiscalCalendar';
-import type { ChartAccount, Employee } from '../../types';
+import type { ChartAccount, Employee, Transaction as LedgerEntry } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
 import { notify } from './notificationService';
 import { deferEffects } from './sandboxEffects';
@@ -245,6 +245,38 @@ function runPayRunTx<R>(db: Firestore, tx: Tx | undefined, work: (t: Tx) => Prom
   return tx ? work(tx) : db.runTransaction(work);
 }
 
+/** Read adapter for the service's transaction-shaped read helpers; deliberately opens no transaction/connection. */
+function readOnlyTx(): Tx {
+  return { get: (ref: { get(): Promise<unknown> }) => ref.get() } as unknown as Tx;
+}
+
+/** Exact expense lines for a pay run, read-only, so a budget preflight can happen before the writer transaction. */
+export async function payRunBudgetPreview(db: Firestore, input: PostPayRunInput, transaction?: Tx): Promise<LedgerEntry | null> {
+  {
+    const t = transaction || readOnlyTx();
+    const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
+    if (!workspace) return null;
+    const role = workspaceRole(workspace, input.uid);
+    if (!ROLES.includes(role)) return null;
+    if ((workspace.payrollApproval === true && role !== 'owner') || twoPersonOn(workspace)) return null;
+    const chosen = await chooseAccounts(t, db, input.workspaceId, input);
+    const employees = (await t.get(db.collection('employees').where('workspaceId', '==', input.workspaceId))).docs.map(d => ({ ...d.data(), id: d.id }) as Employee);
+    const schedule = input.schedule || 'all';
+    const time = await payableTime(t, db, input.workspaceId);
+    if (sharedTime(employees, time, input.date, schedule).length) return null;
+    const hours = hoursToPay(employees, time, input.date);
+    const { ytd, standing } = await standingYtd(t, db, input.workspaceId, input.date);
+    const totals = payRunTotals(employees, input.date, schedule, hours, ytd);
+    if (!totals.employees.length) return null;
+    refuseNegativeNet(totals.employees);
+    refuseBackdated(standing, input.date, totals.employees);
+    const lines = payRunLines(totals, chosen);
+    return { id: `payrun-budget-${input.workspaceId}-${input.date}`, workspaceId: input.workspaceId, uid: input.uid, date: input.date,
+      description: 'Payroll budget preflight', totalAmountCents: totals.costCents, currency: PAY_RUN_CURRENCY, status: 'completed', type: 'journal',
+      lines: lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents })) } as unknown as LedgerEntry;
+  }
+}
+
 export async function postPayRun(db: Firestore, input: PostPayRunInput, options?: PayRunTxOptions) {
   if (!DAY.test(input.date)) throw new PayRunError(400, 'Choose the pay date');
   const result = await runPayRunTx(db, options?.tx, async t => {
@@ -323,6 +355,18 @@ async function waitingRun(t: Tx, db: Firestore, input: Actor & { payRunId: strin
   if (run.status !== AWAITING) throw new PayRunError(409, 'This pay run is not waiting for approval');
   if (approving && !mayApprove(twoPerson, input.uid, run.uid)) throw new PayRunError(403, TWO_PERSON_REFUSAL);
   return { workspace, runRef, run };
+}
+
+/** Budget preflight for approving the immutable, stored pay-run lines. */
+export async function payRunApprovalBudgetPreview(db: Firestore, input: Actor & { payRunId: string }, transaction?: Tx): Promise<LedgerEntry | null> {
+  const run = (await (transaction ? transaction.get(db.collection('payRuns').doc(input.payRunId)) : db.collection('payRuns').doc(input.payRunId).get())).data() as StoredRun | undefined;
+  if (!run || run.workspaceId !== input.workspaceId || !Array.isArray(run.employees) || !run.employees.length || !run.accountIds) return null;
+  const chosen = await chooseAccounts(transaction || readOnlyTx(), db, input.workspaceId, run.accountIds);
+  const totals = totalsOfLines(run.employees);
+  const lines = payRunLines(totals, chosen);
+  return { id: `payrun-approval-budget-${input.payRunId}`, workspaceId: input.workspaceId, uid: input.uid, date: run.date,
+    description: 'Payroll approval budget preflight', totalAmountCents: totals.costCents, currency: PAY_RUN_CURRENCY, status: 'completed', type: 'journal',
+    lines: lines.map(line => ({ accountId: line.accountId, amountCents: line.amountCents })) } as unknown as LedgerEntry;
 }
 
 /** U-10: an owner approves a waiting run; the amounts that were sent for approval are posted. */

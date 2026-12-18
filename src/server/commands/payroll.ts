@@ -11,13 +11,14 @@ import { id200, optionalBool, nonempty, optionalId200, optionalText500, optional
  * the runner's transaction and audit writer, and checks every date in the file before posting.
  */
 
-import { approvePayRun, postPayRun, rejectPayRun, setPayrollApproval, setPayrollPosting, undoPayRun } from '../services/payRunService';
+import { approvePayRun, payRunApprovalBudgetPreview, payRunBudgetPreview, postPayRun, rejectPayRun, setPayrollApproval, setPayrollPosting, undoPayRun } from '../services/payRunService';
 import { preparePayrollImport, preparePayrollJournals, type PayrollImportResult, type PreparedPayrollImport } from '../services/payrollImportService';
 import { FieldValue } from '../db/firestore';
 import { ledgerWrite } from '../services/ledgerDoor';
 import { formatMoney } from '../../lib/moneyFormat';
 import { PAYROLL_COLUMN_SETS, type PayrollTotals } from '../../lib/payrollProviderImport';
 import type { AnyCommandDefinition, CommandAuditSummary, CommandContext, CommandDefinition } from './types';
+import { budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from '../services/budgetGuard';
 
 const bookMissing = { code: 'NOT_FOUND', when: 'The workspace does not exist.', next: 'Check the workspace.' };
 
@@ -58,14 +59,24 @@ export const payRunPostInput = z.object({
 
 type PayRunPostInput = z.output<typeof payRunPostInput>;
 
-export const payRunPostCommand: CommandDefinition<typeof payRunPostInput, Record<string, unknown>> = {
+export const payRunPostCommand: CommandDefinition<typeof payRunPostInput, Record<string, unknown>, BudgetWarning[]> = {
   name: 'payroll.run', apiKeyScope: 'write:workspaces',
   input: payRunPostInput,
   roles: [...RUNNERS],
+  async prepare(ctx, input: PayRunPostInput) {
+    if (!DAY.test(input.date)) return [];
+    const preview = await payRunBudgetPreview(ctx.db, { ...input, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    return preview ? budgetWarningsFor(ctx.db, ctx.workspaceId, ctx.workspace, [preview]) : [];
+  },
   async handler(ctx, tx, input: PayRunPostInput) {
     const { workspaceId: _bodyWorkspaceId, ...rest } = input;
     if (!DAY.test(input.date)) throw Object.assign(new Error('Choose the pay date and the four accounts'), { status: 400 });
-    return postPayRun(ctx.db, { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email }, { tx, afterCommit: ctx.afterCommit }) as Promise<Record<string, unknown>>;
+    const wsNow = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
+    const actor = { ...rest, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email };
+    const actualPlan = await payRunBudgetPreview(ctx.db, actor, tx);
+    const warnings = actualPlan ? await budgetWarningsFor(ctx.db, ctx.workspaceId, wsNow, [actualPlan], tx) : [];
+    enforceBudgetControl(wsNow, warnings);
+    return postPayRun(ctx.db, actor, { tx, afterCommit: ctx.afterCommit }) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {
     return {
@@ -192,11 +203,20 @@ export const payRunApprovalCommand: CommandDefinition<typeof payRunApprovalInput
 
 export const payRunApproveInput = z.object({ workspaceId: workspaceField, payRunId, again: optionalBool }).strict();
 
-export const payRunApproveCommand: CommandDefinition<typeof payRunApproveInput, Record<string, unknown>> = {
+export const payRunApproveCommand: CommandDefinition<typeof payRunApproveInput, Record<string, unknown>, BudgetWarning[]> = {
   name: 'payroll.approve', apiKeyScope: 'write:workspaces',
   input: payRunApproveInput,
   roles: [...DECIDERS],
+  async prepare(ctx, input) {
+    const preview = await payRunApprovalBudgetPreview(ctx.db, { payRunId: input.payRunId, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email });
+    return preview ? budgetWarningsFor(ctx.db, ctx.workspaceId, ctx.workspace, [preview]) : [];
+  },
   async handler(ctx, tx, input) {
+    const wsNow = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
+    const actor = { payRunId: input.payRunId, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email };
+    const actualPlan = await payRunApprovalBudgetPreview(ctx.db, actor, tx);
+    const warnings = actualPlan ? await budgetWarningsFor(ctx.db, ctx.workspaceId, wsNow, [actualPlan], tx) : [];
+    enforceBudgetControl(wsNow, warnings);
     return approvePayRun(ctx.db, {
       payRunId: input.payRunId, again: input.again, workspaceId: ctx.workspaceId, uid: ctx.actor, email: ctx.email,
     }, { tx, afterCommit: ctx.afterCommit }) as Promise<Record<string, unknown>>;
@@ -270,20 +290,27 @@ function payrollFigures(totals: PayrollTotals, currency: string) {
   return `${people}, gross ${formatMoney(totals.grossCents, currency)}, net ${formatMoney(totals.netCents, currency)}`;
 }
 
-export const payrollImportCommand: CommandDefinition<typeof payrollImportInput, PayrollImportResult, PreparedPayrollImport, CommandAuditSummary[]> = {
+type PreparedPayrollImportWithBudget = { plan: PreparedPayrollImport };
+export const payrollImportCommand: CommandDefinition<typeof payrollImportInput, PayrollImportResult, PreparedPayrollImportWithBudget, CommandAuditSummary[]> = {
   name: 'payroll.import', apiKeyScope: 'write:workspaces',
   input: payrollImportInput,
   roles: RUNNERS,
   peopleOnly: true,
   // Pay dates are inside the CSV, not one input field. Recheck each one in the transaction and
   // keep the import's 409 and row-specific message if any of those periods has closed.
-  prepare(ctx, input) {
-    return preparePayrollImport(ctx.db, payrollFileFor(ctx, input));
+  async prepare(ctx, input) {
+    const file = payrollFileFor(ctx, input);
+    const plan = await preparePayrollImport(ctx.db, file);
+    return { plan };
   },
   async handler(ctx, tx, input) {
+    const prepared = ctx.prepared as PreparedPayrollImportWithBudget;
+    const wsNow = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data();
     const { currency, journals } = await preparePayrollJournals(
-      ctx.db, payrollFileFor(ctx, input), ctx.prepared as PreparedPayrollImport, ctx.workspace, tx,
+      ctx.db, payrollFileFor(ctx, input), prepared.plan, ctx.workspace, tx,
     );
+    const warnings = await budgetWarningsFor(ctx.db, ctx.workspaceId, wsNow, journals.map(({ tx: entry }) => entry), tx);
+    enforceBudgetControl(wsNow, warnings);
     const entries: PayrollImportResult['entries'] = [];
     for (const { payDate, ref, tx: entry } of journals) {
       await ledgerWrite(tx, ref, { ...entry, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });

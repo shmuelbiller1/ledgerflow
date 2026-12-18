@@ -7,6 +7,7 @@ import { monthEnd, workspaceRole } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount, FixedAsset } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
+import { budgetWarningsFor, enforceBudgetControl } from './budgetGuard';
 
 /**
  * Month-end depreciation run (R-06): one ledger entry for all active fixed assets, dated the last
@@ -127,6 +128,8 @@ export async function runDepreciation(db: Firestore, input: { workspaceId: strin
       throw err;
     }
 
+    // The current asset balances, journal and budget exposure share this serializable transaction.
+    enforceBudgetControl(workspace, await budgetWarningsFor(db, input.workspaceId, workspace, [ledgerTx], t));
     ledgerCreate(t, db.collection('transactions').doc(ledgerTx.id), { ...ledgerTx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     const now = new Date().toISOString();
     for (const d of due) {

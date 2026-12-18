@@ -346,6 +346,7 @@ Your key, base URL and `ASSISTANT_MODEL_SIMPLE` were already there.
 - `ADMIN_ALERT_EMAIL`: where server alerts go.
 
 **Keys to save somewhere safe (a password manager), copied from Vercel → Settings → Environment Variables:**
+*(Owner, 17 Dec 2026: `SYSTEM_SALT` is backed up in four places. Done.)*
 1. **`SYSTEM_SALT` — the important one.** Recovery codes and backup-file signatures are made with it. If it is lost or
    changed, everyone's recovery codes stop working and old backup files are refused. Never change it; copy it as-is to any
    new server.
@@ -1298,6 +1299,8 @@ Most real break-ins come from a stolen owner password, not from the code. Use an
 7. **Passwords:** a different long password for each of these, kept in a password manager.
 
 When done, tell Claude; nothing else needs to change in the app.
+
+**Owner update, 17 Dec 2026:** recovery codes saved for GitHub, Vercel and Supabase, and `SYSTEM_SALT` backed up in four places. Two-step is on for the email account (owner, 17 Dec). Not yet confirmed: Stripe, Plaid and the AI provider. GitHub's `protect main` ruleset (checked by AI #1, 17 Dec) blocks deleting `main` and force-pushing to it, but does not require a pull request. *Default:* leave it that way, because a pull-request requirement would also stop the docs-only pushes to `main` that CLAUDE.md allows, unless the AIs are given a bypass.
 
 ## Uploaded files are checked before they are kept (3 Dec 2026, PR #1144)
 - **Done:** the server now looks at the real contents of every file attached in the app (receipts, Vault, attachments) and refuses web pages, scripts, SVG images, programs, the standard antivirus test file, a "PDF" or "image" that is not one, and names that would run when opened (`.html`, `.svg`, `.js`, `.exe`, `.bat` …). PDFs, images, Excel, Word, CSV and zip files are kept as before.

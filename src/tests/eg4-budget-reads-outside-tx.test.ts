@@ -1,13 +1,11 @@
 /**
- * EG-4 review (4366282441): the budget figures are read before the save's database transaction, never through the
- * pool while the transaction holds a connection. A whole save on a pool of one (PG_POOL_MAX=1) is not testable:
- * the save already hangs there with budgetControl 'off' (other reads inside the transaction, from before EG-4). So
- * this records, for every read of budgets and of balances (budgets, transactions by date, periodBalances), whether
- * a transaction was open, on both routes. Figures by hand: Rent budget 100.00 for Oct 2026, nothing posted.
+ * EG-4 regression: hard-budget checks re-read budgets and posted transactions through the writer's serializable
+ * transaction, so concurrent postings cannot both rely on the same stale preflight. Warn-mode preflight remains an
+ * outside-transaction read for the response; this records both paths. Figures by hand: Rent budget 100.00 for Oct 2026, nothing posted.
  *   bulk journal Rent 80.00 → 200, no warning (80.00 ≤ 100.00)
  *   single entry Rent 50.00 → 200, a warning: 80.00 + 50.00 = 130.00, 30.00 over
  *   block: bulk Rent 10.00 → 409 (130.00 + 10.00 = 140.00); single Rent 10.00 → 409
- * Every such read happens with no transaction open (before the fix they ran inside it).
+ * A hard-budget save must have an in-transaction budget read; the preflight can also read outside for warnings.
  */
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +16,7 @@ import type { Server } from 'node:http';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 
-describe('EG-4: the budget figures are read outside the save\'s transaction', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
+describe('EG-4: hard-budget checks use the writer transaction', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
   const ws = `ws_eg4p_${crypto.randomBytes(4).toString('hex')}`;
   const OWNER = 'owner-eg4p';
   let db: import('../server/db/pgFirestore').Firestore;
@@ -52,7 +50,7 @@ describe('EG-4: the budget figures are read outside the save\'s transaction', { 
     const realRun = db.runTransaction.bind(db);
     (db as unknown as { runTransaction: typeof db.runTransaction }).runTransaction = ((fn: never) => insideTx.run(true, () => realRun(fn))) as never;
     const realCollection = db.collection.bind(db);
-    (db as unknown as { collection: typeof db.collection }).collection = ((name: string) => { if (name === 'budgets' || name === 'periodBalances') reads.push({ name, open: insideTx.getStore() === true }); return realCollection(name); }) as never;
+    (db as unknown as { collection: typeof db.collection }).collection = ((name: string) => { if (name === 'budgets' || name === 'transactions' || name === 'periodBalances') reads.push({ name, open: insideTx.getStore() === true }); return realCollection(name); }) as never;
     ({ server, base } = await startRouteServer('/api/v1/transactions', (await import('../server/routes/transactionRoutes')).transactionRouter));
   });
 
@@ -72,7 +70,8 @@ describe('EG-4: the budget figures are read outside the save\'s transaction', { 
     assert.equal(second.status, 200, JSON.stringify(second.body));
     assert.equal(second.body.budgetWarnings?.[0].overCents, 3_000);
     assert.ok(reads.some(r => r.name === 'budgets'), 'the budgets were read');
-    assert.deepEqual(reads.filter(r => r.open), [], 'no budget read inside a transaction');
+    assert.ok(reads.some(r => r.name === 'budgets' && r.open), 'writer transaction re-reads budgets');
+    assert.ok(reads.some(r => r.name === 'transactions' && r.open), 'writer transaction reads current period postings');
   });
 
   test('block: both routes refuse on one connection', async () => {
@@ -82,6 +81,7 @@ describe('EG-4: the budget figures are read outside the save\'s transaction', { 
     const viaSingle = await single(1_000);
     assert.equal(viaSingle.status, 409, JSON.stringify(viaSingle.body));
     assert.match(String(viaSingle.body.message), /Over the budget for Rent/);
-    assert.deepEqual(reads.filter(r => r.open), [], 'no budget read inside a transaction');
+    assert.ok(reads.some(r => r.name === 'budgets' && r.open), 'block decision re-read budgets inside the transaction');
+    assert.ok(reads.some(r => r.name === 'transactions' && r.open), 'block decision read current postings inside the transaction');
   });
 });

@@ -126,9 +126,11 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
         { header: reportText('r.progress', 'Progress'), className: "text-right tabular-nums", headClassName: "", cell: (row) => row.progressPercent === null ? 'Not comparable' : `${row.progressPercent.toFixed(1)}%` },
         { header: reportText('r.comparison', 'Comparison'), headClassName: "", cell: (row) => row.result === 'currency-mismatch'
           ? `Not compared: ledger base ${row.baseCurrency || 'unknown'}, threshold ${row.thresholdCurrency}`
-          : row.result === 'over'
-            ? `${money(Math.abs(row.remainingCents || 0), row.baseCurrency)} over — review scope and dates`
-            : row.result === 'at'
+          : row.result === 'potentially-over'
+            ? `Could exceed if undecided sales qualify — review scope and dates`
+            : row.result === 'over'
+              ? `${money(Math.abs(row.remainingCents || 0), row.baseCurrency)} over — review scope and dates`
+              : row.result === 'at'
               ? 'At threshold — review scope and dates'
               : `${money(row.remainingCents || 0, row.baseCurrency)} below` },
         { header: reportText('r.official-sources', 'Official sources'), className: "whitespace-nowrap", headClassName: "", cell: (row) => (<><a className="underline" href={row.rule.source.url} target="_blank" rel="noopener noreferrer">{reportText('r.rule-source', 'Rule source')}</a>
