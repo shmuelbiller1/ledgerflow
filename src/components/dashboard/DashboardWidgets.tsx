@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import type { Workspace } from '../../types';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { collection, getDocs, limit, orderBy, query, where } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
@@ -23,9 +23,9 @@ import { reportVariance, reportPercent } from '../../lib/reportColumns';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { isPostable, isTransactionInDateRange } from '../../lib/txFilters';
 import { useScenarioStore } from '../../lib/scenarioStore';
-import { Info } from 'lucide-react';
 import BankFeedHealth from './BankFeedHealth';
 import DashboardTrendChart from './DashboardTrendChart';
+import { RowTable } from '../ui/RowTable';
 
 /**
  * D-85/D-82: plain words for the first four cards. The rest keep the accounting names.
@@ -33,8 +33,6 @@ import DashboardTrendChart from './DashboardTrendChart';
  */
 const LABELS: Record<DashboardWidget, string> = { revenue: 'Revenue', expenses: 'Expenses', profit: 'Profit', networth: 'Net worth', scenario: 'Scenario preview', summary: 'Account summary', cash: 'Cash', receivables: 'Owed to you', payables: 'You owe', billsDue: 'Bills due this week', banks: 'Bank and cash accounts', feeds: 'Bank feed health', recent: 'Recent transactions', integrity: 'Books balance' };
 const KPIS = ['networth', 'revenue', 'expenses', 'profit', 'cash'] as const;
-const PRIMARY_WIDGETS: readonly DashboardWidget[] = ['cash', 'profit', 'receivables', 'payables', 'banks', 'billsDue', 'recent'];
-const MORE_WIDGETS: readonly DashboardWidget[] = ['networth', 'revenue', 'expenses', 'integrity', 'summary', 'scenario', 'feeds'];
 /** Each refresh reads only the collections feeding its own widget; no global cache is overwritten. */
 const WIDGET_SOURCES: Record<DashboardWidget, readonly LedgerKey[]> = {
   revenue: ['accounts', 'transactions'], expenses: ['accounts', 'transactions'], profit: ['accounts', 'transactions'],
@@ -55,35 +53,11 @@ function readOwn(key: string): unknown { try { return JSON.parse(localStorage.ge
 /** "2026-11-01" → "Nov 1, 2026" (the date as written, no time-zone shift) */
 const shortDate = (iso: string) => { const d = new Date(`${iso}T00:00:00Z`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
 
-function InfoTooltip({ label, text }: { label: string; text: string }) {
-  const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState<{ left: number; top: number; width: number } | null>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const id = React.useId();
-  const show = () => {
-    const rect = trigger.current?.getBoundingClientRect();
-    if (!rect) { setOpen(true); return; }
-    const width = Math.min(256, Math.max(0, window.innerWidth - 16));
-    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-    setCoords({ left, top: rect.bottom + 4, width });
-    setOpen(true);
-  };
-  const hide = () => { setOpen(false); setCoords(null); };
-  return (
-    <span className="relative inline-flex" onMouseEnter={show} onMouseLeave={hide}>
-      <button ref={trigger} type="button" aria-label={`About ${label}`} aria-describedby={open ? id : undefined} onFocus={show} onBlur={hide} onClick={show} onKeyDown={event => { if (event.key === 'Escape') hide(); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
-        <Info aria-hidden="true" size={14} />
-      </button>
-      {open && <span id={id} role="tooltip" style={coords ? { left: coords.left, top: coords.top, width: coords.width } : undefined} className={`pointer-events-none z-50 w-64 max-w-[80vw] rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs font-normal text-[var(--text)] shadow-lg ${coords ? 'fixed' : 'absolute start-0 top-full mt-1'}`}>{text}</span>}
-    </span>
-  );
-}
-
-export default function DashboardWidgets({ children, afterTopBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode }) {
+export default function DashboardWidgets({ children }: { children?: React.ReactNode }) {
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
-  return <ScopedDashboardWidgets key={`${uid || 'guest'}:${workspaceId}`} afterTopBar={afterTopBar}>{children}</ScopedDashboardWidgets>;
+  return <ScopedDashboardWidgets key={`${uid || 'guest'}:${workspaceId}`}>{children}</ScopedDashboardWidgets>;
 }
-function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode }) {
+function ScopedDashboardWidgets({ children }: { children?: React.ReactNode }) {
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const isGuest = useAuthStore(state => state.isGuest && !state.user);
@@ -107,60 +81,29 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
   const [storageError, setStorageError] = useState(false);
   const [widgetSnapshots, setWidgetSnapshots] = useState<Partial<Record<DashboardWidget, WidgetRefreshState>>>({});
   const [refreshErrors, setRefreshErrors] = useState<Partial<Record<DashboardWidget, { workspaceId: string; message: string }>>>({});
-  const [refreshing, setRefreshing] = useState<DashboardWidget | 'all' | null>(null);
-  const [detailsFor, setDetailsFor] = useState<DashboardWidget | null>(null);
-  const moreKey = `lf_dashboard_more_open_v1:${uid || 'guest'}:${workspaceId || 'none'}`;
-  const [moreOpen, setMoreOpen] = useState(() => { try { return localStorage.getItem(moreKey) === '1'; } catch { return false; } });
-  const changeMoreOpen = (open: boolean) => { setMoreOpen(open); try { localStorage.setItem(moreKey, open ? '1' : '0'); } catch { /* best-effort: nothing kept to save */ } };
-  const refreshWidgets = async (ids: DashboardWidget[]) => {
-    if (isGuest || !workspaceId || refreshing !== null || ids.length === 0) return;
-    setRefreshing(ids.length === 1 ? ids[0] : 'all');
-    setRefreshErrors(state => {
-      const next = { ...state };
-      for (const id of ids) next[id] = undefined;
-      return next;
-    });
-    const updates: Partial<Record<DashboardWidget, WidgetRefreshState>> = {};
-    const errors: Partial<Record<DashboardWidget, { workspaceId: string; message: string }>> = {};
+  const [refreshing, setRefreshing] = useState<DashboardWidget | null>(null);
+  const refreshWidget = async (id: DashboardWidget) => {
+    if (isGuest || !workspaceId || refreshing !== null) return;
+    setRefreshing(id);
+    setRefreshErrors(state => ({ ...state, [id]: undefined }));
     try {
-      const keys = [...new Set(ids.flatMap(id => WIDGET_SOURCES[id]))];
-      const results = new Map<LedgerKey, { value?: WidgetSnapshot; truncated?: string[]; error?: string }>();
-      // Fetch each distinct source once and share it across the dependent widget snapshots.
-      await Promise.all(keys.map(async key => {
+      const values: WidgetSnapshot = {}, truncated: string[] = [];
+      // These are workspace-scoped client reads with the existing RLS enforcement.
+      for (const key of WIDGET_SOURCES[id]) {
         const spec: LedgerCollectionSpec = LEDGER_COLLECTIONS[key];
         const clauses = [where('workspaceId', '==', workspaceId)];
         if (spec.newestFirstBy) clauses.push(orderBy(spec.newestFirstBy, 'desc'));
         clauses.push(limit(spec.cap));
-        try {
-          // These are workspace-scoped client reads with the existing RLS enforcement.
-          const snap = await getDocs(query(collection(db, spec.collection), ...clauses));
-          results.set(key, {
-            value: { [key]: snap.docs.map(doc => ({ id: doc.id, ...doc.data() })) } as WidgetSnapshot,
-            truncated: snap.docs.length >= spec.cap ? [key] : [],
-          });
-        } catch (error) {
-          results.set(key, { error: error instanceof Error ? error.message : 'Refresh failed' });
-        }
-      }));
-      const at = Date.now();
-      for (const id of ids) {
-        const failedSource = WIDGET_SOURCES[id].find(key => results.get(key)?.error);
-        if (failedSource) {
-          errors[id] = { workspaceId, message: results.get(failedSource)?.error || 'Refresh failed' };
-          continue;
-        }
-        const values: WidgetSnapshot = {}, truncated: string[] = [];
-        for (const key of WIDGET_SOURCES[id]) {
-          const result = results.get(key);
-          if (result?.value) Object.assign(values, result.value);
-          if (result?.truncated) truncated.push(...result.truncated);
-        }
-        updates[id] = { workspaceId, values, truncated, at };
+        const snap = await getDocs(query(collection(db, spec.collection), ...clauses));
+        if (snap.docs.length >= spec.cap) truncated.push(key);
+        (values as Record<string, unknown>)[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       }
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
-      if (Object.keys(updates).length) setWidgetSnapshots(state => ({ ...state, ...updates }));
-      if (Object.keys(errors).length) setRefreshErrors(state => ({ ...state, ...errors }));
-      // A failed global live listener stays failed; these widgets can show their verified one-shot reads.
+      setWidgetSnapshots(state => ({ ...state, [id]: { workspaceId, values, truncated, at: Date.now() } }));
+      // A failed global live listener stays failed; this widget can show its verified one-shot read.
+    } catch (error) {
+      if (useAuthStore.getState().currentWorkspaceId === workspaceId)
+        setRefreshErrors(state => ({ ...state, [id]: { workspaceId, message: error instanceof Error ? error.message : 'Refresh failed' } }));
     } finally {
       if (useAuthStore.getState().currentWorkspaceId === workspaceId) setRefreshing(null);
     }
@@ -184,13 +127,9 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     setRoleNote(`Saved: ${forRole === 'owner' ? 'owners' : `${forRole}s`} who have not arranged their own start from this layout.`);
   };
   const move = (id: DashboardWidget, direction: number) => {
-    const group = PRIMARY_WIDGETS.includes(id) ? PRIMARY_WIDGETS : MORE_WIDGETS;
-    const members = layout.order.filter(widget => group.includes(widget));
-    const index = members.indexOf(id), target = index + direction;
-    if (index < 0 || target < 0 || target >= members.length) return;
-    const order = [...layout.order];
-    const from = order.indexOf(id), to = order.indexOf(members[target]);
-    [order[from], order[to]] = [order[to], order[from]]; changeLayout({ ...layout, order });
+    const order = [...layout.order], index = order.indexOf(id), target = index + direction;
+    if (target < 0 || target >= order.length) return;
+    [order[index], order[target]] = [order[target], order[index]]; changeLayout({ ...layout, order });
   };
   const scoped = useMemo(() => {
     const belongs = (record: { workspaceId?: string }) => !workspaceId || record.workspaceId === workspaceId;
@@ -238,6 +177,7 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
   const aging = (value: typeof ar, side: 'customer' | 'vendor') => {
     const agingReport = side === 'customer' ? 'ar-aging' : 'ap-aging';
     return <>
+      <p className="text-sm text-[var(--muted)]">Current unpaid amounts aged at {period.endDate}; documents dated later are excluded. Past payments are not rewound.</p>
       <dl className="space-y-1 mt-3">{AGING_BUCKETS.map(bucket => <div key={bucket.key} className="flex justify-between gap-2"><dt>{bucket.label}</dt><dd>{formatCurrency(value.rows.reduce((sum, row) => sum + row.buckets[bucket.key], 0), currency)}</dd></div>)}</dl>
       <h3 className="font-semibold mt-4">Top 5 overdue {side === 'customer' ? 'customers' : 'vendors'}</h3>
       {value.top.length === 0 ? <p>No overdue balances in the loaded documents.</p> : <ul>{value.top.map(row => <li key={row.partyId} className="flex justify-between gap-2 py-1"><bdi className="min-w-0 break-words">{row.partyName}</bdi><span className="tabular-nums shrink-0">{formatCurrency(row.overdue, currency)}</span></li>)}</ul>}
@@ -258,10 +198,20 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     if (KPIS.includes(id as typeof KPIS[number])) {
       const metric = id as typeof KPIS[number], delta = reportVariance(widgetData.current[metric], widgetData.previous[metric]);
       const targetReport = ['cash', 'networth'].includes(metric) ? 'balance-sheet' : 'pnl';
-      const tone = metric === 'expenses' ? 'out' : metric === 'revenue' || metric === 'profit' ? 'in' : 'balance';
       return <><a href={reportLink(targetReport)} onPointerEnter={() => preloadReportView(targetReport)} onFocus={() => preloadReportView(targetReport)} onClick={event => openReportInSpa(event, targetReport)} className="min-h-11 flex items-center text-2xl font-bold tabular-nums">{formatCurrency(widgetData.current[metric], currency)}<span className="sr-only"> Open {LABELS[id]} report</span></a>
-        <p className="text-sm text-[var(--muted)]">{['cash', 'networth'].includes(metric) ? `As of ${period.endDate}` : 'Selected period activity'} · Vs previous period: {formatCurrency(delta.amount, currency)} ({reportPercent(delta.percent)})</p>
-        <DashboardTrendChart chartId={`dashboard-${metric}`} rows={widgetData.months.map(month => ({ label: month.label, cents: month[metric] }))} label={LABELS[id]} currency={currency} tone={tone} periodEndDate={period.endDate} detailsOpen={detailsFor === id} onCloseDetails={() => setDetailsFor(null)} /></>;
+        <p className="text-sm">{['cash', 'networth'].includes(metric) ? `As of ${period.endDate}` : 'Selected period activity'}</p><p className="text-sm">Vs previous period: {formatCurrency(delta.amount, currency)} ({reportPercent(delta.percent)})</p>
+        <DashboardTrendChart chartId={`dashboard-${metric}`} rows={widgetData.months.map(month => ({ label: month.label, cents: month[metric] }))} label={LABELS[id]} currency={currency} /><details className="group"><summary className="cursor-pointer min-h-11 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)]">Monthly values<ChevronDown aria-hidden="true" size={15} className="transition-transform group-open:rotate-180" /></summary><RowTable
+          caption={(<>{LABELS[id]} last 12 months, last month through {period.endDate}</>)}
+          rows={widgetData.months}
+          rowKey={month => month.label}
+          tableClassName="w-full text-sm"
+          headRowClassName=""
+          bodyClassName=""
+          columns={[
+            { header: "Month", className: "text-left font-normal", headClassName: "text-left", cell: (month) => month.label },
+            { header: "Amount", align: 'right', className: "tabular-nums", headClassName: "", cell: (month) => formatCurrency(month[metric], currency) },
+          ]}
+        /></details></>;
     }
     if (id === 'receivables') return aging(widgetAr, 'customer');
     if (id === 'payables') return aging(widgetAp, 'vendor');
@@ -291,8 +241,7 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
       if (scenarioLoading) return <p role="status">Loading scenario preview…</p>;
       const scenario = widgetScenarios.find(item => item.id === activeScenarioId);
       const ghosts = scenario?.ghosts.filter(ghost => ghost.isActive && ghost.date >= period.startDate && ghost.date <= period.endDate) || [];
-      if (ghosts.length === 0) return <p className="text-sm text-[var(--muted)]">Forecast preview only; excluded from posted figures.{scenario?.name ? ` ${scenario.name}` : ''} No active scenario entries in this range.</p>;
-      return <><p className="text-sm">Forecast preview only; excluded from posted figures. {scenario?.name}</p><ul>{ghosts.map(ghost => <li key={ghost.id} className="py-2"><bdi>{ghost.description}</bdi><span className="block text-sm">{ghost.date} · {ghost.type} · {formatCurrency(Math.abs(ghost.amountCents), currency)}</span></li>)}</ul></>;
+      return <><p className="text-sm">Forecast preview only; excluded from posted figures. {scenario?.name}</p><ul>{ghosts.map(ghost => <li key={ghost.id} className="py-2"><bdi>{ghost.description}</bdi><span className="block text-sm">{ghost.date} · {ghost.type} · {formatCurrency(Math.abs(ghost.amountCents), currency)}</span></li>)}</ul>{ghosts.length === 0 && <p>No active scenario entries in this range.</p>}</>;
     }
     if (id === 'feeds') return <BankFeedHealth key={widgetSnapshots[id]?.workspaceId === workspaceId ? widgetSnapshots[id]?.at || 0 : 0} />;
     if (id === 'banks') return <><p className="text-sm">Posted ledger balances including opening balances, as of {period.endDate}, in base currency.</p><ul>{widgetData.current.banks.map(bank => <li key={bank.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'account', id: bank.id })} className="min-h-11 flex justify-between gap-3 w-full text-start"><bdi className="min-w-0 break-words">{bank.name}</bdi><span className="shrink-0 tabular-nums">{formatCurrency(bank.cents, currency)}</span></button></li>)}</ul>{widgetData.current.banks.length === 0 && <p>No cash-role accounts.</p>}</>;
@@ -300,37 +249,11 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     if (id === 'recent') return <ul>{widgetRecent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || 'Transaction'}</bdi><span className="block text-sm text-[var(--muted)]">{tx.date} · {formatCurrency(tx.totalAmountCents, tx.currency)}</span></button></li>)}{widgetRecent.length === 0 && <li>No posted transactions in this range.</li>}</ul>;
     return <><p>{widgetData.current.balanced && !widgetData.current.orphanCount ? 'Balanced' : 'Review needed'}</p><p className="text-sm">Statement balance at {period.endDate}. {widgetData.current.orphanCount} orphaned account lines.</p><a href={reportLink('trial-balance')} onPointerEnter={() => preloadReportView('trial-balance')} onFocus={() => preloadReportView('trial-balance')} onClick={event => openReportInSpa(event, 'trial-balance')} className="min-h-11 inline-flex items-center underline">Open trial balance</a></>;
   };
-  const renderWidgetCard = (id: DashboardWidget) => {
-    const widget = widgetSnapshots[id]?.workspaceId === workspaceId ? widgetSnapshots[id] : undefined;
-    const sources = WIDGET_SOURCES[id];
-    const sourceFailures = sources.filter(key => failed[key] && !widget?.values[key as keyof WidgetSnapshot]);
-    const pending = isGuest ? [] : sources.filter(key => !loaded[key] && !widget?.values[key as keyof WidgetSnapshot]);
-    const refreshFailure = refreshErrors[id]?.workspaceId === workspaceId ? refreshErrors[id]?.message : '';
-    const isKpi = KPIS.includes(id as typeof KPIS[number]);
-    const liveDataText = isGuest ? 'Demo data — no live refresh' : widget ? `Refreshed at ${new Date(widget.at).toLocaleTimeString()}` : id === 'feeds' ? 'Latest server response; sync date shown below' : 'Live data; update time not tracked';
-    const agingNote = id === 'receivables' || id === 'payables' ? ` Current unpaid amounts aged at ${period.endDate}; documents dated later are excluded. Past payments are not rewound.` : '';
-    return <article key={id} aria-label={LABELS[id]} className="min-w-0 h-full border border-[var(--line)] rounded-xl bg-[var(--panel)] p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div className="flex min-w-0 items-center gap-1.5">
-          {isKpi ? <h2 className="font-semibold"><button type="button" onClick={() => setDetailsFor(id)} aria-label={`Open ${LABELS[id]} details`} className="text-start hover:underline">{LABELS[id]}</button></h2> : <h2 className="font-semibold">{LABELS[id]}</h2>}
-          <InfoTooltip label={LABELS[id]} text={`${liveDataText}${agingNote}`} />
-        </div>
-      </div>
-      {(sourceFailures.length > 0 || refreshFailure) ? <p role="alert">Could not load {sourceFailures.join(', ') || LABELS[id]}. {refreshFailure || 'Use Refresh to try again.'}</p> : <>
-        {pending.length ? <p role="status">Loading {pending.join(', ')}…</p> : <>
-        {widget?.truncated.length ? <p role="status">Partial history: {widget.truncated.join(', ')}</p> : null}
-        {renderWidget(id)}</>}
-      </>}
-    </article>;
-  };
-  const visibleWidgetIds = layout.order.filter(id => !layout.hidden.includes(id));
   return <section aria-label="Dashboard widgets" className="space-y-4">
     <div className="flex flex-wrap gap-3 items-center"><label className="flex items-center gap-2 text-sm text-[var(--muted)]">Period<select aria-label="Period (dashboard date range)" value={range} onChange={event => setRange(event.target.value as DashboardRange)} className="min-h-11 text-sm text-[var(--text)] border border-[var(--line)] bg-[var(--surface)] rounded-lg px-3"><option value="month">This month</option><option value="quarter">This fiscal quarter</option><option value="year">This fiscal year</option><option value="custom">Custom range</option></select></label>
       {range === 'custom' && <><label>From<input aria-label="Dashboard from" type="date" value={custom.startDate} onChange={event => setCustom({ ...custom, startDate: event.target.value })} className="block min-h-11 bg-[var(--panel)] border rounded px-2" /></label><label>To<input aria-label="Dashboard to" type="date" value={custom.endDate} onChange={event => setCustom({ ...custom, endDate: event.target.value })} className="block min-h-11 bg-[var(--panel)] border rounded px-2" /></label></>}
       {valid && <span className="text-sm text-[var(--muted)]">{shortDate(period.startDate)} – {shortDate(period.endDate)}</span>}
-      <button type="button" onClick={() => void refreshWidgets(visibleWidgetIds)} disabled={isGuest || refreshing !== null || visibleWidgetIds.length === 0} className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50" aria-label="Refresh dashboard">{refreshing !== null ? 'Refreshing…' : 'Refresh'}</button>
     </div>
-    {afterTopBar}
     {!valid && <p role="alert">Choose valid dates with From on or before To.</p>}
     {loading && <p role="status">Loading dashboard collections…</p>}
     {partial && partial.length > 0 && <p role="alert">Incomplete data: {partial.join(', ')}. These loaded-data figures may omit history; use authoritative reports before relying on totals.</p>}
@@ -357,37 +280,28 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     </section>
     {children}
     {valid && <p className="text-sm text-[var(--muted)]">Previous period: {data?.previousPeriod.startDate} to {data?.previousPeriod.endDate}. Sparklines show 12 calendar months ending at the selected date.</p>}
-    <details className="group"><summary className="cursor-pointer min-h-11 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)]">Customize widgets<ChevronDown aria-hidden="true" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="space-y-1">{layout.order.map(id => {
-        const group = PRIMARY_WIDGETS.includes(id) ? PRIMARY_WIDGETS : MORE_WIDGETS;
-        const members = layout.order.filter(widget => group.includes(widget));
-        const index = members.indexOf(id);
-        return <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={`Move ${LABELS[id]} up`} disabled={index === 0} onClick={() => move(id, -1)} className="min-h-11 min-w-11 underline disabled:opacity-40">Up</button><button type="button" aria-label={`Move ${LABELS[id]} down`} disabled={index === members.length - 1} onClick={() => move(id, 1)} className="min-h-11 min-w-11 underline disabled:opacity-40">Down</button></div>;
-      })}</div><button type="button" onClick={resetLayout} className="min-h-11 underline">Reset layout</button>
+    <details className="group"><summary className="cursor-pointer min-h-11 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)]">Customize widgets<ChevronDown aria-hidden="true" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="space-y-1">{layout.order.map((id, index) => <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={`Move ${LABELS[id]} up`} disabled={index === 0} onClick={() => move(id, -1)} className="min-h-11 min-w-11 underline disabled:opacity-40">Up</button><button type="button" aria-label={`Move ${LABELS[id]} down`} disabled={index === layout.order.length - 1} onClick={() => move(id, 1)} className="min-h-11 min-w-11 underline disabled:opacity-40">Down</button></div>)}</div><button type="button" onClick={resetLayout} className="min-h-11 underline">Reset layout</button>
       {role === 'owner' && <div className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2">Starting dashboard for<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? 'owners' : `${r}s`}</option>)}</select></label><button type="button" onClick={() => void giveToRole()} className="min-h-11 underline">Give them this layout</button>{roleNote && <p role="status">{roleNote}</p>}</div>}</details>
     {storageError && <p role="status">Layout changed for this visit; this browser could not save it.</p>}
-    {valid && (() => {
-      const visible = layout.order.filter(id => !layout.hidden.includes(id));
-      const primary = visible.filter(id => PRIMARY_WIDGETS.includes(id));
-      const more = visible.filter(id => MORE_WIDGETS.includes(id));
-      const firstRow = primary.slice(0, 2);
-      const secondRow = primary.slice(2, 4);
-      const thirdLeft = primary[4];
-      const thirdRight = primary.slice(5);
-      return <>
-        <div className="space-y-4">
-          {firstRow.length > 0 && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">{firstRow.map(renderWidgetCard)}</div>}
-          {secondRow.length > 0 && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">{secondRow.map(renderWidgetCard)}</div>}
-          {(thirdLeft || thirdRight.length > 0) && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-            {thirdLeft && renderWidgetCard(thirdLeft)}
-            {thirdRight.length > 0 && <div className="grid auto-rows-fr gap-4">{thirdRight.map(renderWidgetCard)}</div>}
-          </div>}
+    {valid && <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">{layout.order.filter(id => !layout.hidden.includes(id)).map(id => {
+      const widget = widgetSnapshots[id]?.workspaceId === workspaceId ? widgetSnapshots[id] : undefined;
+      const sources = WIDGET_SOURCES[id];
+      const sourceFailures = sources.filter(key => failed[key] && !widget?.values[key as keyof WidgetSnapshot]);
+      const pending = isGuest ? [] : sources.filter(key => !loaded[key] && !widget?.values[key as keyof WidgetSnapshot]);
+      const refreshFailure = refreshErrors[id]?.workspaceId === workspaceId ? refreshErrors[id]?.message : '';
+      return <article key={id} aria-label={LABELS[id]} className="min-w-0 border border-[var(--line)] rounded-xl bg-[var(--panel)] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 className="font-semibold">{LABELS[id]}</h2>
+          <button type="button" className="min-h-11 px-2 underline text-xs" disabled={isGuest || refreshing !== null}
+            aria-label={`Refresh ${LABELS[id]}`} onClick={() => void refreshWidget(id)}>{refreshing === id ? 'Refreshing…' : sourceFailures.length || refreshFailure ? 'Retry' : 'Refresh'}</button>
         </div>
-        {more.length > 0 && <details className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)]" open={moreOpen}>
-          <summary onClick={event => { event.preventDefault(); changeMoreOpen(!moreOpen); }} className="min-h-11 flex items-center gap-2 cursor-pointer px-4 text-sm font-semibold text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">More<ChevronDown aria-hidden="true" size={15} className="ms-auto transition-transform group-open:rotate-180" /></summary>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 pt-0 items-stretch">{more.map(renderWidgetCard)}</div>
-        </details>}
-      </>;
-    })()}
+        <p className="text-xs text-[var(--muted)] mb-2">{isGuest ? 'Demo data — no live refresh' : widget ? `Refreshed at ${new Date(widget.at).toLocaleTimeString()}` : id === 'feeds' ? 'Latest server response; sync date shown below' : 'Live data; update time not tracked'}</p>
+        {(sourceFailures.length > 0 || refreshFailure) ? <p role="alert">Could not load {sourceFailures.join(', ') || LABELS[id]}. {refreshFailure || 'Use Retry to load only this widget.'}</p> : <>
+          {pending.length ? <p role="status">Loading {pending.join(', ')}…</p> : <>
+          {widget?.truncated.length ? <p role="status">Partial history: {widget.truncated.join(', ')}</p> : null}
+          {renderWidget(id)}</>}
+        </>}
+      </article>;
+    })}</div>}
     {layout.hidden.length === DASHBOARD_WIDGETS.length && <p>All widgets are hidden. Use Customize widgets or Reset layout to show them.</p>}
   </section>;
 }

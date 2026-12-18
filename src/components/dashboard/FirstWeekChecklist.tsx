@@ -77,42 +77,34 @@ export default function FirstWeekChecklist() {
   };
 
   return (
-    <section lang={language} dir={directionOf(language)} aria-labelledby="first-week-heading" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
-      <h2 id="first-week-heading" className="sr-only">{t('firstWeek.heading')}</h2>
-      <details className="group">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-2 text-sm font-semibold text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)] sm:px-5">
-          <span className="group-open:hidden">{fillOnboarding(t('firstWeek.summaryShow'), { done: completed, total: steps.length })}</span>
-          <span className="hidden group-open:inline">{fillOnboarding(t('firstWeek.summaryHide'), { done: completed, total: steps.length })}</span>
-        </summary>
-        <div className="px-4 pb-4 sm:px-5 sm:pb-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              {/* The count is filled into the translated sentence, so it keeps the sentence's own reading order. */}
-              <p className="text-xs font-semibold text-[var(--muted)]">{fillOnboarding(
-                t('firstWeek.progress'), { done: completed, total: steps.length })}</p>
-              <p className="mt-1 text-sm text-[var(--muted)]">{t('firstWeek.intro')}</p>
-            </div>
-            <button type="button" onClick={() => { saveFirstWeekDismissed(userId, workspaceId); setDismissed(true); }} aria-label={t('firstWeek.hide')} title={t('firstWeek.hideTitle')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--panel)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
-              <X size={16} aria-hidden="true" />
-            </button>
-          </div>
-          {anyCollectionCapped(truncated, ['accounts', 'customers', 'invoices', 'payments', 'bankLines']) && <p role="note" className="mt-3 text-xs text-[var(--muted)]">{t('firstWeek.capped')}</p>}
-          <ol className="mt-3 divide-y divide-[var(--line)]">
-            {shown.map(step => (
-              <li key={step.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                <div className="flex min-w-0 items-start gap-3">
-                  {step.done ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--pos)]" aria-label={t('firstWeek.complete')} /> : <Circle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--muted)]" aria-hidden="true" />}
-                  <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-[var(--text)]">{step.title}</h3>
-                    <p className="mt-0.5 text-xs text-[var(--muted)]">{step.description}</p>
-                  </div>
-                </div>
-                {!step.done && <button type="button" onClick={() => openStep(step)} className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">{step.action}</button>}
-              </li>
-            ))}
-          </ol>
+    <section lang={language} dir={directionOf(language)} aria-labelledby="first-week-heading" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          {/* The count is filled into the translated sentence, so it keeps the sentence's own reading order. */}
+          <p className="text-xs font-semibold text-[var(--muted)]">{fillOnboarding(
+            t('firstWeek.progress'), { done: completed, total: steps.length })}</p>
+          <h2 id="first-week-heading" className="mt-1 text-sm font-bold text-[var(--text)]">{t('firstWeek.heading')}</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">{t('firstWeek.intro')}</p>
         </div>
-      </details>
+        <button type="button" onClick={() => { saveFirstWeekDismissed(userId, workspaceId); setDismissed(true); }} aria-label={t('firstWeek.hide')} title={t('firstWeek.hideTitle')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--panel)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
+          <X size={16} aria-hidden="true" />
+        </button>
+      </div>
+      {anyCollectionCapped(truncated, ['accounts', 'customers', 'invoices', 'payments', 'bankLines']) && <p role="note" className="mt-3 text-xs text-[var(--muted)]">{t('firstWeek.capped')}</p>}
+      <ol className="mt-3 divide-y divide-[var(--line)]">
+        {shown.map(step => (
+          <li key={step.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+            <div className="flex min-w-0 items-start gap-3">
+              {step.done ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--pos)]" aria-label={t('firstWeek.complete')} /> : <Circle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--muted)]" aria-hidden="true" />}
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-[var(--text)]">{step.title}</h3>
+                <p className="mt-0.5 text-xs text-[var(--muted)]">{step.description}</p>
+              </div>
+            </div>
+            {!step.done && <button type="button" onClick={() => openStep(step)} className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">{step.action}</button>}
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

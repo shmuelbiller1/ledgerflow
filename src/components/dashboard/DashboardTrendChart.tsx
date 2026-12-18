@@ -1,52 +1,22 @@
 import React, { useState } from "react";
-import { createPortal } from "react-dom";
-import { X } from "lucide-react";
 import { useChartKind, useChartScope } from "../../hooks/useChartKind";
-import { useDialog } from "../../hooks/useDialog";
 import ChartKindPicker from "../charts/ChartKindPicker";
 import { ChartTooltip } from "../charts/ChartFrame";
-import { RowTable } from "../ui/RowTable";
-import { formatCurrency } from "../../lib/utils";
-
-export type DashboardTrendTone = "in" | "out" | "balance";
 
 interface Props {
   chartId: string;
   label: string;
   rows: { label: string; cents: number }[];
   currency?: string;
-  tone?: DashboardTrendTone;
-  periodEndDate?: string;
-  detailsOpen?: boolean;
-  onCloseDetails?: () => void;
 }
-
-const TONE_COLOR: Record<DashboardTrendTone, string> = {
-  in: "var(--chart-pos)",
-  out: "var(--chart-neg)",
-  balance: "var(--brass)",
-};
-
-const shortMonth = (label: string) => {
-  const date = new Date(`${label}-01T00:00:00Z`);
-  return Number.isNaN(date.getTime())
-    ? label
-    : date.toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
-};
-
 export default function DashboardTrendChart(props: Props) {
   const scope = useChartScope(props.chartId);
   return <ScopedTrend key={scope} {...props} preferenceKey={scope} />;
 }
-
 function ScopedTrend({
   rows,
   label,
   currency,
-  tone = "balance",
-  periodEndDate,
-  detailsOpen = false,
-  onCloseDetails,
   preferenceKey,
 }: Props & { preferenceKey: string }) {
   const { kind, changeKind, storageError } = useChartKind(
@@ -58,57 +28,58 @@ function ScopedTrend({
   const [hovered, setHovered] = useState<string | null>(null);
   const selectedRow = rows.find((row) => row.label === (hovered || selected));
   const hoveredIndex = rows.findIndex((row) => row.label === hovered);
-  const min = Math.min(0, ...rows.map((row) => row.cents));
-  const max = Math.max(0, ...rows.map((row) => row.cents));
-  const span = max - min;
-  const width = 360;
-  const height = 130;
-  const plotLeft = 64;
-  const plotRight = 8;
-  const plotTop = 8;
-  const plotBottom = 28;
-  const plotWidth = width - plotLeft - plotRight;
-  const plotHeight = height - plotTop - plotBottom;
+  const min = Math.min(0, ...rows.map((row) => row.cents)),
+    max = Math.max(0, ...rows.map((row) => row.cents)),
+    span = max - min;
+  const y = (value: number) => (span ? 30 - ((value - min) * 28) / span : 16);
   const x = (index: number) =>
-    rows.length > 1
-      ? plotLeft + (index * plotWidth) / (rows.length - 1)
-      : plotLeft + plotWidth / 2;
-  const y = (value: number) =>
-    span
-      ? plotTop + ((max - value) * plotHeight) / span
-      : plotTop + plotHeight / 2;
+    rows.length > 1 ? 4 + (index * 92) / (rows.length - 1) : 50;
   const points = rows
     .map((row, index) => `${x(index)},${y(row.cents)}`)
     .join(" ");
-  const gridValues = span ? [max, (max + min) / 2, min] : [max];
-  const toneColor = TONE_COLOR[tone];
-  const closeDetails = onCloseDetails || (() => {});
   return (
     <div className="space-y-2 mt-3">
+      <ChartKindPicker title={label} kind={kind} onChange={changeKind} />
+      <button
+        type="button"
+        aria-label={`${label} trend`}
+        aria-pressed={!hidden}
+        onClick={() => {
+          setHidden(!hidden);
+          setSelected(null);
+          setHovered(null);
+        }}
+        className="option-state min-h-11 px-3 border border-[var(--line)] rounded-lg"
+      >
+        {label}
+      </button>
+      {storageError && (
+        <p role="status">
+          Chart style changed for this visit; this browser could not save it.
+        </p>
+      )}
       {hidden ? (
         <p role="status">Trend hidden. Show the series to draw it.</p>
       ) : (
         <>
           <svg
-            viewBox={`0 0 ${width} ${height}`}
+            viewBox="0 0 100 32"
+            preserveAspectRatio="none"
             role="img"
-            aria-label={`${label}, last 12 months; values available in details`}
-            className="w-full h-28"
-            style={{ color: toneColor }}
+            aria-label={`${label}, last 12 months; values available below`}
+            className="w-full h-12 text-[var(--brass)]"
             onPointerMove={(event) => {
-              if (!rows.length) return;
-              const matrix = event.currentTarget.getScreenCTM();
-              if (!matrix) return;
-              const point = event.currentTarget.createSVGPoint();
-              point.x = event.clientX;
-              point.y = event.clientY;
-              const svgPoint = point.matrixTransform(matrix.inverse());
+              const bounds = event.currentTarget.getBoundingClientRect();
+              if (!bounds.width || !rows.length) return;
               const index = Math.max(
                 0,
                 Math.min(
                   rows.length - 1,
                   Math.round(
-                    ((svgPoint.x - plotLeft) / plotWidth) * (rows.length - 1),
+                    ((((event.clientX - bounds.left) / bounds.width) * 100 -
+                      4) /
+                      92) *
+                      (rows.length - 1),
                   ),
                 ),
               );
@@ -116,47 +87,14 @@ function ScopedTrend({
             }}
             onPointerLeave={() => setHovered(null)}
           >
-            {gridValues.map((value) => (
-              <g key={`grid-${value}`}>
-                <line
-                  x1={plotLeft}
-                  x2={width - plotRight}
-                  y1={y(value)}
-                  y2={y(value)}
-                  stroke="var(--chart-gridline)"
-                  strokeWidth={1}
-                />
-                <text
-                  x={plotLeft - 6}
-                  y={y(value) + 3}
-                  textAnchor="end"
-                  fontSize={9}
-                  fill="var(--chart-axis)"
-                >
-                  {formatCurrency(value, currency)}
-                </text>
-              </g>
-            ))}
-            {rows.map((row, index) => (
-              <text
-                key={`month-${row.label}`}
-                x={x(index)}
-                y={height - 8}
-                textAnchor="middle"
-                fontSize={8}
-                fill="var(--chart-axis)"
-              >
-                {shortMonth(row.label)}
-              </text>
-            ))}
             {kind === "bar" ? (
               <>
                 {hoveredIndex >= 0 && (
                   <rect
                     x={x(hoveredIndex) - 4}
-                    y={plotTop}
+                    y={0}
                     width={8}
-                    height={plotHeight}
+                    height={32}
                     fill="currentColor"
                     fillOpacity={0.12}
                   />
@@ -199,10 +137,25 @@ function ScopedTrend({
               </>
             )}
           </svg>
-          <div
-            className="h-20 flex items-center"
-            data-testid={`${label} chart readout`}
-          >
+          <label className="block text-xs font-medium text-[var(--muted)]">
+            Inspect month
+            <select
+              aria-label={`${label} chart month`}
+              className="block w-full min-h-11 px-2 border border-[var(--line)] bg-[var(--panel)] rounded-lg"
+              value={
+                rows.some((row) => row.label === selected) ? selected || "" : ""
+              }
+              onChange={(event) => setSelected(event.target.value || null)}
+            >
+              <option value="">Choose a month</option>
+              {rows.map((row) => (
+                <option key={row.label} value={row.label}>
+                  {row.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="h-20 flex items-center" data-testid={`${label} chart readout`}>
             {selectedRow ? (
               <ChartTooltip
                 active
@@ -220,179 +173,6 @@ function ScopedTrend({
           </div>
         </>
       )}
-      {detailsOpen && (
-        <TrendDetails
-          label={label}
-          rows={rows}
-          currency={currency}
-          periodEndDate={periodEndDate}
-          kind={kind}
-          changeKind={changeKind}
-          storageError={storageError}
-          hidden={hidden}
-          setHidden={setHidden}
-          selected={selected}
-          setSelected={setSelected}
-          onClose={closeDetails}
-        />
-      )}
     </div>
-  );
-}
-
-function TrendDetails({
-  label,
-  rows,
-  currency,
-  periodEndDate,
-  kind,
-  changeKind,
-  storageError,
-  hidden,
-  setHidden,
-  selected,
-  setSelected,
-  onClose,
-}: {
-  label: string;
-  rows: { label: string; cents: number }[];
-  currency?: string;
-  periodEndDate?: string;
-  kind: ReturnType<typeof useChartKind>["kind"];
-  changeKind: ReturnType<typeof useChartKind>["changeKind"];
-  storageError: boolean;
-  hidden: boolean;
-  setHidden: (hidden: boolean) => void;
-  selected: string | null;
-  setSelected: (selected: string | null) => void;
-  onClose: () => void;
-}) {
-  const { dialogProps, titleId } = useDialog(onClose);
-  const selectedRow = rows.find((row) => row.label === selected);
-  return createPortal(
-    <>
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label={`Close ${label} details backdrop`}
-        onClick={onClose}
-        className="fixed inset-0 z-[699] w-full bg-black/30"
-      />
-      <aside
-        {...dialogProps}
-        className="fixed top-0 right-0 bottom-0 z-[700] h-full w-full max-w-lg bg-[var(--surface)] text-[var(--text)] shadow-2xl flex flex-col border-l border-[var(--line)]"
-      >
-        <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
-          <h2 id={titleId} className="text-lg font-semibold">
-            {label} details
-          </h2>
-          <button
-            type="button"
-            aria-label={`Close ${label} details`}
-            onClick={onClose}
-            className="min-h-11 min-w-11 flex items-center justify-center"
-          >
-            <X aria-hidden="true" size={20} />
-          </button>
-        </div>
-        <div className="p-5 overflow-y-auto space-y-4">
-          <ChartKindPicker title={label} kind={kind} onChange={changeKind} />
-          {storageError && (
-            <p role="status">
-              Chart style changed for this visit; this browser could not save it.
-            </p>
-          )}
-          <button
-            type="button"
-            aria-label={`${label} trend`}
-            aria-pressed={!hidden}
-            onClick={() => {
-              setHidden(!hidden);
-              setSelected(null);
-            }}
-            className="option-state min-h-11 px-3 border border-[var(--line)] rounded-lg"
-          >
-            {hidden ? "Show trend" : "Hide trend"}
-          </button>
-          {!hidden && (
-            <>
-              <label className="block text-sm">
-                Inspect month
-                <select
-                  aria-label={`${label} chart month`}
-                  className="block w-full min-h-11 px-2 border border-[var(--line)] bg-[var(--panel)] rounded-lg"
-                  value={
-                    rows.some((row) => row.label === selected)
-                      ? selected || ""
-                      : ""
-                  }
-                  onChange={(event) => setSelected(event.target.value || null)}
-                >
-                  <option value="">Choose a month</option>
-                  {rows.map((row) => (
-                    <option key={row.label} value={row.label}>
-                      {row.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div aria-live="polite" className="min-h-16">
-                {selectedRow ? (
-                  <ChartTooltip
-                    active
-                    label={selectedRow.label}
-                    currency={currency}
-                    payload={[
-                      {
-                        dataKey: "cents",
-                        name: label,
-                        value: selectedRow.cents,
-                      },
-                    ]}
-                  />
-                ) : (
-                  <p className="text-sm text-[var(--muted)]">
-                    Choose a month to see its value.
-                  </p>
-                )}
-              </div>
-            </>
-          )}
-          <details>
-            <summary className="cursor-pointer min-h-11 flex items-center">
-              Monthly values
-            </summary>
-            <RowTable
-              caption={
-                periodEndDate
-                  ? `${label} last 12 months, last month through ${periodEndDate}`
-                  : `${label} last 12 months`
-              }
-              rows={rows}
-              rowKey={(month) => month.label}
-              tableClassName="w-full text-sm"
-              headRowClassName=""
-              bodyClassName=""
-              columns={[
-                {
-                  header: "Month",
-                  className: "text-left font-normal",
-                  headClassName: "text-left",
-                  cell: (month) => month.label,
-                },
-                {
-                  header: "Amount",
-                  align: "right",
-                  className: "tabular-nums",
-                  headClassName: "",
-                  cell: (month) => formatCurrency(month.cents, currency),
-                },
-              ]}
-            />
-          </details>
-        </div>
-      </aside>
-    </>,
-    document.body,
   );
 }

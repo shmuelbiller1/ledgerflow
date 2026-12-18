@@ -164,7 +164,9 @@ export default function Dashboard() {
         <summary className="min-h-11 flex items-center gap-2 cursor-pointer text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--brass)]">{dashText('dashboard.guide.title', 'First-hour bookkeeping guide')}<span className="ms-auto text-xs font-normal text-[var(--muted)] group-open:hidden">{dashText('dashboard.guide.show', 'Show')}</span><span className="ms-auto text-xs font-normal text-[var(--muted)] hidden group-open:inline">{dashText('dashboard.guide.hide', 'Hide')}</span></summary>
         <FirstHourGuide />
       </details>
-      <DashboardWidgets afterTopBar={<FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} />}>
+      <FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} />
+
+      <DashboardWidgets>
         <SinceLastVisitCard />
         <NeedsAttentionCard />
         <BooksSafeCard />

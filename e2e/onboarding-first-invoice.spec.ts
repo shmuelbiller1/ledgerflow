@@ -133,8 +133,6 @@ for (const width of [390, 1280]) {
     // invoice — no statement imported and no payment — three of its six steps are done and three are open.
     const checklist = page.getByRole('region', { name: 'Your first week' });
     await expect(checklist).toBeVisible();
-    await expect(checklist.getByText('Setup: 3 of 6 done — Show')).toBeVisible();
-    await checklist.locator('summary').click();
     await expect(checklist.getByText('3 of 6 steps complete')).toBeVisible();
     for (const title of ['Add a bank account', 'Add a customer', 'Send your first invoice', 'Record a customer payment']) {
       await expect(checklist.getByText(title)).toBeVisible();

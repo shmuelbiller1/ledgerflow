@@ -84,8 +84,6 @@ const SCREEN_STRINGS = {
   // ---- First-week checklist ------------------------------------------------------------------
   'firstWeek.heading': { en: 'Your first week', he: 'השבוע הראשון שלכם' },
   'firstWeek.progress': { en: '{done} of {total} steps complete', he: '{done} מתוך {total} שלבים הושלמו' },
-  'firstWeek.summaryShow': { en: 'Setup: {done} of {total} done — Show', he: 'הגדרה: {done} מתוך {total} הושלמו — הצגה' },
-  'firstWeek.summaryHide': { en: 'Setup: {done} of {total} done — Hide', he: 'הגדרה: {done} מתוך {total} הושלמו — הסתרה' },
   'firstWeek.intro': {
     en: 'Build a few real records, then review your first report. Steps update from this workspace’s saved records.',
     he: 'צרו כמה רשומות אמיתיות, ואחר כך עברו על הדוח הראשון. השלבים מתעדכנים לפי הרשומות השמורות בסביבת העבודה הזו.',

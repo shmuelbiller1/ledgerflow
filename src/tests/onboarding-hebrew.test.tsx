@@ -310,8 +310,6 @@ describe('the first-week checklist', () => {
     const region = screen.getByRole('region', { name: 'השבוע הראשון שלכם' });
     assert.equal(region.getAttribute('dir'), 'rtl');
     // the count is part of the Hebrew sentence, not digits stranded beside English words
-    assert.equal(screen.getByText('הגדרה: 0 מתוך 6 הושלמו — הצגה').textContent, 'הגדרה: 0 מתוך 6 הושלמו — הצגה');
-    fireEvent.click(screen.getByText('הגדרה: 0 מתוך 6 הושלמו — הצגה'));
     assert.equal(screen.getByText('0 מתוך 6 שלבים הושלמו').textContent, '0 מתוך 6 שלבים הושלמו');
     for (const action of ['פתיחת בנקים', 'פתיחת ייבוא בנק', 'פתיחת לקוחות', 'פתיחת מכירות', 'פתיחת תשלומים', 'פתיחת רווח והפסד']) {
       assert.ok(screen.getByRole('button', { name: action }), action);
@@ -322,7 +320,6 @@ describe('the first-week checklist', () => {
 
   test('the open steps still go to the same places and the report visit is still recorded', async () => {
     render(<FirstWeekChecklist />);
-    fireEvent.click(screen.getByText('הגדרה: 0 מתוך 6 הושלמו — הצגה'));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'פתיחת לקוחות' })); });
     assert.equal(useUIStore.getState().activeTab, 'sales');
     assert.equal(localStorage.getItem('lf_first_week_v1:test-user:component-workspace:pnl'), null);
@@ -343,7 +340,6 @@ describe('the first-week checklist', () => {
       accounts: [{ id: 'bank-1', uid: 'test-user', workspaceId: ws, code: '1000', name: 'בנק', type: 'asset', subtype: 'checking', balanceCents: 0 }],
     } as never);
     render(<FirstWeekChecklist />);
-    fireEvent.click(screen.getByText('הגדרה: 1 מתוך 6 הושלמו — הצגה'));
     assert.ok(screen.getByRole('button', { name: 'הסתרת רשימת השבוע הראשון' }));
     assert.equal(screen.getByLabelText('הושלם').tagName.toLowerCase(), 'svg');
     fireEvent.click(screen.getByRole('button', { name: 'הסתרת רשימת השבוע הראשון' }));

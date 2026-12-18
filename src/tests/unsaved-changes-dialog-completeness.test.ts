@@ -47,7 +47,6 @@ const CLASSIFIED_UNGUARDED_USE_DIALOG_CALLERS: Record<string, string> = {
   'src/components/common/AttachmentsPanel.tsx': 'attachment list / file upload drawer without text draft state',
   'src/components/common/RecordDetailsDrawer.tsx': 'read-only record inspector drawer',
   'src/components/common/StagedAttachmentsField.tsx': 'staged attachment preview modal',
-  'src/components/dashboard/DashboardTrendChart.tsx': 'read-only chart details drawer with no editable draft',
   'src/components/finance/CurrencyConverter.tsx': 'stateless live FX rate calculator utility',
   'src/components/finance/PaymentsView.tsx': 'single-field destructive void-reason confirmation prompt',
   'src/components/forensics/DocumentEntanglement.tsx': 'read-only forensic entanglement graph modal',

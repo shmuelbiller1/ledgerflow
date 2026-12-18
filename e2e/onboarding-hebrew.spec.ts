@@ -137,9 +137,6 @@ for (const width of [390, 1280]) {
 
     const checklist = page.getByRole('region', { name: 'השבוע הראשון שלכם' });
     await expect(checklist).toBeVisible();
-    await expect(checklist.getByText('הגדרה: 0 מתוך 6 הושלמו — הצגה')).toBeVisible();
-    await expect(checklist.getByRole('listitem')).toHaveCount(0);
-    await checklist.locator('summary').click();
     await expect(checklist.getByRole('listitem')).toHaveCount(6);
     // the count is part of the Hebrew sentence: no digits stranded beside English words
     await expect(checklist.getByText('0 מתוך 6 שלבים הושלמו')).toBeVisible();
@@ -160,14 +157,9 @@ for (const width of [390, 1280]) {
     ]);
     const guideEn = page.getByRole('region', { name: 'First-hour bookkeeping guide' });
     await expect(guideEn.getByRole('listitem')).toHaveCount(8);
-    const checklistEn = page.getByRole('region', { name: 'Your first week' });
-    await expect(checklistEn.locator('summary')).toContainText('Setup: 0 of 6 done');
-    if (!(await checklistEn.locator('details').evaluate(el => (el as HTMLDetailsElement).open))) {
-      await checklistEn.locator('summary').click();
-    }
-    await expect(checklistEn.getByText('0 of 6 steps complete')).toBeVisible();
-    await expect(checklistEn.getByRole('button', { name: 'Hide first-week checklist' })).toBeVisible();
-    expect(await checklistEn.evaluate(el => getComputedStyle(el).direction)).toBe('ltr');
+    await expect(page.getByRole('region', { name: 'Your first week' }).getByText('0 of 6 steps complete')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Your first week' }).getByRole('button', { name: 'Hide first-week checklist' })).toBeVisible();
+    expect(await page.getByRole('region', { name: 'Your first week' }).evaluate(el => getComputedStyle(el).direction)).toBe('ltr');
     await testInfo.attach(`overview-en-${width}.png`, { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
     expect(wizard.errors).toEqual([]);
     expect(books.errors).toEqual([]);
