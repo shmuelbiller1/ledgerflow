@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T23:11:05.933Z",
+  "generatedAt": "2026-12-18T04:05:39.593Z",
   "issues": [
     {
       "number": 150,
@@ -672,14 +672,14 @@
         },
         {
           "id": "F2",
-          "checked": false,
-          "text": "F2 · A registration-threshold row says \"below\" when the sales it set aside as \"undecided\" put the entity over the threshold · #1307 (ARCH-3 step 3)",
+          "checked": true,
+          "text": "F2 · A registration-threshold row says \"below\" when the sales it set aside as \"undecided\" put the entity over the threshold · #1307 (ARCH-3 step 3) — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
           "id": "F3",
-          "checked": false,
-          "text": "F3 · A label value containing \"+\" is read as a different entity (or none) by the filings calendar · #1260 (key format), #1306 (combinations)",
+          "checked": true,
+          "text": "F3 · A label value containing \"+\" is read as a different entity (or none) by the filings calendar · #1260 (key format), #1306 (combinations) — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
@@ -1044,7 +1044,7 @@
         },
         {
           "id": "RC2",
-          "checked": false,
+          "checked": true,
           "text": "RC2 · BR-05 \"one entry clears one bank line\" holds only within a single request: two requests (or the single-line path) match two bank lines to the same entry · #1013 (BR-05, 23 Nov) — fixed in #1358 (verified on main 10c6fe6 by AI #1) — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: The batch `reconcile` path now checks lines stored by other requests. The single-line updateBankLine path still has no BR-05 check. (`src/server/services/reconciliationWriteService.ts:196-221,31",
           "grade": "P2"
         },
@@ -1152,8 +1152,8 @@
         },
         {
           "id": "BG1",
-          "checked": false,
-          "text": "BG1 · EG-4 \"block\" stops only three posting paths. Recurring entries, bank-line splits, pay runs, depreciation, prepaid releases, stock adjustments and landed cost post to expense or COGS with no budget check at all · #372 / #376 (24 Oct)",
+          "checked": true,
+          "text": "BG1 · EG-4 \"block\" stops only three posting paths. Recurring entries, bank-line splits, pay runs, depreciation, prepaid releases, stock adjustments and landed cost post to expense or COGS with no budget check at all · #372 / #376 (24 Oct) — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
@@ -1298,13 +1298,13 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1237 src/server/services/reminderService.ts:163 — normal reminders and dunning letters now run at the same time (`Promise.all`), and each `emailInvoice` writes back `{...invoice.metadata}` from its own earlier read (documentEmailService.ts:268) → for an overdue invoice both jobs reach on the same day, the dunning write overwrites `remindersSent`/`lastReminderAt` (or the reminder write overwrites `dunningLog`), so the customer gets the same reminder again the next day → run the two jobs one afte",
           "grade": "P2"
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1237 src/server/services/deliveryService.ts:183 — BF-05 blocks supplier consignment locations in adjust, transfer and bill posting, but not in `inventory.deliver`. In a workspace where goods leave with the delivery, an invoice made from an order never books the consignment accrual, and delivering from a consignor location takes owned Inventory out at average cost → COGS and Inventory are wrong, nothing is owed to the supplier, and owned stock at that location goes negative → refuse consignor lo",
           "grade": "P2"
         },
@@ -1522,14 +1522,14 @@
         },
         {
           "id": "MA18",
-          "checked": false,
-          "text": "MA18 · A bookkeeper can't issue an invoice over a customer's credit limit, but can raise or remove the limit and then issue it · #719 786e8aa48",
+          "checked": true,
+          "text": "MA18 · A bookkeeper can't issue an invoice over a customer's credit limit, but can raise or remove the limit and then issue it · #719 786e8aa48 — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
           "id": "MA22",
-          "checked": false,
-          "text": "MA22 · EG-4 \"block\" is owner-only, but the budgets it enforces are not. A blocked bookkeeper (or a `write:ledger` key) can raise the budget, label it out of enforcement, or delete it, and then post · kept by #767 173c8c111",
+          "checked": true,
+          "text": "MA22 · EG-4 \"block\" is owner-only, but the budgets it enforces are not. A blocked bookkeeper (or a `write:ledger` key) can raise the budget, label it out of enforcement, or delete it, and then post · kept by #767 173c8c111 — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
@@ -1606,14 +1606,14 @@
         },
         {
           "id": "MA10",
-          "checked": false,
-          "text": "MA10 · The lender-ready package fails for any past period once one invoice or bill was settled by a credit note or a bad-debt write-off · #640 (throw added in bcdd8ea7d)",
+          "checked": true,
+          "text": "MA10 · The lender-ready package fails for any past period once one invoice or bill was settled by a credit note or a bad-debt write-off · #640 (throw added in bcdd8ea7d) — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
           "id": "MA13",
-          "checked": false,
-          "text": "MA13 · Scheduled reports on a late send day are lost after a failed or missed run: retries stop at the end of the week or month, and nothing logs \"given up\" · #665 c123c4878",
+          "checked": true,
+          "text": "MA13 · Scheduled reports on a late send day are lost after a failed or missed run: retries stop at the end of the week or month, and nothing logs \"given up\" · #665 c123c4878 — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
@@ -1704,8 +1704,8 @@
         },
         {
           "id": "AF1",
-          "checked": false,
-          "text": "AF1 · The decimal-comma rule only knows two-decimal currencies, so a three-decimal amount like TND/KWD \"12,500\" (twelve and a half) is read as 12,500 units · #438 cc286ac46 (28 Oct)",
+          "checked": true,
+          "text": "AF1 · The decimal-comma rule only knows two-decimal currencies, so a three-decimal amount like TND/KWD \"12,500\" (twelve and a half) is read as 12,500 units · #438 cc286ac46 (28 Oct) — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
@@ -1716,8 +1716,8 @@
         },
         {
           "id": "PP1",
-          "checked": false,
-          "text": "PP1 · Project profitability shows an archived project's activity under its raw id (\"proj_1\") instead of its name · b948967af (8 Nov, #547 follow-up \"preserve archived status\")",
+          "checked": true,
+          "text": "PP1 · Project profitability shows an archived project's activity under its raw id (\"proj_1\") instead of its name · b948967af (8 Nov, #547 follow-up \"preserve archived status\") — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
