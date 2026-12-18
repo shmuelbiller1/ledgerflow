@@ -58,9 +58,9 @@ export interface AssistantTurnMetric {
   /** Time until the model's full answer arrived (replies are not streamed yet, so this is not a first-word time) */
   answerMs: number;
   totalMs: number;
-  /** US cents; null when any model call in the turn has no price row */
+  /** US cents; null when any call lacks a complete rate-table estimate, including failed attempts. */
   costCents: number | null;
-  /** Known rate-table subtotal on an unpriced turn; not the complete cost. */
+  /** Known successful-call rate-table subtotal on an unpriced turn; not the complete cost. */
   knownCostCents?: number;
   /** Sum of reported costs, and number of calls reporting it. This may be a partial total. */
   providerCostCents?: number;
@@ -81,7 +81,7 @@ export function turnMetric(input: {
   answerMs: number; totalMs: number; ok: boolean; toolCacheHits?: number;
 }): AssistantTurnMetric {
   const { traces } = input;
-  const unpriced = traces.some(t => t.ok && t.costCents === undefined);
+  const unpriced = traces.some(t => t.costCents === undefined);
   const cost = traces.reduce((sum, t) => sum + (t.costCents ?? 0), 0);
   const reported = traces.filter(t => t.providerCostCents !== undefined);
   return {

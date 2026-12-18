@@ -82,9 +82,22 @@ test('a model failure ends the turn as not ok, with what was measured so far', a
   assert.equal(answer, '');
   assert.equal(metric.ok, false);
   assert.equal(metric.modelCalls, 1);
+  assert.equal(metric.costCents, null, 'a failed call with unknown usage makes the full estimate unknown');
   assert.equal(metric.providerCostCents, undefined, 'a failed call with no provider usage is unknown, not free');
   assert.equal(metric.unreportedTokenCalls, 1, 'failed attempt token usage is unknown, not zero');
   assert.deepEqual(metric.providerCostByModel, [{ model: 'gemini-2.5-flash', calls: 1, reportedCalls: 0 }]);
+});
+
+test('all failed and retried attempts with unknown usage remain incomplete, never zero-cost evidence', () => {
+  const metric = turnMetric({ path: 'model', traces: [
+    { model: 'first', inputTokens: 0, outputTokens: 0, ms: 1, ok: false, tokenUsageIncomplete: true },
+    { model: 'retry', inputTokens: 0, outputTokens: 0, ms: 1, ok: false, tokenUsageIncomplete: true },
+  ], toolsOffered: 0, toolsCalled: [], answerMs: 2, totalMs: 2, ok: false });
+  assert.equal(metric.modelCalls, 2);
+  assert.equal(metric.costCents, null);
+  assert.equal(metric.knownCostCents, 0);
+  assert.equal(metric.unreportedTokenCalls, 2);
+  assert.equal(metric.providerCostCents, undefined);
 });
 
 test('the same loop runs on an OpenAI-compatible endpoint (Arena): tools, tool results and usage translate', async () => {

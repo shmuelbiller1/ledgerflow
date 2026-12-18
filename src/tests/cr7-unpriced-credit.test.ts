@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { Firestore } from '../server/db/firestore';
 import { assistantUsage, reserveAssistantModelTurn } from '../server/middleware/planCapacity';
-import { recordAssistantTurn, turnMetric } from '../server/services/assistantTurn';
+import { recordAssistantTurn, runAssistantTurn, turnMetric, type ModelClient } from '../server/services/assistantTurn';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 test('unpriced successful turns preserve the known credit subtotal and the existing temporary hold', { skip: !url && 'LF_TEST_DATABASE_URL required' }, async t => {
@@ -20,13 +20,20 @@ test('unpriced successful turns preserve the known credit subtotal and the exist
   await db.collection('workspaces').doc(other).set({ id: other, plan: 'free' });
   const held = await reserveAssistantModelTurn(db, wsId, 'owner', ws);
   assert.ok('id' in held);
-  const metric = turnMetric({ path: 'model', traces: [
-    { model: 'priced', inputTokens: 100, outputTokens: 10, ms: 1, ok: true, costCents: 5.5 },
-    { model: 'missing', inputTokens: 10, outputTokens: 0, ms: 1, ok: true, tokenUsageIncomplete: true },
-  ], toolsOffered: 0, toolsCalled: [], answerMs: 2, totalMs: 2, ok: true });
+  // The old P1 reproduction: a real gateway trace prices the first call at 5.5 cents, then
+  // the answering call omits its output count. The successful turn must retain that known subtotal.
+  let call = 0;
+  const client: ModelClient = { models: { generateContent: async () => ++call === 1
+    ? { functionCalls: [{ name: 'ask_books', args: {} }], usageMetadata: { promptTokenCount: 100_000, candidatesTokenCount: 10_000 } }
+    : { text: 'done', usageMetadata: { promptTokenCount: 10 } } } };
+  const { metric, traces } = await runAssistantTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'q',
+    tools: [{ name: 'ask_books' }], callTool: async () => ({}) });
+  assert.equal(metric.ok, true);
+  assert.equal(metric.modelCalls, 2);
   assert.equal(metric.costCents, null);
-  assert.equal(metric.knownCostCents, 5.5, 'known cost is not erased by a later missing count');
-  await recordAssistantTurn(db, wsId, 'owner', metric, held.id, 0.2, 'sandbox');
+  assert.equal(metric.knownCostCents, 5.5, '100k input + 10k output = 5.5 cents; a later missing count cannot erase it');
+  assert.equal(traces[1].tokenUsageIncomplete, true);
+  await recordAssistantTurn(db, wsId, 'owner', metric, held.id, 0.2, 'sandbox', traces);
   const row = (await db.collection('billingLedgerTraces').doc(held.id).get()).data()!;
   assert.equal(row.settlementState, 'partial');
   assert.equal(row.assistantTurn.costCents, null);

@@ -137,7 +137,7 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
   const paymentIntent = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
   const rail = checkoutRail(session);
   const quotedFee = session.metadata?.platformFeeCents;
-  const feeCents = typeof quotedFee === 'string' && /^\d+$/.test(quotedFee) ? Number(quotedFee) : NaN;
+  const feeCents = typeof quotedFee === 'string' && /^\d+$/.test(quotedFee) ? Number(quotedFee) : Number.NaN;
   const validFee = rail && Number.isSafeInteger(feeCents) && feeCents >= 0 && feeCents <= paidCents;
   const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
 

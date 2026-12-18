@@ -93,8 +93,11 @@ describe('S-43: the stored metrics and AI traces hold no question, answer, amoun
     assert.equal(rows.length, 1);
     const row = rows[0].data;
     assert.equal(row.aiCredits, 0);
+    assert.equal(row.assistantTurn.costCents, null, 'failed attempts with unknown usage remain visible as incomplete cost');
     assert.ok(row.assistantTurn.providerCostCalls >= 1);
     assert.equal(row.assistantTurn.providerCostCents, row.assistantTurn.providerCostCalls * 0.125);
+    const usage = await assistantUsage(f.live, f.workspaceId);
+    assert.ok((usage?.unpricedTurns ?? 0) >= 2, 'the failed attempt contributes to the normal incomplete-cost warning');
     assert.equal(row.assistantTurn.costRoute, 'sandbox');
     assert.ok(row.assistantTurn.providerCostByModel.every((model: { reportedCalls: number }) => model.reportedCalls > 0));
   });

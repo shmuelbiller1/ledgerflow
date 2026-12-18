@@ -166,9 +166,14 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
         { model: 'first', calls: 1, reportedCalls: 1, reportedCostCents: 0.07 },
         { model: 'retry', calls: 1, reportedCalls: 1, reportedCostCents: 0.02 },
       ]);
-      assert.equal(stored.assistantTurn.costCents, 0.04, 'estimated and reported costs remain separate');
+      assert.equal(stored.assistantTurn.costCents, null, 'the failed retry with incomplete usage keeps the full estimate unknown');
+      assert.equal(stored.assistantTurn.knownCostCents, 0.04, 'the known successful-call subtotal remains separate');
       assert.equal(stored.aiCredits, 0, 'a failed turn is not billed even when provider cost exists');
       assert.equal(stored.assistantTurn.reserved, undefined);
+      const { assistantUsage } = await import('../server/middleware/planCapacity');
+      const usage = await assistantUsage(db, workspaceId);
+      assert.equal(usage?.unpricedTurns, 1, 'the failed/retried row feeds the incomplete-cost warning');
+      assert.equal(usage?.credits?.used, 0, 'the failed/retried row remains free');
     } finally {
       await db.pool.query(`delete from public."billingLedgerTraces" where workspace_id = $1`, [workspaceId]);
       await db.collection('workspaces').doc(workspaceId).delete();
@@ -227,6 +232,40 @@ describe('AI credits against the database', { skip: !dbUrl && 'LF_TEST_DATABASE_
     } finally {
       await db.pool.query(`delete from ${db.tableSource('billingLedgerTraces')} where workspace_id = $1`, [workspaceId]).catch(() => undefined);
       await db.collection('workspaces').doc(workspaceId).delete().catch(() => undefined);
+      await db.pool.end();
+    }
+  });
+
+  test('failed and retried unknown-usage turns stay incomplete and free', async () => {
+    const { randomUUID } = await import('node:crypto');
+    const { Firestore } = await import('../server/db/firestore');
+    const { assistantUsage, reserveAssistantModelTurn } = await import('../server/middleware/planCapacity');
+    const { recordAssistantTurn, turnMetric } = await import('../server/services/assistantTurn');
+    const db = new Firestore({ connectionString: dbUrl, max: 2 });
+    const workspaceId = `ws-failed-unknown-${randomUUID()}`;
+    try {
+      const ws = { id: workspaceId, currency: 'USD', plan: 'free' };
+      await db.collection('workspaces').doc(workspaceId).set(ws);
+      const held = await reserveAssistantModelTurn(db, workspaceId, 'u1', ws);
+      assert.ok('id' in held);
+      const traces = [
+        { model: 'first', inputTokens: 0, outputTokens: 0, ms: 1, ok: false as const, tokenUsageIncomplete: true as const },
+        { model: 'retry', inputTokens: 0, outputTokens: 0, ms: 1, ok: false as const, tokenUsageIncomplete: true as const },
+      ];
+      const metric = turnMetric({ path: 'model', traces, toolsOffered: 0, toolsCalled: [], answerMs: 2, totalMs: 2, ok: false });
+      assert.equal(metric.costCents, null);
+      await recordAssistantTurn(db, workspaceId, 'u1', metric, held.id, 0.2, 'sandbox', traces);
+      const row = (await db.collection('billingLedgerTraces').doc(held.id).get()).data()!;
+      assert.equal(row.assistantTurn.costCents, null);
+      assert.equal(row.assistantTurn.unreportedTokenCalls, 2);
+      assert.equal(row.aiCredits, 0);
+      assert.equal(row.assistantTurn.reserved, undefined);
+      const usage = await assistantUsage(db, workspaceId);
+      assert.equal(usage?.unpricedTurns, 1);
+      assert.equal(usage?.credits?.used, 0);
+    } finally {
+      await db.pool.query(`delete from public."billingLedgerTraces" where workspace_id = $1`, [workspaceId]);
+      await db.collection('workspaces').doc(workspaceId).delete();
       await db.pool.end();
     }
   });

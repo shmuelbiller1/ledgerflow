@@ -146,7 +146,7 @@ export function summarizePaymentVolume(
 
     const method = String(p.paymentMethod || p.metadata?.rail || '').toLowerCase();
     const rawFee = p.metadata?.platformFeeCents;
-    const recordedFee = typeof rawFee === 'number' ? rawFee : typeof rawFee === 'string' && /^\d+$/.test(rawFee) ? Number(rawFee) : NaN;
+    const recordedFee = typeof rawFee === 'number' ? rawFee : typeof rawFee === 'string' && /^\d+$/.test(rawFee) ? Number(rawFee) : Number.NaN;
     const feeKnown = Number.isSafeInteger(recordedFee) && recordedFee >= 0 && recordedFee <= amt;
     if (method === 'vendor_payout' || p.metadata?.payoutBatchId) {
       vendorPayoutVolumeCents += amt;
