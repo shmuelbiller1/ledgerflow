@@ -129,11 +129,26 @@ for (const width of [1280, 390]) {
       name: "Cash",
       exact: true,
     });
-    await revenue
+    const openDetails = async (article: typeof revenue, label: string) => {
+      const opener = article.getByRole("button", {
+        name: `Open ${label} details`,
+        exact: true,
+      });
+      await opener.focus();
+      await opener.press("Enter");
+      const dialog = page.getByRole("dialog", {
+        name: `${label} details`,
+        exact: true,
+      });
+      await expect(dialog).toBeVisible();
+      return dialog;
+    };
+    let details = await openDetails(revenue, "Revenue");
+    await details
       .getByRole("button", { name: "Area", exact: true })
       .press("Enter");
     await expect(revenue.locator("svg polygon")).toHaveCount(1);
-    const month = revenue.getByLabel("Revenue chart month");
+    const month = details.getByLabel("Revenue chart month");
     await month.focus();
     await month.press("ArrowDown");
     await month.press("Enter");
@@ -142,21 +157,31 @@ for (const width of [1280, 390]) {
     await expect(revenue.locator(".shadow-lg")).toContainText(selected);
     await expect(revenue.locator(".shadow-lg")).toContainText("Revenue:");
     expect((await month.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await revenue.getByRole("button", { name: "Revenue trend" }).press("Space");
+    await details
+      .getByRole("button", { name: "Revenue trend" })
+      .press("Space");
     await expect(revenue.getByRole("img")).toHaveCount(0);
-    await revenue.getByRole("button", { name: "Revenue trend" }).press("Space");
+    await details
+      .getByRole("button", { name: "Revenue trend" })
+      .press("Space");
     await expect(revenue.getByRole("img")).toHaveCount(1);
-    await revenue.getByText("Monthly values", { exact: true }).click();
-    await expect(revenue.getByRole("table").locator("tbody tr")).toHaveCount(
+    await details.getByText("Monthly values", { exact: true }).click();
+    await expect(details.getByRole("table").locator("tbody tr")).toHaveCount(
       12,
     );
+    await page.keyboard.press("Escape");
+    await expect(details).toHaveCount(0);
+    details = await openDetails(cash, "Cash");
     await expect(
-      cash.getByRole("button", { name: "Line", exact: true }),
+      details.getByRole("button", { name: "Line", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
     await page.reload();
+    details = await openDetails(revenue, "Revenue");
     await expect(
-      revenue.getByRole("button", { name: "Area", exact: true }),
+      details.getByRole("button", { name: "Area", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

@@ -252,9 +252,13 @@ test("dashboard trends preserve negative/zero values, inspect months in workspac
       label="Revenue"
       rows={rows}
       currency="EUR"
+      detailsOpen
+      onCloseDetails={() => {}}
     />,
   );
   assert.ok(screen.getByRole("img"));
+  assert.ok(document.querySelectorAll("svg line").length >= 3);
+  assert.ok(document.querySelectorAll("svg text").length >= 3);
   fireEvent.change(screen.getByLabelText("Revenue chart month"), {
     target: { value: "2024-01" },
   });

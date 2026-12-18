@@ -33,10 +33,44 @@ for (const width of [1280, 390]) {
     expect(before).not.toBeNull();
     await chart.hover();
     await expect(cash.getByRole('tooltip')).toBeVisible();
-    await expect(cash.locator('svg circle, svg rect[fill-opacity="0.12"]')).toHaveCount(1);
+    await expect(chart.locator('circle, rect[fill-opacity="0.12"]')).toHaveCount(1);
     expect(await nextRowTop()).toBe(before);
   });
 }
+
+test('dashboard details drawer traps focus and returns it to the opener', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.clock.setFixedTime(new Date('2026-09-30T12:00:00Z'));
+  await page.route('**/api/**', route => route.fulfill({ status: route.request().url().includes('/reports/') ? 401 : 200, json: {} }));
+  await page.addInitScript(() => {
+    localStorage.setItem('isGuest', 'true');
+    localStorage.setItem('has_seen_onboarding', 'true');
+    localStorage.setItem('ledgerflow-cookie-consent', 'essential');
+  });
+  await installSmallSample(page);
+  await page.goto('/#dashboard');
+  const dashboard = page.getByRole('region', { name: 'Dashboard widgets' });
+  await expect(dashboard).toBeVisible({ timeout: 20_000 });
+  const cash = dashboard.getByRole('article', { name: 'Cash', exact: true });
+  const opener = cash.getByRole('button', { name: 'Open Cash details', exact: true });
+  await opener.focus();
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Cash details', exact: true });
+  await expect(dialog).toBeVisible();
+  const focusInside = () => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')));
+  expect(await focusInside()).toBe(true);
+  for (let index = 0; index < 10; index++) {
+    await page.keyboard.press('Tab');
+    expect(await focusInside()).toBe(true);
+  }
+  for (let index = 0; index < 3; index++) {
+    await page.keyboard.press('Shift+Tab');
+    expect(await focusInside()).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
 
 for (const width of [1280, 390]) {
   test(`dashboard dates, keyboard layout controls and report drill-through at ${width}px`, async ({ page }) => {
@@ -50,7 +84,12 @@ for (const width of [1280, 390]) {
     await dashboard.getByLabel('Dashboard from').fill('2024-02-10'); await dashboard.getByLabel('Dashboard to').fill('2024-02-29');
     const revenue = dashboard.getByRole('article', { name: 'Revenue', exact: true });
     await expect(revenue.getByRole('img')).toHaveCount(1);
-    await revenue.getByText('Monthly values', { exact: true }).click(); await expect(revenue.getByRole('table').locator('tbody tr')).toHaveCount(12);
+    await revenue.getByRole('button', { name: 'Open Revenue details', exact: true }).click();
+    const revenueDetails = page.getByRole('dialog', { name: 'Revenue details', exact: true });
+    await revenueDetails.getByText('Monthly values', { exact: true }).click();
+    await expect(revenueDetails.getByRole('table').locator('tbody tr')).toHaveCount(12);
+    await page.keyboard.press('Escape');
+    await expect(revenueDetails).toHaveCount(0);
     await dashboard.getByText('Customize widgets', { exact: true }).click();
     const toggle = dashboard.getByRole('checkbox', { name: 'Revenue', exact: true });
     await toggle.focus(); await toggle.press('Space'); await expect(revenue).toHaveCount(0);

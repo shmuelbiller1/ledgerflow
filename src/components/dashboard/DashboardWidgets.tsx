@@ -23,9 +23,9 @@ import { reportVariance, reportPercent } from '../../lib/reportColumns';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { isPostable, isTransactionInDateRange } from '../../lib/txFilters';
 import { useScenarioStore } from '../../lib/scenarioStore';
+import { Info } from 'lucide-react';
 import BankFeedHealth from './BankFeedHealth';
 import DashboardTrendChart from './DashboardTrendChart';
-import { RowTable } from '../ui/RowTable';
 
 /**
  * D-85/D-82: plain words for the first four cards. The rest keep the accounting names.
@@ -82,6 +82,7 @@ function ScopedDashboardWidgets({ children }: { children?: React.ReactNode }) {
   const [widgetSnapshots, setWidgetSnapshots] = useState<Partial<Record<DashboardWidget, WidgetRefreshState>>>({});
   const [refreshErrors, setRefreshErrors] = useState<Partial<Record<DashboardWidget, { workspaceId: string; message: string }>>>({});
   const [refreshing, setRefreshing] = useState<DashboardWidget | null>(null);
+  const [detailsFor, setDetailsFor] = useState<DashboardWidget | null>(null);
   const refreshWidget = async (id: DashboardWidget) => {
     if (isGuest || !workspaceId || refreshing !== null) return;
     setRefreshing(id);
@@ -198,20 +199,10 @@ function ScopedDashboardWidgets({ children }: { children?: React.ReactNode }) {
     if (KPIS.includes(id as typeof KPIS[number])) {
       const metric = id as typeof KPIS[number], delta = reportVariance(widgetData.current[metric], widgetData.previous[metric]);
       const targetReport = ['cash', 'networth'].includes(metric) ? 'balance-sheet' : 'pnl';
+      const tone = metric === 'expenses' ? 'out' : metric === 'revenue' || metric === 'profit' ? 'in' : 'balance';
       return <><a href={reportLink(targetReport)} onPointerEnter={() => preloadReportView(targetReport)} onFocus={() => preloadReportView(targetReport)} onClick={event => openReportInSpa(event, targetReport)} className="min-h-11 flex items-center text-2xl font-bold tabular-nums">{formatCurrency(widgetData.current[metric], currency)}<span className="sr-only"> Open {LABELS[id]} report</span></a>
-        <p className="text-sm">{['cash', 'networth'].includes(metric) ? `As of ${period.endDate}` : 'Selected period activity'}</p><p className="text-sm">Vs previous period: {formatCurrency(delta.amount, currency)} ({reportPercent(delta.percent)})</p>
-        <DashboardTrendChart chartId={`dashboard-${metric}`} rows={widgetData.months.map(month => ({ label: month.label, cents: month[metric] }))} label={LABELS[id]} currency={currency} /><details className="group"><summary className="cursor-pointer min-h-11 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)]">Monthly values<ChevronDown aria-hidden="true" size={15} className="transition-transform group-open:rotate-180" /></summary><RowTable
-          caption={(<>{LABELS[id]} last 12 months, last month through {period.endDate}</>)}
-          rows={widgetData.months}
-          rowKey={month => month.label}
-          tableClassName="w-full text-sm"
-          headRowClassName=""
-          bodyClassName=""
-          columns={[
-            { header: "Month", className: "text-left font-normal", headClassName: "text-left", cell: (month) => month.label },
-            { header: "Amount", align: 'right', className: "tabular-nums", headClassName: "", cell: (month) => formatCurrency(month[metric], currency) },
-          ]}
-        /></details></>;
+        <p className="text-sm text-[var(--muted)]">{['cash', 'networth'].includes(metric) ? `As of ${period.endDate}` : 'Selected period activity'} · Vs previous period: {formatCurrency(delta.amount, currency)} ({reportPercent(delta.percent)})</p>
+        <DashboardTrendChart chartId={`dashboard-${metric}`} rows={widgetData.months.map(month => ({ label: month.label, cents: month[metric] }))} label={LABELS[id]} currency={currency} tone={tone} periodEndDate={period.endDate} detailsOpen={detailsFor === id} onCloseDetails={() => setDetailsFor(null)} /></>;
     }
     if (id === 'receivables') return aging(widgetAr, 'customer');
     if (id === 'payables') return aging(widgetAp, 'vendor');
@@ -289,8 +280,13 @@ function ScopedDashboardWidgets({ children }: { children?: React.ReactNode }) {
       const sourceFailures = sources.filter(key => failed[key] && !widget?.values[key as keyof WidgetSnapshot]);
       const pending = isGuest ? [] : sources.filter(key => !loaded[key] && !widget?.values[key as keyof WidgetSnapshot]);
       const refreshFailure = refreshErrors[id]?.workspaceId === workspaceId ? refreshErrors[id]?.message : '';
+      const isKpi = KPIS.includes(id as typeof KPIS[number]);
       return <article key={id} aria-label={LABELS[id]} className="min-w-0 border border-[var(--line)] rounded-xl bg-[var(--panel)] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 className="font-semibold">{LABELS[id]}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex min-w-0 items-center gap-1.5">
+            {isKpi ? <h2 className="font-semibold"><button type="button" onClick={() => setDetailsFor(id)} aria-label={`Open ${LABELS[id]} details`} className="text-start hover:underline">{LABELS[id]}</button></h2> : <h2 className="font-semibold">{LABELS[id]}</h2>}
+            {isKpi ? <button type="button" onClick={() => setDetailsFor(id)} aria-label={`About ${LABELS[id]}`} title={`About ${LABELS[id]}`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><Info aria-hidden="true" size={14} /></button> : <span role="img" aria-label={`About ${LABELS[id]}`} title={`About ${LABELS[id]}`} className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--muted)]"><Info aria-hidden="true" size={14} /></span>}
+          </div>
           <button type="button" className="min-h-11 px-2 underline text-xs" disabled={isGuest || refreshing !== null}
             aria-label={`Refresh ${LABELS[id]}`} onClick={() => void refreshWidget(id)}>{refreshing === id ? 'Refreshing…' : sourceFailures.length || refreshFailure ? 'Retry' : 'Refresh'}</button>
         </div>
