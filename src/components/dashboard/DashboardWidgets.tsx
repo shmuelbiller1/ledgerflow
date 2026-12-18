@@ -53,11 +53,24 @@ function readOwn(key: string): unknown { try { return JSON.parse(localStorage.ge
 /** "2026-11-01" → "Nov 1, 2026" (the date as written, no time-zone shift) */
 const shortDate = (iso: string) => { const d = new Date(`${iso}T00:00:00Z`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
 
-export default function DashboardWidgets({ children }: { children?: React.ReactNode }) {
-  const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
-  return <ScopedDashboardWidgets key={`${uid || 'guest'}:${workspaceId}`}>{children}</ScopedDashboardWidgets>;
+function InfoTooltip({ label, text }: { label: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  const id = React.useId();
+  return (
+    <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button type="button" aria-label={`About ${label}`} aria-describedby={open ? id : undefined} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)} onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
+        <Info aria-hidden="true" size={14} />
+      </button>
+      {open && <span id={id} role="tooltip" className="pointer-events-none absolute start-0 top-full z-50 mt-1 w-64 max-w-[80vw] rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs font-normal text-[var(--text)] shadow-lg">{text}</span>}
+    </span>
+  );
 }
-function ScopedDashboardWidgets({ children }: { children?: React.ReactNode }) {
+
+export default function DashboardWidgets({ children, afterTopBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode }) {
+  const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
+  return <ScopedDashboardWidgets key={`${uid || 'guest'}:${workspaceId}`} afterTopBar={afterTopBar}>{children}</ScopedDashboardWidgets>;
+}
+function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode }) {
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const isGuest = useAuthStore(state => state.isGuest && !state.user);
@@ -81,30 +94,41 @@ function ScopedDashboardWidgets({ children }: { children?: React.ReactNode }) {
   const [storageError, setStorageError] = useState(false);
   const [widgetSnapshots, setWidgetSnapshots] = useState<Partial<Record<DashboardWidget, WidgetRefreshState>>>({});
   const [refreshErrors, setRefreshErrors] = useState<Partial<Record<DashboardWidget, { workspaceId: string; message: string }>>>({});
-  const [refreshing, setRefreshing] = useState<DashboardWidget | null>(null);
+  const [refreshing, setRefreshing] = useState<DashboardWidget | 'all' | null>(null);
   const [detailsFor, setDetailsFor] = useState<DashboardWidget | null>(null);
-  const refreshWidget = async (id: DashboardWidget) => {
-    if (isGuest || !workspaceId || refreshing !== null) return;
-    setRefreshing(id);
-    setRefreshErrors(state => ({ ...state, [id]: undefined }));
+  const refreshWidgets = async (ids: DashboardWidget[]) => {
+    if (isGuest || !workspaceId || refreshing !== null || ids.length === 0) return;
+    setRefreshing(ids.length === 1 ? ids[0] : 'all');
+    setRefreshErrors(state => {
+      const next = { ...state };
+      for (const id of ids) next[id] = undefined;
+      return next;
+    });
+    const updates: Partial<Record<DashboardWidget, WidgetRefreshState>> = {};
+    const errors: Partial<Record<DashboardWidget, { workspaceId: string; message: string }>> = {};
     try {
-      const values: WidgetSnapshot = {}, truncated: string[] = [];
-      // These are workspace-scoped client reads with the existing RLS enforcement.
-      for (const key of WIDGET_SOURCES[id]) {
-        const spec: LedgerCollectionSpec = LEDGER_COLLECTIONS[key];
-        const clauses = [where('workspaceId', '==', workspaceId)];
-        if (spec.newestFirstBy) clauses.push(orderBy(spec.newestFirstBy, 'desc'));
-        clauses.push(limit(spec.cap));
-        const snap = await getDocs(query(collection(db, spec.collection), ...clauses));
-        if (snap.docs.length >= spec.cap) truncated.push(key);
-        (values as Record<string, unknown>)[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      for (const id of ids) {
+        try {
+          const values: WidgetSnapshot = {}, truncated: string[] = [];
+          // These are workspace-scoped client reads with the existing RLS enforcement.
+          for (const key of WIDGET_SOURCES[id]) {
+            const spec: LedgerCollectionSpec = LEDGER_COLLECTIONS[key];
+            const clauses = [where('workspaceId', '==', workspaceId)];
+            if (spec.newestFirstBy) clauses.push(orderBy(spec.newestFirstBy, 'desc'));
+            clauses.push(limit(spec.cap));
+            const snap = await getDocs(query(collection(db, spec.collection), ...clauses));
+            if (snap.docs.length >= spec.cap) truncated.push(key);
+            (values as Record<string, unknown>)[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          }
+          updates[id] = { workspaceId, values, truncated, at: Date.now() };
+        } catch (error) {
+          errors[id] = { workspaceId, message: error instanceof Error ? error.message : 'Refresh failed' };
+        }
       }
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
-      setWidgetSnapshots(state => ({ ...state, [id]: { workspaceId, values, truncated, at: Date.now() } }));
-      // A failed global live listener stays failed; this widget can show its verified one-shot read.
-    } catch (error) {
-      if (useAuthStore.getState().currentWorkspaceId === workspaceId)
-        setRefreshErrors(state => ({ ...state, [id]: { workspaceId, message: error instanceof Error ? error.message : 'Refresh failed' } }));
+      if (Object.keys(updates).length) setWidgetSnapshots(state => ({ ...state, ...updates }));
+      if (Object.keys(errors).length) setRefreshErrors(state => ({ ...state, ...errors }));
+      // A failed global live listener stays failed; these widgets can show their verified one-shot reads.
     } finally {
       if (useAuthStore.getState().currentWorkspaceId === workspaceId) setRefreshing(null);
     }
@@ -178,7 +202,6 @@ function ScopedDashboardWidgets({ children }: { children?: React.ReactNode }) {
   const aging = (value: typeof ar, side: 'customer' | 'vendor') => {
     const agingReport = side === 'customer' ? 'ar-aging' : 'ap-aging';
     return <>
-      <p className="text-sm text-[var(--muted)]">Current unpaid amounts aged at {period.endDate}; documents dated later are excluded. Past payments are not rewound.</p>
       <dl className="space-y-1 mt-3">{AGING_BUCKETS.map(bucket => <div key={bucket.key} className="flex justify-between gap-2"><dt>{bucket.label}</dt><dd>{formatCurrency(value.rows.reduce((sum, row) => sum + row.buckets[bucket.key], 0), currency)}</dd></div>)}</dl>
       <h3 className="font-semibold mt-4">Top 5 overdue {side === 'customer' ? 'customers' : 'vendors'}</h3>
       {value.top.length === 0 ? <p>No overdue balances in the loaded documents.</p> : <ul>{value.top.map(row => <li key={row.partyId} className="flex justify-between gap-2 py-1"><bdi className="min-w-0 break-words">{row.partyName}</bdi><span className="tabular-nums shrink-0">{formatCurrency(row.overdue, currency)}</span></li>)}</ul>}
@@ -240,11 +263,14 @@ function ScopedDashboardWidgets({ children }: { children?: React.ReactNode }) {
     if (id === 'recent') return <ul>{widgetRecent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || 'Transaction'}</bdi><span className="block text-sm text-[var(--muted)]">{tx.date} · {formatCurrency(tx.totalAmountCents, tx.currency)}</span></button></li>)}{widgetRecent.length === 0 && <li>No posted transactions in this range.</li>}</ul>;
     return <><p>{widgetData.current.balanced && !widgetData.current.orphanCount ? 'Balanced' : 'Review needed'}</p><p className="text-sm">Statement balance at {period.endDate}. {widgetData.current.orphanCount} orphaned account lines.</p><a href={reportLink('trial-balance')} onPointerEnter={() => preloadReportView('trial-balance')} onFocus={() => preloadReportView('trial-balance')} onClick={event => openReportInSpa(event, 'trial-balance')} className="min-h-11 inline-flex items-center underline">Open trial balance</a></>;
   };
+  const visibleWidgetIds = layout.order.filter(id => !layout.hidden.includes(id));
   return <section aria-label="Dashboard widgets" className="space-y-4">
     <div className="flex flex-wrap gap-3 items-center"><label className="flex items-center gap-2 text-sm text-[var(--muted)]">Period<select aria-label="Period (dashboard date range)" value={range} onChange={event => setRange(event.target.value as DashboardRange)} className="min-h-11 text-sm text-[var(--text)] border border-[var(--line)] bg-[var(--surface)] rounded-lg px-3"><option value="month">This month</option><option value="quarter">This fiscal quarter</option><option value="year">This fiscal year</option><option value="custom">Custom range</option></select></label>
       {range === 'custom' && <><label>From<input aria-label="Dashboard from" type="date" value={custom.startDate} onChange={event => setCustom({ ...custom, startDate: event.target.value })} className="block min-h-11 bg-[var(--panel)] border rounded px-2" /></label><label>To<input aria-label="Dashboard to" type="date" value={custom.endDate} onChange={event => setCustom({ ...custom, endDate: event.target.value })} className="block min-h-11 bg-[var(--panel)] border rounded px-2" /></label></>}
       {valid && <span className="text-sm text-[var(--muted)]">{shortDate(period.startDate)} – {shortDate(period.endDate)}</span>}
+      <button type="button" onClick={() => void refreshWidgets(visibleWidgetIds)} disabled={isGuest || refreshing !== null || visibleWidgetIds.length === 0} className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50" aria-label="Refresh dashboard">{refreshing !== null ? 'Refreshing…' : 'Refresh'}</button>
     </div>
+    {afterTopBar}
     {!valid && <p role="alert">Choose valid dates with From on or before To.</p>}
     {loading && <p role="status">Loading dashboard collections…</p>}
     {partial && partial.length > 0 && <p role="alert">Incomplete data: {partial.join(', ')}. These loaded-data figures may omit history; use authoritative reports before relying on totals.</p>}
@@ -281,17 +307,16 @@ function ScopedDashboardWidgets({ children }: { children?: React.ReactNode }) {
       const pending = isGuest ? [] : sources.filter(key => !loaded[key] && !widget?.values[key as keyof WidgetSnapshot]);
       const refreshFailure = refreshErrors[id]?.workspaceId === workspaceId ? refreshErrors[id]?.message : '';
       const isKpi = KPIS.includes(id as typeof KPIS[number]);
+      const liveDataText = isGuest ? 'Demo data — no live refresh' : widget ? `Refreshed at ${new Date(widget.at).toLocaleTimeString()}` : id === 'feeds' ? 'Latest server response; sync date shown below' : 'Live data; update time not tracked';
+      const agingNote = id === 'receivables' || id === 'payables' ? ` Current unpaid amounts aged at ${period.endDate}; documents dated later are excluded. Past payments are not rewound.` : '';
       return <article key={id} aria-label={LABELS[id]} className="min-w-0 border border-[var(--line)] rounded-xl bg-[var(--panel)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div className="flex min-w-0 items-center gap-1.5">
             {isKpi ? <h2 className="font-semibold"><button type="button" onClick={() => setDetailsFor(id)} aria-label={`Open ${LABELS[id]} details`} className="text-start hover:underline">{LABELS[id]}</button></h2> : <h2 className="font-semibold">{LABELS[id]}</h2>}
-            {isKpi ? <button type="button" onClick={() => setDetailsFor(id)} aria-label={`About ${LABELS[id]}`} title={`About ${LABELS[id]}`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)]"><Info aria-hidden="true" size={14} /></button> : <span role="img" aria-label={`About ${LABELS[id]}`} title={`About ${LABELS[id]}`} className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--muted)]"><Info aria-hidden="true" size={14} /></span>}
+            <InfoTooltip label={LABELS[id]} text={`${liveDataText}${agingNote}`} />
           </div>
-          <button type="button" className="min-h-11 px-2 underline text-xs" disabled={isGuest || refreshing !== null}
-            aria-label={`Refresh ${LABELS[id]}`} onClick={() => void refreshWidget(id)}>{refreshing === id ? 'Refreshing…' : sourceFailures.length || refreshFailure ? 'Retry' : 'Refresh'}</button>
         </div>
-        <p className="text-xs text-[var(--muted)] mb-2">{isGuest ? 'Demo data — no live refresh' : widget ? `Refreshed at ${new Date(widget.at).toLocaleTimeString()}` : id === 'feeds' ? 'Latest server response; sync date shown below' : 'Live data; update time not tracked'}</p>
-        {(sourceFailures.length > 0 || refreshFailure) ? <p role="alert">Could not load {sourceFailures.join(', ') || LABELS[id]}. {refreshFailure || 'Use Retry to load only this widget.'}</p> : <>
+        {(sourceFailures.length > 0 || refreshFailure) ? <p role="alert">Could not load {sourceFailures.join(', ') || LABELS[id]}. {refreshFailure || 'Use Refresh to try again.'}</p> : <>
           {pending.length ? <p role="status">Loading {pending.join(', ')}…</p> : <>
           {widget?.truncated.length ? <p role="status">Partial history: {widget.truncated.join(', ')}</p> : null}
           {renderWidget(id)}</>}
