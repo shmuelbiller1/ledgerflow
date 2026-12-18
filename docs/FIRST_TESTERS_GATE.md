@@ -81,8 +81,9 @@ These are leads for the dedicated reviewer to reproduce, not an assertion that t
 
 ## Evidence so far (AI #1, 27 Oct). Code is done; each row still needs its check on the deployed site.
 
-- **G-05 (test environment):** the built app shows a banner on every screen: "Test environment. Use made-up books only:
-  no real customers, payments or tax filings." (`src/components/support/TestEnvironmentBanner.tsx`, shown by
+- **G-05 (test environment):** the built app shows a banner on every screen: "Private beta. LedgerFlow is under active
+  development. Keep your original records and verify financial results before relying on them." (owner's wording,
+  18 Dec 2026; it replaced "Test environment. Use made-up books only".) (`src/components/support/TestEnvironmentBanner.tsx`, shown by
   `src/lib/testEnvironment.ts`). It is in the production bundle, not on the development server, so browser screenshots are
   unchanged. Set `VITE_TEST_ENVIRONMENT=off` in Vercel to remove it once real books are allowed. Test:
   `src/tests/test-environment-banner.test.tsx`. *Still to check on the live site:* the banner appears; no real-payment or
