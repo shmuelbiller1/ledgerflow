@@ -32,8 +32,10 @@ Never how money is calculated: report that under Messages for AI #4.
 
 6. **NEXT BATCH (AI #1, 10 Dec) — from the deep audit, issue #1325.** One PR per item or small group; each with a test that fails before the fix. Tick the box in #1325 with the PR link.
    - [ ] **#1146 due date:** changing a draft invoice's date in place keeps the old `dueDate` (`InvoiceRecordPage.tsx:370`). Recompute it from the terms; refuse a due date before the invoice date.
-   - [ ] **#1170 tax chart:** "Tax withheld by month" drops rows in other currencies with no notice (`taxCharts.ts:96`). Set `incomplete` and show the note.
-   - [ ] **#1054 look-alike contacts:** generic words (services, consulting, solutions, trading…) count as a shared name (`contactLikeness.ts:36`). Ignore them.
+   - [x] **#1170 tax chart:** "Tax withheld by month" drops rows in other currencies with no notice (`taxCharts.ts:96`). Set `incomplete` and show the note.
+     - checked 18 Dec on main 690ee73a5 (review agent, AI #1 spot-check): already handled in the code — 1170: foreign withholding marks the chart incomplete; 1054: generic words are excluded
+   - [x] **#1054 look-alike contacts:** generic words (services, consulting, solutions, trading…) count as a shared name (`contactLikeness.ts:36`). Ignore them.
+     - checked 18 Dec on main 690ee73a5 (review agent, AI #1 spot-check): already handled in the code — 1170: foreign withholding marks the chart incomplete; 1054: generic words are excluded
    - [x] **#1314 guest setup error:** if `initializeGuestDatabase` throws, views say "Loading the sample company…" forever (`guestDatabase.ts:55`). Show an error with a retry. **Fixed in #1394 (ee0f0b666).**
    - [ ] **C-71 the rest:** empty states on the auxiliary settings/admin lists.
    - [ ] **N-12 the rest:** drill-down from dashboard figures, project and label totals, reconciliation and consolidation.

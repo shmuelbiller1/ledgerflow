@@ -171,8 +171,10 @@
 - [ ] `server-partial-batch-commit` src/server/services/notificationService.ts:164 — batch.commit
 - [ ] `server-partial-batch-commit` src/server/services/retentionService.ts:94 — batch.commit
 - [ ] `server-partial-batch-commit` src/server/services/workspacePurgeService.ts:82 — batch.commit
-- [ ] `server-unkeyed-payment-path` src/server/commands/payments.ts:105 — createPaymentInTransaction (#114)
-- [ ] `server-unkeyed-payment-path` src/server/commands/payments.ts:161 — createPaymentInTransaction (#114)
+- [x] `server-unkeyed-payment-path` src/server/commands/payments.ts:105 — createPaymentInTransaction (#114)
+  - checked 18 Dec on main 690ee73a5 (review agent, AI #1 spot-check): already handled in the code — the call runs inside a keyed or preview path
+- [x] `server-unkeyed-payment-path` src/server/commands/payments.ts:161 — createPaymentInTransaction (#114)
+  - checked 18 Dec on main 690ee73a5 (review agent, AI #1 spot-check): already handled in the code — the call runs inside a keyed or preview path
 - [ ] `sql-trusted-server-exemption` supabase/migrations/20260924190000_init.sql:198 — lf_guard
 - [ ] `sql-trusted-server-exemption` supabase/migrations/20260924190000_init.sql:279 — lf_guard
 - [ ] `sql-trusted-server-exemption` supabase/migrations/20260924210000_server_ids.sql:29 — lf_guard
