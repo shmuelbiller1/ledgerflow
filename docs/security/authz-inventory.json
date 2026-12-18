@@ -1778,7 +1778,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "42c4a1f70f5fd3c955d0cdc9aa9dd2cece6955c8",
+  "sourceRevision": "bff9b9af966422b342bb3b027db01d33351c2362",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",

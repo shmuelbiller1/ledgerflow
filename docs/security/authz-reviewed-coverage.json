@@ -13405,7 +13405,7 @@
         "src/tests/journal-edit-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. QT1 (#1337, #1340): journal.edit keeps a stored manual-journal marker when a partial or full edit rewrites metadata, so an edit cannot drop a counted entry out of the API quota. Authorization, role gates and the document/revaluation locks are unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a write turns on isCleared/reconciled/isReconciled for an entry that is not posted (draft, deleted, simulation); roles, scope, risk and authorization unchanged. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId (a caller cannot set or clear them); no role, scope or authorization change. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId, dotted keys under them included; no role, scope or authorization change. Review follow-up: the shared journal command module now makes consolidationOnly server-owned across manual writes and enforces strict dimensions when a partial edit makes a draft postable; journal.delete authorization, roles and workspace checks are unchanged.",
-      "reviewedAtRevision": "dcc8a68cde1babbc758b9cccc8934fd81814770f",
+      "reviewedAtRevision": "bff9b9af966422b342bb3b027db01d33351c2362",
       "reviewedFingerprint": "9c2310ce352d4893b06d4aec0bfeccbdce1d16c90500f69820de8ba7cccc4c18",
       "reviewedPolicy": "command-workspace"
     },
@@ -13436,7 +13436,7 @@
         "src/tests/journal-edit-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. QT1 (#1337, #1340): journal.edit keeps a stored manual-journal marker when a partial or full edit rewrites metadata, so an edit cannot drop a counted entry out of the API quota. Authorization, role gates and the document/revaluation locks are unchanged. OPEN-148 (BL1b, #1407): adds a 409 refusal when a write turns on isCleared/reconciled/isReconciled for an entry that is not posted (draft, deleted, simulation); roles, scope, risk and authorization unchanged. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId (a caller cannot set or clear them); no role, scope or authorization change. RV2 (#1322): an edit keeps the stored reversalEventId/parentEventId, dotted keys under them included; no role, scope or authorization change. Review follow-up: consolidationOnly is server-owned across create/full-edit/partial-edit paths (dropped from manual edits, preserved on actual elimination journals), and a partial edit that makes a draft postable applies the strict dimension gate inside the transaction; roles, scope and authorization are unchanged.",
-      "reviewedAtRevision": "dcc8a68cde1babbc758b9cccc8934fd81814770f",
+      "reviewedAtRevision": "bff9b9af966422b342bb3b027db01d33351c2362",
       "reviewedFingerprint": "9c2310ce352d4893b06d4aec0bfeccbdce1d16c90500f69820de8ba7cccc4c18",
       "reviewedPolicy": "command-workspace"
     },
@@ -13497,7 +13497,7 @@
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
       "assertions": "SEC-6: viewer and cross-workspace reversal attempts are refused; a postable source reverses once to one balanced reversal and the original is marked. OPEN-555 adds an isPostable gate: draft sources are refused before transaction writes; the focused reversal regression verifies no reversal or source mutation. RV2 (#1322): the entry or replacement drops caller-sent reversalEventId/parentEventId and the replacement drops every document link key; no role, scope or authorization change. Review follow-up: a hand-made replacement drops consolidationOnly and keeps it only when the replacement corrects an actual elimination journal; roles, scope and authorization are unchanged.",
-      "reviewedAtRevision": "dcc8a68cde1babbc758b9cccc8934fd81814770f",
+      "reviewedAtRevision": "bff9b9af966422b342bb3b027db01d33351c2362",
       "reviewedFingerprint": "75dd49ed857e2721d4cbb4e5b208d35b14d55a06f372ac56a96f928e3cd220ee",
       "reviewedPolicy": "command-workspace"
     },
