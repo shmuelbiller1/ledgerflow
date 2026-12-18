@@ -75,12 +75,20 @@ export function evaluateScenario({ tiers, aiDollarsPerTurn, otherDirectDollars, 
     if (cost !== null && !finite(cost)) throw new Error('Unknown costs must be null, otherwise nonnegative');
   }
   const seen = new Set();
-  let revenue = 0, knownAiCost = 0, unknownAi = false, totalSeats = 0, totalWorkspaces = 0;
+  let revenue = 0, knownAiCost = 0, unknownAi = false, totalSeats = 0, totalWorkspaces = 0, totalSubscriptions = 0;
   const byPlan = tiers.map(tier => {
     const { plan, workspaces, activeSeatsPerWorkspace, modelTurnsPerWorkspace, subscriptionDollars, creditsPerWorkspace, creditMarkup } = tier;
     if (!plans.includes(plan) || seen.has(plan) || !Number.isSafeInteger(workspaces) || workspaces < 0 ||
       ![activeSeatsPerWorkspace, modelTurnsPerWorkspace, subscriptionDollars, creditsPerWorkspace, creditMarkup].every(finite)) throw new Error('Invalid plan inputs');
     seen.add(plan);
+    // Explicit shared-subscription scenarios must supply both fields together. Legacy callers
+    // otherwise retain the documented one-workspace-per-subscription illustration.
+    const sharedScope = tier.subscriptions !== undefined || tier.creditsPerSubscription !== undefined;
+    if (sharedScope && (!Number.isSafeInteger(tier.subscriptions) || tier.subscriptions < 0 || !finite(tier.creditsPerSubscription))) {
+      throw new Error('Subscription count and credits per subscription are both required');
+    }
+    const subscriptions = sharedScope ? tier.subscriptions : workspaces;
+    const creditsPerSubscription = sharedScope ? tier.creditsPerSubscription : creditsPerWorkspace;
     // Optional plan-specific cost can be produced by evaluateWorkload (long calls, retries,
     // fallback and OCR). Undefined means use the common per-turn rate; null means unknown.
     const override = tier.aiDollarsPerWorkspace;
@@ -89,16 +97,16 @@ export function evaluateScenario({ tiers, aiDollarsPerTurn, otherDirectDollars, 
     if (perWorkspace !== null && !finite(perWorkspace)) throw new Error('Scenario value overflow');
     const seats = workspaces * activeSeatsPerWorkspace;
     const cost = workspaces === 0 ? 0 : perWorkspace === null ? null : workspaces * perWorkspace;
-    const gross = workspaces * subscriptionDollars;
+    const gross = subscriptions * subscriptionDollars;
     // An illustrative redemption of the entire credit allowance at the given markup. It is not a hard
     // provider cost cap, a forecast of actual redemption, or an additional cost to add to actual turns.
-    const estimatedFullCreditRedemption = workspaces * creditsPerWorkspace / 1000 / (1 + creditMarkup);
+    const estimatedFullCreditRedemption = subscriptions * creditsPerSubscription / 1000 / (1 + creditMarkup);
     if (![seats, gross, estimatedFullCreditRedemption].every(finite) || (cost !== null && !finite(cost))) throw new Error('Scenario value overflow');
     revenue += gross;
     if (cost === null) unknownAi = true; else knownAiCost += cost;
-    totalSeats += seats; totalWorkspaces += workspaces;
-    if (![revenue, knownAiCost, totalSeats].every(finite) || !Number.isSafeInteger(totalWorkspaces)) throw new Error('Scenario total overflow');
-    return { plan, workspaces, activeSeats: seats, grossSubscriptionDollars: gross, aiDollars: cost,
+    totalSeats += seats; totalWorkspaces += workspaces; totalSubscriptions += subscriptions;
+    if (![revenue, knownAiCost, totalSeats].every(finite) || !Number.isSafeInteger(totalWorkspaces) || !Number.isSafeInteger(totalSubscriptions)) throw new Error('Scenario total overflow');
+    return { plan, workspaces, subscriptions, activeSeats: seats, grossSubscriptionDollars: gross, aiDollars: cost,
       aiDollarsPerWorkspace: workspaces && cost !== null ? cost / workspaces : null,
       aiDollarsPerActiveSeat: seats && cost !== null ? cost / seats : null, estimatedFullCreditRedemptionDollars: estimatedFullCreditRedemption };
   });
@@ -110,7 +118,7 @@ export function evaluateScenario({ tiers, aiDollarsPerTurn, otherDirectDollars, 
   if ((ordinaryDirectCost !== null && !Number.isFinite(ordinaryDirectCost)) ||
       (ordinaryDirectMargin !== null && !Number.isFinite(ordinaryDirectMargin)) ||
       (ordinaryDirectMarginPercent !== null && !Number.isFinite(ordinaryDirectMarginPercent))) throw new Error('Scenario margin overflow');
-  return { byPlan, totals: { workspaces: totalWorkspaces, activeSeats: totalSeats, grossSubscriptionDollars: revenue,
+  return { byPlan, totals: { workspaces: totalWorkspaces, subscriptions: totalSubscriptions, activeSeats: totalSeats, grossSubscriptionDollars: revenue,
     aiDollars: aiCost, knownAiSubtotalDollars: knownAiCost, ordinaryDirectCostDollars: ordinaryDirectCost, ordinaryDirectMarginDollars: ordinaryDirectMargin,
     ordinaryDirectMarginPercent,
     // CR-D1's payment economics are separate: never silently count unknown exposure as zero.
@@ -118,16 +126,19 @@ export function evaluateScenario({ tiers, aiDollarsPerTurn, otherDirectDollars, 
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  // Explicit illustrative inputs, not customer telemetry: 4 Free workspaces per paying workspace;
-  // paying mix 60% Growth / 30% Pro / 10% Enterprise. Whole numbers at all three scales.
+  if (process.argv.length > 3 || (process.argv.length === 3 && process.argv[2] !== '--shared-example')) throw new Error('Only --shared-example is supported');
+  // Illustrative only. Default: one book per subscription; shared example: two books per paid
+  // subscription, one per free subscription. Both have four free subscriptions per paid one.
+  const sharedExample = process.argv[2] === '--shared-example';
   const rates = { free: 0, growth: 29, pro: 99, enterprise: 299 };
   const credits = { free: 250, growth: 5000, pro: 25000, enterprise: 125000 };
   const seats = { free: 1, growth: 2, pro: 5, enterprise: 10 };
   for (const paying of [10, 100, 1000]) for (const turns of [25, 200, 1000]) {
     const counts = { free: 4 * paying, growth: paying * 0.6, pro: paying * 0.3, enterprise: paying * 0.1 };
     const result = evaluateScenario({ aiDollarsPerTurn: 0.175 / 104, otherDirectDollars: null, subscriptionFeesDollars: null, paymentExposureDollars: null,
-      tiers: plans.map(plan => ({ plan, workspaces: counts[plan], activeSeatsPerWorkspace: seats[plan], modelTurnsPerWorkspace: turns,
-        subscriptionDollars: rates[plan], creditsPerWorkspace: credits[plan], creditMarkup: 0.2 })) });
-    console.log(JSON.stringify({ paying, illustrativeTurnsPerWorkspace: turns, ...result }));
+      tiers: plans.map(plan => ({ plan, workspaces: counts[plan] * (sharedExample && plan !== 'free' ? 2 : 1), activeSeatsPerWorkspace: seats[plan], modelTurnsPerWorkspace: turns,
+        subscriptionDollars: rates[plan], creditsPerWorkspace: credits[plan], creditMarkup: 0.2,
+        ...(sharedExample ? { subscriptions: counts[plan], creditsPerSubscription: credits[plan] } : {}) })) });
+    console.log(JSON.stringify({ paying, scope: sharedExample ? 'shared-subscription-illustration' : 'one-workspace-per-subscription-illustration', illustrativeTurnsPerWorkspace: turns, ...result }));
   }
 }

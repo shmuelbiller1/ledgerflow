@@ -95,7 +95,7 @@ function reportedCostCents(usd: unknown): number | undefined {
 export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: string; fetchImpl?: typeof fetch; timeoutMs?: number }): ModelClient {
   const doFetch = options.fetchImpl ?? fetch;
   return { models: { async generateContent(req) {
-    const config = (req.config ?? {}) as { systemInstruction?: string; tools?: Array<{ functionDeclarations?: FunctionDeclaration[] }>; responseMimeType?: string; responseJsonSchema?: unknown; toolConfig?: { functionCallingConfig?: { mode?: string } } };
+    const config = (req.config ?? {}) as { systemInstruction?: string; tools?: Array<{ functionDeclarations?: FunctionDeclaration[] }>; responseMimeType?: string; responseJsonSchema?: unknown; abortSignal?: AbortSignal; toolConfig?: { functionCallingConfig?: { mode?: string } } };
     const declarations = (config.tools ?? []).flatMap(t => t.functionDeclarations ?? []);
     const body = {
       model: req.model,
@@ -112,8 +112,11 @@ export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: stri
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${options.apiKey ?? 'injected-by-proxy'}` },
       body: JSON.stringify(body),
-      // F-26: a model that never answers ends the call instead of holding the request open
-      signal: AbortSignal.timeout(options.timeoutMs ?? EXTERNAL_TIMEOUT_MS.ai),
+      // Keep both deadlines: the retry budget must cancel the actual HTTP call, while the
+      // transport timeout still bounds direct callers that have no retry budget.
+      signal: config.abortSignal
+        ? AbortSignal.any([config.abortSignal, AbortSignal.timeout(options.timeoutMs ?? EXTERNAL_TIMEOUT_MS.ai)])
+        : AbortSignal.timeout(options.timeoutMs ?? EXTERNAL_TIMEOUT_MS.ai),
     });
     if (!res.ok) {
       // Some providers attach usage to an unsuccessful response. Only retain the validated cost;

@@ -219,3 +219,42 @@ describe('F-27: never for posting', () => {
     assert.doesNotMatch(brain, /generateContent|withModelRetry|openAiCompatibleClient|\bfetch\s*\(/);
   });
 });
+
+test('OpenAI-compatible transport aborts its in-flight request when the retry budget expires', async () => {
+  const { openAiCompatibleClient } = await import('../server/services/openAiCompatibleClient');
+  let started = 0;
+  let observedAbort = false;
+  const client = openAiCompatibleClient({ baseUrl: 'https://example.test/v1', timeoutMs: 10_000,
+    fetchImpl: ((_input, init) => new Promise((_resolve, reject) => {
+      started++;
+      init?.signal?.addEventListener('abort', () => {
+        observedAbort = true;
+        reject(Object.assign(new Error('transport aborted'), { name: 'AbortError' }));
+      }, { once: true });
+    })) as typeof fetch });
+  await assert.rejects(withModelRetry(client, { attempts: 1, budgetMs: 40, baseDelayMs: 0, maxDelayMs: 0 })!.models.generateContent({ model: 'test', contents: [] }));
+  assert.equal(started, 1);
+  assert.equal(observedAbort, true, 'overall retry timeout must cancel the real HTTP request, not only stop waiting for it');
+});
+
+test('OpenAI-compatible transport preserves the shorter transport timeout and direct cancellation', async () => {
+  const { openAiCompatibleClient } = await import('../server/services/openAiCompatibleClient');
+  let aborts = 0;
+  const client = openAiCompatibleClient({ baseUrl: 'https://example.test/v1', timeoutMs: 30,
+    fetchImpl: ((_input, init) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        aborts++;
+        reject(Object.assign(new Error('transport aborted'), { name: 'AbortError' }));
+      }, { once: true });
+    })) as typeof fetch });
+  // Keep a referenced timer alive: AbortSignal.timeout alone does not keep Node running.
+  const keepAlive = setTimeout(() => {}, 1_000);
+  try {
+    await assert.rejects(withModelRetry(client, { attempts: 1, budgetMs: 1_000, baseDelayMs: 0, maxDelayMs: 0 })!.models.generateContent({ model: 'test', contents: [] }));
+    const controller = new AbortController();
+    const call = client.models.generateContent({ model: 'test', contents: [], config: { abortSignal: controller.signal } });
+    controller.abort();
+    await assert.rejects(call);
+    assert.equal(aborts, 2);
+  } finally { clearTimeout(keepAlive); }
+});

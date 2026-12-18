@@ -234,3 +234,17 @@ Separate single-axis fixtures with the same 1,000 values and 10,000 entries were
 After a 50k-entry safety observation, `CR10_LARGE_LOCAL=1` was added as an explicit local-only opt-in to the synthetic report harness for at most 100k entries, 1,000 primary values and concurrency one; the default limit remains 50k. With 100 primary values and four mixed-radix axes, the directly seeded **50,000 and 100,000 balanced entries** produced exactly **50,000 and 100,000 actual coordinate maps** (two lines per entry, one coordinate map per entry). Single primary pivot request times were **5,682 ms** and **11,993 ms**, respectively. Each primary and auxiliary pivot column and aggregate was checked; the second fixture populated 10, 20 and 5 auxiliary values, respectively. The 100k request's Node CPU was 1,420 ms user / 81 ms system; RSS snapshots were 445,063,168→447,467,520 bytes, not peak or database usage. SQL fixture insertion took 37.9 seconds and cleanup was excluded. Direct insertion does not measure posting throughput or validate the posting path.
 
 Auxiliary correctness checks ran before the timed primary pivot; database/OS caches were not reset. These are one local Node v22/PostgreSQL 17.7 observation per size, not percentiles, hosted load, hierarchical axes, self-balancing-generated postings, Vercel usage or a capacity guarantee. No limit or scheduling decision follows. Fixtures were deleted after the run.
+
+### CR10 local hierarchy-filtered reports (17 Dec 2026)
+
+`perf/cr10-hierarchy-benchmark.ts` exercises the real `/profit-and-loss` label-expression route against disposable local PostgreSQL with a synthetic injected user. The fixture has two roots and a chain of depth 3, 16 or 32; half of the leaves descend from the target root, and balanced entries use alternating leaf values. The harness verifies the exact filtered income/net income, canonical `facility=root*` scope, a 400 for an unknown value, a 403 for an outsider both before and after a cached response, and complete fixture cleanup. It caps the leaf-count × entry-count product at 1,000,000, concurrency at one, and repetitions at three. Direct inserts seed the fixture; no posting throughput is measured.
+
+| Leaf values | Entries / lines | Chain depth | Matching entries | Request observations (ms) |
+|---:|---:|---:|---:|---|
+| 100 | 500 / 1,000 | 3 | 250 | 68, 61 |
+| 100 | 500 / 1,000 | 16 | 250 | 77, 71 |
+| 100 | 500 / 1,000 | 32 | 250 | 82, 76 |
+| 1,000 | 1,000 / 2,000 | 3 | 500 | 723, 707 |
+| 1,000 | 1,000 / 2,000 | 32 | 500 | 856, 740 |
+
+These are two sequential observations per synthetic fixture, local Node v22 and PostgreSQL 17.7 on x86-64; application report cache was invalidated, but OS/database caches could be warm. The process emits Node-only CPU and RSS snapshots, not peak or database resources. Dimensions, data shape, account count and auth do not represent a hosted tenant. Only one workspace/request at a time was measured; no self-balancing-generated posting, higher value/entry count, hosted pricing or concurrency is demonstrated. The code currently resolves catalog values per line; the observations warrant profiling but do **not** establish causation, a percentile, capacity limit or new workload policy.

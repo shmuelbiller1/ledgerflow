@@ -112,3 +112,39 @@ test('per-plan workload scenarios propagate missing rates instead of implying a 
   const zeroCalls = tiers.map(tier => ({ ...tier, modelTurnsPerWorkspace: 0 }));
   assert.equal(evaluateScenario({ ...inputs, tiers: zeroCalls, aiDollarsPerTurn: null }).totals.aiDollars, 0);
 });
+
+test('subscription-scoped pricing counts subscription revenue and shared allowance once, not once per book', () => {
+  const shared = tiers.map(tier => tier.plan === 'growth'
+    ? { ...tier, workspaces: 10, subscriptions: 2, creditsPerSubscription: 5000, activeSeatsPerWorkspace: 3 }
+    : { ...tier, workspaces: 0, subscriptions: 0, creditsPerSubscription: tier.creditsPerWorkspace });
+  const inputs = { tiers: shared, aiDollarsPerTurn: 0.002, otherDirectDollars: 4, subscriptionFeesDollars: 2, paymentExposureDollars: null };
+  const result = evaluateScenario(inputs);
+  const growth = result.byPlan.find(plan => plan.plan === 'growth');
+  assert.equal(growth.subscriptions, 2);
+  assert.equal(result.totals.subscriptions, 2);
+  assert.equal(growth.workspaces, 10);
+  assert.equal(growth.activeSeats, 30, 'seat-workspace assignments, not deduplicated people');
+  assert.equal(growth.grossSubscriptionDollars, 58);
+  assert.equal(growth.aiDollars, 2);
+  assert.ok(Math.abs(growth.estimatedFullCreditRedemptionDollars - 10 / 1.2) < 1e-12);
+  assert.equal(result.totals.ordinaryDirectMarginDollars, 50);
+  const invalid = shared.map(tier => tier.plan === 'growth' ? { ...tier, creditsPerSubscription: undefined } : tier);
+  assert.throws(() => evaluateScenario({ ...inputs, tiers: invalid }), /subscription/);
+  assert.throws(() => evaluateScenario({ ...inputs, tiers: shared.map(tier => ({ ...tier, subscriptions: -1 })) }), /subscription/);
+});
+
+test('shared example separately counts ten paying subscriptions and their books at each workload', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const run = spawnSync(process.execPath, ['scripts/cr11-cost-sensitivity.mjs', '--shared-example'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stderr);
+  const scenarios = run.stdout.trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(scenarios.length, 9);
+  const low = scenarios.find(s => s.paying === 10 && s.illustrativeTurnsPerWorkspace === 25);
+  assert.equal(low.scope, 'shared-subscription-illustration');
+  assert.equal(low.totals.workspaces, 60); // 40 free + 20 paid books
+  assert.equal(low.totals.subscriptions, 50); // 40 free + 10 paid subscriptions
+  assert.equal(low.totals.grossSubscriptionDollars, 6 * 29 + 3 * 99 + 299);
+  assert.ok(Math.abs(low.totals.aiDollars - 60 * 25 * 0.175 / 104) < 1e-12);
+  assert.equal(low.totals.ordinaryDirectMarginDollars, null);
+  assert.equal(spawnSync(process.execPath, ['scripts/cr11-cost-sensitivity.mjs', '--unknown']).status === 0, false);
+});

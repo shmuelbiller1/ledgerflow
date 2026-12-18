@@ -239,6 +239,18 @@ CR7 failed-call clarification: thrown provider attempts also count as missing to
 
 CR7 missing-usage clarification: provider responses lacking valid input/output token counts no longer create a zero table-price estimate; the stored turn carries a null estimate and a count of calls with incomplete token data, while any explicitly reported provider cost remains separate. A missing cache count is treated as zero cached tokens for the rate-table estimate (a conservative full-input-rate assumption, not proof of no cache). The existing credit-settlement policy still records zero estimated credits for an unpriced turn and relies on the model-turn limit; unknown actual spend is not a confirmed free call or an approved new charge. Pricing/settlement for missing usage and provider-level safety ceilings remain open. The billing usage panel now discloses unpriced turns and marks legacy capacity values as unverified indicators rather than claiming all corresponding writes are blocked.
 
+#### Shared-subscription sensitivity (illustrative, not implemented billing)
+
+`node scripts/cr11-cost-sensitivity.mjs --shared-example` models 10/100/1,000 **paying subscriptions** using the existing $29/$99/$299 baseline and a 60/30/10 paid-plan mix. It assumes two workspaces per paid subscription, one workspace per free subscription, four free subscriptions per paid subscription, 1/2/5/10 seat-workspace assignments per Free/Growth/Pro/Enterprise workspace, and 25/200/1,000 model turns per workspace. The turn cost is the saved $0.175/104 fixture average, not a provider invoice, and turns are not capped. Full-redemption scenarios use the existing Enterprise baseline of 125,000 credits per hypothetical subscription, not the proposed 75,000; no allowance change is implied. These are input assumptions, not observed customer behavior or claims about the current workspace-scoped credit ledger.
+
+| Paying subscriptions | All workspaces (including free) | Gross monthly subscription revenue | AI at 25 turns/book | AI at 200 | AI at 1,000 |
+|---:|---:|---:|---:|---:|---:|
+| 10 | 60 | $770 | $2.52 | $20.19 | $100.96 |
+| 100 | 600 | $7,700 | $25.24 | $201.92 | $1,009.62 |
+| 1,000 | 6,000 | $77,000 | $252.40 | $2,019.23 | $10,096.15 |
+
+Revenue and included credits are multiplied by **subscriptions**, whereas actual-turn workload is multiplied by **workspaces**. The example reports seat-workspace assignments, not distinct people (one person can appear in several books), so its per-seat figure is not a verified per-person cost. `evaluateScenario` accepts `subscriptions` and `creditsPerSubscription` together per tier for this scope; if neither is supplied, it preserves the earlier one-book-per-subscription example. Infrastructure, fees, support, usage mix, provider invoices and actual subscription ownership remain unknown; ordinary margin remains null. The model neither implements a shared credit ledger nor establishes the approved plan table.
+
 CR11 worksheet follow-up: `evaluateScenario` can also take a per-plan `aiDollarsPerWorkspace`, e.g. the `totalDollars` produced by `evaluateWorkload` for that plan's explicit initial/long/retry/fallback/OCR assumptions. This permits different workload mixes by tier instead of imposing one turn average on all plans. An unknown rate or nonzero-workload component remains null through the plan AI total and overall direct margin; `knownAiSubtotalDollars` is a partial subtotal, **not** a replacement total. Zero-workload or zero-workspace components need no hypothetical rate. Inputs remain estimates until measured account-scope evidence is supplied; no actual invoice or plan change is implied.
 
 ### Email activity: local evidence only (CR6)
