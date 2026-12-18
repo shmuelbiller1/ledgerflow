@@ -24015,7 +24015,7 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
-      "fingerprint": "e3cedcc930cfdb44a24e83910653b5035697f61a422197d2cf125de56bf2f975",
+      "fingerprint": "972308c47b3bd8b91966155db5d4c99d00abe8e387bcf06644cf147a8b555b5e",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24032,8 +24032,8 @@
         "src/tests/cr1-payment-volume-currency.test.ts"
       ],
       "assertions": "SEC-13(h)/CR1: signed-out, outsider and invalid-request calls are refused while members can read; JPY/KWD/USD minor units remain separate, cash is not attributed to a processor rail, and unknown currency/date/amount coverage is disclosed rather than guessed.",
-      "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
-      "reviewedFingerprint": "e3cedcc930cfdb44a24e83910653b5035697f61a422197d2cf125de56bf2f975",
+      "reviewedAtRevision": "79145117b9e6dd66cba2e7c412d29077ca13de2d",
+      "reviewedFingerprint": "972308c47b3bd8b91966155db5d4c99d00abe8e387bcf06644cf147a8b555b5e",
       "reviewedPolicy": "route-unreviewed"
     },
     {
