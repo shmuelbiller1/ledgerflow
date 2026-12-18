@@ -272,6 +272,7 @@ test('fallback retains missing-token counts for both model attempts, regardless 
     assert.equal(metric.modelCalls, 2);
     assert.equal(metric.unreportedTokenCalls, expected);
     assert.equal(metric.costCents, null, 'missing token usage cannot produce a full rate-table estimate');
+    assert.equal(metric.knownCostCents, firstMissing && secondMissing ? 0 : firstMissing ? 0 : (10 * 0.3 + 2 * 2.5) * 100 / 1e6, 'priced attempts survive fallback');
     assert.equal(metric.providerCostCalls, 2, 'provider-reported costs remain separate');
   }
 });
@@ -316,4 +317,15 @@ test('fallback missing-token count persists to only the selected workspace', { s
   assert.equal(selected.rows[0].data.assistantTurn.unreportedTokenCalls, 1);
   assert.equal(selected.rows[0].data.assistantTurn.costCents, null);
   assert.doesNotMatch(JSON.stringify(selected.rows[0].data), /Explain my totals|The total is/);
+});
+
+test('fallback keeps the priced strong-model subtotal when the first successful answer has unknown usage', async () => {
+  const { answerTurn } = await import('../server/services/assistantRouter');
+  const client: ModelClient = { models: { generateContent: async req => req.model === 'gemini-2.5-flash'
+    ? { text: 'The total is $999.' }
+    : { text: 'No amount is available.', usageMetadata: { promptTokenCount: 1_000, candidatesTokenCount: 100 } } } };
+  const { metric } = await answerTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'Explain my totals', currency: 'USD', tools: [], callTool: async () => ({}),
+    modelRule: { choose: () => ({ tier: 'simple', model: 'gemini-2.5-flash', reason: 'simple' }), strong: 'gpt-6.1-terra' } });
+  assert.equal(metric.costCents, null);
+  assert.ok(Math.abs(metric.knownCostCents! - 0.15) < 1e-12, '1000 input at $1/m and 100 output at $5/m = 0.15 cents');
 });

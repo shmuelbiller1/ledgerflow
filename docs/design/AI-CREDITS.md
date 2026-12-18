@@ -6,6 +6,14 @@ expiry, cross-workspace sharing and atomic spending are **not implemented**. Do 
 apply the proposed new plan table until those boundaries are designed, tested and approved. Existing
 plan allowances remain unchanged; the table posted on #1423 is a proposal, not a final decision.
 
+Current partial-cost safeguard: when a successful assistant turn has at least one unpriced call, its
+full rate-table estimate stays null. Known successful-call estimates are converted using the existing
+markup; the remaining part of its original hold lasts only for its existing ten-minute lifetime. A
+`partial` state remains visible in the stored trace after that hold lapses; the unknown remainder is
+not guessed. Failed turns remain free. This is workspace-scoped, not a shared durable credit ledger,
+not a provider-spend ceiling, and not a completed reconciliation or refund policy. Historical null-cost
+rows were not retroactively repriced; resolving them requires an audited policy and evidence.
+
 Owner's request (26 Nov 2026): work out how AI use is charged. Measure what each call really costs us,
 add a markup (failed calls can't be charged), turn it into points the customer can see, give each plan
 a default amount, and let the admin override a workspace (for example "treat as paid").

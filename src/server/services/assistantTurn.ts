@@ -44,7 +44,7 @@ export interface AssistantTurnMetric {
   outputTokens: number;
   /** Input tokens the provider served from its prompt cache (SBX-2 Part 4); part of inputTokens */
   cachedInputTokens: number;
-  /** Successful calls whose provider token counts were absent or invalid, when recorded. */
+  /** Calls whose provider token counts were absent or invalid, including failed attempts. */
   unreportedTokenCalls?: number;
   /** Which of the two models answered and the rule that chose it (SBX-2 Part 6) */
   modelTier?: 'simple' | 'strong';
@@ -60,6 +60,8 @@ export interface AssistantTurnMetric {
   totalMs: number;
   /** US cents; null when any model call in the turn has no price row */
   costCents: number | null;
+  /** Known rate-table subtotal on an unpriced turn; not the complete cost. */
+  knownCostCents?: number;
   /** Sum of reported costs, and number of calls reporting it. This may be a partial total. */
   providerCostCents?: number;
   providerCostCalls?: number;
@@ -96,6 +98,7 @@ export function turnMetric(input: {
     answerMs: Math.round(input.answerMs),
     totalMs: Math.round(input.totalMs),
     costCents: unpriced ? null : cost,
+    ...(unpriced ? { knownCostCents: traces.reduce((sum, t) => sum + (t.ok ? (t.costCents ?? 0) : 0), 0) } : {}),
     ...(traces.length ? { providerCostByModel: mergeModelCostCoverage(traces.map(t => ({ model: t.model, calls: 1, reportedCalls: t.providerCostCents === undefined ? 0 : 1, ...(t.providerCostCents === undefined ? {} : { reportedCostCents: t.providerCostCents }) }))) } : {}),
     ...(reported.length ? { providerCostCents: reported.reduce((sum, t) => sum + t.providerCostCents!, 0), providerCostCalls: reported.length } : {}),
     ok: input.ok,
@@ -107,11 +110,28 @@ export async function recordAssistantTurn(db: Firestore, workspaceId: string, ui
   try {
     // a reserved model turn (planCapacity.reserveAssistantModelTurn) is replaced by its real metric
     const id = reservationId ?? `trace-${crypto.randomUUID()}`;
+    const partial = metric.ok && metric.costCents === null;
+    const partialCredits = partial && creditMarkup !== undefined ? creditsForCostCents(metric.knownCostCents ?? 0, creditMarkup) : 0;
+    if (partial && reservationId && creditMarkup !== undefined) {
+      // Preserve the already-known priced portion; hold only the unused portion of the original
+      // reservation for its existing ten-minute lifetime. This is not a final cost for the turn.
+      // Update only this person's actual reservation in this workspace, atomically.
+      const update = { assistantTurn: costRoute ? { ...metric, costRoute } : metric,
+        calls: [], executionTimeMs: metric.totalMs, degraded: false, settlementState: 'partial' };
+      const result = await db.pool.query(`update ${db.tableSource('billingLedgerTraces')}
+        set data = data || $4::jsonb || jsonb_build_object('aiCredits', $5::numeric,
+          'creditHold', greatest(0, coalesce((data->>'aiCredits')::numeric, 0) - $5::numeric))
+        where id = $1 and workspace_id = $2 and data->>'uid' = $3
+          and data->'assistantTurn'->>'reserved' = 'true'`, [id, workspaceId, uid, JSON.stringify(update), partialCredits]);
+      if (result.rowCount !== 1) throw new Error('Assistant reservation was not found');
+      return;
+    }
     await db.collection('billingLedgerTraces').doc(id).set({
       id, workspaceId, uid, algorithmName: 'ASSISTANT_TURN', assistantTurn: costRoute ? { ...metric, costRoute } : metric,
+      ...(partial ? { settlementState: 'partial' } : {}),
       // AI credits are fixed when the turn is settled: a later markup change never reprices it, and a
       // failed turn is never charged (docs/design/AI-CREDITS.md)
-      ...(creditMarkup !== undefined ? { aiCredits: metric.ok ? creditsForCostCents(metric.costCents ?? 0, creditMarkup) : 0 } : {}),
+      ...(creditMarkup !== undefined ? { aiCredits: metric.ok ? creditsForCostCents(metric.costCents ?? metric.knownCostCents ?? 0, creditMarkup) : 0 } : {}),
       calls: [], executionTimeMs: metric.totalMs, degraded: !metric.ok, timestamp: new Date().toISOString(),
     });
   } catch (err) {

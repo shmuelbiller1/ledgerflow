@@ -246,8 +246,10 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
             -- AI credits: what each successful turn was charged when settled; older rows (before credits)
             -- are priced at today's markup. A failed turn is never charged.
             -- a hold whose turn never settled (the server stopped, or the settling write failed) lapses after 10 minutes
-            coalesce(sum((data->>'aiCredits')::numeric) filter (where data ? 'aiCredits'
-              and not (coalesce(data->'assistantTurn'->>'reserved', '') = 'true' and data->>'timestamp' < $3)), 0)::text as credits,
+            (coalesce(sum((data->>'aiCredits')::numeric) filter (where data ? 'aiCredits'
+              and not (coalesce(data->'assistantTurn'->>'reserved', '') = 'true' and data->>'timestamp' < $3)), 0)
+              + coalesce(sum((data->>'creditHold')::numeric) filter (where data->>'settlementState' = 'partial'
+                and data->>'timestamp' >= $3), 0))::text as credits,
             coalesce(sum((data->'assistantTurn'->>'costCents')::numeric) filter (where not data ? 'aiCredits'
               and coalesce((data->'assistantTurn'->>'ok')::boolean, true)), 0)::text as legacy_cents
        from ${db.tableSource('billingLedgerTraces')}

@@ -22,6 +22,7 @@ describe('S-43: the stored metrics and AI traces hold no question, answer, amoun
   const host = cleanupHost();
   let model: ScriptedModel;
   let f: AssistantFixture;
+  let responseCredits: number | undefined;
   const answers: Record<string, string> = {};
 
   before(async () => {
@@ -50,6 +51,7 @@ describe('S-43: the stored metrics and AI traces hold no question, answer, amoun
     assert.equal(modelTurn.status, 200, JSON.stringify(modelTurn.json));
     assert.equal(modelTurn.json.path, 'model');
     answers.model = String(modelTurn.json.answer);
+    responseCredits = (modelTurn.json.usage as { credits?: { used: number } } | undefined)?.credits?.used;
     // 4. failed path: the provider throws; the turn is recorded as not ok
     const failed = await f.turn(QUESTION_FAILED);
     assert.equal(failed.json.status, 'error');
@@ -79,6 +81,9 @@ describe('S-43: the stored metrics and AI traces hold no question, answer, amoun
     const usage = await assistantUsage(f.live, f.workspaceId);
     assert.ok(usage);
     assert.ok(usage.unpricedTurns >= 1);
+    assert.equal(rows[0].data.settlementState, 'partial');
+    assert.equal(rows[0].data.creditHold, 15);
+    assert.equal(responseCredits, usage.credits?.used, 'response displays the retained hold');
   });
 
   it('a failed model turn preserves reported provider spend without charging the workspace', async () => {
