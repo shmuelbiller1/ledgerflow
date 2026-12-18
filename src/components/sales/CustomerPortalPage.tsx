@@ -144,7 +144,7 @@ export default function CustomerPortalPage() {
                     aria-pressed={filter === key}
                     className={`min-h-11 px-3 rounded-lg text-xs font-semibold border ${
                       filter === key
-                        ? 'bg-[var(--text)] text-[var(--bg)] border-[var(--text)]'
+                        ? 'bg-[var(--text)] text-[var(--surface)] border-[var(--text)]'
                         : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)]'
                     }`}
                   >

@@ -36,7 +36,7 @@ export default function ReleaseNotes() {
                 onClick={() => setSelectedTag(tag)}
                 className={`min-h-11 px-3 rounded-lg text-xs font-medium border ${
                   selectedTag === tag
-                    ? 'bg-[var(--text)] text-[var(--bg)] border-[var(--text)]'
+                    ? 'bg-[var(--text)] text-[var(--surface)] border-[var(--text)]'
                     : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)]'
                 }`}
               >
