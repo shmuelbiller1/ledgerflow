@@ -2,7 +2,7 @@ import { ChevronDown } from 'lucide-react';
 import type { Workspace } from '../../types';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { collection, getDocs, limit, orderBy, query, where } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
@@ -57,13 +57,24 @@ const shortDate = (iso: string) => { const d = new Date(`${iso}T00:00:00Z`); ret
 
 function InfoTooltip({ label, text }: { label: string; text: string }) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ left: number; top: number; width: number } | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const id = React.useId();
+  const show = () => {
+    const rect = trigger.current?.getBoundingClientRect();
+    if (!rect) { setOpen(true); return; }
+    const width = Math.min(256, Math.max(0, window.innerWidth - 16));
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    setCoords({ left, top: rect.bottom + 4, width });
+    setOpen(true);
+  };
+  const hide = () => { setOpen(false); setCoords(null); };
   return (
-    <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" aria-label={`About ${label}`} aria-describedby={open ? id : undefined} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)} onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
+    <span className="relative inline-flex" onMouseEnter={show} onMouseLeave={hide}>
+      <button ref={trigger} type="button" aria-label={`About ${label}`} aria-describedby={open ? id : undefined} onFocus={show} onBlur={hide} onClick={show} onKeyDown={event => { if (event.key === 'Escape') hide(); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
         <Info aria-hidden="true" size={14} />
       </button>
-      {open && <span id={id} role="tooltip" className="pointer-events-none absolute start-0 top-full z-50 mt-1 w-64 max-w-[80vw] rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs font-normal text-[var(--text)] shadow-lg">{text}</span>}
+      {open && <span id={id} role="tooltip" style={coords ? { left: coords.left, top: coords.top, width: coords.width } : undefined} className={`pointer-events-none z-50 w-64 max-w-[80vw] rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs font-normal text-[var(--text)] shadow-lg ${coords ? 'fixed' : 'absolute start-0 top-full mt-1'}`}>{text}</span>}
     </span>
   );
 }
@@ -112,23 +123,39 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     const updates: Partial<Record<DashboardWidget, WidgetRefreshState>> = {};
     const errors: Partial<Record<DashboardWidget, { workspaceId: string; message: string }>> = {};
     try {
-      for (const id of ids) {
+      const keys = [...new Set(ids.flatMap(id => WIDGET_SOURCES[id]))];
+      const results = new Map<LedgerKey, { value?: WidgetSnapshot; truncated?: string[]; error?: string }>();
+      // Fetch each distinct source once and share it across the dependent widget snapshots.
+      await Promise.all(keys.map(async key => {
+        const spec: LedgerCollectionSpec = LEDGER_COLLECTIONS[key];
+        const clauses = [where('workspaceId', '==', workspaceId)];
+        if (spec.newestFirstBy) clauses.push(orderBy(spec.newestFirstBy, 'desc'));
+        clauses.push(limit(spec.cap));
         try {
-          const values: WidgetSnapshot = {}, truncated: string[] = [];
           // These are workspace-scoped client reads with the existing RLS enforcement.
-          for (const key of WIDGET_SOURCES[id]) {
-            const spec: LedgerCollectionSpec = LEDGER_COLLECTIONS[key];
-            const clauses = [where('workspaceId', '==', workspaceId)];
-            if (spec.newestFirstBy) clauses.push(orderBy(spec.newestFirstBy, 'desc'));
-            clauses.push(limit(spec.cap));
-            const snap = await getDocs(query(collection(db, spec.collection), ...clauses));
-            if (snap.docs.length >= spec.cap) truncated.push(key);
-            (values as Record<string, unknown>)[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-          }
-          updates[id] = { workspaceId, values, truncated, at: Date.now() };
+          const snap = await getDocs(query(collection(db, spec.collection), ...clauses));
+          results.set(key, {
+            value: { [key]: snap.docs.map(doc => ({ id: doc.id, ...doc.data() })) } as WidgetSnapshot,
+            truncated: snap.docs.length >= spec.cap ? [key] : [],
+          });
         } catch (error) {
-          errors[id] = { workspaceId, message: error instanceof Error ? error.message : 'Refresh failed' };
+          results.set(key, { error: error instanceof Error ? error.message : 'Refresh failed' });
         }
+      }));
+      const at = Date.now();
+      for (const id of ids) {
+        const failedSource = WIDGET_SOURCES[id].find(key => results.get(key)?.error);
+        if (failedSource) {
+          errors[id] = { workspaceId, message: results.get(failedSource)?.error || 'Refresh failed' };
+          continue;
+        }
+        const values: WidgetSnapshot = {}, truncated: string[] = [];
+        for (const key of WIDGET_SOURCES[id]) {
+          const result = results.get(key);
+          if (result?.value) Object.assign(values, result.value);
+          if (result?.truncated) truncated.push(...result.truncated);
+        }
+        updates[id] = { workspaceId, values, truncated, at };
       }
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       if (Object.keys(updates).length) setWidgetSnapshots(state => ({ ...state, ...updates }));
