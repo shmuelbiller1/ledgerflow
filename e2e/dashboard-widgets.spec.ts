@@ -1,21 +1,26 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { installSmallSample } from './helpers/sampleFixture';
+
+async function openSampleDashboard(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 850 });
+  await page.clock.setFixedTime(new Date('2026-09-30T12:00:00Z'));
+  await page.route('**/api/**', route => route.fulfill({ status: route.request().url().includes('/reports/') ? 401 : 200, json: {} }));
+  await page.addInitScript(() => {
+    localStorage.setItem('isGuest', 'true');
+    localStorage.setItem('has_seen_onboarding', 'true');
+    localStorage.setItem('ledgerflow-cookie-consent', 'essential');
+  });
+  await installSmallSample(page);
+  await page.goto('/#dashboard');
+  const dashboard = page.getByRole('region', { name: 'Dashboard widgets' });
+  await expect(dashboard).toBeVisible({ timeout: 20_000 });
+  const cash = dashboard.getByRole('article', { name: 'Cash', exact: true });
+  return { dashboard, cash };
+}
 
 for (const width of [1280, 390]) {
   test(`hovering the Cash chart does not move the next row at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 850 });
-    await page.clock.setFixedTime(new Date('2026-09-30T12:00:00Z'));
-    await page.route('**/api/**', route => route.fulfill({ status: route.request().url().includes('/reports/') ? 401 : 200, json: {} }));
-    await page.addInitScript(() => {
-      localStorage.setItem('isGuest', 'true');
-      localStorage.setItem('has_seen_onboarding', 'true');
-      localStorage.setItem('ledgerflow-cookie-consent', 'essential');
-    });
-    await installSmallSample(page);
-    await page.goto('/#dashboard');
-    const dashboard = page.getByRole('region', { name: 'Dashboard widgets' });
-    await expect(dashboard).toBeVisible({ timeout: 20_000 });
-    const cash = dashboard.getByRole('article', { name: 'Cash', exact: true });
+    const { cash } = await openSampleDashboard(page, width);
     const chart = cash.getByRole('img', { name: /Cash, last 12 months/ });
     await expect(chart).toBeVisible();
     const nextRowTop = () => page.evaluate(() => {
@@ -39,19 +44,7 @@ for (const width of [1280, 390]) {
 }
 
 test('dashboard details drawer traps focus and returns it to the opener', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 850 });
-  await page.clock.setFixedTime(new Date('2026-09-30T12:00:00Z'));
-  await page.route('**/api/**', route => route.fulfill({ status: route.request().url().includes('/reports/') ? 401 : 200, json: {} }));
-  await page.addInitScript(() => {
-    localStorage.setItem('isGuest', 'true');
-    localStorage.setItem('has_seen_onboarding', 'true');
-    localStorage.setItem('ledgerflow-cookie-consent', 'essential');
-  });
-  await installSmallSample(page);
-  await page.goto('/#dashboard');
-  const dashboard = page.getByRole('region', { name: 'Dashboard widgets' });
-  await expect(dashboard).toBeVisible({ timeout: 20_000 });
-  const cash = dashboard.getByRole('article', { name: 'Cash', exact: true });
+  const { cash } = await openSampleDashboard(page, 1280);
   const opener = cash.getByRole('button', { name: 'Open Cash details', exact: true });
   await opener.focus();
   await opener.press('Enter');
