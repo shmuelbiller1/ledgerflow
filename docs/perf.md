@@ -248,3 +248,15 @@ Auxiliary correctness checks ran before the timed primary pivot; database/OS cac
 | 1,000 | 1,000 / 2,000 | 32 | 500 | 856, 740 |
 
 These are two sequential observations per synthetic fixture, local Node v22 and PostgreSQL 17.7 on x86-64; application report cache was invalidated, but OS/database caches could be warm. The process emits Node-only CPU and RSS snapshots, not peak or database resources. Dimensions, data shape, account count and auth do not represent a hosted tenant. Only one workspace/request at a time was measured; no self-balancing-generated posting, higher value/entry count, hosted pricing or concurrency is demonstrated. The code currently resolves catalog values per line; the observations warrant profiling but do **not** establish causation, a percentile, capacity limit or new workload policy.
+
+### CR10 local reports containing generated clearing lines (17 Dec 2026)
+
+`perf/cr10-self-balance-benchmark.ts` calls the existing pure `balanceDimensionLines` helper to create two clearing lines for each synthetic entry, directly seeds those four-line entries into a disposable local database, then reads the real trial-balance and profit-by-label report routes. It checks every entry/value nets to zero, global debit/credit, each of the four account totals, no orphaned lines, and every profit-by-label column and aggregate. The generated rows are seeded directly: **this is not a posting-path, journal.bulk, or production self-balancing workflow benchmark**. The helper is not currently called by an active production path found in this inspection.
+
+| Entries | Dimension value pairs | Generated clearing lines | Helper generation (ms) | Trial balance (ms) | Profit by label (ms) |
+|---:|---:|---:|---:|---:|---:|
+| 1,000 | 100 | 2,000 | 14 | 59 | 65 |
+| 5,000 | 100 | 10,000 | 52 | 146 | 211 |
+| 5,000 | 1,000 | 10,000 | 54 | 149 | 229 |
+
+These are single runs, Node v22 and disposable PostgreSQL 17.7 on x86-64, with injected identity, USD only, one workspace and one request at a time. Helper generation excludes database inserts; report times exclude setup and cleanup. Trial balance precedes the pivot and can warm database/OS caches; application cache is invalidated. Node-only CPU and RSS snapshots are emitted, not peak or DB resources. Two 5,000-entry fixture deletes logged 10.5 and 11.4 seconds, outside reported request times and not a production deletion benchmark. The harness checks its fixture was removed. These numbers do not establish real posting behavior, concurrency, hosted capacity, representative costs or percentiles, and they justify no new limit.
