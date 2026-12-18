@@ -12,7 +12,11 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-15 (RCC-1, #1349 merged: transfers between labels and opening balances by label added; defaults stated).
+Last updated: 2026-12-18 (verified live migration history after PR #1444).
+
+## 18 Dec — #1444 custom-fields migration: applied (done)
+
+Applied `supabase/migrations/20261218120000_custom_fields_document_types_and_scopes.sql` to the live `ledgerflow` project after #1444 merged. Verified that live migration history matches all 105 migration files on `main`, with no pending or live-only migrations. Checks confirmed the custom-field validator accepts the intended document scopes and rejects invalid kinds and duplicate keys; RLS and user update privileges are unchanged. This only updates validation rules; it does not alter ledger entries.
 
 ## 17 Dec — #1392 (budget enforcement): two access/money questions (PR held until you answer)
 
@@ -243,7 +247,7 @@ rewrite their work.
 Built: a cancel booked for the end of the paid month keeps the plan until then and Settings → Billing says the
 date; taking the cancel back clears it; a monthly renewal tops the plan's AI credits up again; a workspace that
 already pays can no longer start a second subscription by clicking another plan (it is sent to Manage
-subscription). **Merged (#1168). Its small migration `20261204100000_subscription_fields` is NOT applied yet:** the Supabase approval prompt was interrupted twice by session restarts. Until it runs, an owner whose plan has changed may be unable to save Settings ("Field ... is not allowed"). To apply: approve it when Claude asks next, or run the file's SQL in the Supabase SQL editor (project ledgerflow); it only adds names to a list and is safe to run twice.
+subscription). **Applied (verified 18 Dec).** The `20261204100000_subscription_fields` migration from #1168 is present in the live `ledgerflow` migration history. It was included in the all-migrations comparison after #1444; no owner action remains.
 
 1. **Unused AI credits at renewal.** Default: **topped up to the plan's amount, not added on top** (a Pro
    workspace with 250,000 left gets 1,000,000 again, not 1,250,000). Say "roll over" to add them instead.
