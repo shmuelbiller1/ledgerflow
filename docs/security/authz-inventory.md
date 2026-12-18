@@ -7,22 +7,22 @@ database migration, production setting, test allowance or security baseline is c
 
 ## What the inventory establishes
 
-At its original 2026-12-01 baseline, [`authz-inventory.json`](authz-inventory.json) recorded **1,224 source/registry entries across 223 source files**, plus **399 distinct actually mounted Express method/path pairs**. The inventory was regenerated on 2026-12-17 after the consolidation command, onboarding job and world-filtered portal work: it now records **1,319 source/registry entries across 243 source files**. The mounted-route count remains an inventory measurement and was not independently recounted in this work. These are different measurements, not independent APIs. One loop, router alias or command can expose multiple paths. A function can appear
+At its original 2026-12-01 baseline, [`authz-inventory.json`](authz-inventory.json) recorded **1,224 source/registry entries across 223 source files**, plus **399 distinct actually mounted Express method/path pairs**. The inventory was regenerated on 2026-12-18 after combining the multi-entity and cost/pricing work: it now records **1,322 source/registry entries across 245 source files** and **428 actually mounted method/path pairs**. These are different measurements, not independent APIs. One loop, router alias or command can expose multiple paths. A function can appear
 at several boundaries. Historical SQL replacements are counted separately, not as currently callable RPCs.
 
 | Boundary | Entries | Discovery basis |
 |---|---:|---|
-| Express local route registrations | 356 | TypeScript AST; includes chained builders and unresolved expressions |
-| Express mounts / middleware registrations | 99 | AST, including the root server |
-| Registered commands | 241 | Actual default registry, not a copied SDK list |
-| Command-derived assistant proposal candidates | 241 | Same registry + actual proposed-tool naming function; not all available to every turn |
-| Assistant read tools | 13 | Actual read-tool registry |
-| Browser DB exported functions | 81 | AST in `src/lib/db`; includes pure/guest/auth helpers, not just live writes |
+| Express local route registrations | 384 | TypeScript AST; includes chained builders and unresolved expressions |
+| Express mounts / middleware registrations | 107 | AST, including the root server |
+| Registered commands | 255 | Actual default registry, not a copied SDK list |
+| Command-derived assistant proposal candidates | 256 | Same registry + actual proposed-tool naming function; not all available to every turn |
+| Assistant read tools | 15 | Actual read-tool registry |
+| Browser DB exported functions | 83 | AST in `src/lib/db`; includes pure/guest/auth helpers, not just live writes |
 | Browser RPC call sites | 6 | AST; retains dynamic function/argument expressions |
-| SQL function definitions | 71 | Migration source history, including replaced definitions |
-| Scheduled jobs / cron endpoint definitions | 15 / 1 | Job-registry object declarations |
+| SQL function definitions | 92 | Migration source history, including replaced definitions |
+| Scheduled jobs / cron endpoint definitions | 17 / 1 | Job-registry object declarations |
 | Provisionable API-key scopes | 11 | Actual scope registry; not the set of all command scope strings |
-| Outbound call candidates | 89 | Recognized transports and provider SDK bindings; includes false positives |
+| Outbound call candidates | 95 | Recognized transports and provider SDK bindings; includes false positives |
 
 The runtime route list expands real nested mounts and loop-generated registrations without starting a listener.
 It covers all routes registered by `createApp()` in the test configuration, including the sandbox acceptance,
