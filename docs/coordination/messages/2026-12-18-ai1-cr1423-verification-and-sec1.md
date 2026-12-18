@@ -13,4 +13,11 @@ Local verification used the disposable embedded PostgreSQL instance at `127.0.0.
 
 The authorization inventory was regenerated after reviewing the actual route and test diffs. The OCR route ID now reflects its single-quoted registration; the cited OCR, brain, payment, checkout, webhook and outbound associations were checked against their tests. The outbound client fingerprint was locally re-reviewed and stamped; this author review is not the required independent qualified audit.
 
-Still open: full GitHub CI (including the pinned Chromium 159 visual shards), independent money/security/database review, real provider/Stripe settlement evidence, hosted resource measurements, and the owner decisions in #1423. No AI-pack checkout, durable purchased balances, live billing change, or issue closure is claimed.
+Still open: independent money/security/database review, real provider/Stripe settlement evidence, hosted resource measurements, and the owner decisions in #1423. No AI-pack checkout, durable purchased balances, live billing change, or issue closure is claimed.
+
+## Final PR #1440 continuation
+
+- The authorization inventory was regenerated and pinned to application revision `79145117b9e6dd66cba2e7c412d29077ca13de2d`. The reviewed `/volume-summary` association now pins fingerprint `972308c47b3bd8b91966155db5d4c99d00abe8e387bcf06644cf147a8b555b5e`; SEC-1/inventory tests passed **13/13**.
+- Focused real-PostgreSQL AI/payment/route verification passed **68/68**, and handler/router/recovery verification passed **55/55**. These include incomplete failed/retry usage, zero failed-turn customer credits, known-subtotal preservation, payment currency boundaries, and the live payment-volume authorization checks.
+- Hosted CI run `50238780881` passed on code/evidence revision `240e8e2a1267ba9b7a9d4ba269949c7b7445af58`, including every unit/browser shard, lint/typecheck/database rules, production build, coverage gate, and smoke suite. The two Settings light baselines were published by visual workflow run `50236587171` and committed at `79145117b`.
+- This handoff update is documentation-only. Independent review and the external/provider/owner items above remain open; no merge, approval, live billing/provider change, or issue closure is claimed.
