@@ -7,7 +7,6 @@ import { useUIStore } from '../../stores/useUIStore';
 import { formatDate } from '../../lib/utils';
 import { practiceWork, type PracticeRow } from '../../lib/practice';
 import { computeCloseReadiness, computeFirmNoTouchSummary } from '../../lib/practiceAutomation';
-import { PLAN_ADD_ON_PRICING } from '../../lib/plans';
 import type { PinnedPage } from '../../lib/pinnedPages';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
@@ -70,9 +69,9 @@ export default function PracticeView() {
               <span className="font-mono font-bold text-sm text-[var(--text)]">{firmSummary.averageCloseReadiness}/100</span>
             </div>
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2">
-              <span className="block text-[var(--muted)]">Client books</span>
+              <span className="block text-[var(--muted)]">Books shown</span>
               <span className="font-mono font-bold text-sm text-[var(--text)]">
-                {firmSummary.totalClients} (${PLAN_ADD_ON_PRICING.extraFirmClientMonthlyUsd}/mo extra)
+                {firmSummary.totalClients}
               </span>
             </div>
           </div>

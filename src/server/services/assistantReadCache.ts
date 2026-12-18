@@ -54,7 +54,8 @@ export function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-interface Entry { workspaceId: string; sandboxId: string; value: unknown; expiry: number }
+export interface CacheScope { workspaceId: string; sandboxId: string; /** Captured assistant world boundary; absent for unscoped reads. */ worldScope?: string }
+interface Entry { workspaceId: string; sandboxId: string; worldScope?: string; value: unknown; expiry: number }
 
 /**
  * A bounded in-memory map. When full, expired entries go first, then the oldest (Map keeps insertion
@@ -64,21 +65,23 @@ export class ReadCache {
   private readonly entries = new Map<string, Entry>();
   constructor(private readonly limit = 500, private readonly ttlMs = 10 * 60_000) {}
 
-  static key(scope: { workspaceId: string; sandboxId: string }, version: string, tool: string, args: Record<string, unknown>, today: string): string {
-    return crypto.createHash('sha256').update(canonicalJson({ w: scope.workspaceId, s: scope.sandboxId, v: version, t: tool, a: args, d: today })).digest('hex');
+  static key(scope: CacheScope, version: string, tool: string, args: Record<string, unknown>, today: string): string {
+    return crypto.createHash('sha256').update(canonicalJson({ w: scope.workspaceId, s: scope.sandboxId, wc: scope.worldScope ?? null, v: version, t: tool, a: args, d: today })).digest('hex');
   }
 
-  get(key: string, scope: { workspaceId: string; sandboxId: string }, now = Date.now()): { value: unknown } | undefined {
+  get(key: string, scope: CacheScope, now = Date.now()): { value: unknown } | undefined {
     const entry = this.entries.get(key);
     if (!entry) return undefined;
-    if (entry.expiry <= now || entry.workspaceId !== scope.workspaceId || entry.sandboxId !== scope.sandboxId) {
+    if (entry.expiry <= now) {
       this.entries.delete(key);
       return undefined;
     }
+    if (entry.workspaceId !== scope.workspaceId || entry.sandboxId !== scope.sandboxId
+      || (entry.worldScope ?? undefined) !== (scope.worldScope ?? undefined)) return undefined;
     return { value: structuredClone(entry.value) };
   }
 
-  set(key: string, scope: { workspaceId: string; sandboxId: string }, value: unknown, now = Date.now()): void {
+  set(key: string, scope: CacheScope, value: unknown, now = Date.now()): void {
     if (this.entries.size >= this.limit && !this.entries.has(key)) {
       for (const [k, v] of this.entries) if (v.expiry <= now) this.entries.delete(k);
       while (this.entries.size >= this.limit) this.entries.delete(this.entries.keys().next().value as string);
@@ -131,24 +134,27 @@ export function tablesRead(tool: string, args: Record<string, unknown>): readonl
  * turn keeps the tool's result, and one must never be served to the other.
  */
 export function sandboxToolCache(pool: Pool, scope: { workspaceId: string; sandboxId: string }, namespace: 'http' | 'turn' | 'turn-private-v1',
-  options: { cache?: ReadCache; today?: () => string; timeZone?: unknown } = {}): ToolCache {
+  options: { cache?: ReadCache; today?: () => string; timeZone?: unknown; worldScope?: string } = {}): ToolCache {
   const cache = options.cache ?? assistantReadCache;
   const today = options.today ?? (() => cacheDay(new Date(), options.timeZone));
+  // Every key and entry carries the captured world boundary as well as the workspace and sandbox, so
+  // a result produced under one boundary can never answer a turn that runs under another.
+  const scoped: CacheScope = { ...scope, ...(options.worldScope ? { worldScope: options.worldScope } : {}) };
   return {
     async read(tool, args, run) {
       if (!CACHEABLE_TOOLS.has(tool)) return { value: (await run()).value, hit: false };
-      const key = ReadCache.key(scope, await booksVersion(pool, scope.workspaceId, scope.sandboxId, tablesRead(tool, args)), `${namespace}:${tool}`, args, today());
-      const stored = cache.get(key, scope);
+      const key = ReadCache.key(scoped, await booksVersion(pool, scope.workspaceId, scope.sandboxId, tablesRead(tool, args)), `${namespace}:${tool}`, args, today());
+      const stored = cache.get(key, scoped);
       if (stored) return { value: stored.value, hit: true };
       const fresh = await run();
-      if (fresh.cache !== false) cache.set(key, scope, fresh.value);
+      if (fresh.cache !== false) cache.set(key, scoped, fresh.value);
       return { value: fresh.value, hit: false };
     },
   };
 }
 
 /** A cache with a fixed version, for the replay's test books (they never change during a run). */
-export function memoryToolCache(scope: { workspaceId: string; sandboxId: string }, cache = new ReadCache(), version = 'fixture'): ToolCache {
+export function memoryToolCache(scope: CacheScope, cache = new ReadCache(), version = 'fixture'): ToolCache {
   return {
     async read(tool, args, run) {
       if (!CACHEABLE_TOOLS.has(tool)) return { value: (await run()).value, hit: false };

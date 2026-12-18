@@ -732,7 +732,10 @@ columns={[
 
       <RequiredLabelRules dimensions={dimensions}
         onSaved={saved => setDimensions(prev => prev.map(d => ({ ...d, requiredOn: saved.find(x => x.id === d.id)?.requiredOn })))} />
-      <LabelRoles dimensions={dimensions} onSaved={saved => setDimensions(prev => prev.map(d => ({ ...d, role: saved.find(x => x.id === d.id)?.role })))} />
+      <LabelRoles dimensions={dimensions} onSaved={saved => setDimensions(prev => prev.map(d => {
+        const next = saved.find(x => x.id === d.id);
+        return next ? { ...d, role: next.role, ...(next.enforceOnPost !== undefined ? { enforceOnPost: next.enforceOnPost } : {}) } : d;
+      }))} />
       {/* labels in and out: the import saves label types itself, so the list here follows it, keeping edits not yet saved */}
       <LabelImportExport onAxesChanged={next => setDimensions(prev => next.map(axis => prev.find(d => d.id === axis.id) ?? axis))} />
 

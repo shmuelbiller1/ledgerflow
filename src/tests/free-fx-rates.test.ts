@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boiByDay, v2Path, FREE_FX_MAX_DAYS, FREE_FX_PARALLEL, freeCurrencyAnswer, freeFxUrls, ratesFromFile, type DayRates } from '../server/services/freeFxRates';
+import { boiByDay, v2Path, FREE_FX_MAX_DAYS, FREE_FX_PARALLEL, freeCurrencyAnswer, freeFxUrls, lookupFreeFxRate, ratesFromFile, type DayRates } from '../server/services/freeFxRates';
 import { rateFromQuote } from '../lib/translationRates';
 
 // the published file shape: { date, usd: { eur: ..., ils: ... } }
@@ -152,4 +152,40 @@ test('currencies observed on different days are all kept, the latest rate of eac
 test('boiByDay ignores malformed rows', () => {
   assert.deepEqual(boiByDay([{ date: '2026-03-02', quote: 'usd', rate: 0.325 }, { date: 'x', quote: 'EUR', rate: 1 }, { date: '2026-03-02', quote: 'EUR', rate: -1 }]), { '2026-03-02': { USD: 0.325 } });
   assert.deepEqual(boiByDay({ message: 'not found' }), {});
+});
+
+test('consolidation FX lookup rejects impossible historical dates before fetching', async () => {
+  assert.equal(await lookupFreeFxRate('EUR', 'USD', '2026-02-30'), undefined);
+  assert.equal(await lookupFreeFxRate('EUR', 'USD', '2026-13-01'), undefined);
+  assert.equal(await lookupFreeFxRate('usd', 'USD', 'latest'), 1, 'identity conversion needs no external quote');
+});
+
+test('recent dated FX quotes refresh after six hours while older history stays cached (Codex P1)', async () => {
+  let clock = Date.parse('2040-05-10T08:00:00.000Z');
+  let rate = 10.5;
+  let calls = 0;
+  const recent = () => lookupFreeFxRate('CHF', 'SEK', '2040-05-10', {
+    now: () => clock,
+    frankfurter: async () => { calls++; return [{ date: '2040-05-09', base: 'CHF', quote: 'SEK', rate }]; },
+    dayRates: async () => undefined,
+  });
+  assert.equal(await recent(), 10.5);
+  rate = 11.25;
+  clock += 2 * 86_400_000;
+  assert.equal(await recent(), 11.25, 'a recent date is refetched after the six-hour TTL');
+  assert.equal(calls, 2);
+
+  let oldClock = Date.parse('2040-05-10T08:00:00.000Z');
+  let oldRate = 0.8;
+  let oldCalls = 0;
+  const old = () => lookupFreeFxRate('AUD', 'NZD', '2030-01-02', {
+    now: () => oldClock,
+    frankfurter: async () => { oldCalls++; return [{ date: '2030-01-02', base: 'AUD', quote: 'NZD', rate: oldRate }]; },
+    dayRates: async () => undefined,
+  });
+  assert.equal(await old(), 0.8);
+  oldRate = 0.9;
+  oldClock += 2 * 86_400_000;
+  assert.equal(await old(), 0.8, 'an old date is still cached for a year');
+  assert.equal(oldCalls, 1);
 });

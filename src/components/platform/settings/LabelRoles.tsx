@@ -23,14 +23,14 @@ export function LabelRoles({ dimensions, onSaved }: { dimensions: DimensionDefin
   const [error, setError] = useState('');
   const axes = dimensions.filter(d => d.id !== 'category');
 
-  const save = async (axis: DimensionDefinition, next: LabelRole) => {
+  const save = async (axis: DimensionDefinition, next: LabelRole, enforceOnPost = Boolean(axis.enforceOnPost)) => {
     if (!workspace) return;
     const saved = workspace.dimensions || DEFAULT_WORKSPACE_DIMENSIONS;
     if (!saved.some(d => d.id === axis.id)) { setError(`Save the labels first, then set the role of ${displayDimensionName(axis)}.`); return; }
     setBusy(axis.id);
     setError('');
     try {
-      const updated = withLabelRole(saved, axis.id, next);
+      const updated = withLabelRole(saved, axis.id, next).map(d => d.id === axis.id ? { ...d, enforceOnPost } : d);
       await saveWorkspaceAxes(workspace.id, updated);
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, dimensions: updated } : w)));
       onSaved(updated);
@@ -61,6 +61,7 @@ export function LabelRoles({ dimensions, onSaved }: { dimensions: DimensionDefin
               </select>
             ) : <span>{LABEL_ROLES[labelRole(axis)].name}</span>}
             <span className="text-[var(--muted)]">{LABEL_ROLES[labelRole(axis)].hint}</span>
+            <label className="inline-flex items-center gap-1.5"><input type="checkbox" aria-label={`Enforce ${displayDimensionName(axis)} on post`} checked={Boolean(axis.enforceOnPost)} disabled={!canChange || busy === axis.id} onChange={e => { void save(axis, labelRole(axis), e.target.checked); }} />Strictly enforce at posting</label>
           </li>
         ))}
       </ul>

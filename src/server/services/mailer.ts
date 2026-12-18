@@ -42,6 +42,19 @@ export function setMailTransportForTests(transport: Transport | null) {
   testTransport = transport;
 }
 
+export function configuredMailProvider(): MailResult['provider'] | null {
+  if (testTransport) return 'test';
+  if (process.env.RESEND_API_KEY) return 'resend';
+  if (process.env.POSTMARK_SERVER_TOKEN) return 'postmark';
+  if (process.env.SENDGRID_API_KEY) return 'sendgrid';
+  return null;
+}
+
+/** Only Resend applies the operation key; Postmark, SendGrid and the test transport do not deduplicate retries. */
+export function mailProviderHonorsIdempotency(provider: MailResult['provider'] | null = configuredMailProvider()): boolean {
+  return provider === 'resend';
+}
+
 export function isMailConfigured(): boolean {
   return Boolean(testTransport || process.env.RESEND_API_KEY || process.env.POSTMARK_SERVER_TOKEN || process.env.SENDGRID_API_KEY);
 }

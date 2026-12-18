@@ -5,28 +5,11 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part53,
-    "entityWorkspaceIds": {
-      "minItems": 1,
-      "maxItems": 50,
-      "type": "array",
-      "items": COMMAND_SCHEMA_PARTS.part53,
-      "description": "Entity books to verify along with the primary workspace"
-    },
-    "asOfDate": COMMAND_SCHEMA_PARTS.part133,
-    "reportingCurrency": {
-      "description": "Currency for consolidated totals; defaults to the primary workspace’s currency",
-      "type": "string",
-      "minLength": 3,
-      "maxLength": 8
-    },
-    "exchangeRates": {
-      "description": "Positive rates for translating foreign entity books",
-      "type": "object",
-      "propertyNames": COMMAND_SCHEMA_PARTS.part27,
-      "additionalProperties": COMMAND_SCHEMA_PARTS.part83
-    }
+    "entityWorkspaceIds": COMMAND_SCHEMA_PARTS.part_70d8740edd7f28da55acae60c88fc5bde332ee4c7ef58b7675a6c9d2c90865ea,
+    "asOfDate": COMMAND_SCHEMA_PARTS.part27,
+    "reportingCurrency": COMMAND_SCHEMA_PARTS.part_2d8154891ae5afcb4fd7d265f0566d01d2859756dadb034fe00cc7aa39516c8f,
+    "exchangeRates": COMMAND_SCHEMA_PARTS.part_b9d41042d9b4f7147533712e44d46b407441f8025a73dc0efd160099f36341ab,
+    "fetchRates": COMMAND_SCHEMA_PARTS.part_7d7062732cee1aee218e2234e52f9c7b74c25292f76cdd9acf591f76f2823c5f
   },
-  "required": [
-    "entityWorkspaceIds"
-  ]
+  "required": COMMAND_SCHEMA_PARTS.part_c8d0a649d12efc0930a1e7b502dcc67d39f55f537625e9303b60c5d3e89e150e
 } as const;

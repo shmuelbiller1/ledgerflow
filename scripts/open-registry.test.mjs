@@ -8,6 +8,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
   sourceSeverity,
+  verifyItem,
   gradeFromHeading,
   scanSources,
   findDuplicates,
@@ -382,8 +383,10 @@ test('override keys are identities: file+title, never a line number or truncated
     const byId = new Map(after.map(i => [i.openId, i]));
     assert.equal(byId.get(target.openId).status, 'done', 'the addressed row takes the override');
     for (const other of four.slice(1)) {
-      assert.notEqual(byId.get(other.openId).status, 'done',
-        `${other.openId} must not inherit an override addressed to ${target.openId}`);
+      assert.equal(byId.get(other.openId).status, other.status,
+        `${other.openId} must retain its original status rather than inheriting ${target.openId}'s override`);
+      assert.deepEqual(byId.get(other.openId).override, other.override,
+        `${other.openId} must retain its own override, including if it was already done`);
     }
   } finally {
     fs.writeFileSync(ovPath, original);
@@ -459,6 +462,28 @@ test('frozen audit history is read, visible, and never live open', () => {
   const md = renderOpenMd(buildRegistry());
   assert.ok(md.includes('## Frozen audit history'), 'the frozen section renders');
   assert.ok(md.includes('The headline decomposed'), 'the Counts headline decomposition renders');
+});
+
+test('code checks retain old fingerprints and invalidate verdicts when a cited file disappears or shrinks', () => {
+  const dir = fs.mkdtempSync(path.join(ROOT, '.registry-fixture-'));
+  const file = path.join(dir, 'sample.ts');
+  const relativeFile = path.relative(ROOT, file);
+  const previous = { file: relativeFile, line: 3, snippet: 'original', at: '2026-01-01T00:00:00.000Z' };
+  try {
+    const item = { filePath: `${relativeFile}:3`, check: ' ' };
+    for (const recheck of [false, true]) {
+      fs.writeFileSync(file, 'one\ntwo');
+      const shrunk = verifyItem(item, { key: previous }, 'key', recheck);
+      assert.equal(shrunk.status, 'needs-verification');
+      assert.match(shrunk.codeDrift, /beyond EOF/);
+      assert.deepEqual(shrunk.checkEntry, previous);
+      fs.unlinkSync(file);
+      const missing = verifyItem(item, { key: previous }, 'key', recheck);
+      assert.equal(missing.status, 'needs-verification');
+      assert.match(missing.codeDrift, /not found/);
+      assert.deepEqual(missing.checkEntry, previous);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('code checks: a drifted code fingerprint flips open rows to needs-verification', () => {

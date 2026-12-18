@@ -1,6 +1,6 @@
 import { WRITERS } from './types';
 import { id200, optionalDict, optionalAny, optionalBool, z } from '../../lib/validation';
-import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
+import { TransactionValidator, strictPostingRefusal } from '../../kernel/validation/TransactionValidator';
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
 import { assertPostingOpen, lockMessage, postingLock } from '../../lib/periodLock';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
@@ -9,9 +9,10 @@ import { HttpError } from '../auth/requestUser';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { ledgerRewrite, ledgerUpdateFields } from '../services/ledgerDoor';
 import { revaluationEntryLock } from '../services/stockRevaluationService';
-import { auditSnapshot, certifyRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedStatusRefusal, keepServerOwnedEntryFields, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { auditSnapshot, certifyRefusal, documentEntryRefusal, isPostedEntry, postedDeletionRefusal, postedStatusRefusal, keepServerOwnedEntryFields, keepServerOwnedPartialUpdate, stripServerOwnedEntryFields, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
 import { settlesUnpostedRefusal } from '../services/reconciliationAudit';
 import { keepManualJournalMarker } from '../journalEntryClass';
+import { isPostable } from '../../lib/txFilters';
 import { deletionSentence, deletionSnapshot } from '../services/deletionRecord';
 import type { CommandDefinition } from './types';
 
@@ -42,7 +43,7 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
     const raw = input.transaction;
     if (!raw || !raw.workspaceId) fail('Invalid payload: missing workspaceId');
     if (raw.workspaceId !== ctx.workspaceId) fail('Workspace mismatch', 403);
-    const transaction = { ...raw, id: raw.id || input.id, uid: ctx.actor };
+    const transaction = { ...stripServerOwnedEntryFields(raw), id: raw.id || input.id, uid: ctx.actor };
     const existing = (await ctx.db.collection('transactions').doc(input.id).get()).data() as Entry | undefined;
     const docProblem = documentEntryRefusal(existing, Boolean(ctx.user.admin));
     if (docProblem) fail(docProblem, 409);
@@ -79,14 +80,22 @@ export const journalEditCommand: CommandDefinition<typeof editInput, EditResult,
       const allowed = ['draft', 'pending', 'certified', 'void', 'reconciled', 'completed', 'failed', 'flagged', 'reviewed', 'overdue', 'approved'];
       if (partial.status && !allowed.includes(String(partial.status))) fail(`Invalid status '${partial.status}'.`);
       let safe = { ...partial }; delete safe.workspaceId; delete safe.uid; delete safe.id; delete safe.expectedUpdatedAt;
+      // Consolidation-only is server-owned: strip any attempted marker, keeping the stored one on elimination journals.
+      safe = keepServerOwnedPartialUpdate(current, safe);
       // QT1: a partial update replaces `metadata` whole, so a stored manual-journal marker is put back before the
       // entry is audited and written (the quota counts it; an edit must not drop the entry out of the count)
       safe = keepManualJournalMarker(current, safe);
       // RV2: who reversed or corrected the entry is the server's to record; a partial update can't set or clear it
       // (a dotted key such as `parentEventId.x` included: it would write a nested value under the field)
       for (const key of Object.keys(safe)) if ((SERVER_OWNED_ENTRY_FIELDS as readonly string[]).includes(key.split('.')[0])) delete safe[key];
+      const merged = { ...current, ...safe } as Partial<Entry>;
+      // Strict dimension gates apply whenever a partial update turns a draft into a postable entry.
+      if (!isPostable(current as Entry) && isPostable(merged as Entry)) {
+        const strict = strictPostingRefusal(merged as Entry, ws?.dimensions as DimensionDefinition[] | undefined);
+        if (strict) fail(strict, 400);
+      }
       // OPEN-148 (BL1b): only a posted entry can be marked cleared or reconciled against the bank
-      const unposted = settlesUnpostedRefusal(input.id, current, { ...current, ...safe });
+      const unposted = settlesUnpostedRefusal(input.id, current, merged as Record<string, unknown>);
       if (unposted) fail(unposted, 409);
       const after = auditSnapshot({ ...current, ...safe } as Partial<Entry>);
       ledgerUpdateFields(tx, ref, { ...safe, updatedAt: FieldValue.serverTimestamp() });

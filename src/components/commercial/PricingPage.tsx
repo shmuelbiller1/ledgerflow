@@ -1,14 +1,11 @@
 import { useUIStore } from '../../stores/useUIStore';
 // Keep trial helpers reachable for the structural module guard.
 import { getTrialStatus as _getTrialStatus } from '../../lib/trialManager';
-import React, { useState } from 'react';
+import React from 'react';
 import { Check, Shield, Zap, Building, Sparkles } from 'lucide-react';
 import { PRICING_TIERS } from '../../lib/featureFlags';
-import { YEARLY_DISCOUNT } from '../../lib/plans';
 
 export const PricingPage: React.FC = () => {
-  const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
-
   return (
     <div className="max-w-7xl mx-auto px-4 py-12">
       <div className="text-center max-w-3xl mx-auto mb-12">
@@ -22,39 +19,11 @@ export const PricingPage: React.FC = () => {
           One price per workspace a month. The same plans and prices as Settings → Billing & Plan.
         </p>
 
-        {/* Billing Switch */}
-        <div className="mt-8 inline-flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
-          <button
-            id="btn-billing-monthly"
-            onClick={() => setBillingCycle('monthly')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-              billingCycle === 'monthly'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
-            Monthly Billing
-          </button>
-          <button
-            id="btn-billing-yearly"
-            onClick={() => setBillingCycle('yearly')}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all flex items-center gap-2 ${
-              billingCycle === 'yearly'
-                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-            }`}
-          >
-            Annual Billing
-            <span className="text-xs bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 font-bold px-2 py-0.5 rounded-full">
-              Save 20%
-            </span>
-          </button>
-        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {PRICING_TIERS.map((tier) => {
-          const price = billingCycle === 'yearly' ? Math.round(tier.monthlyPriceUsd * (1 - YEARLY_DISCOUNT)) : tier.monthlyPriceUsd;
+          const price = tier.monthlyPriceUsd;
 
           return (
             <div

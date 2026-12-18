@@ -47,17 +47,26 @@ export function labelRoleProblems(tx: Transaction, dimensions: DimensionDefiniti
   return (dimensions || []).filter(d => d.id !== 'category' && labelRole(d) !== 'informational').flatMap(d => {
     const problems: LabelRoleProblem[] = [];
     const net = new Map<string, number>();
+    const homeNet = new Map<string, number>();
     for (const line of tx.lines || []) {
       const value = getLineDimension(line, tx, d.id);
       if (!value || value === UNASSIGNED) {
         problems.push({ ...base, dimensionId: d.id, dimensionName: d.name, kind: 'unlabelled', accountName: accountName(line.accountId) });
         continue;
       }
-      net.set(value, (net.get(value) || 0) + (Number(line.amountCents) || 0));
+      const cents = Number(line.amountCents) || 0;
+      const homeCents = Number.isInteger(line.baseAmountCents) ? Number(line.baseAmountCents) : cents;
+      net.set(value, (net.get(value) || 0) + cents);
+      homeNet.set(value, (homeNet.get(value) || 0) + homeCents);
     }
     if (labelRole(d) === 'self-balancing') {
+      // A value must net to zero in the entry currency AND in home-currency amounts: reports read
+      // baseAmountCents when present, so native-only balance can still leave a value out by FX cents.
       for (const [value, cents] of [...net.entries()].sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))) {
-        if (cents !== 0) problems.push({ ...base, dimensionId: d.id, dimensionName: d.name, kind: 'unbalanced', value, cents });
+        const home = homeNet.get(value) || 0;
+        if (cents !== 0 || home !== 0) {
+          problems.push({ ...base, dimensionId: d.id, dimensionName: d.name, kind: 'unbalanced', value, cents: cents !== 0 ? cents : home });
+        }
       }
     }
     return problems;
@@ -71,6 +80,13 @@ export function labelRoleFindings(transactions: Transaction[], dimensions: Dimen
   return transactions
     .filter(tx => !(tx.reversalEventId || tx.metadata?.isReversal || tx.metadata?.reversesTxId || reversed.has(tx.id)))
     .flatMap(tx => labelRoleProblems(tx, dimensions, accounts));
+}
+
+/** The axes that opted into strict posting checks, normalised to the role they enforce. */
+export function enforcedDimensions(dimensions: DimensionDefinition[] | undefined): DimensionDefinition[] {
+  return (dimensions || [])
+    .filter(d => d.id !== 'category' && d.enforceOnPost === true)
+    .map(d => ({ ...d, role: d.role === 'self-balancing' ? 'self-balancing' as const : 'attributed' as const }));
 }
 
 /** The dimensions with one label's role set (informational is stored as no role). */

@@ -2864,6 +2864,58 @@
       }
     },
     {
+      "name": "propose_consolidation_posteliminations",
+      "description": "Propose consolidation.posteliminations for review; never apply it to the live books. Post the verified intercompany elimination lines as journal entries in each entity book; use it after consolidation.verify shows matched pairs, not to fix unbalanced or untranslated pairs.\nExample input: {\"entityWorkspaceIds\":[\"ws_subsidiary\"],\"asOfDate\":\"2026-10-31\",\"reportingCurrency\":\"USD\",\"fetchRates\":true}\nROLE_REQUIRED: The caller cannot write in one of the requested books. Ask for an appropriate role there or leave that book out.\nWORKSPACE_SCOPE: A scoped key asks for more than its own book. Use a person with access to all the books.\nPERIOD_LOCKED: The posting date is closed in one of the books. Choose an open postDate.\nINVALID_INPUT: No entities were supplied or a date is invalid. Supply the entities and check the dates.",
+      "parametersJsonSchema": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entityWorkspaceIds": {
+            "minItems": 1,
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Entity books to verify along with the primary workspace"
+          },
+          "asOfDate": {
+            "type": "string"
+          },
+          "reportingCurrency": {
+            "description": "Currency for consolidated totals; defaults to the primary workspace’s currency",
+            "type": "string",
+            "pattern": "^[A-Za-z]{3}$"
+          },
+          "exchangeRates": {
+            "description": "Positive rates for translating foreign entity books",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "fetchRates": {
+            "description": "Fetch missing historical rates from the free rate service (default true); false disables lookup",
+            "type": "boolean"
+          },
+          "postDate": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entityWorkspaceIds"
+        ]
+      }
+    },
+    {
       "name": "propose_consolidation_verify",
       "description": "Propose consolidation.verify for review; never apply it to the live books. Verify and audit intercompany eliminations and close status across authorized entity books; use it to check the figures, not to post elimination entries or close a period.\nExample input: {\"entityWorkspaceIds\":[\"ws_subsidiary\"],\"asOfDate\":\"2026-10-31\",\"reportingCurrency\":\"USD\"}\nROLE_REQUIRED: The caller cannot write in one of the requested books. Ask for an appropriate role there or leave that book out.\nWORKSPACE_SCOPE: A scoped key asks for more than its own book. Use a person with access to all the books.\nINVALID_INPUT: No entities were supplied or a date or exchange rate is invalid. Supply the entities and check the date and exchange rates.",
       "parametersJsonSchema": {
@@ -2884,14 +2936,12 @@
             "description": "Entity books to verify along with the primary workspace"
           },
           "asOfDate": {
-            "type": "string",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            "type": "string"
           },
           "reportingCurrency": {
             "description": "Currency for consolidated totals; defaults to the primary workspace’s currency",
             "type": "string",
-            "minLength": 3,
-            "maxLength": 8
+            "pattern": "^[A-Za-z]{3}$"
           },
           "exchangeRates": {
             "description": "Positive rates for translating foreign entity books",
@@ -2903,6 +2953,10 @@
               "type": "number",
               "exclusiveMinimum": 0
             }
+          },
+          "fetchRates": {
+            "description": "Fetch missing historical rates from the free rate service (default true); false disables lookup",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7590,6 +7644,30 @@
             "type": "integer",
             "minimum": -9007199254740991,
             "maximum": 9007199254740991
+          },
+          "sourceDimensions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "targetDimensions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
           }
         },
         "required": [
@@ -8809,6 +8887,11 @@
             "maxLength": 200
           },
           "customerId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "worldId": {
             "type": "string",
             "minLength": 1,
             "maxLength": 200
@@ -11798,6 +11881,9 @@
                     "self-balancing"
                   ]
                 },
+                "enforceOnPost": {
+                  "type": "boolean"
+                },
                 "requiredOn": {
                   "type": "object",
                   "properties": {
@@ -12909,6 +12995,17 @@
             "enum": [
               "on",
               "off"
+            ]
+          },
+          "assistantWorldScope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "aiModel": {

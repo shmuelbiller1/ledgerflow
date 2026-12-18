@@ -4,7 +4,7 @@
  *
  * Hand-worked figures:
  *  1. USD books (`plan: 'pro'`, 2 decimals):
- *     - Bill 1: $1,250.00 = 125_000 cents. Pro vendor_payout fee = min(125_000, 50) = 50 cents ($0.50).
+ *     - Bill 1: $1,250.00 = 125_000 cents. No platform fee is collected: 0 cents.
  *       Journal: Dr Accounts Payable 125_000 / Cr Cash 125_000 (totalAmountCents = 125_000).
  *       Stripe transfer: { amount: 125_000, currency: 'usd' }, idempotencyKey = `payout_${ws}_op_usd_1`.
  *       Retry with same operationId: reads stored payment.referenceNumber -> 0 extra payments,
@@ -14,10 +14,10 @@
  *       the single missing transfer under the same `payout_${ws}_op_usd_resume` key, stamps referenceNumber;
  *       third attempt makes 0 extra Stripe calls.
  *  2. JPY books (`plan: 'growth'`, 0 decimals):
- *     - Bill: ¥185,000 = 185_000 yen (0 decimals, no *100). Growth fee = min(185_000, 75) = 75.
+ *     - Bill: ¥185,000 = 185_000 yen (0 decimals, no *100). No platform fee is collected: 0 yen.
  *       Stripe transfer: { amount: 185_000, currency: 'jpy' }, ledger totalAmountCents = 185_000.
  *  3. KWD books (`plan: 'enterprise'`, 3 decimals):
- *     - Bill: KWD 45.750 = 45_750 fils (3 decimals). Enterprise fee = min(45_750, 0) = 0.
+ *     - Bill: KWD 45.750 = 45_750 fils (3 decimals). No platform fee is collected: 0 fils.
  *       Stripe transfer: { amount: 45_750, currency: 'kwd' }, ledger totalAmountCents = 45_750.
  *  4. Foreign-currency bill in USD books (`¥185,000` JPY bill at `exchangeRate: 0.0068` in USD books):
  *     - minorUnitRate(0.0068, 'JPY', 'USD') = 0.0068 * 10^(2 - 0) = 0.68 USD cents per JPY.
@@ -209,7 +209,7 @@ describe('S-5 (#942): payout-run idempotency, resumability, and worked multi-cur
     assert.equal(currentDb.entries('payments').length, 0);
     assert.equal(calls.length, 0);
 
-    // 2. First valid payout ($1,250.00 = 125_000 cents; Pro fee = 50 cents)
+    // 2. First valid payout ($1,250.00 = 125_000 cents; collected fee = 0 cents)
     const payload1 = {
       workspaceId: 'ws_payout_usd',
       cashAccountId: cashId,
@@ -233,12 +233,13 @@ describe('S-5 (#942): payout-run idempotency, resumability, and worked multi-cur
     assert.equal(firstJson.completed.length, 1);
     assert.equal(firstJson.failed.length, 0);
     assert.equal(firstJson.completed[0].amountCents, 125_000);
-    assert.equal(firstJson.completed[0].platformFeeCents, 50); // Pro plan vendor_payout = $0.50 = 50c
+    assert.equal(firstJson.completed[0].platformFeeCents, 0);
     assert.equal(firstJson.totalDisbursedCents, 125_000);
-    assert.equal(firstJson.totalPlatformFeeCents, 50);
+    assert.equal(firstJson.totalPlatformFeeCents, 0);
     assert.equal(calls.length, 1);
     assert.equal(calls[0].params.amount, 125_000);
     assert.equal(calls[0].params.currency, 'usd');
+    assert.equal((calls[0].params.metadata as Record<string, string>).platformFeeCents, '0');
     assert.equal(calls[0].options?.idempotencyKey, 'payout_ws_payout_usd_op_usd_1');
 
     // Verify balanced ledger entry: Dr AP 125_000 / Cr Cash 125_000
@@ -301,16 +302,71 @@ describe('S-5 (#942): payout-run idempotency, resumability, and worked multi-cur
     assert.equal(attempt2Json.completed.length, 1);
     assert.equal(attempt2Json.failed.length, 0);
     assert.equal(attempt2Json.totalDisbursedCents, 48_000);
-    assert.equal(attempt2Json.totalPlatformFeeCents, 50);
+    assert.equal(attempt2Json.totalPlatformFeeCents, 0);
     assert.equal(currentDb.entries('payments').length, 2, 'no duplicate payment booked on resume');
     assert.equal(currentDb.entries('transactions').length, 2, 'no duplicate journal entry on resume');
     assert.equal(calls.length, 2, 'missing transfer delivered once on resume');
     assert.equal(calls[1].params.amount, 48_000);
+    assert.equal((calls[1].params.metadata as Record<string, string>).platformFeeCents, '0');
     assert.equal(calls[1].options?.idempotencyKey, 'payout_ws_payout_usd_op_usd_resume');
 
     const attempt3 = await postRun(resumePayload);
     assert.equal(attempt3.status, 200);
     assert.equal(calls.length, 2, 'subsequent retry after successful resume makes zero Stripe calls');
+  });
+
+  it('an ambiguous accepted transfer retries identical Stripe parameters and never makes a second payment', async () => {
+    currentDb = new MemoryDb();
+    const { cashId, vendorId } = seedBook(currentDb, {
+      wsId: 'ws_payout_uncertain', uid: ownerUid, currency: 'USD', plan: 'pro',
+      bills: [{ id: 'b_uncertain', amountCents: 12_000 }],
+    });
+    const attempts: Array<{ params: Record<string, unknown>; key?: string }> = [];
+    let accepted = 0;
+    currentStripe = { transfers: { create: async (params: Record<string, unknown>, options: { idempotencyKey?: string }) => {
+      attempts.push({ params: structuredClone(params), key: options.idempotencyKey });
+      if (attempts.length === 1) { accepted++; throw new Error('response lost after provider accepted'); }
+      assert.deepEqual(attempts[1], attempts[0], 'same key and exact parameters after ambiguous response');
+      return { id: 'tr_accepted_once' };
+    } } } as unknown as Stripe;
+    const payload = { workspaceId: 'ws_payout_uncertain', cashAccountId: cashId, paymentDate: '2026-11-20', payouts: [{
+      vendorId, vendorName: 'Acme Industrial Ltd', amountCents: 12_000, operationId: 'op_uncertain',
+      allocations: [{ documentId: 'b_uncertain', documentType: 'bill', amountCents: 12_000 }],
+    }] };
+    const first = await postRun(payload);
+    assert.equal((first.json as { failed: unknown[] }).failed.length, 1);
+    const second = await postRun(payload);
+    const result = second.json as { completed: Array<{ platformFeeCents: number }>; totalPlatformFeeCents: number };
+    assert.equal(result.completed[0].platformFeeCents, 0);
+    assert.equal(result.totalPlatformFeeCents, 0);
+    assert.equal(accepted, 1);
+    assert.equal(attempts.length, 2);
+    assert.equal((attempts[0].params.metadata as Record<string, string>).platformFeeCents, '0');
+    assert.equal(currentDb.entries('payments').length, 1);
+    assert.equal(currentDb.entries('transactions').length, 1);
+  });
+
+  it('a pending pre-upgrade payout retains its original Stripe metadata for an idempotent retry', async () => {
+    currentDb = new MemoryDb();
+    const { cashId, vendorId } = seedBook(currentDb, {
+      wsId: 'ws_payout_old', uid: ownerUid, currency: 'USD', plan: 'pro',
+      bills: [{ id: 'b_old', amountCents: 12_000 }],
+    });
+    const { stripe, calls } = createStubStripe('op_old');
+    currentStripe = stripe;
+    const payload = { workspaceId: 'ws_payout_old', cashAccountId: cashId, paymentDate: '2026-11-20', payouts: [{
+      vendorId, vendorName: 'Acme Industrial Ltd', amountCents: 12_000, operationId: 'op_old',
+      allocations: [{ documentId: 'b_old', documentType: 'bill', amountCents: 12_000 }],
+    }] };
+    assert.equal(((await postRun(payload)).json as { failed: unknown[] }).failed.length, 1);
+    const payment = currentDb.entries('payments')[0];
+    // This is a pre-deployment record: it has no new metadata-version marker.
+    const oldRecord = { ...payment.data }; delete oldRecord.payoutTransferMetadataVersion;
+    currentDb.seed(`payments/${payment.id}`, oldRecord);
+    const retry = await postRun(payload);
+    assert.equal((retry.json as { totalPlatformFeeCents: number }).totalPlatformFeeCents, 0);
+    assert.equal((calls[0].params.metadata as Record<string, string>).platformFeeCents, '50');
+    assert.equal(currentDb.entries('payments').length, 1);
   });
 
   it('JPY (¥185,000, 0 decimals), KWD (45.750, 3 decimals), and foreign JPY bill in USD books (@ 0.0068 -> $1,258.00)', async () => {
@@ -322,7 +378,7 @@ describe('S-5 (#942): payout-run idempotency, resumability, and worked multi-cur
       wsId: 'ws_payout_jpy',
       uid: ownerUid,
       currency: 'JPY',
-      plan: 'growth', // Growth vendor_payout fee = 75
+      plan: 'growth', // no fee is collected
       bills: [{ id: 'b_jpy_1', amountCents: 185_000 }],
     });
     const jpyBody = {
@@ -345,7 +401,7 @@ describe('S-5 (#942): payout-run idempotency, resumability, and worked multi-cur
     assert.equal(jpyStub.calls[0].params.amount, 185_000, 'JPY amount is 185_000 yen (not *100)');
     assert.equal(jpyStub.calls[0].params.currency, 'jpy');
     assert.equal((jpyRes1.json as { totalDisbursedCents: number; totalPlatformFeeCents: number }).totalDisbursedCents, 185_000);
-    assert.equal((jpyRes1.json as { totalPlatformFeeCents: number }).totalPlatformFeeCents, 75);
+    assert.equal((jpyRes1.json as { totalPlatformFeeCents: number }).totalPlatformFeeCents, 0);
     assert.equal(currentDb.entries('transactions')[0].data.totalAmountCents, 185_000);
 
     // --- B. KWD books (3 decimals): KWD 45.750 = 45_750 fils ---

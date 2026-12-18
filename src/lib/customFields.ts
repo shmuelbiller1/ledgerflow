@@ -8,7 +8,7 @@
  */
 
 export type CustomFieldType = 'text' | 'number' | 'date' | 'choice';
-export type CustomFieldEntity = 'customer' | 'vendor' | 'item';
+export type CustomFieldEntity = 'customer' | 'vendor' | 'item' | 'invoice' | 'bill' | 'journal';
 
 export interface CustomFieldDef {
   id: string;

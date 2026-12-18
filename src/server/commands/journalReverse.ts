@@ -24,7 +24,7 @@ import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../utils/formatTzDate';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { revaluationEntryLock } from '../services/stockRevaluationService';
-import { DOCUMENT_LINK_KEYS, documentEntryRefusal, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isPostedConsolidationEntry, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
 import type { CommandDefinition } from './types';
 
 export const journalReverseInput = z.object({
@@ -74,7 +74,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     if (!isWorkspaceMemberData(wsData, user, targetWsId)) {
       throw new HttpError('Not a member', 403);
     }
-    if (!isPostable(origData)) {
+    if (!isPostable(origData) && !isPostedConsolidationEntry(origData)) {
       throw new HttpError(`Transaction ${id} is not a live posted entry and cannot be reversed.`, 409);
     }
 
@@ -143,7 +143,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     // 2. IN-MEMORY PREPARATION & VALIDATION
     const reversalId = db.collection('transactions').doc().id;
     const reversalLines = TransactionTemplates.buildReversalLines(origData.lines || [], origData.description);
-    const allowedMetaKeys = ['confidence', 'vaultDocId', 'tags', 'note', 'category', 'source', 'batchId', 'project', 'department'];
+    const allowedMetaKeys = ['confidence', 'vaultDocId', 'tags', 'note', 'category', 'source', 'batchId', 'project', 'department', CONSOLIDATION_ONLY_METADATA_KEY];
     const cleanOrigMeta: Record<string, unknown> = {};
     if (origData.metadata) {
       for (const k of allowedMetaKeys) {
@@ -179,7 +179,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       user: { uid: user.uid, admin: user.admin },
       wsData,
       accountsMap: accMap
-    }, undefined, t);
+    }, undefined, t, { exactReversalOf: { ...origData, id: origData.id || id } });
 
     let validatedReplacement: Transaction | null = null;
     if (replacement) {
@@ -191,7 +191,9 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       for (const key of ['reversedBy', 'reversalOf', ...SERVER_OWNED_ENTRY_FIELDS]) delete replacementFields[key];
       const replacementMetadata = { ...(replacement.metadata || {}) } as Record<string, unknown>;
       // RV2: a replacement is hand-made, so it never keeps a document link (it would be taken for that document's posting)
-      for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', ...DOCUMENT_LINK_KEYS]) delete replacementMetadata[key];
+      for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', ...DOCUMENT_LINK_KEYS, CONSOLIDATION_ONLY_METADATA_KEY]) delete replacementMetadata[key];
+      // preserve the consolidation layer only when the replaced entry is itself an elimination journal
+      if (hasConsolidationOnlyMarker(origData)) replacementMetadata[CONSOLIDATION_ONLY_METADATA_KEY] = true;
       const replPayload: Record<string, unknown> = {
         ...replacementFields,
         id: replId,

@@ -55,6 +55,7 @@ export const COMMAND_INPUT_SCHEMA = {
         "off"
       ]
     },
+    "assistantWorldScope": COMMAND_SCHEMA_PARTS.part149,
     "aiModel": COMMAND_SCHEMA_PARTS.part60,
     "emailTemplates": COMMAND_SCHEMA_PARTS.part169,
     "reminderSettings": COMMAND_SCHEMA_PARTS.part169,

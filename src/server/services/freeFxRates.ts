@@ -9,6 +9,9 @@
  * meaning 1 SOURCE = rate CURRENCY.
  */
 
+import { safeFetch } from '../utils/safeFetch';
+import { guardEffect } from './sandboxEffects';
+
 export const FREE_FX_HOSTS = ['api.frankfurter.dev', 'cdn.jsdelivr.net', 'currency-api.pages.dev'];
 /** Longest timeframe answered from the free API: one request per day. */
 export const FREE_FX_MAX_DAYS = 366;
@@ -18,6 +21,61 @@ export const FREE_FX_PARALLEL = 16;
 export type DayRates = (date: string, base: string) => Promise<Record<string, number> | undefined>;
 /** GET a Frankfurter path (e.g. `/v2/rates?providers=ecb&base=USD`), the parsed JSON, or undefined when the call failed. */
 export type FrankfurterGet = (path: string) => Promise<unknown>;
+
+/** Test seams for the consolidation lookup; production calls use safeFetch and the system clock. */
+export interface FreeFxLookupDeps {
+  now?: () => number;
+  frankfurter?: FrankfurterGet;
+  dayRates?: DayRates;
+}
+
+/** Free, safe consolidation rate lookup: Frankfurter central-bank sources first, daily file mirrors second. */
+const consolidationFxCache = new Map<string, { expires: number; rate: number }>();
+
+function isRealIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+export async function lookupFreeFxRate(fromInput: string, toInput: string, date = 'latest', deps: FreeFxLookupDeps = {}): Promise<number | undefined> {
+  const from = fromInput.trim().toUpperCase(), to = toInput.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to) || (date !== 'latest' && !isRealIsoDate(date))) return undefined;
+  if (from === to) return 1;
+  const now = deps.now ?? (() => Date.now());
+  const cacheKey = `${date}:${from}:${to}`;
+  const cached = consolidationFxCache.get(cacheKey);
+  if (cached && cached.expires > now()) return cached.rate;
+  guardEffect({ kind: 'exchange-rate', action: 'fetch', target: `${from}/${to}${date === 'latest' ? '' : `@${date}`}` });
+  const frankfurter: FrankfurterGet = deps.frankfurter ?? (async path => {
+    const response = await safeFetch(`https://api.frankfurter.dev${path}`, { allowedHostnames: FREE_FX_HOSTS });
+    if (!response.ok) return undefined;
+    return response.json().catch(() => undefined);
+  });
+  const dayRates: DayRates = deps.dayRates ?? (async (day, base) => {
+    for (const url of freeFxUrls(day, base)) {
+      try {
+        const response = await safeFetch(url, { allowedHostnames: FREE_FX_HOSTS });
+        if (!response.ok) continue;
+        const rates = ratesFromFile(await response.json().catch(() => undefined), base);
+        if (rates) return rates;
+      } catch { /* try the next allow-listed mirror */ }
+    }
+    return undefined;
+  });
+  const endpoint = date === 'latest' ? 'live' : 'historical';
+  const answer = await freeCurrencyAnswer(endpoint, { source: from, currencies: to, ...(date === 'latest' ? {} : { date }) }, dayRates, frankfurter) as { success?: boolean; quotes?: Record<string, number> };
+  const rate = answer?.success ? answer.quotes?.[`${from}${to}`] : undefined;
+  if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) return undefined;
+  if (consolidationFxCache.size >= 2_000) consolidationFxCache.delete(consolidationFxCache.keys().next().value!);
+  // Same policy as the currency route: latest and dates within the last week can still change, so
+  // cache them six hours; older dates are settled history and stay cached for a year.
+  const fetchedAt = now();
+  const recent = new Date(fetchedAt - 7 * 86_400_000).toISOString().slice(0, 10);
+  const ttlMs = date === 'latest' || date >= recent ? 6 * 60 * 60_000 : 365 * 24 * 60 * 60_000;
+  consolidationFxCache.set(cacheKey, { rate, expires: fetchedAt + ttlMs });
+  return rate;
+}
 
 /**
  * When shekels are involved the Bank of Israel representative rate is the official one (VAT and accounting in

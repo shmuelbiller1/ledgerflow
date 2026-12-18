@@ -28,6 +28,8 @@ import { documentCurrencies } from '../../lib/exchangeRates';
 import { firstOfNextMonth, reversalDateProblem, withReversal } from '../../lib/autoReversal';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
+import CustomFieldInputs from '../ui/CustomFieldInputs';
+import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/customFields';
 import { DEFAULT_WORKSPACE_DIMENSIONS } from '../../lib/dimensionUtils';
 import {
   ensureDimensionNodesInMap,
@@ -76,6 +78,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
   const lockDate = useLedgerStore(state => state.lockDate);
   const lockException = useLedgerStore(state => state.lockException);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
+  const journalCustomFields = (workspace?.customFields || []) as CustomFieldDef[];
+  const [journalCustomValues, setJournalCustomValues] = useState<Record<string, unknown>>({});
   const activeDimensions = (workspace?.dimensions || DEFAULT_WORKSPACE_DIMENSIONS).filter(d => d.id !== 'category');
   
   const [transactionCurrency, setTransactionCurrency] = useState(baseCurrency || 'USD');
@@ -261,6 +265,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       toast.error(`Ledger period is sealed. Cannot modify entries on or before ${lockDate}.`);
       return;
     }
+    const customProblem = customFieldRequiredProblem(journalCustomFields, 'journal', journalCustomValues);
+    if (customProblem) { toast.error(customProblem); return; }
     if (!totals.isBalanced) {
       showFieldError('je-line-debit-0', 'Journal entry must be balanced (Debits = Credits)');
       toast.error('Journal entry must be balanced (Debits = Credits)');
@@ -375,7 +381,11 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
         lines: mappedLines,
         isCleared: true,
         // an adjusting entry (BD-03): marked so the journal can list and filter them
-        ...(adjusting ? { metadata: { adjusting: true } } : {}),
+        metadata: {
+          ...(adjusting ? { adjusting: true } : {}),
+          ...(Object.values(journalCustomValues).some(v => v !== undefined && v !== null && String(v).trim() !== '')
+            ? { customFields: journalCustomValues } : {}),
+        },
       };
 
       const token = await getIdToken();
@@ -433,6 +443,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       setReverseOnTyped('');
       setDescription('');
       setReference('');
+      setAdjusting(false);
+      setJournalCustomValues({});
       setStagedFiles([]);
       setLines([
         toEditorLine({}, 'initial-first'),
@@ -682,6 +694,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   {labelWarnings.map(w => <li key={w}>{w}</li>)}
                 </ul>
               )}
+              <CustomFieldInputs definitions={journalCustomFields} entityType="journal" values={journalCustomValues} onChange={setJournalCustomValues} />
               {isGuest ? (
                 <p className="text-xs text-[var(--muted)]">Files are not saved in the sample company. Sign in to attach files.</p>
               ) : (

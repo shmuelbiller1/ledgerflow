@@ -95,6 +95,10 @@ describe('Strategy 7 & Strategy 4 — Uncapped Entries, Value Meters & Payment V
 
     // Enterprise plan waives vendor payout platform fees ($0)
     assert.equal(computePlatformFeeQuote(250_000, 'enterprise', 'vendor_payout').platformFeeCents, 0);
+    const payout = computePlatformFeeQuote(250_000, 'free', 'vendor_payout');
+    assert.equal(payout.platformFeeCents, 0, 'the full payout is sent; no platform fee is collected');
+    assert.equal(payout.netToMerchantCents, 250_000);
+    assert.equal(payout.estimatedProcessorFeeCents, null, 'processor cost has not been established');
 
     const summary = summarizePaymentVolume(
       [
@@ -108,7 +112,8 @@ describe('Strategy 7 & Strategy 4 — Uncapped Entries, Value Meters & Payment V
     assert.equal(summary.cardVolumeCents, 250_000);
     assert.equal(summary.bankVolumeCents, 1_000_000);
     assert.equal(summary.vendorPayoutVolumeCents, 80_000);
-    assert.equal(summary.platformFeesEarnedCents, 1_250 + 500 + 100);
+    assert.equal(summary.platformFeesEarnedCents, 0, 'a quote is not evidence of a collected fee');
+    assert.equal(summary.platformFeeUnknownVolumeCents, 1_250_000);
   });
 });
 

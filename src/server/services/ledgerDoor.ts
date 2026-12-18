@@ -10,6 +10,7 @@ import { DoubleEntryValidator } from '../../kernel/validation/DoubleEntryValidat
 import type { Transaction, TransactionLine } from '../../types';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { canonicalEntryDimensions } from '../../lib/canonicalLineDimensions';
+import { CONSOLIDATION_ONLY_METADATA_KEY } from './ledgerEditGuards';
 
 export class LedgerDoorError extends Error {
   status = 400;
@@ -102,9 +103,11 @@ export function ledgerMark(t: Updatable, ref: unknown, patch: Record<string, unk
 export function ledgerUpdateFields(t: Updatable, ref: unknown, patch: Record<string, unknown>): void {
   const restricted = new Set(['lines', 'amountCents', 'totalAmountCents', 'workspaceId', 'date', 'uid']);
   const scalarGuards = new Set(['status', 'type', 'isDeleted', 'deletedAt', 'reversalEventId', 'parentEventId', 'currency', 'exchangeRate', 'baseAmountCents', 'homeAmountCents', 'id']);
+  const markerPath = `metadata.${CONSOLIDATION_ONLY_METADATA_KEY}`;
   for (const key of Object.keys(patch)) {
     const root = key.split('.')[0];
-    if ((restricted.has(root) || (key.includes('.') && scalarGuards.has(root))) && patch[key] !== undefined) throw new LedgerDoorError('Restricted fields cannot be modified via partialUpdate. Use a full transaction update instead.');
+    const serverOwnedMarker = key === markerPath || key.startsWith(`${markerPath}.`);
+    if ((restricted.has(root) || (key.includes('.') && scalarGuards.has(root)) || serverOwnedMarker) && patch[key] !== undefined) throw new LedgerDoorError('Restricted fields cannot be modified via partialUpdate. Use a full transaction update instead.');
   }
   t.update(ref, patch);
 }

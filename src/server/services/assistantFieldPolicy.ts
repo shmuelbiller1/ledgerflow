@@ -16,7 +16,7 @@ export type FieldRule = 'read' | 'hide' | { readonly read: FieldPolicy };
 export interface FieldPolicy { readonly [field: string]: FieldRule }
 
 const CONTACT_PERSON: FieldPolicy = { name: 'read', email: 'read', phone: 'read', role: 'read' };
-const CONTACT_NOTE: FieldPolicy = { id: 'read', text: 'read', at: 'read', by: 'read' };
+const CONTACT_NOTE: FieldPolicy = { id: 'read', text: 'hide', at: 'read', by: 'read' };
 
 export const PERSON_PARTY_POLICIES = {
   employees: {
@@ -32,10 +32,10 @@ export const PERSON_PARTY_POLICIES = {
   },
   vendors: {
     id: 'read', uid: 'read', workspaceId: 'read', name: 'read', category: 'read', email: 'read', phone: 'read',
-    billsExpected: 'read', type: 'read', status: 'read', pipelineStage: 'read', is1099: 'read', isForeign: 'read',
+    billsExpected: 'read', type: 'read', status: 'read', pipelineStage: 'read', is1099: 'hide', isForeign: 'hide',
     rating: 'read', tags: 'read', balanceCents: 'read', address: 'read', currency: 'read', deliveryMethod: 'read',
     importBatchId: 'read', createdAt: 'read', updatedAt: 'read', paymentTerms: 'read', terms: 'read', website: 'read',
-    notes: 'read',
+    notes: 'hide',
     contacts: { read: CONTACT_PERSON },
     noteLog: { read: CONTACT_NOTE },
     // banking and tax identity; metadata is open-ended (imports put anything there), so it is not readable
@@ -44,13 +44,13 @@ export const PERSON_PARTY_POLICIES = {
   customers: {
     id: 'read', uid: 'read', workspaceId: 'read', name: 'read', email: 'read', phone: 'read', status: 'read',
     balanceCents: 'read', pipelineStage: 'read', customerSegment: 'read', expectedRevenueCents: 'read',
-    probability: 'read', score: 'read', tags: 'read', notes: 'read', isForeign: 'read', address: 'read',
+    probability: 'read', score: 'read', tags: 'read', notes: 'hide', isForeign: 'hide', address: 'read',
     currency: 'read', deliveryMethod: 'read', linkedVendorId: 'read', groupId: 'read', noReminders: 'read',
     noStatements: 'read', importBatchId: 'read', createdAt: 'read', updatedAt: 'read',
     contacts: { read: CONTACT_PERSON },
     noteLog: { read: CONTACT_NOTE },
     // the portal link grants access; metadata is open-ended
-    portalToken: 'hide', portalTokenAt: 'hide', metadata: 'hide',
+    portalToken: 'hide', portalTokenAt: 'hide', portalWorldId: 'hide', metadata: 'hide',
   },
 } as const satisfies Record<string, FieldPolicy>;
 
