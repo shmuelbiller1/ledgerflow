@@ -26,7 +26,7 @@ describe('public invoice page', () => {
     assert.match(text, /Deposit received: −€100\.00/);
     assert.match(text, /Paid: −€150\.00/);
     assert.match(text, /Amount due €250\.00/);
-    assert.ok(screen.getByRole('button', { name: 'Pay €250.00' }));
+    assert.ok(screen.getByRole('button', { name: 'Pay €250.00 by card' }));
   });
 
   test('Pay asks the server for the checkout page', async () => {
@@ -37,6 +37,17 @@ describe('public invoice page', () => {
     await act(async () => { fireEvent.click(pay); });
     await waitFor(() => assert.ok(calls.some(c => c.method === 'POST')));
     assert.match(calls.find(c => c.method === 'POST')!.url, /\/api\/v1\/invoices\/public\/tok2\/pay$/);
+    assert.deepEqual(calls.find(c => c.method === 'POST')!.body, { paymentMethod: 'card' });
+  });
+
+  test('bank transfer explicitly requests ACH', async () => {
+    const calls = stubFetchWithBodies(200, { invoice: { ...makeInvoice({ number: 'INV-ACH', amountCents: 10000, currency: 'USD', status: 'sent', paymentToken: 'ach' }), payOnline: true } });
+    open('/i/ach');
+    render(<PublicInvoicePage />);
+    const pay = await waitFor(() => screen.getByRole('button', { name: 'Bank transfer (ACH)' }));
+    await act(async () => { fireEvent.click(pay); });
+    await waitFor(() => assert.ok(calls.some(c => c.method === 'POST')));
+    assert.deepEqual(calls.find(c => c.method === 'POST')!.body, { paymentMethod: 'us_bank_account' });
   });
 
   test('a paid invoice has no Pay button', async () => {

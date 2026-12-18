@@ -15,6 +15,10 @@ import { BRAND_NAME } from '../../config/brand';
  */
 type Result = 'recorded' | 'already_processed' | 'not_found';
 
+// The event amount is in Stripe's currency, not necessarily the invoice/workspace currency.
+const stripeCurrency = (value: unknown): string | undefined =>
+  typeof value === 'string' && /^[A-Za-z]{3}$/.test(value) ? value.toUpperCase() : undefined;
+
 interface SessionLike { metadata?: Record<string, string> | null; amount_total?: number | null; currency?: string | null }
 
 export async function recordInvoicePaymentFailed(db: Firestore, eventId: string, eventType: string, session: SessionLike): Promise<Result> {
@@ -27,6 +31,7 @@ export async function recordInvoicePaymentFailed(db: Firestore, eventId: string,
       id: eventId, type: eventType, outcome: invoice ? 'payment_failed' : 'invoice_not_found',
       ...(invoice ? { workspaceId: invoice.workspaceId, invoiceId } : {}),
       ...(typeof session.amount_total === 'number' ? { amountCents: session.amount_total } : {}),
+      ...(stripeCurrency(session.currency) ? { currency: stripeCurrency(session.currency) } : {}),
       processedAt: FieldValue.serverTimestamp(),
     });
     return { invoice };
@@ -35,8 +40,8 @@ export async function recordInvoicePaymentFailed(db: Firestore, eventId: string,
   const invoice = found.invoice;
   if (!invoice || typeof invoice.workspaceId !== 'string') return 'not_found';
   const number = String(invoice.number || invoiceId);
-  const currency = String(session.currency || invoice.currency || 'USD').toUpperCase();
-  const amount = typeof session.amount_total === 'number' ? ` of ${formatCurrency(session.amount_total, currency)}` : '';
+  const currency = stripeCurrency(session.currency);
+  const amount = currency && Number.isSafeInteger(session.amount_total) ? ` of ${formatCurrency(session.amount_total, currency)}` : '';
   await notify(db, {
     workspaceId: invoice.workspaceId, kind: 'payment.failed', title: `A payment for invoice ${number} failed`,
     message: `${String(invoice.customerName || 'The customer')}'s bank payment${amount} did not go through. The invoice is still open; they can pay again from its link.`,
@@ -61,13 +66,15 @@ export async function recordSubscriptionPaymentFailed(db: Firestore, eventId: st
       id: eventId, type: eventType, outcome: id ? 'subscription_payment_failed' : 'no_workspace',
       ...(id ? { workspaceId: id } : {}),
       ...(typeof invoice.amount_due === 'number' ? { amountCents: invoice.amount_due } : {}),
+      ...(stripeCurrency(invoice.currency) ? { currency: stripeCurrency(invoice.currency) } : {}),
       processedAt: FieldValue.serverTimestamp(),
     });
     return id;
   });
   if (workspaceId === undefined) return 'already_processed';
   if (!workspaceId) return 'not_found';
-  const amount = typeof invoice.amount_due === 'number' ? ` (${formatCurrency(invoice.amount_due, String(invoice.currency || 'usd').toUpperCase())})` : '';
+  const currency = stripeCurrency(invoice.currency);
+  const amount = currency && Number.isSafeInteger(invoice.amount_due) ? ` (${formatCurrency(invoice.amount_due, currency)})` : '';
   await notify(db, {
     workspaceId, kind: 'subscription.payment_failed', title: `Your ${BRAND_NAME} payment failed`,
     message: `The card for your plan could not be charged${amount}. Update it in Settings → Billing to keep the plan.`,

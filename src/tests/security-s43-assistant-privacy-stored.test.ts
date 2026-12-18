@@ -8,6 +8,7 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { cleanupHost, scriptedModel, startAssistantFixture, type AssistantFixture, type ScriptedModel } from './helpers/assistantTurnHarness';
+import { assistantUsage } from '../server/middleware/planCapacity';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 // unique per run, so the storage scan can never match another suite's rows
@@ -21,13 +22,14 @@ describe('S-43: the stored metrics and AI traces hold no question, answer, amoun
   const host = cleanupHost();
   let model: ScriptedModel;
   let f: AssistantFixture;
+  let responseCredits: number | undefined;
   const answers: Record<string, string> = {};
 
   before(async () => {
     model = scriptedModel(number => {
       if (number === 1) return { functionCalls: [{ name: 'search_records', args: { text: NAME, collections: ['customers'] } }] };
       if (number === 2) return { text: `The record for ${NAME} shows ${AMOUNT} dollars owed.` };
-      throw new Error('provider down');
+      throw Object.assign(new Error('provider down'), { providerCostCents: 0.125 });
     });
     f = await startAssistantFixture(host, { modelClient: () => model.client });
     await f.live.doc(`customers/${f.workspaceId}-zebra`).create({
@@ -49,6 +51,7 @@ describe('S-43: the stored metrics and AI traces hold no question, answer, amoun
     assert.equal(modelTurn.status, 200, JSON.stringify(modelTurn.json));
     assert.equal(modelTurn.json.path, 'model');
     answers.model = String(modelTurn.json.answer);
+    responseCredits = (modelTurn.json.usage as { credits?: { used: number } } | undefined)?.credits?.used;
     // 4. failed path: the provider throws; the turn is recorded as not ok
     const failed = await f.turn(QUESTION_FAILED);
     assert.equal(failed.json.status, 'error');
@@ -66,6 +69,34 @@ describe('S-43: the stored metrics and AI traces hold no question, answer, amoun
          from public."billingLedgerTraces" where workspace_id = $1 and data->>'algorithmName' = 'ASSISTANT_TURN'`, [f.workspaceId]);
     assert.deepEqual(rows.map(row => `${row.path}:${row.ok}`).sort(),
       ['cache:true', 'code:true', 'model:false', 'model:true'], JSON.stringify(rows));
+  });
+
+  it('missing token usage is persisted as unknown and counted as unpriced, not as zero-cost evidence', async () => {
+    const { rows } = await f.live.pool.query(
+      `select data from public."billingLedgerTraces" where workspace_id = $1 and data->>'algorithmName' = 'ASSISTANT_TURN'
+         and data->'assistantTurn'->>'path' = 'model' and data->'assistantTurn'->>'ok' = 'true'`, [f.workspaceId]);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].data.assistantTurn.costCents, null);
+    assert.equal(rows[0].data.assistantTurn.unreportedTokenCalls, 2);
+    const usage = await assistantUsage(f.live, f.workspaceId);
+    assert.ok(usage);
+    assert.ok(usage.unpricedTurns >= 1);
+    assert.equal(rows[0].data.settlementState, 'partial');
+    assert.equal(rows[0].data.creditHold, 15);
+    assert.equal(responseCredits, usage.credits?.used, 'response displays the retained hold');
+  });
+
+  it('a failed model turn preserves reported provider spend without charging the workspace', async () => {
+    const { rows } = await f.live.pool.query(
+      `select data from public."billingLedgerTraces" where workspace_id = $1 and data->>'algorithmName' = 'ASSISTANT_TURN'
+         and data->'assistantTurn'->>'path' = 'model' and data->'assistantTurn'->>'ok' = 'false'`, [f.workspaceId]);
+    assert.equal(rows.length, 1);
+    const row = rows[0].data;
+    assert.equal(row.aiCredits, 0);
+    assert.ok(row.assistantTurn.providerCostCalls >= 1);
+    assert.equal(row.assistantTurn.providerCostCents, row.assistantTurn.providerCostCalls * 0.125);
+    assert.equal(row.assistantTurn.costRoute, 'sandbox');
+    assert.ok(row.assistantTurn.providerCostByModel.every((model: { reportedCalls: number }) => model.reportedCalls > 0));
   });
 
   it('no stored metric or AI trace contains the question text, answer text, amounts or names', async () => {
@@ -87,6 +118,7 @@ describe('S-43: the stored metrics and AI traces hold no question, answer, amoun
     const turn = rows[0].data.assistantTurn as Record<string, unknown>;
     assert.equal(turn.path, 'code');
     assert.equal(turn.modelCalls, 0);
+    assert.equal(turn.costRoute, 'sandbox', 'the route label is fixed, not derived from a URL or question');
     assert.equal(turn.costCents, 0);
     assert.ok(Array.isArray(turn.toolsCalled));
     for (const key of Object.keys(turn)) {

@@ -8,15 +8,18 @@ export interface PlatformFeeQuote {
   grossAmountCents: number;
   platformFeeBps: number;
   platformFeeCents: number;
-  estimatedProcessorFeeCents: number;
-  netToMerchantCents: number;
+  /** Null when processor cost is not known for this rail. */
+  estimatedProcessorFeeCents: number | null;
+  /** Null when fee liability or processor costs are unverified. */
+  netToMerchantCents: number | null;
   cappedAtCents: number | null;
 }
 
 /** Pay-by-bank (ACH) platform fee cap ($5.00), keeping bank transfers cheaper than cards on large invoices. */
 export const ACH_PLATFORM_FEE_CAP_CENTS = 500;
 
-/** Per-payout fee in cents for processor-backed vendor ACH payouts inside payment runs. */
+/** Legacy payout metadata quote, kept only to reproduce pre-upgrade Stripe idempotency parameters.
+ * No platform payout fee is currently collected. */
 export const VENDOR_PAYOUT_FEE_CENTS: Record<PlanId, number> = {
   free: 100,
   growth: 75,
@@ -25,8 +28,8 @@ export const VENDOR_PAYOUT_FEE_CENTS: Record<PlanId, number> = {
 };
 
 /**
- * Computes the platform revenue-share fee (`application_fee_amount`) and net settlement for a
- * payment processed through a licensed payment processor (Stripe Connect / Pay-by-Bank / Payouts).
+ * Computes the configured platform fee (`application_fee_amount`). Processor cost and merchant
+ * net are unknown until the Connect liability, rates and actual settlement are verified.
  */
 export function computePlatformFeeQuote(
   grossAmountCents: number,
@@ -51,16 +54,16 @@ export function computePlatformFeeQuote(
   }
 
   if (rail === 'vendor_payout') {
-    const fee = Math.min(gross, VENDOR_PAYOUT_FEE_CENTS[planId]);
+    // The current transfer sends the full amount. A hypothetical historical fee is not collected.
     return {
       rail,
       plan: planId,
       grossAmountCents: gross,
       platformFeeBps: 0,
-      platformFeeCents: fee,
-      estimatedProcessorFeeCents: 25,
-      netToMerchantCents: Math.max(0, gross - fee),
-      cappedAtCents: VENDOR_PAYOUT_FEE_CENTS[planId],
+      platformFeeCents: 0,
+      estimatedProcessorFeeCents: null,
+      netToMerchantCents: gross,
+      cappedAtCents: null,
     };
   }
 
@@ -68,30 +71,28 @@ export function computePlatformFeeQuote(
     const achBps = Math.max(5, Math.floor(plan.limits.platformFeeBps / 2));
     const uncapped = Math.round((gross * achBps) / 10_000);
     const platformFeeCents = Math.min(gross, ACH_PLATFORM_FEE_CAP_CENTS, uncapped);
-    const estimatedProcessorFeeCents = Math.min(500, Math.round(gross * 0.008));
     return {
       rail,
       plan: planId,
       grossAmountCents: gross,
       platformFeeBps: achBps,
       platformFeeCents,
-      estimatedProcessorFeeCents,
-      netToMerchantCents: Math.max(0, gross - platformFeeCents - estimatedProcessorFeeCents),
+      estimatedProcessorFeeCents: null,
+      netToMerchantCents: null,
       cappedAtCents: ACH_PLATFORM_FEE_CAP_CENTS,
     };
   }
 
   const cardBps = plan.limits.platformFeeBps;
   const platformFeeCents = Math.min(gross, Math.round((gross * cardBps) / 10_000));
-  const estimatedProcessorFeeCents = Math.min(gross, Math.round(gross * 0.029) + 30);
   return {
     rail: 'card',
     plan: planId,
     grossAmountCents: gross,
     platformFeeBps: cardBps,
     platformFeeCents,
-    estimatedProcessorFeeCents,
-    netToMerchantCents: Math.max(0, gross - platformFeeCents - estimatedProcessorFeeCents),
+    estimatedProcessorFeeCents: null,
+    netToMerchantCents: null,
     cappedAtCents: null,
   };
 }
@@ -101,9 +102,16 @@ export interface PaymentVolumeSummary {
   cardVolumeCents: number;
   bankVolumeCents: number;
   vendorPayoutVolumeCents: number;
+  /** Online invoice payments from old mixed-rail sessions whose rail is not known. */
+  unknownOnlineVolumeCents: number;
+  /** Other recorded payments that cannot be attributed to an online rail. Not in processed total. */
+  unclassifiedVolumeCents: number;
   totalVolumeCents: number;
   includedVolumeCents: number;
+  /** Known recorded application fees only; this is not net settlement after refunds/disputes. */
   platformFeesEarnedCents: number;
+  /** Volume for which no valid platform fee was recorded, not a fee estimate. */
+  platformFeeUnknownVolumeCents: number;
 }
 
 /** Aggregates monthly processed payment volume across invoice collections and vendor payouts. */
@@ -113,6 +121,7 @@ export function summarizePaymentVolume(
     date?: string;
     amountCents?: number;
     paymentMethod?: string;
+    memo?: string;
     status?: string;
     metadata?: Record<string, unknown>;
   }>,
@@ -123,7 +132,10 @@ export function summarizePaymentVolume(
   let cardVolumeCents = 0;
   let bankVolumeCents = 0;
   let vendorPayoutVolumeCents = 0;
+  let unknownOnlineVolumeCents = 0;
+  let unclassifiedVolumeCents = 0;
   let platformFeesEarnedCents = 0;
+  let platformFeeUnknownVolumeCents = 0;
 
   for (const p of payments) {
     if (p.status === 'void' || p.status === 'failed') continue;
@@ -133,32 +145,46 @@ export function summarizePaymentVolume(
     if (amt <= 0) continue;
 
     const method = String(p.paymentMethod || p.metadata?.rail || '').toLowerCase();
-    const recordedFee = Number(p.metadata?.platformFeeCents);
+    const rawFee = p.metadata?.platformFeeCents;
+    const recordedFee = typeof rawFee === 'number' ? rawFee : typeof rawFee === 'string' && /^\d+$/.test(rawFee) ? Number(rawFee) : NaN;
+    const feeKnown = Number.isSafeInteger(recordedFee) && recordedFee >= 0 && recordedFee <= amt;
     if (method === 'vendor_payout' || p.metadata?.payoutBatchId) {
       vendorPayoutVolumeCents += amt;
-      platformFeesEarnedCents += Number.isFinite(recordedFee)
-        ? Math.round(recordedFee)
-        : computePlatformFeeQuote(amt, plan.id, 'vendor_payout').platformFeeCents;
+      // Processor transfers currently send the full payout and collect no fee. Old quote metadata
+      // was not income; never turn a missing or quoted fee into reported revenue.
+
+    } else if ((p.metadata?.stripeSessionId && p.metadata?.rail === 'unknown')
+      // Before rail metadata was recorded, the webhook marked every Stripe receipt as card.
+      // Its server-created memo is the only durable indication that the rail was not established.
+      || (!p.metadata?.stripeSessionId && typeof p.memo === 'string' && /^Paid online \(Stripe cs_[^)]{1,200}\)$/.test(p.memo))) {
+      unknownOnlineVolumeCents += amt;
+      platformFeeUnknownVolumeCents += amt;
     } else if (method.includes('bank') || method === 'ach' || method === 'us_bank_account') {
       bankVolumeCents += amt;
-      platformFeesEarnedCents += Number.isFinite(recordedFee)
-        ? Math.round(recordedFee)
-        : computePlatformFeeQuote(amt, plan.id, 'us_bank_account').platformFeeCents;
+      if (feeKnown) platformFeesEarnedCents += recordedFee;
+      else platformFeeUnknownVolumeCents += amt;
     } else if (method === 'stripe' || method === 'card' || p.metadata?.stripeSessionId) {
       cardVolumeCents += amt;
-      platformFeesEarnedCents += Number.isFinite(recordedFee)
-        ? Math.round(recordedFee)
-        : computePlatformFeeQuote(amt, plan.id, 'card').platformFeeCents;
+      if (feeKnown) platformFeesEarnedCents += recordedFee;
+      else platformFeeUnknownVolumeCents += amt;
+    } else {
+      unclassifiedVolumeCents += amt;
     }
   }
 
+  const amounts = [unclassifiedVolumeCents, cardVolumeCents, bankVolumeCents, vendorPayoutVolumeCents, unknownOnlineVolumeCents,
+    platformFeesEarnedCents, platformFeeUnknownVolumeCents, cardVolumeCents + bankVolumeCents + vendorPayoutVolumeCents + unknownOnlineVolumeCents];
+  if (amounts.some(value => !Number.isSafeInteger(value) || value < 0)) throw new Error('Payment volume exceeds safe integer precision');
   return {
     month,
     cardVolumeCents,
     bankVolumeCents,
     vendorPayoutVolumeCents,
-    totalVolumeCents: cardVolumeCents + bankVolumeCents + vendorPayoutVolumeCents,
+    unknownOnlineVolumeCents,
+    unclassifiedVolumeCents,
+    totalVolumeCents: cardVolumeCents + bankVolumeCents + vendorPayoutVolumeCents + unknownOnlineVolumeCents,
     includedVolumeCents: plan.limits.paymentVolumeCents,
     platformFeesEarnedCents,
+    platformFeeUnknownVolumeCents,
   };
 }

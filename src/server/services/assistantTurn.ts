@@ -20,6 +20,21 @@ import { creditsForCostCents } from '../../lib/aiCredits';
 
 export type AnswerPath = 'code' | 'memory' | 'cache' | 'model';
 
+export interface ModelCostCoverage { model: string; calls: number; reportedCalls: number; reportedCostCents?: number }
+
+/** Merge per-model coverage across the initial model and any fallback, without guessing missing costs. */
+export function mergeModelCostCoverage(groups: readonly ModelCostCoverage[]): ModelCostCoverage[] {
+  const byModel = new Map<string, ModelCostCoverage>();
+  for (const group of groups) {
+    const current = byModel.get(group.model) ?? { model: group.model, calls: 0, reportedCalls: 0 };
+    current.calls += group.calls;
+    current.reportedCalls += group.reportedCalls;
+    if (group.reportedCostCents !== undefined) current.reportedCostCents = (current.reportedCostCents ?? 0) + group.reportedCostCents;
+    byModel.set(group.model, current);
+  }
+  return [...byModel.values()];
+}
+
 export interface AssistantTurnMetric {
   path: AnswerPath;
   /** The model that answered, when one did */
@@ -29,6 +44,8 @@ export interface AssistantTurnMetric {
   outputTokens: number;
   /** Input tokens the provider served from its prompt cache (SBX-2 Part 4); part of inputTokens */
   cachedInputTokens: number;
+  /** Calls whose provider token counts were absent or invalid, including failed attempts. */
+  unreportedTokenCalls?: number;
   /** Which of the two models answered and the rule that chose it (SBX-2 Part 6) */
   modelTier?: 'simple' | 'strong';
   modelReason?: string;
@@ -43,6 +60,15 @@ export interface AssistantTurnMetric {
   totalMs: number;
   /** US cents; null when any model call in the turn has no price row */
   costCents: number | null;
+  /** Known rate-table subtotal on an unpriced turn; not the complete cost. */
+  knownCostCents?: number;
+  /** Sum of reported costs, and number of calls reporting it. This may be a partial total. */
+  providerCostCents?: number;
+  providerCostCalls?: number;
+  /** Includes attempts without a provider report, so each model's coverage is visible. */
+  providerCostByModel?: ModelCostCoverage[];
+  /** Stable, non-sensitive source of this turn; absent on historical rows. */
+  costRoute?: 'live-read' | 'sandbox';
   ok: boolean;
   /** Amounts in the answer checked against the tool results, and how many of them no tool result explains */
   figuresChecked?: number;
@@ -57,6 +83,7 @@ export function turnMetric(input: {
   const { traces } = input;
   const unpriced = traces.some(t => t.ok && t.costCents === undefined);
   const cost = traces.reduce((sum, t) => sum + (t.costCents ?? 0), 0);
+  const reported = traces.filter(t => t.providerCostCents !== undefined);
   return {
     path: input.path,
     ...(traces.length ? { model: traces[traces.length - 1].model } : {}),
@@ -64,26 +91,47 @@ export function turnMetric(input: {
     inputTokens: traces.reduce((s, t) => s + t.inputTokens, 0),
     outputTokens: traces.reduce((s, t) => s + t.outputTokens, 0),
     cachedInputTokens: traces.reduce((s, t) => s + (t.cachedInputTokens ?? 0), 0),
+    ...(traces.some(t => t.tokenUsageIncomplete) ? { unreportedTokenCalls: traces.filter(t => t.tokenUsageIncomplete).length } : {}),
     toolsOffered: input.toolsOffered,
     toolsCalled: [...input.toolsCalled],
     toolCacheHits: input.toolCacheHits ?? 0,
     answerMs: Math.round(input.answerMs),
     totalMs: Math.round(input.totalMs),
     costCents: unpriced ? null : cost,
+    ...(unpriced ? { knownCostCents: traces.reduce((sum, t) => sum + (t.ok ? (t.costCents ?? 0) : 0), 0) } : {}),
+    ...(traces.length ? { providerCostByModel: mergeModelCostCoverage(traces.map(t => ({ model: t.model, calls: 1, reportedCalls: t.providerCostCents === undefined ? 0 : 1, ...(t.providerCostCents === undefined ? {} : { reportedCostCents: t.providerCostCents }) }))) } : {}),
+    ...(reported.length ? { providerCostCents: reported.reduce((sum, t) => sum + t.providerCostCents!, 0), providerCostCalls: reported.length } : {}),
     ok: input.ok,
   };
 }
 
 /** Stores one turn's metric with the other AI traces. Only the metric: no question or answer text. */
-export async function recordAssistantTurn(db: Firestore, workspaceId: string, uid: string, metric: AssistantTurnMetric, reservationId?: string, creditMarkup?: number): Promise<void> {
+export async function recordAssistantTurn(db: Firestore, workspaceId: string, uid: string, metric: AssistantTurnMetric, reservationId?: string, creditMarkup?: number, costRoute?: 'live-read' | 'sandbox'): Promise<void> {
   try {
     // a reserved model turn (planCapacity.reserveAssistantModelTurn) is replaced by its real metric
     const id = reservationId ?? `trace-${crypto.randomUUID()}`;
+    const partial = metric.ok && metric.costCents === null;
+    const partialCredits = partial && creditMarkup !== undefined ? creditsForCostCents(metric.knownCostCents ?? 0, creditMarkup) : 0;
+    if (partial && reservationId && creditMarkup !== undefined) {
+      // Preserve the already-known priced portion; hold only the unused portion of the original
+      // reservation for its existing ten-minute lifetime. This is not a final cost for the turn.
+      // Update only this person's actual reservation in this workspace, atomically.
+      const update = { assistantTurn: costRoute ? { ...metric, costRoute } : metric,
+        calls: [], executionTimeMs: metric.totalMs, degraded: false, settlementState: 'partial' };
+      const result = await db.pool.query(`update ${db.tableSource('billingLedgerTraces')}
+        set data = data || $4::jsonb || jsonb_build_object('aiCredits', $5::numeric,
+          'creditHold', greatest(0, coalesce((data->>'aiCredits')::numeric, 0) - $5::numeric))
+        where id = $1 and workspace_id = $2 and data->>'uid' = $3
+          and data->'assistantTurn'->>'reserved' = 'true'`, [id, workspaceId, uid, JSON.stringify(update), partialCredits]);
+      if (result.rowCount !== 1) throw new Error('Assistant reservation was not found');
+      return;
+    }
     await db.collection('billingLedgerTraces').doc(id).set({
-      id, workspaceId, uid, algorithmName: 'ASSISTANT_TURN', assistantTurn: metric,
+      id, workspaceId, uid, algorithmName: 'ASSISTANT_TURN', assistantTurn: costRoute ? { ...metric, costRoute } : metric,
+      ...(partial ? { settlementState: 'partial' } : {}),
       // AI credits are fixed when the turn is settled: a later markup change never reprices it, and a
       // failed turn is never charged (docs/design/AI-CREDITS.md)
-      ...(creditMarkup !== undefined ? { aiCredits: metric.ok ? creditsForCostCents(metric.costCents ?? 0, creditMarkup) : 0 } : {}),
+      ...(creditMarkup !== undefined ? { aiCredits: metric.ok ? creditsForCostCents(metric.costCents ?? metric.knownCostCents ?? 0, creditMarkup) : 0 } : {}),
       calls: [], executionTimeMs: metric.totalMs, degraded: !metric.ok, timestamp: new Date().toISOString(),
     });
   } catch (err) {

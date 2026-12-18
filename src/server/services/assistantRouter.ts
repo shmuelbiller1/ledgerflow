@@ -14,7 +14,7 @@ import { checkFigures } from '../../lib/figureCheck';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { formatMoney } from '../../lib/moneyFormat';
 import { answerCents } from '../../lib/askBooks';
-import { cachedToolCall, runAssistantTurn, turnMetric, type AssistantTurnInput, type AssistantTurnMetric } from './assistantTurn';
+import { cachedToolCall, mergeModelCostCoverage, runAssistantTurn, turnMetric, type AssistantTurnInput, type AssistantTurnMetric } from './assistantTurn';
 import type { ModelChoice } from './assistantModels';
 
 export type CodeRoute =
@@ -296,8 +296,12 @@ async function modelTurnRaw(input: AssistantTurnInput & { currency?: string | nu
     modelReason: untraced ? 'figure-check-failed' : 'simple-model-failed',
     modelCalls: a.modelCalls + b.modelCalls, inputTokens: a.inputTokens + b.inputTokens, outputTokens: a.outputTokens + b.outputTokens,
     cachedInputTokens: a.cachedInputTokens + b.cachedInputTokens, toolsCalled: [...a.toolsCalled, ...b.toolsCalled],
+    ...((a.unreportedTokenCalls || b.unreportedTokenCalls) ? { unreportedTokenCalls: (a.unreportedTokenCalls ?? 0) + (b.unreportedTokenCalls ?? 0) } : {}),
     toolCacheHits: a.toolCacheHits + b.toolCacheHits, answerMs: a.totalMs + b.answerMs, totalMs: a.totalMs + b.totalMs,
-    costCents: a.costCents === null || b.costCents === null ? null : a.costCents + b.costCents } };
+    costCents: a.costCents === null || b.costCents === null ? null : a.costCents + b.costCents,
+    ...((a.costCents === null || b.costCents === null) ? { knownCostCents: (a.ok ? (a.costCents ?? a.knownCostCents ?? 0) : 0) + (b.ok ? (b.costCents ?? b.knownCostCents ?? 0) : 0) } : {}),
+    ...((a.providerCostByModel || b.providerCostByModel) ? { providerCostByModel: mergeModelCostCoverage([...(a.providerCostByModel ?? []), ...(b.providerCostByModel ?? [])]) } : {}),
+    ...((a.providerCostCalls || b.providerCostCalls) ? { providerCostCents: (a.providerCostCents ?? 0) + (b.providerCostCents ?? 0), providerCostCalls: (a.providerCostCalls ?? 0) + (b.providerCostCalls ?? 0) } : {}) } };
 }
 
 /**

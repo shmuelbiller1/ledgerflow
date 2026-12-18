@@ -36,7 +36,7 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
     );
     assert.deepEqual(
       [PLAN_LIMITS.free.rentalUnits, PLAN_LIMITS.growth.rentalUnits, PLAN_LIMITS.pro.rentalUnits, PLAN_LIMITS.enterprise.rentalUnits],
-      [2, 15, 75, 1000],
+      [null, null, null, null],
     );
     assert.deepEqual(
       [PLAN_LIMITS.free.platformFeeBps, PLAN_LIMITS.growth.platformFeeBps, PLAN_LIMITS.pro.platformFeeBps, PLAN_LIMITS.enterprise.platformFeeBps],
@@ -152,7 +152,7 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
     assert.strictEqual(mockRes.statusCode, 200);
   });
 
-  it('enforces entity, firmClient, rentalUnit, and seat limits with 402 and honors add-on slots', async () => {
+  it('enforces existing entity, firmClient and seat limits but never rental limits', async () => {
     const entityRes = makeRes();
     let entityNext = false;
     await requirePlanCapacity('entities', {
@@ -182,14 +182,13 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
     let unitNext = false;
     await requirePlanCapacity('rentalUnits', {
       collection: () => ({
-        doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan: 'free', rentalUnitCount: 2 }) }) }),
+        doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan: 'free', rentalUnitCount: 2000, maxRentalUnits: 1, extraRentalUnits: 1 }) }) }),
       }),
     })({ body: { workspaceId: 'ws-f' } } as unknown as Request, unitRes, () => {
       unitNext = true;
     });
-    assert.strictEqual(unitRes.statusCode, 402);
-    assert.strictEqual(unitRes.jsonBody.code, 'RENTAL_UNIT_CAPACITY_EXCEEDED');
-    assert.strictEqual(unitNext, false);
+    assert.strictEqual(unitNext, true, 'legacy limits cannot refuse rental units');
+    assert.notStrictEqual(unitRes.statusCode, 402);
 
     const clientRes = makeRes();
     let clientNext = false;
