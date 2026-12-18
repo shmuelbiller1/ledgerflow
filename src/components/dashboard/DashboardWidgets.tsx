@@ -100,7 +100,7 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
   const [detailsFor, setDetailsFor] = useState<DashboardWidget | null>(null);
   const moreKey = `lf_dashboard_more_open_v1:${uid || 'guest'}:${workspaceId || 'none'}`;
   const [moreOpen, setMoreOpen] = useState(() => { try { return localStorage.getItem(moreKey) === '1'; } catch { return false; } });
-  const changeMoreOpen = (open: boolean) => { setMoreOpen(open); try { localStorage.setItem(moreKey, open ? '1' : '0'); } catch { /* nothing kept to save */ } };
+  const changeMoreOpen = (open: boolean) => { setMoreOpen(open); try { localStorage.setItem(moreKey, open ? '1' : '0'); } catch { /* best-effort: nothing kept to save */ } };
   const refreshWidgets = async (ids: DashboardWidget[]) => {
     if (isGuest || !workspaceId || refreshing !== null || ids.length === 0) return;
     setRefreshing(ids.length === 1 ? ids[0] : 'all');
