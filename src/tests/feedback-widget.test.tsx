@@ -13,6 +13,7 @@ import {getSupabase} from '../lib/db/client';
 import {toast} from 'sonner';
 afterEach(async()=>{cleanup();mock.restoreAll();await getSupabase().auth.dispose();});
 function setup(){setComponentWorkspace();useUIStore.setState({activeTab:'reports',activeReportTab:'budget-actual'});mock.method(toast,'success',()=> 'saved');}
+async function openFeedback(){await act(async()=>{window.dispatchEvent(new window.Event('ledgerflow:feedback'));});}
 test('feedback keeps exact Hebrew body, screen and app version in allowed support records',()=>{
  const records=feedbackRecords({id:'f',uid:'u',workspaceId:'w',screen:'reports/budget-actual',body:'  שלום mixed data 12  ',date:'2026-10-06T12:00:00Z'});
  assert.equal(records.ticket.subject,'Feedback: reports/budget-actual');assert.equal(records.ticket.errorDiagnostics?.release,FEEDBACK_APP_VERSION);
@@ -22,8 +23,7 @@ test('feedback keeps exact Hebrew body, screen and app version in allowed suppor
 test('feedback from any screen is one command that writes the ticket and its message together',async()=>{
  setup();const calls:Record<string,unknown>[]=[];
  globalThis.fetch=async(input,init)=>{if(String(input).includes('/commands/support.ticket'))calls.push(JSON.parse(String(init?.body)));return new Response('null',{headers:{'Content-Type':'application/json'}});};
- render(<FeedbackWidget/>);const opener=screen.getByRole('button',{name:'Send feedback'});
- await act(async()=>fireEvent.click(opener));assert.ok(screen.getByRole('dialog',{name:'Send feedback'}));assert.match(screen.getByText(/Screen: Reports · Budget vs Actual \(reports\/budget-actual\)/).textContent || '',/App version/);
+ render(<FeedbackWidget/>);await openFeedback();assert.ok(screen.getByRole('dialog',{name:'Send feedback'}));assert.match(screen.getByText(/Screen: Reports · Budget vs Actual \(reports\/budget-actual\)/).textContent || '',/App version/);
  fireEvent.change(screen.getByLabelText('What happened?'),{target:{value:'Mixed labels are confusing שלום'}});
  await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Send'})));
  assert.equal(calls.length,1);
@@ -34,13 +34,13 @@ test('feedback from any screen is one command that writes the ticket and its mes
  assert.equal(sent.input.subject,'Bug: Reports · Budget vs Actual (reports/budget-actual)');
  assert.match(sent.input.body,/Mixed labels are confusing שלום$/);
  assert.ok(screen.queryByRole('dialog') === null);
- await act(async()=>fireEvent.click(opener));assert.equal((screen.getByLabelText('What happened?') as HTMLTextAreaElement).value,'');
+ await openFeedback();assert.equal((screen.getByLabelText('What happened?') as HTMLTextAreaElement).value,'');
  await act(async()=>fireEvent.keyDown(screen.getByLabelText('What happened?'),{key:'Escape'}));assert.ok(screen.queryByRole('dialog') === null);
 });
 test('refused feedback keeps draft; duplicate submit is refused; workspace changes clear pending draft',async()=>{
  setup();let calls=0;let resolve:(r:Response)=>void=()=>{};
  globalThis.fetch=async()=>{calls++;return await new Promise<Response>(done=>{resolve=done;});};
- render(<FeedbackWidget/>);await act(async()=>fireEvent.click(screen.getByRole('button',{name:'Send feedback'})));
+ render(<FeedbackWidget/>);await openFeedback();
  fireEvent.change(screen.getByLabelText('What happened?'),{target:{value:'Retain this draft'}});
  await act(async()=>{const form=screen.getByRole('button',{name:'Send'}).closest('form')!;fireEvent.submit(form);fireEvent.submit(form);});assert.equal(calls,1);
  await act(async()=>resolve(new Response(JSON.stringify({message:'Permission denied'}),{status:403,headers:{'Content-Type':'application/json'}})));
@@ -72,7 +72,7 @@ test('screenshots reject empty, unsupported and oversized images before creating
  assert.match(feedbackScreenshotProblem({ name: 'empty.png', type: 'image/png', size: 0 }) || '', /empty/);
  setup(); let writes = 0;
  globalThis.fetch = async () => { writes++; return new Response('null', { headers: { 'Content-Type': 'application/json' } }); };
- render(<FeedbackWidget />); fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+ render(<FeedbackWidget />); await openFeedback();
  fireEvent.change(screen.getByLabelText('What happened?'), { target: { value: 'Valid body' } });
  fireEvent.change(screen.getByLabelText('Add a screenshot (optional)'), { target: { files: [new window.File(['svg'], 'unsafe.svg', { type: 'image/svg+xml' })] } });
  assert.equal((screen.getByRole('button', { name: 'Send' }) as HTMLButtonElement).disabled, true);
@@ -93,7 +93,7 @@ test('a chosen Hebrew screenshot is saved on the confirmed ticket through the ex
     : { id: 'file-1' };
   return new Response(JSON.stringify({ ok: true, data }), { headers: { 'Content-Type': 'application/json' } });
  };
- render(<FeedbackWidget />); fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+ render(<FeedbackWidget />); await openFeedback();
  fireEvent.change(screen.getByLabelText('What happened?'), { target: { value: 'צילום with mixed labels' } });
  await chooseScreenshot();
  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send' })));
@@ -123,7 +123,7 @@ test('a refused screenshot retains the saved ticket, body and image; retry canno
   }
   return new Response('null', { headers: { 'Content-Type': 'application/json' } });
  };
- render(<FeedbackWidget />); fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+ render(<FeedbackWidget />); await openFeedback();
  fireEvent.change(screen.getByLabelText('What happened?'), { target: { value: 'Keep this exact text שלום' } });
  await chooseScreenshot();
  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send' })));
@@ -144,7 +144,7 @@ test('switching workspace during ticket creation prevents a screenshot from bein
   if (String(input).includes('/commands/support.ticket')) return await new Promise<Response>(resolve => { complete = resolve; });
   attachments++; return new Response('null', { headers: { 'Content-Type': 'application/json' } });
  };
- render(<FeedbackWidget />); fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+ render(<FeedbackWidget />); await openFeedback();
  fireEvent.change(screen.getByLabelText('What happened?'), { target: { value: 'Old workspace image' } });
  await chooseScreenshot();
  await act(async () => fireEvent.submit(screen.getByRole('button', { name: 'Send' }).closest('form')!));
@@ -165,7 +165,7 @@ test('feedback type: a missing tool is labelled as such on the ticket and the me
 test('a chosen screenshot shows its filename, size, Replace and Remove, and the shared file-button style', async () => {
   setup();
   render(<FeedbackWidget />);
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Send feedback' })));
+  await openFeedback();
   await chooseScreenshot();
   const name = screen.getByText('צילום-מסך.png');
   assert.match(name.parentElement?.textContent || '', /attached when you send/, 'the filename says what happens to it');

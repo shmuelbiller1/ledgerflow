@@ -59,7 +59,7 @@ export default function QuickCreateMenu({
           className={
             phone
               ? "contents"
-              : "inline-flex items-center gap-1.5 bg-slate-900 text-white dark:bg-white dark:text-black hover:opacity-90 px-3 py-1.5 rounded-lg shadow-sm"
+              : "inline-flex items-center gap-1.5 bg-[var(--brass)] text-[var(--on-brass)] hover:opacity-90 px-3 py-1.5 rounded-lg shadow-sm"
           }
         >
           <Plus aria-hidden="true" size={phone ? 22 : 16} />

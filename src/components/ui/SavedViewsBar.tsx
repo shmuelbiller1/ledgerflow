@@ -91,10 +91,16 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
               <div
                 key={view.id}
                 className={cn(
-                  compact ? "group relative flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all shrink-0 border select-none" : "group relative flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 border select-none",
+                  compact
+                    ? "group relative flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all shrink-0 border select-none"
+                    : "group relative flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 select-none",
                   isActive
-                    ? "bg-[var(--brass)]/15 border-[var(--brass)] text-[var(--text)] shadow-xs font-semibold scale-[1.02]"
-                    : "bg-[var(--surface-elevated)] border-[var(--line)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--line-strong)]"
+                    ? compact
+                      ? "bg-[var(--brass)]/15 border-[var(--brass)] text-[var(--text)] shadow-xs font-semibold scale-[1.02]"
+                      : "bg-[var(--brass-soft)] text-[var(--text)] font-semibold"
+                    : compact
+                      ? "bg-[var(--surface-elevated)] border-[var(--line)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--line-strong)]"
+                      : "bg-transparent text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]"
                 )}
               >
                 <button
@@ -170,7 +176,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
               />
               <button
                 onClick={handleQuickSaveCurrent}
-                className="px-2 py-1 text-xs font-semibold bg-[var(--brass)] text-[var(--ink)] rounded hover:opacity-90"
+                className="btn-tonal min-h-11 px-2 text-xs"
                aria-label="Save">
                 Save
               </button>
@@ -187,7 +193,12 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
 
           <button
             onClick={() => setIsManagerOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--line)]/50 rounded-lg border border-[var(--line)] transition-all cursor-pointer"
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer",
+              compact
+                ? "bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--line)]/50 rounded-lg border border-[var(--line)] transition-all"
+                : "btn-tonal min-h-11"
+            )}
           >
             <SlidersHorizontal aria-hidden="true" size={13} />
             <span>Manage All Views ({views.length})</span>

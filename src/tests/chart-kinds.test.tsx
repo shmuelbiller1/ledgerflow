@@ -252,14 +252,22 @@ test("dashboard trends preserve negative/zero values, inspect months in workspac
       label="Revenue"
       rows={rows}
       currency="EUR"
+      detailsOpen
+      onCloseDetails={() => {}}
     />,
   );
   assert.ok(screen.getByRole("img"));
+  assert.ok(document.querySelectorAll("svg line").length >= 3);
+  assert.ok(document.querySelectorAll("svg text").length >= 3);
   fireEvent.change(screen.getByLabelText("Revenue chart month"), {
     target: { value: "2024-01" },
   });
   assert.match(document.body.textContent || "", /123.45/);
   assert.match(document.body.textContent || "", /€/);
+  const details = screen.getByRole("dialog");
+  assert.match(details.textContent || "", /2024-01/);
+  assert.match(details.textContent || "", /123\.45/);
+  assert.match(details.textContent || "", /€/);
   fireEvent.click(screen.getByRole("button", { name: "Bar" }));
   assert.equal(document.querySelectorAll("svg rect").length, 3);
   assert.ok(
@@ -273,6 +281,8 @@ test("dashboard trends preserve negative/zero values, inspect months in workspac
     target: { value: "2024-02" },
   });
   assert.match(document.body.textContent || "", /€0.00/);
+  assert.match(details.textContent || "", /2024-02/);
+  assert.match(details.textContent || "", /€0.00/);
   fireEvent.click(screen.getByRole("button", { name: "Revenue trend" }));
   assert.equal(screen.queryByRole("img"), null);
   assert.equal(screen.queryByLabelText("Revenue chart month"), null);

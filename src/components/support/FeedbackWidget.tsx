@@ -78,7 +78,6 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
     finally { pending.current = false; if (current()) setBusy(false); }
   }
   return <>
-    {screen !== 'help' && <button type="button" className="fixed bottom-4 right-4 z-[40] min-h-11 px-4 rounded-lg border bg-[var(--surface)] shadow text-sm" onClick={() => { if (!ticketRef.current && !body && !screenshot) setOrigin(currentScreen); setError(''); setOpen(true); }}>Send feedback</button>}
     {open && <div {...dialogProps} className="fixed inset-0 z-[700] bg-black/60 flex items-center justify-center p-4">
       <form aria-busy={busy} onSubmit={event => void submit(event)} className="bg-[var(--surface)] p-6 rounded-xl w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto space-y-4">
         <h2 id={titleId} className="text-xl font-bold">Send feedback</h2>

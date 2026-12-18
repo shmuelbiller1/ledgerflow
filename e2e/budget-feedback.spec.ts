@@ -27,6 +27,7 @@ test('budget actual is a phone-sized report with keyboard account drill-down and
 });
 test('feedback from the current report keeps its context and restores keyboard focus on cancel',async({page})=>{
  await page.goto('/?report=budget-actual&start=2026-01-01&end=2026-03-31#reports');await expect(page.getByRole('region',{name:'Budget vs Actual',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Open navigation menu'}).click();
  const open=page.getByRole('button',{name:'Send feedback',exact:true});await open.press('Enter');
  const dialog=page.getByRole('dialog',{name:'Send feedback'});await expect(dialog).toContainText('Reports · Budget vs Actual');
  await expect(dialog.getByLabel('What happened?')).toBeFocused();await dialog.getByLabel('What happened?').fill('שלום mixed screen');
