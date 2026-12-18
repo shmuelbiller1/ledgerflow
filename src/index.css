@@ -523,15 +523,6 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   text-underline-offset: 0.18em;
   box-shadow: inset 0 0 0 1px var(--brass);
 }
-.option-state:where([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"])):not([data-reorder-drop])::before {
-  content: "";
-  position: absolute;
-  inset-block: 3px;
-  inset-inline-start: 0;
-  width: 3px;
-  border-inline-start: 3px double var(--brass);
-  pointer-events: none;
-}
 .option-state:where([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"])):hover {
   filter: brightness(0.96);
 }
