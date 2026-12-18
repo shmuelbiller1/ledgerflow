@@ -105,6 +105,75 @@ describe('B3: GrantManagementPanel grant ledger', () => {
     } finally { restore(); }
   });
 
+  it('creates a selected-workspace Growth grant and reuses the operation id on an unchanged retry', async () => {
+    setComponentWorkspace('owner');
+    useAuthStore.setState(state => ({ user: state.user ? { ...state.user, uid: 'admin-self' } : state.user }));
+    const postBodies: Array<Record<string, unknown>> = [];
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/v1/admin/platform-grants' && init?.method === 'POST') {
+        const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
+        postBodies.push(parsed);
+        if (postBodies.length === 1) {
+          return new Response(JSON.stringify({ status: 'error', message: 'Response lost before commit' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response(JSON.stringify({
+          status: 'success',
+          data: { grant: grant({ id: 'grant-2', kind: 'complimentary', level: 'growth', scope: 'selected_workspaces', workspaceIds: ['ws-1'] }), workspaces: [{ id: 'ws-1', name: 'Acme Books' }], coversFutureWorkspaces: false, rejectedWorkspaceIds: [], stillBilled: [] },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.startsWith('/api/v1/admin/platform-grants') && !init?.method) {
+        return new Response(JSON.stringify({ status: 'success', data: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url === '/api/v1/admin/users/user-2') {
+        return new Response(JSON.stringify({ status: 'success', data: { workspaces: [
+          { id: 'ws-1', name: 'Acme Books', relationship: 'owner', plan: 'free', entitlement: { effectivePlan: 'free', planSource: 'workspace' }, subscription: { subscriptionStatus: null, paymentStatus: null } },
+          { id: 'ws-member', name: 'Member Only', relationship: 'member', plan: 'pro' },
+        ] } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.startsWith('/api/v1/admin/users?') && url.includes('search=')) {
+        return new Response(JSON.stringify({ status: 'success', users: [{ uid: 'user-2', email: 'bob@example.com', role: 'client' }], orphaned: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/api/v1/admin/users?role=admin')) {
+        return new Response(JSON.stringify({ status: 'success', users: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch;
+
+    const { said, restore } = captureToasts();
+    try {
+      render(<GrantManagementPanel />);
+      const emailInputs = screen.getAllByLabelText(/^Email$/i) as HTMLInputElement[];
+      fireEvent.change(emailInputs[0], { target: { value: 'bob@example.com' } });
+      fireEvent.change(screen.getByLabelText(/^Kind$/i), { target: { value: 'complimentary' } });
+      fireEvent.change(screen.getByLabelText(/^Plan level$/i), { target: { value: 'growth' } });
+      fireEvent.change(screen.getByLabelText(/^Scope$/i), { target: { value: 'selected_workspaces' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Load owned workspaces' }));
+      const workspaceCheckbox = await screen.findByRole('checkbox', { name: /Acme Books/ });
+      assert.equal(screen.queryByRole('checkbox', { name: /Member Only/ }), null, 'membership alone is not grantable ownership');
+      fireEvent.click(workspaceCheckbox);
+      fireEvent.change(screen.getByLabelText(/shown in the audit trail/i), { target: { value: 'Approved Growth pilot' } });
+
+      const submit = screen.getByRole('button', { name: 'Grant access' }) as HTMLButtonElement;
+      fireEvent.click(submit);
+      await waitFor(() => assert.equal(postBodies.length, 1));
+      await waitFor(() => assert.equal(submit.disabled, false));
+      assert.ok(said.some(message => message.startsWith('error: ') && message.includes('Response lost')));
+      fireEvent.click(submit);
+      await waitFor(() => assert.equal(postBodies.length, 2));
+
+      assert.equal(postBodies[0].operationId, postBodies[1].operationId, 'an unchanged retry replays the same operation identity');
+      for (const body of postBodies) {
+        assert.equal(body.kind, 'complimentary');
+        assert.equal(body.level, 'growth');
+        assert.equal(body.scope, 'selected_workspaces');
+        assert.deepEqual(body.workspaceIds, ['ws-1']);
+        assert.equal(body.reason, 'Approved Growth pilot');
+      }
+    } finally { restore(); }
+  });
+
   it('revokes a grant with a reason and surfaces still-bypassed workspaces', async () => {
     setComponentWorkspace('owner');
     useAuthStore.setState(state => ({ user: state.user ? { ...state.user, uid: 'admin-self' } : state.user }));
@@ -123,6 +192,7 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       if (url.includes('/api/v1/admin/platform-grants/grant-1/revoke') && init?.method === 'POST') {
         const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
         assert.equal(parsed.reason, 'Ran out of scope');
+        assert.ok(parsed.operationId, 'revocation carries its stable operation id');
         grants = grants.map(g => g.id === 'grant-1' ? { ...g, status: 'revoked', revokedAt: '2026-12-10T00:00:00.000Z', revokeReason: 'Ran out of scope' } : g);
         return new Response(JSON.stringify({
           status: 'success',
@@ -162,6 +232,8 @@ describe('B3: GrantManagementPanel grant ledger', () => {
         const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
         assert.ok(parsed.expiresAt, 'a new expiry is sent');
         assert.ok(Date.parse(parsed.expiresAt as string) > Date.now(), 'the expiry is in the future');
+        assert.equal(parsed.reason, 'Extended for the pilot cohort');
+        assert.ok(parsed.operationId, 'extension carries its stable operation id');
         grants = grants.map(g => g.id === 'grant-1' ? { ...g, expiresAt: parsed.expiresAt as string } : g);
         return new Response(JSON.stringify({ status: 'success', data: grants[0] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
@@ -180,6 +252,7 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       const future = new Date(Date.now() + 30 * 86400000);
       const local = future.toISOString().slice(0, 16);
       fireEvent.change(screen.getByLabelText(/New expiry date/i), { target: { value: local } });
+      fireEvent.change(screen.getByLabelText(/^Reason \(required, at least 8 characters\)$/i), { target: { value: 'Extended for the pilot cohort' } });
       // the dialog's Extend submit button (the ledger row button is now behind the dialog)
       const extendButtons = screen.getAllByRole('button', { name: 'Extend' });
       fireEvent.click(extendButtons[extendButtons.length - 1]);
@@ -215,12 +288,14 @@ describe('B4: GrantManagementPanel platform-admin management', () => {
       if (url.includes('/api/v1/admin/give-access') && init?.method === 'POST') {
         const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
         if (parsed.removeAdmin) {
+          assert.ok(parsed.operationId, 'admin revocation carries its stable operation id');
           return new Response(JSON.stringify({
             status: 'success', workspaces: [], madeAdmin: false, removedAdmin: false, stillBilled: [],
             adminError: 'directory write failed',
           }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
         if (parsed.makeAdmin) {
+          assert.ok(parsed.operationId, 'admin grant carries its stable operation id');
           admins = [...admins, { uid: 'new', email: parsed.email as string, role: 'admin' as const }];
           return new Response(JSON.stringify({ status: 'success', workspaces: [], madeAdmin: true, removedAdmin: false, stillBilled: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }

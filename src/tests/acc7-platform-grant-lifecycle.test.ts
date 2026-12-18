@@ -187,6 +187,7 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
       await db.pool.query('delete from public."billingLedgerTraces" where workspace_id = any($1::text[])', [wsIds]);
       await db.pool.query('delete from public."auditLogs" where workspace_id = any($1::text[])', [wsIds]);
       await db.pool.query(`delete from public."auditLogs" where workspace_id = 'system' and data->>'uid' = $1`, [adminUid]);
+      await db.pool.query('delete from public."idempotencyKeys" where id like $1', [`%${tag}%`]);
       await db.terminate();
     }
     for (const [k, v] of Object.entries(prevEnv)) {

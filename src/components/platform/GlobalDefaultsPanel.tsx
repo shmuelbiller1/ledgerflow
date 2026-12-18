@@ -25,6 +25,10 @@ interface DefaultFields {
 interface Diff { field: string; current: unknown; default: unknown }
 interface PreviewWorkspace { id: string; name: string; diffs: Diff[] }
 interface Preview { defaults: DefaultFields; workspaces: PreviewWorkspace[] }
+interface ApplyOutcome {
+  updated: Array<{ id: string; fields: string[] }>;
+  skipped: Array<{ id: string; reason: string }>;
+}
 
 const EMPTY_FORM: DefaultFields = {
   concurrentUserLimit: 50,
@@ -52,21 +56,39 @@ export function GlobalDefaultsPanel() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [outcome, setOutcome] = useState<ApplyOutcome | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Monotonic request sequences: a later Preview/Apply invalidates an earlier in-flight
   // response, so its state writes can never clobber the newer one (stale-async guard).
   const previewSeq = useRef(0);
   const applySeq = useRef(0);
+  const applyOperation = useRef({ payload: '', id: '' });
+
+  const updateField = (key: keyof DefaultFields, value: number | undefined) => {
+    // Any edit invalidates both the in-flight preview and the last apply outcome.
+    previewSeq.current += 1;
+    setLoading(false);
+    setForm(prev => ({ ...prev, [key]: value }));
+    setPreview(null);
+    setSelected(new Set());
+    setOutcome(null);
+    applyOperation.current = { payload: '', id: '' };
+  };
 
   const runPreview = async () => {
     const seq = ++previewSeq.current;
+    const proposedDefaults = form;
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchWithAuth('/api/v1/admin/workspace-defaults');
-      const data = (await res.json()) as Preview & { status?: string; message?: string };
+      const res = await fetchWithAuth('/api/v1/admin/workspace-defaults/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ defaults: proposedDefaults }),
+      });
+      const data = (await res.json().catch(() => ({}))) as Preview & { status?: string; message?: string };
       if (seq !== previewSeq.current) return;
-      if (data?.status !== 'success') throw new Error(data?.message || 'Preview unavailable');
+      if (!res.ok || data?.status !== 'success') throw new Error(data?.message || 'Preview unavailable');
       setPreview(data);
       setSelected(new Set(data.workspaces.filter(w => w.diffs.length > 0).map(w => w.id)));
     } catch (err) {
@@ -86,27 +108,43 @@ export function GlobalDefaultsPanel() {
   };
 
   const runApply = async () => {
-    const targets = preview ? preview.workspaces.filter(w => selected.has(w.id)) : [];
+    if (!preview) return;
+    const currentPreview = preview;
+    const targets = currentPreview.workspaces.filter(w => selected.has(w.id));
     if (targets.length === 0) {
       toast.warning('Select at least one workspace to apply the defaults to.');
       return;
     }
     if (!window.confirm(`Apply these defaults to ${targets.length} workspace(s)? Plan, balances, seats, subscriptions and grants are never touched.`)) return;
     const seq = ++applySeq.current;
+    // Apply the exact values the server previewed, not a newer form object. An unchanged retry
+    // reuses its operation id; any changed values or targets produce a new operation identity.
+    const payload = { defaults: currentPreview.defaults, workspaceIds: targets.map(t => t.id) };
+    const fingerprint = JSON.stringify(payload);
+    if (applyOperation.current.payload !== fingerprint) {
+      applyOperation.current = { payload: fingerprint, id: crypto.randomUUID() };
+    }
+    const operationId = applyOperation.current.id;
     setApplying(true);
     setError(null);
+    setOutcome(null);
     try {
       const res = await fetchWithAuth('/api/v1/admin/workspace-defaults', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ defaults: form, workspaceIds: targets.map(t => t.id) }),
+        headers: { 'Content-Type': 'application/json', 'x-operation-id': operationId },
+        body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (seq !== applySeq.current) return;
-      if (data?.status !== 'success') throw new Error(data?.message || 'Apply failed');
-      const updated = data.data?.updated ?? [];
-      const skipped = data.data?.skipped ?? [];
-      toast.success(`Defaults applied to ${updated.length} workspace(s)${skipped.length ? `; ${skipped.length} skipped` : ''}.`);
+      if (!res.ok || data?.status !== 'success') throw new Error(data?.message || 'Apply failed');
+      const result: ApplyOutcome = { updated: data.data?.updated ?? [], skipped: data.data?.skipped ?? [] };
+      applyOperation.current = { payload: '', id: '' };
+      setOutcome(result);
+      if (result.updated.length) {
+        toast.success(`Defaults applied to ${result.updated.length} workspace(s)${result.skipped.length ? `; ${result.skipped.length} skipped` : ''}.`);
+      } else {
+        toast.warning(`No workspaces changed${result.skipped.length ? `; ${result.skipped.length} skipped` : ''}.`);
+      }
       await runPreview();
     } catch (err) {
       if (seq !== applySeq.current) return;
@@ -138,7 +176,8 @@ export function GlobalDefaultsPanel() {
                   type="number"
                   aria-label={f.label}
                   value={String(form[f.key] ?? '')}
-                  onChange={e => setForm(prev => ({ ...prev, [f.key]: e.target.value === '' ? undefined : Number(e.target.value) }))}
+                  disabled={applying}
+                  onChange={e => updateField(f.key, e.target.value === '' ? undefined : Number(e.target.value))}
                   className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-sm font-mono focus:border-[#0047AB] focus:ring-2 focus:ring-[#0047AB]/20 transition-all"
                 />
               </Labelled>
@@ -151,7 +190,7 @@ export function GlobalDefaultsPanel() {
           <button
             type="button"
             onClick={runPreview}
-            disabled={loading}
+            disabled={loading || applying}
             className="px-4 py-2 rounded-xl bg-[var(--ink)] text-[var(--text)] text-xs font-black uppercase tracking-widest border border-[var(--line)] hover:bg-[#0047AB] hover:text-white transition-all cursor-pointer disabled:opacity-50"
           >
             {loading ? <Loader2 aria-hidden="true" size={12} className="animate-spin inline mr-1.5" /> : null}
@@ -160,7 +199,7 @@ export function GlobalDefaultsPanel() {
           <button
             type="button"
             onClick={runApply}
-            disabled={applying || !preview}
+            disabled={applying || loading || !preview}
             className="px-4 py-2 rounded-xl bg-[var(--brass)] text-[var(--ink)] text-xs font-black uppercase tracking-widest border border-[var(--brass)] hover:opacity-90 transition-all cursor-pointer disabled:opacity-50"
           >
             {applying ? <Loader2 aria-hidden="true" size={12} className="animate-spin inline mr-1.5" /> : null}
@@ -170,6 +209,17 @@ export function GlobalDefaultsPanel() {
 
         {error && (
           <div className="flex items-center gap-2 text-sm text-rose-600"><AlertOctagon aria-hidden="true" size={14} /> {error}</div>
+        )}
+
+        {outcome && (
+          <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2" role="status" aria-live="polite">
+            <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text)]">Last apply outcome</h3>
+            {outcome.updated.length === 0 && outcome.skipped.length === 0 && <p className="text-xs text-[var(--muted)]">No target outcomes were returned.</p>}
+            <ul className="space-y-1 text-xs text-[var(--muted)]">
+              {outcome.updated.map(item => <li key={`updated-${item.id}`}>{item.id}: updated {item.fields.join(', ')}</li>)}
+              {outcome.skipped.map(item => <li key={`skipped-${item.id}`}>{item.id}: skipped — {item.reason}</li>)}
+            </ul>
+          </div>
         )}
 
         {preview && (
@@ -186,6 +236,7 @@ export function GlobalDefaultsPanel() {
                     <input
                       type="checkbox"
                       checked={selected.has(w.id)}
+                      disabled={applying}
                       onChange={() => toggle(w.id)}
                       className="accent-[#0047AB]"
                     />
@@ -201,7 +252,7 @@ export function GlobalDefaultsPanel() {
                     <ul className="ml-6 mt-1 space-y-0.5">
                       {w.diffs.map(d => (
                         <li key={d.field} className="text-xs font-mono text-[var(--muted)]">
-                          {d.field}: <span className="text-rose-500">{String(d.current)}</span> → <span className="text-emerald-600">{String(d.default)}</span>
+                          {d.field}: <span className="text-rose-500">{d.current === null ? 'not set' : String(d.current)}</span> → <span className="text-emerald-600">{String(d.default)}</span>
                         </li>
                       ))}
                     </ul>
