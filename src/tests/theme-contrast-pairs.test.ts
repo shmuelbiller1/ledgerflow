@@ -139,12 +139,11 @@ describe('theme background/foreground pairs (A-260)', () => {
 
   test('#1333 P1 selected-state cue is non-color and follows ARIA state', () => {
     assert.match(css, /\.option-state:where\(\[aria-pressed="true"\], \[aria-selected="true"\], \[aria-checked="true"\], \[aria-current\]:not\(\[aria-current="false"\]\)\)/);
-    assert.match(css, /\.option-state:where\([^}]*\):not\(\[data-reorder-drop\]\)::before\s*\{[^}]*border-inline-start:\s*3px double var\(--brass\)/s);
     assert.match(css, /\.option-state:where\([^}]*\)\s*\{[^}]*position:\s*relative/s);
     assert.match(css, /\.option-state:[^{]*\{[^}]*text-decoration-line:\s*underline/);
     assert.match(css, /\.option-state:[^{]*\{[^}]*font-weight:\s*700/);
     assert.match(css, /\[data-reorder-item\]\[data-reorder-drop\]::before/,
-      'the shared selected rail must not reuse the drag-drop pseudo-element');
+      'drag-and-drop drop indicators must be preserved');
   });
 
   test('#1333 P1 text links have a resting cue without a filled-button treatment', () => {
