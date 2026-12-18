@@ -2,7 +2,7 @@ import { ChevronDown, Pencil } from 'lucide-react';
 import type { Workspace } from '../../types';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { collection, getDocs, limit, orderBy, query, where } from '../../lib/db/firestore';
 import { db } from '../../firebase';
 import { isCollectionCapped } from '../../lib/ledgerCollections';
@@ -57,13 +57,24 @@ const shortDate = (iso: string) => { const d = new Date(`${iso}T00:00:00Z`); ret
 
 function InfoTooltip({ label, text }: { label: string; text: string }) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ left: number; top: number; width: number } | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const id = React.useId();
+  const show = () => {
+    const rect = trigger.current?.getBoundingClientRect();
+    if (!rect) { setOpen(true); return; }
+    const width = Math.min(256, Math.max(0, window.innerWidth - 16));
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+    setCoords({ left, top: rect.bottom + 4, width });
+    setOpen(true);
+  };
+  const hide = () => { setOpen(false); setCoords(null); };
   return (
-    <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" aria-label={`About ${label}`} aria-describedby={open ? id : undefined} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)} onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
+    <span className="relative inline-flex" onMouseEnter={show} onMouseLeave={hide}>
+      <button ref={trigger} type="button" aria-label={`About ${label}`} aria-describedby={open ? id : undefined} onFocus={show} onBlur={hide} onClick={show} onKeyDown={event => { if (event.key === 'Escape') hide(); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
         <Info aria-hidden="true" size={14} />
       </button>
-      {open && <span id={id} role="tooltip" className="pointer-events-none absolute start-0 top-full z-50 mt-1 w-64 max-w-[80vw] rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs font-normal text-[var(--text)] shadow-lg">{text}</span>}
+      {open && <span id={id} role="tooltip" style={coords ? { left: coords.left, top: coords.top, width: coords.width } : undefined} className={`pointer-events-none z-50 w-64 max-w-[80vw] rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs font-normal text-[var(--text)] shadow-lg ${coords ? 'fixed' : 'absolute start-0 top-full mt-1'}`}>{text}</span>}
     </span>
   );
 }
@@ -112,23 +123,39 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     const updates: Partial<Record<DashboardWidget, WidgetRefreshState>> = {};
     const errors: Partial<Record<DashboardWidget, { workspaceId: string; message: string }>> = {};
     try {
-      for (const id of ids) {
+      const keys = [...new Set(ids.flatMap(id => WIDGET_SOURCES[id]))];
+      const results = new Map<LedgerKey, { value?: WidgetSnapshot; truncated?: string[]; error?: string }>();
+      // Fetch each distinct source once and share it across the dependent widget snapshots.
+      await Promise.all(keys.map(async key => {
+        const spec: LedgerCollectionSpec = LEDGER_COLLECTIONS[key];
+        const clauses = [where('workspaceId', '==', workspaceId)];
+        if (spec.newestFirstBy) clauses.push(orderBy(spec.newestFirstBy, 'desc'));
+        clauses.push(limit(spec.cap));
         try {
-          const values: WidgetSnapshot = {}, truncated: string[] = [];
           // These are workspace-scoped client reads with the existing RLS enforcement.
-          for (const key of WIDGET_SOURCES[id]) {
-            const spec: LedgerCollectionSpec = LEDGER_COLLECTIONS[key];
-            const clauses = [where('workspaceId', '==', workspaceId)];
-            if (spec.newestFirstBy) clauses.push(orderBy(spec.newestFirstBy, 'desc'));
-            clauses.push(limit(spec.cap));
-            const snap = await getDocs(query(collection(db, spec.collection), ...clauses));
-            if (snap.docs.length >= spec.cap) truncated.push(key);
-            (values as Record<string, unknown>)[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-          }
-          updates[id] = { workspaceId, values, truncated, at: Date.now() };
+          const snap = await getDocs(query(collection(db, spec.collection), ...clauses));
+          results.set(key, {
+            value: { [key]: snap.docs.map(doc => ({ id: doc.id, ...doc.data() })) } as WidgetSnapshot,
+            truncated: snap.docs.length >= spec.cap ? [key] : [],
+          });
         } catch (error) {
-          errors[id] = { workspaceId, message: error instanceof Error ? error.message : 'Refresh failed' };
+          results.set(key, { error: error instanceof Error ? error.message : 'Refresh failed' });
         }
+      }));
+      const at = Date.now();
+      for (const id of ids) {
+        const failedSource = WIDGET_SOURCES[id].find(key => results.get(key)?.error);
+        if (failedSource) {
+          errors[id] = { workspaceId, message: results.get(failedSource)?.error || 'Refresh failed' };
+          continue;
+        }
+        const values: WidgetSnapshot = {}, truncated: string[] = [];
+        for (const key of WIDGET_SOURCES[id]) {
+          const result = results.get(key);
+          if (result?.value) Object.assign(values, result.value);
+          if (result?.truncated) truncated.push(...result.truncated);
+        }
+        updates[id] = { workspaceId, values, truncated, at };
       }
       if (useAuthStore.getState().currentWorkspaceId !== workspaceId) return;
       if (Object.keys(updates).length) setWidgetSnapshots(state => ({ ...state, ...updates }));
@@ -157,9 +184,13 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     setRoleNote(`Saved: ${forRole === 'owner' ? 'owners' : `${forRole}s`} who have not arranged their own start from this layout.`);
   };
   const move = (id: DashboardWidget, direction: number) => {
-    const order = [...layout.order], index = order.indexOf(id), target = index + direction;
-    if (target < 0 || target >= order.length) return;
-    [order[index], order[target]] = [order[target], order[index]]; changeLayout({ ...layout, order });
+    const group = PRIMARY_WIDGETS.includes(id) ? PRIMARY_WIDGETS : MORE_WIDGETS;
+    const members = layout.order.filter(widget => group.includes(widget));
+    const index = members.indexOf(id), target = index + direction;
+    if (index < 0 || target < 0 || target >= members.length) return;
+    const order = [...layout.order];
+    const from = order.indexOf(id), to = order.indexOf(members[target]);
+    [order[from], order[to]] = [order[to], order[from]]; changeLayout({ ...layout, order });
   };
   const scoped = useMemo(() => {
     const belongs = (record: { workspaceId?: string }) => !workspaceId || record.workspaceId === workspaceId;
@@ -326,7 +357,12 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     </section>
     {children}
     {valid && <p className="text-sm text-[var(--muted)]">Previous period: {data?.previousPeriod.startDate} to {data?.previousPeriod.endDate}. Sparklines show 12 calendar months ending at the selected date.</p>}
-    <details className="group"><summary className="btn-tonal min-h-11 inline-flex cursor-pointer">Customize widgets<ChevronDown aria-hidden="true" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="space-y-1 mt-2">{layout.order.map((id, index) => <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={`Move ${LABELS[id]} up`} disabled={index === 0} onClick={() => move(id, -1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Up</button><button type="button" aria-label={`Move ${LABELS[id]} down`} disabled={index === layout.order.length - 1} onClick={() => move(id, 1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Down</button></div>)}</div><div className="flex flex-wrap gap-2"><button type="button" onClick={resetLayout} className="btn-tonal min-h-11">Reset layout</button><button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:edit-details'))} className="btn-tonal min-h-11" title="Edit record details (Ctrl/⌘ + Alt + E)"><Pencil aria-hidden="true" size={15} />Edit details</button></div>
+    <details className="group"><summary className="btn-tonal min-h-11 inline-flex cursor-pointer">Customize widgets<ChevronDown aria-hidden="true" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="space-y-1 mt-2">{layout.order.map(id => {
+        const group = PRIMARY_WIDGETS.includes(id) ? PRIMARY_WIDGETS : MORE_WIDGETS;
+        const members = layout.order.filter(widget => group.includes(widget));
+        const index = members.indexOf(id);
+        return <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={`Move ${LABELS[id]} up`} disabled={index === 0} onClick={() => move(id, -1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Up</button><button type="button" aria-label={`Move ${LABELS[id]} down`} disabled={index === members.length - 1} onClick={() => move(id, 1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Down</button></div>;
+      })}</div><div className="flex flex-wrap gap-2"><button type="button" onClick={resetLayout} className="btn-tonal min-h-11">Reset layout</button><button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:edit-details'))} className="btn-tonal min-h-11" title="Edit record details (Ctrl/⌘ + Alt + E)"><Pencil aria-hidden="true" size={15} />Edit details</button></div>
       {role === 'owner' && <div className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2">Starting dashboard for<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? 'owners' : `${r}s`}</option>)}</select></label><button type="button" onClick={() => void giveToRole()} className="btn-tonal min-h-11">Give them this layout</button>{roleNote && <p role="status">{roleNote}</p>}</div>}</details>
     {storageError && <p role="status">Layout changed for this visit; this browser could not save it.</p>}
     {valid && (() => {
