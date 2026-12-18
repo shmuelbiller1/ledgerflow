@@ -563,13 +563,15 @@ export async function extendPlatformGrant(
   reason?: string,
   operationId?: string,
 ): Promise<PlatformGrantRecord> {
-  const end = expiresAt ? Date.parse(expiresAt) : null;
-  if (expiresAt && (!Number.isFinite(end) || end! <= Date.now())) {
-    throw httpError(400, 'The new expiry must be a valid future date (or null for no expiry)');
-  }
   const reasonSuffix = reason && String(reason).trim() ? ` (${String(reason).trim()})` : '';
   const now = new Date();
   const mutation = async (t: Transaction): Promise<PlatformGrantRecord> => {
+    // The future-date rule applies to new executions only: a committed extension replayed after
+    // its requested expiry has passed must still return its recorded success (review P2).
+    const end = expiresAt ? Date.parse(expiresAt) : null;
+    if (expiresAt && (!Number.isFinite(end) || end! <= Date.now())) {
+      throw httpError(400, 'The new expiry must be a valid future date (or null for no expiry)');
+    }
     const ref = db.collection('platformGrants').doc(grantId);
     const snap = await t.get(ref);
     if (!snap.exists) throw httpError(404, 'No such access grant');

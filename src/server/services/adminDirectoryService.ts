@@ -240,8 +240,11 @@ export async function listDirectoryUsers(db: Firestore, query: DirectoryQuery = 
   // complimentary grant expired before the daily sweep still stores the stale grant plan while
   // enforcement already answers through `planBeforeGrant`. The mirror-state workspace set is
   // therefore fetched alongside the requested plan and each candidate is resolved, not trusted.
+  // Complimentary grants may hold a stored mirror of any admitted grant level (full→enterprise,
+  // growth→growth, pro→pro), so every one of those plans is a candidate while its mirror is stale
+  // (review P2).
   const planQueries = query.plan
-    ? [...new Set([query.plan, 'enterprise'])]
+    ? [...new Set([query.plan, 'enterprise', 'growth', 'pro'])]
     : [];
   const [grantSnap, ...planSnaps] = await Promise.all([
     db.collection('platformGrants').where('status', '==', 'active').get(),
