@@ -57,7 +57,7 @@ export default function FirstWeekChecklist() {
       <section lang={language} dir={directionOf(language)} aria-labelledby="first-week-heading" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5">
         <h2 id="first-week-heading" className="text-sm font-bold text-[var(--text)]">{t('firstWeek.heading')}</h2>
         <p role="alert" className="mt-2 text-sm text-[var(--muted)]">{t('firstWeek.failed')}</p>
-        <button type="button" onClick={() => failedCollections.forEach(key => retry(key))} className="mt-3 min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold text-[var(--text)]">{t('firstWeek.retry')}</button>
+        <button type="button" onClick={() => failedCollections.forEach(key => retry(key))} className="btn-tonal mt-3 min-h-11">{t('firstWeek.retry')}</button>
       </section>
     );
   }
@@ -107,7 +107,7 @@ export default function FirstWeekChecklist() {
                     <p className="mt-0.5 text-xs text-[var(--muted)]">{step.description}</p>
                   </div>
                 </div>
-                {!step.done && <button type="button" onClick={() => openStep(step)} className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">{step.action}</button>}
+                {!step.done && <button type="button" onClick={() => openStep(step)} className="btn-tonal min-h-11">{step.action}</button>}
               </li>
             ))}
           </ol>

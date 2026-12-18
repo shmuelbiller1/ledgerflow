@@ -36,6 +36,10 @@ test('phone feedback previews a Hebrew screenshot and retries its upload without
     const [{ default: React }, { default: { createRoot } }, { default: Widget }, { useAuthStore }, { useUIStore }] = await Promise.all(paths.map(path => import(path)));
     useAuthStore.setState({ user: { uid: 'screenshot-user', getIdToken: async () => 'browser-test-token' }, currentWorkspaceId: 'screenshot-workspace', workspaces: [{ id: 'screenshot-workspace', uid: 'screenshot-user', name: 'Screenshot test', currency: 'USD', roles: { 'screenshot-user': 'owner' } }], isGuest: false });
     useUIStore.setState({ activeTab: 'reports', activeReportTab: 'budget-actual' });
+    const opener = document.createElement('button');
+    opener.textContent = 'Send feedback';
+    opener.addEventListener('click', () => window.dispatchEvent(new Event('ledgerflow:feedback')));
+    document.body.appendChild(opener);
     createRoot(document.getElementById('fixture')).render(React.createElement(Widget));
   });
   const opener = page.getByRole('button', { name: 'Send feedback' });

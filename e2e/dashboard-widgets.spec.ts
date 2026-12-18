@@ -97,6 +97,8 @@ for (const width of [1280, 390]) {
     await page.keyboard.press('Escape');
     await expect(revenueDetails).toHaveCount(0);
     await dashboard.getByText('Customize widgets', { exact: true }).click();
+    await expect(dashboard.getByRole('button', { name: 'Edit details', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edit record details', exact: true })).toHaveCount(0);
     const toggle = dashboard.getByRole('checkbox', { name: 'Revenue', exact: true });
     await toggle.focus(); await toggle.press('Space'); await expect(revenue).toHaveCount(0);
     await page.reload(); await openMore(); await dashboard.getByText('Customize widgets', { exact: true }).click(); await expect(toggle).not.toBeChecked();

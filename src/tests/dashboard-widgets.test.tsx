@@ -117,6 +117,22 @@ test('Step 4: the primary rows put Cash beside Profit, Owed to you beside You ow
   assert.ok(cash.textContent?.includes(expectedMoney(0)) || cash.textContent?.includes('0.00'));
 });
 
+test('Step 5: Customize widgets carries the Edit details action and dispatches its event', async () => {
+  setComponentWorkspace('owner');
+  markComponentCollectionsLoaded('transactions', 'accounts', 'invoices', 'bills', 'customers', 'vendors');
+  useLedgerStore.setState({ accounts: [], transactions: [], invoices: [], bills: [], customers: [], vendors: [], truncatedCollections: {} });
+  localStorage.clear();
+  globalThis.fetch = (async () => new Response(JSON.stringify({ banks: [] }), { status: 200 })) as typeof fetch;
+  render(<DashboardWidgets />);
+  let requested = 0;
+  const listener = () => { requested += 1; };
+  window.addEventListener('ledgerflow:edit-details', listener);
+  fireEvent.click(screen.getByRole('button', { name: 'Edit details' }));
+  window.removeEventListener('ledgerflow:edit-details', listener);
+  assert.equal(requested, 1);
+  assert.equal(screen.queryByRole('button', { name: 'Edit record details' }), null);
+});
+
 test('More section remembers its open state per user and workspace', async () => {
   setComponentWorkspace('owner');
   markComponentCollectionsLoaded('transactions', 'accounts', 'invoices', 'bills', 'customers', 'vendors');

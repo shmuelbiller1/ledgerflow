@@ -56,12 +56,12 @@ export default function InviteAccountantCard() {
         <input type="email" aria-label="Accountant's email" value={email} onChange={e => setEmail(e.target.value)} placeholder="accountant@example.com"
           className="min-h-11 flex-1 min-w-[12rem] px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] text-sm" />
         <button type="button" disabled={busy} onClick={() => void invite()}
-          className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--surface)] text-sm font-semibold disabled:opacity-50">{busy ? 'Inviting…' : 'Invite'}</button>
+          className="btn-tonal min-h-11">{busy ? 'Inviting…' : 'Invite'}</button>
       </div>
       {link && (
         <p className="text-xs flex flex-wrap items-center gap-2" role="status">
           <span className="break-all">Send them this link: {link}</span>
-          <button type="button" className="min-h-11 px-3 rounded border border-[var(--line)]"
+          <button type="button" className="btn-tonal min-h-11"
             onClick={() => { void navigator.clipboard?.writeText(link).then(() => toast.success('Link copied'), () => toast.error('Copy did not work; select the link instead')); }}>Copy</button>
         </p>
       )}

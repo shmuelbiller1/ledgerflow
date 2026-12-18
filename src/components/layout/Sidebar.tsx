@@ -1,5 +1,5 @@
 import React from 'react';
-import { LogOut, Command, LayoutGrid, ShieldCheck, Compass, ArrowUpRight } from 'lucide-react';
+import { LogOut, Command, LayoutGrid, ShieldCheck, Compass, ArrowUpRight, MessageSquare } from 'lucide-react';
 import { cn, formatCurrency } from '../../lib/utils';
 import { AppTab } from '../../types';
 import { useUIStore } from '../../stores/useUIStore';
@@ -274,6 +274,19 @@ const Sidebar = React.memo(({
              {uiStore.isSidebarOpen && <span>Search pages</span>}
            </span>
            {uiStore.isSidebarOpen && <kbd aria-hidden="true" className="text-xs font-mono text-[var(--faint)] border border-[var(--line)] rounded px-1">⌘K</kbd>}
+         </button>
+         <button
+           type="button"
+           onClick={() => window.dispatchEvent(new window.Event('ledgerflow:feedback'))}
+           className={cn(
+             "w-full min-h-11 min-w-11 flex items-center px-3 py-2 rounded-lg text-xs font-medium text-[var(--muted)] border border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--elevated)] hover:text-[var(--text)] transition-all group",
+             uiStore.isSidebarOpen ? "gap-2.5" : "justify-center"
+           )}
+           title="Send feedback"
+           aria-label={uiStore.isSidebarOpen ? undefined : "Send feedback"}
+         >
+           <MessageSquare aria-hidden="true" size={16} className="shrink-0 text-[var(--faint)] group-hover:text-[var(--text)] transition-colors" />
+           {uiStore.isSidebarOpen && <span>Send feedback</span>}
          </button>
          
          {isAdmin && (

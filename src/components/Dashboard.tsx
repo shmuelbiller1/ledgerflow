@@ -109,7 +109,7 @@ export default function Dashboard() {
           <button type="button" onClick={() => {
             if (transactionsFailure) retryCollection('transactions');
             if (accountsFailure) retryCollection('accounts');
-          }} className="mt-4 min-h-11 rounded-xl bg-[var(--text)] px-5 py-2 text-xs font-bold text-[var(--surface)]">{dashText('dashboard.tryAgain', 'Try again')}</button>
+          }} className="btn-tonal mt-4 min-h-11">{dashText('dashboard.tryAgain', 'Try again')}</button>
         </div>
       : <LoadingState what={dashText('dashboard.whatBooks', 'your books')} rows={12} />;
   }
@@ -132,7 +132,7 @@ export default function Dashboard() {
           <button
             type="button"
             onClick={() => setQuickEntryOpen(true)}
-            className="flex min-h-11 items-center gap-1.5 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--ink)] hover:opacity-95 transition-opacity"
+            className="btn-tonal min-h-11"
           >
             <Plus size={15} aria-hidden="true" />
             {dashText('dashboard.addEntry', 'Add Entry')}
@@ -155,12 +155,12 @@ export default function Dashboard() {
           <h2 id="bring-in-numbers" className="font-semibold">{dashText('dashboard.opening.heading', 'Bring in last year\'s numbers')}</h2>
           {openingFor === currentWorkspaceId ? <OpeningBalancesSetup key={currentWorkspaceId} onClose={() => setOpeningFor(null)} /> : <>
             <p className="text-sm text-[var(--muted)]">{dashText('dashboard.opening.help', 'Moving from previous books? Add what you owned and owed on your start date. Skip this if you are starting fresh.')}</p>
-            <button type="button" className="btn-tonal" onClick={() => setOpeningFor(currentWorkspaceId)}>{dashText('dashboard.opening.action', 'Add opening balances')}</button>
+            <button type="button" className="btn-tonal min-h-11" onClick={() => setOpeningFor(currentWorkspaceId)}>{dashText('dashboard.opening.action', 'Add opening balances')}</button>
           </>}
         </section>
       )}
 
-      <details className="group border border-[var(--line)] rounded-xl px-4 bg-[var(--surface)] open:pb-4">
+      <details className="group border-t border-[var(--line)] pt-2 open:pb-2">
         <summary className="min-h-11 flex items-center gap-2 cursor-pointer text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--brass)]">{dashText('dashboard.guide.title', 'First-hour bookkeeping guide')}<span className="ms-auto text-xs font-normal text-[var(--muted)] group-open:hidden">{dashText('dashboard.guide.show', 'Show')}</span><span className="ms-auto text-xs font-normal text-[var(--muted)] hidden group-open:inline">{dashText('dashboard.guide.hide', 'Hide')}</span></summary>
         <FirstHourGuide />
       </details>
@@ -198,12 +198,7 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setTemplateSelectorOpen(true)}
-              className={cn(
-                "flex items-center gap-3 p-3 rounded-xl border text-start transition-colors min-h-11",
-                hasAccounts
-                  ? "bg-[var(--surface)] border-[var(--brass-line)]/50"
-                  : "bg-[var(--panel)] border-[var(--brass-line)] hover:border-[var(--brass)]"
-              )}
+              className="flex items-center gap-3 p-3 rounded-lg text-start transition-colors min-h-11 hover:bg-[var(--elevated)]"
             >
               <div className={cn(
                 "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
@@ -222,12 +217,7 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setActiveTab('banking')}
-              className={cn(
-                "flex items-center gap-3 p-3 rounded-xl border text-start transition-colors min-h-11",
-                hasTransactions
-                  ? "bg-[var(--surface)] border-[var(--brass-line)]/50"
-                  : "bg-[var(--panel)] border-[var(--line)] hover:border-[var(--brass-line)]"
-              )}
+              className="flex items-center gap-3 p-3 rounded-lg text-start transition-colors min-h-11 hover:bg-[var(--elevated)]"
             >
               <div className={cn(
                 "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
@@ -246,12 +236,7 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => hasTransactions ? setActiveTab('reconciliation') : setQuickEntryOpen(true)}
-              className={cn(
-                "flex items-center gap-3 p-3 rounded-xl border text-start transition-colors min-h-11",
-                hasTransactions
-                  ? "bg-[var(--surface)] border-[var(--brass-line)]/50"
-                  : "bg-[var(--panel)] border-[var(--line)] hover:border-[var(--brass-line)]"
-              )}
+              className="flex items-center gap-3 p-3 rounded-lg text-start transition-colors min-h-11 hover:bg-[var(--elevated)]"
             >
               <div className={cn(
                 "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
@@ -274,7 +259,7 @@ export default function Dashboard() {
       <SavedViewsBar />
 
       </DashboardWidgets>
-      <details className="border border-[var(--line)] rounded-xl p-4"><summary className="min-h-11 flex items-center cursor-pointer font-semibold">{dashText('dashboard.planner.title', 'Live tax and spending planning')}</summary><p className="text-sm text-[var(--muted)] mb-3">{dashText('dashboard.planner.help', 'This planner uses current cash and future assumptions independently of the dashboard reporting dates.')}</p><TaxReserveWidget /></details>
+      <details className="border-t border-[var(--line)] pt-2"><summary className="min-h-11 flex items-center cursor-pointer font-semibold">{dashText('dashboard.planner.title', 'Live tax and spending planning')}</summary><p className="text-sm text-[var(--muted)] mb-3">{dashText('dashboard.planner.help', 'This planner uses current cash and future assumptions independently of the dashboard reporting dates.')}</p><TaxReserveWidget /></details>
     </div>
   );
 }

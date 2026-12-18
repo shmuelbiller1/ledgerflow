@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Pencil } from 'lucide-react';
 import type { Workspace } from '../../types';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
@@ -252,7 +252,7 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
               ))}
             </ul>
           )}
-          <div className="flex flex-wrap gap-2 mt-4"><button type="button" className="px-3 py-1.5 text-sm rounded border border-[var(--border)] hover:bg-[var(--surface-hover)]" onClick={() => useUIStore.getState().setActiveTab('bills')}>View bills</button></div>
+          <div className="flex flex-wrap gap-2 mt-4"><button type="button" className="btn-tonal min-h-11" onClick={() => useUIStore.getState().setActiveTab('bills')}>View bills</button></div>
         </div>
       );
     }
@@ -297,7 +297,7 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     <div className="flex flex-wrap gap-3 items-center"><label className="flex items-center gap-2 text-sm text-[var(--muted)]">Period<select aria-label="Period (dashboard date range)" value={range} onChange={event => setRange(event.target.value as DashboardRange)} className="min-h-11 text-sm text-[var(--text)] border border-[var(--line)] bg-[var(--surface)] rounded-lg px-3"><option value="month">This month</option><option value="quarter">This fiscal quarter</option><option value="year">This fiscal year</option><option value="custom">Custom range</option></select></label>
       {range === 'custom' && <><label>From<input aria-label="Dashboard from" type="date" value={custom.startDate} onChange={event => setCustom({ ...custom, startDate: event.target.value })} className="block min-h-11 bg-[var(--panel)] border rounded px-2" /></label><label>To<input aria-label="Dashboard to" type="date" value={custom.endDate} onChange={event => setCustom({ ...custom, endDate: event.target.value })} className="block min-h-11 bg-[var(--panel)] border rounded px-2" /></label></>}
       {valid && <span className="text-sm text-[var(--muted)]">{shortDate(period.startDate)} – {shortDate(period.endDate)}</span>}
-      <button type="button" onClick={() => void refreshWidgets(visibleWidgetIds)} disabled={isGuest || refreshing !== null || visibleWidgetIds.length === 0} className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)] disabled:opacity-50" aria-label="Refresh dashboard">{refreshing !== null ? 'Refreshing…' : 'Refresh'}</button>
+      <button type="button" onClick={() => void refreshWidgets(visibleWidgetIds)} disabled={isGuest || refreshing !== null || visibleWidgetIds.length === 0} className="btn-tonal min-h-11" aria-label="Refresh dashboard">{refreshing !== null ? 'Refreshing…' : 'Refresh'}</button>
     </div>
     {afterTopBar}
     {!valid && <p role="alert">Choose valid dates with From on or before To.</p>}
@@ -326,8 +326,8 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     </section>
     {children}
     {valid && <p className="text-sm text-[var(--muted)]">Previous period: {data?.previousPeriod.startDate} to {data?.previousPeriod.endDate}. Sparklines show 12 calendar months ending at the selected date.</p>}
-    <details className="group"><summary className="cursor-pointer min-h-11 inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)]">Customize widgets<ChevronDown aria-hidden="true" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="space-y-1">{layout.order.map((id, index) => <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={`Move ${LABELS[id]} up`} disabled={index === 0} onClick={() => move(id, -1)} className="min-h-11 min-w-11 underline disabled:opacity-40">Up</button><button type="button" aria-label={`Move ${LABELS[id]} down`} disabled={index === layout.order.length - 1} onClick={() => move(id, 1)} className="min-h-11 min-w-11 underline disabled:opacity-40">Down</button></div>)}</div><button type="button" onClick={resetLayout} className="min-h-11 underline">Reset layout</button>
-      {role === 'owner' && <div className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2">Starting dashboard for<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? 'owners' : `${r}s`}</option>)}</select></label><button type="button" onClick={() => void giveToRole()} className="min-h-11 underline">Give them this layout</button>{roleNote && <p role="status">{roleNote}</p>}</div>}</details>
+    <details className="group"><summary className="btn-tonal min-h-11 inline-flex cursor-pointer">Customize widgets<ChevronDown aria-hidden="true" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="space-y-1 mt-2">{layout.order.map((id, index) => <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={`Move ${LABELS[id]} up`} disabled={index === 0} onClick={() => move(id, -1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Up</button><button type="button" aria-label={`Move ${LABELS[id]} down`} disabled={index === layout.order.length - 1} onClick={() => move(id, 1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Down</button></div>)}</div><div className="flex flex-wrap gap-2"><button type="button" onClick={resetLayout} className="btn-tonal min-h-11">Reset layout</button><button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:edit-details'))} className="btn-tonal min-h-11" title="Edit record details (Ctrl/⌘ + Alt + E)"><Pencil aria-hidden="true" size={15} />Edit details</button></div>
+      {role === 'owner' && <div className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2">Starting dashboard for<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? 'owners' : `${r}s`}</option>)}</select></label><button type="button" onClick={() => void giveToRole()} className="btn-tonal min-h-11">Give them this layout</button>{roleNote && <p role="status">{roleNote}</p>}</div>}</details>
     {storageError && <p role="status">Layout changed for this visit; this browser could not save it.</p>}
     {valid && (() => {
       const visible = layout.order.filter(id => !layout.hidden.includes(id));
@@ -346,9 +346,9 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
             {thirdRight.length > 0 && <div className="grid auto-rows-fr gap-4">{thirdRight.map(renderWidgetCard)}</div>}
           </div>}
         </div>
-        {more.length > 0 && <details className="group rounded-2xl border border-[var(--line)] bg-[var(--surface)]" open={moreOpen}>
-          <summary onClick={event => { event.preventDefault(); changeMoreOpen(!moreOpen); }} className="min-h-11 flex items-center gap-2 cursor-pointer px-4 text-sm font-semibold text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">More<ChevronDown aria-hidden="true" size={15} className="ms-auto transition-transform group-open:rotate-180" /></summary>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 pt-0 items-stretch">{more.map(renderWidgetCard)}</div>
+        {more.length > 0 && <details className="group border-t border-[var(--line)] pt-2" open={moreOpen}>
+          <summary onClick={event => { event.preventDefault(); changeMoreOpen(!moreOpen); }} className="min-h-11 flex items-center gap-2 cursor-pointer text-sm font-semibold text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">More<ChevronDown aria-hidden="true" size={15} className="ms-auto transition-transform group-open:rotate-180" /></summary>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 items-stretch">{more.map(renderWidgetCard)}</div>
         </details>}
       </>;
     })()}
