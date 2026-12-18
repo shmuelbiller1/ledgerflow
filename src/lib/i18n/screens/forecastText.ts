@@ -19,7 +19,7 @@ export const FORECAST_TEXT = screenTextPart('planning', [
   { key: 'forecast.loadError', en: 'Could not load the documents required for cash runway and hiring analysis: {reason}', he: 'לא ניתן היה לטעון את המסמכים הדרושים לניתוח טווח המזומנים והגיוס: {reason}' },
   { key: 'forecast.whatAdvisor', en: 'invoices, bills, payments, and computed cash balances', he: 'חשבוניות, חשבוניות ספק, תשלומים ויתרות מזומנים מחושבות' },
   { key: 'forecast.preview', en: 'Owner Advisor Preview:', he: 'תצוגה מקדימה של היועץ לבעלים:' },
-  { key: 'forecast.previewPlans', en: 'Included on Growth, Scale, and Firm plans (or via the $29/mo Owner Advisor add-on).', he: 'כלול בתוכניות Growth, Scale ו־Firm (או בתוסף היועץ לבעלים ב־29$ לחודש).' },
+  { key: 'forecast.previewPlans', en: 'This preview is available on your current plan.', he: 'תצוגה מקדימה זו זמינה בתוכנית הנוכחית שלך.' },
   { key: 'forecast.capped', en: 'Incomplete local window:', he: 'חלון מקומי חלקי:' },
   { key: 'forecast.cappedDetail', en: 'Browser cache is capped for {sources}. Runway and customer payment speed reflect the loaded window only.', he: 'זיכרון הדפדפן מוגבל עבור {sources}. טווח המזומנים ומהירות התשלום של הלקוחות משקפים רק את מה שנטען.' },
   { key: 'forecast.startCash', en: 'Starting Bank Cash', he: 'מזומן בבנק בהתחלה' },

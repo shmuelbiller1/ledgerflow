@@ -123,6 +123,9 @@ export interface Workspace {
   dateFormat?: string;
   aiModel?: string;
   matchingThreshold?: number;
+  aiAnswers?: 'on' | 'off';
+  /** Optional fail-closed assistant read boundary: node id on the workspace's world axis. */
+  assistantWorldScope?: string | null;
   timezone?: string;
   /** Saved CSV column layouts for statement imports, keyed by header signature (src/lib/importColumnMaps.ts). */
   importColumnMaps?: Record<string, import('../lib/importColumnMaps').SavedColumnMap>;

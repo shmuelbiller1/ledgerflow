@@ -34,7 +34,10 @@ test('the registered command is the one the screen saves through', () => {
 });
 
 test('the model accepts a full profile and refuses what must never be stored', () => {
-  assert.equal(entityProfilesProblem({ books: { legalName: 'Acme Ltd', taxIds: [{ country: 'IL', kind: 'vat', value: '123456789' }], address: { line1: '1 Rothschild Blvd', city: 'Tel Aviv' }, logoDataUrl: 'data:image/png;base64,AAAA' } }), null);
+  assert.equal(entityProfilesProblem({ books: { legalName: 'Acme Ltd', taxIds: [{ country: 'IL', kind: 'vat', value: '123456789' }], address: { line1: '1 Rothschild Blvd', city: 'Tel Aviv' }, logoDataUrl: 'data:image/png;base64,AAAA' }, labels: { 'world:subsidiary': { legalName: 'Subsidiary', parentEntityKey: 'world:parent' } } }), null);
+  assert.equal(compactEntityProfiles({ labels: { 'world:subsidiary': { legalName: 'Subsidiary', parentEntityKey: 'world:parent' } } }).labels?.['world:subsidiary'].parentEntityKey, 'world:parent');
+  assert.match(String(entityProfilesProblem({ labels: { 'world:a': { legalName: 'A', parentEntityKey: 'world:a' } } })), /cannot be its own parent/);
+  assert.match(String(entityProfilesProblem({ labels: { 'world:a': { legalName: 'A', parentEntityKey: 'world:b' }, 'world:b': { legalName: 'B', parentEntityKey: 'world:a' } } })), /cannot contain a cycle/);
   assert.match(String(entityProfilesProblem({ books: { taxIds: [{ country: 'il', kind: 'vat', value: '1' }] } })), /two uppercase letters/);
   assert.match(String(entityProfilesProblem({ books: { logoDataUrl: 'javascript:alert(1)' } })), /PNG or JPEG/);
   // an address that keeps a city but has no street line is refused by name, not dropped without a word

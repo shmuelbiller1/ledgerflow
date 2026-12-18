@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "sourceRevision": "709d8c3ad81293f703eac35d4d74d874474b6260",
+  "sourceRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
   "evidence": "SOURCE_PATTERN",
   "note": "Every src/server file that touches a network client must import src/server/utils/safeFetch or be reviewed here with a fingerprint stamp. The SEC-5 suite fails this record on drift.",
   "boundaryFile": "src/server/utils/safeFetch.ts",
   "entries": [
     {
       "id": "src/server/services/openAiCompatibleClient.ts",
-      "fingerprint": "f23422a851ff9ddef7224f908476541edd61be912ff08072a0e6d3c43d83384a",
-      "reviewedAtRevision": "55ef958fd28752bc1fdd82355cbbd1ec5ac5021e",
-      "note": "F-26 (AI #1, 2 Dec 2026): re-reviewed after adding AbortSignal.timeout to the one fetch; same configured endpoint, same request, no new destination."
+      "fingerprint": "48299dbc83bd03bbb68f67f88011857182a5827d57043965301ff451425532d8",
+      "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
+      "note": "#1423 local re-review at 881ede6: the sole fetch still targets only the server-configured base URL; request translation, combined abort deadlines, validated provider costs and non-propagation of error bodies were inspected and exercised by assistant-turn/OCR tests. No new destination or caller-controlled URL. Independent security audit remains open."
     }
   ],
   "scannedFiles": 426,

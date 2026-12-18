@@ -1,7 +1,7 @@
 import type { AnyCommandDefinition } from '../types';
 import { budgetDeleteCommand, budgetSaveCommand } from '../budgets';
 import { chartAccountCreateCommand, chartAccountDeleteCommand, chartAccountRegisterCommand, chartAccountUpdateCommand } from '../chartAccounts';
-import { consolidationVerifyCommand } from '../consolidation';
+import { consolidationPostEliminationsCommand, consolidationVerifyCommand } from '../consolidation';
 import { deepAuditCommand } from '../deepAudit';
 import { journalCreateCommand } from '../ledger';
 import { ledgerBulkCommand } from '../ledgerBulk';
@@ -53,6 +53,7 @@ export const ACCOUNTING_DOMAIN_COMMANDS: readonly AnyCommandDefinition[] = [
   budgetSaveCommand,
   budgetDeleteCommand,
   consolidationVerifyCommand,
+  consolidationPostEliminationsCommand,
   deepAuditCommand,
   journalCreateCommand,
   ledgerBulkCommand,

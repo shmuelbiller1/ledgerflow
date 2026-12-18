@@ -25,7 +25,7 @@ import {
   CUSTOM_FIELD_CSV_HEADERS, fieldValueProblem,
   type CustomFieldDef, type CustomFieldEntity, type CustomFieldType } from '../../../lib/customFields';
 
-const ENTITY_LABELS: Record<CustomFieldEntity, string> = { customer: 'Customers', vendor: 'Vendors', item: 'Items' };
+const ENTITY_LABELS: Record<CustomFieldEntity, string> = { customer: 'Customers', vendor: 'Vendors', item: 'Items', invoice: 'Invoices', bill: 'Bills', journal: 'Journal entries' };
 const TYPE_LABELS: Record<CustomFieldType, string> = {
   text: 'Text', number: 'Number', date: 'Date (YYYY-MM-DD)', choice: 'Choice' };
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
@@ -61,7 +61,7 @@ export default function CustomFieldsSettings() {
   const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved);
 
   const records = useMemo(() => {
-    const lists: Record<CustomFieldEntity, RecordLike[]> = { customer: customers || [], vendor: vendors || [], item: items || [] };
+    const lists: Record<CustomFieldEntity, RecordLike[]> = { customer: customers || [], vendor: vendors || [], item: items || [], invoice: [], bill: [], journal: [] };
     return lists[valuesType].filter(r => !workspaceId || !r.workspaceId || r.workspaceId === workspaceId)
       .map(r => ({ ...r, name: String(r.name || r.id) }))
       .sort((a, b) => a.name.localeCompare(b.name));

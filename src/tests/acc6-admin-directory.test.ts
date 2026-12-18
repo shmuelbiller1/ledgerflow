@@ -19,12 +19,35 @@ import type { Server } from 'node:http';
 import { callApi, closeServer, listenOnRandomPort, signTestJwt, useLiveApiEnv } from './helpers/liveApiServer';
 // the route module under test — imported so the authz inventory ties every directory endpoint to
 // this suite (authz-untested-ratchet), and so the mounting contract is checked here too
-import { registerAdminDirectoryRoutes } from '../server/routes/adminDirectoryRoutes';
+import { GrantCreateBody, GrantExtendBody, GrantRevokeBody, registerAdminDirectoryRoutes } from '../server/routes/adminDirectoryRoutes';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
 test('the directory routes register exactly one mounted entry point', () => {
   assert.equal(typeof registerAdminDirectoryRoutes, 'function');
+});
+
+test('grant route contracts accept every offered plan and enforce scope, reasons and operation ids', () => {
+  for (const level of ['full', 'growth', 'pro'] as const) {
+    const parsed = GrantCreateBody.parse({
+      email: 'tester@example.com', kind: 'complimentary', level,
+      scope: 'selected_workspaces', workspaceIds: ['ws-1'], reason: 'Approved cohort', operationId: 'operation-123',
+    });
+    assert.equal(parsed.level, level);
+    assert.deepEqual(parsed.workspaceIds, ['ws-1']);
+    assert.equal(parsed.operationId, 'operation-123');
+  }
+  assert.throws(() => GrantCreateBody.parse({
+    email: 'tester@example.com', kind: 'tester', level: 'pro', reason: 'Approved cohort',
+  }), /does not raise the plan meter/);
+  assert.throws(() => GrantCreateBody.parse({
+    email: 'tester@example.com', kind: 'tester', scope: 'selected_workspaces', reason: 'Approved cohort',
+  }), /Select at least one workspace/);
+  assert.throws(() => GrantExtendBody.parse({ expiresAt: '2027-01-01T00:00:00.000Z', reason: 'short' }), /at least 8/);
+  assert.equal(GrantExtendBody.parse({
+    expiresAt: '2027-01-01T00:00:00.000Z', reason: 'Extended cohort', operationId: 'operation-123',
+  }).operationId, 'operation-123');
+  assert.throws(() => GrantRevokeBody.parse({ reason: 'short' }), /at least 8/);
 });
 
 describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
@@ -107,6 +130,7 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
       await db.pool.query(`delete from public."platformGrants" where data->>'uid' = $1 or data->>'email' = $2`, [targetUid, targetEmail]);
       await db.pool.query('delete from public."auditLogs" where workspace_id = any($1::text[])', [[wsOwned, wsMember]]);
       await db.pool.query(`delete from public."auditLogs" where workspace_id = 'system' and (data->>'uid' = $1 or data->>'entityId' = $2)`, [adminUid, targetUid]);
+      await db.pool.query('delete from public."idempotencyKeys" where id like $1', [`%${tag}%`]);
       await db.pool.query('delete from auth.users where id in ($1::uuid, $2::uuid, $3::uuid)', [adminUid, targetUid, lonelyUid]);
       await db.terminate();
     }
@@ -596,16 +620,26 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
       assert.equal(grants[0].kind, 'tester');
       assert.ok(grants[0].expiresAt, 'an expiry was recorded from durationDays');
 
-      const extended = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/extend`, adminToken, {
+      const extendBody = {
         expiresAt: new Date(Date.now() + 21 * 86400_000).toISOString(),
         reason: 'Extending the tester window for the acceptance run',
-      });
+        operationId: `extend-route-${tag}`,
+      };
+      const extended = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/extend`, adminToken, extendBody);
       assert.equal(extended.status, 200, JSON.stringify(extended.json));
+      const extendedRetry = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/extend`, adminToken, extendBody);
+      assert.equal(extendedRetry.status, 200, JSON.stringify(extendedRetry.json));
+      assert.deepEqual(extendedRetry.json, extended.json, 'the HTTP extend retry replays the committed result');
 
-      const revoked = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/revoke`, adminToken, {
+      const revokeBody = {
         reason: 'Closing the tester grant after the acceptance run',
-      });
+        operationId: `revoke-route-${tag}`,
+      };
+      const revoked = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/revoke`, adminToken, revokeBody);
       assert.equal(revoked.status, 200, JSON.stringify(revoked.json));
+      const revokedRetry = await api('POST', `/api/v1/admin/platform-grants/${grants[0].id}/revoke`, adminToken, revokeBody);
+      assert.equal(revokedRetry.status, 200, JSON.stringify(revokedRetry.json));
+      assert.deepEqual(revokedRetry.json, revoked.json, 'the HTTP revoke retry replays instead of double-revoking');
       const afterRevoke = await api('GET', `/api/v1/admin/platform-grants?uid=${nobodyUid}`, adminToken);
       assert.deepEqual((afterRevoke.json as { data: unknown[] }).data, [], 'active list no longer shows it');
       const withEnded = await api('GET', `/api/v1/admin/platform-grants?uid=${nobodyUid}&includeEnded=true`, adminToken);
@@ -699,16 +733,36 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
   it('review: the plan filter follows effective entitlements, not the stale stored plan', async () => {
     const staleUid = crypto.randomUUID();
     const staleEmail = `staleplan.${tag}@example.test`;
+    const growthUid = crypto.randomUUID();
+    const growthEmail = `stalegrowth.${tag}@example.test`;
     await db.pool.query(
       `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
-       values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb)`, [staleUid, staleEmail]);
+       values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb),
+              ($3::uuid, $4, now(), '{"provider":"password"}'::jsonb)`,
+      [staleUid, staleEmail, growthUid, growthEmail]);
     await db.collection('users').doc(staleUid).set({ uid: staleUid, email: staleEmail, role: 'client', updatedAt: new Date().toISOString() });
+    await db.collection('users').doc(growthUid).set({ uid: growthUid, email: growthEmail, role: 'client', updatedAt: new Date().toISOString() });
     // a Free workspace whose complimentary grant expired before the sweep: the mirror still says
     // enterprise while enforcement answers through the retained baseline
     const wsStale = `ws_staleplan_${tag}`;
     await db.collection('workspaces').doc(wsStale).set({
       currency: 'USD', uid: staleUid, name: 'Stale Plan', plan: 'enterprise', planBeforeGrant: 'free',
       members: [staleUid], createdAt: new Date().toISOString(),
+    });
+    // The lower-tier grant mirrors are candidate plans too: an expired-but-unswept Growth
+    // complimentary grant leaves plan='growth' with baseline 'free' (review P2).
+    const wsGrowth = `ws_stalegrowth_${tag}`;
+    await db.collection('workspaces').doc(wsGrowth).set({
+      currency: 'USD', uid: growthUid, name: 'Stale Growth', plan: 'growth', planBeforeGrant: 'free',
+      members: [growthUid], createdAt: new Date().toISOString(),
+    });
+    const expiredGrowthGrant = `lf_grant_expgrowth_${tag}`;
+    await db.collection('platformGrants').doc(expiredGrowthGrant).set({
+      id: expiredGrowthGrant, uid: growthUid, email: growthEmail, kind: 'complimentary', level: 'growth',
+      scope: 'all_owned_workspaces', reason: 'expired growth mirror fixture',
+      grantedBy: { uid: adminUid, email: adminEmail },
+      grantedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      expiresAt: new Date(Date.now() - 60_000).toISOString(), status: 'active',
     });
     try {
       const enterprise = await api('GET', '/api/v1/admin/users?plan=enterprise', adminToken);
@@ -717,12 +771,22 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
         'a stale Enterprise mirror with no covering grant must not read as Enterprise');
       const free = await api('GET', '/api/v1/admin/users?plan=free', adminToken);
       assert.equal(free.status, 200, JSON.stringify(free.json));
-      assert.ok((free.json as { users: { uid: string }[] }).users.some(u => u.uid === staleUid),
+      const freeUsers = (free.json as { users: { uid: string }[] }).users;
+      assert.ok(freeUsers.some(u => u.uid === staleUid),
         'the same owner is Free while enforcement enforces Free');
+      assert.ok(freeUsers.some(u => u.uid === growthUid),
+        'a Free owner with an expired-but-unswept Growth grant mirror is still under the Free filter');
+      const growth = await api('GET', '/api/v1/admin/users?plan=growth', adminToken);
+      assert.equal(growth.status, 200, JSON.stringify(growth.json));
+      assert.ok(!(growth.json as { users: { uid: string }[] }).users.some(u => u.uid === growthUid),
+        'the expired Growth mirror must not read as Growth');
     } finally {
+      await db.collection('platformGrants').doc(expiredGrowthGrant).delete();
       await db.collection('workspaces').doc(wsStale).delete();
+      await db.collection('workspaces').doc(wsGrowth).delete();
       await db.collection('users').doc(staleUid).delete();
-      await db.pool.query('delete from auth.users where id = $1::uuid', [staleUid]);
+      await db.collection('users').doc(growthUid).delete();
+      await db.pool.query('delete from auth.users where id = any($1::uuid[])', [[staleUid, growthUid]]);
     }
   });
 

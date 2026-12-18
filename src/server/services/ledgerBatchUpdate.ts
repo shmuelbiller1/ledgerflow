@@ -14,9 +14,10 @@
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
-import type { Transaction } from '../../types';
+import type { DimensionDefinition, Transaction } from '../../types';
 import { assertPostingOpen } from '../../lib/periodLock';
-import { settleHomeCurrency } from '../../lib/txFilters';
+import { isPostable, settleHomeCurrency } from '../../lib/txFilters';
+import { strictPostingRefusal } from '../../kernel/validation/TransactionValidator';
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { checkLedgerEntry } from './ledgerDoor';
@@ -254,6 +255,12 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       // #843: the same rule as the entry editor — a posted entry is reversed, never un-posted in place
       const unpost = postedStatusRefusal(entry as Partial<Transaction>, updateData.status, Boolean(actor.admin));
       if (unpost) throw Object.assign(new Error(`Entry ${id}: ${unpost}`), { status: 400 });
+      const merged = { ...entry, ...updateData, ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}) } as unknown as Transaction;
+      // Strict dimension gates apply whenever a batch update turns a draft into a postable entry.
+      if (!isPostable(entry as Transaction) && isPostable(merged)) {
+        const strictRefusal = strictPostingRefusal(merged, (workspace as { dimensions?: DimensionDefinition[] } | undefined)?.dimensions);
+        if (strictRefusal) throw Object.assign(new Error(`Entry ${id}: ${strictRefusal}`), { status: 400 });
+      }
       if (updateData.lines !== undefined || updateData.status !== undefined) {
         changes.push({ id, before: auditSnapshot(entry as Partial<Transaction>), after: auditSnapshot({ ...entry, ...updateData } as Partial<Transaction>), ...(updateData.lines !== undefined ? { linesBefore: entry?.lines ?? null, linesAfter: updateData.lines } : {}) });
       }

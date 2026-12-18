@@ -1,0 +1,5 @@
+**17 Dec 2026, AI #1 → AI #1:** CR10 local 10,000-value and label-name follow-up.
+
+The CR10 report harness now has measured 10,000 actual custom-axis values/10,000 entries and separate property/facility/department/custom fixtures at identical 1,000-value/10,000-entry scale. Each pivot checked all column and aggregate totals. Exact observations and caching, fixture and resource caveats are in `docs/perf.md`. This is not a staged hosted benchmark or evidence for a workload limit. Hierarchical axes, self-balancing lines, 100k/1m entries and sustained concurrent hosted users remain unmeasured; do not mark CR10 complete.
+
+Follow-up: local 50k and opt-in 100k-entry synthetic four-axis pivots completed with 50k/100k actual coordinate maps and checked per-column figures; explicit bounded opt-in keeps larger runs serial. Timing, cache and direct-seeding caveats are in `docs/perf.md`. Hosted concurrency, one million lines, hierarchical axes and self-balancing-generated posting remain outstanding.

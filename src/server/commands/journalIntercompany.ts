@@ -1,5 +1,5 @@
 import { WRITERS } from './types';
-import { nonempty, integer, optionalText, z } from '../../lib/validation';
+import { nonempty, integer, optionalText, trimmedNonempty, z } from '../../lib/validation';
 import { isDeepStrictEqual } from 'node:util';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { computeIntercompanyIdentityHash } from '../../lib/selfBalancingDimensions';
@@ -12,9 +12,17 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import { formatTzDate } from '../utils/formatTzDate';
 import type { CommandDefinition } from './types';
 
+const bookLabels = z.record(z.string().min(1).max(64), trimmedNonempty)
+  .refine(labels => Object.keys(labels).length <= 50, 'At most 50 dimension labels are supported')
+  .optional();
+
 export const intercompanyInput = z.object({
   sourceWorkspaceId: nonempty, targetWorkspaceId: nonempty, amountCents: integer,
   description: optionalText, date: optionalText, sourceAccountId: optionalText, targetAccountId: optionalText, targetAmountCents: integer.optional(),
+  /** Dimension labels for both generated source-book lines; required when the source book enforces a strict axis. */
+  sourceDimensions: bookLabels,
+  /** Dimension labels for both generated target-book lines; required when the target book enforces a strict axis. */
+  targetDimensions: bookLabels,
 }).strict();
 type IntercompanyPrepared = Awaited<ReturnType<typeof prepareIntercompany>>;
 type IntercompanyResult = { sourceTxId: string; targetTxId: string; sharedIdentityHash: string; sourceName: string; targetName: string; sourceAmount: number; targetAmount: number };
@@ -88,8 +96,36 @@ export function needsPartnerTag(account: ChartRow, chart: ChartRow[]): boolean {
   return chart.some(a => a.id === account.id) && !account.intercompanyPartnerId;
 }
 
+const STANDARD_LABEL_AXES = new Set(['project', 'department', 'location', 'class']);
+
+/** Validate book-specific labels against that workspace's own axes before any generated line receives them. */
+function bookLabelAssignments(ws: DocumentData, given: Record<string, string> | undefined, book: 'source' | 'target'): Record<string, string> {
+  if (!given) return {};
+  const axes = Array.isArray(ws.dimensions)
+    ? (ws.dimensions as Array<{ id?: unknown }>).map(axis => String(axis?.id || '')).filter(id => id && id !== 'category')
+    : [];
+  const allowed = new Set([...axes, ...STANDARD_LABEL_AXES]);
+  for (const id of Object.keys(given)) {
+    if (!allowed.has(id)) throw new HttpError(`${ws.name || 'The workspace'} has no "${id}" dimension to label on the ${book} book.`, 400);
+  }
+  return { ...given };
+}
+
+function labelLine<T extends Record<string, unknown>>(line: T, labels: Record<string, string>): T {
+  if (Object.keys(labels).length === 0) return line;
+  const next: Record<string, unknown> = {
+    ...line,
+    dimensions: { ...((line.dimensions as Record<string, string> | undefined) || {}), ...labels },
+  };
+  if (labels.class) next.class = labels.class;
+  if (labels.location) next.location = labels.location;
+  if (labels.project) next.project = labels.project;
+  if (labels.department) next.department = labels.department;
+  return next as T;
+}
+
 async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition<typeof intercompanyInput>['prepare']>>[0], input: z.output<typeof intercompanyInput>) {
-  const { sourceWorkspaceId, targetWorkspaceId, amountCents, description, date, sourceAccountId, targetAccountId, targetAmountCents: givenTargetCents } = input;
+  const { sourceWorkspaceId, targetWorkspaceId, amountCents, description, date, sourceAccountId, targetAccountId, targetAmountCents: givenTargetCents, sourceDimensions, targetDimensions } = input;
   const user = ctx.user; const db = ctx.db;
   if (sourceWorkspaceId !== ctx.workspaceId) throw new HttpError('Workspace mismatch', 403);
   // PR-024: a negative amount flips the direction of only one side across currencies, creating cash on
@@ -112,6 +148,8 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
   };
   const sourceCurrency = bookCurrency(sourceWsData);
   const targetCurrency = bookCurrency(targetWsData);
+  const sourceLabels = bookLabelAssignments(sourceWsData, sourceDimensions, 'source');
+  const targetLabels = bookLabelAssignments(targetWsData, targetDimensions, 'target');
   let targetCents = amountCents;
   if (sourceCurrency !== targetCurrency) {
     if (typeof givenTargetCents !== 'number' || !Number.isSafeInteger(givenTargetCents) || givenTargetCents <= 0) {
@@ -180,7 +218,7 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
         amountCents: -amountCents, // Credit Cash (Asset Down)
         description: `Transfer Out`
       }
-    ]
+    ].map(line => labelLine(line, sourceLabels))
   };
 
   // TARGET: Dr Asset/Expense / Cr Intercompany Clearing (Liability Up)
@@ -209,7 +247,7 @@ async function prepareIntercompany(ctx: Parameters<NonNullable<CommandDefinition
         amountCents: -targetCents, // Credit Due To (Liability Up)
         description: `Due To ${sourceWsData.name}`
       }
-    ]
+    ].map(line => labelLine(line, targetLabels))
   };
 
   // 4. Validate both transactions before posting

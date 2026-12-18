@@ -17,6 +17,28 @@ function setup() {
 const counters = (): TestCounters => ({ runs: 0, previews: 0, audits: 0, afterCommit: 0 });
 const run = (db: MemoryDb, value = input, key?: string, c = counters()) => runRegisteredCommand(fakeRequest(owner, value, key), { definition: withLegacyInputIdempotencyHash(journalIntercompanyCommand), workspaceId: source, input: value }, runnerDependencies(db, c));
 
+test('enforced book axes refuse unlabelled transfers, reject unknown labels and accept per-book labels', async () => {
+  const db = setup();
+  const strictDims = [{ id: 'property', name: 'Property', role: 'attributed', enforceOnPost: true }];
+  db.seed(`workspaces/${source}`, { uid: owner.uid, name: 'Source', currency: 'USD', dimensions: strictDims });
+  db.seed(`workspaces/${target}`, { uid: owner.uid, name: 'Target', currency: 'USD', dimensions: strictDims });
+  const missing = await run(db);
+  assert.equal(missing.ok, false, 'both strict books require their labels');
+  assert.equal(db.entries('transactions').length, 0);
+  const unknown = await run(db, { ...input, sourceDimensions: { bogus: 'x' }, targetDimensions: { property: 't2' } } as typeof input, 'transfer-unknown');
+  assert.equal(unknown.ok, false);
+  if (!unknown.ok) assert.equal(unknown.status, 400);
+  assert.equal(db.entries('transactions').length, 0);
+  const partial = await run(db, { ...input, sourceDimensions: { property: 's1' } } as typeof input, 'transfer-partial');
+  assert.equal(partial.ok, false, 'a missing target label refuses the whole transfer');
+  assert.equal(db.entries('transactions').length, 0);
+  const result = ids(await run(db, { ...input, sourceDimensions: { property: 's1' }, targetDimensions: { property: 't2' } } as typeof input, 'transfer-labelled'));
+  const sourceEntry = db.read(`transactions/${result.sourceTxId}`) as { lines: Array<{ dimensions?: Record<string, string> }> };
+  const targetEntry = db.read(`transactions/${result.targetTxId}`) as { lines: Array<{ dimensions?: Record<string, string> }> };
+  assert.deepEqual(sourceEntry.lines.map(l => l.dimensions), [{ property: 's1' }, { property: 's1' }]);
+  assert.deepEqual(targetEntry.lines.map(l => l.dimensions), [{ property: 't2' }, { property: 't2' }]);
+});
+
 test('intercompany creates reciprocal entries and audits both books exactly once on retry', async () => {
   const db = setup(); const c = counters();
   const preview = await previewCommand(fakeRequest(owner, input), { definition: journalIntercompanyCommand, workspaceId: source, input }, runnerDependencies(db));

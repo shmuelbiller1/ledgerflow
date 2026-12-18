@@ -14,7 +14,8 @@ import { checkFigures } from '../../lib/figureCheck';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { formatMoney } from '../../lib/moneyFormat';
 import { answerCents } from '../../lib/askBooks';
-import { cachedToolCall, runAssistantTurn, turnMetric, type AssistantTurnInput, type AssistantTurnMetric } from './assistantTurn';
+import { cachedToolCall, mergeModelCostCoverage, runAssistantTurn, turnMetric, type AssistantTurnInput, type AssistantTurnMetric } from './assistantTurn';
+import type { AiCallTrace } from './aiGateway';
 import type { ModelChoice } from './assistantModels';
 
 export type CodeRoute =
@@ -253,21 +254,21 @@ export interface ModelRule { choose: (routerReason: string) => ModelChoice; stro
  * A model turn as the person sees it: float noise rounded out of its amounts (tidyFigures), and its
  * amounts checked against the tool results (figureCheck). Without a rule, `input.model` answers.
  */
-async function modelTurn(input: AssistantTurnInput & { currency?: string | null }, routerReason: string, rule?: ModelRule): Promise<{ answer: string; metric: AssistantTurnMetric }> {
+async function modelTurn(input: AssistantTurnInput & { currency?: string | null }, routerReason: string, rule?: ModelRule): Promise<{ answer: string; metric: AssistantTurnMetric; traces: AiCallTrace[] }> {
   const turn = await modelTurnRaw(input, routerReason, rule);
   const answer = tidyFigures(turn.answer, input.currency);
-  if (!turn.metric.ok) return { answer, metric: turn.metric };
+  if (!turn.metric.ok) return { answer, metric: turn.metric, traces: turn.traces };
   const check = checkFigures(answer, turn.toolResults, input.question, input.currency);
   const metric = { ...turn.metric, figuresChecked: check.checked, figuresUntraced: check.untraced.length };
   // Still unexplained after the strong model had its turn (or with no strong model to ask): the answer is
   // shown, with the amounts the books did not give named, so nobody acts on a figure nothing backs.
-  return { answer: check.untraced.length ? `${answer}\n\n${untracedNote(check.untraced)}` : answer, metric };
+  return { answer: check.untraced.length ? `${answer}\n\n${untracedNote(check.untraced)}` : answer, metric, traces: turn.traces };
 }
 
 const untracedNote = (amounts: string[]) =>
   `Please check: I could not match ${amounts.slice(0, 3).join(', ')}${amounts.length > 3 ? ' and others' : ''} to a figure in your books.`;
 
-type RawTurn = { answer: string; metric: AssistantTurnMetric; toolResults: unknown[] };
+type RawTurn = { answer: string; metric: AssistantTurnMetric; toolResults: unknown[]; traces: AiCallTrace[] };
 
 /**
  * The model loop with the written model rule. The chosen model answers; the strong model answers again
@@ -292,12 +293,16 @@ async function modelTurnRaw(input: AssistantTurnInput & { currency?: string | nu
   const retryDrafted = b.toolsCalled.some(name => name.startsWith('propose_'));
   const keepFirst = !b.ok && a.ok && !retryDrafted;
   const chosen = keepFirst ? first : retry;
-  return { answer: chosen.answer, toolResults: chosen.toolResults, metric: { ...(keepFirst ? a : b), ok: keepFirst || b.ok, modelTier: keepFirst ? choice.tier : 'strong',
+  return { answer: chosen.answer, toolResults: chosen.toolResults, traces: [...first.traces, ...retry.traces], metric: { ...(keepFirst ? a : b), ok: keepFirst || b.ok, modelTier: keepFirst ? choice.tier : 'strong',
     modelReason: untraced ? 'figure-check-failed' : 'simple-model-failed',
     modelCalls: a.modelCalls + b.modelCalls, inputTokens: a.inputTokens + b.inputTokens, outputTokens: a.outputTokens + b.outputTokens,
     cachedInputTokens: a.cachedInputTokens + b.cachedInputTokens, toolsCalled: [...a.toolsCalled, ...b.toolsCalled],
+    ...((a.unreportedTokenCalls || b.unreportedTokenCalls) ? { unreportedTokenCalls: (a.unreportedTokenCalls ?? 0) + (b.unreportedTokenCalls ?? 0) } : {}),
     toolCacheHits: a.toolCacheHits + b.toolCacheHits, answerMs: a.totalMs + b.answerMs, totalMs: a.totalMs + b.totalMs,
-    costCents: a.costCents === null || b.costCents === null ? null : a.costCents + b.costCents } };
+    costCents: a.costCents === null || b.costCents === null ? null : a.costCents + b.costCents,
+    ...((a.costCents === null || b.costCents === null) ? { knownCostCents: (a.ok ? (a.costCents ?? a.knownCostCents ?? 0) : 0) + (b.ok ? (b.costCents ?? b.knownCostCents ?? 0) : 0) } : {}),
+    ...((a.providerCostByModel || b.providerCostByModel) ? { providerCostByModel: mergeModelCostCoverage([...(a.providerCostByModel ?? []), ...(b.providerCostByModel ?? [])]) } : {}),
+    ...((a.providerCostCalls || b.providerCostCalls) ? { providerCostCents: (a.providerCostCents ?? 0) + (b.providerCostCents ?? 0), providerCostCalls: (a.providerCostCalls ?? 0) + (b.providerCostCalls ?? 0) } : {}) } };
 }
 
 /**
@@ -306,7 +311,7 @@ async function modelTurnRaw(input: AssistantTurnInput & { currency?: string | nu
  * cache); otherwise — or when the tool's answer is not complete enough to state — the model loop
  * answers (path `model`), on the model the rule chooses.
  */
-export async function answerTurn(input: AssistantTurnInput & { currency: string | null; modelRule?: ModelRule }): Promise<{ answer: string; metric: AssistantTurnMetric }> {
+export async function answerTurn(input: AssistantTurnInput & { currency: string | null; modelRule?: ModelRule }): Promise<{ answer: string; metric: AssistantTurnMetric; traces: AiCallTrace[] }> {
   const now = input.now ?? (() => performance.now());
   const started = now();
   const decision = routeQuestion(input.question);
@@ -337,13 +342,13 @@ export async function answerTurn(input: AssistantTurnInput & { currency: string 
     const answer = wordCodeAnswer(decision.route, result, input.currency);
     if (answer) {
       const ended = now();
-      return { answer, metric: turnMetric({ path: hits === toolsUsed.length ? 'cache' : 'code', traces: [], toolsOffered: 0, toolsCalled: toolsUsed,
+      return { answer, traces: [], metric: turnMetric({ path: hits === toolsUsed.length ? 'cache' : 'code', traces: [], toolsOffered: 0, toolsCalled: toolsUsed,
         toolCacheHits: hits, answerMs: ended - started, totalMs: ended - started, ok: true }) };
     }
     // fell back: the person also waited for the code tool, so its time and name count in this turn
     const spent = now() - started;
     const fallback = await modelTurn(input, 'code-answer-incomplete', input.modelRule);
-    return { answer: fallback.answer, metric: { ...fallback.metric,
+    return { answer: fallback.answer, traces: fallback.traces, metric: { ...fallback.metric,
       toolsCalled: [...toolsUsed, ...fallback.metric.toolsCalled], toolCacheHits: fallback.metric.toolCacheHits + hits,
       answerMs: Math.round(fallback.metric.answerMs + spent), totalMs: Math.round(fallback.metric.totalMs + spent) } };
   }

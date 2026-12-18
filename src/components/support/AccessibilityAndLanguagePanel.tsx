@@ -63,7 +63,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
               type="button"
               onClick={() => setLanguage('en')}
               aria-pressed={language === 'en'}
-              className={`min-h-11 px-3 text-xs font-medium ${language === 'en' ? 'bg-[var(--text)] text-[var(--bg)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
+              className={`min-h-11 px-3 text-xs font-medium ${language === 'en' ? 'bg-[var(--text)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
             >
               English
             </button>
@@ -71,7 +71,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
               type="button"
               onClick={() => setLanguage('he')}
               aria-pressed={language === 'he'}
-              className={`min-h-11 px-3 text-xs font-medium ${language === 'he' ? 'bg-[var(--text)] text-[var(--bg)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
+              className={`min-h-11 px-3 text-xs font-medium ${language === 'he' ? 'bg-[var(--text)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
             >
               עברית
             </button>
@@ -137,7 +137,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
               aria-pressed={selectedScreen === row.screenId}
               className={`min-h-11 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 ${
                 selectedScreen === row.screenId
-                  ? 'bg-[var(--text)] text-[var(--bg)] border-[var(--text)]'
+                  ? 'bg-[var(--text)] text-[var(--surface)] border-[var(--text)]'
                   : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)]'
               }`}
             >

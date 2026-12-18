@@ -54,6 +54,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     const apiLimiter = rateLimit({ windowMs: 60_000, limit: 100 });
     app.use('/api/v1/billing', apiLimiter, apiAuthenticate, billingRouter);
     app.use('/api/v1/commands', apiLimiter, apiAuthenticate, commandRouter);
+    app.use('/api/ai', aiRouter);
     app.use('/api/v1/ai', aiRouter);
     server = app.listen(0, '127.0.0.1');
     await new Promise<void>(resolve => server.once('listening', resolve));
@@ -98,7 +99,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     const ref = db.collection('workspaces').doc(id);
     await ref.create({ uid, name: 'Protocol test', plan: 'starter', members: [uid], computeCreditBalance: 1_000, ...fields });
     t.after(async () => {
-      for (const table of ['invites', 'notifications', 'auditLogs', 'billingLedgerTraces', 'workspaceShards', 'stripeProcessedEvents', 'errorLogs']) {
+      for (const table of ['invites', 'notifications', 'auditLogs', 'billingLedgerTraces', 'workspaceShards', 'stripeProcessedEvents', 'errorLogs', 'idempotencyKeys']) {
         await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [id]);
       }
       await ref.delete();
@@ -161,6 +162,25 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     assert.deepEqual((await ws.ref.get()).data()?.roles, { [listed.uid]: 'accountant', [admin.uid]: 'bookkeeper' });
     assert.equal((await ws.rows('auditLogs')).size, 1);
     assert.equal((await ws.rows('notifications')).size, 1);
+  });
+
+  test('concurrent invitations cannot both reserve the last seat', async t => {
+    const owner = await person(t);
+    const outsider = await person(t);
+    const ws = await workspace(t, owner.uid, { plan: 'free', maxSeats: 2, roles: { [owner.uid]: 'owner' } });
+    const invite = async (email: string, token = owner.token) => {
+      const response = await fetch(`${origin}/api/v1/commands/workspace.invite`, {
+        method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json',
+          'idempotency-key': randomUUID(), 'x-forwarded-for': testClient },
+        body: JSON.stringify({ workspaceId: ws.id, input: { email, role: 'viewer' } }),
+      });
+      return { status: response.status, json: await response.json() };
+    };
+    assert.equal((await invite('forbidden@example.test', outsider.token)).status, 403);
+    const results = await Promise.all([invite('first@example.test'), invite('second@example.test')]);
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 402], JSON.stringify(results));
+    assert.equal((await ws.rows('invites')).docs.filter(doc => doc.data().status === 'pending').length, 1);
+    assert.deepEqual((await ws.ref.get()).data()?.members, [owner.uid]);
   });
 
   test('the named join previews without joining, requires two step, and replays without consuming a second seat', async t => {
@@ -287,7 +307,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     assert.equal((await ws.rows('auditLogs')).size, 0);
   });
 
-  test('AI tasks bill the execution and refund a failure; analysis and classification charge suggestions without posting', async t => {
+  test('OCR uses the assistant meter; other legacy AI routes refuse without model calls or charges; classification remains available without posting', async t => {
     const owner = await person(t);
     const outsider = await person(t);
     const ws = await workspace(t, owner.uid, { creditCostMultiplier: 1, quotaCentsMultiplier: 1 });
@@ -295,39 +315,71 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     const { getShardedCounterValue } = await import('../server/services/shardedCounterService');
     const credit = () => getShardedCounterValue(db, ws.id, 'computeCreditBalance', 1_000);
     let fails = false;
-    const model = t.mock.method(AIBackendService, 'processTask', async () => {
-      assert.equal(await credit(), fails ? 700 : 850, 'the task is debited before executing');
-      if (fails) throw new Error('mocked provider outage');
-      return { suggestions: ['A receipt total to review'] };
+    const payloads: Array<Record<string, unknown>> = [];
+    const model = t.mock.method(AIBackendService, 'processTask', async (_task: string, _payload: Record<string, unknown>, traces: import('../server/services/aiGateway').AiCallTrace[] = []) => {
+      payloads.push(_payload);
+      if (fails) {
+        traces.push({ model: 'ocr-test', inputTokens: 0, outputTokens: 0, tokenUsageIncomplete: true, ms: 1, ok: false, providerCostCents: 0.3 });
+        throw new Error('mocked provider outage');
+      }
+      traces.push({ model: 'ocr-test', inputTokens: 100, outputTokens: 10, ms: 1, ok: true, costCents: 1, providerCostCents: 0.2 });
+      return { suggestions: [] };
     });
     const task = '/api/v1/ai/process';
-    const receipt = { task: 'parse-receipt', payload: { workspaceId: ws.id, image: 'local-fixture' } };
+    const browserTask = '/api/ai/process';
+    const base64Data = Buffer.from('fake image bytes').toString('base64');
+    const receipt = { task: 'parse-receipt', payload: {
+      workspaceId: ws.id, base64Data, mimeType: 'image/png', context: 'receipt labels', fallbackCurrency: 'USD',
+      image: 'not-forwarded', selectedModel: 'not-forwarded',
+    } };
+    assert.equal((await post(task, undefined, receipt)).status, 401);
     assert.equal((await post(task, outsider.token, receipt)).status, 403);
-    assert.equal(model.mock.callCount(), 0);
-    assert.deepEqual(await post(task, owner.token, receipt), { status: 200, json: { suggestions: ['A receipt total to review'] } });
-    assert.equal(await credit(), 850);
+    const ocr = await post(browserTask, owner.token, receipt);
+    assert.equal(ocr.status, 200, JSON.stringify(ocr.json));
     fails = true;
-    assert.deepEqual(await post(task, owner.token, receipt), { status: 503, json: { status: 'error', message: 'mocked provider outage' } });
-    assert.equal(await credit(), 850, 'a failed retry is a new call but leaves no debit');
+    const failedOcr = await post(task, owner.token, receipt);
+    assert.equal(failedOcr.status, 503);
     assert.equal(model.mock.callCount(), 2);
+    assert.deepEqual(payloads, [
+      { base64Data, mimeType: 'image/png', context: 'receipt labels', fallbackCurrency: 'USD' },
+      { base64Data, mimeType: 'image/png', context: 'receipt labels', fallbackCurrency: 'USD' },
+    ], 'only declared OCR fields reach the provider service; workspace and model selectors are not payload data');
+    for (const legacyTask of ['strategic-analysis', 'generate-forecast', 'parse-statement']) {
+      const refused = await post(task, owner.token, { task: legacyTask, payload: { workspaceId: ws.id } });
+      assert.equal(refused.status, 503, legacyTask);
+      assert.equal(refused.json.code, 'LEGACY_AI_UNAVAILABLE', legacyTask);
+    }
+    assert.equal(model.mock.callCount(), 2, 'non-OCR tasks never reach the provider service');
+    assert.equal(await credit(), 1000, 'OCR uses AI credits, not the retired fixed-weight compute balance');
+    const ocrTraces = (await ws.rows('billingLedgerTraces')).docs.map(doc => doc.data()).filter(row => row.algorithmName === 'ASSISTANT_TURN');
+    assert.equal(ocrTraces.length, 2);
+    assert.deepEqual(ocrTraces.map(row => row.aiCredits).toSorted((a, b) => a - b), [0, 12], 'the successful OCR call is priced with markup; the failed call is free');
+    assert.deepEqual(ocrTraces.map(row => row.calls.length), [1, 1]);
+    assert.deepEqual(ocrTraces.map(row => row.calls[0].providerCostCents).toSorted((a, b) => a - b), [0.2, 0.3], 'provider-reported cost stays separate for reconciliation');
+    const { assistantUsage } = await import('../server/middleware/planCapacity');
+    const usage = await assistantUsage(db, ws.id, (await ws.ref.get()).data());
+    assert.equal(usage?.credits?.used, 12);
+    assert.equal(usage?.costCents, 1);
 
     const localFetch = globalThis.fetch;
     let generated = 0;
     t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       const dest = input instanceof Request ? input.url : String(input);
       if (dest.startsWith(`${origin}/`)) return localFetch(input, init);
-      assert.equal(new URL(dest).hostname, 'generativelanguage.googleapis.com');
       generated++;
-      return Response.json({ candidates: [{ content: { role: 'model', parts: [{ text: '{"analysis":"A suggested review"}' }] } }],
-        usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 3, totalTokenCount: 11 } });
+      throw new Error('disabled endpoints must not call a provider');
     });
     const analyze = '/api/v1/brain/analyze';
     const question = { workspaceId: ws.id, prompt: 'What did you notice?', ephemeralData: [{ description: 'Unposted sample' }] };
+    assert.equal((await post(analyze, undefined, question)).status, 401);
+    assert.equal((await post(analyze, outsider.token, question)).status, 403);
     for (let i = 0; i < 2; i++) {
-      assert.deepEqual(await post(analyze, owner.token, question), { status: 200, json: { status: 'success', analysis: 'A suggested review' } });
+      const result = await post(analyze, owner.token, question);
+      assert.equal(result.status, 503);
+      assert.equal(result.json.code, 'LEGACY_AI_UNAVAILABLE');
     }
-    assert.equal(generated, 2);
-    assert.equal(await credit(), 828);
+    assert.equal(generated, 0);
+    assert.equal(await credit(), 1000);
 
     const single = { workspaceId: ws.id, description: 'A not yet posted shop visit' };
     const batch = { workspaceId: ws.id, descriptions: ['First not yet posted', 'Second not yet posted'] };
@@ -338,7 +390,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     assert.equal(b.status, 200, JSON.stringify(b.json));
     assert.equal(b.json.predictions.length, 2);
     const names = (await ws.rows('billingLedgerTraces')).docs.map(doc => doc.data().algorithmName).toSorted();
-    assert.deepEqual(names, ['AI_BRAIN_ANALYZE_QUERY', 'AI_BRAIN_ANALYZE_QUERY', 'AI_TASK_parse-receipt', 'ALGO_CLASSIFIER_BAYESIAN_BATCH', 'ALGO_CLASSIFIER_BAYESIAN_SINGLE']);
+    assert.deepEqual(names, ['ALGO_CLASSIFIER_BAYESIAN_BATCH', 'ALGO_CLASSIFIER_BAYESIAN_SINGLE', 'ASSISTANT_TURN', 'ASSISTANT_TURN']);
     for (const table of ['transactions', 'journalEntries', 'documents', 'invoices', 'auditLogs']) assert.equal((await ws.rows(table)).size, 0, table);
   });
 });

@@ -21,7 +21,8 @@
 - [x] `silent-catch` src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout
 - [x] `silent-catch` src/components/finance/CreditNotesView.tsx:95 — (anonymous)
 - [x] `silent-catch` src/components/finance/PettyCashView.tsx:69 — writePreference
-- [ ] `silent-catch` src/components/forensics/Vault.tsx:324 — handleInjectTransaction
+- [x] `silent-catch` src/components/forensics/Vault.tsx:324 — handleInjectTransaction
+  - fixed in #1392 (de5ceb392): the document-to-ledger link is saved before success is reported
 - [x] `silent-catch` src/components/hr/DirectDepositDialog.tsx:18 — readCompany
 - [x] `silent-catch` src/components/hr/DirectDepositDialog.tsx:63 — download
 - [x] `silent-catch` src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate
@@ -171,8 +172,10 @@
 - [ ] `server-partial-batch-commit` src/server/services/notificationService.ts:164 — batch.commit
 - [ ] `server-partial-batch-commit` src/server/services/retentionService.ts:94 — batch.commit
 - [ ] `server-partial-batch-commit` src/server/services/workspacePurgeService.ts:82 — batch.commit
-- [ ] `server-unkeyed-payment-path` src/server/commands/payments.ts:105 — createPaymentInTransaction (#114)
-- [ ] `server-unkeyed-payment-path` src/server/commands/payments.ts:161 — createPaymentInTransaction (#114)
+- [x] `server-unkeyed-payment-path` src/server/commands/payments.ts:105 — createPaymentInTransaction (#114)
+  - checked 18 Dec on main 690ee73a5 (review agent, AI #1 spot-check): already handled in the code — the call runs inside a keyed or preview path
+- [x] `server-unkeyed-payment-path` src/server/commands/payments.ts:161 — createPaymentInTransaction (#114)
+  - checked 18 Dec on main 690ee73a5 (review agent, AI #1 spot-check): already handled in the code — the call runs inside a keyed or preview path
 - [ ] `sql-trusted-server-exemption` supabase/migrations/20260924190000_init.sql:198 — lf_guard
 - [ ] `sql-trusted-server-exemption` supabase/migrations/20260924190000_init.sql:279 — lf_guard
 - [ ] `sql-trusted-server-exemption` supabase/migrations/20260924210000_server_ids.sql:29 — lf_guard

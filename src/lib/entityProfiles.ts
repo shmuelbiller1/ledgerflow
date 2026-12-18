@@ -41,6 +41,10 @@ export interface EntityAddress {
 
 /** One entity's profile: legal name, tax ids, registered address, logo. */
 export interface EntityProfile {
+  /** Stable `dimensionId:nodeId` key of the parent entity profile in a shared workspace (Path B). */
+  parentEntityKey?: string;
+  /** Parent company's workspace ID for a separate-workspace entity (Path A). Informational only; does not grant access or change group consolidation. */
+  parentCompanyWorkspaceId?: string;
   /** the name the entity is registered under */
   legalName?: string;
   /** the identification numbers it holds */
@@ -89,6 +93,8 @@ const addressSchema = z.object({
 });
 
 const profileSchema = z.object({
+  parentEntityKey: z.string().trim().max(200).optional(),
+  parentCompanyWorkspaceId: z.string().trim().max(200).optional(),
   legalName: z.string().trim().max(200).optional(),
   taxIds: z.array(taxIdSchema).max(MAX_TAX_IDS, `An entity may hold at most ${MAX_TAX_IDS} tax ids.`).optional(),
   address: addressSchema.optional(),
@@ -106,6 +112,8 @@ const profileSchema = z.object({
  */
 const formText = (max: number) => z.string().max(max).optional();
 const formProfileSchema = z.object({
+  parentEntityKey: formText(200),
+  parentCompanyWorkspaceId: formText(200),
   legalName: formText(400),
   taxIds: z.array(z.object({ country: z.string().max(10), kind: z.enum(TAX_ID_KINDS), value: z.string().max(128) })).max(50).optional(),
   address: z.object({ line1: formText(400), line2: formText(400), city: formText(200), region: formText(200), postalCode: formText(80), country: formText(200) }).optional(),
@@ -124,6 +132,8 @@ const profilesSchema = z.object({
 /** Drop what a form leaves blank, so an empty field clears itself instead of saving "". */
 function compactProfile(profile: EntityProfile): EntityProfile | undefined {
   const out: EntityProfile = {};
+  if (profile.parentEntityKey?.trim()) out.parentEntityKey = profile.parentEntityKey.trim();
+  if (profile.parentCompanyWorkspaceId?.trim()) out.parentCompanyWorkspaceId = profile.parentCompanyWorkspaceId.trim();
   if (profile.legalName?.trim()) out.legalName = profile.legalName.trim();
   const taxIds = (profile.taxIds || []).filter((id) => id.value?.trim());
   // the country is only trimmed: the check refuses lower case ("il"), so nothing that passes it is changed here
@@ -200,6 +210,18 @@ export function entityProfilesProblem(value: unknown, options: {
   if (targets > MAX_ENTITY_PROFILES) return `A workspace may describe at most ${MAX_ENTITY_PROFILES} entities.`;
   const logos = entityLogoBytes(compacted);
   if (logos > MAX_TOTAL_LOGO_BYTES) return `All logos together may be at most ${MAX_TOTAL_LOGO_BYTES / 1024} KB; these are ${Math.ceil(logos / 1024)} KB. Use smaller logos or remove one.`;
+  const parents = new Map(Object.entries(compacted.labels || {}).map(([key, profile]) => [key, profile.parentEntityKey]));
+  for (const [key, parent] of parents) {
+    if (!parent) continue;
+    if (parent === key) return 'An entity cannot be its own parent.';
+    const seen = new Set([key]);
+    let current: string | undefined = parent;
+    while (current && parents.has(current)) {
+      if (seen.has(current)) return 'Entity parent relationships cannot contain a cycle.';
+      seen.add(current);
+      current = parents.get(current);
+    }
+  }
   return null;
 }
 

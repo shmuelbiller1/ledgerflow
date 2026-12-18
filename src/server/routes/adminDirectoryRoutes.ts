@@ -38,18 +38,20 @@ const reasonField = z.string().trim().min(8, 'A reason of at least 8 characters 
 
 const SuspendBody = z.object({ reason: reasonField });
 const RevokeSessionsBody = z.object({ reason: reasonField });
+const operationIdField = z.string().trim().min(8).max(64).optional();
 
-const GrantCreateBody = z.object({
+export const GrantCreateBody = z.object({
   email: z.string().trim().toLowerCase().email().optional(),
   uid: z.string().trim().optional(),
   kind: z.enum(['tester', 'complimentary']),
-  level: z.enum(['full']).optional(),
+  level: z.enum(['full', 'growth', 'pro']).optional(),
   scope: z.enum(['all_owned_workspaces', 'selected_workspaces']).default('all_owned_workspaces'),
   workspaceIds: z.array(z.string().min(1)).optional(),
   durationDays: z.number().int().min(1).max(3650).optional(),
   expiresAt: z.string().datetime().optional(),
   reason: reasonField,
   purpose: z.string().trim().max(500).optional(),
+  operationId: operationIdField,
 }).superRefine((val, ctx) => {
   if (!val.email && !val.uid) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['email'], message: 'Provide the email or user id of the person' });
@@ -58,12 +60,15 @@ const GrantCreateBody = z.object({
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['workspaceIds'], message: 'Select at least one workspace' });
   }
   if (val.kind === 'complimentary' && !val.level) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['level'], message: 'A complimentary grant needs its level (full)' });
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['level'], message: 'A complimentary grant needs its level (full, growth or pro)' });
+  }
+  if (val.kind === 'tester' && val.level) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['level'], message: 'A tester grant does not raise the plan meter; omit level' });
   }
 });
 
-const GrantExtendBody = z.object({ expiresAt: z.string().datetime(), reason: reasonField });
-const GrantRevokeBody = z.object({ reason: reasonField });
+export const GrantExtendBody = z.object({ expiresAt: z.string().datetime(), reason: reasonField, operationId: operationIdField });
+export const GrantRevokeBody = z.object({ reason: reasonField, operationId: operationIdField });
 
 export function registerAdminDirectoryRoutes(app: express.Express): void {
   // B1/E1: the complete directory — search, filters, stable keyset paging, counts, orphans listed
@@ -276,7 +281,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const body = GrantRevokeBody.parse(req.body);
       const authReq = req as AuthenticatedRequest;
       const result = await revokePlatformGrant(getDb(),
-        { uid: authReq.user.uid, email: authReq.user.email || '' }, grantId, body.reason);
+        { uid: authReq.user.uid, email: authReq.user.email || '' }, grantId, body.reason,
+        extractCanonicalOperationId(req));
       res.json({ status: 'success', data: result });
     } catch (err) {
       handleApiError(res, err);
@@ -291,7 +297,8 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const authReq = req as AuthenticatedRequest;
       const result = await extendPlatformGrant(getDb(),
         { uid: authReq.user.uid, email: authReq.user.email || '' },
-        grantId, new Date(body.expiresAt).toISOString(), body.reason);
+        grantId, new Date(body.expiresAt).toISOString(), body.reason,
+        extractCanonicalOperationId(req));
       res.json({ status: 'success', data: result });
     } catch (err) {
       handleApiError(res, err);

@@ -253,7 +253,7 @@ export default function CashFlowPredictor() {
                 {!hasAdvisorIncluded && (
                   <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 text-xs text-[var(--text)] flex items-center justify-between gap-4">
                     <span>
-                      <strong>{forecastText('forecast.preview', 'Owner Advisor Preview:')}</strong> {forecastText('forecast.previewPlans', 'Included on Growth, Scale, and Firm plans (or via the $29/mo Owner Advisor add-on).')}
+                      <strong>{forecastText('forecast.preview', 'Owner Advisor Preview:')}</strong> {forecastText('forecast.previewPlans', 'This preview is available on your current plan.')}
                     </span>
                   </div>
                 )}

@@ -135,9 +135,12 @@ describe('SBX-1 assistant token, read tools and routes (PostgreSQL)', { skip: !u
     assert.equal(sends.length, 0);
 
     // list_records / get_record / search_records see the draft; fields that grant access never leave.
+    // #1029: free-text customer/vendor notes and tax-status fields are withheld from the assistant.
     const listed = await f.tool('list_records', { collection: 'customers', orderBy: { field: 'name' }, limit: 10, count: true });
     assert.equal(listed.status, 200, JSON.stringify(listed.json));
-    assert.deepEqual((listed.json.records as Array<{ id: string; notes: string }>).map(r => [r.id, r.notes]), [[customerId, notes]]);
+    const listedCustomers = listed.json.records as Array<{ id: string; name?: string; notes?: unknown }>;
+    assert.deepEqual(listedCustomers.map(r => [r.id, r.name]), [[customerId, 'Acme Design']]);
+    assert.equal(listedCustomers[0].notes, undefined, 'customer notes are hidden from the assistant by the party field policy');
     assert.equal(listed.json.total, 1);
     const got = await f.tool('get_record', { collection: 'invoices', id: invoiceId });
     assert.equal(got.status, 200);

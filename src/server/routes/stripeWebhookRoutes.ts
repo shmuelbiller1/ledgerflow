@@ -49,7 +49,10 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
         }
         
         // --- 2. Subscription Upgrade & Credit Provisioning ---
-        if (isPaid && (session.mode === 'subscription' || session.metadata?.plan)) {
+        // A one-off payment (including an invoice or future AI pack) is never a subscription,
+        // even if it carries plan metadata. Retain mode-less legacy subscription events.
+        if (isPaid && session.mode !== 'payment' && !session.metadata?.invoiceId
+            && (session.mode === 'subscription' || (!session.mode && session.metadata?.plan))) {
           const workspaceId = session.metadata?.workspaceId;
           const plan = session.metadata?.plan || 'pro';
           

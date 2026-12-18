@@ -8,6 +8,7 @@ import AISettings from '../components/platform/settings/AISettings';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
+import { useLedgerStore } from '../stores/useLedgerStore';
 import { DAILY_TOOL_IDS, DAILY_TOOL_LABELS } from '../config/businessNavigation';
 import { getSupabase } from '../lib/db/client';
 
@@ -123,6 +124,24 @@ test('a failed sandbox list can be retried and guest sessions cannot make assist
   assert.ok(screen.getByText(/Sign in and select a workspace/));
   assert.equal(screen.queryByRole('button', { name: 'Start assistant' }), null);
   assert.equal(calls, 2);
+});
+
+test('assistant world boundary setting offers world values and saves the selected node', async () => {
+  const workspace = setComponentWorkspace('owner');
+  useAuthStore.setState({ workspaces: [{ ...workspace, dimensions: [{ id: 'world', name: 'Legal entity', isWorld: true }] }] });
+  useLedgerStore.getState().setDimensionNodes([{ id: 'world-a', workspaceId: workspace.id, dimensionId: 'world', description: 'World A', status: 'active' }] as never);
+  const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
+  globalThis.fetch = (async (input, init) => {
+    calls.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+    return Response.json({ status: 'success', data: {} });
+  }) as typeof fetch;
+  render(<AISettings />);
+  const picker = screen.getByLabelText('Assistant world read boundary');
+  fireEvent.change(picker, { target: { value: 'world-a' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save assistant boundary' }));
+  await waitFor(() => assert.equal(calls.length, 1));
+  assert.match(calls[0].url, /workspace.settings$/);
+  assert.deepEqual(calls[0].body, { workspaceId: workspace.id, input: { assistantWorldScope: 'world-a' } });
 });
 
 test('matching settings still send workspace-scoped commands without a model selection', async () => {

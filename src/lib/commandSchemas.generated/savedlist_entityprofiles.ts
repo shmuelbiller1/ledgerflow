@@ -5,11 +5,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "type": "object",
   "properties": {
     "workspaceId": COMMAND_SCHEMA_PARTS.part112,
-    "revision": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 64
-    }
+    "revision": COMMAND_SCHEMA_PARTS.part_520c691f88f728d6668deec0a0defaef2a596faac395f0a4690e9e6dba2d21f6
   },
   "additionalProperties": COMMAND_SCHEMA_PARTS.part1
 } as const;

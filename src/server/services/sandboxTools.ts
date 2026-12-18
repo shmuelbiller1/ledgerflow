@@ -2,7 +2,7 @@ import { todayIn } from './assistantFacts';
 import { trimmedNonempty, integer, id200, z } from '../../lib/validation';
 import { evaluateAmountExpression } from '../../lib/amountExpression';
 import { answerCents, readQuestion, type AskReading } from '../../lib/askBooks';
-import type { ChartAccount, DimensionDefinition, DimensionNode } from '../../types';
+import type { ChartAccount, DimensionDefinition, DimensionNode, TransactionLine } from '../../types';
 import { FieldPath, type Firestore, type Query } from '../db/firestore';
 import { parseFields, pickFields } from '../http/sparseFields';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -91,6 +91,71 @@ function liveScalar(value: unknown): boolean {
 function liveRecord(record: Record<string, unknown>, collection: string): Record<string, unknown> {
   const allowed = liveFields(collection);
   return Object.fromEntries(Object.entries(record).filter(([key, value]) => allowed.has(key) && liveScalar(value)));
+}
+
+/** Collections whose lines (transactions/journal entries) or items (invoices/documents) are world-checked. */
+const LINE_DETAIL_COLLECTIONS = new Set(['transactions', 'journalEntries']);
+const ITEM_DETAIL_COLLECTIONS = new Set(['invoices', 'bills', 'estimates', 'creditNotes', 'vendorCredits', 'purchaseOrders', 'documents']);
+
+/** The detail arrays this collection can disclose: lines for ledger entries, items for documents, or both defensively. */
+function detailArrays(record: Record<string, unknown>, collection: string): TransactionLine[][] {
+  const arrays: TransactionLine[][] = [];
+  const add = (key: 'lines' | 'items') => {
+    if (Array.isArray(record[key])) arrays.push(record[key] as TransactionLine[]);
+  };
+  if (LINE_DETAIL_COLLECTIONS.has(collection)) add('lines');
+  else if (ITEM_DETAIL_COLLECTIONS.has(collection)) { add('items'); add('lines'); }
+  else { add('lines'); add('items'); }
+  return arrays;
+}
+
+/** Every explicit world assignment stored on one object: direct field, dimension map and world tags. */
+function explicitWorlds(value: Record<string, unknown>): { values: string[]; invalid: boolean } {
+  const values: string[] = [];
+  let invalid = false;
+  if (Object.hasOwn(value, 'worldId') && value.worldId !== undefined && value.worldId !== null) {
+    if (typeof value.worldId !== 'string' || !value.worldId.trim()) invalid = true;
+    else values.push(value.worldId);
+  }
+  const dimensions = value.dimensions;
+  if (dimensions && typeof dimensions === 'object' && !Array.isArray(dimensions)) {
+    for (const [key, raw] of Object.entries(dimensions as Record<string, unknown>)) {
+      if (key.normalize('NFC').toLowerCase() !== 'world') continue;
+      if (raw === undefined || raw === null) continue;
+      if (typeof raw !== 'string' || !raw.trim()) invalid = true;
+      else values.push(raw);
+    }
+  }
+  const tags = Array.isArray(value.tags) ? value.tags : [];
+  for (const tag of tags) {
+    if (typeof tag !== 'string') continue;
+    const separator = tag.indexOf(':');
+    if (separator < 1 || tag.slice(0, separator).trim().normalize('NFC').toLowerCase() !== 'world') continue;
+    const raw = tag.slice(separator + 1).trim();
+    if (!raw) invalid = true;
+    else values.push(raw);
+  }
+  return { values, invalid };
+}
+
+/** A scoped assistant sees only records carrying an explicit exact world value on every disclosed detail line. */
+function hasExplicitWorld(record: unknown, worldId: string, collection: string): boolean {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return false;
+  const document = record as Record<string, unknown>;
+  const header = explicitWorlds(document);
+  // Every explicit header assignment must name the selected boundary; conflicting or empty values are withheld.
+  if (header.invalid || header.values.some(value => value !== worldId)) return false;
+  const arrays = detailArrays(document, collection);
+  const populated = arrays.filter(array => array.length > 0);
+  if (populated.length > 0) {
+    return populated.every(items => items.every(item => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+      const detail = explicitWorlds(item as unknown as Record<string, unknown>);
+      // Each detail line must carry its own matching assignment; a header value never stands in for it.
+      return !detail.invalid && detail.values.length > 0 && detail.values.every(value => value === worldId);
+    }));
+  }
+  return header.values.length > 0;
 }
 function liveCollection(collection: string) {
   if (collection === 'employees') refuse('Employee records are not available in the read-only assistant');
@@ -216,7 +281,7 @@ function fieldValue(record: Record<string, unknown>, path: string): unknown {
   return path.split('.').reduce<unknown>((value, part) => (value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined), record);
 }
 
-export async function listRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox') {
+export async function listRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string) {
   const input = listRecordsInput.parse(raw);
   const checkField = policy === 'live-assistant' ? liveField : sandboxField;
   if (policy === 'live-assistant') liveCollection(input.collection);
@@ -227,6 +292,28 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
   for (const filter of input.where ?? []) {
     if (filter.field === 'workspaceId') continue;
     query = query.where(filter.field, filter.op, filter.value);
+  }
+  if (policy === 'live-assistant' && worldScope) {
+    if (input.cursor) refuse('Pagination is unavailable with an assistant world boundary; narrow the filters.', 400, 'WORLD_SCOPE_LIMIT');
+    const snapshot = await query.limit(2001).get();
+    if (snapshot.docs.length > 2000) refuse('This result is too large to prove the assistant world boundary. Add filters and try again.', 400, 'WORLD_SCOPE_LIMIT');
+    const rows = snapshot.docs
+      .map(doc => ({ ...doc.data(), id: doc.id }) as Record<string, unknown>)
+      .filter(record => hasExplicitWorld(record, worldScope, input.collection));
+    const orderField = input.orderBy?.field ?? 'id';
+    const direction = input.orderBy?.direction === 'desc' ? -1 : 1;
+    rows.sort((a, b) => {
+      const av = orderField === 'id' ? a.id : fieldValue(a, orderField);
+      const bv = orderField === 'id' ? b.id : fieldValue(b, orderField);
+      if (av === bv) return String(a.id).localeCompare(String(b.id)) * direction;
+      if (av === undefined || av === null) return -direction;
+      if (bv === undefined || bv === null) return direction;
+      const comparison = typeof av === 'number' && typeof bv === 'number' ? av - bv : String(av).localeCompare(String(bv));
+      return Math.sign(comparison) * direction;
+    });
+    const page = rows.slice(0, input.limit);
+    const fields = parseFields(input.fields?.join(','));
+    return { collection: input.collection, records: pickFields(page.map(row => liveRecord(row, input.collection)), fields), nextCursor: null, ...(input.count ? { total: rows.length } : {}) };
   }
   const orderField = input.orderBy?.field ?? 'id';
   const direction = input.orderBy?.direction ?? 'asc';
@@ -249,19 +336,19 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
   return { collection: input.collection, records: pickFields(rows.map(row => (policy === 'live-assistant' ? liveRecord(row, input.collection) : sandboxRecord(row, input.collection))), fields), nextCursor, ...(total !== undefined ? { total } : {}) };
 }
 
-export async function getRecord(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox') {
+export async function getRecord(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string) {
   const input = getRecordInput.parse(raw);
   if (policy === 'live-assistant') liveCollection(input.collection);
   if (input.id.includes('/')) refuse('An id cannot contain a slash');
   const doc = await db.collection(input.collection).doc(input.id).get();
   const data = doc.data();
-  if (!doc.exists || data?.workspaceId !== workspaceId) refuse('No such record in these books', 404, 'NOT_FOUND');
+  if (!doc.exists || data?.workspaceId !== workspaceId || (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, input.collection))) refuse('No such record in these books', 404, 'NOT_FOUND');
   return { collection: input.collection, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, input.collection) : sandboxRecord({ ...data, id: doc.id }, input.collection) };
 }
 
 const norm = (s: unknown) => (typeof s === 'string' ? s.normalize('NFC').toLocaleLowerCase() : typeof s === 'number' ? String(s) : '');
 
-export async function searchRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox') {
+export async function searchRecords(db: Firestore, workspaceId: string, raw: unknown, policy: ReadPolicy = 'sandbox', worldScope?: string) {
   const input = searchRecordsInput.parse(raw);
   if (policy === 'live-assistant') input.collections.forEach(liveCollection);
   const needle = norm(input.text);
@@ -275,6 +362,7 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
     const searchFields = SEARCH_FIELDS.filter(field => (availableFields ? availableFields.has(field) : !fieldPolicy || isReadablePath(field, fieldPolicy)));
     for (const doc of snap.docs) {
       const data = doc.data() as Record<string, unknown>;
+      if (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, collection)) continue;
       const field = searchFields.find(name => norm(data[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
       if (!field) continue;
       matches.push({ collection, id: doc.id, matched: field, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, collection) : sandboxRecord({ ...data, id: doc.id }, collection) });
