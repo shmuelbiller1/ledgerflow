@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { toast } from 'sonner';
 import { Combine, Mail, Pencil, Phone, StickyNote, Tag, UserRound } from 'lucide-react';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -10,6 +11,8 @@ import { DELIVERY_METHODS, deliveryLabel, preferredDelivery } from '../../lib/de
 import { accountNumberProblem, maskAccount, normalizeAccountNumber } from '../../lib/paymentRun';
 import InlineEdit from '../ui/InlineEdit';
 import { listCompletions, suggestionsFrom } from '../../lib/inlineEdit';
+import CustomFieldInputs from '../ui/CustomFieldInputs';
+import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/customFields';
 
 const COMMON_CURRENCIES = ['USD', 'EUR', 'GBP', 'ILS', 'CAD', 'AUD', 'JPY', 'CHF'];
 import { formatDate } from '../../lib/utils';
@@ -20,6 +23,39 @@ import PartyOpeningBalance from './PartyOpeningBalance';
 import type { PartySide } from './PartyModal';
 import type { Customer, Vendor } from '../../types';
 
+/** Scoped to one party by its React key: switching customer/vendor resets the draft to that party's
+ * stored values, while a failed save for the same party keeps the user's edits and blocks re-entry. */
+function PartyCustomFieldsEditor({ definitions, side, initialValues, canEdit, onSave }: {
+  definitions: CustomFieldDef[];
+  side: PartySide;
+  initialValues: Record<string, unknown>;
+  canEdit: boolean;
+  onSave: (values: Record<string, unknown>) => Promise<boolean>;
+}) {
+  const [values, setValues] = useState<Record<string, unknown>>(initialValues);
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (saving) return;
+    const problem = customFieldRequiredProblem(definitions, side, values);
+    if (problem) { toast.error(problem); return; }
+    setSaving(true);
+    try {
+      const saved = await onSave(values);
+      if (saved) toast.success('Custom fields saved');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="space-y-2">
+      <CustomFieldInputs definitions={definitions} entityType={side} values={values} onChange={setValues} disabled={!canEdit || saving} />
+      <button type="button" disabled={!canEdit || saving} onClick={() => void save()} className="rounded border border-[var(--line)] px-3 py-2 text-xs disabled:opacity-50">
+        {saving ? 'Saving…' : 'Save additional fields'}
+      </button>
+    </div>
+  );
+}
+
 /**
  * On a customer's or vendor's page: address, default currency, how documents are delivered, tags
  * and the people to contact, an Edit button (the shared contact form), and a notes timeline
@@ -29,7 +65,9 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
   const id = useId();
   const { updateEntity } = useEntityOperations();
   const user = useAuthStore(s => s.user);
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
+  const workspaceCurrency = currentWorkspace?.currency || 'USD';
+  const partyCustomFields = (currentWorkspace?.customFields || []) as CustomFieldDef[];
   const role = useCurrentRole();
   // I-23: the tags used on the workspace's customers and vendors, most used first (any case is one tag); both
   // lists load on demand, so the panel asks for them itself (AGENTS.md)
@@ -47,7 +85,13 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
   const [merging, setMerging] = useState(false);
   const [note, setNote] = useState('');
   const path = side === 'customer' ? 'customers' : 'vendors';
+  const initialCustomValues = ((party.metadata as Record<string, unknown> | undefined)?.customFields || {}) as Record<string, unknown>;
   const notes = party.noteLog || [];
+
+  const saveCustomFields = async (values: Record<string, unknown>) => {
+    const saved = await updateEntity(path, party.id, { metadata: { ...party.metadata, customFields: values } }, 'Custom fields saved').catch(() => false);
+    return Boolean(saved);
+  };
 
   const saveNote = async () => {
     if (!note.trim()) return;
@@ -164,6 +208,17 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
           <dd className="text-slate-900 dark:text-white"><PartyOpeningBalance side={side} party={party} /></dd>
         </div>
       </dl>
+
+      {partyCustomFields.some(def => def.entityType === side) && (
+        <PartyCustomFieldsEditor
+          key={`${side}:${party.id}`}
+          definitions={partyCustomFields}
+          side={side}
+          initialValues={initialCustomValues}
+          canEdit={canEdit}
+          onSave={saveCustomFields}
+        />
+      )}
 
       {(party.contacts || []).length > 0 && (
         <div>

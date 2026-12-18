@@ -107,6 +107,7 @@ const blockedClient: ModelClient = { models: { generateContent: async () => { th
 const passThrough: ToolCache = { read: async (_tool, _args, run) => ({ value: (await run()).value, hit: false }) };
 
 const LIVE_READ_TOOLS = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview']);
+const WORLD_SCOPED_READ_TOOLS = new Set(['list_records', 'get_record', 'search_records', 'calculate']);
 // Member-readable collections only; this must be reviewed when adding a new collection.
 const LIVE_COLLECTIONS = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
 const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents'];
@@ -218,24 +219,46 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     const { question, turnId, recent } = parsed.data;
     const sandbox = await helpers.readableSandbox(live, req);
     const { workspaceId, workspace, user } = sandbox;
+    const rawWorldScope = workspace.assistantWorldScope;
+    const worldScope = typeof rawWorldScope === 'string' && rawWorldScope.trim() ? rawWorldScope.trim() : undefined;
+    if (rawWorldScope !== undefined && rawWorldScope !== null && !worldScope) {
+      throw new CommandRefusal('The assistant world boundary is invalid. Ask a workspace owner to correct it.', 403, 'ASSISTANT_WORLD_SCOPE');
+    }
     let execution: TurnExecution | undefined;
     // A live-read turn has no sandbox to bind to: it claims in the 'live' scope, keyed by the person and
     // the workspace, so a repeated question replays the stored reply instead of running the model twice.
     // Without a turnId a live read stays unclaimed (the answer returns directly, as before).
-    if (helpers.readOnly && turnId) {
+    if (!worldScope && helpers.readOnly && turnId) {
       const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: null, scope: 'live', turnId }, question);
       if (claim.kind !== 'claimed') return sendClaim(res, claim, true);
       execution = claim.execution;
     } else if (!helpers.readOnly) {
       if (!turnId) throw new CommandRefusal('This draft needs a turn ID. Refresh and try again.', 400, 'TURN_ID_REQUIRED');
+      // Even a world-scoped draft turn binds its turn ID to the person and sandbox. Its stored reply
+      // stays content-free (see reply below), so the answer is never replayed while scoped, but a
+      // lost response cannot let the same turn ID draft a second time.
       const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: sandbox.sandboxId, scope: 'sandbox', turnId }, question);
-      if (claim.kind !== 'claimed') return sendClaim(res, claim, false);
+      if (claim.kind !== 'claimed') {
+        // A stored reply from before the world boundary was enabled must not cross the new scope.
+        // The completed claim stays in place, so the same turn ID still cannot draft a second time.
+        if (worldScope && claim.kind === 'replay') {
+          res.set('Cache-Control', 'no-store');
+          return res.status(403).json({ status: 'error', code: 'ASSISTANT_WORLD_SCOPE', message: 'Turn-result replay is unavailable while a world read boundary is active. Start a fresh question.' });
+        }
+        return sendClaim(res, claim, false);
+      }
       execution = claim.execution;
     }
     const runTurn = async () => {
     const reply = async (body: Record<string, unknown>, status = 200) => {
-      if (execution) await completeTurn(live.pool, execution, status, fitReplyBody(body));
-      else if (turnId) {
+      if (execution) {
+        // Scoped turns persist only a content-free execution receipt: status and code, never the
+        // answer, links, memory or amounts that could carry world data across a boundary change.
+        const stored = worldScope
+          ? { status: body.status, ...(typeof body.code === 'string' ? { code: body.code } : {}), withheld: true }
+          : fitReplyBody(body);
+        await completeTurn(live.pool, execution, status, stored);
+      } else if (turnId && !worldScope) {
         await saveTurnResult(live.pool, workspaceId, user.uid, turnId, fitReplyBody(body))
           .catch((err: unknown) => console.warn('[assistant] turn result save failed:', err instanceof Error ? err.message : String(err)));
       }
@@ -248,7 +271,8 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
 
     // Optional memory (issue #1067): OFF unless this person turned it on for this workspace. A failure to read it
     // never stops the turn; the turn simply runs without history.
-    const memory = await readMemorySettings(live.pool, workspaceId, user.uid).catch(() => null);
+    // Prior chats can contain answers from before a world boundary was enabled; never include or extend them in a scoped turn.
+    const memory = worldScope ? null : await readMemorySettings(live.pool, workspaceId, user.uid).catch(() => null);
     // the database's own clock, the same one the settings and delete times are written with
     const turnStartedAt = memory?.enabled
       ? await live.pool.query<{ t: Date }>('select now() as t').then(r => r.rows[0]?.t, () => undefined)
@@ -257,7 +281,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       ? await readMessages(live.pool, workspaceId, user.uid).then(m => planContext(m, memory, Date.now())).catch(() => null)
       : null;
     // with memory on, the remembered history already holds this chat; otherwise the chat on screen keeps the thread
-    const historyText = history ? renderHistory(history) : renderScreenChat(recent ?? []);
+    const historyText = worldScope ? 'Conversation history is withheld while a world read boundary is active.' : history ? renderHistory(history) : renderScreenChat(recent ?? []);
     const usage = await assistantUsage(live, workspaceId, workspace);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     const decision = routeQuestion(question);
@@ -274,12 +298,15 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       ? geminiReadTools.filter(tool => LIVE_READ_TOOLS.has(String(tool.name))).map(tool => liveToolDeclaration(tool, true))
       : assistantToolsFor(commands, question)[0].functionDeclarations
         .filter(tool => !['list_proposals', 'preview_proposal', 'remembered_choices'].includes(String(tool.name)))
-        .map(tool => LIVE_READ_TOOLS.has(String(tool.name)) ? liveToolDeclaration(tool, false) : tool)) as FunctionDeclaration[];
+        .map(tool => LIVE_READ_TOOLS.has(String(tool.name)) ? liveToolDeclaration(tool, false) : tool))
+      .filter(tool => !worldScope || !LIVE_READ_TOOLS.has(String(tool.name)) || WORLD_SCOPED_READ_TOOLS.has(String(tool.name))) as FunctionDeclaration[];
 
     // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
     const onToolResult = (name: string, value: unknown) => addAnswerLinks(links, recordLinksFromTool(name, value), MAX_FOUND_LINKS);
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
+      // Defense in depth: scoped turns cannot invoke a broad reader even if a model returns an unoffered tool name.
+      if (worldScope && LIVE_READ_TOOLS.has(name) && !WORLD_SCOPED_READ_TOOLS.has(name)) return { error: 'This read is unavailable under the assistant world boundary.' };
       // Defense in depth: even an unexpected model response cannot reach proposals or unlisted tools.
       if ((helpers.readOnly || LIVE_READ_TOOLS.has(name)) && !liveReadAllowed(name, args)) return { error: helpers.readOnly ? 'This is a read-only assistant; this tool is not available.' : 'This tool is not available to the assistant.' };
       if (name === 'find_command' && !helpers.readOnly) {
@@ -330,7 +357,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     const discover = (tool: string, result: unknown): FunctionDeclaration[] => {
       if (helpers.readOnly || tool !== 'find_command') return [];
       const matches = (result as { matches?: Array<{ tool?: FunctionDeclaration }> })?.matches ?? [];
-      return matches.flatMap(match => match.tool && commands.some(command => String(match.tool!.name) === `propose_${command.name.replaceAll('.', '_')}`) ? [match.tool] : []);
+      return matches.flatMap(match => match.tool && commands.some(command => String(match.tool!.name) === `propose_${command.name.replaceAll('.', '_').toLowerCase()}`) ? [match.tool] : []);
     };
 
     // The first model call of the turn (a model question, or a code answer that fell short) first takes
@@ -358,7 +385,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       facts: [historyText, assistantFacts({ today: todayIn(typeof workspace.timezone === 'string' ? workspace.timezone : null), timeZone: typeof workspace.timezone === 'string' ? workspace.timezone : null, currency: typeof workspace.currency === 'string' ? workspace.currency : null,
         fiscalYearStartMonth: typeof workspace.fiscalYearStartMonth === 'number' ? workspace.fiscalYearStartMonth : null,
         fiscalYearStartDay: typeof workspace.fiscalYearStartDay === 'number' ? workspace.fiscalYearStartDay : null })].filter(Boolean).join('\n\n'),
-      cache: helpers.readOnly ? passThrough : sandboxToolCache(live.pool, sandbox, 'turn-private-v1', { timeZone: workspace.timezone }),
+      cache: helpers.readOnly ? passThrough : sandboxToolCache(live.pool, sandbox, 'turn-private-v1', { timeZone: workspace.timezone, worldScope }),
       currency: typeof workspace.currency === 'string' ? workspace.currency : null,
       modelRule: { choose: reason => chooseModel(question, reason, commands, models), strong: models.strong },
     });
@@ -413,7 +440,10 @@ export function assistantTurnResultHandler<Sandbox extends { workspaceId: string
   return async (req: express.Request, res: express.Response) => {
     const turnId = turnIdParam.safeParse(req.params.turnId);
     if (!turnId.success) throw new CommandRefusal('Unknown assistant turn', 400, 'INVALID_INPUT');
-    const { workspaceId, user, sandboxId } = await helpers.readableSandbox(live, req);
+    const { workspaceId, user, sandboxId, workspace } = await helpers.readableSandbox(live, req);
+    if (workspace.assistantWorldScope !== undefined && workspace.assistantWorldScope !== null) {
+      return res.status(403).json({ status: 'error', code: 'ASSISTANT_WORLD_SCOPE', message: 'Turn-result replay is unavailable while a world read boundary is active. Start a fresh question.' });
+    }
     // A live-read turn claims with no sandbox: the same store is read in the 'live' scope.
     const claim = await readExecution(live.pool, { workspaceId, userId: user.uid, turnId: turnId.data, sandboxId: helpers.readOnly ? null : sandboxId, scope: helpers.readOnly ? 'live' : 'sandbox' });
     if (claim) return sendClaim(res, claim, helpers.readOnly === true);

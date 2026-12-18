@@ -17,6 +17,11 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
   const uid = useAuthStore(s => s.user?.uid || '');
   const role = useCurrentRole();
   const canShare = role === 'owner' || role === 'accountant' || role === 'bookkeeper';
+  const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
+  const worldNodes = React.useMemo(() => dimensionNodes.filter(node => node.dimensionId === 'world'), [dimensionNodes]);
+  const [worldSelection, setWorldSelection] = useState<{ customerId: string; value: string } | null>(null);
+  const storedWorldId = String((customer as Customer & { portalWorldId?: string }).portalWorldId || '');
+  const worldId = worldSelection?.customerId === customer.id ? worldSelection.value : storedWorldId;
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState<{ scope: string; message: string } | null>(null);
   const pending = useRef(false);
@@ -35,16 +40,17 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
     pending.current = true;
     setBusy(true);
     try {
-      const data = await runCommand<{ token?: string }>({
+      const data = await runCommand<{ token?: string; worldId?: string }>({
         path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/customers/${encodeURIComponent(customer.id)}/portal-link`,
         method,
+        ...(method === 'POST' && worldId ? { body: { worldId } } : {}),
       }) ?? {};
       if (!stillCurrent()) return;
       if (method === 'POST' && (typeof data.token !== 'string' || !data.token.trim())) {
         throw new Error('The server accepted the request but returned no link. Refresh the customer before trying again.');
       }
       const next = method === 'POST' ? data.token! : null;
-      useLedgerStore.setState(s => ({ customers: s.customers.map(c => (c.id === customer.id ? { ...c, portalToken: next } : c)) }));
+      useLedgerStore.setState(s => ({ customers: s.customers.map(c => (c.id === customer.id ? { ...c, portalToken: next, portalWorldId: next ? data.worldId || undefined : undefined } : c)) }));
       if (next) {
         let copied = false;
         if (navigator.clipboard?.writeText) {
@@ -76,6 +82,7 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
     <section aria-labelledby={`portal-${customer.id}`} className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-2 text-sm">
       <h3 id={`portal-${customer.id}`} className="font-semibold text-[var(--text)] flex items-center gap-2"><Link2 className="w-4 h-4" aria-hidden="true" /> Customer portal</h3>
       <p className="text-xs text-[var(--muted)]">A private link where <bdi>{customer.name}</bdi> sees their invoices and pays them, without signing in.</p>
+      {canShare && worldNodes.length > 0 && !needsRefresh && <label className="block text-xs">World scope (optional): <select value={worldId} disabled={busy} onChange={event => setWorldSelection({ customerId: customer.id, value: event.target.value })} className="ms-2 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1"><option value="">All worlds</option>{worldNodes.map(node => <option key={node.id} value={node.id}>{node.description}</option>)}</select><span className="ms-2 text-[var(--muted)]">A scoped link shows only invoices tagged to that world.</span></label>}
       {needsRefresh ? (
         <p role="alert" className="text-xs text-rose-600">Could not confirm the link's current state: {uncertain.message} Reload the customer from the server before sharing or changing its link.</p>
       ) : link ? (

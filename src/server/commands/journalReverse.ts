@@ -143,7 +143,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     // 2. IN-MEMORY PREPARATION & VALIDATION
     const reversalId = db.collection('transactions').doc().id;
     const reversalLines = TransactionTemplates.buildReversalLines(origData.lines || [], origData.description);
-    const allowedMetaKeys = ['confidence', 'vaultDocId', 'tags', 'note', 'category', 'source', 'batchId', 'project', 'department'];
+    const allowedMetaKeys = ['confidence', 'vaultDocId', 'tags', 'note', 'category', 'source', 'batchId', 'project', 'department', 'consolidationOnly'];
     const cleanOrigMeta: Record<string, unknown> = {};
     if (origData.metadata) {
       for (const k of allowedMetaKeys) {
@@ -179,7 +179,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       user: { uid: user.uid, admin: user.admin },
       wsData,
       accountsMap: accMap
-    }, undefined, t);
+    }, undefined, t, { exactReversalOf: { ...origData, id: origData.id || id } });
 
     let validatedReplacement: Transaction | null = null;
     if (replacement) {

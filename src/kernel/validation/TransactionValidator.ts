@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { Transaction } from '../../types';
 import { DoubleEntryValidator, PostingInputError } from './DoubleEntryValidator';
 import { getDb, type Firestore } from '../../server/db/firestore';
@@ -7,6 +8,7 @@ import { SecurityService } from '../../services/securityService';
 import { lockMessage, postingLock } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
+import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
 
 export interface ValidationContext {
   workspaceId: string;
@@ -14,6 +16,35 @@ export interface ValidationContext {
   wsData: import("../../lib/periodLock").PeriodLockSettings | undefined;
   db?: Firestore;
   accountsMap?: Map<string, { workspaceId?: string; name?: string } | undefined>;
+}
+
+export interface ValidationOptions {
+  /** Server-verified original for journal.reverse; only an exact opposite line-for-line reversal may skip legacy strict labels. */
+  exactReversalOf?: Transaction;
+}
+
+/** Narrow check for a server-built exact reversal of a pre-strict original (same labels and opposite amounts). */
+function isExactReversalOf(tx: Transaction, original: Transaction): boolean {
+  if (tx.type !== 'reversal' || tx.metadata?.isReversal !== true) return false;
+  if (String(tx.metadata?.reversesTxId || '') !== String(original.id || '')) return false;
+  if (tx.workspaceId !== original.workspaceId) return false;
+  const lines = tx.lines || [];
+  const originals = original.lines || [];
+  if (lines.length === 0 || lines.length !== originals.length) return false;
+  return lines.every((line, index) => {
+    const orig = originals[index];
+    if (line.accountId !== orig.accountId || line.amountCents !== -orig.amountCents) return false;
+    if (Number.isSafeInteger(orig.baseAmountCents)) {
+      if (line.baseAmountCents !== -(orig.baseAmountCents as number)) return false;
+    } else if (line.baseAmountCents !== orig.baseAmountCents) return false;
+    return isDeepStrictEqual(line.dimensions ?? {}, orig.dimensions ?? {})
+      && isDeepStrictEqual(line.tags ?? [], orig.tags ?? [])
+      && isDeepStrictEqual(line.splitAllocations ?? [], orig.splitAllocations ?? [])
+      && (line.project ?? undefined) === (orig.project ?? undefined)
+      && (line.department ?? undefined) === (orig.department ?? undefined)
+      && (line.location ?? undefined) === (orig.location ?? undefined)
+      && (line.class ?? undefined) === (orig.class ?? undefined);
+  });
 }
 
 export class TransactionValidator {
@@ -44,7 +75,8 @@ export class TransactionValidator {
     transaction: Omit<Partial<Transaction>, 'type' | 'status' | 'lines'> & { type?: string; status?: string; lines?: Partial<Transaction['lines'][number]>[] },
     context: ValidationContext,
     existingTx?: Transaction,
-    t?: Pick<import("../../server/db/pgFirestore").Transaction, 'getAll'> & { db?: Firestore }
+    t?: Pick<import("../../server/db/pgFirestore").Transaction, 'getAll'> & { db?: Firestore },
+    options?: ValidationOptions
   ): Promise<Transaction> {
     // The transaction's own database wins over a caller's `context.db`: a command step runs against the sandbox
     // handle, and a reference built from the live one would read live rows into the draft (or throw "a different
@@ -137,6 +169,18 @@ export class TransactionValidator {
     // 5. Double Entry (in the entry's currency, then in the home currency — BUG-07)
     DoubleEntryValidator.validateJournalEntry(validatedTx);
     settleHomeCurrency(validatedTx, (context.wsData as { currency?: string } | undefined)?.currency);
+    // Strict axis gates are opt-in. Advisory findings remain the default; an opted-in axis refuses
+    // a post when any line lacks its value or a self-balancing value does not net to zero.
+    const dimensions = (context.wsData as { dimensions?: import('../../types').DimensionDefinition[] } | undefined)?.dimensions || [];
+    const enforced = enforcedDimensions(dimensions);
+    const legacyExactReversal = options?.exactReversalOf ? isExactReversalOf(validatedTx, options.exactReversalOf) : false;
+    if (enforced.length && !legacyExactReversal) {
+      const problems = labelRoleProblems(validatedTx, enforced, validatedTx.lines.map(line => ({ id: line.accountId, name: line.accountName || line.accountId })));
+      if (problems.length) {
+        const first = problems[0];
+        throw new PostingInputError(`Posting blocked by strict ${first.dimensionName} dimension policy (${first.kind}). Correct the dimension labels or turn off enforceOnPost for this axis.`);
+      }
+    }
     // #654: settling can move a rounding cent onto a line; the total follows the settled home amounts
     if (Array.isArray(validatedTx.lines) && validatedTx.lines.length > 0) validatedTx.totalAmountCents = getAbsoluteTotal(validatedTx);
     

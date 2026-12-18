@@ -31,6 +31,8 @@ import { documentTotals, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCo
 import { formatCurrency, getLocalDateISO, safeConfirm } from '../../lib/utils';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import AttachmentsPanel from '../common/AttachmentsPanel';
+import CustomFieldInputs from '../ui/CustomFieldInputs';
+import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/customFields';
 import StagedAttachmentsField from '../common/StagedAttachmentsField';
 import DocumentLineEditor, { type BillEditorLine } from '../common/DocumentLineEditor';
 import { normalizeDimensionsMap } from '../../lib/dimensionNodeActions';
@@ -172,7 +174,10 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const total = splits.reduce((sum, split) => sum + split.amountCents, 0);
 
   // Tax: a purchase tax code (Settings → Tax); reverse charge means the vendor charges none
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
+  const workspaceCurrency = currentWorkspace?.currency || 'USD';
+  const billCustomFields = (currentWorkspace?.customFields || []) as CustomFieldDef[];
+  const billCustomValues = ((bill.metadata as Record<string, unknown> | undefined)?.customFields || {}) as Record<string, unknown>;
   // Q-05: a saved split rule whose text the vendor or a line contains is suggested, with why; applying it
   // only changes the lines here (each line split by the rule's shares, in whole cents)
   const allocationRules = useAuthStore(s => s.getCurrentWorkspace()?.allocationRules);
@@ -238,6 +243,8 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
     if (isSubmitting) return;
     // the browser's own required-field messages show under the field that caused them
     if (!formRef.current?.reportValidity()) return;
+    const customProblem = customFieldRequiredProblem(billCustomFields, 'bill', billCustomValues);
+    if (customProblem) { toast.error(customProblem); return; }
     if (!bill.vendorId) {
       showFieldError('bill-vendor', 'Please select a vendor');
       return;
@@ -313,6 +320,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
         }),
         metadata: {
           ...(bill.metadata || {}),
+          customFields: billCustomValues,
           memo,
           // keep the hold with the bill so a reviewer (and the audit trail) can see it was held, and
           // clear it once the decision is taken
@@ -521,6 +529,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             </div>
           </div>
 
+          <CustomFieldInputs definitions={billCustomFields} entityType="bill" values={billCustomValues} onChange={values => setBill(prev => ({ ...prev, metadata: { ...prev.metadata, customFields: values } }))} />
           <DocumentMoreOptions kind="bill" documentKey={initialBill?.id || "new"} hasValues={hasBillOptions(bill, workspaceCurrency, { memo, repeat, attachments: attachments.length }) || Boolean(fieldErrors['bill-number'])}>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

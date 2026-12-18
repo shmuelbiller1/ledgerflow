@@ -154,5 +154,8 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   VERIFIED_EMAIL_REQUIRED: {
     en: { title: 'Your email is not confirmed yet', remedy: 'Open the confirmation email we sent and follow its link, then try again.' },
     he: { title: 'כתובת הדוא״ל עדיין לא אומתה', remedy: 'יש לפתוח את הודעת האימות שנשלחה וללחוץ על הקישור, ואז לנסות שוב.' } },
+  ASSISTANT_WORLD_SCOPE: {
+    en: { title: 'The assistant is limited to one world', remedy: 'Ask about that world only, or ask a workspace owner to change the assistant boundary.' },
+    he: { title: 'העוזר מוגבל לעולם אחד', remedy: 'יש לשאול רק על העולם הזה, או לבקש מבעל העסק לשנות את גבול העוזר.' } },
 };
 

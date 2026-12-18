@@ -188,5 +188,36 @@ describe('The daily recurring job', { skip: !url && 'LF_TEST_DATABASE_URL not se
     assert.equal(home.reduce((a, b) => a + b, 0), 0, 'debits equal credits in EUR');
     assert.equal(posted!.totalAmountCents, home.filter(c => c > 0).reduce((a, b) => a + b, 0), 'the total is the home-currency debits');
   });
+
+  test('enforceOnPost blocks a recurring entry whose template lacks required labels', async () => {
+    const enforceWs = `${ws}_enforce`;
+    const ruleId = `${enforceWs}_rule`;
+    const rentId = `${enforceWs}_rent`;
+    const bankId = `${enforceWs}_bank`;
+    try {
+      await db.collection('workspaces').doc(enforceWs).set({
+        uid: `${enforceWs}-owner`, name: 'Strict Recurring', currency: 'USD', timezone: 'UTC',
+        dimensions: [{ id: 'property', name: 'Property', role: 'self-balancing', enforceOnPost: true }],
+      });
+      await db.collection('chartAccounts').doc(rentId).set({ workspaceId: enforceWs, name: 'Rent', type: 'expense', code: '6000' });
+      await db.collection('chartAccounts').doc(bankId).set({ workspaceId: enforceWs, name: 'Bank', type: 'asset', category: 'Cash', code: '1000' });
+      await db.collection('recurring').doc(ruleId).set({
+        workspaceId: enforceWs, uid: `${enforceWs}-owner`, description: 'Unlabelled rent', frequency: 'monthly',
+        nextOccurrence: '2026-09-08', anchorDay: 8, isActive: true, amountCents: 1000, createdAt: '2026-08-01T00:00:00Z',
+        template: { lines: [{ accountId: rentId, amountCents: 1000 }, { accountId: bankId, amountCents: -1000 }] },
+      });
+      const result = await processRecurring(db, '2026-09-08');
+      const detail = result.details.find(d => d.operationId === `${ruleId}:2026-09-08`);
+      assert.equal(detail?.status, 'failed', JSON.stringify(result.details));
+      assert.match(String(detail?.error), /strict Property dimension policy \(unlabelled\)/);
+      const posted = (await db.collection('transactions').where('workspaceId', '==', enforceWs).get()).docs;
+      assert.equal(posted.length, 0, 'the strict gate refuses before ledgerWrite');
+    } finally {
+      for (const table of ['recurring', 'transactions', 'chartAccounts', 'notifications', 'workspaces']) {
+        await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [enforceWs]);
+      }
+      await db.pool.query('delete from public."chartAccounts" where id = any($1::text[])', [[rentId, bankId]]);
+    }
+  });
 });
 

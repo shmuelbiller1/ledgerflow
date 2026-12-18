@@ -57,6 +57,8 @@ const settingsSchema = z.object({
   matchingThreshold: z.number().min(0).max(1).optional(),
   /** 'off': the assistant answers only what the books answer directly, with no AI model and no AI credits (owner, 29 Nov 2026) */
   aiAnswers: z.enum(['on', 'off']).optional(),
+  /** Optional fail-closed world boundary for assistant reads; null removes the boundary. */
+  assistantWorldScope: z.string().trim().max(200).nullable().optional(),
   aiModel: text(80).optional(),
   emailTemplates: optionalDict,
   reminderSettings: optionalDict,
@@ -140,6 +142,16 @@ export const workspaceSettingsCommand: CommandDefinition<typeof workspaceSetting
     }
     const updatedAt = new Date().toISOString();
     const before = snapshot.data() as Record<string, unknown>;
+    if (input.assistantWorldScope !== undefined && input.assistantWorldScope !== null) {
+      const scope = input.assistantWorldScope.trim();
+      const dimensions = Array.isArray(before.dimensions) ? before.dimensions as Array<Record<string, unknown>> : [];
+      const hasWorldAxis = dimensions.some(axis => axis.id === 'world' && axis.isWorld === true);
+      const nodes = await tx.get(ctx.db.collection('dimensionNodes')
+        .where('workspaceId', '==', ctx.workspaceId).where('dimensionId', '==', 'world').where('id', '==', scope).limit(1));
+      if (!scope || !hasWorldAxis || nodes.empty) {
+        throw Object.assign(new HttpError('Choose an existing value on this workspace’s world axis.', 400), { code: 'INVALID_INPUT' });
+      }
+    }
     // #841: checked again inside the write, so an entry saved since prepare still stops the change
     if (currencyChange(input, before) && !(await booksAreEmpty(ctx.db, ctx.workspaceId, query => tx.get(query) as never))) {
       throw Object.assign(new HttpError(HAS_BOOKS, 409), { code: 'CONFLICT' });

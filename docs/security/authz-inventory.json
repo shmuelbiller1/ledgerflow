@@ -3621,6 +3621,43 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_consolidation_posteliminations#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_consolidation_posteliminations",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "0f3f78da05a963c7e50dccf0982f5ee5c7d1bd384681cfcd045dd66e81452e9a",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "consolidation.posteliminations",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_consolidation_verify#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_consolidation_verify",
@@ -12549,6 +12586,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -12673,6 +12711,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -12930,6 +12969,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -13054,6 +13094,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -13311,6 +13352,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -13435,6 +13477,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -13692,6 +13735,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -13816,6 +13860,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -14073,6 +14118,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -14197,6 +14243,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -14454,6 +14501,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -14578,6 +14626,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -14835,6 +14884,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -14959,6 +15009,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -15216,6 +15267,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -15340,6 +15392,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -15597,6 +15650,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -15721,6 +15775,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -15978,6 +16033,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -16102,6 +16158,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -17283,6 +17340,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -17407,6 +17465,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -17664,6 +17723,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -17788,6 +17848,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -18045,6 +18106,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -18169,6 +18231,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -18426,6 +18489,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -18550,6 +18614,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -18807,6 +18872,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -18931,6 +18997,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -19188,6 +19255,7 @@
         "src/tests/cur1-snapshot-fx.test.ts",
         "src/tests/cur1b-server-reports.test.ts",
         "src/tests/customer-groups.test.ts",
+        "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
@@ -19312,6 +19380,7 @@
         "src/tests/odoo-gap-restore-db.test.ts",
         "src/tests/odoo-gap-tax-report-endpoint.test.ts",
         "src/tests/odoo-gap-tax-reports.test.ts",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/online-payments.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/opening-balances.test.ts",
@@ -20476,7 +20545,7 @@
       "operation": "user.provision",
       "source": "src/server/commands/bootstrap.ts",
       "line": 1,
-      "fingerprint": "f90ab082cc2a4f33859a1cdec73b6722001e252623446797dcdd5bd4844f12ec",
+      "fingerprint": "4facdc3dbe584a6e262cfdfc5cbff6016b8646f17ffee63c1e4a851398f3561a",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -20505,7 +20574,7 @@
       "operation": "workspace.create",
       "source": "src/server/commands/bootstrap.ts",
       "line": 1,
-      "fingerprint": "f90ab082cc2a4f33859a1cdec73b6722001e252623446797dcdd5bd4844f12ec",
+      "fingerprint": "4facdc3dbe584a6e262cfdfc5cbff6016b8646f17ffee63c1e4a851398f3561a",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -20884,12 +20953,48 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/consolidation.ts:consolidation.posteliminations#1",
+      "kind": "command",
+      "operation": "consolidation.posteliminations",
+      "source": "src/server/commands/consolidation.ts",
+      "line": 1,
+      "fingerprint": "c8942edcb6e3068378277ef74775104f2ca051ea6ac1e19f8e8d5eb796298a37",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/aud09-outside-routers.test.ts",
+        "src/tests/cmd1-consolidation.test.ts",
+        "src/tests/consolidation-post-eliminations.test.ts",
+        "src/tests/route-contract.test.ts",
+        "src/tests/route-policy-coverage.test.ts",
+        "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/consolidation.ts:consolidation.verify#1",
       "kind": "command",
       "operation": "consolidation.verify",
       "source": "src/server/commands/consolidation.ts",
       "line": 1,
-      "fingerprint": "0987b9cd1487032b626f83b22adbd09ab97ac584fe32f2f4bf5e9aaa11261d0e",
+      "fingerprint": "c8942edcb6e3068378277ef74775104f2ca051ea6ac1e19f8e8d5eb796298a37",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20913,6 +21018,7 @@
         "src/tests/aud09-outside-routers.test.ts",
         "src/tests/cmd1-consolidation.test.ts",
         "src/tests/commands.test.ts",
+        "src/tests/consolidation-post-eliminations.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/route-contract.test.ts",
         "src/tests/route-policy-coverage.test.ts",
@@ -21514,7 +21620,7 @@
       "operation": "workspace.dimensionaxes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "e3a4955f7b47fa3c8651d4793b85fe7c8be7db3a70c173a5dbe68e75772f89e0",
+      "fingerprint": "256eb10e8c6be7663306b855d0c78089311feeec7b11c4e15a21454d18926da1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21544,7 +21650,9 @@
         "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
         "src/tests/labels-in-out-screen.test.tsx",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/multi-entity-blueprints.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -21554,7 +21662,7 @@
       "operation": "workspace.dimensionnode",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "e3a4955f7b47fa3c8651d4793b85fe7c8be7db3a70c173a5dbe68e75772f89e0",
+      "fingerprint": "256eb10e8c6be7663306b855d0c78089311feeec7b11c4e15a21454d18926da1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21583,7 +21691,9 @@
         "src/tests/dimension-nodes-migration-command.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/multi-entity-blueprints.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -21593,7 +21703,7 @@
       "operation": "workspace.dimensionnodes",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "e3a4955f7b47fa3c8651d4793b85fe7c8be7db3a70c173a5dbe68e75772f89e0",
+      "fingerprint": "256eb10e8c6be7663306b855d0c78089311feeec7b11c4e15a21454d18926da1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21624,7 +21734,9 @@
         "src/tests/flo15-dimension-batch.test.ts",
         "src/tests/flo15-label-query-steps.test.ts",
         "src/tests/flo15-workspace-steps.test.ts",
-        "src/tests/sandbox-assistant.test.ts"
+        "src/tests/multi-entity-blueprints.test.ts",
+        "src/tests/sandbox-assistant.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -21634,7 +21746,7 @@
       "operation": "workspace.dimensionnodesmigrate",
       "source": "src/server/commands/dimensions.ts",
       "line": 1,
-      "fingerprint": "e3a4955f7b47fa3c8651d4793b85fe7c8be7db3a70c173a5dbe68e75772f89e0",
+      "fingerprint": "256eb10e8c6be7663306b855d0c78089311feeec7b11c4e15a21454d18926da1",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21662,7 +21774,9 @@
         "src/tests/dimension-axes-no-cap.test.ts",
         "src/tests/dimension-nodes-migration-command.test.ts",
         "src/tests/flo15-dimension-batch.test.ts",
-        "src/tests/flo15-label-query-steps.test.ts"
+        "src/tests/flo15-label-query-steps.test.ts",
+        "src/tests/multi-entity-blueprints.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -23350,7 +23464,8 @@
       },
       "relatedTests": [
         "src/tests/c99-entity-profiles.test.tsx",
-        "src/tests/flo15-savedlist-steps.test.ts"
+        "src/tests/flo15-savedlist-steps.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -24932,7 +25047,7 @@
       "operation": "journal.intercompany",
       "source": "src/server/commands/journalIntercompany.ts",
       "line": 1,
-      "fingerprint": "8e4cd86616c29f5e2bcc4ce658b1d0866197aee25eb0c75f7eafd153741d44e3",
+      "fingerprint": "0a8a9cf1322385204f90f6d865aad789c015a9bd1fc2301c4c65af62c45ae31d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24969,7 +25084,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "5d6d4e43666abc11dac2c09d3e2fdea4238bf6c8fafe257bd6a545f613fbc0d8",
+      "fingerprint": "1971474ffb78dcc626cf741ba794249bb85598be3149457c562c72bc05bda8b7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27078,7 +27193,8 @@
       },
       "relatedTests": [
         "src/tests/flo15-savedlist-steps.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27109,7 +27225,8 @@
       },
       "relatedTests": [
         "src/tests/flo15-savedlist-steps.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27141,7 +27258,8 @@
       "relatedTests": [
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts",
-        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27173,7 +27291,8 @@
       "relatedTests": [
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts",
-        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27204,7 +27323,8 @@
       },
       "relatedTests": [
         "src/tests/flo15-savedlist-steps.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27236,7 +27356,8 @@
       "relatedTests": [
         "src/tests/flo15-savedlist-steps.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts",
-        "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27267,7 +27388,8 @@
       },
       "relatedTests": [
         "src/tests/flo15-savedlist-steps.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -27299,7 +27421,8 @@
       "relatedTests": [
         "src/tests/commands.test.ts",
         "src/tests/flo15-savedlist-steps.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+        "src/tests/security-sec13e-commands-and-surfaces.test.ts",
+        "src/tests/workspace-api-commands.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -29209,7 +29332,7 @@
       "operation": "account.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29244,7 +29367,7 @@
       "operation": "account.mergepreview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29277,7 +29400,7 @@
       "operation": "contact.delete",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29315,7 +29438,7 @@
       "operation": "contact.merge",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29352,7 +29475,7 @@
       "operation": "estimate.signlink",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29389,7 +29512,7 @@
       "operation": "journaltemplate.remove",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29424,7 +29547,7 @@
       "operation": "journaltemplate.save",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29459,7 +29582,7 @@
       "operation": "portal.linkcreate",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29495,7 +29618,7 @@
       "operation": "portal.linkrevoke",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29531,7 +29654,7 @@
       "operation": "reportschedule.preview",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29564,7 +29687,7 @@
       "operation": "reportschedule.send",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29598,7 +29721,7 @@
       "operation": "security.twoperson",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29630,7 +29753,7 @@
       "operation": "security.twostep",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29665,7 +29788,7 @@
       "operation": "workspace.branding",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29701,7 +29824,7 @@
       "operation": "workspace.brandingprofiles",
       "source": "src/server/commands/workspaceHousekeeping.ts",
       "line": 1,
-      "fingerprint": "df974f6c7fa48d5c40a64635af232288abe4c035b6d86c8bb71ca7d6fabac4de",
+      "fingerprint": "0e712d7d45ed159f23074da46738099cc1d060c198cb8027e36353777919f921",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -30024,7 +30147,7 @@
       "operation": "workspace.settings",
       "source": "src/server/commands/workspaceSettingsPanel.ts",
       "line": 1,
-      "fingerprint": "0bd18c112a49a0fc443e5302fa2dffa1113361c8f85b32041e1eadde4c52c35a",
+      "fingerprint": "d27833bcbac3c6abe066db0c927db865062a041d11b03f680ba571ac953dc420",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -30062,7 +30185,7 @@
       "id": "cron-endpoint:src/server/jobs/jobRegistry.ts:'daily'#1",
       "kind": "cron-endpoint",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 41,
+      "line": 42,
       "operation": "'daily'",
       "fingerprint": "e837bd73b311a3d24d506219180051f14c5c707d4a3583bd7e0fd77c490a73eb",
       "policy": "job-privileged",
@@ -33157,7 +33280,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 481,
+      "line": 503,
       "operation": "app.use '/api/v1/sandboxes'",
       "fingerprint": "40725a598bbd841983cdccd49fb9088585d637f5a2a24f62d801b670fd3d27b2",
       "policy": "route-unreviewed",
@@ -33174,6 +33297,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -33193,7 +33317,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/workspaces/:workspaceId/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 480,
+      "line": 502,
       "operation": "app.use '/api/v1/workspaces/:workspaceId/sandboxes'",
       "fingerprint": "9fedfa198d042844fcdc53a016d8b679360e6f057c3c32ecd43cd55239ee15d6",
       "policy": "route-unreviewed",
@@ -33211,6 +33335,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -33230,7 +33355,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use (pathless middleware)#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 370,
+      "line": 392,
       "operation": "router.use (pathless middleware)",
       "fingerprint": "b4e1cd4b65e4449b6f71a54f8f92c1ee8c45ca63fc05d2f6ebed79a80f37fbb3",
       "policy": "route-unreviewed",
@@ -33243,6 +33368,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -33262,7 +33388,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 468,
+      "line": 490,
       "operation": "router.use (pathless middleware)",
       "fingerprint": "99391b4e123fd6a6fc4e31955eeafb5c76b8afc8ddf9dab03fc1e679ec4ba371",
       "policy": "route-unreviewed",
@@ -33277,6 +33403,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -33296,23 +33423,25 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use `/:sandboxId/${source}`#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 141,
+      "line": 150,
       "operation": "router.use `/:sandboxId/${source}`",
-      "fingerprint": "52c28e0544774953bbe5c4487e1861752d51ca41c345849e015b95d9b70efd35",
+      "fingerprint": "d6d30c22d037d1ed5281b1ad25c4beb187c0cbf0406ce3e41ae0e1c4824bd788",
       "policy": "route-unreviewed",
       "details": {
         "method": "USE",
         "pathExpression": "`/:sandboxId/${source}`",
         "middleware": [
-          "guarded(async (req, res) => { const { books, workspaceId } = await readableSandbox(live, req); const search = new URLSearchParams(req.url.split('?')[1] ?? ''); if (!search.has('workspaceId')) search.set('workspaceId', workspaceId); if (req.method === 'POST' && req.body && typeof req.body === 'object' && !Array.isArray(req.body)) req.body = { ...req.body, workspaceId }; dispatch(boundRouters(live, books)[source], req, res, req.method, `${req.path}?${search.toString()}`); })"
+          "guarded(async (req, res) => { const { books, workspaceId, workspace } = await readableSandbox(live, req); if (configuredAssistantWorldScope(workspace)) { throw new CommandRefusal('Reports are unavailable because this workspace has an assistant world boundary; report routes cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE'); } const search = new URLSearchParams(req.url.split('?')[1] ?? ''); if (!search.has('workspaceId')) search.set('workspaceId', workspaceId); if (req.method === 'POST' && req.body && typeof req.body === 'object' && !Array.isArray(req.body)) req.body = { ...req.body, workspaceId }; dispatch(boundRouters(live, books)[source], req, res, req.method, `${req.path}?${search.toString()}`); })"
         ],
         "guardCallCandidates": [
+          "configuredAssistantWorldScope",
           "readableSandbox"
         ],
         "pathResolution": "expression-needs-expansion",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -44940,7 +45069,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.delete '/:sandboxId/steps/:stepId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 350,
+      "line": 372,
       "operation": "router.delete '/:sandboxId/steps/:stepId'",
       "fingerprint": "c311b8a6b6582c2fba102d1853aefbb75182a93bca189c444a73525843f38096",
       "policy": "route-unreviewed",
@@ -44958,6 +45087,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -44977,7 +45107,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 377,
+      "line": 399,
       "operation": "router.get '/'",
       "fingerprint": "a0814d94812b74e4f092f0698f085e9aacb596f5674eb7b928c8083b052f5b9a",
       "policy": "route-unreviewed",
@@ -44995,6 +45125,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45014,7 +45145,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 325,
+      "line": 347,
       "operation": "router.get '/:sandboxId'",
       "fingerprint": "a4dc583c173271cf148a495a8ee0b6c08e0275d90be52c10cb8a43d31856a6c5",
       "policy": "route-unreviewed",
@@ -45032,6 +45163,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45051,7 +45183,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/assistant/turn/:turnId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 437,
+      "line": 459,
       "operation": "router.get '/:sandboxId/assistant/turn/:turnId'",
       "fingerprint": "8431cfc5376e198bab5173dbe63025f6ffc44350e91d26fb4bf8e9b7548c2be8",
       "policy": "route-unreviewed",
@@ -45067,6 +45199,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45086,7 +45219,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/commands'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 327,
+      "line": 349,
       "operation": "router.get '/:sandboxId/commands'",
       "fingerprint": "08cdd2f62010c569dd28ec738274a85879d4fac9b0a0926d3eedc7930eb8f7fd",
       "policy": "route-unreviewed",
@@ -45104,6 +45237,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45123,23 +45257,25 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/records/:collection'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 150,
+      "line": 162,
       "operation": "router.get '/:sandboxId/records/:collection'",
-      "fingerprint": "8de3ed02144632fd859c5678197dc249c850ebb19dac5d513b332959c255ba92",
+      "fingerprint": "bac7e3a9119ee5a98ead12e031188087669a8f59a9bc3f596aa3a4c7f763bdd8",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/:sandboxId/records/:collection'",
         "middleware": [
-          "guarded(async (req, res) => { const { books, workspaceId } = await readableSandbox(live, req); const q = req.query as Record<string, unknown>; let where: unknown; if (typeof q.where === 'string') { try { where = JSON.parse(q.where); } catch { throw new CommandRefusal('`where` must be JSON', 400, 'INVALID_INPUT'); } } const orderBy = typeof q.orderBy === 'string' ? { field: q.orderBy, direction: q.direction === 'desc' ? 'desc' : 'asc' } : undefined; res.json(await listRecords(books, workspaceId, { collection: param(req, 'collection'), ...(where ? { where } : {}), ...(orderBy ? { orderBy } : {}), ...(q.limit ? { limit: Number(q.limit) } : {}), ...(typeof q.cursor === 'string' ? { cursor: q.cursor } : {}), ...(typeof q.fields === 'string' ? { fields: q.fields.split(',').filter(Boolean) } : {}), count: q.count === '1' || q.count === 'true', })); })"
+          "guarded(async (req, res) => { const { books, workspaceId, workspace } = await readableSandbox(live, req); const q = req.query as Record<string, unknown>; let where: unknown; if (typeof q.where === 'string') { try { where = JSON.parse(q.where); } catch { throw new CommandRefusal('`where` must be JSON', 400, 'INVALID_INPUT'); } } const orderBy = typeof q.orderBy === 'string' ? { field: q.orderBy, direction: q.direction === 'desc' ? 'desc' : 'asc' } : undefined; const worldScope = configuredAssistantWorldScope(workspace); res.json(await listRecords(books, workspaceId, { collection: param(req, 'collection'), ...(where ? { where } : {}), ...(orderBy ? { orderBy } : {}), ...(q.limit ? { limit: Number(q.limit) } : {}), ...(typeof q.cursor === 'string' ? { cursor: q.cursor } : {}), ...(typeof q.fields === 'string' ? { fields: q.fields.split(',').filter(Boolean) } : {}), count: q.count === '1' || q.count === 'true', }, worldScope ? 'live-assistant' : 'sandbox', worldScope)); })"
         ],
         "guardCallCandidates": [
+          "configuredAssistantWorldScope",
           "readableSandbox"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45159,23 +45295,25 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/records/:collection/:recordId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 166,
+      "line": 179,
       "operation": "router.get '/:sandboxId/records/:collection/:recordId'",
-      "fingerprint": "a450513e63961540a033c281d92ae0cbbf34160f2528f9acafd572fc6ed93c25",
+      "fingerprint": "9bc297104e75057d981a196c83b7afd2112e350b965361632b0ce6af51208240",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/:sandboxId/records/:collection/:recordId'",
         "middleware": [
-          "guarded(async (req, res) => { const { books, workspaceId } = await readableSandbox(live, req); res.json(await getRecord(books, workspaceId, { collection: param(req, 'collection'), id: param(req, 'recordId') })); })"
+          "guarded(async (req, res) => { const { books, workspaceId, workspace } = await readableSandbox(live, req); const worldScope = configuredAssistantWorldScope(workspace); res.json(await getRecord(books, workspaceId, { collection: param(req, 'collection'), id: param(req, 'recordId') }, worldScope ? 'live-assistant' : 'sandbox', worldScope)); })"
         ],
         "guardCallCandidates": [
+          "configuredAssistantWorldScope",
           "readableSandbox"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45195,7 +45333,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/tools'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 171,
+      "line": 185,
       "operation": "router.get '/:sandboxId/tools'",
       "fingerprint": "2cab2763600ea9cae09a312a0eff63b114f98cf10edb9eb7811002406d80e3e7",
       "policy": "route-unreviewed",
@@ -45212,6 +45350,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45231,7 +45370,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/assistant/turn/:turnId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 436,
+      "line": 458,
       "operation": "router.get '/assistant/turn/:turnId'",
       "fingerprint": "8cd77be84a6e5d02e3d644f43e98c3f1f01afd1c74c781589c2652bd368484eb",
       "policy": "route-unreviewed",
@@ -45247,6 +45386,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45266,7 +45406,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/memory'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 401,
+      "line": 423,
       "operation": "router.get '/memory'",
       "fingerprint": "536ad612793c0d82ef22cc44be7b1197b4e74cd8ad22e7fb1eee40c05cf1bcab",
       "policy": "route-unreviewed",
@@ -45284,6 +45424,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45303,7 +45444,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/memory/export'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 409,
+      "line": 431,
       "operation": "router.get '/memory/export'",
       "fingerprint": "b4c5f2bed92c825df3a31c9fdd061a9f835bf6df363198193e5ed102d0ca9caf",
       "policy": "route-unreviewed",
@@ -45321,6 +45462,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45340,7 +45482,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/remembered'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 396,
+      "line": 418,
       "operation": "router.get '/remembered'",
       "fingerprint": "123ab1593bf114d04315f2d8923470c62882f054d90b26a0e46a237e13a6a9bf",
       "policy": "route-unreviewed",
@@ -45358,6 +45500,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45377,7 +45520,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 418,
+      "line": 440,
       "operation": "router.post '/'",
       "fingerprint": "f32a71d18864053d3c61e51dccf6d0fd872e61d4a46a68e8c1a99f3011f7e85f",
       "policy": "route-unreviewed",
@@ -45395,6 +45538,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45414,7 +45558,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/accept'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 448,
+      "line": 470,
       "operation": "router.post '/:sandboxId/accept'",
       "fingerprint": "ce7e85467304e03b608809ccbd9a5bb13e2190e3565490f082973e1baeee4a21",
       "policy": "route-unreviewed",
@@ -45432,6 +45576,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45451,7 +45596,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 439,
+      "line": 461,
       "operation": "router.post '/:sandboxId/assistant/turn'",
       "fingerprint": "d25a2c6634dd7819c1f106aa6b01cb6074503f8cc0ed27b305a0f162b968aa8b",
       "policy": "route-unreviewed",
@@ -45470,6 +45615,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45489,7 +45635,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 452,
+      "line": 474,
       "operation": "router.post '/:sandboxId/reject'",
       "fingerprint": "09e2476fa91a4be01ac005b8ebb9461b6c83339833bcc7a81fbc9922cbfccd7d",
       "policy": "route-unreviewed",
@@ -45507,6 +45653,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45526,7 +45673,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 333,
+      "line": 355,
       "operation": "router.post '/:sandboxId/steps'",
       "fingerprint": "3f0876ce91c3a0a77dead294f509babca738c2852f37136cbee6c49574acd152",
       "policy": "route-unreviewed",
@@ -45544,6 +45691,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45563,7 +45711,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/:stepId/undo'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 456,
+      "line": 478,
       "operation": "router.post '/:sandboxId/steps/:stepId/undo'",
       "fingerprint": "1430d5c70c5bcae47620f900df25ea735359c0d0fe24fc95a95c089131419c47",
       "policy": "route-unreviewed",
@@ -45581,6 +45729,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45600,7 +45749,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/batch'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 338,
+      "line": 360,
       "operation": "router.post '/:sandboxId/steps/batch'",
       "fingerprint": "c79db00a8e8978de326a5e386636f4d589fe3c5ee1e5a056a7db97312a56897c",
       "policy": "route-unreviewed",
@@ -45618,6 +45767,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45637,7 +45787,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/token'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 424,
+      "line": 446,
       "operation": "router.post '/:sandboxId/token'",
       "fingerprint": "4b4848863c69be85277f00f934569bbdc4f45f77b80ffe3fe766c2a05adb4869",
       "policy": "route-unreviewed",
@@ -45655,6 +45805,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45674,23 +45825,25 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/tools/:tool'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 177,
+      "line": 191,
       "operation": "router.post '/:sandboxId/tools/:tool'",
-      "fingerprint": "b71baeb74563470446518195443cc65f6152e633c1555a5ac26af3611eaefe76",
+      "fingerprint": "90256104e8138a9ca5e294cd11d89e52f6900b58506f2422f8387d1ee6b3de88",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:sandboxId/tools/:tool'",
         "middleware": [
-          "guarded(async (req, res) => { const tool = param(req, 'tool'); if (!(ASSISTANT_READ_TOOL_NAMES as readonly string[]).includes(tool)) { throw new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND', { tools: ASSISTANT_READ_TOOL_NAMES }); } const sandbox = await readableSandbox(live, req); const input = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body as Record<string, unknown> : {}; const { status, body, cached } = await runReadTool(live, req, res, sandbox, tool, input); if (cached) res.setHeader('X-Assistant-Cache', 'hit'); res.status(status).json(body); })"
+          "guarded(async (req, res) => { const tool = param(req, 'tool'); if (!(ASSISTANT_READ_TOOL_NAMES as readonly string[]).includes(tool)) { throw new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND', { tools: ASSISTANT_READ_TOOL_NAMES }); } const sandbox = await readableSandbox(live, req); const input = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body as Record<string, unknown> : {}; const policy = configuredAssistantWorldScope(sandbox.workspace) ? 'live-assistant' : 'sandbox'; const { status, body, cached } = await runReadTool(live, req, res, sandbox, tool, input, undefined, policy); if (cached) res.setHeader('X-Assistant-Cache', 'hit'); res.status(status).json(body); })"
         ],
         "guardCallCandidates": [
+          "configuredAssistantWorldScope",
           "readableSandbox"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45710,7 +45863,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/assistant/turn'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 429,
+      "line": 451,
       "operation": "router.post '/assistant/turn'",
       "fingerprint": "e2d868c7a3728e43f69c1be7601b76af533923766cf3a3cd31846096c7523352",
       "policy": "route-unreviewed",
@@ -45727,6 +45880,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45746,7 +45900,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.put '/:sandboxId/steps/:stepId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 346,
+      "line": 368,
       "operation": "router.put '/:sandboxId/steps/:stepId'",
       "fingerprint": "482ee66a6b4870667b92b8894f19f5a90b8cb1cf2fe6ac56e7e6c97f9915598f",
       "policy": "route-unreviewed",
@@ -45764,6 +45918,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -45783,7 +45938,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.put '/:sandboxId/steps/order'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 342,
+      "line": 364,
       "operation": "router.put '/:sandboxId/steps/order'",
       "fingerprint": "e16ba548d56c0996fe141451a663849af237f5f1201de7051952ec92ee0afe13",
       "policy": "route-unreviewed",
@@ -45801,6 +45956,7 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts",
         "src/tests/assistant-viewer-readonly.test.ts",
         "src/tests/flo-day-plan.test.ts",
@@ -52184,7 +52340,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurnHandler.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurnHandler.ts",
-      "line": 350,
+      "line": 377,
       "operation": "client.models.generateContent",
       "fingerprint": "5743ebae0e94b745e697e15bf6e976e690787c75fb6ca0801cf958453e742ad0",
       "policy": "outbound-unreviewed",
@@ -52193,10 +52349,45 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo12-turn-idempotency.test.ts",
         "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/freeFxRates.ts:safeFetch#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/services/freeFxRates.ts",
+      "line": 43,
+      "operation": "safeFetch",
+      "fingerprint": "83cbff3d23bc88b60926ad556acda0bccde264df1c909cb16792a39d97e0b123",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "`https://api.frankfurter.dev${path}`",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/free-fx-rates.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/freeFxRates.ts:safeFetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/server/services/freeFxRates.ts",
+      "line": 50,
+      "operation": "safeFetch",
+      "fingerprint": "30c06d0b65de54a57ea1e9e4fbacbd9d09cbf6640c8d534d6059cf50f4377102",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "url",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/free-fx-rates.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -52222,6 +52413,7 @@
         "src/tests/emails.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
         "src/tests/notification-email.test.tsx",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/reminders-job.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-effects.test.ts",
@@ -52254,6 +52446,7 @@
         "src/tests/emails.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
         "src/tests/notification-email.test.tsx",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/reminders-job.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-effects.test.ts",
@@ -52286,6 +52479,7 @@
         "src/tests/emails.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
         "src/tests/notification-email.test.tsx",
+        "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/reminders-job.test.ts",
         "src/tests/sandbox-assistant.test.ts",
         "src/tests/sandbox-effects.test.ts",
@@ -52408,7 +52602,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'assetReminders'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 71,
+      "line": 72,
       "operation": "'assetReminders'",
       "fingerprint": "e0ce74d6cf2f707f41162824dcde24dbc6b51ca90762821f0f72a06af79fda67",
       "policy": "job-privileged",
@@ -52429,7 +52623,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'bookAlerts'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 70,
+      "line": 71,
       "operation": "'bookAlerts'",
       "fingerprint": "716deaa12298125227957234d318462479fff268cf921ffd953fd2687af4d7a4",
       "policy": "job-privileged",
@@ -52450,7 +52644,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'errorDigest'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 64,
+      "line": 65,
       "operation": "'errorDigest'",
       "fingerprint": "6795d610ffbfef9820ed051c4ee0560390c0c86b177c587bc1ea615dd378fed5",
       "policy": "job-privileged",
@@ -52471,7 +52665,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'integrationSync'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 78,
+      "line": 79,
       "operation": "'integrationSync'",
       "fingerprint": "c5b9cf6c0d011685cdd1d05665f7c1ba110222da1117eeaf7586cc4435a085b4",
       "policy": "job-privileged",
@@ -52492,7 +52686,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'ledgerHealth'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 69,
+      "line": 70,
       "operation": "'ledgerHealth'",
       "fingerprint": "3ea7632341b254d2bcfbf6a1c7a15c1ffc5124519e58de42ba451156c1dcc1ce",
       "policy": "job-privileged",
@@ -52513,7 +52707,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'maintenance'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 59,
+      "line": 60,
       "operation": "'maintenance'",
       "fingerprint": "5d9799a361a108cd19bf5a036d932cb990f45ee786b0c4f48a22bb5e1360fe00",
       "policy": "job-privileged",
@@ -52534,7 +52728,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'notificationDigest'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 73,
+      "line": 74,
       "operation": "'notificationDigest'",
       "fingerprint": "0cdcd012d7ad65caee8c5f79991e88fd0859859caf171e27783e759da476a93a",
       "policy": "job-privileged",
@@ -52555,7 +52749,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'notifications'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 65,
+      "line": 66,
       "operation": "'notifications'",
       "fingerprint": "1922044c12b985aab5491763a2f446364be2cb6cc4c5fd9e98cce9106e5d617d",
       "policy": "job-privileged",
@@ -52573,10 +52767,31 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'onboardingEmails'#1",
+      "kind": "scheduled-job",
+      "source": "src/server/jobs/jobRegistry.ts",
+      "line": 83,
+      "operation": "'onboardingEmails'",
+      "fingerprint": "dc69d3db931d39cc095a17086892c898f1a86b3ff33820e3dd45901cdcd0825e",
+      "policy": "job-privileged",
+      "details": {
+        "id": "'onboardingEmails'",
+        "cron": "'daily'",
+        "run": "runDailyOnboardingEmails"
+      },
+      "relatedTests": [
+        "src/tests/aud05-job-registry.test.ts",
+        "src/tests/job-schedule.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'outboxSweep'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 74,
+      "line": 75,
       "operation": "'outboxSweep'",
       "fingerprint": "dd6b85c22ef7915751b3e26c1946e48364ff65a42e805dd8ee968e2bafb9dab3",
       "policy": "job-privileged",
@@ -52598,7 +52813,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'platformGrantExpiry'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 81,
+      "line": 82,
       "operation": "'platformGrantExpiry'",
       "fingerprint": "64dc4285078e3435cbf007d3b1e94becbbc9a113756faf011d074b8a3c181ed3",
       "policy": "job-privileged",
@@ -52619,7 +52834,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'recurring'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 60,
+      "line": 61,
       "operation": "'recurring'",
       "fingerprint": "ce3751c9b89bdfcecda5455b356cb4b939714fad98b4a7a93fe3f948bf8df1af",
       "policy": "job-privileged",
@@ -52641,7 +52856,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'reminders'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 66,
+      "line": 67,
       "operation": "'reminders'",
       "fingerprint": "9220ffc821e944f487bfd38fe34a28ddd61447fca349e8a1a4a55cd8b9829b34",
       "policy": "job-privileged",
@@ -52662,7 +52877,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'retention'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 79,
+      "line": 80,
       "operation": "'retention'",
       "fingerprint": "c7ea4ae9322eb3e8aaf16d9c8d45825f932340e57f30711c784e49df1d1297a8",
       "policy": "job-privileged",
@@ -52683,7 +52898,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'scheduledReports'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 68,
+      "line": 69,
       "operation": "'scheduledReports'",
       "fingerprint": "4904cfd3245eb5fe553637b11a4d330d24cf7cf6327b861d2be7ce34610b7884",
       "policy": "job-privileged",
@@ -52704,7 +52919,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'statements'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 67,
+      "line": 68,
       "operation": "'statements'",
       "fingerprint": "fe3626cf893a97f5907c4a9878debbbd2e4001f279593a0fb60430c59e34cdf1",
       "policy": "job-privileged",
@@ -52725,7 +52940,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'watches'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 72,
+      "line": 73,
       "operation": "'watches'",
       "fingerprint": "4da1bbc8d9d22bc5d5ddd41eab35b3e7ca9b843b377557ba34832cf4f3a8e28a",
       "policy": "job-privileged",
@@ -54099,6 +54314,21 @@
       "line": 4,
       "operation": "sandbox.content_version",
       "fingerprint": "f10ed17469534b1715748a9d64d84120030021dc0b8dd3a6d8a299afa5978127",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261218120000_custom_fields_document_types_and_scopes.sql:public.lf_valid_custom_fields#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261218120000_custom_fields_document_types_and_scopes.sql",
+      "line": 18,
+      "operation": "public.lf_valid_custom_fields",
+      "fingerprint": "ab93d398417eed02db7acc2a1211744cfbca023506c052820ec3889a6b2fa791",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

@@ -345,7 +345,7 @@ export const twoPersonCommand: CommandDefinition<typeof twoPersonInput, Record<s
  * answered from a preview: the link is what the record holds, and reading it twice would mail the same
  * address a link that was never saved.
  */
-export const portalLinkCreateInput = identity.extend({ customerId: id }).strict();
+export const portalLinkCreateInput = identity.extend({ customerId: id, worldId: id.optional() }).strict();
 
 export const portalLinkCreateCommand: CommandDefinition<typeof portalLinkCreateInput, Record<string, unknown>> = {
   name: 'portal.linkcreate', apiKeyScope: 'write:workspaces',
@@ -353,7 +353,7 @@ export const portalLinkCreateCommand: CommandDefinition<typeof portalLinkCreateI
   roles: WRITERS,
   async handler(ctx, _tx, input) {
     return createPortalLink(ctx.db, {
-      workspaceId: ctx.workspaceId, customerId: input.customerId, uid: ctx.actor, email: ctx.email,
+      workspaceId: ctx.workspaceId, customerId: input.customerId, uid: ctx.actor, email: ctx.email, worldId: input.worldId,
     }) as Promise<Record<string, unknown>>;
   },
   async preview(_ctx, input) {

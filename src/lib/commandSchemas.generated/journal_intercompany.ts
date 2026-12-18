@@ -11,7 +11,9 @@ export const COMMAND_INPUT_SCHEMA = {
     "date": COMMAND_SCHEMA_PARTS.part27,
     "sourceAccountId": COMMAND_SCHEMA_PARTS.part27,
     "targetAccountId": COMMAND_SCHEMA_PARTS.part27,
-    "targetAmountCents": COMMAND_SCHEMA_PARTS.part166
+    "targetAmountCents": COMMAND_SCHEMA_PARTS.part166,
+    "sourceDimensions": COMMAND_SCHEMA_PARTS.part_d0bbbe1acf58535595f5623f0e4eaf8959f7406f2de4848bc1b2da6677cb1acc,
+    "targetDimensions": COMMAND_SCHEMA_PARTS.part_d0bbbe1acf58535595f5623f0e4eaf8959f7406f2de4848bc1b2da6677cb1acc
   },
   "required": [
     "sourceWorkspaceId",

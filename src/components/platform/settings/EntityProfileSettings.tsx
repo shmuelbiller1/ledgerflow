@@ -21,6 +21,10 @@ const TEXT = {
   short: ['The legal name, tax ids, registered address and logo of these books and of each label value. This is the entity’s own registry record: it is not a fact, not document branding, and saving it posts nothing, verifies nothing and files nothing. Only owners and accountants can change a profile here.', 'השם המשפטי, מספרי המס, כתובת הרישום והלוגו של הספרים ושל כל ערך תווית. זהו רישום הרישום של הישות עצמה: אינו עובדה ואינו מיתוג מסמכים, והשמירה אינה מפרסמת, מאשרת או מגישה דבר. רק בעלים ורואי חשבון יכולים לשנות פרופיל כאן.'],
   entity: ['Entity', 'ישות'],
   theBooks: ['The books', 'הספרים'],
+  parent: ['Parent company', 'חברת אם'],
+  noParent: ['No parent company', 'ללא חברת אם'],
+  parentWorkspaceId: ['Parent company workspace ID (Path A)', 'מזהה סביבת העבודה של חברת האם (מסלול א׳)'],
+  parentWorkspaceHint: ['Informational only; it does not grant access or join this book to a consolidation group.', 'מידע בלבד; אינו מעניק גישה ואינו מצרף את הספרים לקבוצת איחוד.'],
   legalName: ['Legal name', 'שם משפטי'],
   taxIds: ['Tax ids', 'מספרי מס'],
   address: ['Registered address', 'כתובת רשומה'],
@@ -196,6 +200,7 @@ function ScopedEntityProfiles() {
     {truncated && <p role="status">{copy.truncated}</p>}
     <label className="block">{copy.entity}<select className={field} data-testid="entity-profile-select" value={target} disabled={Boolean(editing)} onChange={event => setTarget(event.target.value)}>{targets.map(key => <option key={key} value={key}>{key === 'books' ? copy.theBooks : `${names.get(key) || key} (${key})`}</option>)}</select></label>
     <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2" data-testid="entity-profile-view">
+      <div><dt className="font-semibold">{copy.parent}</dt><dd data-testid="entity-parent-company"><bdi dir="auto">{selected.parentEntityKey ? names.get(selected.parentEntityKey) || selected.parentEntityKey : selected.parentCompanyWorkspaceId || copy.notSet}</bdi></dd></div>
       <div><dt className="font-semibold">{copy.legalName}</dt><dd data-testid="entity-legal-name"><bdi dir="auto">{selected.legalName || copy.notSet}</bdi></dd></div>
       <div><dt className="font-semibold">{copy.taxIds}</dt><dd data-testid="entity-tax-ids"><bdi dir="auto">{taxIdsText || copy.notSet}</bdi></dd></div>
       <div><dt className="font-semibold">{copy.address}</dt><dd data-testid="entity-address"><bdi dir="auto">{addressText || copy.notSet}</bdi></dd></div>
@@ -205,6 +210,8 @@ function ScopedEntityProfiles() {
     {editing && <form onSubmit={event => { event.preventDefault(); void save(); }} aria-label={copy.edit} data-testid="entity-profile-form" className="rounded border p-3 space-y-3">
       <p><bdi>{editing.target}</bdi> — {copy.formHint}</p>
       <fieldset disabled={busy || !canEdit} className="space-y-3"><legend className="sr-only">{copy.title}</legend>
+        <label className="block">{copy.parent}<select className={field} data-testid="entity-parent-company-input" value={editing.draft.parentEntityKey || ''} onChange={event => change({ ...editing.draft, parentEntityKey: event.target.value || undefined })}><option value="">{copy.noParent}</option>{targets.filter(key => key !== 'books' && key !== editing.target).map(key => <option key={key} value={key}>{names.get(key) || key}</option>)}</select></label>
+        <label className="block">{copy.parentWorkspaceId}<input className={field} data-testid="entity-parent-workspace-id-input" value={editing.draft.parentCompanyWorkspaceId || ''} maxLength={200} onChange={event => change({ ...editing.draft, parentCompanyWorkspaceId: event.target.value || undefined })} /><span className="text-xs text-[var(--muted)]">{copy.parentWorkspaceHint}</span></label>
         <label className="block">{copy.legalNameLabel}<input className={field} data-testid="entity-legal-name-input" value={editing.draft.legalName || ''} maxLength={200} placeholder={copy.legalNameHint} onChange={event => change({ ...editing.draft, legalName: event.target.value || undefined })} /></label>
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.taxIds} ({copy.taxIdRows((editing.draft.taxIds || []).length)})</legend>
           {(editing.draft.taxIds || []).map((taxId, rowIndex) => <div key={editing.rowKeys[rowIndex]} className="grid grid-cols-1 sm:grid-cols-[100px_150px_1fr_auto] gap-2" data-testid={`entity-tax-id-row-${rowIndex}`}>

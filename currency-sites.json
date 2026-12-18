@@ -456,7 +456,6 @@
  "usd-fallback|src/lib/vendorPriceHistory.ts|vendorPriceHistory": 1,
  "usd-fallback|src/lib/vendorScorecard.ts|vendorScorecard": 1,
  "usd-fallback|src/modules/billing/BillingService.ts|chargeUser": 1,
- "usd-fallback|src/server/commands/consolidation.ts|verify": 1,
  "usd-fallback|src/server/reports/groupReport.ts|memberFigures": 1,
  "usd-fallback|src/server/reports/itemReports.ts|computeSalesByItem": 1,
  "usd-fallback|src/server/routes/apiStatusRoutes.ts|registerApiStatusRoutes": 1,

@@ -112,6 +112,8 @@ const PRESET_NAMES_HE: Readonly<Record<string, string>> = {
   retail: 'חנות',
   service: 'שירותים',
   realestate: 'נדל״ן',
+  multi_brand_ecommerce: 'מסחר אלקטרוני רב־מותגי',
+  regional_distributor: 'מפיץ אזורי',
   construction: 'בנייה',
   nonprofit: 'עמותה',
   creative: 'פרילנסר',

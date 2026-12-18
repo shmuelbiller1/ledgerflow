@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boiByDay, v2Path, FREE_FX_MAX_DAYS, FREE_FX_PARALLEL, freeCurrencyAnswer, freeFxUrls, ratesFromFile, type DayRates } from '../server/services/freeFxRates';
+import { boiByDay, v2Path, FREE_FX_MAX_DAYS, FREE_FX_PARALLEL, freeCurrencyAnswer, freeFxUrls, lookupFreeFxRate, ratesFromFile, type DayRates } from '../server/services/freeFxRates';
 import { rateFromQuote } from '../lib/translationRates';
 
 // the published file shape: { date, usd: { eur: ..., ils: ... } }
@@ -152,4 +152,10 @@ test('currencies observed on different days are all kept, the latest rate of eac
 test('boiByDay ignores malformed rows', () => {
   assert.deepEqual(boiByDay([{ date: '2026-03-02', quote: 'usd', rate: 0.325 }, { date: 'x', quote: 'EUR', rate: 1 }, { date: '2026-03-02', quote: 'EUR', rate: -1 }]), { '2026-03-02': { USD: 0.325 } });
   assert.deepEqual(boiByDay({ message: 'not found' }), {});
+});
+
+test('consolidation FX lookup rejects impossible historical dates before fetching', async () => {
+  assert.equal(await lookupFreeFxRate('EUR', 'USD', '2026-02-30'), undefined);
+  assert.equal(await lookupFreeFxRate('EUR', 'USD', '2026-13-01'), undefined);
+  assert.equal(await lookupFreeFxRate('usd', 'USD', 'latest'), 1, 'identity conversion needs no external quote');
 });
