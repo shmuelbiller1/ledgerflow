@@ -115,7 +115,7 @@ function ScopedTrend({
               </>
             )}
           </svg>
-          <label className="block text-sm">
+          <label className="block text-xs font-medium text-[var(--muted)]">
             Inspect month
             <select
               aria-label={`${label} chart month`}

@@ -60,7 +60,7 @@ export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
       </ul>
       <div className="flex flex-wrap gap-2 pt-1">
         <button type="button" onClick={dismiss}
-          className="min-h-11 px-4 py-2 rounded-xl bg-[var(--text)] text-[var(--bg)] text-sm font-semibold">
+          className="min-h-11 px-4 py-2 rounded-xl bg-[var(--text)] text-[var(--surface)] text-sm font-semibold">
           {copy.dismiss}
         </button>
         <button type="button" onClick={() => { dismiss(); requestWhatsNewHistory(); setActiveTab('help'); }}

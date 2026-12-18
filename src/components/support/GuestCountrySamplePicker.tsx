@@ -149,7 +149,7 @@ export default function GuestCountrySamplePicker() {
             type="button"
             onClick={() => setLanguage('en')}
             aria-pressed={language === 'en'}
-            className={`min-h-11 px-3 text-xs font-medium ${language === 'en' ? 'bg-[var(--text)] text-[var(--bg)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
+            className={`min-h-11 px-3 text-xs font-medium ${language === 'en' ? 'bg-[var(--text)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
           >
             English
           </button>
@@ -157,7 +157,7 @@ export default function GuestCountrySamplePicker() {
             type="button"
             onClick={() => setLanguage('he')}
             aria-pressed={language === 'he'}
-            className={`min-h-11 px-3 text-xs font-medium ${language === 'he' ? 'bg-[var(--text)] text-[var(--bg)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
+            className={`min-h-11 px-3 text-xs font-medium ${language === 'he' ? 'bg-[var(--text)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
           >
             עברית
           </button>
@@ -192,7 +192,7 @@ export default function GuestCountrySamplePicker() {
               return (
                 <div
                   key={country}
-                  className={`rounded-lg border p-4 space-y-3 ${active ? 'border-[var(--brass)] bg-[var(--surface)]' : 'border-[var(--line)] bg-[var(--bg)]'}`}
+                  className={`rounded-lg border p-4 space-y-3 ${active ? 'border-[var(--brass)] bg-[var(--surface)]' : 'border-[var(--line)] bg-[var(--panel)]'}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold px-2 py-0.5 rounded bg-[var(--panel)] border border-[var(--line)] text-[var(--text)]">
