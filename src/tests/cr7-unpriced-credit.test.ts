@@ -54,4 +54,16 @@ test('unpriced successful turns preserve the known credit subtotal and the exist
   const expired = await assistantUsage(db, wsId);
   assert.equal(expired!.credits!.used, 66, 'the pre-existing ten-minute hold expires, not the known charge');
   assert.equal(expired!.unpricedTurns, 2, 'partial settlement remains visible after the temporary hold lapses');
+
+  const withoutMarkup = await reserveAssistantModelTurn(db, wsId, 'owner', ws);
+  assert.ok('id' in withoutMarkup);
+  const unmarkedTrace = { model: 'missing', inputTokens: 0, outputTokens: 0, ms: 1, ok: true, tokenUsageIncomplete: true as const };
+  await recordAssistantTurn(db, wsId, 'owner', unknown, withoutMarkup.id, undefined, 'sandbox', [unmarkedTrace]);
+  const unmarkedRow = (await db.collection('billingLedgerTraces').doc(withoutMarkup.id).get()).data()!;
+  assert.equal(unmarkedRow.assistantTurn.reserved, undefined, 'the completed turn replaces its reservation');
+  assert.equal(unmarkedRow.settlementState, 'partial');
+  assert.equal(unmarkedRow.aiCredits, undefined, 'no markup means no invented charge');
+  assert.equal(unmarkedRow.creditHold, undefined, 'the ordinary reservation is released');
+  assert.equal(unmarkedRow.calls.length, 1, 'the call trace is retained');
+  assert.equal((await assistantUsage(db, wsId))!.credits!.used, 66, 'an unmarked partial turn adds no credits');
 });

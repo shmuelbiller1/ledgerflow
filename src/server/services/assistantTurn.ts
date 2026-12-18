@@ -136,7 +136,15 @@ export async function recordAssistantTurn(db: Firestore, workspaceId: string, ui
           return;
         }
         if (partial) {
-          if (creditMarkup === undefined) return; // do not invent a charge without its configured markup
+          if (creditMarkup === undefined) {
+            // Without a markup there is no priced subtotal to retain. Match the existing legacy
+            // settlement: record the unknown-cost result and release only this reservation.
+            const next: Record<string, unknown> = { ...row, ...update, settlementState: 'partial', timestamp: new Date().toISOString() };
+            delete next.aiCredits;
+            delete next.creditHold;
+            t.set(ref, next);
+            return;
+          }
           // Preserve the known successful-call subtotal and the ordinary temporary remainder of the
           // reservation. This does not create a new permanent hold or an invented price for unknown work.
           const rawHold = Number(row.aiCredits);
