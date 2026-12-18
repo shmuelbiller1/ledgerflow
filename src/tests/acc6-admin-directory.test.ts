@@ -733,16 +733,36 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
   it('review: the plan filter follows effective entitlements, not the stale stored plan', async () => {
     const staleUid = crypto.randomUUID();
     const staleEmail = `staleplan.${tag}@example.test`;
+    const growthUid = crypto.randomUUID();
+    const growthEmail = `stalegrowth.${tag}@example.test`;
     await db.pool.query(
       `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data)
-       values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb)`, [staleUid, staleEmail]);
+       values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb),
+              ($3::uuid, $4, now(), '{"provider":"password"}'::jsonb)`,
+      [staleUid, staleEmail, growthUid, growthEmail]);
     await db.collection('users').doc(staleUid).set({ uid: staleUid, email: staleEmail, role: 'client', updatedAt: new Date().toISOString() });
+    await db.collection('users').doc(growthUid).set({ uid: growthUid, email: growthEmail, role: 'client', updatedAt: new Date().toISOString() });
     // a Free workspace whose complimentary grant expired before the sweep: the mirror still says
     // enterprise while enforcement answers through the retained baseline
     const wsStale = `ws_staleplan_${tag}`;
     await db.collection('workspaces').doc(wsStale).set({
       currency: 'USD', uid: staleUid, name: 'Stale Plan', plan: 'enterprise', planBeforeGrant: 'free',
       members: [staleUid], createdAt: new Date().toISOString(),
+    });
+    // The lower-tier grant mirrors are candidate plans too: an expired-but-unswept Growth
+    // complimentary grant leaves plan='growth' with baseline 'free' (review P2).
+    const wsGrowth = `ws_stalegrowth_${tag}`;
+    await db.collection('workspaces').doc(wsGrowth).set({
+      currency: 'USD', uid: growthUid, name: 'Stale Growth', plan: 'growth', planBeforeGrant: 'free',
+      members: [growthUid], createdAt: new Date().toISOString(),
+    });
+    const expiredGrowthGrant = `lf_grant_expgrowth_${tag}`;
+    await db.collection('platformGrants').doc(expiredGrowthGrant).set({
+      id: expiredGrowthGrant, uid: growthUid, email: growthEmail, kind: 'complimentary', level: 'growth',
+      scope: 'all_owned_workspaces', reason: 'expired growth mirror fixture',
+      grantedBy: { uid: adminUid, email: adminEmail },
+      grantedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      expiresAt: new Date(Date.now() - 60_000).toISOString(), status: 'active',
     });
     try {
       const enterprise = await api('GET', '/api/v1/admin/users?plan=enterprise', adminToken);
@@ -751,12 +771,22 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
         'a stale Enterprise mirror with no covering grant must not read as Enterprise');
       const free = await api('GET', '/api/v1/admin/users?plan=free', adminToken);
       assert.equal(free.status, 200, JSON.stringify(free.json));
-      assert.ok((free.json as { users: { uid: string }[] }).users.some(u => u.uid === staleUid),
+      const freeUsers = (free.json as { users: { uid: string }[] }).users;
+      assert.ok(freeUsers.some(u => u.uid === staleUid),
         'the same owner is Free while enforcement enforces Free');
+      assert.ok(freeUsers.some(u => u.uid === growthUid),
+        'a Free owner with an expired-but-unswept Growth grant mirror is still under the Free filter');
+      const growth = await api('GET', '/api/v1/admin/users?plan=growth', adminToken);
+      assert.equal(growth.status, 200, JSON.stringify(growth.json));
+      assert.ok(!(growth.json as { users: { uid: string }[] }).users.some(u => u.uid === growthUid),
+        'the expired Growth mirror must not read as Growth');
     } finally {
+      await db.collection('platformGrants').doc(expiredGrowthGrant).delete();
       await db.collection('workspaces').doc(wsStale).delete();
+      await db.collection('workspaces').doc(wsGrowth).delete();
       await db.collection('users').doc(staleUid).delete();
-      await db.pool.query('delete from auth.users where id = $1::uuid', [staleUid]);
+      await db.collection('users').doc(growthUid).delete();
+      await db.pool.query('delete from auth.users where id = any($1::uuid[])', [[staleUid, growthUid]]);
     }
   });
 

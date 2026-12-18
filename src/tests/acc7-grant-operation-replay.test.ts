@@ -94,4 +94,34 @@ describe('ACC-7: grant operation replay', { skip: !hasDb && 'needs LF_TEST_DATAB
     assert.equal(audits.rows[0].n, 3, 'two creates and one override audited once; no retry repeated the mutation');
   });
 
+  it('review P2: a committed extension replays after its requested expiry has passed', async () => {
+    const uid = `opexpired_${tag}`;
+    const wsId = `ws_acc7_opexpired_${tag}`;
+    grantUids.push(uid);
+    wsIds.push(wsId);
+    await db.collection('workspaces').doc(wsId).set({
+      currency: 'USD', uid, name: 'Acc7 Op Expired', plan: 'free', members: [uid],
+      createdAt: new Date().toISOString(),
+    });
+    const created = await createPlatformGrant(db, actor, {
+      uid, email: `opexpired.${tag}@example.test`, kind: 'tester',
+      reason: 'expired replay fixture', scope: 'all_owned_workspaces',
+      operationId: `create-${tag}-expired`,
+    });
+    const expiry = new Date(Date.now() + 1200).toISOString();
+    const extendOp = `extend-${tag}-expired`;
+    const extended = await extendPlatformGrant(db, actor, created.grant.id, expiry, 'extend past expiry fixture', extendOp);
+
+    // Let the requested expiry pass, then replay the unchanged request: it must return the
+    // recorded success instead of failing the future-date validation (review P2).
+    await new Promise(resolve => setTimeout(resolve, 1400));
+    const replay = await extendPlatformGrant(db, actor, created.grant.id, expiry, 'extend past expiry fixture', extendOp);
+    assert.deepEqual(replay, extended, 'the committed extension replays after its expiry passes');
+    await assert.rejects(
+      () => extendPlatformGrant(db, actor, created.grant.id, expiry, 'extend past expiry fixture', `extend-${tag}-fresh`),
+      (err: Error & { status?: number }) => err.status === 400,
+      'a new execution still refuses a past expiry',
+    );
+  });
+
 });
