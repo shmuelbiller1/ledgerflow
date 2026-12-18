@@ -54,6 +54,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     const apiLimiter = rateLimit({ windowMs: 60_000, limit: 100 });
     app.use('/api/v1/billing', apiLimiter, apiAuthenticate, billingRouter);
     app.use('/api/v1/commands', apiLimiter, apiAuthenticate, commandRouter);
+    app.use('/api/ai', aiRouter);
     app.use('/api/v1/ai', aiRouter);
     server = app.listen(0, '127.0.0.1');
     await new Promise<void>(resolve => server.once('listening', resolve));
@@ -306,25 +307,59 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     assert.equal((await ws.rows('auditLogs')).size, 0);
   });
 
-  test('legacy AI routes refuse without model calls or charges; classification remains available without posting', async t => {
+  test('OCR uses the assistant meter; other legacy AI routes refuse without model calls or charges; classification remains available without posting', async t => {
     const owner = await person(t);
     const outsider = await person(t);
     const ws = await workspace(t, owner.uid, { creditCostMultiplier: 1, quotaCentsMultiplier: 1 });
     const { AIBackendService } = await import('../server/services/aiBackendService');
     const { getShardedCounterValue } = await import('../server/services/shardedCounterService');
     const credit = () => getShardedCounterValue(db, ws.id, 'computeCreditBalance', 1_000);
-    const model = t.mock.method(AIBackendService, 'processTask', async () => ({ suggestions: [] }));
+    let fails = false;
+    const payloads: Array<Record<string, unknown>> = [];
+    const model = t.mock.method(AIBackendService, 'processTask', async (_task: string, _payload: Record<string, unknown>, traces: import('../server/services/aiGateway').AiCallTrace[] = []) => {
+      payloads.push(_payload);
+      if (fails) {
+        traces.push({ model: 'ocr-test', inputTokens: 0, outputTokens: 0, tokenUsageIncomplete: true, ms: 1, ok: false, providerCostCents: 0.3 });
+        throw new Error('mocked provider outage');
+      }
+      traces.push({ model: 'ocr-test', inputTokens: 100, outputTokens: 10, ms: 1, ok: true, costCents: 1, providerCostCents: 0.2 });
+      return { suggestions: [] };
+    });
     const task = '/api/v1/ai/process';
-    const receipt = { task: 'parse-receipt', payload: { workspaceId: ws.id, image: 'local-fixture' } };
+    const browserTask = '/api/ai/process';
+    const base64Data = Buffer.from('fake image bytes').toString('base64');
+    const receipt = { task: 'parse-receipt', payload: {
+      workspaceId: ws.id, base64Data, mimeType: 'image/png', context: 'receipt labels', fallbackCurrency: 'USD',
+      image: 'not-forwarded', selectedModel: 'not-forwarded',
+    } };
     assert.equal((await post(task, undefined, receipt)).status, 401);
     assert.equal((await post(task, outsider.token, receipt)).status, 403);
-    for (let i = 0; i < 2; i++) {
-      const result = await post(task, owner.token, receipt);
-      assert.equal(result.status, 503);
-      assert.equal(result.json.code, 'LEGACY_AI_UNAVAILABLE');
+    const ocr = await post(browserTask, owner.token, receipt);
+    assert.equal(ocr.status, 200, JSON.stringify(ocr.json));
+    fails = true;
+    const failedOcr = await post(task, owner.token, receipt);
+    assert.equal(failedOcr.status, 503);
+    assert.equal(model.mock.callCount(), 2);
+    assert.deepEqual(payloads, [
+      { base64Data, mimeType: 'image/png', context: 'receipt labels', fallbackCurrency: 'USD' },
+      { base64Data, mimeType: 'image/png', context: 'receipt labels', fallbackCurrency: 'USD' },
+    ], 'only declared OCR fields reach the provider service; workspace and model selectors are not payload data');
+    for (const legacyTask of ['strategic-analysis', 'generate-forecast', 'parse-statement']) {
+      const refused = await post(task, owner.token, { task: legacyTask, payload: { workspaceId: ws.id } });
+      assert.equal(refused.status, 503, legacyTask);
+      assert.equal(refused.json.code, 'LEGACY_AI_UNAVAILABLE', legacyTask);
     }
-    assert.equal(model.mock.callCount(), 0);
-    assert.equal(await credit(), 1000, 'no credits are charged by a disabled task');
+    assert.equal(model.mock.callCount(), 2, 'non-OCR tasks never reach the provider service');
+    assert.equal(await credit(), 1000, 'OCR uses AI credits, not the retired fixed-weight compute balance');
+    const ocrTraces = (await ws.rows('billingLedgerTraces')).docs.map(doc => doc.data()).filter(row => row.algorithmName === 'ASSISTANT_TURN');
+    assert.equal(ocrTraces.length, 2);
+    assert.deepEqual(ocrTraces.map(row => row.aiCredits).toSorted((a, b) => a - b), [0, 12], 'the successful OCR call is priced with markup; the failed call is free');
+    assert.deepEqual(ocrTraces.map(row => row.calls.length), [1, 1]);
+    assert.deepEqual(ocrTraces.map(row => row.calls[0].providerCostCents).toSorted((a, b) => a - b), [0.2, 0.3], 'provider-reported cost stays separate for reconciliation');
+    const { assistantUsage } = await import('../server/middleware/planCapacity');
+    const usage = await assistantUsage(db, ws.id, (await ws.ref.get()).data());
+    assert.equal(usage?.credits?.used, 12);
+    assert.equal(usage?.costCents, 1);
 
     const localFetch = globalThis.fetch;
     let generated = 0;
@@ -355,7 +390,7 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     assert.equal(b.status, 200, JSON.stringify(b.json));
     assert.equal(b.json.predictions.length, 2);
     const names = (await ws.rows('billingLedgerTraces')).docs.map(doc => doc.data().algorithmName).toSorted();
-    assert.deepEqual(names, ['ALGO_CLASSIFIER_BAYESIAN_BATCH', 'ALGO_CLASSIFIER_BAYESIAN_SINGLE']);
+    assert.deepEqual(names, ['ALGO_CLASSIFIER_BAYESIAN_BATCH', 'ALGO_CLASSIFIER_BAYESIAN_SINGLE', 'ASSISTANT_TURN', 'ASSISTANT_TURN']);
     for (const table of ['transactions', 'journalEntries', 'documents', 'invoices', 'auditLogs']) assert.equal((await ws.rows(table)).size, 0, table);
   });
 });

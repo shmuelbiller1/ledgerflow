@@ -350,7 +350,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return client.models.generateContent(request);
     } } } : null;
 
-    const { answer, metric } = await answerTurn({
+    const { answer, metric, traces } = await answerTurn({
       client: aiOff ? blockedClient : metered ?? blockedClient,
       model: models.simple,
       systemPrompt: helpers.readOnly ? `${ASSISTANT_SYSTEM_PROMPT}\n\nThis turn is read-only on the live books. You cannot create, review or modify drafts. Never claim you did. If a change is requested, explain that a writer must do it.` : ASSISTANT_SYSTEM_PROMPT,
@@ -372,7 +372,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     if (metric.path === 'model' && !client) {
       return reply({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' }, 503);
     }
-    await recordAssistantTurn(live, workspaceId, user.uid, metric, (reservation as { id: string } | null)?.id, markupFor(workspace), helpers.readOnly ? 'live-read' : 'sandbox');
+    await recordAssistantTurn(live, workspaceId, user.uid, metric, (reservation as { id: string } | null)?.id, markupFor(workspace), helpers.readOnly ? 'live-read' : 'sandbox', traces);
     // Read the committed ledger after settlement: it includes partial holds and concurrent turns.
     // If the read fails, do not present a guessed balance as settled.
     const after = usage ? await assistantUsage(live, workspaceId, workspace).catch(() => null) : null;

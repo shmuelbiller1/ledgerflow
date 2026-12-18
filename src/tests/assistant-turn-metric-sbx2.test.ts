@@ -58,18 +58,19 @@ test('a turn answered without the model costs nothing and names no model', () =>
   assert.equal(metric.modelCalls, 0);
 });
 
-test('the stored metric holds no question, answer or tool data', async () => {
+test('the stored metric and call traces hold no question, answer or tool data', async () => {
   const { client } = fakeClient('gemini-2.5-flash');
-  const { answer, metric } = await runAssistantTurn({
+  const { answer, metric, traces } = await runAssistantTurn({
     client, model: 'gemini-2.5-flash', systemPrompt: 's', question: SECRET_QUESTION, now: clock(),
     tools: [{ name: 'run_report', description: 'r' }], callTool: async () => ({ cents: 123400, account: 'Acme Bank' }),
   });
   const written: Array<Record<string, unknown>> = [];
   const db = { collection: () => ({ doc: () => ({ set: async (row: Record<string, unknown>) => { written.push(row); } }) }) };
-  await recordAssistantTurn(db as never, 'ws_1', 'u_1', metric);
+  await recordAssistantTurn(db as never, 'ws_1', 'u_1', metric, undefined, undefined, undefined, traces);
   const stored = JSON.stringify(written);
   assert.equal(written.length, 1);
   assert.equal(written[0].workspaceId, 'ws_1');
+  assert.equal((written[0].calls as unknown[]).length, 2, 'both model calls persist for reconciliation');
   for (const leaked of ['Acme', '12345', 'cash balance', answer, '123400']) {
     assert.ok(!stored.includes(leaked), `stored metric must not contain "${leaked}"`);
   }
@@ -193,19 +194,28 @@ test('provider-reported USD cost is stored separately from the estimate, includi
     { choices: [{ message: { content: 'done' } }], usage: { prompt_tokens: 100, cost: 0 } },
   ];
   const client = openAiCompatibleClient({ baseUrl: 'https://example.test/v1', fetchImpl: (async () => Response.json(replies.shift())) as typeof fetch });
-  const { metric } = await runAssistantTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'q', tools: [{ name: 'ask_books' }], callTool: async () => ({}) });
+  const { metric, traces } = await runAssistantTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'q', tools: [{ name: 'ask_books' }], callTool: async () => ({}) });
   assert.equal(metric.providerCostCalls, 2);
   assert.equal(metric.providerCostCents, 0.2);
   assert.notEqual(metric.costCents, metric.providerCostCents, 'rate-table estimate remains separate');
   const rows: Array<Record<string, unknown>> = [];
-  await recordAssistantTurn({ collection: () => ({ doc: () => ({ set: async (row: Record<string, unknown>) => { rows.push(row); } }) }) } as never, 'ws', 'u', metric);
+  await recordAssistantTurn({ collection: () => ({ doc: () => ({ set: async (row: Record<string, unknown>) => { rows.push(row); } }) }) } as never, 'ws', 'u', metric, undefined, undefined, undefined, traces);
   assert.equal((rows[0].assistantTurn as typeof metric).providerCostCents, 0.2);
   assert.equal((rows[0].assistantTurn as typeof metric).providerCostCalls, 2);
+  assert.deepEqual((rows[0].calls as Array<{ providerCostCents: number }>).map(call => call.providerCostCents), [0.2, 0]);
   const partial = turnMetric({ path: 'model', traces: [{ model: 'x', inputTokens: 0, outputTokens: 0, ms: 1, ok: true, providerCostCents: 0.1 }, { model: 'x', inputTokens: 0, outputTokens: 0, ms: 1, ok: true }], toolsOffered: 0, toolsCalled: [], answerMs: 1, totalMs: 1, ok: true });
   assert.equal(partial.providerCostCalls, 1);
   assert.equal(partial.modelCalls, 2);
   assert.equal(partial.providerCostCents, 0.1);
   assert.deepEqual(partial.providerCostByModel, [{ model: 'x', calls: 2, reportedCalls: 1, reportedCostCents: 0.1 }]);
+  for (const costCents of [undefined, Number.NaN, -1]) {
+    await recordAssistantTurn({ collection: () => ({ doc: () => ({ set: async (row: Record<string, unknown>) => { rows.push(row); } }) }) } as never,
+      'ws', 'u', { ...metric, costCents, knownCostCents: 0.1 } as never);
+    const unknown = rows.at(-1)!;
+    assert.equal(unknown.settlementState, 'partial', `invalid successful cost ${String(costCents)} must not settle as free`);
+    assert.equal(unknown.aiCredits, undefined, 'without a configured markup no unknown charge is invented');
+    assert.equal(unknown.creditHold, undefined, 'without a reservation there is no ordinary in-flight hold to retain');
+  }
 });
 
 test('invalid provider costs are ignored, not stored as zero or negative', async () => {
@@ -226,6 +236,9 @@ test('provider costs from both the initial model and strong-model retry are accu
     modelRule: { choose: () => ({ tier: 'simple', model: 'first', reason: 'simple' }), strong: 'second' } });
   assert.equal(result.metric.modelCalls, 2);
   assert.equal(result.metric.providerCostCalls, 2);
+  assert.deepEqual(result.traces.map(trace => ({ model: trace.model, providerCostCents: trace.providerCostCents })), [
+    { model: 'first', providerCostCents: 0.1 }, { model: 'second', providerCostCents: 0.2 },
+  ]);
   assert.ok(Math.abs(result.metric.providerCostCents! - 0.3) < 1e-12);
   assert.deepEqual(result.metric.providerCostByModel, [
     { model: 'first', calls: 1, reportedCalls: 1, reportedCostCents: 0.1 },
@@ -307,15 +320,16 @@ test('fallback missing-token count persists to only the selected workspace', { s
   const client: ModelClient = { models: { generateContent: async req => req.model === 'gemini-2.5-flash'
     ? { text: 'The total is $999.', providerCostCents: 0.1 }
     : { text: 'No amount is available.', providerCostCents: 0.2, usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 2 } } } };
-  const { metric } = await answerTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'Explain my totals', currency: 'USD', tools: [], callTool: async () => ({}),
+  const { metric, traces } = await answerTurn({ client, model: 'gemini-2.5-flash', systemPrompt: 's', question: 'Explain my totals', currency: 'USD', tools: [], callTool: async () => ({}),
     modelRule: { choose: () => ({ tier: 'simple', model: 'gemini-2.5-flash', reason: 'simple' }), strong: 'gemini-2.5-pro' } });
-  await recordAssistantTurn(db, ws, 'owner', metric, undefined, undefined, 'live-read');
+  await recordAssistantTurn(db, ws, 'owner', metric, undefined, undefined, 'live-read', traces);
   const selected = await db.pool.query('select data from public."billingLedgerTraces" where workspace_id = $1', [ws]);
   const elsewhere = await db.pool.query('select data from public."billingLedgerTraces" where workspace_id = $1', [other]);
   assert.equal(selected.rows.length, 1);
   assert.equal(elsewhere.rows.length, 0);
   assert.equal(selected.rows[0].data.assistantTurn.unreportedTokenCalls, 1);
   assert.equal(selected.rows[0].data.assistantTurn.costCents, null);
+  assert.equal(selected.rows[0].data.calls.length, 2, 'both fallback attempts remain available for provider reconciliation');
   assert.doesNotMatch(JSON.stringify(selected.rows[0].data), /Explain my totals|The total is/);
 });
 
