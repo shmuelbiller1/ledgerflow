@@ -55,6 +55,43 @@ test('G-8 onboarding mail follows the current owner and skips explicit opt-outs'
   } finally { setMailTransportForTests(null); }
 });
 
+test('G-8 a failed post-send marker update does not deliver a duplicate on transports without idempotency', async () => {
+  const data: Record<string, unknown> = { workspaceId: 'ws-onboard', name: 'Acme Books', ownerEmail: 'owner@example.test', ownerName: 'Ari', createdAt: '2026-12-01T08:00:00.000Z' };
+  const setPath = (target: Record<string, unknown>, path: string, value: unknown) => {
+    const parts = path.split('.');
+    let node = target;
+    for (const part of parts.slice(0, -1)) {
+      if (!node[part] || typeof node[part] !== 'object') node[part] = {};
+      node = node[part] as Record<string, unknown>;
+    }
+    node[parts[parts.length - 1]] = value;
+  };
+  let failSentUpdate = true;
+  const doc = { id: 'ws-onboard', data: () => JSON.parse(JSON.stringify(data)) as Record<string, unknown>, ref: {
+    update: async (patch: Record<string, unknown>) => {
+      if (failSentUpdate && Object.keys(patch).some(key => key.startsWith('onboardingEmailsSent.'))) {
+        failSentUpdate = false;
+        throw new Error('workspace update failed after send');
+      }
+      for (const [key, value] of Object.entries(patch)) setPath(data, key, value);
+    },
+  } };
+  const db = { collection: () => ({ get: async () => ({ docs: [doc] }) }) } as unknown as Firestore;
+  const mail: Array<{ to: string; subject: string; idempotencyKey?: string }> = [];
+  setMailTransportForTests(async message => { mail.push(message); return { delivered: true, provider: 'test' }; });
+  try {
+    const first = await runDailyOnboardingEmails(db, new Date('2026-12-02T08:00:00.000Z'));
+    assert.equal(mail.length, 1, 'the first attempt was sent');
+    assert.deepEqual(first, { sent: 0, skipped: 1 });
+    const second = await runDailyOnboardingEmails(db, new Date('2026-12-03T08:00:00.000Z'));
+    assert.equal(mail.length, 1, 'the retry must not send the same email twice');
+    assert.deepEqual(second, { sent: 0, skipped: 1 });
+    const attempts = data.onboardingEmailDeliveries as Record<string, { status?: string }>;
+    assert.equal(attempts['1']?.status, 'ambiguous');
+    assert.equal(data.onboardingEmailsSent, undefined);
+  } finally { setMailTransportForTests(null); }
+});
+
 test('G-8 one workspace failure does not stop later workspaces and links come from the configured app URL', async () => {
   const previousUrl = process.env.APP_URL;
   process.env.APP_URL = 'https://books.example.test/';

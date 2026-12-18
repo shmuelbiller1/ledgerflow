@@ -1,5 +1,5 @@
 import { getDb, type Firestore } from '../db/firestore';
-import { sendMail, isMailConfigured } from './mailer';
+import { sendMail, isMailConfigured, configuredMailProvider, mailProviderHonorsIdempotency } from './mailer';
 import { buildOnboardingEmails, type OnboardingEmailDay } from '../../lib/onboardingEmails';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { logger } from '../utils/logger';
@@ -19,9 +19,11 @@ function onboardingOptedOut(workspace: Record<string, unknown>, user?: Record<st
 /**
  * G-8: daily onboarding delivery. Delivery is bound to the CURRENT workspace owner (uid, then the
  * owner's user profile email), never to the stale creation-time ownerEmail after an ownership transfer.
- * The provider idempotency key and per-workspace sent map make cron retries safe; one workspace's
- * failure is isolated so later workspaces still receive their due messages. If mail is not configured
- * this job is a no-op, not a failed claim that mail was sent.
+ * A delivery intent is saved before each send and its outcome is recorded in `onboardingEmailsSent`.
+ * If an attempt is interrupted, only Resend (which honors the idempotency key) retries automatically;
+ * other transports are marked `ambiguous` and skipped so a send whose marker update failed cannot be
+ * delivered twice. One workspace's failure is isolated so later workspaces still receive their due
+ * messages. If mail is not configured this job is a no-op, not a failed claim that mail was sent.
  */
 export async function runDailyOnboardingEmails(db: Firestore = getDb(), now = new Date()): Promise<{ sent: number; skipped: number }> {
   if (!isMailConfigured()) return { sent: 0, skipped: 0 };
@@ -57,15 +59,39 @@ export async function runDailyOnboardingEmails(db: Firestore = getDb(), now = ne
       });
       const due = templates.filter(template => ageDays >= template.day).sort((a, b) => a.day - b.day);
       const sentMap = workspace.onboardingEmailsSent && typeof workspace.onboardingEmailsSent === 'object' ? workspace.onboardingEmailsSent as Record<string, string> : {};
+      const deliveries = workspace.onboardingEmailDeliveries && typeof workspace.onboardingEmailDeliveries === 'object'
+        ? workspace.onboardingEmailDeliveries as Record<string, { status?: string; startedAt?: string; provider?: string }> : {};
+      const provider = configuredMailProvider();
       for (const template of due) {
         const key = String(template.day);
         if (sentMap[key]) continue;
+        const prior = deliveries[key] && typeof deliveries[key] === 'object' ? deliveries[key] : undefined;
+        if (prior?.status === 'sent') continue;
+        if (prior && !(prior.status === 'sending' && prior.provider === 'resend' && provider === 'resend' && mailProviderHonorsIdempotency(provider))) {
+          if (prior.status !== 'ambiguous') {
+            try {
+              await doc.ref.update({ [`onboardingEmailDeliveries.${key}`]: { ...prior, status: 'ambiguous', detectedAt: now.toISOString() } });
+            } catch (err) {
+              logger.warn('onboarding email ambiguous state was not recorded', { workspaceId: doc.id, day: key, error: err instanceof Error ? err.message : String(err) });
+            }
+          }
+          logger.warn('onboarding email skipped: an earlier delivery may have succeeded and this transport has no idempotency key', { workspaceId: doc.id, day: key, provider });
+          skipped++;
+          continue;
+        }
         const subject = template.subjectEn;
         const body = template.plainTextEn;
         const html = `<div>${body.split('\n').map(line => `<p>${escapeHtml(line) || '&nbsp;'}</p>`).join('')}</div>`;
+        const startedAt = now.toISOString();
+        await doc.ref.update({ [`onboardingEmailDeliveries.${key}`]: { status: 'sending', startedAt, provider } });
         await sendMail({ to: email, subject, text: body, html, idempotencyKey: `onboarding:${doc.id}:${template.slug}` });
-        // Persist after delivery. Provider idempotency protects the narrow crash window between send and update.
-        await doc.ref.update({ [`onboardingEmailsSent.${key}`]: now.toISOString(), onboardingLastEmailDate: today });
+        // Persist after delivery. A failed marker update leaves the intent in place; a later run retries
+        // only when the provider honors the key, otherwise it records the attempt as ambiguous and skips.
+        await doc.ref.update({
+          [`onboardingEmailsSent.${key}`]: now.toISOString(),
+          onboardingLastEmailDate: today,
+          [`onboardingEmailDeliveries.${key}`]: { status: 'sent', startedAt, completedAt: now.toISOString(), provider },
+        });
         sent++;
       }
     } catch (err) {

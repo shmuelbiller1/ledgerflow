@@ -24975,7 +24975,7 @@
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "c4c5312a13b39c4249970e6dfedf7dcdc8cc7a7bfacd4e7112708524603e41d9",
+      "fingerprint": "9c2310ce352d4893b06d4aec0bfeccbdce1d16c90500f69820de8ba7cccc4c18",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25010,7 +25010,7 @@
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "c4c5312a13b39c4249970e6dfedf7dcdc8cc7a7bfacd4e7112708524603e41d9",
+      "fingerprint": "9c2310ce352d4893b06d4aec0bfeccbdce1d16c90500f69820de8ba7cccc4c18",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25084,7 +25084,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "1971474ffb78dcc626cf741ba794249bb85598be3149457c562c72bc05bda8b7",
+      "fingerprint": "75dd49ed857e2721d4cbb4e5b208d35b14d55a06f372ac56a96f928e3cd220ee",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25105,6 +25105,7 @@
         "capacity": null
       },
       "relatedTests": [
+        "src/tests/journal-edit-commands.test.ts",
         "src/tests/journal-reverse-command.test.ts",
         "src/tests/pay1-payroll-import.test.ts",
         "src/tests/rv2-server-owned-entry-fields-postgres.test.ts",
@@ -25149,6 +25150,7 @@
         "src/tests/evt1-internal-subscribers.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/int1-gateway-sync-and-ingestion.test.tsx",
+        "src/tests/journal-edit-commands.test.ts",
         "src/tests/open027-stripe-sync-cursor-currency.test.ts",
         "src/tests/open148-bank-line-posted-entry-postgres.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
@@ -52361,7 +52363,7 @@
       "id": "outbound-call-candidate:src/server/services/freeFxRates.ts:safeFetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/freeFxRates.ts",
-      "line": 43,
+      "line": 51,
       "operation": "safeFetch",
       "fingerprint": "83cbff3d23bc88b60926ad556acda0bccde264df1c909cb16792a39d97e0b123",
       "policy": "outbound-unreviewed",
@@ -52378,7 +52380,7 @@
       "id": "outbound-call-candidate:src/server/services/freeFxRates.ts:safeFetch#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/freeFxRates.ts",
-      "line": 50,
+      "line": 58,
       "operation": "safeFetch",
       "fingerprint": "30c06d0b65de54a57ea1e9e4fbacbd9d09cbf6640c8d534d6059cf50f4377102",
       "policy": "outbound-unreviewed",
@@ -52395,7 +52397,7 @@
       "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
-      "line": 70,
+      "line": 83,
       "operation": "safeFetch",
       "fingerprint": "0878d0df98e2bcad39acd7871c5308ebba30f5b6a518eedf84c56631cc73b5b9",
       "policy": "outbound-unreviewed",
@@ -52428,7 +52430,7 @@
       "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
-      "line": 86,
+      "line": 99,
       "operation": "safeFetch",
       "fingerprint": "3a7accbf0372e2b3973f17e759549174fec14b0dde21fda1dd2aa838f0362bb2",
       "policy": "outbound-unreviewed",
@@ -52461,7 +52463,7 @@
       "id": "outbound-call-candidate:src/server/services/mailer.ts:safeFetch#3",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/mailer.ts",
-      "line": 102,
+      "line": 115,
       "operation": "safeFetch",
       "fingerprint": "e26061dce668932562cfe8642680ca2420b64fbf3ac8419c0eeb672fef8eecde",
       "policy": "outbound-unreviewed",

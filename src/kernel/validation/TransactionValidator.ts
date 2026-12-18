@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { Transaction } from '../../types';
+import { Transaction, type DimensionDefinition } from '../../types';
 import { DoubleEntryValidator, PostingInputError } from './DoubleEntryValidator';
 import { getDb, type Firestore } from '../../server/db/firestore';
 import { TransactionSchema } from '../../schemas';
@@ -45,6 +45,16 @@ function isExactReversalOf(tx: Transaction, original: Transaction): boolean {
       && (line.location ?? undefined) === (orig.location ?? undefined)
       && (line.class ?? undefined) === (orig.class ?? undefined);
   });
+}
+
+/** Refusal for a postable entry that breaks an opted-in strict label policy; null when it passes. */
+export function strictPostingRefusal(transaction: Transaction, dimensions: DimensionDefinition[] | undefined): string | null {
+  const enforced = enforcedDimensions(dimensions);
+  if (!enforced.length) return null;
+  const problems = labelRoleProblems(transaction, enforced, (transaction.lines || []).map(line => ({ id: line.accountId, name: line.accountName || line.accountId })));
+  if (!problems.length) return null;
+  const first = problems[0];
+  return `Posting blocked by strict ${first.dimensionName} dimension policy (${first.kind}). Correct the dimension labels or turn off enforceOnPost for this axis.`;
 }
 
 export class TransactionValidator {
@@ -171,15 +181,11 @@ export class TransactionValidator {
     settleHomeCurrency(validatedTx, (context.wsData as { currency?: string } | undefined)?.currency);
     // Strict axis gates are opt-in. Advisory findings remain the default; an opted-in axis refuses
     // a post when any line lacks its value or a self-balancing value does not net to zero.
-    const dimensions = (context.wsData as { dimensions?: import('../../types').DimensionDefinition[] } | undefined)?.dimensions || [];
-    const enforced = enforcedDimensions(dimensions);
+    const dimensions = (context.wsData as { dimensions?: DimensionDefinition[] } | undefined)?.dimensions || [];
     const legacyExactReversal = options?.exactReversalOf ? isExactReversalOf(validatedTx, options.exactReversalOf) : false;
-    if (enforced.length && !legacyExactReversal) {
-      const problems = labelRoleProblems(validatedTx, enforced, validatedTx.lines.map(line => ({ id: line.accountId, name: line.accountName || line.accountId })));
-      if (problems.length) {
-        const first = problems[0];
-        throw new PostingInputError(`Posting blocked by strict ${first.dimensionName} dimension policy (${first.kind}). Correct the dimension labels or turn off enforceOnPost for this axis.`);
-      }
+    if (!legacyExactReversal) {
+      const strictRefusal = strictPostingRefusal(validatedTx, dimensions);
+      if (strictRefusal) throw new PostingInputError(strictRefusal);
     }
     // #654: settling can move a rounding cent onto a line; the total follows the settled home amounts
     if (Array.isArray(validatedTx.lines) && validatedTx.lines.length > 0) validatedTx.totalAmountCents = getAbsoluteTotal(validatedTx);

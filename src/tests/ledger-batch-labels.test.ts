@@ -35,3 +35,27 @@ test('OPEN-149: settled source-document entries allow a dimensions-only bulk lab
   await assert.rejects(batchWrites(live, { workspaceId, uid: owner.uid }, [{ id, data: { lines: financial } }]), /source document|locked|cleared|reconciled/i);
   assert.deepEqual(db.read(`transactions/${id}`)?.lines, lines, 'the refused amount change does not overwrite its saved labels');
 });
+
+test('a batch update enforces strict dimensions when a draft becomes postable', async () => {
+  const db = setup();
+  seedWorkspace(db, workspaceId, { currency: 'USD', members: [owner.uid], roles: { [owner.uid]: 'owner' },
+    dimensions: [{ id: 'property', name: 'Property', role: 'attributed', enforceOnPost: true }] });
+  const draftId = 'strict-draft';
+  db.seed(`transactions/${draftId}`, {
+    id: draftId, workspaceId, uid: owner.uid, date: '2026-12-01', description: 'Draft', status: 'draft', type: 'actual',
+    currency: 'USD', exchangeRate: 1, totalAmountCents: 100,
+    lines: [{ accountId: 'expense', amountCents: 100 }, { accountId: 'cash', amountCents: -100 }],
+  });
+  const live = db as unknown as Firestore;
+  const actor = { workspaceId, uid: owner.uid };
+  await assert.rejects(batchWrites(live, actor, [{ id: draftId, data: { status: 'completed' } }]), /strict Property dimension policy/);
+  assert.equal(db.read(`transactions/${draftId}`)?.status, 'draft');
+
+  const row = db.read(`transactions/${draftId}`)!;
+  db.seed(`transactions/${draftId}`, { ...row, lines: [
+    { accountId: 'expense', amountCents: 100, dimensions: { property: 'p1' } },
+    { accountId: 'cash', amountCents: -100, dimensions: { property: 'p1' } },
+  ] });
+  assert.deepEqual(await batchWrites(live, actor, [{ id: draftId, data: { status: 'completed' } }]), { updated: 1 });
+  assert.equal(db.read(`transactions/${draftId}`)?.status, 'completed');
+});

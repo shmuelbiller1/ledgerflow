@@ -15,6 +15,7 @@
  * status/cleared locks already do.
  */
 import type { Transaction } from '../../types';
+import { isPostable } from '../../lib/txFilters';
 
 /** isPostable excludes all three. Posted entries must use an explicit reversal workflow. */
 const UNPOSTS = new Set(['failed', 'draft', 'void']);
@@ -61,21 +62,75 @@ export const DOCUMENT_LINK_KEYS = ['invoiceId', 'billId', 'paymentId', 'creditNo
  * POST /transactions and /transactions/batch-create), and an edit keeps the stored values.
  */
 export const SERVER_OWNED_ENTRY_FIELDS = ['reversalEventId', 'parentEventId'] as const;
+/** Metadata marker of server-created consolidation elimination journals; never accepted from a client. */
+export const CONSOLIDATION_ONLY_METADATA_KEY = 'consolidationOnly';
+
+function metadataObject(value: unknown): Record<string, unknown> | undefined {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
+}
+
+export function hasConsolidationOnlyMarker(entry: Partial<Transaction> | null | undefined): boolean {
+  return metadataObject(entry?.metadata)?.[CONSOLIDATION_ONLY_METADATA_KEY] === true;
+}
+
+/** True when the entry is posted and only its consolidation-only marker excludes it from ordinary reports. */
+export function isPostedConsolidationEntry(entry: Partial<Transaction> | null | undefined): boolean {
+  if (!entry || !hasConsolidationOnlyMarker(entry)) return false;
+  const metadata = { ...(metadataObject(entry.metadata) || {}) };
+  delete metadata[CONSOLIDATION_ONLY_METADATA_KEY];
+  return isPostable({ ...entry, metadata } as Transaction);
+}
 
 export function stripServerOwnedEntryFields<T extends object>(entry: T): T {
   const copy = { ...entry } as Record<string, unknown>;
   for (const key of SERVER_OWNED_ENTRY_FIELDS) delete copy[key];
+  const metadata = metadataObject(copy.metadata);
+  if (metadata && Object.prototype.hasOwnProperty.call(metadata, CONSOLIDATION_ONLY_METADATA_KEY)) {
+    const nextMetadata = { ...metadata };
+    delete nextMetadata[CONSOLIDATION_ONLY_METADATA_KEY];
+    copy.metadata = nextMetadata;
+  }
   return copy as T;
 }
 
 /**
  * An edit keeps the server-owned fields exactly as stored: a caller can neither set them nor clear them
- * (clearing `reversalEventId` would let an entry already undone be reversed a second time).
+ * (clearing `reversalEventId` would let an entry already undone be reversed a second time, and clearing
+ * `consolidationOnly` would pull an elimination journal into the entity's ordinary reports).
  */
 export function keepServerOwnedEntryFields<T extends object>(stored: Record<string, unknown>, next: T): T {
   const copy = stripServerOwnedEntryFields(next) as Record<string, unknown>;
   for (const key of SERVER_OWNED_ENTRY_FIELDS) if (stored[key] !== undefined) copy[key] = stored[key];
+  if (hasConsolidationOnlyMarker(stored as Partial<Transaction>)) {
+    copy.metadata = { ...(metadataObject(copy.metadata) || {}), [CONSOLIDATION_ONLY_METADATA_KEY]: true };
+  }
   return copy as T;
+}
+
+/**
+ * Partial edits merge one field at a time: drop any attempted `metadata.consolidationOnly` (whole or dotted),
+ * and keep the stored marker only when the entry is an actual elimination journal.
+ */
+export function keepServerOwnedPartialUpdate(stored: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
+  const next = { ...patch };
+  const keepsEliminationMarker = hasConsolidationOnlyMarker(stored as Partial<Transaction>);
+  for (const key of Object.keys(next)) {
+    if (key === `metadata.${CONSOLIDATION_ONLY_METADATA_KEY}` || key.startsWith(`metadata.${CONSOLIDATION_ONLY_METADATA_KEY}.`)) delete next[key];
+  }
+  if ('metadata' in next) {
+    const metadata = metadataObject(next.metadata);
+    if (metadata) {
+      const copy = { ...metadata };
+      delete copy[CONSOLIDATION_ONLY_METADATA_KEY];
+      if (keepsEliminationMarker) copy[CONSOLIDATION_ONLY_METADATA_KEY] = true;
+      if (Object.keys(copy).length === 0 && Object.keys(metadata).length > 0) delete next.metadata;
+      else next.metadata = copy;
+    } else if (keepsEliminationMarker) {
+      // A non-object metadata value cannot erase an elimination journal's stored marker (or its metadata).
+      delete next.metadata;
+    }
+  }
+  return next;
 }
 
 /** The `metadata.type` values the invoice, bill, payment and credit postings write for the document itself. */
