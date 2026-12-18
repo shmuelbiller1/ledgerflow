@@ -103,3 +103,7 @@ Gemini can't be used through the Arena key today: the app sends `gemini-*` model
 2. Tools: drill-down from a report figure to its entries, clearer "this field is missing" replies, exact command lookup.
 3. Fewer tool calls: compact summaries, and no resending of results that haven't changed.
 4. Optional: route `gemini-*` models through Arena too, so Gemini 3.8 Flash could read receipts.
+
+### Legacy direct-provider features
+
+The old `/api/v1/brain/analyze` endpoint and the non-OCR tasks on `/api/ai/process` (also `/api/v1/ai/process`) remain disabled: they used Gemini directly rather than the configured assistant provider, and return an unavailable error without charging credits. `parse-receipt` and `read-document` are now available through the configured, priced OCR model with workspace authorization and the existing AI-credit meter; they still return drafts and do not post ledger records. The separate brain classifier is unaffected. Assistant model configuration remains fail-closed: missing, unpriced or invalid models do not fall back to Gemini. OCR requires its own configured priced model (and a valid HTTPS endpoint for a non-Gemini provider), not the unrelated simple/strong settings.

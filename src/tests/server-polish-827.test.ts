@@ -35,5 +35,10 @@ test('the empty query key is refused, and AI/client-query text is card-masked', 
   assert.match(fs.readFileSync('src/server/routes/transactions/crudRoutes.ts', 'utf8'), /hasOwnProperty\.call\(req\.query, ''\)/);
   assert.equal(maskCardNumbers('paid with 4111 1111 1111 1111').includes('4111 1111 1111 1111'), false);
   assert.match(fs.readFileSync('src/server/services/clientQueryService.ts', 'utf8'), /maskCardNumbers\(input\.question/);
-  assert.match(fs.readFileSync('src/server/routes/brainRoutes.ts', 'utf8'), /maskCardNumbers\(JSON\.stringify\(ephemeralData/);
+  // The old brain model endpoint is intentionally disabled and sends no data to a model. The
+  // behavioral auth/no-provider-call test is in cmd1-protocol-boundaries; this structural guard
+  // requires a fresh privacy review if the route or a provider call is reintroduced.
+  const brain = fs.readFileSync('src/server/routes/brainRoutes.ts', 'utf8');
+  assert.match(brain, /LEGACY_AI_UNAVAILABLE/);
+  assert.doesNotMatch(brain, /ephemeralData|generateContent|openAiCompatibleClient|\bfetch\s*\(/);
 });

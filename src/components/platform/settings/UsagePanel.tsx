@@ -18,8 +18,8 @@ type UsageMeterRow = {
   used: number;
   limit: number;
   formatValue?: (n: number) => string;
-  refusalNoun: string;
   refusal?: string;
+  assistant?: boolean;
 };
 
 interface Usage {
@@ -33,12 +33,11 @@ interface Usage {
   entries?: { used: number; limit: number | null };
   entities?: Meter;
   firmClients?: Meter;
-  rentalUnits?: Meter;
   paymentVolumeCents?: Meter & { platformFeeBps?: number };
   seats: Meter;
   storageMb: Meter;
   /** SBX-2 Part 7: this month's assistant answers that used an AI model, and their cost. */
-  assistant?: { month: string; turns: number; modelTurns: number; costCents: number; limits: { modelTurns: number; costCents: number } | null;
+  assistant?: { month: string; turns: number; modelTurns: number; costCents: number; unpricedTurns?: number; limits: { modelTurns: number; costCents: number } | null;
     credits?: { included: number; granted: number; used: number; left: number; resetsOn: string; unlimited: boolean } };
 }
 
@@ -47,7 +46,7 @@ export const NEAR_LIMIT = 0.8;
 
 function MeterRows({ rows }: { rows: UsageMeterRow[] }) {
   return <ul className="space-y-2 text-sm">
-    {rows.map(({ label, used, limit, formatValue, refusalNoun, refusal }) => {
+    {rows.map(({ label, used, limit, formatValue, refusal }) => {
       const share = limit > 0 ? used / limit : 0;
       const fmt = formatValue || ((n: number) => n.toLocaleString());
       return <li key={label}>
@@ -58,8 +57,8 @@ function MeterRows({ rows }: { rows: UsageMeterRow[] }) {
         <div className="mt-1 h-1.5 rounded bg-[var(--line)]" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used}>
           <div className={`h-1.5 rounded ${share >= 1 ? 'bg-rose-600' : share >= NEAR_LIMIT ? 'bg-amber-500' : 'bg-emerald-600'}`} style={percentWidthStyle(Math.round(share * 100))} />
         </div>
-        {share >= 1 ? <p role="alert" className="text-xs text-rose-600">{refusal ?? `The limit is reached: new ${refusalNoun} are refused until the plan changes.`}</p>
-          : share >= NEAR_LIMIT ? <p className="text-xs text-amber-700 dark:text-amber-400">Near the limit.</p> : null}
+        {share >= 1 ? <p role={refusal ? 'alert' : 'status'} className="text-xs text-rose-600">{refusal ?? 'At or above the displayed reference value.'}</p>
+          : share >= NEAR_LIMIT ? <p className="text-xs text-amber-700 dark:text-amber-400">{refusal ? 'Near the limit.' : 'Near the displayed reference value.'}</p> : null}
       </li>;
     })}
   </ul>;
@@ -76,7 +75,7 @@ function isUsage(value: unknown): value is Usage {
   if (u.tester !== undefined && typeof u.tester !== 'boolean') return false;
   if (u.hasSubscription !== undefined && typeof u.hasSubscription !== 'boolean') return false;
   if (u.paymentStatus !== undefined && !(u.paymentStatus === null || typeof u.paymentStatus === 'string')) return false;
-  if (['entities', 'firmClients', 'rentalUnits', 'paymentVolumeCents'].some(k => u[k] !== undefined && !meter(u[k]))) return false;
+  if (['entities', 'firmClients', 'paymentVolumeCents'].some(k => u[k] !== undefined && !meter(u[k]))) return false;
   if (u.entries !== undefined) {
     if (!u.entries || typeof u.entries !== 'object') return false;
     const entries = u.entries as { used?: unknown; limit?: unknown };
@@ -84,7 +83,8 @@ function isUsage(value: unknown): value is Usage {
   }
   if (u.assistant !== undefined) {
     if (!u.assistant || typeof u.assistant !== 'object') return false;
-    const a = u.assistant as { modelTurns?: unknown; costCents?: unknown; limits?: { modelTurns?: unknown; costCents?: unknown } | null };
+    const a = u.assistant as { modelTurns?: unknown; costCents?: unknown; unpricedTurns?: unknown; limits?: { modelTurns?: unknown; costCents?: unknown } | null };
+    if (a.unpricedTurns !== undefined && !(Number.isSafeInteger(a.unpricedTurns) && (a.unpricedTurns as number) >= 0)) return false;
     if (!number(a.modelTurns) || !number(a.costCents) || !(a.limits === null || (!!a.limits && number(a.limits.modelTurns) && number(a.limits.costCents)))) return false;
   }
   return true;
@@ -92,7 +92,7 @@ function isUsage(value: unknown): value is Usage {
 
 /**
  * Strategy 7 + L-15 on Settings → Billing: shows value-aligned meters (companies/entities,
- * accounting-firm clients, rental units, monthly payment volume, people with access, and document
+ * accounting-firm clients, people with access, and document
  * storage), while confirming ledger entries are unlimited unless an explicit API quota is set.
  */
 export default function UsagePanel() {
@@ -124,38 +124,25 @@ export default function UsagePanel() {
 
   if (usage.entries && typeof usage.entries.limit === 'number') {
     // QT1: the quota meters manually written journal entries for the current month, not every ledger row
-    rows.push({ label: 'Journal entries this month', used: usage.entries.used, limit: usage.entries.limit, refusalNoun: 'journal entries this month' });
+    rows.push({ label: 'Journal entries this month', used: usage.entries.used, limit: usage.entries.limit, refusal: 'The custom journal-entry quota is reached: new metered journal entries are refused until the quota resets or changes.' });
   }
   if (usage.entities) {
-    rows.push({ label: 'Companies / entities', used: usage.entities.used, limit: usage.entities.limit, refusalNoun: 'companies' });
+    rows.push({ label: 'Companies / entities', used: usage.entities.used, limit: usage.entities.limit });
   }
   if (usage.firmClients) {
-    rows.push({ label: 'Accounting-firm clients', used: usage.firmClients.used, limit: usage.firmClients.limit, refusalNoun: 'client books' });
+    rows.push({ label: 'Accounting-firm clients', used: usage.firmClients.used, limit: usage.firmClients.limit });
   }
-  if (usage.rentalUnits) {
-    rows.push({ label: 'Rental units', used: usage.rentalUnits.used, limit: usage.rentalUnits.limit, refusalNoun: 'rental units' });
-  }
-  if (usage.paymentVolumeCents) {
-    rows.push({
-      label: 'Monthly payment volume',
-      used: usage.paymentVolumeCents.used,
-      limit: usage.paymentVolumeCents.limit,
-      formatValue: cents => formatCurrency(cents, 'USD'),
-      refusalNoun: 'included volume',
-    });
-  }
-  rows.push({ label: 'People with access', used: usage.seats.used, limit: usage.seats.limit, refusalNoun: 'people with access' });
+  rows.push({ label: 'People with access', used: usage.seats.used, limit: usage.seats.limit });
   rows.push({
     label: 'Document storage',
     used: usage.storageMb.used,
     limit: usage.storageMb.limit,
     formatValue: n => `${n.toLocaleString()} MB`,
-    refusalNoun: 'document storage',
   });
   if (usage.assistant?.limits) {
     // only answers that needed an AI model count; answers read straight from the books are free
     const refusal = 'The assistant’s AI limit for this month is reached: questions that need AI are refused until next month or a plan change. Answers read straight from your books still work.';
-    rows.push({ label: 'Assistant answers using AI (this month)', used: usage.assistant.modelTurns, limit: usage.assistant.limits.modelTurns, refusalNoun: 'AI answers', refusal });
+    rows.push({ label: 'Assistant answers using AI (this month)', used: usage.assistant.modelTurns, limit: usage.assistant.limits.modelTurns, assistant: true, refusal });
     const credits = usage.assistant.credits;
     if (credits && !credits.unlimited) rows.push({
       label: `AI credits (this month, reset ${credits.resetsOn})`,
@@ -163,16 +150,14 @@ export default function UsagePanel() {
       used: credits.used,
       limit: credits.included + credits.granted,
       formatValue: n => `${Math.round(n).toLocaleString()} credits`,
-      refusalNoun: 'AI answers',
-      refusal,
+      assistant: true, refusal,
     });
     else rows.push({
       label: 'Assistant AI cost (this month)',
       used: Math.ceil(usage.assistant.costCents),
       limit: usage.assistant.limits.costCents,
       formatValue: cents => formatCurrency(cents, 'USD'),
-      refusalNoun: 'AI answers',
-      refusal,
+      assistant: true, refusal,
     });
   }
 
@@ -199,13 +184,18 @@ export default function UsagePanel() {
             : 'No Stripe subscription is recorded for this workspace.'}
         </p>}
       </div>}
+      {!usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">Legacy resource figures are informational, not verified storage or billing meters. Displayed reference values do not establish that all related actions are refused; seat rules differ by entry point.</p>}
+      {usage.paymentVolumeCents && !usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">Payment volume is not available as a verified meter: the legacy total can mix currencies and is not processor settlement.</p>}
+      {(usage.assistant?.unpricedTurns ?? 0) > 0 && <p className="text-xs text-amber-700 dark:text-amber-400" role="status">
+        {usage.assistant!.unpricedTurns} AI {usage.assistant!.unpricedTurns === 1 ? 'turn has' : 'turns have'} incomplete cost estimates. The displayed estimate is incomplete; it does not represent verified provider charges.
+      </p>}
       {usage.unlimited ? (
         <div className="space-y-2">
           <p className="text-xs text-[var(--muted)]">
             Free access (given by {BRAND_NAME}): workspace plan capacity limits are waived.
             {usage.assistant?.limits ? ' AI assistant safety limits still apply:' : ''}
           </p>
-          {usage.assistant?.limits && <MeterRows rows={rows.filter(row => row.refusal !== undefined)} />}
+          {usage.assistant?.limits && <MeterRows rows={rows.filter(row => row.assistant)} />}
         </div>
       ) : <MeterRows rows={rows} />}
       <RecentAssistantTurns />

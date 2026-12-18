@@ -10,14 +10,27 @@ test('live-book assistant enforces membership, second factor and read-only tools
   const writes: string[] = [];
   const reads: Array<{ collection: string; workspace: unknown }> = [];
   const queries: string[] = [];
-  const query = async (sql: string) => { queries.push(sql); return { rows: [] }; };
+  const traceRows = new Map<string, Record<string, unknown>>();
+  const query = async (sql: string, params: unknown[] = []) => {
+    queries.push(sql);
+    if (sql.includes('insert into "billingLedgerTraces"')) {
+      const [id, raw] = params as [string, string];
+      traceRows.set(id, JSON.parse(raw) as Record<string, unknown>);
+    }
+    return { rows: [] };
+  };
   const db = {
     tableSource: (table: string) => `"${table}"`,
     pool: { query, connect: async () => ({ query, release: () => {} }) },
     collection: (collection: string) => ({
       doc: (id: string) => ({
-        get: async () => ({ exists: id === 'w', data: () => collection === 'workspaces' && id === 'w' ? workspace : undefined }),
-        set: async () => { writes.push(collection); },
+        get: async () => collection === 'billingLedgerTraces'
+          ? { exists: traceRows.has(id), data: () => traceRows.get(id) }
+          : { exists: id === 'w', data: () => collection === 'workspaces' && id === 'w' ? workspace : undefined },
+        set: async (row: Record<string, unknown>) => {
+          writes.push(collection);
+          if (collection === 'billingLedgerTraces') traceRows.set(id, row);
+        },
       }),
       where: (_field: string, _op: string, value: unknown) => ({
         limit: () => ({ get: async () => {
@@ -25,6 +38,15 @@ test('live-book assistant enforces membership, second factor and read-only tools
           return { docs: collection === 'customers' && value === 'w' ? [{ id: 'a', data: () => ({ workspaceId: 'w', name: 'Acme', secret: 'hidden' }) }] : [] };
         } }),
       }),
+    }),
+    // The reservation and settlement are one transaction in production. Model that contract in
+    // this HTTP test double rather than bypassing it with an unscoped write.
+    runTransaction: async (work: (tx: {
+      get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>;
+      set: (ref: { set: (row: Record<string, unknown>) => Promise<void> }, row: Record<string, unknown>) => Promise<void>;
+    }) => Promise<unknown>) => work({
+      get: ref => ref.get(),
+      set: (ref, row) => ref.set(row),
     }),
   } as unknown as Firestore;
   const calls: Array<Record<string, unknown>> = [];

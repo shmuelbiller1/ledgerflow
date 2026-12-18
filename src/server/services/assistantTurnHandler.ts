@@ -24,7 +24,7 @@ import { trimmedNonempty, z } from '../../lib/validation';
 import { ASSISTANT_SYSTEM_PROMPT } from '../../../assistant/systemPrompt.generated';
 import type { reviewSandbox } from '../commands/sandboxReview';
 import type { Firestore } from '../db/firestore';
-import { creditsForCostCents, markupFor, settleCredits } from '../../lib/aiCredits';
+import { markupFor } from '../../lib/aiCredits';
 import { assistantLimitRefusal, assistantUsage, reserveAssistantModelTurn } from '../middleware/planCapacity';
 import { assistantToolsFor, draftableCommands, findAssistantCommands } from './assistantCatalog';
 import { findCommandInput, geminiReadTools } from './assistantToolDefinitions';
@@ -350,7 +350,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return client.models.generateContent(request);
     } } } : null;
 
-    const { answer, metric } = await answerTurn({
+    const { answer, metric, traces } = await answerTurn({
       client: aiOff ? blockedClient : metered ?? blockedClient,
       model: models.simple,
       systemPrompt: helpers.readOnly ? `${ASSISTANT_SYSTEM_PROMPT}\n\nThis turn is read-only on the live books. You cannot create, review or modify drafts. Never claim you did. If a change is requested, explain that a writer must do it.` : ASSISTANT_SYSTEM_PROMPT,
@@ -372,18 +372,10 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     if (metric.path === 'model' && !client) {
       return reply({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' }, 503);
     }
-    await recordAssistantTurn(live, workspaceId, user.uid, metric, (reservation as { id: string } | null)?.id, markupFor(workspace));
-    const after = usage && {
-      ...usage,
-      turns: usage.turns + 1,
-      modelTurns: usage.modelTurns + (metric.modelCalls > 0 ? 1 : 0),
-      inputTokens: usage.inputTokens + metric.inputTokens,
-      outputTokens: usage.outputTokens + metric.outputTokens,
-      costCents: usage.costCents + (metric.costCents ?? 0),
-      unpricedTurns: usage.unpricedTurns + (metric.modelCalls > 0 && metric.costCents === null ? 1 : 0),
-      // the balance after this turn: a successful turn's settled credits are used; a failed one is free
-      ...(usage.credits ? { credits: settleCredits(usage.credits, metric.ok ? creditsForCostCents(metric.costCents ?? 0, markupFor(workspace)) : 0) } : {}),
-    };
+    await recordAssistantTurn(live, workspaceId, user.uid, metric, (reservation as { id: string } | null)?.id, markupFor(workspace), helpers.readOnly ? 'live-read' : 'sandbox', traces);
+    // Read the committed ledger after settlement: it includes partial holds and concurrent turns.
+    // If the read fails, do not present a guessed balance as settled.
+    const after = usage ? await assistantUsage(live, workspaceId, workspace).catch(() => null) : null;
     if (memory?.enabled && metric.ok && turnStartedAt) {
       await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: answer }], { turnStartedAt })
         .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));

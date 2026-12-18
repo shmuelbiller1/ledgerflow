@@ -10,7 +10,7 @@
  *  1. `handlePayoutRun` for a stranger: 403 by the membership code, nothing written, no Stripe call.
  *  2. `handlePayoutRun` for a vendor honestly named "Forbidden Textiles Ltd": the words in the name are data,
  *     so the owner's payout is not refused. Worked figures, USD books (2 decimals): bill $120.00 =
- *     12_000 cents; pro vendor_payout fee = min(12_000, 50) = 50 cents; the Stripe transfer is 12_000 cents.
+ *     12_000 cents; the full Stripe transfer is 12_000 cents and no platform fee is collected.
  *  3. `paymentAnswer` through `handleCreatePayment`: a viewer is a 403, and a payment whose failure message
  *     contains "Forbidden" is a 400, not a 403.
  */

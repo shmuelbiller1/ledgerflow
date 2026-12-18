@@ -82,6 +82,8 @@ interface PaymentAuthorization {
   platformAdmin?: boolean;
   /** The command runner owns the command audit when this is false. */
   writeAudit?: boolean;
+  /** Server-only version of Stripe payout metadata, committed with the payment for safe retries. */
+  payoutTransferMetadataVersion?: 1;
 }
 
 export async function createPaymentAtomic(rawDb: unknown, payload: CreatePaymentPayload, authorization?: PaymentAuthorization) {
@@ -372,6 +374,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       advanceAccountId: advance?.id || resolvedOffsetAccountId,
       ...(estimateId ? { estimateId } : {}),
       ...(paymentType ? { paymentType: { id: paymentType.id, name: paymentType.name } } : {}),
+      ...(authorization?.payoutTransferMetadataVersion === 1 ? { payoutTransferMetadataVersion: 1 } : {}),
       currency: paymentCurrency || baseCurrency,
       exchangeRate: paymentRate,
       status: 'posted',

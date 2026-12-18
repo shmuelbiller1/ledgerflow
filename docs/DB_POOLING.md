@@ -8,8 +8,8 @@ connection.
 
 | Setting | Value | Why |
 |---|---|---|
-| `max` | `PG_POOL_MAX` or 10 (`src/server/db/pgFirestore.ts`) | One server process; each request holds a client only for the length of a query |
-| `idleTimeoutMillis` | `pg` default (10 s) | A quiet workspace should not hold connections open |
+| `max` | `PG_POOL_MAX`, otherwise 5 on serverless or 10 on standalone (`src/server/db/pg/poolConfig.ts`) | One server process; each request holds a client only for the length of a query |
+| `idleTimeoutMillis` | 5 s on serverless; 10 s on standalone | A quiet workspace should not hold connections open |
 | `connectionTimeoutMillis` | 15 s | A request that cannot get a client fails instead of hanging |
 | statement timeout | not set globally | Long reports read in pages; a per-query timeout is a server-lane change |
 

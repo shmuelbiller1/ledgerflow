@@ -3,7 +3,7 @@ import { SecurityService } from "../../services/securityService";
 import { AutoRuleSchema } from "../../schemas";
 import { tracedClient, withModelRetry, type AiCallTrace } from "./aiGateway";
 import { legacyCents, readDocumentDraft } from "./receiptOcr";
-import { routedModelClient } from "./assistantModels";
+import { routedOcrModelClient } from "./assistantModels";
 import { EXTERNAL_TIMEOUT_MS } from "../utils/externalTimeouts";
 import type { ModelClient } from "./assistantTurn";
 
@@ -260,15 +260,17 @@ export class AIBackendService {
       case 'parse-receipt':
       case 'read-document': {
         // SBX-2 Part 6: the separate OCR service (receiptOcr.ts) on the OCR model; the result is a draft only
-        if (!ai || !payload.base64Data) {
-          throw new Error("Cannot read the document: Missing image data or Gemini AI service unavailable.");
+        if (!payload.base64Data) {
+          throw new Error("Cannot read the document: Missing image data.");
         }
         const mimeType = typeof payload.mimeType === 'string' && payload.mimeType ? payload.mimeType : 'image/png';
         const fallbackCurrency = typeof payload.fallbackCurrency === 'string' ? payload.fallbackCurrency : undefined;
-        // `ai` is already traced; the service traces its own call into the same list
-        const gemini = this.getAiClient() as unknown as ModelClient;
-        // an approved non-Google OCR model (ASSISTANT_MODEL_OCR) goes to its own endpoint
-        const draft = await readDocumentDraft(routedModelClient(gemini) ?? gemini,
+        // The OCR service traces its own calls. A non-Gemini provider needs no Google key and
+        // should not depend on the assistant's unrelated simple/strong model configuration.
+        const gemini = this.getAiClient() as unknown as ModelClient | null;
+        const ocrClient = routedOcrModelClient(gemini);
+        if (!ocrClient) throw new Error('Receipt model is not configured');
+        const draft = await readDocumentDraft(ocrClient,
           { base64Data: payload.base64Data, mimeType, ...(fallbackCurrency ? { fallbackCurrency } : {}) }, traces);
         if (task === 'read-document') return { draft };
         // the receipt screen's fields, from the same draft (totals stay empty rather than guessed)

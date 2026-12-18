@@ -106,6 +106,8 @@ describe('On screen', () => {
     ] });
     render(<PracticeView />);
     await waitFor(() => assert.ok(screen.getByText('Busy Ltd')));
+    assert.ok(screen.getByText('Books shown'));
+    assert.equal(screen.queryByText(/\$19\/mo extra/), null, 'no unpurchasable client add-on offer');
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /2 bank lines to review in Busy Ltd/ })); });
     assert.equal(useAuthStore.getState().currentWorkspaceId, 'w1');
     assert.equal(useUIStore.getState().activeTab, 'reconciliation');

@@ -20661,12 +20661,12 @@
       "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
     },
     {
-      "id": "express-route:src/server/routes/aiRoutes.ts:aiRouter.post \"/process\"#1",
-      "fingerprint": "2f056b1d73ea8a4d572beeb8146e16b6c1bc3812fe02ef5680fefd5679611109",
+      "id": "express-route:src/server/routes/aiRoutes.ts:aiRouter.post '/process'#1",
+      "fingerprint": "68bb8e8cdd0e5fe1a753596220683f8e8bd395af97c52fc0b5d62f5a8040ef7a",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "\"/process\"",
+        "pathExpression": "'/process'",
         "middleware": [
           "requireAiUser",
           "brainRateLimiter"
@@ -20678,12 +20678,13 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
+        "src/tests/cmd1-protocol-boundaries.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cr4-ocr-provider.test.ts"
       ],
-      "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
-      "reviewedAtRevision": "00c2ae248ec256cf75424e9531b6aff4bfb3606e",
-      "reviewedFingerprint": "157637f69371528ecc8a7dd79ab4adda212047adac51fc645fee36896ebcc2e0",
+      "assertions": "CR4/CR7/SEC-13(f): signed-out callers receive 401 and cross-workspace callers 403; an authorized parse-receipt uses the configured OCR provider and workspace reservation/settlement rather than fixed task weights, with non-sensitive call traces for reconciliation. The OCR service tests cover parse-receipt/read-document and failed configuration; non-OCR legacy tasks return 503 without a provider call or charge.",
+      "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
+      "reviewedFingerprint": "68bb8e8cdd0e5fe1a753596220683f8e8bd395af97c52fc0b5d62f5a8040ef7a",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -21720,7 +21721,7 @@
     },
     {
       "id": "express-route:src/server/routes/brainRoutes.ts:app.post \"/api/v1/brain/analyze\"#1",
-      "fingerprint": "a1caa2fd0b3d8d955f56e23acf685990bdfa904bc487ff6a0c6e23af7b25ab63",
+      "fingerprint": "19d2d8a2e620ad95e2338c524abd69298d3479fe3e32dc3387a062920da021de",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21736,12 +21737,12 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "tests": [
-        "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/cmd1-protocol-boundaries.test.ts"
+        "src/tests/cmd1-protocol-boundaries.test.ts",
+        "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts"
       ],
-      "assertions": "SEC-13(i): refuses signed-out and forged-JWT callers (401), enforces strict HTTP 403 on cross-workspace and viewer POST calls via authorizeWorkspace + sendError (#914) / handleApiError before chargeUsageAndTrace runs, and verifies zero billingLedgerTraces or computeCreditBalance shard writes.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "cca44e1e946168b957ce06039a31bd4ca6259744d1a62fccdab1b72e59ad7c62",
+      "assertions": "CR4/SEC-13(i): signed-out, cross-workspace and viewer calls are refused before billing; an authorized legacy analysis returns 503 LEGACY_AI_UNAVAILABLE on repeated attempts with no provider call or charge.",
+      "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
+      "reviewedFingerprint": "19d2d8a2e620ad95e2338c524abd69298d3479fe3e32dc3387a062920da021de",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -24014,7 +24015,7 @@
     },
     {
       "id": "express-route:src/server/routes/paymentRoutes.ts:paymentRouter.get '/volume-summary'#1",
-      "fingerprint": "78a83af36f538988b6106d04fc84f9c2c6708200f0bc25303872fa06f102e1d9",
+      "fingerprint": "972308c47b3bd8b91966155db5d4c99d00abe8e387bcf06644cf147a8b555b5e",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -24028,11 +24029,11 @@
       },
       "tests": [
         "src/tests/security-sec13h-ledger-period-and-inventory-routes.test.ts",
-        "src/tests/advance-payments.test.ts"
+        "src/tests/cr1-payment-volume-currency.test.ts"
       ],
-      "assertions": "SEC-13(h): accounting/period/ledger-CRUD/inventory/prepaid/lease/payment/consolidation/document/open-item/repost/revenue route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and writer/accountant/owner role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "78a83af36f538988b6106d04fc84f9c2c6708200f0bc25303872fa06f102e1d9",
+      "assertions": "SEC-13(h)/CR1: signed-out, outsider and invalid-request calls are refused while members can read; JPY/KWD/USD minor units remain separate, cash is not attributed to a processor rail, and unknown currency/date/amount coverage is disclosed rather than guessed.",
+      "reviewedAtRevision": "79145117b9e6dd66cba2e7c412d29077ca13de2d",
+      "reviewedFingerprint": "972308c47b3bd8b91966155db5d4c99d00abe8e387bcf06644cf147a8b555b5e",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -24723,7 +24724,7 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
-      "fingerprint": "8ee0b1711b39153a4cbdc53d0e2700ace484196743663d7200341b414709e4c9",
+      "fingerprint": "9d9322225a44cf61bf1025fb7ccebd02ae86fba74ea18ebaae52db0cdb39c4fe",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24740,11 +24741,12 @@
       },
       "tests": [
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
-        "src/tests/customer-portal.test.ts"
+        "src/tests/customer-portal.test.ts",
+        "src/tests/int6-checkout-idempotency.test.ts"
       ],
-      "assertions": "SEC-13(f): public/token-scoped endpoint enforces strict input/token validation, rate limiting, and non-enumerating 400/404 refusals without exposing cross-workspace records.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "8ee0b1711b39153a4cbdc53d0e2700ace484196743663d7200341b414709e4c9",
+      "assertions": "SEC-13(f)/CR1: malformed or unknown tokens are refused without record enumeration; token scope is enforced, missing Connect setup opens no checkout, and card/ACH rail, currency, amount and idempotency parameters agree before the mocked Stripe call.",
+      "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
+      "reviewedFingerprint": "9d9322225a44cf61bf1025fb7ccebd02ae86fba74ea18ebaae52db0cdb39c4fe",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -26243,7 +26245,7 @@
     },
     {
       "id": "express-route:src/server/routes/stripeWebhookRoutes.ts:app.post '/api/webhook/stripe'#1",
-      "fingerprint": "28602ed48395f0e4ed41cf73bcf10ced89533379f7de0362559d4e8c6abfb9a0",
+      "fingerprint": "2d4a9779ece4a436d60b3d021b1791b7faac1ee249d7a061bc89e7bd04776562",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26262,9 +26264,9 @@
         "src/tests/security-s16-s18-s34-data-protection.test.ts",
         "src/tests/subscription-lifecycle.test.ts"
       ],
-      "assertions": "SEC-13(f): webhook/inbound provider endpoint verifies cryptographic signature or shared webhook token before processing; unsigned or forged payloads are refused with 400/401. Round-6 (b21d284): cancellation downgrades planBeforeGrant to starter inside the verified transaction (subscription-lifecycle test); signature check unchanged.",
-      "reviewedAtRevision": "b21d284dd53f14b3dbb4d6cf6bb7942db8ff5f37",
-      "reviewedFingerprint": "914b2db2aa24a15a7fead2de680372fbcfb5980c1cb6852f4467c374951dffba",
+      "assertions": "SEC-13(f)/CR7: missing, forged and stale Stripe signatures are refused with 400; verified payment-mode one-off sessions cannot activate a subscription or grant credits, while legacy subscription events retain their existing replay/renewal behavior.",
+      "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
+      "reviewedFingerprint": "2d4a9779ece4a436d60b3d021b1791b7faac1ee249d7a061bc89e7bd04776562",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -29119,23 +29121,6 @@
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
-      "id": "outbound-call-candidate:src/server/routes/brainRoutes.ts:genAI.models.generateContent#1",
-      "fingerprint": "1fad2e89a43ddfa2309a788e696bd7def389e339e6ac59f5c6ece0cfa1a71004",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "{ model: \"gemini-2.5-flash\", contents, config: { systemInstruction, responseMimeType: \"application/json\", responseSchema: { type: \"OBJECT\", properties: { analysis: { type: \"STRING\", description: \"A brilliant, deep, mathematically sound anal",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
-      ],
-      "assertions": "SEC-13(l): official vendor SDK call (genAI.models.generateContent in src/server/routes/brainRoutes.ts) communicates exclusively with fixed provider API endpoints (Stripe, Plaid, or Google Gemini) outside transaction command stages using server-managed credentials; pinned in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "1fad2e89a43ddfa2309a788e696bd7def389e339e6ac59f5c6ece0cfa1a71004",
-      "reviewedPolicy": "outbound-unreviewed"
-    },
-    {
       "id": "outbound-call-candidate:src/server/routes/externalDataRoutes.ts:safeFetch#1",
       "fingerprint": "e4d89ee5d81f40cd410da2e74a2d6a39cff86749a8c2a65f5598379f02675ed1",
       "policy": "outbound-unreviewed",
@@ -29171,19 +29156,20 @@
     },
     {
       "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#1",
-      "fingerprint": "367b860005f786debf17fa689ecacc848eda315dcbac7d8219344886b30a8fb9",
+      "fingerprint": "b5e1eec53fdd6bc0d5698e974bfe8386dce640e5d59b62ce7ee4ed72b96b7aae",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ amount: item.amountCents, currency, destination, description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`, metadata: { workspaceId, vendorId: item.vendorId, payoutBatchId, operationId: item.operationId, platformFeeCents: Stri",
+        "targetExpression": "{ amount: item.amountCents, currency, destination, description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`, metadata: { workspaceId, vendorId: item.vendorId, payoutBatchId, operationId: item.operationId, // Legacy pending oper",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "tests": [
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
-        "src/tests/security-sec13e-commands-and-surfaces.test.ts"
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
+        "src/tests/payment-route-refusal-status.test.ts",
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): official vendor SDK call (stripe.transfers.create in src/server/routes/paymentRoutes.ts) communicates exclusively with fixed provider API endpoints (Stripe, Plaid, or Google Gemini) outside transaction command stages using server-managed credentials; pinned in security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "367b860005f786debf17fa689ecacc848eda315dcbac7d8219344886b30a8fb9",
+      "assertions": "SEC-13(l)/CR2: the fixed Stripe SDK transfer uses server credentials and the operation idempotency key; the vendor receives the full amount with no collected platform fee, cross-workspace vendors are refused, and legacy pending retries preserve their original metadata version.",
+      "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
+      "reviewedFingerprint": "b5e1eec53fdd6bc0d5698e974bfe8386dce640e5d59b62ce7ee4ed72b96b7aae",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

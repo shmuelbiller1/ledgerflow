@@ -43,7 +43,7 @@ export default function PublicInvoicePage() {
       });
   }, [setSafeTimeout]);
 
-  const handlePay = async (paymentMethod?: 'card' | 'us_bank_account') => {
+  const handlePay = async (paymentMethod: 'card' | 'us_bank_account') => {
     if (!invoice) return;
     setIsPaying(true);
     try {
@@ -51,7 +51,7 @@ export default function PublicInvoicePage() {
         path: `/api/v1/invoices/public/${invoice.paymentToken}/pay`,
         method: 'POST',
         token: null,
-        ...(paymentMethod ? { body: { paymentMethod } } : {}),
+        body: { paymentMethod },
       }) ?? {};
       if (data.url) {
         window.location.href = data.url;
@@ -123,11 +123,11 @@ export default function PublicInvoicePage() {
                   </button>
                 )}
                 <button
-                  onClick={() => void handlePay()}
+                  onClick={() => void handlePay('card')}
                   disabled={isPaying}
                   className="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium shadow-md transition-all flex items-center gap-2 disabled:opacity-50 tabular-nums"
                 >
-                  {isPaying ? 'Processing...' : `Pay ${formatCurrency(dueCents, currency)}`}
+                  {isPaying ? 'Processing...' : `Pay ${formatCurrency(dueCents, currency)} by card`}
                 </button>
               </div>
             )}

@@ -43,6 +43,19 @@ for(const [name,view] of unavailable) test(`${name} is natively disabled and has
   assert.equal(description.hasAttribute('hidden'),false);
   let calls=0;button.addEventListener('click',()=>calls++);button.click();assert.equal(calls,0);
 });
+test('pricing shows monthly prices without an unavailable annual billing option',()=>{
+  render(<PricingPage/>);
+  assert.equal(screen.queryByRole('button',{name:/annual billing/i}),null);
+  assert.equal(screen.queryByText(/save 20%/i),null);
+  for (const price of ['$0', '$29', '$99', '$299']) assert.ok(screen.getByText(price));
+});
+test('every pricing tier includes uncapped rental units',()=>{
+  render(<PricingPage/>);
+  assert.equal(screen.getAllByText(/unlimited rental units/i).length,4);
+  assert.equal(screen.queryByText(/(?:up to|\d+) rental units/i),null);
+  assert.equal(screen.queryByText(/\$39\/extra/i),null, 'no unpurchasable entity add-on');
+});
+
 test('every pricing tier opens the existing billing screen without starting a checkout',()=>{
   render(<PricingPage/>);
   const buttons=screen.getAllByRole('button',{name:'Review plans in billing'});assert.ok(buttons.length>1);
