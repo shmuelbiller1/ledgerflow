@@ -1,4 +1,43 @@
 import { test, expect } from '@playwright/test';
+import { installSmallSample } from './helpers/sampleFixture';
+
+for (const width of [1280, 390]) {
+  test(`hovering the Cash chart does not move the next row at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.clock.setFixedTime(new Date('2026-09-30T12:00:00Z'));
+    await page.route('**/api/**', route => route.fulfill({ status: route.request().url().includes('/reports/') ? 401 : 200, json: {} }));
+    await page.addInitScript(() => {
+      localStorage.setItem('isGuest', 'true');
+      localStorage.setItem('has_seen_onboarding', 'true');
+      localStorage.setItem('ledgerflow-cookie-consent', 'essential');
+    });
+    await installSmallSample(page);
+    await page.goto('/#dashboard');
+    const dashboard = page.getByRole('region', { name: 'Dashboard widgets' });
+    await expect(dashboard).toBeVisible({ timeout: 20_000 });
+    const cash = dashboard.getByRole('article', { name: 'Cash', exact: true });
+    const chart = cash.getByRole('img', { name: /Cash, last 12 months/ });
+    await expect(chart).toBeVisible();
+    const nextRowTop = () => page.evaluate(() => {
+      const articles = [...document.querySelectorAll('article[aria-label]')];
+      const cashArticle = articles.find(article => article.getAttribute('aria-label') === 'Cash');
+      if (!cashArticle) return null;
+      const cashTop = cashArticle.getBoundingClientRect().top;
+      const next = articles
+        .filter(article => article.getBoundingClientRect().top > cashTop + 1)
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+      return next ? next.getBoundingClientRect().top : null;
+    });
+    await chart.scrollIntoViewIfNeeded();
+    const before = await nextRowTop();
+    expect(before).not.toBeNull();
+    await chart.hover();
+    await expect(cash.getByRole('tooltip')).toBeVisible();
+    await expect(cash.locator('svg circle, svg rect[fill-opacity="0.12"]')).toHaveCount(1);
+    expect(await nextRowTop()).toBe(before);
+  });
+}
+
 for (const width of [1280, 390]) {
   test(`dashboard dates, keyboard layout controls and report drill-through at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });

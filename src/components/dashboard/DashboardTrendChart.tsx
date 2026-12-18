@@ -27,6 +27,7 @@ function ScopedTrend({
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const selectedRow = rows.find((row) => row.label === (hovered || selected));
+  const hoveredIndex = rows.findIndex((row) => row.label === hovered);
   const min = Math.min(0, ...rows.map((row) => row.cents)),
     max = Math.max(0, ...rows.map((row) => row.cents)),
     span = max - min;
@@ -87,16 +88,28 @@ function ScopedTrend({
             onPointerLeave={() => setHovered(null)}
           >
             {kind === "bar" ? (
-              rows.map((row, index) => (
-                <rect
-                  key={row.label}
-                  x={x(index) - 2}
-                  y={Math.min(y(row.cents), y(0))}
-                  width={4}
-                  height={Math.abs(y(row.cents) - y(0))}
-                  fill="currentColor"
-                />
-              ))
+              <>
+                {hoveredIndex >= 0 && (
+                  <rect
+                    x={x(hoveredIndex) - 4}
+                    y={0}
+                    width={8}
+                    height={32}
+                    fill="currentColor"
+                    fillOpacity={0.12}
+                  />
+                )}
+                {rows.map((row, index) => (
+                  <rect
+                    key={row.label}
+                    x={x(index) - 2}
+                    y={Math.min(y(row.cents), y(0))}
+                    width={4}
+                    height={Math.abs(y(row.cents) - y(0))}
+                    fill="currentColor"
+                  />
+                ))}
+              </>
             ) : (
               <>
                 {kind === "area" && (
@@ -112,6 +125,15 @@ function ScopedTrend({
                   stroke="currentColor"
                   strokeWidth="1.5"
                 />
+                {hoveredIndex >= 0 && (
+                  <circle
+                    cx={x(hoveredIndex)}
+                    cy={y(rows[hoveredIndex].cents)}
+                    r={2.2}
+                    fill="currentColor"
+                    fillOpacity={0.35}
+                  />
+                )}
               </>
             )}
           </svg>
@@ -133,16 +155,22 @@ function ScopedTrend({
               ))}
             </select>
           </label>
-          <ChartTooltip
-            active={!!selectedRow}
-            label={selectedRow?.label}
-            currency={currency}
-            payload={
-              selectedRow
-                ? [{ dataKey: "cents", name: label, value: selectedRow.cents }]
-                : []
-            }
-          />
+          <div className="h-20 flex items-center" data-testid={`${label} chart readout`}>
+            {selectedRow ? (
+              <ChartTooltip
+                active
+                label={selectedRow.label}
+                currency={currency}
+                payload={[
+                  { dataKey: "cents", name: label, value: selectedRow.cents },
+                ]}
+              />
+            ) : (
+              <p className="text-sm text-[var(--muted)]">
+                Hover or choose a month to see its value.
+              </p>
+            )}
+          </div>
         </>
       )}
     </div>
