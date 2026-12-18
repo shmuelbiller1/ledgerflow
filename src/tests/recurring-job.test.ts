@@ -214,7 +214,7 @@ describe('The daily recurring job', { skip: !url && 'LF_TEST_DATABASE_URL not se
       assert.equal(posted.length, 0, 'the strict gate refuses before ledgerWrite');
     } finally {
       for (const table of ['recurring', 'transactions', 'chartAccounts', 'notifications', 'workspaces']) {
-        await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [enforceWs, ruleId]);
+        await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [enforceWs]);
       }
       await db.pool.query('delete from public."chartAccounts" where id = any($1::text[])', [[rentId, bankId]]);
     }
