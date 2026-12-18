@@ -21,7 +21,8 @@
 - [x] `silent-catch` src/components/dashboard/DashboardWidgets.tsx:111 — resetLayout
 - [x] `silent-catch` src/components/finance/CreditNotesView.tsx:95 — (anonymous)
 - [x] `silent-catch` src/components/finance/PettyCashView.tsx:69 — writePreference
-- [ ] `silent-catch` src/components/forensics/Vault.tsx:324 — handleInjectTransaction
+- [x] `silent-catch` src/components/forensics/Vault.tsx:324 — handleInjectTransaction
+  - fixed in #1392 (de5ceb392): the document-to-ledger link is saved before success is reported
 - [x] `silent-catch` src/components/hr/DirectDepositDialog.tsx:18 — readCompany
 - [x] `silent-catch` src/components/hr/DirectDepositDialog.tsx:63 — download
 - [x] `silent-catch` src/components/intelligence/AICustomBlueprint.tsx:60 — handleGenerate
