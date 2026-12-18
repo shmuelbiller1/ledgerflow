@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T06:08:39.268Z",
+  "generatedAt": "2026-12-18T08:06:08.914Z",
   "issues": [
     {
       "number": 150,
@@ -2460,23 +2460,23 @@
         },
         {
           "id": "CR1",
-          "checked": false,
-          "text": "CR1 (P2) · Invoice checkout offers card and ACH but always records the card fee. With no `paymentMethod`, the session offers both, but the fee quote and metadata say `card` (`publicInvoiceRoutes.ts:175-187`). Rail-level fee reports are wrong."
+          "checked": true,
+          "text": "CR1 (P2) · Invoice checkout offers card and ACH but always records the card fee. With no `paymentMethod`, the session offers both, but the fee quote and metadata say `card` (`publicInvoiceRoutes.ts:175-187`). Rail-level fee reports are wrong. — fixed in #1444 (13ffbcb39)"
         },
         {
           "id": "CR2",
-          "checked": false,
-          "text": "CR2 (P2) · Vendor payouts record a platform fee that is never collected. `paymentRoutes.ts:289-319` transfers `item.amountCents` in full, yet adds `platformFeeCents` to the metadata and to `totalPlatformFeeCents`. Reports show fee income that never arrived."
+          "checked": true,
+          "text": "CR2 (P2) · Vendor payouts record a platform fee that is never collected. `paymentRoutes.ts:289-319` transfers `item.amountCents` in full, yet adds `platformFeeCents` to the metadata and to `totalPlatformFeeCents`. Reports show fee income that never arrived. — fixed in #1444 (13ffbcb39)"
         },
         {
           "id": "CR3",
-          "checked": false,
-          "text": "CR3 (P2) · The pricing page offers annual billing at 20% off, but checkout only creates monthly prices. `billingRoutes.ts:62` uses `interval: 'month'`. Hide the toggle until annual billing is built."
+          "checked": true,
+          "text": "CR3 (P2) · The pricing page offers annual billing at 20% off, but checkout only creates monthly prices. `billingRoutes.ts:62` uses `interval: 'month'`. Hide the toggle until annual billing is built. — fixed in #1444 (13ffbcb39)"
         },
         {
           "id": "CR4",
-          "checked": false,
-          "text": "CR4 (P2) · The assistant's model defaults are still Gemini. `assistantModels.ts:40-42`: an invalid or unpriced override, or a non-Gemini model with no base URL, falls back to Gemini. Production uses GPT-6 Luna, so missing configuration should fail closed rather than switch provider. The legacy direct-Gemini routes (`/api/v1/ai/process`, `/api/v1/brain/analyze`) should be moved or turned off."
+          "checked": true,
+          "text": "CR4 (P2) · The assistant's model defaults are still Gemini. `assistantModels.ts:40-42`: an invalid or unpriced override, or a non-Gemini model with no base URL, falls back to Gemini. Production uses GPT-6 Luna, so missing configuration should fail closed rather than switch provider. The legacy direct-Gemini routes (`/api/v1/ai/process`, `/api/v1/brain/analyze`) should be moved or turned off. — fixed in #1444 (13ffbcb39)"
         },
         {
           "id": "CR5",
@@ -2490,13 +2490,13 @@
         },
         {
           "id": "CR7",
-          "checked": false,
+          "checked": true,
           "text": "CR7 (P3) · AI cost is estimated, not taken from the provider. Cost comes from the repo's rate table; the saved evaluation endpoint reported 16–18% more. Store provider-reported cost where actually available, retaining token-table estimates explicitly labelled when not; reconcile with invoices by model/route and include retries, failed calls, fallback and unsettled reservations. Reuse the existing assistant credit ledger and gateway; inventory active legacy paths (CR4), coordinate with #1335 A5/A"
         },
         {
           "id": "CR8",
-          "checked": false,
-          "text": "CR8 (P3) · `docs/DB_POOLING.md` gives the serverless pool default as 10. The code (`pg/poolConfig.ts`) uses 5."
+          "checked": true,
+          "text": "CR8 (P3) · `docs/DB_POOLING.md` gives the serverless pool default as 10. The code (`pg/poolConfig.ts`) uses 5. — fixed in #1444 (13ffbcb39)"
         },
         {
           "id": "CR11",
