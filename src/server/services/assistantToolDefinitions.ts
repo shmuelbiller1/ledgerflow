@@ -52,7 +52,7 @@ const reads = {
 
 export const ASSISTANT_READ_TOOL_NAMES = Object.keys(reads) as Array<keyof typeof reads>;
 export const ASSISTANT_TOOL_LIMIT = 25;
-export const proposedToolName = (command: string) => `propose_${command.replaceAll('.', '_').toLowerCase()}`;
+export const proposedToolName = (command: string) => `propose_${command.replaceAll('.', '_')}`;
 
 type DescribedCommand = { name: string; risk: CommandRisk; description: CommandDescription; inputSchema: Record<string, unknown> };
 

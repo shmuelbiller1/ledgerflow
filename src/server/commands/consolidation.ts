@@ -96,10 +96,33 @@ export async function resolveConsolidationRates(
   return { exchangeRates: Object.keys(merged).length ? merged : undefined, fetched, missing };
 }
 
-function verify(entityData: Array<{ workspace: Workspace; transactions: Transaction[] }>, input: Input, exchangeRates?: Record<string, number>) {
+/**
+ * Reporting currency is the explicit input, else the primary entity book's own currency. Never a
+ * guessed dollar: if neither exists the request is refused so no amount is translated implicitly.
+ */
+export function resolveReportingCurrency(
+  input: Pick<Input, 'reportingCurrency'>,
+  entityData: ReadonlyArray<{ workspace: Pick<Workspace, 'currency'> }>,
+): string {
+  const explicit = String(input.reportingCurrency || '').trim().toUpperCase();
+  if (explicit) return explicit;
+  const primary = String(entityData[0]?.workspace?.currency || '').trim().toUpperCase();
+  if (primary) return primary;
+  throw new CommandRefusal(
+    'A reporting currency is required: set reportingCurrency or give the primary entity book a currency.',
+    400, 'INVALID_INPUT',
+  );
+}
+
+function verify(
+  entityData: Array<{ workspace: Workspace; transactions: Transaction[] }>,
+  input: Input,
+  reportingCurrency: string,
+  exchangeRates?: Record<string, number>,
+) {
   const effectiveDate = input.asOfDate || new Date().toISOString().slice(0, 10);
   const translation = {
-    reportingCurrency: String(input.reportingCurrency || entityData[0].workspace.currency || 'USD').trim().toUpperCase(),
+    reportingCurrency: reportingCurrency.trim().toUpperCase(),
     exchangeRates: exchangeRates ?? input.exchangeRates,
   };
   const report = buildSelfProvingEliminations(
@@ -109,6 +132,17 @@ function verify(entityData: Array<{ workspace: Workspace; transactions: Transact
   return { report, closeStatus: computeMultiEntityCloseStatus(entityData, effectiveDate, translation), effectiveDate, reportingCurrency: translation.reportingCurrency };
 }
 
+async function authorizeEntityBooks(ctx: Pick<CommandContext, 'db' | 'user' | 'workspaceId'>, input: Input) {
+  // Check secondary books even on a replay; the cached result contains their figures.
+  for (const id of entityIdsOf(ctx.workspaceId, input)) {
+    if (id === ctx.workspaceId) continue;
+    if (ctx.user.developerWorkspaceId) {
+      throw new CommandRefusal(`Forbidden: API key is scoped strictly to workspace ${ctx.user.developerWorkspaceId}`, 403, 'WORKSPACE_SCOPE');
+    }
+    assertEntityAccess(ctx.user, id, (await ctx.db.collection('workspaces').doc(id).get()).data());
+  }
+}
+
 type Verification = ReturnType<typeof verify> & { workspaceId: string; entityWorkspaceIds: string[]; fetchedRates?: string[]; missingRates?: string[]; exchangeRatesUsed?: Record<string, number> };
 export const consolidationVerifyCommand: CommandDefinition<typeof eliminateInput, Verification, Verification> = {
   name: 'consolidation.verify',
@@ -116,16 +150,7 @@ export const consolidationVerifyCommand: CommandDefinition<typeof eliminateInput
   roles,
   allowPlatformAdmin: true,
   apiKeyScope: 'write:transactions',
-  async authorizeInput(ctx, input) {
-    // Check secondary books even on a replay; the cached result contains their figures.
-    for (const id of entityIdsOf(ctx.workspaceId, input)) {
-      if (id === ctx.workspaceId) continue;
-      if (ctx.user.developerWorkspaceId) {
-        throw new CommandRefusal(`Forbidden: API key is scoped strictly to workspace ${ctx.user.developerWorkspaceId}`, 403, 'WORKSPACE_SCOPE');
-      }
-      assertEntityAccess(ctx.user, id, (await ctx.db.collection('workspaces').doc(id).get()).data());
-    }
-  },
+  authorizeInput: authorizeEntityBooks,
   async prepare(ctx, input) {
     const entityWorkspaceIds = entityIdsOf(ctx.workspaceId, input);
     const entityData = [];
@@ -135,10 +160,10 @@ export const consolidationVerifyCommand: CommandDefinition<typeof eliminateInput
       const entries = await ctx.db.collection('transactions').where('workspaceId', '==', id).get();
       entityData.push({ workspace: { ...(data as unknown as Workspace), id }, transactions: entries.docs.map(d => ({ ...(d.data() as Transaction), id: d.id })) });
     }
-    const reportingCurrency = String(input.reportingCurrency || entityData[0].workspace.currency || 'USD').trim().toUpperCase();
+    const reportingCurrency = resolveReportingCurrency(input, entityData);
     const currencies = entityData.map(e => e.workspace.currency || 'UNKNOWN');
     const { exchangeRates, fetched, missing } = await resolveConsolidationRates(input, reportingCurrency, currencies);
-    return { workspaceId: ctx.workspaceId, entityWorkspaceIds, ...verify(entityData, input, exchangeRates), fetchedRates: fetched, missingRates: missing, exchangeRatesUsed: exchangeRates };
+    return { workspaceId: ctx.workspaceId, entityWorkspaceIds, ...verify(entityData, input, reportingCurrency, exchangeRates), fetchedRates: fetched, missingRates: missing, exchangeRatesUsed: exchangeRates };
   },
   async handler(ctx, tx, input) {
     // The runner has refreshed the primary. Recheck access on point reads only, before writing the audit.
@@ -157,7 +182,10 @@ export const consolidationVerifyCommand: CommandDefinition<typeof eliminateInput
       action: 'CONSOLIDATION_ELIMINATIONS_VERIFIED', entityType: 'consolidation', entityId: workspaceId,
       description: `Verified intercompany eliminations across ${entityWorkspaceIds.length} entities as of ${effectiveDate}`,
       details: { entityWorkspaceIds, asOfDate: effectiveDate, selfProving: report.selfProving, matchedCount: report.matchedCount,
-        discrepancyCount: report.discrepancyCount, totalEliminatedCents: report.totalEliminatedCents, fetchedRates, missingRates, exchangeRatesUsed },
+        discrepancyCount: report.discrepancyCount, totalEliminatedCents: report.totalEliminatedCents,
+        ...(fetchedRates.length ? { fetchedRates } : {}),
+        ...(missingRates.length ? { missingRates } : {}),
+        ...(Object.keys(exchangeRatesUsed).length ? { exchangeRatesUsed } : {}) },
     };
   },
   risk: 'normal',
@@ -172,7 +200,7 @@ export const consolidationVerifyCommand: CommandDefinition<typeof eliminateInput
   },
 };
 
-// --------------------------------------------------------------------------- postEliminations
+// --------------------------------------------------------------------------- posteliminations
 
 /** Deterministic id for one elimination entry: a retry posts nothing twice. */
 export function eliminationEntryId(pairKey: string, workspaceId: string, asOfDate: string): string {
@@ -208,6 +236,101 @@ export function eliminationAccount(accounts: ChartRow[], workspaceId: string, ui
   };
 }
 
+/** Builds the elimination journal in the book's home currency; reporting translation stays in metadata. */
+export function eliminationJournalEntry(params: {
+  entryId: string;
+  workspaceId: string;
+  uid: string;
+  postDate: string;
+  effectiveDate: string;
+  currency: string;
+  reportingCurrency: string;
+  reportingAmountCents: number;
+  exchangeRateToReporting?: number;
+  line: { accountId: string; accountName: string; amountCents: number; memo: string };
+  contra: { id: string; name?: unknown };
+  pair: { pairKey: string; sourceTxId: string; targetTxId: string | null; sharedIdentityHash: string | null };
+}): Record<string, unknown> {
+  const { entryId, workspaceId, uid, postDate, effectiveDate, currency, reportingCurrency,
+    reportingAmountCents, exchangeRateToReporting, line, contra, pair } = params;
+  return {
+    id: entryId,
+    uid,
+    workspaceId,
+    date: postDate,
+    description: `Consolidation elimination: ${line.memo}`,
+    totalAmountCents: Math.abs(line.amountCents),
+    currency,
+    status: 'completed',
+    type: 'actual',
+    metadata: {
+      isElimination: true,
+      pairKey: pair.pairKey,
+      sourceTxId: pair.sourceTxId,
+      targetTxId: pair.targetTxId,
+      sharedIdentityHash: pair.sharedIdentityHash,
+      consolidationAsOf: effectiveDate,
+      reportingCurrency,
+      reportingAmountCents,
+      reportingLines: [
+        { accountId: line.accountId, reportingAmountCents },
+        { accountId: contra.id, reportingAmountCents: -reportingAmountCents },
+      ],
+      ...(currency !== reportingCurrency && exchangeRateToReporting !== undefined
+        ? { consolidationRateToReporting: exchangeRateToReporting }
+        : {}),
+    },
+    lines: [
+      {
+        accountId: line.accountId,
+        accountName: line.accountName,
+        amountCents: line.amountCents,
+        description: line.memo,
+      },
+      {
+        accountId: contra.id,
+        accountName: contra.name,
+        amountCents: -line.amountCents,
+        description: `Elimination contra: ${line.memo}`,
+      },
+    ],
+  };
+}
+
+export interface PriorElimination {
+  entryId: string;
+  effectiveDate?: string;
+}
+
+/** Indexes already-posted elimination journals by workspace + source pair, across all as-of dates. */
+export function indexPriorEliminations(
+  entities: ReadonlyArray<{ workspaceId: string; transactions: readonly Transaction[] }>,
+): Map<string, PriorElimination> {
+  const index = new Map<string, PriorElimination>();
+  for (const entity of entities) {
+    for (const tx of entity.transactions) {
+      const meta = (tx.metadata || {}) as Record<string, unknown>;
+      if (meta.isElimination !== true || typeof meta.pairKey !== 'string') continue;
+      const key = `${entity.workspaceId}\0${meta.pairKey}`;
+      if (!index.has(key)) {
+        index.set(key, {
+          entryId: tx.id,
+          effectiveDate: typeof meta.consolidationAsOf === 'string' ? meta.consolidationAsOf : undefined,
+        });
+      }
+    }
+  }
+  return index;
+}
+
+export function priorEliminationOf(
+  index: ReadonlyMap<string, PriorElimination>,
+  workspaceId: string,
+  pairKey: string,
+): PriorElimination | undefined {
+  return index.get(`${workspaceId}\0${pairKey}`);
+}
+
 interface PreparedElimination {
   entryId: string;
   workspaceId: string;
@@ -240,7 +363,7 @@ function stableSnapshot(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableSnapshot).join(',')}]`;
   if (value && typeof value === 'object') {
     const object = value as Record<string, unknown>;
-    return `{${Object.keys(object).sort().map(key => `${JSON.stringify(key)}:${stableSnapshot(object[key])}`).join(',')}}`;
+    return `{${Object.keys(object).sort((a, b) => a.localeCompare(b)).map(key => `${JSON.stringify(key)}:${stableSnapshot(object[key])}`).join(',')}}`;
   }
   return JSON.stringify(value) ?? 'undefined';
 }
@@ -265,10 +388,10 @@ async function preparePost(ctx: Pick<CommandContext, 'db' | 'workspace' | 'user'
     workspaces.set(id, workspace);
     entityData.push({ workspace, transactions: entries.docs.map(d => ({ ...(d.data() as Transaction), id: d.id })) });
   }
-  const reportingCurrency = String(input.reportingCurrency || entityData[0].workspace.currency || 'USD').trim().toUpperCase();
+  const reportingCurrency = resolveReportingCurrency(input, entityData);
   const currencies = entityData.map(e => e.workspace.currency || 'UNKNOWN');
   const { exchangeRates, fetched, missing } = await resolveConsolidationRates(input, reportingCurrency, currencies);
-  const { report, closeStatus, effectiveDate } = verify(entityData, input, exchangeRates);
+  const { report, closeStatus, effectiveDate } = verify(entityData, input, reportingCurrency, exchangeRates);
   const postDate = input.postDate || effectiveDate;
 
   // Load charts for every entity (for the elimination account + validation).
@@ -282,6 +405,13 @@ async function preparePost(ctx: Pick<CommandContext, 'db' | 'workspace' | 'user'
   const entries: PreparedElimination[] = [];
   const skipped: PostPrepared['skipped'] = [];
   const quarantined: PostPrepared['quarantined'] = [];
+
+  // A source pair is eliminated once, permanently, in each book. The deterministic ID stops a
+  // same-date retry; this index (built from the transactions already read above) stops a later
+  // as-of date from eliminating the same pair again under a new ID.
+  const priorEliminations = indexPriorEliminations(
+    entityData.map(entity => ({ workspaceId: entity.workspace.id, transactions: entity.transactions })),
+  );
 
   for (const pair of report.pairs) {
     if (pair.status === 'unsupported_translation') {
@@ -303,50 +433,39 @@ async function preparePost(ctx: Pick<CommandContext, 'db' | 'workspace' | 'user'
         skipped.push({ pairKey: pair.pairKey, workspaceId: line.workspaceId, reason: 'already_posted' });
         continue;
       }
+      const prior = priorEliminationOf(priorEliminations, line.workspaceId, pair.pairKey);
+      if (prior) {
+        skipped.push({
+          pairKey: pair.pairKey,
+          workspaceId: line.workspaceId,
+          reason: `already_eliminated:${prior.effectiveDate || prior.entryId}`,
+        });
+        continue;
+      }
       const accounts = charts.get(line.workspaceId) || [];
       const contra = eliminationAccount(accounts, line.workspaceId, ctx.actor);
       const createAccount = !accounts.some(a => a.id === contra.id);
       if (createAccount) accounts.push(contra); // reuse one generated contra account for every pair in this book
-      const nativeCcy = String(line.currency || workspace.currency || reportingCurrency).toUpperCase();
+      // Elimination journals post in the entity book's own home currency. Reporting-currency
+      // translation lives in metadata, never in `baseAmountCents` (which reports read as the
+      // book's home-currency amount and would otherwise corrupt the entity's balances).
+      const nativeCcy = String(workspace.currency || line.currency || reportingCurrency).toUpperCase();
       const reportingAmount = typeof line.reportingAmountCents === 'number' ? line.reportingAmountCents : line.amountCents;
-      const needsBase = nativeCcy !== reportingCurrency;
-      const entry: Record<string, unknown> = {
-        id: entryId,
-        uid: ctx.actor,
+      const needsTranslation = nativeCcy !== reportingCurrency;
+      const entry = eliminationJournalEntry({
+        entryId,
         workspaceId: line.workspaceId,
-        date: postDate,
-        description: `Consolidation elimination: ${line.memo}`,
-        totalAmountCents: Math.abs(line.amountCents),
+        uid: ctx.actor,
+        postDate,
+        effectiveDate,
         currency: nativeCcy,
-        status: 'completed',
-        type: 'actual',
-        metadata: {
-          isElimination: true,
-          pairKey: pair.pairKey,
-          sourceTxId: pair.sourceTxId,
-          targetTxId: pair.targetTxId,
-          sharedIdentityHash: pair.sharedIdentityHash,
-          consolidationAsOf: effectiveDate,
-          reportingCurrency,
-          consolidationRateToReporting: needsBase ? exchangeRates?.[nativeCcy] : 1,
-        },
-        lines: [
-          {
-            accountId: line.accountId,
-            accountName: line.accountName,
-            amountCents: line.amountCents,
-            ...(needsBase ? { baseAmountCents: reportingAmount } : {}),
-            description: line.memo,
-          },
-          {
-            accountId: contra.id,
-            accountName: contra.name,
-            amountCents: -line.amountCents,
-            ...(needsBase ? { baseAmountCents: -reportingAmount } : {}),
-            description: `Elimination contra: ${line.memo}`,
-          },
-        ],
-      };
+        reportingCurrency,
+        reportingAmountCents: reportingAmount,
+        exchangeRateToReporting: needsTranslation ? exchangeRates?.[nativeCcy] : 1,
+        line,
+        contra,
+        pair,
+      });
       const accountsMap = new Map<string, { workspaceId?: string; name?: string }>([...accounts, contra].map(a => [a.id, { workspaceId: String(a.workspaceId || line.workspaceId), name: String(a.name || '') }]));
       const validated = await TransactionValidator.validateAndPrepare(entry, {
         db: ctx.db,
@@ -377,21 +496,13 @@ export interface PostEliminationsResult {
 }
 
 export const consolidationPostEliminationsCommand: CommandDefinition<typeof postInput, PostEliminationsResult, PostPrepared> = {
-  name: 'consolidation.postEliminations',
+  name: 'consolidation.posteliminations',
   input: postInput,
   roles,
   allowPlatformAdmin: true,
   apiKeyScope: 'write:transactions',
   implicitIdempotency: true,
-  async authorizeInput(ctx, input) {
-    for (const id of entityIdsOf(ctx.workspaceId, input)) {
-      if (id === ctx.workspaceId) continue;
-      if (ctx.user.developerWorkspaceId) {
-        throw new CommandRefusal(`Forbidden: API key is scoped strictly to workspace ${ctx.user.developerWorkspaceId}`, 403, 'WORKSPACE_SCOPE');
-      }
-      assertEntityAccess(ctx.user, id, (await ctx.db.collection('workspaces').doc(id).get()).data());
-    }
-  },
+  authorizeInput: authorizeEntityBooks,
   async prepare(ctx, input) {
     return preparePost(ctx, input);
   },
@@ -484,7 +595,10 @@ export const consolidationPostEliminationsCommand: CommandDefinition<typeof post
     return {
       action: 'CONSOLIDATION_ELIMINATIONS_POSTED', entityType: 'consolidation', entityId: result.postDate,
       description: `Posted ${result.posted.length} elimination entries as of ${result.effectiveDate} (${result.quarantined.length} quarantined)`,
-      details: { asOfDate: result.effectiveDate, postDate: result.postDate, reportingCurrency: result.reportingCurrency, posted: result.posted, skipped: result.skipped, quarantined: result.quarantined, fetchedRates: result.fetchedRates, missingRates: result.missingRates, exchangeRatesUsed: result.exchangeRatesUsed },
+      details: { asOfDate: result.effectiveDate, postDate: result.postDate, reportingCurrency: result.reportingCurrency, posted: result.posted, skipped: result.skipped, quarantined: result.quarantined,
+        ...(result.fetchedRates.length ? { fetchedRates: result.fetchedRates } : {}),
+        ...(result.missingRates.length ? { missingRates: result.missingRates } : {}),
+        ...(result.exchangeRatesUsed && Object.keys(result.exchangeRatesUsed).length ? { exchangeRatesUsed: result.exchangeRatesUsed } : {}) },
     };
   },
   risk: 'normal',

@@ -234,16 +234,23 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       execution = claim.execution;
     } else if (!helpers.readOnly) {
       if (!turnId) throw new CommandRefusal('This draft needs a turn ID. Refresh and try again.', 400, 'TURN_ID_REQUIRED');
-      if (!worldScope) {
-        const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: sandbox.sandboxId, scope: 'sandbox', turnId }, question);
-        if (claim.kind !== 'claimed') return sendClaim(res, claim, false);
-        execution = claim.execution;
-      }
+      // Even a world-scoped draft turn binds its turn ID to the person and sandbox. Its stored reply
+      // stays content-free (see reply below), so the answer is never replayed while scoped, but a
+      // lost response cannot let the same turn ID draft a second time.
+      const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: sandbox.sandboxId, scope: 'sandbox', turnId }, question);
+      if (claim.kind !== 'claimed') return sendClaim(res, claim, false);
+      execution = claim.execution;
     }
     const runTurn = async () => {
     const reply = async (body: Record<string, unknown>, status = 200) => {
-      if (execution) await completeTurn(live.pool, execution, status, fitReplyBody(body));
-      else if (turnId && !worldScope) {
+      if (execution) {
+        // Scoped turns persist only a content-free execution receipt: status and code, never the
+        // answer, links, memory or amounts that could carry world data across a boundary change.
+        const stored = worldScope
+          ? { status: body.status, ...(typeof body.code === 'string' ? { code: body.code } : {}), withheld: true }
+          : fitReplyBody(body);
+        await completeTurn(live.pool, execution, status, stored);
+      } else if (turnId && !worldScope) {
         await saveTurnResult(live.pool, workspaceId, user.uid, turnId, fitReplyBody(body))
           .catch((err: unknown) => console.warn('[assistant] turn result save failed:', err instanceof Error ? err.message : String(err)));
       }
@@ -370,7 +377,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       facts: [historyText, assistantFacts({ today: todayIn(typeof workspace.timezone === 'string' ? workspace.timezone : null), timeZone: typeof workspace.timezone === 'string' ? workspace.timezone : null, currency: typeof workspace.currency === 'string' ? workspace.currency : null,
         fiscalYearStartMonth: typeof workspace.fiscalYearStartMonth === 'number' ? workspace.fiscalYearStartMonth : null,
         fiscalYearStartDay: typeof workspace.fiscalYearStartDay === 'number' ? workspace.fiscalYearStartDay : null })].filter(Boolean).join('\n\n'),
-      cache: helpers.readOnly ? passThrough : sandboxToolCache(live.pool, sandbox, 'turn-private-v1', { timeZone: workspace.timezone }),
+      cache: helpers.readOnly ? passThrough : sandboxToolCache(live.pool, sandbox, 'turn-private-v1', { timeZone: workspace.timezone, worldScope }),
       currency: typeof workspace.currency === 'string' ? workspace.currency : null,
       modelRule: { choose: reason => chooseModel(question, reason, commands, models), strong: models.strong },
     });

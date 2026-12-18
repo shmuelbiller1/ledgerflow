@@ -94,19 +94,44 @@ function liveRecord(record: Record<string, unknown>, collection: string): Record
   return Object.fromEntries(Object.entries(record).filter(([key, value]) => allowed.has(key) && liveScalar(value)));
 }
 
-/** A scoped assistant sees only records carrying an explicit exact world value on a dimension map. */
-function hasExplicitWorld(record: unknown, worldId: string): boolean {
+/** Collections whose lines (transactions/journal entries) or items (invoices/documents) are world-checked. */
+const LINE_DETAIL_COLLECTIONS = new Set(['transactions', 'journalEntries']);
+const ITEM_DETAIL_COLLECTIONS = new Set(['invoices', 'bills', 'estimates', 'creditNotes', 'vendorCredits', 'purchaseOrders', 'documents']);
+
+/** The detail arrays this collection can disclose: lines for ledger entries, items for documents, or both defensively. */
+function detailArrays(record: Record<string, unknown>, collection: string): TransactionLine[][] {
+  const arrays: TransactionLine[][] = [];
+  const add = (key: 'lines' | 'items') => {
+    if (Array.isArray(record[key])) arrays.push(record[key] as TransactionLine[]);
+  };
+  if (LINE_DETAIL_COLLECTIONS.has(collection)) add('lines');
+  else if (ITEM_DETAIL_COLLECTIONS.has(collection)) { add('items'); add('lines'); }
+  else { add('lines'); add('items'); }
+  return arrays;
+}
+
+/** A scoped assistant sees only records carrying an explicit exact world value on every disclosed detail line. */
+function hasExplicitWorld(record: unknown, worldId: string, collection: string): boolean {
   if (!record || typeof record !== 'object' || Array.isArray(record)) return false;
   const transaction = record as Transaction;
   const document = record as Record<string, unknown>;
-  const items = Array.isArray(transaction.lines) ? transaction.lines
-    : Array.isArray(document.items) ? document.items as TransactionLine[] : [];
-  if (items.length > 0) {
-    return items.every(item => (item as TransactionLine & { worldId?: string }).worldId === worldId
-      || storedLineDimension(item as TransactionLine, transaction, 'world') === worldId);
+  const dimensions = document.dimensions && typeof document.dimensions === 'object'
+    ? document.dimensions as Record<string, unknown> : {};
+  // A header that names another world disagrees with the selected boundary: withhold the record.
+  if (dimensions.world !== undefined && dimensions.world !== null && dimensions.world !== worldId) return false;
+  if (document.worldId !== undefined && document.worldId !== null && document.worldId !== worldId) return false;
+  const headerExplicit = dimensions.world === worldId || document.worldId === worldId;
+  // Tags are a claim too. Any other world tag makes the record mixed-world, never matching.
+  const tags = Array.isArray(document.tags) ? document.tags : [];
+  const worldTags = tags.filter((tag): tag is string => typeof tag === 'string' && tag.startsWith('world:'));
+  if (worldTags.some(tag => tag !== `world:${worldId}`)) return false;
+  const arrays = detailArrays(document, collection);
+  const populated = arrays.filter(array => array.length > 0);
+  if (populated.length > 0) {
+    return populated.every(items => items.every(item => (item as TransactionLine & { worldId?: string }).worldId === worldId
+      || storedLineDimension(item as TransactionLine, transaction, 'world') === worldId));
   }
-  if (transaction.dimensions?.world === worldId || document.worldId === worldId) return true;
-  return Array.isArray(transaction.tags) && transaction.tags.some(tag => tag === `world:${worldId}`);
+  return headerExplicit || worldTags.length > 0;
 }
 function liveCollection(collection: string) {
   if (collection === 'employees') refuse('Employee records are not available in the read-only assistant');
@@ -250,7 +275,7 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
     if (snapshot.docs.length > 2000) refuse('This result is too large to prove the assistant world boundary. Add filters and try again.', 400, 'WORLD_SCOPE_LIMIT');
     const rows = snapshot.docs
       .map(doc => ({ ...doc.data(), id: doc.id }) as Record<string, unknown>)
-      .filter(record => hasExplicitWorld(record, worldScope));
+      .filter(record => hasExplicitWorld(record, worldScope, input.collection));
     const orderField = input.orderBy?.field ?? 'id';
     const direction = input.orderBy?.direction === 'desc' ? -1 : 1;
     rows.sort((a, b) => {
@@ -293,7 +318,7 @@ export async function getRecord(db: Firestore, workspaceId: string, raw: unknown
   if (input.id.includes('/')) refuse('An id cannot contain a slash');
   const doc = await db.collection(input.collection).doc(input.id).get();
   const data = doc.data();
-  if (!doc.exists || data?.workspaceId !== workspaceId || (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope))) refuse('No such record in these books', 404, 'NOT_FOUND');
+  if (!doc.exists || data?.workspaceId !== workspaceId || (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, input.collection))) refuse('No such record in these books', 404, 'NOT_FOUND');
   return { collection: input.collection, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, input.collection) : sandboxRecord({ ...data, id: doc.id }, input.collection) };
 }
 
@@ -313,7 +338,7 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
     const searchFields = SEARCH_FIELDS.filter(field => (availableFields ? availableFields.has(field) : !fieldPolicy || isReadablePath(field, fieldPolicy)));
     for (const doc of snap.docs) {
       const data = doc.data() as Record<string, unknown>;
-      if (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope)) continue;
+      if (policy === 'live-assistant' && worldScope && !hasExplicitWorld(data, worldScope, collection)) continue;
       const field = searchFields.find(name => norm(data[name]).includes(needle)) ?? (doc.id.toLowerCase().includes(needle) ? 'id' : undefined);
       if (!field) continue;
       matches.push({ collection, id: doc.id, matched: field, record: policy === 'live-assistant' ? liveRecord({ ...data, id: doc.id }, collection) : sandboxRecord({ ...data, id: doc.id }, collection) });

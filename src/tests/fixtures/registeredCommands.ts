@@ -49,7 +49,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'chartaccount.delete',
   'chartaccount.register',
   'chartaccount.update',
-  'consolidation.postEliminations',
+  'consolidation.posteliminations',
   'consolidation.verify',
   'contact.delete',
   'contact.merge',

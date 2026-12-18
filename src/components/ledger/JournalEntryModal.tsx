@@ -381,7 +381,11 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
         lines: mappedLines,
         isCleared: true,
         // an adjusting entry (BD-03): marked so the journal can list and filter them
-        metadata: { ...(adjusting ? { adjusting: true } : {}), customFields: journalCustomValues },
+        metadata: {
+          ...(adjusting ? { adjusting: true } : {}),
+          ...(Object.values(journalCustomValues).some(v => v !== undefined && v !== null && String(v).trim() !== '')
+            ? { customFields: journalCustomValues } : {}),
+        },
       };
 
       const token = await getIdToken();
@@ -439,6 +443,8 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
       setReverseOnTyped('');
       setDescription('');
       setReference('');
+      setAdjusting(false);
+      setJournalCustomValues({});
       setStagedFiles([]);
       setLines([
         toEditorLine({}, 'initial-first'),

@@ -23,6 +23,39 @@ import PartyOpeningBalance from './PartyOpeningBalance';
 import type { PartySide } from './PartyModal';
 import type { Customer, Vendor } from '../../types';
 
+/** Scoped to one party by its React key: switching customer/vendor resets the draft to that party's
+ * stored values, while a failed save for the same party keeps the user's edits and blocks re-entry. */
+function PartyCustomFieldsEditor({ definitions, side, initialValues, canEdit, onSave }: {
+  definitions: CustomFieldDef[];
+  side: PartySide;
+  initialValues: Record<string, unknown>;
+  canEdit: boolean;
+  onSave: (values: Record<string, unknown>) => Promise<boolean>;
+}) {
+  const [values, setValues] = useState<Record<string, unknown>>(initialValues);
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (saving) return;
+    const problem = customFieldRequiredProblem(definitions, side, values);
+    if (problem) { toast.error(problem); return; }
+    setSaving(true);
+    try {
+      const saved = await onSave(values);
+      if (saved) toast.success('Custom fields saved');
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="space-y-2">
+      <CustomFieldInputs definitions={definitions} entityType={side} values={values} onChange={setValues} disabled={!canEdit || saving} />
+      <button type="button" disabled={!canEdit || saving} onClick={() => void save()} className="rounded border border-[var(--line)] px-3 py-2 text-xs disabled:opacity-50">
+        {saving ? 'Saving…' : 'Save additional fields'}
+      </button>
+    </div>
+  );
+}
+
 /**
  * On a customer's or vendor's page: address, default currency, how documents are delivered, tags
  * and the people to contact, an Edit button (the shared contact form), and a notes timeline
@@ -52,14 +85,12 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
   const [merging, setMerging] = useState(false);
   const [note, setNote] = useState('');
   const path = side === 'customer' ? 'customers' : 'vendors';
-  const [customValues, setCustomValues] = useState<Record<string, unknown>>(() => ((party.metadata as Record<string, unknown> | undefined)?.customFields || {}) as Record<string, unknown>);
+  const initialCustomValues = ((party.metadata as Record<string, unknown> | undefined)?.customFields || {}) as Record<string, unknown>;
   const notes = party.noteLog || [];
 
-  const saveCustomFields = async () => {
-    const problem = customFieldRequiredProblem(partyCustomFields, side, customValues);
-    if (problem) { toast.error(problem); return; }
-    const saved = await updateEntity(path, party.id, { metadata: { ...party.metadata, customFields: customValues } }, 'Custom fields saved').catch(() => false);
-    if (saved) toast.success('Custom fields saved');
+  const saveCustomFields = async (values: Record<string, unknown>) => {
+    const saved = await updateEntity(path, party.id, { metadata: { ...party.metadata, customFields: values } }, 'Custom fields saved').catch(() => false);
+    return Boolean(saved);
   };
 
   const saveNote = async () => {
@@ -178,7 +209,16 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
         </div>
       </dl>
 
-      {partyCustomFields.some(def => def.entityType === side) && <div className="space-y-2"><CustomFieldInputs definitions={partyCustomFields} entityType={side} values={customValues} onChange={setCustomValues} disabled={!canEdit} /><button type="button" disabled={!canEdit} onClick={() => void saveCustomFields()} className="rounded border border-[var(--line)] px-3 py-2 text-xs disabled:opacity-50">Save additional fields</button></div>}
+      {partyCustomFields.some(def => def.entityType === side) && (
+        <PartyCustomFieldsEditor
+          key={`${side}:${party.id}`}
+          definitions={partyCustomFields}
+          side={side}
+          initialValues={initialCustomValues}
+          canEdit={canEdit}
+          onSave={saveCustomFields}
+        />
+      )}
 
       {(party.contacts || []).length > 0 && (
         <div>

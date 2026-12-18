@@ -37,8 +37,11 @@ export async function createPortalLink(db: Firestore, input: Actor): Promise<{ t
     const { ref, customer, ws } = await customerFor(db, t, input);
     if (input.worldId) {
       const worldAxis = Array.isArray(ws.dimensions) && ws.dimensions.some((axis: Record<string, unknown>) => axis.id === 'world' && axis.isWorld === true);
-      const node = (await t.get(db.collection('dimensionNodes').doc(input.worldId))).data();
-      if (!worldAxis || !node || node.workspaceId !== input.workspaceId || node.dimensionId !== 'world') {
+      // Dimension rows are stored under `${workspaceId}_${dimensionId}_${logicalId}`; the link keeps
+      // the logical id so invoice matching compares against the same label value users pick.
+      const node = (await t.get(db.collection('dimensionNodes').doc(`${input.workspaceId}_world_${input.worldId}`))).data();
+      if (!worldAxis || !node || node.workspaceId !== input.workspaceId || node.dimensionId !== 'world'
+        || (node.id !== undefined && node.id !== input.worldId)) {
         throw new PortalError(400, 'Choose an existing value on this workspace’s world axis');
       }
     }
@@ -69,16 +72,27 @@ export interface PortalView { business: string; customer: string; currency: stri
 
 const HIDDEN = new Set(['draft', 'void', 'voided', 'cancelled']);
 
-/** Strict Path B portal partition: mixed/no-world documents never cross the selected entity boundary. */
+/** One entry's explicit world value, from its dimensions map or direct field. */
+function entryWorld(entry: Record<string, unknown>): unknown {
+  const dims = entry.dimensions && typeof entry.dimensions === 'object' ? entry.dimensions as Record<string, unknown> : {};
+  return dims.world !== undefined && dims.world !== null ? dims.world : entry.worldId;
+}
+
+/**
+ * Strict Path B portal partition: mixed/no-world documents never cross the selected entity boundary.
+ * Both invoice items (the writer representation) and lines (the public invoice page representation)
+ * are checked, because the portal must gate every field the downstream view can disclose.
+ */
 export function invoiceMatchesPortalWorld(invoice: Record<string, unknown>, worldId?: string | null): boolean {
   if (!worldId) return true;
   const headerDimensions = invoice.dimensions && typeof invoice.dimensions === 'object' ? invoice.dimensions as Record<string, unknown> : {};
+  const headerWorld = headerDimensions.world !== undefined && headerDimensions.world !== null ? headerDimensions.world : invoice.worldId;
+  if (headerWorld !== undefined && headerWorld !== null && headerWorld !== worldId) return false;
+  const headerMatch = headerWorld === worldId;
   const items = Array.isArray(invoice.items) ? invoice.items as Array<Record<string, unknown>> : [];
-  const headerMatch = headerDimensions.world === worldId || invoice.worldId === worldId;
-  if (items.length) return items.every(item => {
-    const dims = item.dimensions && typeof item.dimensions === 'object' ? item.dimensions as Record<string, unknown> : {};
-    return dims.world === worldId || item.worldId === worldId;
-  });
+  const lines = Array.isArray(invoice.lines) ? invoice.lines as Array<Record<string, unknown>> : [];
+  const checks = [items, lines].filter(list => list.length > 0);
+  if (checks.length) return checks.every(list => list.every(item => entryWorld(item) === worldId));
   return headerMatch;
 }
 

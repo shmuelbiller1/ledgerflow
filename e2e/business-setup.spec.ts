@@ -6,8 +6,8 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const journey = await mountJourney(page, { workspaceId: 'business-setup', ledger: {}, mounts: [{ module: '/src/components/onboarding/SetupWizard.tsx', props: { onStarted: '__fn:noop', onDone: '__fn:noop' } }] });
     await expect(page.getByRole('heading', { name: 'What kind of business?' })).toBeVisible();
-    await page.getByLabel('Property', { exact: true }).check();
-    await expect(page.getByText('Property and Unit', { exact: false })).toBeVisible();
+    await page.getByLabel('Real estate group', { exact: true }).check();
+    await expect(page.getByText('Legal entity and Property', { exact: false })).toBeVisible();
     await expect(page.getByLabel('Setup steps')).not.toContainText('Opening balances');
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByLabel('Real Estate', { exact: false })).toBeChecked();

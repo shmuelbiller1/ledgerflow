@@ -227,7 +227,7 @@ function captured(router: express.Router, req: express.Request, res: express.Res
  * version, never across workspaces or sandboxes, and refusals are never cached.
  */
 export async function runReadTool(live: Firestore, req: express.Request, res: express.Response, sandbox: ReadableSandbox,
-  tool: string, input: Record<string, unknown>, cache: ToolCache = sandboxToolCache(live.pool, sandbox, 'http', { timeZone: sandbox.workspace.timezone }),
+  tool: string, input: Record<string, unknown>, cache?: ToolCache,
   policy: 'sandbox' | 'live-assistant' = 'sandbox'): Promise<{ status: number; body: unknown; cached: boolean }> {
   const { books, workspaceId, workspace, sandboxId, user } = sandbox;
   const binding = { id: sandboxId, workspaceId, personId: user.uid };
@@ -238,6 +238,7 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
     // Enforce before cache lookup: a prior unscoped cached report must never survive a scope change.
     throw new CommandRefusal('This assistant is limited to one world; this read tool cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
+  const effectiveCache = cache ?? sandboxToolCache(live.pool, sandbox, 'http', { timeZone: workspace.timezone, worldScope });
   const compute = async (): Promise<{ status: number; body: unknown }> => {
     switch (tool) {
       case 'list_records': return ok(await listRecords(books, workspaceId, input, policy, worldScope));
@@ -333,7 +334,7 @@ export async function runReadTool(live: Firestore, req: express.Request, res: ex
     }
   };
   const cacheInput = worldScope ? { ...input, __assistantWorldScope: worldScope } : input;
-  const { value, hit } = await cache.read(tool, cacheInput, async () => {
+  const { value, hit } = await effectiveCache.read(tool, cacheInput, async () => {
     const result = await compute();
     return { value: result, cache: result.status === 200 };
   });

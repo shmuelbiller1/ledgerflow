@@ -29,3 +29,52 @@ test('G-8 onboarding scheduler sends due Day 1/3/7 messages once and uses provid
     assert.deepEqual(await runDailyOnboardingEmails(db, new Date('2026-12-09T08:00:00.000Z')), { sent: 0, skipped: 0 });
   } finally { setMailTransportForTests(null); }
 });
+
+function schedulerDb(workspaces: Array<Record<string, unknown>>, users: Record<string, Record<string, unknown>> = {}) {
+  const docs = workspaces.map((data, i) => ({ id: `ws-${i}`, data: () => ({ ...data }), ref: { update: async () => {} } }));
+  return {
+    collection: (name: string) => name === 'users'
+      ? { doc: (id: string) => ({ get: async () => ({ data: () => users[id] }) }) }
+      : { get: async () => ({ docs }) },
+  } as unknown as Firestore;
+}
+
+test('G-8 onboarding mail follows the current owner and skips explicit opt-outs', async () => {
+  const db = schedulerDb([
+    { name: 'Transferred', uid: 'new-owner', ownerEmail: 'former@example.test', ownerName: 'Old', createdAt: '2026-12-01T08:00:00.000Z' },
+    { name: 'Opted Out', ownerEmail: 'out@example.test', createdAt: '2026-12-01T08:00:00.000Z', onboardingEmailsEnabled: false },
+  ], { 'new-owner': { email: 'successor@example.test', name: 'New Owner' } });
+  const mail: Array<{ to: string; text: string }> = [];
+  setMailTransportForTests(async message => { mail.push(message); return { delivered: true, provider: 'test' }; });
+  try {
+    const result = await runDailyOnboardingEmails(db, new Date('2026-12-02T08:00:00.000Z'));
+    assert.equal(result.sent, 1);
+    assert.equal(result.skipped, 1);
+    assert.deepEqual(mail.map(m => m.to), ['successor@example.test']);
+    assert.match(mail[0].text, /New Owner/);
+  } finally { setMailTransportForTests(null); }
+});
+
+test('G-8 one workspace failure does not stop later workspaces and links come from the configured app URL', async () => {
+  const previousUrl = process.env.APP_URL;
+  process.env.APP_URL = 'https://books.example.test/';
+  const db = schedulerDb([
+    { name: 'Broken', ownerEmail: 'broken@example.test', createdAt: '2026-12-01T08:00:00.000Z' },
+    { name: 'Healthy', ownerEmail: 'healthy@example.test', createdAt: '2026-12-01T08:00:00.000Z' },
+  ]);
+  const mail: Array<{ to: string; text: string }> = [];
+  setMailTransportForTests(async message => {
+    if (message.to === 'broken@example.test') throw new Error('provider outage');
+    mail.push(message); return { delivered: true, provider: 'test' };
+  });
+  try {
+    const result = await runDailyOnboardingEmails(db, new Date('2026-12-02T08:00:00.000Z'));
+    assert.equal(result.sent, 1);
+    assert.ok(result.skipped >= 1);
+    assert.equal(mail[0].to, 'healthy@example.test');
+    assert.match(mail[0].text, /https:\/\/books\.example\.test\/#dashboard/);
+  } finally {
+    setMailTransportForTests(null);
+    if (previousUrl === undefined) delete process.env.APP_URL; else process.env.APP_URL = previousUrl;
+  }
+});

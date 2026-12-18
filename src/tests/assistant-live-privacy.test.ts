@@ -17,6 +17,9 @@ test('a live assistant world boundary returns only exact single-world records an
     missing: { workspaceId: 'w', collection: 'transactions', name: 'Untagged Sale', totalAmountCents: 400, lines: [{ dimensions: { property: 'p1' } }] },
     invoiceGood: { workspaceId: 'w', collection: 'invoices', number: 'INV-A', amountCents: 100, items: [{ id: 'i1', dimensions: { world: 'world-a' } }] },
     invoiceMixed: { workspaceId: 'w', collection: 'invoices', number: 'INV-MIXED', amountCents: 500, items: [{ id: 'i1', dimensions: { world: 'world-a' } }, { id: 'i2', dimensions: { world: 'world-b' } }] },
+    invoiceEmptyLinesMixedItems: { workspaceId: 'w', collection: 'invoices', number: 'INV-LINES-EMPTY', amountCents: 600, lines: [], items: [{ id: 'i1', dimensions: { world: 'world-a' } }, { id: 'i2', dimensions: { world: 'world-b' } }] },
+    invoiceDisagreeingLines: { workspaceId: 'w', collection: 'invoices', number: 'INV-LINES-B', amountCents: 700, items: [{ id: 'i1', dimensions: { world: 'world-a' } }], lines: [{ id: 'l1', dimensions: { world: 'world-b' } }] },
+    taggedMixed: { workspaceId: 'w', collection: 'customers', name: 'Mixed Tags', tags: ['world:world-b', 'world:world-a'] },
   };
   const queryFor = (collectionName: string) => {
     const query: Record<string, unknown> = {};
@@ -40,7 +43,34 @@ test('a live assistant world boundary returns only exact single-world records an
   const invoice = await getRecord(db, 'w', { collection: 'invoices', id: 'invoiceGood' }, 'live-assistant', 'world-a');
   assert.equal(invoice.record.number, 'INV-A');
   await assert.rejects(() => getRecord(db, 'w', { collection: 'invoices', id: 'invoiceMixed' }, 'live-assistant', 'world-a'), /No such record/);
+  await assert.rejects(() => getRecord(db, 'w', { collection: 'invoices', id: 'invoiceEmptyLinesMixedItems' }, 'live-assistant', 'world-a'),
+    /No such record/, 'an empty lines array must not hide mixed-world items');
+  await assert.rejects(() => getRecord(db, 'w', { collection: 'invoices', id: 'invoiceDisagreeingLines' }, 'live-assistant', 'world-a'),
+    /No such record/, 'items and lines must agree on the selected world');
+  await assert.rejects(() => getRecord(db, 'w', { collection: 'customers', id: 'taggedMixed' }, 'live-assistant', 'world-a'),
+    /No such record/, 'a record tagged with two worlds is mixed-world');
   await assert.rejects(() => listRecords(db, 'w', { collection: 'transactions', cursor: 'abc' }, 'live-assistant', 'world-a'), /Pagination is unavailable/);
+});
+
+test('assistant cache entries are isolated by the captured world boundary', async () => {
+  const { ReadCache, memoryToolCache } = await import('../server/services/assistantReadCache');
+  const scope = { workspaceId: 'w', sandboxId: 's' };
+  const a = ReadCache.key({ ...scope, worldScope: 'world-a' }, 'v', 'search_records', { text: 'x' }, 'd');
+  const b = ReadCache.key({ ...scope, worldScope: 'world-b' }, 'v', 'search_records', { text: 'x' }, 'd');
+  const unscoped = ReadCache.key(scope, 'v', 'search_records', { text: 'x' }, 'd');
+  assert.notEqual(a, b);
+  assert.notEqual(a, unscoped);
+  const shared = new ReadCache();
+  const cacheA = memoryToolCache({ ...scope, worldScope: 'world-a' }, shared);
+  const cacheB = memoryToolCache({ ...scope, worldScope: 'world-b' }, shared);
+  const first = await cacheA.read('search_records', { text: 'x' }, async () => ({ value: 'world-A result' }));
+  assert.equal(first.hit, false);
+  const second = await cacheB.read('search_records', { text: 'x' }, async () => ({ value: 'world-B result' }));
+  assert.equal(second.hit, false, 'a world-B turn never hits a world-A cache entry');
+  assert.equal(second.value, 'world-B result');
+  const fixtureA = ReadCache.key({ ...scope, worldScope: 'world-a' }, 'fixture', 'search_records', { text: 'x' }, 'fixture');
+  assert.equal(shared.get(fixtureA, { ...scope, worldScope: 'world-b' }), undefined);
+  assert.deepEqual(shared.get(fixtureA, { ...scope, worldScope: 'world-a' }), { value: 'world-A result' });
 });
 
 test('world-scoped assistant refuses broad reports but keeps arithmetic available', async () => {

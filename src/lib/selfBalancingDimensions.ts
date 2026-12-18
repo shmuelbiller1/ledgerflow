@@ -3,6 +3,7 @@ import { canonicalJson, sha256Hex } from './auditHashChain';
 import { getLineDimension } from './dimensionUtils';
 import { labelRole } from './labelRoles';
 import { isPostable, lineAmount } from './txFilters';
+import { convertMinorUnits } from './currencyMinorUnits';
 
 /**
  * Strategy 2 — Self-Balancing Dimensions, Cryptographic Bilateral Intercompany Identity,
@@ -270,21 +271,25 @@ export function buildSelfProvingEliminations(
   const visited = new Set<string>();
   const pairs: SelfProvingEliminationPair[] = [];
 
-  const clearingLineOf = (tx: Transaction): { accountId: string; accountName: string; amountCents: number } => {
+  const clearingLineOf = (entry: { bucketCurrency?: string; tx: Transaction }): { accountId: string; accountName: string; amountCents: number } => {
+    const { tx } = entry;
     const line =
       (tx.lines || []).find(l => (l.accountName || '').toLowerCase().includes('intercompany') || (l.description || '').toLowerCase().includes('due ')) ||
       tx.lines?.[0];
     return {
       accountId: String(line?.accountId || 'intercompany_clearing'),
       accountName: String(line?.accountName || 'Intercompany Clearing'),
-      amountCents: Math.trunc(line ? lineAmount(line, tx) : 0),
+      // The clearing line is read in the book's home currency (stored base amount, or converted
+      // with the book's currency), never in an assumed USD default.
+      amountCents: Math.trunc(line ? lineAmount(line, tx, entry.bucketCurrency) : 0),
     };
   };
 
-  // the entry's own currency, else its workspace bucket's; 'UNKNOWN' (never a dollar) when neither
-  // says, so the pair is reported as unsupported_translation instead of subtracting foreign units
+  // The book's home currency is authoritative for clearing lines; the entry's own currency is the
+  // fallback when a bucket has none; 'UNKNOWN' (never a dollar) when neither says, so the pair is
+  // reported as unsupported_translation instead of subtracting foreign units.
   const currencyOf = (entry: { bucketCurrency?: string; tx: Transaction }): string =>
-    String(entry.tx.currency || entry.bucketCurrency || 'UNKNOWN').trim().toUpperCase();
+    String(entry.bucketCurrency || entry.tx.currency || 'UNKNOWN').trim().toUpperCase();
 
   const resolveRate = (ccy: string, repCcy: string): number | null => {
     if (ccy === repCcy) return 1;
@@ -301,8 +306,8 @@ export function buildSelfProvingEliminations(
     visited.add(item.tx.id);
     if (partner) visited.add(partner.tx.id);
 
-    const aLine = clearingLineOf(item.tx);
-    const bLine = partner ? clearingLineOf(partner.tx) : null;
+    const aLine = clearingLineOf(item);
+    const bLine = partner ? clearingLineOf(partner) : null;
 
     // Determine source (Due From > 0) vs target (Due To < 0)
     const isASource = aLine.amountCents >= 0;
@@ -332,8 +337,10 @@ export function buildSelfProvingEliminations(
       if (sourceRate === null || targetRate === null) {
         status = 'unsupported_translation';
       } else {
-        dueFromCents = Math.round(nativeDueFromCents * sourceRate);
-        dueToCents = Math.round(nativeDueToCents * targetRate);
+        // Rates are per major unit; minor-unit exponents differ (JPY has 0 digits, KWD has 3),
+        // so use the shared currency-aware converter instead of multiplying minor units directly.
+        dueFromCents = convertMinorUnits(nativeDueFromCents, sourceRate, sourceCurrency, reportingCurrency);
+        dueToCents = convertMinorUnits(nativeDueToCents, targetRate, targetCurrency, reportingCurrency);
         discrepancyCents = dueFromCents + dueToCents;
         if (discrepancyCents !== 0) status = 'amount_mismatch';
       }

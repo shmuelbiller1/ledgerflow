@@ -30,6 +30,8 @@ export const TEMPLATE_COPY_HE: Readonly<Record<string, { name: string; descripti
   manufacturing_multi: { name: 'ייצור והפצה רב־חברתי', description: 'מתאים לשרשראות אספקה מורכבות, לכמה מפעלים ולהפצה עולמית.' },
   private_equity: { name: 'קרן הון סיכון / השקעות', description: 'מתאים לקרנות שמנהלות הון משקיעים, שווי תיק ודמי ניהול.' },
   personal: { name: 'עושר אישי / משק בית', description: 'מתאים למעקב אחר הוצאות אישיות, השקעות ותקציב הבית.' },
+  multi_brand_ecommerce: { name: 'מסחר אלקטרוני רב־מותגי', description: 'מתאים למותגים מקוונים שעוקבים אחר ערוצי מכירה, אתרי אספקה ומלאי.' },
+  regional_distributor: { name: 'מפיץ אזורי', description: 'מתאים להפצה סיטונאית עם מחסנים אזוריים, הובלה ומלאי.' },
 };
 
 export function templateNameHe(id: string): string | undefined {

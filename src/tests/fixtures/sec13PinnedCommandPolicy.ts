@@ -64,7 +64,7 @@ export const PINNED_COMMAND_POLICY: Readonly<Record<string, PinnedCommandPolicy>
   "chartaccount.delete": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:ledger","risk":"high"},
   "chartaccount.register": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:ledger","risk":"normal","allowPlatformAdmin":true},
   "chartaccount.update": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:ledger","risk":"normal"},
-  "consolidation.postEliminations": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal","allowPlatformAdmin":true},
+  "consolidation.posteliminations": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal","allowPlatformAdmin":true},
   "consolidation.verify": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:transactions","risk":"normal","allowPlatformAdmin":true},
   "contact.delete": {"scope":"workspace","roles":["owner","accountant","bookkeeper"],"apiKeyScope":"write:workspaces","risk":"normal"},
   "contact.merge": {"scope":"workspace","roles":["owner","accountant"],"apiKeyScope":"write:workspaces","risk":"high"},

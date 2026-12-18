@@ -7,7 +7,7 @@ import { SecurityService } from '../../services/securityService';
 import { lockMessage, postingLock } from '../../lib/periodLock';
 import { settleHomeCurrency } from '../../lib/txFilters';
 import { certifyRefusal } from '../../server/services/ledgerEditGuards';
-import { labelRoleProblems } from '../../lib/labelRoles';
+import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
 
 export interface ValidationContext {
   workspaceId: string;
@@ -141,7 +141,7 @@ export class TransactionValidator {
     // Strict axis gates are opt-in. Advisory findings remain the default; an opted-in axis refuses
     // a post when any line lacks its value or a self-balancing value does not net to zero.
     const dimensions = (context.wsData as { dimensions?: import('../../types').DimensionDefinition[] } | undefined)?.dimensions || [];
-    const enforced = dimensions.filter(d => d.enforceOnPost === true).map(d => ({ ...d, role: d.role === 'self-balancing' ? 'self-balancing' as const : 'attributed' as const }));
+    const enforced = enforcedDimensions(dimensions);
     if (enforced.length) {
       const problems = labelRoleProblems(validatedTx, enforced, validatedTx.lines.map(line => ({ id: line.accountId, name: line.accountName || line.accountId })));
       if (problems.length) {
