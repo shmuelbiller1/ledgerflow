@@ -268,6 +268,7 @@ function TrendDetails({
   onClose: () => void;
 }) {
   const { dialogProps, titleId } = useDialog(onClose);
+  const selectedRow = rows.find((row) => row.label === selected);
   return createPortal(
     <>
       <button
@@ -314,26 +315,48 @@ function TrendDetails({
             {hidden ? "Show trend" : "Hide trend"}
           </button>
           {!hidden && (
-            <label className="block text-sm">
-              Inspect month
-              <select
-                aria-label={`${label} chart month`}
-                className="block w-full min-h-11 px-2 border border-[var(--line)] bg-[var(--panel)] rounded-lg"
-                value={
-                  rows.some((row) => row.label === selected)
-                    ? selected || ""
-                    : ""
-                }
-                onChange={(event) => setSelected(event.target.value || null)}
-              >
-                <option value="">Choose a month</option>
-                {rows.map((row) => (
-                  <option key={row.label} value={row.label}>
-                    {row.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <>
+              <label className="block text-sm">
+                Inspect month
+                <select
+                  aria-label={`${label} chart month`}
+                  className="block w-full min-h-11 px-2 border border-[var(--line)] bg-[var(--panel)] rounded-lg"
+                  value={
+                    rows.some((row) => row.label === selected)
+                      ? selected || ""
+                      : ""
+                  }
+                  onChange={(event) => setSelected(event.target.value || null)}
+                >
+                  <option value="">Choose a month</option>
+                  {rows.map((row) => (
+                    <option key={row.label} value={row.label}>
+                      {row.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div aria-live="polite" className="min-h-16">
+                {selectedRow ? (
+                  <ChartTooltip
+                    active
+                    label={selectedRow.label}
+                    currency={currency}
+                    payload={[
+                      {
+                        dataKey: "cents",
+                        name: label,
+                        value: selectedRow.cents,
+                      },
+                    ]}
+                  />
+                ) : (
+                  <p className="text-sm text-[var(--muted)]">
+                    Choose a month to see its value.
+                  </p>
+                )}
+              </div>
+            </>
           )}
           <details>
             <summary className="cursor-pointer min-h-11 flex items-center">

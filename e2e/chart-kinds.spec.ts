@@ -156,6 +156,8 @@ for (const width of [1280, 390]) {
     expect(selected).toMatch(/^\d{4}-\d{2}$/);
     await expect(revenue.locator(".shadow-lg")).toContainText(selected);
     await expect(revenue.locator(".shadow-lg")).toContainText("Revenue:");
+    await expect(details.locator(".shadow-lg")).toContainText(selected);
+    await expect(details.locator(".shadow-lg")).toContainText("Revenue:");
     expect((await month.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await details
       .getByRole("button", { name: "Revenue trend" })
