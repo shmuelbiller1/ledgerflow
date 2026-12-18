@@ -84,3 +84,21 @@ test('a replacement is born as a fresh correction, never with caller-supplied re
   assert.equal(replacement.metadata?.billId, undefined);
   assert.equal(replacement.metadata?.memo, 'keep me');
 });
+
+test('strict labels enabled later still allow the exact reversal while the replacement stays strict', async () => {
+  const db = setup();
+  seedWorkspace(db, workspaceId, { currency: 'USD', members: [owner.uid, 'viewer'], roles: { viewer: 'viewer' }, dimensions: [{ id: 'property', name: 'Property', role: 'attributed', enforceOnPost: true }] });
+  const unlabelled = await run(db, { ...input, replacement: { date: '2026-02-01', description: 'Unlabelled replacement', lines: [{ accountId: 'expense', amountCents: 100 }, { accountId: 'cash', amountCents: -100 }] } } as typeof input);
+  assert.equal(unlabelled.ok, false);
+  assert.equal(db.entries('transactions').length, 1, 'a strict rejection of the replacement writes nothing');
+  assert.equal(db.read('transactions/entry')?.reversalEventId, undefined);
+  const result = await run(db, { ...input, replacement: { date: '2026-02-01', description: 'Labelled replacement', lines: [{ accountId: 'expense', amountCents: 100, dimensions: { property: 'p1' } }, { accountId: 'cash', amountCents: -100, dimensions: { property: 'p1' } }] } } as typeof input);
+  assert.equal(result.ok, true, !result.ok ? result.message : '');
+  if (!result.ok) return;
+  const data = result.data as { reversal: { id: string }; replacement: { id: string } };
+  const reversal = db.read(`transactions/${data.reversal.id}`) as { type: string; lines: Array<{ dimensions?: Record<string, string> }> };
+  const replacement = db.read(`transactions/${data.replacement.id}`) as { lines: Array<{ dimensions?: Record<string, string> }> };
+  assert.equal(reversal.type, 'reversal');
+  assert.deepEqual(reversal.lines.map(l => l.dimensions), [undefined, undefined], 'the reversal mirrors the legacy entries labels');
+  assert.deepEqual(replacement.lines.map(l => l.dimensions), [{ property: 'p1' }, { property: 'p1' }]);
+});

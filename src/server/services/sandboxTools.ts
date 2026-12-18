@@ -2,8 +2,7 @@ import { todayIn } from './assistantFacts';
 import { trimmedNonempty, integer, id200, z } from '../../lib/validation';
 import { evaluateAmountExpression } from '../../lib/amountExpression';
 import { answerCents, readQuestion, type AskReading } from '../../lib/askBooks';
-import type { ChartAccount, DimensionDefinition, DimensionNode, Transaction, TransactionLine } from '../../types';
-import { storedLineDimension } from '../../lib/dimensionUtils';
+import type { ChartAccount, DimensionDefinition, DimensionNode, TransactionLine } from '../../types';
 import { FieldPath, type Firestore, type Query } from '../db/firestore';
 import { parseFields, pickFields } from '../http/sparseFields';
 import { CommandRefusal } from '../utils/commandExecutor';
@@ -110,28 +109,53 @@ function detailArrays(record: Record<string, unknown>, collection: string): Tran
   return arrays;
 }
 
+/** Every explicit world assignment stored on one object: direct field, dimension map and world tags. */
+function explicitWorlds(value: Record<string, unknown>): { values: string[]; invalid: boolean } {
+  const values: string[] = [];
+  let invalid = false;
+  if (Object.hasOwn(value, 'worldId') && value.worldId !== undefined && value.worldId !== null) {
+    if (typeof value.worldId !== 'string' || !value.worldId.trim()) invalid = true;
+    else values.push(value.worldId);
+  }
+  const dimensions = value.dimensions;
+  if (dimensions && typeof dimensions === 'object' && !Array.isArray(dimensions)) {
+    for (const [key, raw] of Object.entries(dimensions as Record<string, unknown>)) {
+      if (key.normalize('NFC').toLowerCase() !== 'world') continue;
+      if (raw === undefined || raw === null) continue;
+      if (typeof raw !== 'string' || !raw.trim()) invalid = true;
+      else values.push(raw);
+    }
+  }
+  const tags = Array.isArray(value.tags) ? value.tags : [];
+  for (const tag of tags) {
+    if (typeof tag !== 'string') continue;
+    const separator = tag.indexOf(':');
+    if (separator < 1 || tag.slice(0, separator).trim().normalize('NFC').toLowerCase() !== 'world') continue;
+    const raw = tag.slice(separator + 1).trim();
+    if (!raw) invalid = true;
+    else values.push(raw);
+  }
+  return { values, invalid };
+}
+
 /** A scoped assistant sees only records carrying an explicit exact world value on every disclosed detail line. */
 function hasExplicitWorld(record: unknown, worldId: string, collection: string): boolean {
   if (!record || typeof record !== 'object' || Array.isArray(record)) return false;
-  const transaction = record as Transaction;
   const document = record as Record<string, unknown>;
-  const dimensions = document.dimensions && typeof document.dimensions === 'object'
-    ? document.dimensions as Record<string, unknown> : {};
-  // A header that names another world disagrees with the selected boundary: withhold the record.
-  if (dimensions.world !== undefined && dimensions.world !== null && dimensions.world !== worldId) return false;
-  if (document.worldId !== undefined && document.worldId !== null && document.worldId !== worldId) return false;
-  const headerExplicit = dimensions.world === worldId || document.worldId === worldId;
-  // Tags are a claim too. Any other world tag makes the record mixed-world, never matching.
-  const tags = Array.isArray(document.tags) ? document.tags : [];
-  const worldTags = tags.filter((tag): tag is string => typeof tag === 'string' && tag.startsWith('world:'));
-  if (worldTags.some(tag => tag !== `world:${worldId}`)) return false;
+  const header = explicitWorlds(document);
+  // Every explicit header assignment must name the selected boundary; conflicting or empty values are withheld.
+  if (header.invalid || header.values.some(value => value !== worldId)) return false;
   const arrays = detailArrays(document, collection);
   const populated = arrays.filter(array => array.length > 0);
   if (populated.length > 0) {
-    return populated.every(items => items.every(item => (item as TransactionLine & { worldId?: string }).worldId === worldId
-      || storedLineDimension(item as TransactionLine, transaction, 'world') === worldId));
+    return populated.every(items => items.every(item => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+      const detail = explicitWorlds(item as unknown as Record<string, unknown>);
+      // Each detail line must carry its own matching assignment; a header value never stands in for it.
+      return !detail.invalid && detail.values.length > 0 && detail.values.every(value => value === worldId);
+    }));
   }
-  return headerExplicit || worldTags.length > 0;
+  return header.values.length > 0;
 }
 function liveCollection(collection: string) {
   if (collection === 'employees') refuse('Employee records are not available in the read-only assistant');

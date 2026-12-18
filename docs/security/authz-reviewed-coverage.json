@@ -10862,7 +10862,7 @@
     },
     {
       "id": "command:src/server/commands/consolidation.ts:consolidation.verify#1",
-      "fingerprint": "d9a88cc88ed33461963853eb03a38ace7a06ee43787feccae873bfb3355a0afe",
+      "fingerprint": "c8942edcb6e3068378277ef74775104f2ca051ea6ac1e19f8e8d5eb796298a37",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10888,7 +10888,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "a9b7af5bdd371a6028b2c20c13d04992e8db1aaa",
-      "reviewedFingerprint": "0987b9cd1487032b626f83b22adbd09ab97ac584fe32f2f4bf5e9aaa11261d0e",
+      "reviewedFingerprint": "c8942edcb6e3068378277ef74775104f2ca051ea6ac1e19f8e8d5eb796298a37",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -13442,7 +13442,7 @@
     },
     {
       "id": "command:src/server/commands/journalIntercompany.ts:journal.intercompany#1",
-      "fingerprint": "8e4cd86616c29f5e2bcc4ce658b1d0866197aee25eb0c75f7eafd153741d44e3",
+      "fingerprint": "0a8a9cf1322385204f90f6d865aad789c015a9bd1fc2301c4c65af62c45ae31d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13466,13 +13466,13 @@
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
       "assertions": "SEC-6 (FIN-02 + the queued implicit-key audit): a headerless retry of the same intercompany transfer REPLAYS the stored result (same transaction ids, one posting per book, `replayed: true`); the same content from another writer is 409 'already used by another user' (actor-scoped); a concurrent double-fire posts exactly one pair; distinct content posts normally (no false dedupe). SEC-6 (FIN-03): an actor who is a writer of the source but a stranger to the TARGET is 403 before any reservation, with neither book touched. IC1 (#1322): the clearing account is chosen per partner workspace and side; roles, target authorization and the in-transaction chart check are unchanged. IC1b: same caller and both-workspace writer checks; the commit now also tags a reused legacy clearing account in the two workspaces already authorised IC1b: same caller and both-workspace writer checks; the commit also tags a reused legacy clearing account in the two workspaces already authorised Review on #1428: sign-in no longer falls back to the provider when the attempt cap cannot be checked (stricter); the 503 carries a code; journal.intercompany reads intercompany entries of the two workspaces it already authorized, and tags a legacy account only on matching history. No authorization change.",
-      "reviewedAtRevision": "ad2791b3031da1d0a78ce2672aee22365221479d",
-      "reviewedFingerprint": "a2fb3c14d8338bb156769cea110ffac8db63f1e9be9857a72d8ad7dacd98df41",
+      "reviewedAtRevision": "a9b7af5bdd371a6028b2c20c13d04992e8db1aaa",
+      "reviewedFingerprint": "0a8a9cf1322385204f90f6d865aad789c015a9bd1fc2301c4c65af62c45ae31d",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/journalReverse.ts:journal.reverse#1",
-      "fingerprint": "5d6d4e43666abc11dac2c09d3e2fdea4238bf6c8fafe257bd6a545f613fbc0d8",
+      "fingerprint": "1971474ffb78dcc626cf741ba794249bb85598be3149457c562c72bc05bda8b7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -13497,8 +13497,8 @@
         "src/tests/security-sec6-money-integrity.test.ts"
       ],
       "assertions": "SEC-6: viewer and cross-workspace reversal attempts are refused; a postable source reverses once to one balanced reversal and the original is marked. OPEN-555 adds an isPostable gate: draft sources are refused before transaction writes; the focused reversal regression verifies no reversal or source mutation. RV2 (#1322): the entry or replacement drops caller-sent reversalEventId/parentEventId and the replacement drops every document link key; no role, scope or authorization change.",
-      "reviewedAtRevision": "d13a4bb9e91b710fca2327efd1826a1130c410f4",
-      "reviewedFingerprint": "1bca36a738c87aa3e72ef45c2500d66c4aa8dc815a3316ca87630353a4eb26b6",
+      "reviewedAtRevision": "a9b7af5bdd371a6028b2c20c13d04992e8db1aaa",
+      "reviewedFingerprint": "1971474ffb78dcc626cf741ba794249bb85598be3149457c562c72bc05bda8b7",
       "reviewedPolicy": "command-workspace"
     },
     {

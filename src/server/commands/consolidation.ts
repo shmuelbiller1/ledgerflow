@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { optionalNonempty, nonempty, positiveNumber, z } from '../../lib/validation';
 import type { Transaction, Workspace } from '../../types';
-import { buildSelfProvingEliminations, computeMultiEntityCloseStatus } from '../../lib/selfBalancingDimensions';
+import { buildSelfProvingEliminations, computeMultiEntityCloseStatus, type SelfProvingEliminationReport } from '../../lib/selfBalancingDimensions';
 import { isWorkspaceMemberData, FieldValue } from '../db/firestore';
 import { roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
@@ -210,12 +210,24 @@ export function eliminationEntryId(pairKey: string, workspaceId: string, asOfDat
 
 type ChartRow = Record<string, unknown> & { id: string };
 
-/** The elimination contra account in one book: role 'elimination', or a name containing "elimination". Creates a new unsaved row when there is none. */
-export function eliminationAccount(accounts: ChartRow[], workspaceId: string, uid: string): ChartRow {
-  const tagged = accounts.find(a => a.role === 'elimination');
-  if (tagged) return tagged;
-  const legacy = accounts.find(a => String(a.name || '').trim().toLowerCase().includes('elimination'));
+function isActiveEquityAccount(account: ChartRow): boolean {
+  if (account.archived === true || account.isArchived === true || account.isActive === false || account.deletedAt) return false;
+  return String(account.type || '').trim().toLowerCase() === 'equity';
+}
+
+/** The elimination contra account in one book: explicit role 'elimination' (or the legacy exact name) that is an active equity account and not the clearing account. Creates a new unsaved row when there is none. */
+export function eliminationAccount(accounts: ChartRow[], workspaceId: string, uid: string, clearingAccountId?: string): ChartRow {
+  const compatible = (account: ChartRow) => isActiveEquityAccount(account) && account.id !== clearingAccountId;
+  const tagged = accounts.filter(a => a.role === 'elimination');
+  if (tagged.length) {
+    const usable = tagged.find(compatible);
+    if (!usable) throw new CommandRefusal('The tagged elimination account is archived, not an equity account, or conflicts with the intercompany clearing account.', 409, 'CONFLICT');
+    return usable;
+  }
+  const legacyCandidates = accounts.filter(a => String(a.name || '').trim().toLowerCase() === 'intercompany elimination');
+  const legacy = legacyCandidates.find(compatible);
   if (legacy) return legacy;
+  if (legacyCandidates.length) throw new CommandRefusal('The existing Intercompany Elimination account is archived, not an equity account, or conflicts with the intercompany clearing account.', 409, 'CONFLICT');
   const code = '3900';
   return {
     id: `elim_account_${createHash('sha256').update(workspaceId, 'utf8').digest('hex').slice(0, 24)}`,
@@ -250,9 +262,10 @@ export function eliminationJournalEntry(params: {
   line: { accountId: string; accountName: string; amountCents: number; memo: string };
   contra: { id: string; name?: unknown };
   pair: { pairKey: string; sourceTxId: string; targetTxId: string | null; sharedIdentityHash: string | null };
+  entityWorkspaceIds?: string[];
 }): Record<string, unknown> {
   const { entryId, workspaceId, uid, postDate, effectiveDate, currency, reportingCurrency,
-    reportingAmountCents, exchangeRateToReporting, line, contra, pair } = params;
+    reportingAmountCents, exchangeRateToReporting, line, contra, pair, entityWorkspaceIds } = params;
   return {
     id: entryId,
     uid,
@@ -261,10 +274,18 @@ export function eliminationJournalEntry(params: {
     description: `Consolidation elimination: ${line.memo}`,
     totalAmountCents: Math.abs(line.amountCents),
     currency,
+    // Consolidation journals form a consolidation-only layer: they are completed entries but
+    // isPostable excludes them from standalone/group ledgers, reports, trial balance and exports,
+    // while the group report eliminates the source pair itself. Explicit metadata records the
+    // group and period scope of the adjustment.
     status: 'completed',
     type: 'actual',
     metadata: {
       isElimination: true,
+      consolidationOnly: true,
+      consolidationScope: 'group',
+      consolidationEntityWorkspaceIds: entityWorkspaceIds ?? [workspaceId],
+      consolidationPeriod: effectiveDate,
       pairKey: pair.pairKey,
       sourceTxId: pair.sourceTxId,
       targetTxId: pair.targetTxId,
@@ -297,27 +318,61 @@ export function eliminationJournalEntry(params: {
   };
 }
 
+interface ReversalIndex {
+  dateByReversalId: Map<string, string>;
+  dateByTarget: Map<string, string>;
+}
+
+function buildReversalIndex(transactions: readonly Transaction[]): ReversalIndex {
+  const dateByReversalId = new Map<string, string>();
+  const dateByTarget = new Map<string, string>();
+  for (const tx of transactions) {
+    const meta = (tx.metadata || {}) as Record<string, unknown>;
+    if (meta.isReversal !== true || typeof meta.reversesTxId !== 'string') continue;
+    const day = String(tx.date || '').slice(0, 10);
+    if (!day) continue;
+    dateByReversalId.set(tx.id, day);
+    const previous = dateByTarget.get(meta.reversesTxId);
+    if (!previous || day < previous) dateByTarget.set(meta.reversesTxId, day);
+  }
+  return { dateByReversalId, dateByTarget };
+}
+
+function isReversedAsOf(tx: { id?: string; reversalEventId?: string }, reversals: ReversalIndex, asOfDate?: string): boolean {
+  const reversalId = typeof tx.reversalEventId === 'string' ? tx.reversalEventId : '';
+  const reversalDate = (reversalId ? reversals.dateByReversalId.get(reversalId) : undefined)
+    ?? (tx.id ? reversals.dateByTarget.get(tx.id) : undefined);
+  if (reversalDate) return !asOfDate || reversalDate <= asOfDate.slice(0, 10);
+  return Boolean(reversalId);
+}
+
 export interface PriorElimination {
   entryId: string;
   effectiveDate?: string;
+  reversed?: boolean;
 }
 
-/** Indexes already-posted elimination journals by workspace + source pair, across all as-of dates. */
+/** Indexes elimination journals by workspace + source pair, tracking whether each is reversed as of an optional date. */
 export function indexPriorEliminations(
   entities: ReadonlyArray<{ workspaceId: string; transactions: readonly Transaction[] }>,
+  asOfDate?: string,
 ): Map<string, PriorElimination> {
   const index = new Map<string, PriorElimination>();
+  const reversals = buildReversalIndex(entities.flatMap(entity => entity.transactions));
   for (const entity of entities) {
     for (const tx of entity.transactions) {
       const meta = (tx.metadata || {}) as Record<string, unknown>;
       if (meta.isElimination !== true || typeof meta.pairKey !== 'string') continue;
       const key = `${entity.workspaceId}\0${meta.pairKey}`;
-      if (!index.has(key)) {
-        index.set(key, {
-          entryId: tx.id,
-          effectiveDate: typeof meta.consolidationAsOf === 'string' ? meta.consolidationAsOf : undefined,
-        });
-      }
+      const reversed = isReversedAsOf(tx, reversals, asOfDate);
+      const record: PriorElimination = {
+        entryId: tx.id,
+        ...(typeof meta.consolidationAsOf === 'string' ? { effectiveDate: meta.consolidationAsOf } : {}),
+        ...(reversed ? { reversed: true } : {}),
+      };
+      const existing = index.get(key);
+      // An unreversed journal wins over a reversed one; a re-posted active journal replaces a stale reversed record.
+      if (!existing || (existing.reversed && !reversed)) index.set(key, record);
     }
   }
   return index;
@@ -329,6 +384,39 @@ export function priorEliminationOf(
   pairKey: string,
 ): PriorElimination | undefined {
   return index.get(`${workspaceId}\0${pairKey}`);
+}
+
+/** Names a side disagreement when an elimination is active in one book and reversed or absent in another. */
+export function eliminationReconciliationConflict(
+  workspaceIds: readonly string[],
+  pairKey: string,
+  prior: ReadonlyMap<string, PriorElimination>,
+): string | undefined {
+  if (workspaceIds.length < 2) return undefined;
+  const states = workspaceIds.map(workspaceId => priorEliminationOf(prior, workspaceId, pairKey));
+  const active = states.filter(state => state && !state.reversed).length;
+  const reversed = states.filter(state => state?.reversed).length;
+  const absent = states.length - active - reversed;
+  if (!((active > 0 && (reversed > 0 || absent > 0)) || (reversed > 0 && absent > 0))) return undefined;
+  const detail = workspaceIds.map((workspaceId, index) => `${workspaceId}:${states[index] ? (states[index]!.reversed ? 'reversed' : 'active') : 'none'}`).join(', ');
+  return `reconciliation_conflict: elimination state differs across entity books (${detail})`;
+}
+
+/** Refuses a posting date earlier than any matched intercompany transfer it eliminates. */
+export function validateConsolidationPostDate(
+  postDate: string,
+  report: SelfProvingEliminationReport,
+  transactions: readonly Transaction[],
+): void {
+  const transactionDates = new Map(transactions.map(tx => [tx.id, String(tx.date || '').slice(0, 10)]));
+  const sourceDates = report.pairs
+    .filter(pair => pair.status === 'matched_balanced' && pair.eliminationLines.length)
+    .flatMap(pair => [pair.date, transactionDates.get(pair.sourceTxId), pair.targetTxId ? transactionDates.get(pair.targetTxId) : undefined])
+    .filter((day): day is string => Boolean(day && day.length === 10));
+  const latestSourceDate = sourceDates.reduce((latest, day) => day > latest ? day : latest, '');
+  if (latestSourceDate && postDate < latestSourceDate) {
+    throw new CommandRefusal(`postDate ${postDate} cannot be earlier than the underlying intercompany transfer (${latestSourceDate}).`, 400, 'INVALID_INPUT');
+  }
 }
 
 interface PreparedElimination {
@@ -393,6 +481,8 @@ async function preparePost(ctx: Pick<CommandContext, 'db' | 'workspace' | 'user'
   const { exchangeRates, fetched, missing } = await resolveConsolidationRates(input, reportingCurrency, currencies);
   const { report, closeStatus, effectiveDate } = verify(entityData, input, reportingCurrency, exchangeRates);
   const postDate = input.postDate || effectiveDate;
+  const allTransactions = entityData.flatMap(entity => entity.transactions);
+  validateConsolidationPostDate(postDate, report, allTransactions);
 
   // Load charts for every entity (for the elimination account + validation).
   const charts = new Map<string, ChartRow[]>();
@@ -405,12 +495,13 @@ async function preparePost(ctx: Pick<CommandContext, 'db' | 'workspace' | 'user'
   const entries: PreparedElimination[] = [];
   const skipped: PostPrepared['skipped'] = [];
   const quarantined: PostPrepared['quarantined'] = [];
+  const reversals = buildReversalIndex(allTransactions);
 
-  // A source pair is eliminated once, permanently, in each book. The deterministic ID stops a
-  // same-date retry; this index (built from the transactions already read above) stops a later
-  // as-of date from eliminating the same pair again under a new ID.
+  // A source pair is eliminated once in each book. The index tracks reversed journals too, so a
+  // reversed adjustment is not permanent proof of an active one and side disagreements are named.
   const priorEliminations = indexPriorEliminations(
     entityData.map(entity => ({ workspaceId: entity.workspace.id, transactions: entity.transactions })),
+    effectiveDate,
   );
 
   for (const pair of report.pairs) {
@@ -423,18 +514,47 @@ async function preparePost(ctx: Pick<CommandContext, 'db' | 'workspace' | 'user'
       continue;
     }
     if (!pair.eliminationLines.length) continue;
-    for (const line of pair.eliminationLines) {
+    const pairLines = pair.eliminationLines.filter(line => workspaces.has(line.workspaceId));
+    const conflict = eliminationReconciliationConflict(pairLines.map(line => line.workspaceId), pair.pairKey, priorEliminations);
+    if (conflict) {
+      quarantined.push({ pairKey: pair.pairKey, reason: conflict });
+      continue;
+    }
+    for (const line of pairLines) {
       const workspace = workspaces.get(line.workspaceId);
       if (!workspace) continue;
-      const entryId = eliminationEntryId(pair.pairKey, line.workspaceId, effectiveDate);
-      // Idempotency: an elimination already posted for this pair + as-of date is skipped, never doubled.
+      let entryId = eliminationEntryId(pair.pairKey, line.workspaceId, effectiveDate);
+      // Idempotency: an active elimination for this pair + as-of date is skipped, never doubled. A
+      // reversed same-date journal does not block a corrected repost; use the next revision id.
       const existing = await ctx.db.collection('transactions').doc(entryId).get();
       if (existing.exists) {
-        skipped.push({ pairKey: pair.pairKey, workspaceId: line.workspaceId, reason: 'already_posted' });
-        continue;
+        const existingData = existing.data() as Transaction;
+        const existingReversed = isReversedAsOf({ id: entryId, reversalEventId: existingData.reversalEventId }, reversals, effectiveDate);
+        if (!existingReversed) {
+          skipped.push({ pairKey: pair.pairKey, workspaceId: line.workspaceId, reason: 'already_posted' });
+          continue;
+        }
+        let chosenId = '';
+        let blockedByActive = false;
+        for (let attempt = 1; attempt <= 100; attempt += 1) {
+          const candidateId = eliminationEntryId(`${pair.pairKey}:repost:${attempt}`, line.workspaceId, effectiveDate);
+          const candidate = await ctx.db.collection('transactions').doc(candidateId).get();
+          if (!candidate.exists) { chosenId = candidateId; break; }
+          const candidateData = candidate.data() as Transaction;
+          if (!isReversedAsOf({ id: candidateId, reversalEventId: candidateData.reversalEventId }, reversals, effectiveDate)) {
+            skipped.push({ pairKey: pair.pairKey, workspaceId: line.workspaceId, reason: 'already_posted' });
+            blockedByActive = true;
+            break;
+          }
+        }
+        if (!chosenId) {
+          if (!blockedByActive) throw new CommandRefusal('Too many reversed elimination revisions exist for this pair; reconcile the books before posting again.', 409, 'CONFLICT');
+          continue;
+        }
+        entryId = chosenId;
       }
       const prior = priorEliminationOf(priorEliminations, line.workspaceId, pair.pairKey);
-      if (prior) {
+      if (prior && !prior.reversed) {
         skipped.push({
           pairKey: pair.pairKey,
           workspaceId: line.workspaceId,
@@ -443,7 +563,7 @@ async function preparePost(ctx: Pick<CommandContext, 'db' | 'workspace' | 'user'
         continue;
       }
       const accounts = charts.get(line.workspaceId) || [];
-      const contra = eliminationAccount(accounts, line.workspaceId, ctx.actor);
+      const contra = eliminationAccount(accounts, line.workspaceId, ctx.actor, line.accountId);
       const createAccount = !accounts.some(a => a.id === contra.id);
       if (createAccount) accounts.push(contra); // reuse one generated contra account for every pair in this book
       // Elimination journals post in the entity book's own home currency. Reporting-currency
@@ -465,6 +585,7 @@ async function preparePost(ctx: Pick<CommandContext, 'db' | 'workspace' | 'user'
         line,
         contra,
         pair,
+        entityWorkspaceIds,
       });
       const accountsMap = new Map<string, { workspaceId?: string; name?: string }>([...accounts, contra].map(a => [a.id, { workspaceId: String(a.workspaceId || line.workspaceId), name: String(a.name || '') }]));
       const validated = await TransactionValidator.validateAndPrepare(entry, {

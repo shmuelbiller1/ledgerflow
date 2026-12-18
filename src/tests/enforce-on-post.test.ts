@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TransactionValidator } from '../kernel/validation/TransactionValidator';
 import { labelRoleProblems } from '../lib/labelRoles';
+import type { Transaction } from '../types';
 
 const dimensions = [{ id: 'property', name: 'Property', role: 'attributed' as const, enforceOnPost: true }];
 const context = {
@@ -47,6 +48,23 @@ test('self-balancing checks home-currency base amounts as well as native amounts
   const unbalanced = labelRoleProblems(entry([[120, -110], [110, -120]]), dims);
   assert.deepEqual(unbalanced.map(p => [p.value, p.kind, p.cents]), [['p1', 'unbalanced', 10], ['p2', 'unbalanced', -10]]);
   assert.deepEqual(labelRoleProblems(entry([[120, -120], [110, -110]]), dims), [], 'balanced in both currencies is accepted');
+});
+
+test('the exact reversal bypass is limited to a matching server reversal, not ordinary entries or mismatched lines', async () => {
+  const original = entry(false) as unknown as Transaction;
+  await assert.rejects(
+    TransactionValidator.validateAndPrepare(entry(false), context, undefined, undefined, { exactReversalOf: original }),
+    /strict Property dimension policy/, 'an ordinary unlabelled entry cannot use the reversal bypass',
+  );
+  const wrongReversal = {
+    ...entry(false), id: 'tx_wrong_reversal', type: 'reversal',
+    metadata: { isReversal: true, reversesTxId: original.id },
+    lines: [{ accountId: 'cash', accountName: 'Cash', amountCents: -50 }, { accountId: 'income', accountName: 'Income', amountCents: 50 }],
+  };
+  await assert.rejects(
+    TransactionValidator.validateAndPrepare(wrongReversal, context, undefined, undefined, { exactReversalOf: original }),
+    /strict Property dimension policy/, 'lines that are not exact opposites do not get the reversal bypass',
+  );
 });
 
 test('the default advisory mode does not refuse an entry for a missing informational-axis value', async () => {

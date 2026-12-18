@@ -255,12 +255,38 @@ export function buildSelfProvingEliminations(
 ): SelfProvingEliminationReport {
   const txById = new Map<string, { workspaceId: string; bucketCurrency?: string; tx: Transaction }>();
   const intercompanyTxs: Array<{ workspaceId: string; bucketCurrency?: string; tx: Transaction }> = [];
+  const cutoff = String(asOfDate || '9999-12-31').slice(0, 10);
+
+  // Resolve reversals by date before matching: a reversed leg is not live as of the cutoff. A
+  // reversal dated after the cutoff leaves the original in force for historical reports.
+  const reversalDateById = new Map<string, string>();
+  const reversalDateByTarget = new Map<string, string>();
+  for (const bucket of entityTransactions) {
+    for (const tx of bucket.transactions) {
+      const meta = (tx.metadata || {}) as Record<string, unknown>;
+      if (meta.isReversal !== true || typeof meta.reversesTxId !== 'string') continue;
+      const day = String(tx.date || '').slice(0, 10);
+      if (!day) continue;
+      reversalDateById.set(tx.id, day);
+      const previous = reversalDateByTarget.get(meta.reversesTxId);
+      if (!previous || day < previous) reversalDateByTarget.set(meta.reversesTxId, day);
+    }
+  }
+  const reversedAsOf = (tx: Transaction): boolean => {
+    const meta = (tx.metadata || {}) as Record<string, unknown>;
+    if (meta.isReversal === true) return true;
+    const reversalId = typeof tx.reversalEventId === 'string' ? tx.reversalEventId : '';
+    const reversalDate = (reversalId ? reversalDateById.get(reversalId) : undefined) ?? reversalDateByTarget.get(tx.id);
+    if (reversalDate) return reversalDate <= cutoff;
+    return Boolean(reversalId);
+  };
 
   for (const bucket of entityTransactions) {
     for (const tx of bucket.transactions) {
       if (!isPostable(tx)) continue;
       const day = String(tx.date || '').slice(0, 10);
-      if (day && day > asOfDate) continue;
+      if (day && day > cutoff) continue;
+      if (reversedAsOf(tx)) continue;
       txById.set(tx.id, { workspaceId: bucket.workspaceId, bucketCurrency: bucket.currency, tx });
       if (tx.metadata?.isIntercompany) {
         intercompanyTxs.push({ workspaceId: bucket.workspaceId, bucketCurrency: bucket.currency, tx });

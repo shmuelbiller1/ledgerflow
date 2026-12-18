@@ -20858,7 +20858,7 @@
       "operation": "consolidation.posteliminations",
       "source": "src/server/commands/consolidation.ts",
       "line": 1,
-      "fingerprint": "d9a88cc88ed33461963853eb03a38ace7a06ee43787feccae873bfb3355a0afe",
+      "fingerprint": "c8942edcb6e3068378277ef74775104f2ca051ea6ac1e19f8e8d5eb796298a37",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -20894,7 +20894,7 @@
       "operation": "consolidation.verify",
       "source": "src/server/commands/consolidation.ts",
       "line": 1,
-      "fingerprint": "d9a88cc88ed33461963853eb03a38ace7a06ee43787feccae873bfb3355a0afe",
+      "fingerprint": "c8942edcb6e3068378277ef74775104f2ca051ea6ac1e19f8e8d5eb796298a37",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24946,7 +24946,7 @@
       "operation": "journal.intercompany",
       "source": "src/server/commands/journalIntercompany.ts",
       "line": 1,
-      "fingerprint": "8e4cd86616c29f5e2bcc4ce658b1d0866197aee25eb0c75f7eafd153741d44e3",
+      "fingerprint": "0a8a9cf1322385204f90f6d865aad789c015a9bd1fc2301c4c65af62c45ae31d",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24983,7 +24983,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "5d6d4e43666abc11dac2c09d3e2fdea4238bf6c8fafe257bd6a545f613fbc0d8",
+      "fingerprint": "1971474ffb78dcc626cf741ba794249bb85598be3149457c562c72bc05bda8b7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -52143,7 +52143,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurnHandler.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurnHandler.ts",
-      "line": 369,
+      "line": 377,
       "operation": "client.models.generateContent",
       "fingerprint": "5743ebae0e94b745e697e15bf6e976e690787c75fb6ca0801cf958453e742ad0",
       "policy": "outbound-unreviewed",
@@ -52152,6 +52152,7 @@
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "relatedTests": [
+        "src/tests/assistant-live-privacy.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo12-turn-idempotency.test.ts",

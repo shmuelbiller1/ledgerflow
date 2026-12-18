@@ -238,7 +238,15 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       // stays content-free (see reply below), so the answer is never replayed while scoped, but a
       // lost response cannot let the same turn ID draft a second time.
       const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: sandbox.sandboxId, scope: 'sandbox', turnId }, question);
-      if (claim.kind !== 'claimed') return sendClaim(res, claim, false);
+      if (claim.kind !== 'claimed') {
+        // A stored reply from before the world boundary was enabled must not cross the new scope.
+        // The completed claim stays in place, so the same turn ID still cannot draft a second time.
+        if (worldScope && claim.kind === 'replay') {
+          res.set('Cache-Control', 'no-store');
+          return res.status(403).json({ status: 'error', code: 'ASSISTANT_WORLD_SCOPE', message: 'Turn-result replay is unavailable while a world read boundary is active. Start a fresh question.' });
+        }
+        return sendClaim(res, claim, false);
+      }
       execution = claim.execution;
     }
     const runTurn = async () => {

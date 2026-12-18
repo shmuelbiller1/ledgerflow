@@ -116,6 +116,7 @@ const schemaPart101 = { "type": "string", "enum": schemaPart32 } as const;
 const schemaPart102 = { "type": "string", "enum": schemaPart33 } as const;
 const schemaPart103 = { "type": "string", "minLength": 1, "maxLength": 40 } as const;
 const schemaPart104 = { "type": "string", "minLength": 1, "maxLength": 60 } as const;
+const schemaPart_520c691f88f728d6668deec0a0defaef2a596faac395f0a4690e9e6dba2d21f6 = { "type": "string", "minLength": 1, "maxLength": 64 } as const;
 const schemaPart105 = { "type": "string", "minLength": 1, "maxLength": 80 } as const;
 const schemaPart106 = { "id": "document_123", "data": schemaPart29 } as const;
 const schemaPart107 = { "default": "", "type": "string", "maxLength": 2000 } as const;
@@ -488,6 +489,11 @@ const schemaPart234 = {
   "code": "NOT_FOUND",
   "when": "The quote is not in the selected workspace.",
   "next": "Reload the quotes and choose one in this workspace."
+} as const;
+const schemaPart_d0bbbe1acf58535595f5623f0e4eaf8959f7406f2de4848bc1b2da6677cb1acc = {
+  "type": "object",
+  "propertyNames": schemaPart_520c691f88f728d6668deec0a0defaef2a596faac395f0a4690e9e6dba2d21f6,
+  "additionalProperties": schemaPart53
 } as const;
 const schemaPart235 = {
   "code": "NOT_FOUND",
@@ -1143,6 +1149,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part102: schemaPart102,
   part103: schemaPart103,
   part104: schemaPart104,
+  part_520c691f88f728d6668deec0a0defaef2a596faac395f0a4690e9e6dba2d21f6: schemaPart_520c691f88f728d6668deec0a0defaef2a596faac395f0a4690e9e6dba2d21f6,
   part105: schemaPart105,
   part106: schemaPart106,
   part107: schemaPart107,
@@ -1279,6 +1286,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part_ce67099aaef7009fef879be7e363a8d0448ba731577e26235958b215e100726f: schemaPart_ce67099aaef7009fef879be7e363a8d0448ba731577e26235958b215e100726f,
   part233: schemaPart233,
   part234: schemaPart234,
+  part_d0bbbe1acf58535595f5623f0e4eaf8959f7406f2de4848bc1b2da6677cb1acc: schemaPart_d0bbbe1acf58535595f5623f0e4eaf8959f7406f2de4848bc1b2da6677cb1acc,
   part235: schemaPart235,
   part236: schemaPart236,
   part237: schemaPart237,
