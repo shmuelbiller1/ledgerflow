@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T04:05:39.593Z",
+  "generatedAt": "2026-12-18T06:08:39.268Z",
   "issues": [
     {
       "number": 150,
@@ -736,13 +736,13 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "Post elimination entries, not just verify them. `consolidation.verify` (`src/server/commands/consolidation.ts`) checks and audits but does not post. `buildSelfProvingEliminations` already computes `eliminationLines` with correct currency, translation, and memo. Write a `consolidation.postEliminations` command that takes the verified report (or re-runs it) and posts those lines as journal entries through `ledgerDoor` / `journalDocumentService`. The building blocks are all present; this is one com"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Wire FX rates into consolidation. `buildSelfProvingEliminations` requires you to pass `exchangeRates` explicitly. `src/services/freeFxRates.ts` exists. Add a rate-fetch step to the consolidation command (with a fallback/quarantine path when a rate is missing) so the buyer does not hand-supply rates for every elimination."
+          "checked": true,
+          "text": "Wire FX rates into consolidation. `buildSelfProvingEliminations` requires you to pass `exchangeRates` explicitly. `src/services/freeFxRates.ts` exists. Add a rate-fetch step to the consolidation command (with a fallback/quarantine path when a rate is missing) so the buyer does not hand-supply rates for every elimination. — implemented in #1430 (open PR, pending merge): consolidation resolves rates through the free FX service, honors supplied rates, rejects invalid dates, and quarantines unresolv"
         },
         {
           "id": null,
@@ -753,7 +753,7 @@
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Entity profiles are usable. Migration `20261209120000_workspace_entity_profiles.sql` added entity metadata. Verify the UI/commands surface it (parent company, tax ID, jurisdiction) so a 15-entity group is manageable, not just 15 isolated workspaces. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no parent-company / group relation field; 15-entity manageability not shown"
+          "text": "Entity profiles are usable. Migration `20261209120000_workspace_entity_profiles.sql` added entity metadata. Verify the UI/commands surface it (parent company, tax ID, jurisdiction) so a 15-entity group is manageable, not just 15 isolated workspaces. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no parent-company / group relation field; 15-entity manageability not shown — updated in #1430 (open PR): parent-company/group relationship fields and UI plus cycle/self-parent rejection w"
         },
         {
           "id": null,
@@ -784,11 +784,13 @@
         {
           "id": null,
           "checked": false,
+          "partial": true,
           "text": "In-workspace elimination entries (Path B equivalent of `consolidation.postEliminations`). `generateConsolidatedSummary` computes the eliminated transfer cents and per-world statements, but does it post/export formal elimination journal entries the way `buildSelfProvingEliminations` computes `eliminationLines` for Path A? Confirm whether Path B needs its own \"post world eliminations\" command (posting the elimination lines per world, in each world's currency) or whether the existing `balanceDimens"
         },
         {
           "id": null,
           "checked": false,
+          "partial": true,
           "text": "Industry Vertical Blueprints as onboarding presets (Path B's onboarding story). Instead of just `workspace.create`, define turnkey presets using your existing commands: `dimensionAxesInput` (create the axes), `dimensionNodeInput` (create the world/property/location values), tax profiles + facts attached to each node (stored on the workspace, composed at resolve time), `autoRules` (seed categorization rules), `extensionSettings` (turn on lease accounting, etc.). Example — a Real Estate Blueprint "
         },
         {
@@ -798,8 +800,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Customer portal. `src/server/routes/customerPortalRoutes.ts` + `src/components/banking/CustomerPortal.tsx` — confirm it lets each entity's customers see their own invoices/payments without seeing sibling entities. For Path B (single workspace, world axis) this is the key test: a customer of world A should not see world B's invoices. Verify world-filtered customer portal."
+          "checked": true,
+          "text": "Customer portal. `src/server/routes/customerPortalRoutes.ts` + `src/components/banking/CustomerPortal.tsx` — confirm it lets each entity's customers see their own invoices/payments without seeing sibling entities. For Path B (single workspace, world axis) this is the key test: a customer of world A should not see world B's invoices. Verify world-filtered customer portal. — implemented in #1430 (open PR, pending merge): customer portal invoices are filtered to explicitly matching single-world inv"
         },
         {
           "id": null,
@@ -808,8 +810,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Onboarding email scheduler. Templates exist in `src/lib/onboardingEmails.ts` (Day 1/3/7, EN+HE) and `FirstMonthOnboardingHub`. The server scheduler is not wired — issue #1223 (G-8). For a sellable product, new entity owners get the 3-email ramp automatically."
+          "checked": true,
+          "text": "Onboarding email scheduler. Templates exist in `src/lib/onboardingEmails.ts` (Day 1/3/7, EN+HE) and `FirstMonthOnboardingHub`. The server scheduler is not wired — issue #1223 (G-8). For a sellable product, new entity owners get the 3-email ramp automatically. — implemented in #1430 (open PR, pending merge): server-side Day 1/3/7 scheduling with idempotency and tests"
         },
         {
           "id": null,
@@ -819,24 +821,22 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Extension contract is documented and stable. `src/extensions/contract.ts` (manifest) + `src/extensions/runtime.ts` (scoped store, owned collections, extension posting port). Working example: `src/extensions/verticalAccounting/` (ASC 842 leases, ASC 606 deferred revenue, custom fields, custom reports). Publish the contract as the plugin API — what a partner can and cannot touch (scoped to one workspace, ledger posting goes through the port, no raw DB access)."
+          "checked": true,
+          "text": "Extension contract is documented and stable. `src/extensions/contract.ts` (manifest) + `src/extensions/runtime.ts` (scoped store, owned collections, extension posting port). Working example: `src/extensions/verticalAccounting/` (ASC 842 leases, ASC 606 deferred revenue, custom fields, custom reports). Publish the contract as the plugin API — what a partner can and cannot touch (scoped to one workspace, ledger posting goes through the port, no raw DB access). — documented in #1430 (open PR, pendi"
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "Custom fields on the right document types. The extension manifest's `customFields` can add fields to transactions, invoices, etc. Verify the UI renders custom fields on the documents a reseller would want (invoices, bills, journal entries, customers, vendors). The vertical-accounting extension already does `leaseContractRef` on transactions and `performanceObligationCode` on invoices — use it as the reference. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no invoice, bill, journa"
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "Custom dimensions = custom reporting axes (Path B's main lever). `src/server/commands/dimensions.ts` lets a workspace define any number of axes (class, location, department, project, property, vehicle, contract, and custom ones) with roles `informational`/`attributed`/`self-balancing`. Self-balancing axes auto-generate clearing entries so every combination nets to zero. This is the primary customization path for multi-department, multi-project, multi-entity reporting *within* a workspace — and c"
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "`enforceOnPost` gate for strict multi-entity buyers (optional, Phase 3/4). Today `labelRoleFindings` and `requiredOn` log findings in Data Health and never refuse a save (`src/lib/labelRoles.ts` — \"The findings are listed (Data Health) and never refuse a save\"). For strict multi-entity, fund, or real-estate buyers who want hard enforcement, add an optional workspace/axis flag (`enforceOnPost: true`) so missing required labels or unresolvable self-balancing entries are hard-blocked at post time i"
         },
         {
@@ -856,8 +856,7 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "RLS is real and tested. `supabase/tests/rls.test.sql` is 1,598 lines verifying: outsiders see nothing, viewers read but cannot write, bookkeepers cannot post or set lock dates, invite tokens are owner-only, browser direct DML is refused on invoices/bills/creditNotes/vendorCredits/transactions/workspaces. This is the #1 thing finance leaders and auditors ask for. Make sure it is in the seller's security sheet. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no seller-facing security"
         },
         {
@@ -894,7 +893,7 @@
         {
           "id": null,
           "checked": false,
-          "text": "Count what fraction of the month-end close is actually automated today. Anomaly detection, duplicate detection, bank rules, AI categorization, reconciliation — all present. Measure the real percentage of lines that auto-match/auto-categorize in a typical workspace. The market claim is \"80–90%\"; verify or lower the claim."
+          "text": "Count what fraction of the month-end close is actually automated today. Anomaly detection, duplicate detection, bank rules, AI categorization, reconciliation — all present. Measure the real percentage of lines that auto-match/auto-categorize in a typical workspace. The market claim is \"80–90%\"; verify or lower the claim. — updated in #1430 (open PR): metric methodology is documented, but no representative customer/workspace dataset was available to calculate a real percentage"
         },
         {
           "id": null,

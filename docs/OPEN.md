@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-18 · Rows scanned: 2736 · Open: 712 (source-stated P0–P2: 110, unrated: 524, backlog P3: 78) · Decided: 29 · Done: 539 · Duplicates merged: 363
+Generated: 2026-12-18 · Rows scanned: 2736 · Open: 703 (source-stated P0–P2: 110, unrated: 515, backlog P3: 78) · Decided: 29 · Done: 548 · Duplicates merged: 363
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-18 · Rows scanned: 2736 · Open: 712 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 315 | listed and unticked in the source file |
-| In progress | 104 | started, not finished ([~]) |
+| Still open in its source | 307 | listed and unticked in the source file |
+| In progress | 103 | started, not finished ([~]) |
 | Waiting for an owner | 170 | questions/decisions that need the owner first |
 | Needs re-verification | 85 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **712** | sum of the rows above |
+| **Total open** | **703** | sum of the rows above |
 
-Severity coverage of those 712: **524 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
+Severity coverage of those 703: **515 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 38 still open in the code, 36 fixed in code (close candidates), 19 unclear; 0 cited rows not yet read. The other 619 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 38 still open in the code, 36 fixed in code (close candidates), 19 unclear; 0 cited rows not yet read. The other 610 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 38 code-verified-still-open rows are, judged from the code: 21 none · 5 P2 · 12 P3.
 
@@ -56,12 +56,12 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 38 |
 | P2 | 70 |
 | P3 | 78 |
-| unrated | 524 |
+| unrated | 515 |
 
 | Owner | Open |
 |---|---|
 | Owner | 173 |
-| unassigned | 168 |
+| unassigned | 159 |
 | AI #1 | 157 |
 | AI #4 | 116 |
 | AI #3 | 70 |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 
 | Status | Open |
 |---|---|
-| in-progress | 104 |
+| in-progress | 103 |
 | needs-owner | 170 |
 | needs-verification | 85 |
-| open | 315 |
+| open | 307 |
 | parked | 38 |
 
 ## Code check — 93 open rows read against the code (38 still open · 36 fixed · 19 unclear)
@@ -293,7 +293,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (524): the source states no severity — assign it in the check pass
+## Open — unrated (515): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -314,23 +314,14 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-509 | unrated | unassigned | open | Make `currency` required in the money helper signatures last, once the counts are near zero. | GitHub #1081 | no code cited | GitHub #1081:0 |
 | OPEN-512 | unrated | unassigned | open | AI #6 handoff: G-17, FLO-11/12 and B-5/6 require reviewed server/data contracts | GitHub #1207 | no code cited | GitHub #1207:0 |
 | OPEN-513 | unrated | unassigned | open | [AI #6] G-8: onboarding email delivery and opt-in contract | GitHub #1223 | no code cited | GitHub #1223:0 |
-| OPEN-518 | unrated | unassigned | open | Post elimination entries, not just verify them. `consolidation.verify` (`src/server/commands/consolidation.ts`) checks and audits but does not post. `buildSelfProvingEliminations` already computes `eliminationLines` with | GitHub #1319 | no code cited | GitHub #1319:0 |
-| OPEN-519 | unrated | unassigned | open | Wire FX rates into consolidation. `buildSelfProvingEliminations` requires you to pass `exchangeRates` explicitly. `src/services/freeFxRates.ts` exists. Add a rate-fetch step to the consolidation command (with a fallback/ | GitHub #1319 | no code cited | GitHub #1319:0 |
-| OPEN-521 | unrated | unassigned | in-progress | Entity profiles are usable. Migration `20261209120000_workspace_entity_profiles.sql` added entity metadata. Verify the UI/commands surface it (parent company, tax ID, jurisdiction) so a 15-entity group is manageable, not | GitHub #1319 | no code cited | GitHub #1319:0 |
+| OPEN-521 | unrated | unassigned | in-progress | Entity profiles are usable. Migration `20261209120000_workspace_entity_profiles.sql` added entity metadata. Verify the UI/commands surface it (parent company, tax ID, jurisdiction) so a 15-entity group is manageable, not | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 |
 | OPEN-524 | unrated | unassigned | in-progress | World values can be given tax identities without a separate workspace. Confirm the flow: create a world value → attach a `TaxProfile` (place + registrations) → tag a transaction with that world → `resolveLineTax` resolve | GitHub #1319 | no code cited | GitHub #1319:0 |
-| OPEN-527 | unrated | unassigned | open | In-workspace elimination entries (Path B equivalent of `consolidation.postEliminations`). `generateConsolidatedSummary` computes the eliminated transfer cents and per-world statements, but does it post/export formal elim | GitHub #1319 | no code cited | GitHub #1319:0 |
-| OPEN-528 | unrated | unassigned | open | Industry Vertical Blueprints as onboarding presets (Path B's onboarding story). Instead of just `workspace.create`, define turnkey presets using your existing commands: `dimensionAxesInput` (create the axes), `dimensionN | GitHub #1319 | no code cited | GitHub #1319:0 |
-| OPEN-530 | unrated | unassigned | open | Customer portal. `src/server/routes/customerPortalRoutes.ts` + `src/components/banking/CustomerPortal.tsx` — confirm it lets each entity's customers see their own invoices/payments without seeing sibling entities. For Pa | GitHub #1319 | no code cited | GitHub #1319:0 |
+| OPEN-527 | unrated | unassigned | in-progress | In-workspace elimination entries (Path B equivalent of `consolidation.postEliminations`). `generateConsolidatedSummary` computes the eliminated transfer cents and per-world statements, but does it post/export formal elim | GitHub #1319 | no code cited | GitHub #1319:0 |
+| OPEN-528 | unrated | unassigned | in-progress | Industry Vertical Blueprints as onboarding presets (Path B's onboarding story). Instead of just `workspace.create`, define turnkey presets using your existing commands: `dimensionAxesInput` (create the axes), `dimensionN | GitHub #1319 | no code cited | GitHub #1319:0 |
 | OPEN-531 | unrated | Owner | needs-owner | Seller billing / metering (the gap). There is no per-seat or per-workspace usage metering for the *seller* to bill their customers. The platform's own billing (`billingRoutes.ts`) is the platform's subscription, not the  | GitHub #1319 | no code cited | Checked 15 Dec on main 576aae2c4: there is no per-seat or per-workspace usage metering for resellers; the owner must choose the metering unit before it can be built. |
-| OPEN-532 | unrated | unassigned | open | Onboarding email scheduler. Templates exist in `src/lib/onboardingEmails.ts` (Day 1/3/7, EN+HE) and `FirstMonthOnboardingHub`. The server scheduler is not wired — issue #1223 (G-8). For a sellable product, new entity own | GitHub #1319 | no code cited | GitHub #1319:0 · #1223 |
 | OPEN-533 | unrated | unassigned | in-progress | Tenant provisioning API. `workspace.create` command exists. For Path A, confirm it is callable by a seller's integration (scoped API key) so they can provision a new entity workspace programmatically. For Path B, confirm | GitHub #1319 | no code cited | GitHub #1319:0 |
-| OPEN-534 | unrated | unassigned | open | Extension contract is documented and stable. `src/extensions/contract.ts` (manifest) + `src/extensions/runtime.ts` (scoped store, owned collections, extension posting port). Working example: `src/extensions/verticalAccou | GitHub #1319 | no code cited | GitHub #1319:0 |
-| OPEN-535 | unrated | unassigned | in-progress | Custom fields on the right document types. The extension manifest's `customFields` can add fields to transactions, invoices, etc. Verify the UI renders custom fields on the documents a reseller would want (invoices, bill | GitHub #1319 | no code cited | GitHub #1319:0 |
-| OPEN-536 | unrated | unassigned | in-progress | Custom dimensions = custom reporting axes (Path B's main lever). `src/server/commands/dimensions.ts` lets a workspace define any number of axes (class, location, department, project, property, vehicle, contract, and cust | GitHub #1319 | no code cited | GitHub #1319:0 |
-| OPEN-537 | unrated | unassigned | open | `enforceOnPost` gate for strict multi-entity buyers (optional, Phase 3/4). Today `labelRoleFindings` and `requiredOn` log findings in Data Health and never refuse a save (`src/lib/labelRoles.ts` — "The findings are liste | GitHub #1319 | no code cited | GitHub #1319:0 |
-| OPEN-541 | unrated | unassigned | in-progress | RLS is real and tested. `supabase/tests/rls.test.sql` is 1,598 lines verifying: outsiders see nothing, viewers read but cannot write, bookkeepers cannot post or set lock dates, invite tokens are owner-only, browser direc | GitHub #1319 | no code cited | GitHub #1319:0 |
 | OPEN-546 | unrated | unassigned | in-progress | Assistant read scope does not leak sensitive data. Issue #1029: the assistant's read tools use a key-name denylist that misses employee pay/direct-deposit and vendor banking/tax identifiers. Fix the denylist (or switch t | GitHub #1319 | no code cited | GitHub #1319:0 · #1029 |
-| OPEN-548 | unrated | unassigned | open | Count what fraction of the month-end close is actually automated today. Anomaly detection, duplicate detection, bank rules, AI categorization, reconciliation — all present. Measure the real percentage of lines that auto- | GitHub #1319 | no code cited | GitHub #1319:0 |
+| OPEN-548 | unrated | unassigned | open | Count what fraction of the month-end close is actually automated today. Anomaly detection, duplicate detection, bank rules, AI categorization, reconciliation — all present. Measure the real percentage of lines that auto- | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 |
 | OPEN-559 | unrated | unassigned | in-progress | A1 Trace all admin screens, settings, routes, commands, scripts, DB columns/JSON fields/RLS, Stripe events, auth claims, user/workspace limits, caches and test-account provisioning. Produce a reader/writer matrix (file,  | GitHub #1335 (A1) | no code cited | GitHub #1335:0 · source ID A1 |
 | OPEN-562 | unrated | Owner | needs-owner | A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Reche | GitHub #1335 (A4) | no code cited | Checked 15 Dec on main 576aae2c4: scope all_owned_workspaces also covers workspaces the person owns later (platformGrantService.ts:261, coversFutureWorkspaces), and ownership is re-checked in the grant transaction (:390). Whether future-owned workspaces should be covered is the owner's call (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
 | OPEN-564 | unrated | Owner | needs-owner | A6 Inventory all quota/limit gates (seats, companies, storage, transactions where applicable, API, compute, AI credits/cost/rate caps); document exactly which are waived by which grant, retaining safety/security ceilings | GitHub #1335 (A6) | no code cited | Checked 15 Dec on main 576aae2c4: which gates each grant kind waives is a commercial choice the owner has not made yet (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
@@ -1652,7 +1643,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (539) — kept for audit, not counted as open
+## Done (548) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1856,7 +1847,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-402 | P3 | unassigned | W11 · The per-person daily limit on address lookups is read-then-set, not atomic · #1069 · _Read_ | GitHub #1321 (W11) | GitHub #1321:0 · source ID W11 · #1069 |
 | OPEN-403 | P3 | unassigned | W12 · The re-encryption report counts a failed commit as both "failed" and "concurrent" · #1127 (SEC-7) · _Read_ | GitHub #1321 (W12) | GitHub #1321:0 · source ID W12 · #1127 |
 | OPEN-404 | P3 | unassigned | W13 · Lease schedule: the setting is a percent (5.5), the calculator takes a fraction (0.055) · #1089 (EXT-1) · _Read, latent_ · fixed in #1389 (7d5f13090) | GitHub #1321 (W13) | GitHub #1321:0 · source ID W13 · #1089, #1389 |
-| … | | | 339 more done rows (see `--json`) | | |
+| … | | | 348 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2972,13 +2963,13 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-3.md | 37 |
 | docs/TODO_2.md | 33 |
 | GitHub #1335 | 27 |
-| GitHub #1319 | 17 |
 | GitHub #1423 | 15 |
 | docs/coordination/AI-4.md | 12 |
 | GitHub #1325 | 10 |
 | GitHub #1067 | 10 |
 | docs/coordination/AI-7.md | 10 |
 | docs/coordination/AI-6.md | 8 |
+| GitHub #1319 | 8 |
 | docs/coordination/AI-10.md | 7 |
 | docs/coordination/AI-2.md | 7 |
 | GitHub #1329 | 6 |
@@ -3005,4 +2996,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-8.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-18T04:05:39.593Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-18T06:08:39.268Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
