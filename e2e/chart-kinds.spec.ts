@@ -124,6 +124,12 @@ for (const width of [1280, 390]) {
       exact: true,
     });
     if (await consent.isVisible()) await consent.click();
+    const dashboard = page.getByRole("region", { name: "Dashboard widgets" });
+    const openMore = async () => {
+      const summary = dashboard.locator("summary", { hasText: "More" });
+      await expect(summary).toBeVisible();
+      if (!(await summary.evaluate(el => (el.parentElement as HTMLDetailsElement).open))) await summary.click();
+    };
     const revenue = page.getByRole("article", { name: "Revenue", exact: true });
     const cash = page.getByRole("article", {
       name: "Cash",
@@ -143,6 +149,7 @@ for (const width of [1280, 390]) {
       await expect(dialog).toBeVisible();
       return dialog;
     };
+    await openMore();
     let details = await openDetails(revenue, "Revenue");
     await details
       .getByRole("button", { name: "Area", exact: true })
@@ -177,6 +184,7 @@ for (const width of [1280, 390]) {
     ).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
     await page.reload();
+    await openMore();
     details = await openDetails(revenue, "Revenue");
     await expect(
       details.getByRole("button", { name: "Area", exact: true }),

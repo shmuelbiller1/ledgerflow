@@ -20,7 +20,8 @@ test('dashboard figures reuse posted base-currency statements, openings, COGS an
   const result = dashboardComparison(accounts, transactions, { startDate: '2024-02-01', endDate: '2024-02-29' });
   // February income 3000 + (500 × 2), expenses 400 + 200, profit 3400.
   // Closing cash 1000 opening + 2000 January + 3400 February = 6400.
-  assert.equal(result.current.revenue, 4000); assert.equal(result.current.expenses, 600); assert.equal(result.current.profit, 3400); assert.equal(result.current.cash, 6400); assert.equal(result.current.balanced, true); assert.deepEqual(result.current.summary.map(row => row.cents), [6400, 0, 1000, 4000, 600]);
+  assert.equal(result.current.revenue, 4000); assert.equal(result.current.expenses, 600); assert.equal(result.current.profit, 3400); assert.equal(result.current.cash, 6400); assert.equal(result.current.balanced, true); assert.deepEqual(result.current.summary.map(row => row.cents), [6400, 0, 1000, 5400, 4000, 600]);
+  assert.equal(result.current.summary.find(row => row.label === 'Profit not yet closed into equity')?.cents, 5400);
   assert.deepEqual(result.previousPeriod, { startDate: '2024-01-01', endDate: '2024-01-31' });
   assert.equal(result.previous.revenue, 2000); assert.equal(result.previous.cash, 3000);
   assert.equal(result.months.length, 12); assert.equal(result.months[0].label, '2023-03'); assert.equal(result.months[11].cash, 6400); assert.equal(result.months[10].revenue, 2000);

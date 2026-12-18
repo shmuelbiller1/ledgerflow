@@ -76,10 +76,16 @@ for (const width of [1280, 390]) {
   test(`dashboard dates, keyboard layout controls and report drill-through at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 850 });
     await page.route('**/api/**', route => route.fulfill({ status: route.request().url().includes('/reports/') ? 401 : 200, json: {} }));
-    await page.addInitScript(() => { localStorage.setItem('isGuest', 'true'); localStorage.setItem('has_seen_onboarding', 'true'); });
+    await page.addInitScript(() => { localStorage.setItem('isGuest', 'true'); localStorage.setItem('has_seen_onboarding', 'true'); localStorage.setItem('ledgerflow-cookie-consent', 'essential'); });
     await page.goto('/');
     const dashboard = page.getByRole('region', { name: 'Dashboard widgets' });
     await expect(dashboard).toBeVisible();
+    const openMore = async () => {
+      const summary = dashboard.locator('summary', { hasText: 'More' });
+      await expect(summary).toBeVisible();
+      if (!(await summary.evaluate(el => (el.parentElement as HTMLDetailsElement).open))) await summary.click();
+    };
+    await openMore();
     await dashboard.getByLabel(/dashboard date range/i).selectOption('custom');
     await dashboard.getByLabel('Dashboard from').fill('2024-02-10'); await dashboard.getByLabel('Dashboard to').fill('2024-02-29');
     const revenue = dashboard.getByRole('article', { name: 'Revenue', exact: true });
@@ -93,7 +99,7 @@ for (const width of [1280, 390]) {
     await dashboard.getByText('Customize widgets', { exact: true }).click();
     const toggle = dashboard.getByRole('checkbox', { name: 'Revenue', exact: true });
     await toggle.focus(); await toggle.press('Space'); await expect(revenue).toHaveCount(0);
-    await page.reload(); await dashboard.getByText('Customize widgets', { exact: true }).click(); await expect(toggle).not.toBeChecked();
+    await page.reload(); await openMore(); await dashboard.getByText('Customize widgets', { exact: true }).click(); await expect(toggle).not.toBeChecked();
     const move = dashboard.getByRole('button', { name: 'Move You owe up', exact: true });
     await move.focus(); await move.press('Enter');
     await dashboard.getByRole('button', { name: 'Reset layout', exact: true }).click(); await expect(revenue).toBeVisible();
