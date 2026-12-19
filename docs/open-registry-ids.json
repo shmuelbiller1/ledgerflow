@@ -3186,5 +3186,6 @@
   "docs/FOR_YOU.md:18 Dec — #1444 custom-fields migration: applied (done)": "OPEN-3185",
   "docs/FOR_YOU.md:19 Dec — two things for you: a migration to apply, and one GitHub secret (needs you)": "OPEN-3186",
   "docs/FOR_YOU.md:Migration to apply: `supabase/migrations/20261218120000_custom_fields_document_types_and_scopes.sql`": "OPEN-3187",
-  "docs/FOR_YOU.md:GitHub secret `SUPABASE_ACCESS_TOKEN` is not set. The new daily migration drift check (#1419)": "OPEN-3188"
+  "docs/FOR_YOU.md:GitHub secret `SUPABASE_ACCESS_TOKEN` is not set. The new daily migration drift check (#1419)": "OPEN-3188",
+  "GitHub #1371:Add a CI or deploy check that compares `supabase/migrations` with the hosted history, so drift is caught at merge time. — fixed in #1419 (daily check on main with 24h grace after merge; needs the `SUPABASE_ACCESS_TOKEN` ": "OPEN-3189"
 }
