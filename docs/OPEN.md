@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-19 · Rows scanned: 2740 · Open: 700 (source-stated P0–P2: 110, unrated: 512, backlog P3: 78) · Decided: 29 · Done: 555 · Duplicates merged: 363
+Generated: 2026-12-19 · Rows scanned: 2740 · Open: 699 (source-stated P0–P2: 110, unrated: 511, backlog P3: 78) · Decided: 29 · Done: 556 · Duplicates merged: 363
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-19 · Rows scanned: 2740 · Open: 700 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 301 | listed and unticked in the source file |
+| Still open in its source | 300 | listed and unticked in the source file |
 | In progress | 103 | started, not finished ([~]) |
 | Waiting for an owner | 173 | questions/decisions that need the owner first |
 | Needs re-verification | 85 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **700** | sum of the rows above |
+| **Total open** | **699** | sum of the rows above |
 
-Severity coverage of those 700: **512 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
+Severity coverage of those 699: **511 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 31 still open in the code, 12 fixed in code (close candidates), 50 unclear; 0 cited rows not yet read. The other 607 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 31 still open in the code, 12 fixed in code (close candidates), 50 unclear; 0 cited rows not yet read. The other 606 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 31 code-verified-still-open rows are, judged from the code: 21 none · 1 P2 · 9 P3.
 
@@ -56,13 +56,13 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 38 |
 | P2 | 70 |
 | P3 | 78 |
-| unrated | 512 |
+| unrated | 511 |
 
 | Owner | Open |
 |---|---|
 | Owner | 176 |
 | AI #1 | 157 |
-| unassigned | 153 |
+| unassigned | 152 |
 | AI #4 | 116 |
 | AI #3 | 70 |
 | AI #7 | 10 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 103 |
 | needs-owner | 173 |
 | needs-verification | 85 |
-| open | 301 |
+| open | 300 |
 | parked | 38 |
 
 ## Code check — 93 open rows read against the code (31 still open · 12 fixed · 50 unclear)
@@ -293,7 +293,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (512): the source states no severity — assign it in the check pass
+## Open — unrated (511): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -350,7 +350,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-599 | unrated | unassigned | in-progress | E15 Replace misleading "God Mode"/"Restrict" numeric presets with explicit grant/limit/suspension operations and confirmed before/after effective results. Trace whether legacy per-user limits are actually enforced; remov | GitHub #1335 (E15) | no code cited | GitHub #1335:0 · source ID E15 |
 | OPEN-600 | unrated | unassigned | open | E16 Add independent security/privacy review and regression evidence for >100 accounts, pagination and search, incomplete identity records, invite and suspended lifecycle, session revocation and stale credentials, delegat | GitHub #1335 (E16) | no code cited | GitHub #1335:0 · source ID E16 |
 | OPEN-606 | unrated | unassigned | open | Flo drafts become 'review-changed' whenever the ledger health job writes the workspace row | GitHub #1345 | no code cited | GitHub #1345:0 |
-| OPEN-3116 | unrated | unassigned | open | Add a CI or deploy check that compares `supabase/migrations` with the hosted history, so drift is caught at merge time. | GitHub #1371 | no code cited | GitHub #1371:0 |
 | OPEN-3128 | unrated | unassigned | open | L6 · The server-bundle size gate was raised twice in the window · #1142 (4.0→4.1 MB), #1279/#1277 (4.1→4.2 MB) | GitHub #1372 (L6) | no code cited | GitHub #1372:0 · source ID L6 · #1142, #1279, #1277 |
 | OPEN-3130 | unrated | unassigned | open | S-19 green again (link the run) | GitHub #1373 (S-19) | no code cited | GitHub #1373:0 · source ID S-19 |
 | OPEN-3131 | unrated | unassigned | open | Nightly stability completes (link the run) | GitHub #1373 | no code cited | GitHub #1373:0 |
@@ -1640,7 +1639,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (555) — kept for audit, not counted as open
+## Done (556) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1844,7 +1843,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-402 | P3 | unassigned | W11 · The per-person daily limit on address lookups is read-then-set, not atomic · #1069 · _Read_ | GitHub #1321 (W11) | GitHub #1321:0 · source ID W11 · #1069 |
 | OPEN-403 | P3 | unassigned | W12 · The re-encryption report counts a failed commit as both "failed" and "concurrent" · #1127 (SEC-7) · _Read_ | GitHub #1321 (W12) | GitHub #1321:0 · source ID W12 · #1127 |
 | OPEN-404 | P3 | unassigned | W13 · Lease schedule: the setting is a percent (5.5), the calculator takes a fraction (0.055) · #1089 (EXT-1) · _Read, latent_ · fixed in #1389 (7d5f13090) | GitHub #1321 (W13) | GitHub #1321:0 · source ID W13 · #1089, #1389 |
-| … | | | 355 more done rows (see `--json`) | | |
+| … | | | 356 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2985,7 +2984,6 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1207 | 1 |
 | GitHub #1223 | 1 |
 | GitHub #1345 | 1 |
-| GitHub #1371 | 1 |
 | docs/COORDINATION.md | 1 |
 | docs/coordination/AI-14.md | 1 |
 | docs/coordination/AI-18.md | 1 |
@@ -2993,4 +2991,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-8.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-19T05:23:00.121Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-19T12:24:12.688Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

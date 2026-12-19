@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T05:23:00.121Z",
+  "generatedAt": "2026-12-19T12:24:12.688Z",
   "issues": [
     {
       "number": 150,
@@ -2308,8 +2308,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Add a CI or deploy check that compares `supabase/migrations` with the hosted history, so drift is caught at merge time."
+          "checked": true,
+          "text": "Add a CI or deploy check that compares `supabase/migrations` with the hosted history, so drift is caught at merge time. — fixed in #1419 (daily check on main with 24h grace after merge; needs the `SUPABASE_ACCESS_TOKEN` secret to run)."
         }
       ]
     },
