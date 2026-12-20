@@ -1,0 +1,96 @@
+import React, { useState } from 'react';
+import { ShieldCheck } from 'lucide-react';
+import { onboardingText } from '../../lib/i18n/onboardingTranslations';
+import { directionOf, type UiLanguageTag } from '../../lib/i18n/useUiLanguage';
+import { createRetryableLazy } from '../../lib/lazyWithRetry';
+import { LazyOverlayBoundary } from '../ui/LazyOverlayBoundary';
+import { BRAND_NAME } from '../../config/brand';
+
+const LegalModal = createRetryableLazy(() => import('./LegalModal'));
+
+interface PolicyAcceptanceScreenProps {
+  language: UiLanguageTag;
+  /** Saves the acceptance on the account; rejects when it could not be saved. */
+  onAccept: () => Promise<void>;
+  onSignOut: () => void;
+}
+
+/**
+ * Shown after sign-in when the account has not accepted the current Terms and Privacy Policy:
+ * people who signed up with Google or Microsoft, accounts created before acceptance was recorded,
+ * and everyone after the policy version changes (src/lib/legal/policy.ts).
+ */
+export function PolicyAcceptanceScreen({ language, onAccept, onSignOut }: PolicyAcceptanceScreenProps) {
+  const t = (key: Parameters<typeof onboardingText>[0]) => onboardingText(key, language);
+  const [agreed, setAgreed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [legalTab, setLegalTab] = useState<'terms' | 'privacy' | null>(null);
+
+  const accept = async () => {
+    if (!agreed) { setError(t('auth.agree.required')); return; }
+    setSaving(true);
+    setError('');
+    try {
+      await onAccept();
+    } catch {
+      setError(t('policy.gate.error'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <main lang={language} dir={directionOf(language)} className="min-h-[100dvh] flex items-center justify-center bg-[#F9F9F7] p-4" aria-labelledby="policy-gate-title">
+      <div className="w-full max-w-lg bg-white border border-[#E5E5E5] rounded-2xl p-6 sm:p-8 shadow-sm">
+        <ShieldCheck size={28} aria-hidden="true" className="text-[#0A0A0A]" />
+        <h1 id="policy-gate-title" className="mt-4 text-2xl font-bold text-[#0A0A0A]">{t('policy.gate.title')}</h1>
+        <p className="mt-2 text-sm text-[#525252] leading-relaxed">{t('policy.gate.body')}</p>
+        <p className="mt-1 text-xs text-[#737373]">{BRAND_NAME}</p>
+
+        <div className="mt-5 flex items-start gap-2.5">
+          <input
+            id="policy-gate-agree"
+            type="checkbox"
+            checked={agreed}
+            onChange={(e) => { setAgreed(e.target.checked); setError(''); }}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[#0A0A0A]"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'policy-gate-error' : undefined}
+          />
+          <label htmlFor="policy-gate-agree" className="text-sm text-[#525252] leading-snug">
+            {t('auth.agree.prefix')}{' '}
+            <button type="button" onClick={() => setLegalTab('terms')} className="font-semibold text-[#0A0A0A] underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] rounded-sm">{t('auth.terms')}</button>{' '}
+            {t('auth.agree.and')}{' '}
+            <button type="button" onClick={() => setLegalTab('privacy')} className="font-semibold text-[#0A0A0A] underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] rounded-sm">{t('auth.privacy')}</button>.
+          </label>
+        </div>
+        {error && <p id="policy-gate-error" role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
+
+        <div className="mt-6 flex flex-col sm:flex-row gap-3">
+          <button
+            type="button"
+            onClick={accept}
+            disabled={saving}
+            className="min-h-11 flex-1 px-4 rounded-xl bg-[#0A0A0A] hover:bg-[#1A1A1A] text-white text-sm font-bold disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] focus-visible:ring-offset-2"
+          >
+            {t('policy.gate.accept')}
+          </button>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="min-h-11 px-4 rounded-xl border border-[#E5E5E5] text-sm font-semibold text-[#525252] hover:text-[#0A0A0A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] focus-visible:ring-offset-2"
+          >
+            {t('policy.gate.signout')}
+          </button>
+        </div>
+      </div>
+
+      {legalTab && (
+        <LazyOverlayBoundary label="Legal policy" onDismiss={() => setLegalTab(null)} onRetry={() => setLegalTab(legalTab)}>
+          <LegalModal isOpen onClose={() => setLegalTab(null)} initialTab={legalTab} />
+        </LazyOverlayBoundary>
+      )}
+    </main>
+  );
+}

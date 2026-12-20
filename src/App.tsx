@@ -3,7 +3,9 @@ import { runCommand, ServerCommandError } from './lib/runCommand';
 import { useState, useEffect, useMemo, useCallback, useRef, useTransition, lazy, Suspense } from 'react';
 import { usePerformanceTrace } from './hooks/usePerformanceTrace';
 import { auth } from './firebase';
-import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewPassword, verifySecondFactor, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signInWithPasskey, passkeysOff, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification } from './lib/db/auth';
+import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewPassword, verifySecondFactor, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signInWithPasskey, passkeysOff, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, recordPolicyAcceptance } from './lib/db/auth';
+import { hasAcceptedCurrentPolicy } from './lib/legal/policy';
+import { PolicyAcceptanceScreen } from './components/legal/PolicyAcceptanceScreen';
 import { Toaster, toast } from 'sonner';
 import { motion } from 'motion/react';
 
@@ -399,6 +401,12 @@ const shortcutMap = useMemo(() => {
   }, [user, isGuest]);
   // Y-30: a workspace this person is in may require two-step login this session has not passed
   const twoStep = useTwoStepSetup(user?.uid ?? null, !user || user.isAnonymous || isGuest || Boolean(pendingSecondFactor));
+  // The account must have accepted the current Terms and Privacy Policy (src/lib/legal/policy.ts).
+  // Every account loaded from sign-in carries `policyAcceptance` (null when none is recorded); a user
+  // object without the field did not come from sign-in (local fixtures), so it is not asked.
+  const [policyAcceptedFor, setPolicyAcceptedFor] = useState<string | null>(null);
+  const needsPolicyAcceptance = Boolean(user && !user.isAnonymous && !isGuest && policyAcceptedFor !== user.uid
+    && 'policyAcceptance' in user && !hasAcceptedCurrentPolicy(user.policyAcceptance));
 
   const handleGuest = () => {
     setIsGuest(true);
@@ -600,6 +608,20 @@ const shortcutMap = useMemo(() => {
       <Suspense fallback={<InitializationScreen language={language} />}>
         <TwoStepSetupScreen workspaces={twoStep.workspaces} onContinue={twoStep.recheck} onSignOut={() => { void signOut(auth); }} />
       </Suspense>
+    );
+  }
+
+  if (needsPolicyAcceptance && user) {
+    const uid = user.uid;
+    return (
+      <>
+        <PolicyAcceptanceScreen
+          language={language}
+          onAccept={async () => { await recordPolicyAcceptance(); setPolicyAcceptedFor(uid); }}
+          onSignOut={() => { void signOut(auth); }}
+        />
+        <Toaster theme="light" position="top-right" expand={false} richColors closeButton />
+      </>
     );
   }
 
