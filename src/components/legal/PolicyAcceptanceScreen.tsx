@@ -25,7 +25,9 @@ export function PolicyAcceptanceScreen({ language, onAccept, onSignOut }: Policy
   const [agreed, setAgreed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [legalTab, setLegalTab] = useState<'terms' | 'privacy' | null>(null);
+  const [legalTab, setLegalTab] = useState<'terms' | 'privacy'>('terms');
+  const [legalOpen, setLegalOpen] = useState(false);
+  const openLegal = (tab: 'terms' | 'privacy') => { setLegalTab(tab); setLegalOpen(true); };
 
   const accept = async () => {
     if (!agreed) { setError(t('auth.agree.required')); return; }
@@ -60,9 +62,9 @@ export function PolicyAcceptanceScreen({ language, onAccept, onSignOut }: Policy
           />
           <label htmlFor="policy-gate-agree" className="text-sm text-[#525252] leading-snug">
             {t('auth.agree.prefix')}{' '}
-            <button type="button" onClick={() => setLegalTab('terms')} className="font-semibold text-[#0A0A0A] underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] rounded-sm">{t('auth.terms')}</button>{' '}
+            <button type="button" onClick={() => openLegal('terms')} className="font-semibold text-[#0A0A0A] underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] rounded-sm">{t('auth.terms')}</button>{' '}
             {t('auth.agree.and')}{' '}
-            <button type="button" onClick={() => setLegalTab('privacy')} className="font-semibold text-[#0A0A0A] underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] rounded-sm">{t('auth.privacy')}</button>.
+            <button type="button" onClick={() => openLegal('privacy')} className="font-semibold text-[#0A0A0A] underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] rounded-sm">{t('auth.privacy')}</button>.
           </label>
         </div>
         {error && <p id="policy-gate-error" role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
@@ -86,9 +88,9 @@ export function PolicyAcceptanceScreen({ language, onAccept, onSignOut }: Policy
         </div>
       </div>
 
-      {legalTab && (
-        <LazyOverlayBoundary label="Legal policy" onDismiss={() => setLegalTab(null)} onRetry={() => setLegalTab(legalTab)}>
-          <LegalModal isOpen onClose={() => setLegalTab(null)} initialTab={legalTab} />
+      {legalOpen && (
+        <LazyOverlayBoundary label="Legal policy" onDismiss={() => setLegalOpen(false)} onRetry={() => setLegalOpen(true)}>
+          <LegalModal isOpen onClose={() => setLegalOpen(false)} initialTab={legalTab} />
         </LazyOverlayBoundary>
       )}
     </main>
