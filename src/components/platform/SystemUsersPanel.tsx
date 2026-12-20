@@ -50,7 +50,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
     { id: 'role', accessorFn: row => row.role || 'client', header: 'Role', cell: info => (
       <span className={cn(
         'text-xs font-black tracking-widest uppercase px-2 py-0.5 rounded-full border',
-        info.getValue() === 'admin' ? 'bg-[var(--brass)]/10 text-[var(--brass)] border-[var(--brass)]/20' : 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]',
+        info.getValue() === 'admin' ? 'bg-[var(--brass)]/10 text-[var(--brass-text)] border-[var(--brass)]/20' : 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]',
       )}>{String(info.getValue())}</span>
     ) },
     { id: 'status', accessorFn: row => row.accountState || 'active', header: 'Status', cell: info => {
@@ -83,7 +83,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
           <button
             type="button"
             onClick={() => void openUserDetail(row.uid)}
-            className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--brass)]/30 bg-[var(--brass)]/5 text-[var(--brass)] hover:bg-[var(--brass)]/10 transition-all"
+            className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--brass)]/30 bg-[var(--brass)]/5 text-[var(--brass-text)] hover:bg-[var(--brass)]/10 transition-all"
           >
             Details
           </button>
@@ -235,7 +235,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                   <div className="bg-[var(--surface)] border border-[var(--brass)] rounded-xl p-6 shadow-xl">
                     <div className="flex items-start justify-between gap-3 mb-4 pb-4 border-b border-[var(--line)]">
                       <div>
-                        <h2 className="text-xs font-black uppercase tracking-widest text-[var(--brass)]">Directory Detail</h2>
+                        <h2 className="text-xs font-black uppercase tracking-widest text-[var(--brass-text)]">Directory Detail</h2>
                         <div className="flex flex-col mt-1">
                           <span className="text-xs font-bold text-[var(--text)]">{userDetail.user.email || 'Unknown Email'}</span>
                           <span className="text-xs font-mono text-[var(--muted)] break-all">{userDetail.user.uid}</span>
@@ -351,7 +351,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                 )}>
                   <div className="flex items-center gap-3 mb-6 pb-4 border-b border-[var(--line)]">
                     <div className="w-8 h-8 rounded-lg bg-[var(--brass)]/10 flex items-center justify-center">
-                      <Wrench aria-hidden="true" size={14} className="text-[var(--brass)]" />
+                      <Wrench aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
                     </div>
                     <div>
                       <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Deep Profile Tuning</h2>

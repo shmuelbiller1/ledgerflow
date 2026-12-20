@@ -90,7 +90,7 @@ export default function AskBooksView() {
       </form>
       {!reading && (
         <p className="text-xs text-[var(--muted)]">{reportText('r.for-example', 'For example:')} {EXAMPLES.map((ex, i) => (
-          <React.Fragment key={ex}>{i > 0 && ' · '}<button type="button" className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline" onClick={() => ask(ex)}>{ex}</button></React.Fragment>
+          <React.Fragment key={ex}>{i > 0 && ' · '}<button type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => ask(ex)}>{ex}</button></React.Fragment>
         ))}</p>
       )}
       {reading && (
@@ -179,7 +179,7 @@ export default function AskBooksView() {
               columns={[
                 { header: reportText('r.date-2', 'Date'), className: "py-1 font-mono text-xs", headClassName: "text-left font-semibold py-1", cell: (l) => l.date ? formatDate(l.date) : '' },
                 { header: reportText('r.entry', 'Entry'), className: "py-1", headClassName: "text-left font-semibold py-1", cell: (l) => (<>{l.document ? (
-                        <button type="button" className="text-left text-[var(--brass)] dark:text-[var(--brass)] hover:underline" onClick={() => openRecord({ type: l.document!.type, id: l.document!.id })}>
+                        <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => openRecord({ type: l.document!.type, id: l.document!.id })}>
                           <bdi>{l.description || l.payee || reportText('r.entry', 'Entry')}</bdi><span className="sr-only"> {reportText('r.open-the', '(open the')} {l.document.type === 'transaction' ? reportText('r.entry-2', 'entry') : l.document.type})</span>
                         </button>
                       ) : <bdi>{l.description}</bdi>}

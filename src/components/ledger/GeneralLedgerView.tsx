@@ -210,7 +210,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
       {/* Header */}
       <div data-print-hide className="flex flex-wrap items-start sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)]">
+          <div className="p-2.5 rounded-xl bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)]">
             <BookOpen aria-hidden="true" className="w-6 h-6" />
           </div>
           <div>

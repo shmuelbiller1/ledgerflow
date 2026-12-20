@@ -237,7 +237,7 @@ export function IsraelVatReportPanel({
       {!embedded && <TaxCapabilityNotice screenId="israel-vat-report" printOnly />}
       <div data-print-hide className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div className="flex items-center gap-3">
-          <Receipt className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
+          <Receipt className="w-6 h-6 text-[var(--brass-text)]" aria-hidden="true" />
           <div>
             <Heading className="text-xl font-bold">
               {reportText('r.israel-vat-report-2', 'Israel VAT Report ·')} <span dir="rtl">{reportText('r.836', 'דוח מע״מ תקופתי (טופס 836)')}</span>

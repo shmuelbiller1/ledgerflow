@@ -64,7 +64,7 @@ export default function ScreenTextCoverageSection({ language, load = fetchScreen
     <section aria-labelledby="screen-text-coverage-heading" data-testid="screen-text-coverage" className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-5 space-y-4">
       <div>
         <h3 id="screen-text-coverage-heading" className="text-base font-bold text-[var(--text)] flex items-center gap-2">
-          <ScanText className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" />
+          <ScanText className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
           {pick(language, 'Whole-screen coverage: English still in the code', 'כיסוי מסכים מלא: אנגלית שעדיין כתובה בקוד')}
         </h3>
         <p className="text-xs text-[var(--muted)] mt-1">

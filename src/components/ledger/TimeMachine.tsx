@@ -82,7 +82,7 @@ export default function TimeMachine() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-black text-[var(--text)] tracking-tight flex items-center gap-3">
-            <GitMerge aria-hidden="true" className="text-[var(--brass)]" size={32} />
+            <GitMerge aria-hidden="true" className="text-[var(--brass-text)]" size={32} />
             Time Machine
           </h1>
           <p className="text-[var(--muted)] font-medium mt-1">Git for your books. Fearless scenario testing and immutable history.</p>
@@ -108,7 +108,7 @@ export default function TimeMachine() {
             className={cn(
               "pb-3 px-2 text-sm font-bold flex items-center gap-2 transition-all border-b-2",
               activeTab === tab.id 
-                ? 'border-[var(--brass)] text-[var(--brass)] dark:text-[var(--brass)]' 
+                ? 'border-[var(--brass)] text-[var(--brass-text)] dark:text-[var(--brass-text)]'
                 : 'border-transparent text-[var(--muted)] hover:text-[var(--text)] dark:hover:text-[var(--faint)]'
             )}
           >
@@ -137,7 +137,7 @@ export default function TimeMachine() {
                 )}
                 
                 <h2 className="font-black text-[var(--text)] text-lg flex items-center gap-2 mb-2">
-                  <GitBranch aria-hidden="true" size={20} className={isActive ? "text-[var(--brass)]" : "text-[var(--muted)]"} />
+                  <GitBranch aria-hidden="true" size={20} className={isActive ? "text-[var(--brass-text)]" : "text-[var(--muted)]"} />
                   {scenario.name}
                 </h2>
                 <p className="text-sm text-[var(--muted)] mb-6 h-10">{scenario.description}</p>
@@ -148,7 +148,7 @@ export default function TimeMachine() {
                       Scenario Projection Entries
                       <button 
                         onClick={() => setShowNewGhostModal(scenario.id)}
-                        className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline flex items-center gap-1"
+                        className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline flex items-center gap-1"
                       >
                         <Plus aria-hidden="true" size={12} /> Add
                       </button>
@@ -243,7 +243,7 @@ export default function TimeMachine() {
         <div className="space-y-4">
           <div className="bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-2xl p-6 flex gap-4">
             <div className="w-12 h-12 bg-[var(--surface)] rounded-xl shadow-sm flex items-center justify-center shrink-0">
-              <CheckCircle2 aria-hidden="true" className="text-[var(--brass)]" size={24} />
+              <CheckCircle2 aria-hidden="true" className="text-[var(--brass-text)]" size={24} />
             </div>
             <div>
               <h3 className="font-bold text-[var(--text)] text-lg">Provable History</h3>
@@ -271,7 +271,7 @@ export default function TimeMachine() {
                       onClick={() => {
                         toast.info(`Checked out commit ${commit.hash.substring(0, 7)} (${commit.date})`);
                       }}
-                      className="text-xs font-bold text-[var(--brass)] dark:text-[var(--brass)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] px-4 py-2 rounded-xl flex items-center gap-2 transition-colors cursor-pointer" 
+                      className="text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] px-4 py-2 rounded-xl flex items-center gap-2 transition-colors cursor-pointer"
                       aria-label="Checkout"
                     >
                       <RotateCcw aria-hidden="true" size={14} />
@@ -292,7 +292,7 @@ export default function TimeMachine() {
                     {commit.txs.length > 3 && (
                       <button 
                         onClick={() => setExpandedCommitHash(expandedCommitHash === commit.hash ? null : commit.hash)}
-                        className="text-xs text-[var(--brass)] dark:text-[var(--brass)] font-bold mt-2 pt-3 border-t border-[var(--line)] cursor-pointer hover:underline block w-full text-left"
+                        className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold mt-2 pt-3 border-t border-[var(--line)] cursor-pointer hover:underline block w-full text-left"
                       >
                         {expandedCommitHash === commit.hash ? 'Show Less' : `+ View ${commit.txs.length - 3} more entries`}
                       </button>
@@ -365,7 +365,7 @@ export default function TimeMachine() {
             <div className="bg-[var(--surface)] rounded-3xl p-8 max-w-md w-full shadow-2xl border border-[var(--line)]">
               <div className="flex items-center gap-3 mb-6">
                 <div className="w-12 h-12 bg-[var(--brass-soft)] rounded-2xl flex items-center justify-center">
-                  <GitBranch aria-hidden="true" className="text-[var(--brass)]" size={24} />
+                  <GitBranch aria-hidden="true" className="text-[var(--brass-text)]" size={24} />
                 </div>
                 <div>
                   <h2 className="text-xl font-black text-[var(--text)]">New Scenario</h2>

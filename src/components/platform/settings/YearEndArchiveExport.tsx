@@ -104,7 +104,7 @@ function YearEndArchiveExportBody() {
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
       <div className="mb-4 flex items-center gap-3">
-        <Archive aria-hidden="true" className="text-[var(--brass)]" size={24} />
+        <Archive aria-hidden="true" className="text-[var(--brass-text)]" size={24} />
         <h3 className="font-bold text-[var(--text)]">Everything for a year</h3>
       </div>
       <p className="mb-3 text-sm text-[var(--muted)]">

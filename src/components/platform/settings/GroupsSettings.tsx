@@ -62,7 +62,7 @@ function SharePanel({ group, onChanged }: { group: WorkspaceGroup; onChanged: ()
       ))}
       <form className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); if (email.trim()) void run(async () => { await call(`/${encodeURIComponent(group.id)}/share`, 'POST', { email }); setEmail(''); }, `${group.name} is shared with ${email.trim()}`); }}>
         <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="their sign-in email" aria-label={`Share ${group.name} with (email)`} className={`input-field ${field} w-56`} />
-        <button type="submit" disabled={busy || !email.trim()} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline disabled:opacity-50">Share<span className="sr-only"> {group.name}</span></button>
+        <button type="submit" disabled={busy || !email.trim()} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">Share<span className="sr-only"> {group.name}</span></button>
         <span className="text-[var(--muted)]">They see the group and its summary, each company only if they can open it themselves.</span>
       </form>
     </div>
@@ -191,7 +191,7 @@ export default function GroupsSettings() {
                 </div>
               ) : (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => edit(g)} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
+                  <button type="button" disabled={busy} onClick={() => edit(g)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
                     Change<span className="sr-only"> {g.name}</span>
                   </button>
                   <button type="button" disabled={busy} onClick={() => void remove(g)} className="text-[var(--neg)] hover:underline">

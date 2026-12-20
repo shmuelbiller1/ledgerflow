@@ -150,7 +150,7 @@ export function DataQualityReportPanel({
 
       {loading && <p role="status" className="text-sm">{reportText('r.loading-workspace-records', 'Loading workspace records…')}</p>}
       {partial && (
-        <p role="alert" className="text-sm text-[var(--brass)]">
+        <p role="alert" className="text-sm text-[var(--brass-text)]">
           {reportText('r.one-or-more-loaded-collections-are-capped-or-inc', 'One or more loaded collections are capped or incomplete. Findings and CSV exports are provisional until all records load.')}
         </p>
       )}

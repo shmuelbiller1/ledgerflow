@@ -57,7 +57,7 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
           description: <div className="font-mono text-xs text-left overflow-x-auto max-h-[140px] bg-[var(--surface)] text-[var(--faint)] p-2 rounded mt-2">{JSON.stringify(info.row.original, null, 2)}</div>,
           duration: 6000,
         })}
-        className="text-xs font-bold text-[var(--brass)] hover:underline bg-transparent border-0 cursor-pointer"
+        className="text-xs font-bold text-[var(--brass-text)] hover:underline bg-transparent border-0 cursor-pointer"
       >
         Inspect Raw
       </button>
@@ -66,7 +66,7 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
  return (<div className="ledger-card p-6 space-y-6 animate-in fade-in duration-300 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[var(--brass-soft)] text-[var(--brass)] flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[var(--brass-soft)] text-[var(--brass-text)] flex items-center justify-center">
                 <FileText aria-hidden="true" size={20} />
               </div>
               <div>

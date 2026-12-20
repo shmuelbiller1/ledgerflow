@@ -64,7 +64,7 @@ export function TransactionGridView(model: TransactionGridModel) {
       {dragActive && (
         <div className="absolute inset-0 z-[100] bg-[var(--brass)]/10 backdrop-blur-sm flex items-center justify-center pointer-events-none">
           <div className="p-4 md:p-8 bg-[var(--surface)] rounded-xl shadow-2xl border-2 border-[var(--brass)] flex flex-col items-center gap-4 animate-in fade-in zoom-in slide-in-from-bottom-4">
-             <div className="w-16 h-16 rounded-full bg-[var(--brass)]/10 flex items-center justify-center text-[var(--brass)]">
+             <div className="w-16 h-16 rounded-full bg-[var(--brass)]/10 flex items-center justify-center text-[var(--brass-text)]">
                 <Plus aria-hidden="true" size={32} />
              </div>
              <div className="text-center">
@@ -93,7 +93,7 @@ export function TransactionGridView(model: TransactionGridModel) {
                   ) : item.status === 'error' ? (
                     <AlertCircle aria-hidden="true" size={16} className="text-[var(--neg)]" />
                   ) : (
-                    <Loader2 aria-hidden="true" size={16} className="text-[var(--brass)] animate-spin" />
+                    <Loader2 aria-hidden="true" size={16} className="text-[var(--brass-text)] animate-spin" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">

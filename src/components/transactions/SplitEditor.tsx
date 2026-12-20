@@ -136,7 +136,7 @@ export default function SplitEditor({
         <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]/50">
           <div>
             <h2 id={overlayTitleId} className="text-xl font-medium text-[var(--text)] tracking-tight flex items-center gap-2">
-               <Layers aria-hidden="true" className="text-[var(--brass)]" size={20} />
+               <Layers aria-hidden="true" className="text-[var(--brass-text)]" size={20} />
                Split Transaction Lines
             </h2>
             <p className="text-xs text-[var(--muted)] mt-1 font-black uppercase tracking-[0.2em]">{transaction.description} • {formatCurrency(transaction.totalAmountCents, transaction.currency)}</p>
@@ -172,7 +172,7 @@ export default function SplitEditor({
                           updateLine(idx, { accountId: acc ? acc.id : '', accountName: acc ? acc.name : e.target.value });
                         }}
                         placeholder="Type or select account"
-                        className="input-field bg-transparent border-none outline-none font-bold text-sm text-[var(--text)] focus:text-[var(--brass)] transition-colors"
+                        className="input-field bg-transparent border-none outline-none font-bold text-sm text-[var(--text)] focus:text-[var(--brass-text)] transition-colors"
                       />
                       <datalist id={`${editorId}-account-options-${idx}`}>
                         {(() => { const best = accountRanking.rankedFor(line.description || transaction.description); return best.accounts.map(acc => (
@@ -186,7 +186,7 @@ export default function SplitEditor({
                       placeholder="Line item description (e.g. Milk 2%)"
                       value={line.description || ''}
                       onChange={(e) => updateLine(idx, { description: e.target.value })}
-                      className="input-field bg-transparent border-none outline-none text-xs font-medium text-[var(--muted)] focus:text-[var(--brass)] placeholder:text-[var(--muted)]/30"
+                      className="input-field bg-transparent border-none outline-none text-xs font-medium text-[var(--muted)] focus:text-[var(--brass-text)] placeholder:text-[var(--muted)]/30"
                     />
                   </div>
 
@@ -301,7 +301,7 @@ export default function SplitEditor({
                                   )
                                 }
                                 placeholder={`Type or select ${axis.name.toLowerCase()}`}
-                                className="input-field w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:text-[var(--brass)] outline-none"
+                                className="input-field w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:text-[var(--brass-text)] outline-none"
                               />
                               <datalist id={listId}>
                                 {options.map(opt => <option key={opt} value={opt} />)}
@@ -368,7 +368,7 @@ export default function SplitEditor({
 
           <button 
             onClick={addLine}
-            className="flex items-center gap-3 px-6 py-4 bg-[var(--surface)]/50 hover:bg-[var(--ink)]/50 text-[var(--brass)] rounded-xl text-xs font-black uppercase tracking-[0.2em] transition-all mt-6 w-full justify-center border border-dashed border-[var(--line)] group"
+            className="flex items-center gap-3 px-6 py-4 bg-[var(--surface)]/50 hover:bg-[var(--ink)]/50 text-[var(--brass-text)] rounded-xl text-xs font-black uppercase tracking-[0.2em] transition-all mt-6 w-full justify-center border border-dashed border-[var(--line)] group"
            aria-label="Append Split Line">
             <Plus aria-hidden="true" size={16} className="group-hover:scale-125 transition-transform" />
             Append Split Line

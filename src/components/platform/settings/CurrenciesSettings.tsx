@@ -56,7 +56,7 @@ export default function CurrenciesSettings() {
           ]}
         />
       )}
-      <button type="button" onClick={() => goToPage({ tab: 'reports', sub: 'exchange-rates-used' })} className="text-sm text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
+      <button type="button" onClick={() => goToPage({ tab: 'reports', sub: 'exchange-rates-used' })} className="text-sm text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
         See every rate used, day by day (Reports → Exchange Rates Used)
       </button>
 

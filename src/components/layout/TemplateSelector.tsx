@@ -352,7 +352,7 @@ export default function TemplateSelector({
               {/* SECTION 1: THE MATHEMATICAL INVARIANT INTEGRITY EQUATION */}
               <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-sm space-y-3">
                 <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
-                  <Cpu size={12} className="text-[var(--brass)]" /> Key equation
+                  <Cpu size={12} className="text-[var(--brass-text)]" /> Key equation
                 </span>
                 
                 <div className="p-3 bg-[var(--surface)] text-[var(--faint)] rounded-xl font-mono text-xs leading-relaxed break-words border border-[var(--line)]">

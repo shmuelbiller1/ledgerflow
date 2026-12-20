@@ -50,7 +50,7 @@ export function MilestoneSchedule({ estimateId, milestones, canWrite, onPick, on
             {m.invoicedAt ? <span className="text-xs text-[var(--muted)]">invoiced</span> : <button type="button" onClick={() => setEditing(list => list && list.filter((_, j) => j !== i))} className="text-xs text-[var(--neg)] hover:underline">Remove milestone {i + 1}</button>}
           </div>
         ))}
-        <button type="button" onClick={() => setEditing(list => [...(list || []), { id: newId(), label: '', percent: 0, percentText: '' }])} className="text-xs text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Add a milestone</button>
+        <button type="button" onClick={() => setEditing(list => [...(list || []), { id: newId(), label: '', percent: 0, percentText: '' }])} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Add a milestone</button>
         {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
         <div className="flex gap-2">
           <button type="button" disabled={Boolean(problem)} onClick={() => void save()} className="rounded bg-[var(--brass)] px-2.5 py-1 text-xs font-semibold text-[var(--on-brass)] disabled:opacity-50">Save milestones</button>
@@ -69,7 +69,7 @@ export function MilestoneSchedule({ estimateId, milestones, canWrite, onPick, on
       )}
       <div className="flex flex-wrap gap-3">
         {next && <button type="button" onClick={() => onPick(next)} className="font-semibold text-[var(--pos)] hover:underline">Invoice the next milestone: <bdi>{next.label}</bdi> ({next.percent}%)</button>}
-        {canWrite && <button type="button" onClick={() => setEditing(milestones.map(m => ({ ...m, percentText: String(m.percent) })))} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline">{milestones.length ? 'Change the milestones' : 'Set milestones'}</button>}
+        {canWrite && <button type="button" onClick={() => setEditing(milestones.map(m => ({ ...m, percentText: String(m.percent) })))} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{milestones.length ? 'Change the milestones' : 'Set milestones'}</button>}
       </div>
     </div>
   );

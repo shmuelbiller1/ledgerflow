@@ -117,7 +117,7 @@ export default function Banking() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="min-w-0 sm:flex-1">
             <h1 className="text-2xl font-semibold text-[var(--color-ledger-ink)] font-display tracking-tight flex items-center gap-3">
-              <Landmark className="w-6 h-6 text-[var(--brass)]" />
+              <Landmark className="w-6 h-6 text-[var(--brass-text)]" />
               {bankText('heading', 'Bank & Institution Connections')}
             </h1>
             <p className="text-sm text-[var(--color-ledger-muted)] mt-1">
@@ -148,7 +148,7 @@ export default function Banking() {
               onClick={() => setIsTransferModalOpen(true)}
               className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer"
             >
-              <ArrowRightLeft className="w-4 h-4 text-[var(--brass)]" />
+              <ArrowRightLeft className="w-4 h-4 text-[var(--brass-text)]" />
               <span>{bankText('action.transfer', 'Transfer Funds')}</span>
             </button>
             <button type="button" onClick={() => setIsDepositOpen(true)} className="h-12 px-6 bg-[var(--surface)] hover:border-[var(--brass-line)] border border-[var(--line)] text-[var(--text)] font-black text-xs uppercase tracking-widest rounded-xl shadow-sm">
@@ -202,7 +202,7 @@ export default function Banking() {
               <div key={account.id} className="bg-[var(--panel)] border border-[var(--color-ledger-line)] rounded-2xl p-5 shadow-xs flex flex-col">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex items-center justify-center text-[var(--brass)]">
+                    <div className="w-10 h-10 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex items-center justify-center text-[var(--brass-text)]">
                       <Building className="w-5 h-5" />
                     </div>
                     <div>

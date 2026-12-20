@@ -175,7 +175,7 @@ function FirstMonthOnboardingContent() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 id="onboarding-emails-heading" className="text-base font-bold text-[var(--text)] flex items-center gap-2">
-              <Mail className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" />
+              <Mail className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
               {language === 'he'
                 ? 'תצוגה מקדימה: הודעות היכרות ליום 1, יום 3 ויום 7'
                 : 'Owner Onboarding Email Templates (Day 1 · Day 3 · Day 7)'}

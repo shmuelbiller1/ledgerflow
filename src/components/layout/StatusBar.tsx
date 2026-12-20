@@ -40,13 +40,13 @@ export default function StatusBar() {
             {isOnline ? "ledgerflow ONLINE" : "OFFLINE MODE"}
           </span>
         </div>
-        <span className="text-[var(--brass)]">·</span>
+        <span className="text-[var(--brass-text)]">·</span>
         <span>{accounts.length} Accounts · {transactions.length} Transactions</span>
       </div>
 
       <div className="flex items-center gap-4 text-[var(--faint)]">
         <span>Base Currency: {currentWorkspace?.currency || '—'}</span>
-        <span className="text-[var(--brass)]">·</span>
+        <span className="text-[var(--brass-text)]">·</span>
         {isBalanced ? (
           <span className="text-[var(--pos)] font-medium">Double-Entry Balanced</span>
         ) : (

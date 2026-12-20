@@ -118,7 +118,7 @@ export default function ShippingMethodsView() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
-            <Truck className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
+            <Truck className="w-6 h-6 text-[var(--brass-text)]" aria-hidden="true" />
             {reportText('r.shipping-methods-rates', 'Shipping Methods & Rates')}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">

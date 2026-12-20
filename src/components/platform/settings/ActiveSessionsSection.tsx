@@ -226,7 +226,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
             return (
               <li key={session.id} className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex items-start gap-3 min-w-0">
-                  <Laptop aria-hidden="true" size={16} className="text-[var(--brass)] mt-0.5 shrink-0" />
+                  <Laptop aria-hidden="true" size={16} className="text-[var(--brass-text)] mt-0.5 shrink-0" />
                   <div className="space-y-0.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-[var(--text)] break-words">{label}</span>

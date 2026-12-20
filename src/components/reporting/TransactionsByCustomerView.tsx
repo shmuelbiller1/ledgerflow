@@ -34,8 +34,8 @@ export const TransactionsByCustomerView: React.FC<{ startDate?: string; endDate?
       computeFn: computeTransactionsByCustomer,
       cappedWhat: 'these customer transactions',
       typeColors: {
-        Invoice: 'bg-[var(--brass-soft)] text-[var(--brass)] dark:text-[var(--brass)]',
-        'Credit Note': 'bg-[var(--brass-soft)] text-[var(--brass)] dark:text-[var(--brass)]',
+        Invoice: 'bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)]',
+        'Credit Note': 'bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)]',
         Payment: 'bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)]',
       },
     }}

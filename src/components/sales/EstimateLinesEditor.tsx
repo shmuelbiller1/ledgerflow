@@ -71,7 +71,7 @@ columns={[
       <datalist id="estimate-line-items">
         {items.map(item => <option key={item.id} value={item.name}>{item.sku ? `[${item.sku}] ` : ''}{item.name} · {formatCurrency(item.unitPriceCents, currency)}</option>)}
       </datalist>
-      <button type="button" onClick={() => onChange([...lines, blankEstimateLine()])} className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
+      <button type="button" onClick={() => onChange([...lines, blankEstimateLine()])} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
         Add a line
       </button>
     </div>

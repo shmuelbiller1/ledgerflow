@@ -51,7 +51,7 @@ function getStatusColor(status: Invoice['status']) {
     case 'paid': return 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30';
     case 'sent':
     case 'pending':
-      return 'bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)]';
+      return 'bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]';
     case 'overdue': return 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30';
     case 'void': return 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)] line-through';
     default: return 'bg-[var(--ink)] text-[var(--muted)] border-[var(--line)]';
@@ -212,7 +212,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onEditInvoice(inv)}
-                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass)] transition-colors"
+                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
                 title="Edit invoice"
                 aria-label={`Edit invoice ${inv.number || ''}`.trim()}
               >
@@ -256,7 +256,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onSpreadInvoice(inv)}
-                className="px-3 py-2 text-xs text-[var(--brass)] hover:underline rounded-lg"
+                className="px-3 py-2 text-xs text-[var(--brass-text)] hover:underline rounded-lg"
                 title="Income earned over time (a subscription, a retainer): spread it over the months it covers"
                 aria-label={`Spread invoice ${inv.number || ''} over months`.replace('  ', ' ')}
               >
@@ -267,7 +267,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onReverseWriteOff(inv)}
-                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--brass)] transition-colors"
+                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--brass-text)] transition-colors"
                 title="Customer paid after all: reverse the bad debt write-off"
                 aria-label="Reverse the bad debt write-off"
               >
@@ -289,7 +289,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onEmailInvoice(inv)}
-                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass)] transition-colors"
+                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
                 title="Email the invoice or a reminder; see emails sent"
                 aria-label="Email the invoice"
               >
@@ -299,7 +299,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             <button
               type="button"
               onClick={() => onPreviewPdf(inv)}
-              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass)] transition-colors"
+              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
               title="Preview PDF"
               aria-label="Preview PDF"
             >
@@ -308,7 +308,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             <button
               type="button"
               onClick={() => downloadDocumentPdf('invoice', inv.id, currentWorkspaceId || 'default', `invoice_${inv.number || inv.id}.pdf`)}
-              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass)] transition-colors"
+              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
               title="Download PDF"
               aria-label={`Download PDF for invoice ${inv.number || inv.id}`}
             >
@@ -326,7 +326,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 } = inv;
                 onDuplicateInvoice({ ...fields, date: getLocalDateISO(), status: 'draft' });
               }}
-              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass)] transition-colors"
+              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
               title="Duplicate as a new draft"
               aria-label="Duplicate as a new draft"
             >

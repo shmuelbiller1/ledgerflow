@@ -340,7 +340,7 @@ export function InvoiceModalFooter({
             <button
               type="button"
               onClick={() => downloadDocumentPdf('invoice', invoice.id!, currentWorkspaceId || 'default', `invoice_${invoice.number || invoice.id}.pdf`)}
-              className="px-4 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--brass)] dark:text-[var(--brass)] rounded-xl font-medium text-xs hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 transition-all flex items-center gap-1.5"
+              className="px-4 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-xl font-medium text-xs hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 transition-all flex items-center gap-1.5"
             >
               <Download size={14} />
               Download PDF

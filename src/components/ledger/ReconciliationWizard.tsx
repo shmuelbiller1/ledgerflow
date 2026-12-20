@@ -263,7 +263,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                 </div>
 
                 <div className="p-4 md:p-8 bg-[var(--ink)]/40 border border-[var(--line)] rounded-xl flex gap-5 shadow-inner">
-                  <AlertCircle aria-hidden="true" className="text-[var(--brass)] shrink-0" size={24} />
+                  <AlertCircle aria-hidden="true" className="text-[var(--brass-text)] shrink-0" size={24} />
                   <p className="text-xs text-[var(--muted)] leading-relaxed font-bold italic opacity-70">
                     Enter the ending date and balance exactly as shown on the bank statement. They determine which transactions should be cleared.
                   </p>
@@ -297,11 +297,11 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                   )}>
                     <p className={cn(
                       "text-xs font-black uppercase tracking-[0.2em] mb-2 italic",
-                      Math.abs(stats.difference) < 1 ? "text-[var(--brass)]" : "text-[var(--neg)]"
+                      Math.abs(stats.difference) < 1 ? "text-[var(--brass-text)]" : "text-[var(--neg)]"
                     )}>Difference</p>
                     <p className={cn(
                       "text-xl font-black font-mono italic",
-                      Math.abs(stats.difference) < 1 ? "text-[var(--brass)]" : "text-[var(--neg)]"
+                      Math.abs(stats.difference) < 1 ? "text-[var(--brass-text)]" : "text-[var(--neg)]"
                     )}>{formatCurrency(stats.difference)}</p>
                   </div>
                 </div>
@@ -391,7 +391,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
             <div className="flex items-center gap-5">
               <button 
                 onClick={handleAutoMatch}
-                className="flex items-center gap-3 px-8 py-4 bg-[var(--ink)] text-[var(--brass)] rounded-xl font-black uppercase tracking-[0.1em] text-xs border border-[var(--brass)]/20 hover:bg-[var(--brass-hover)]/10 transition-all"
+                className="flex items-center gap-3 px-8 py-4 bg-[var(--ink)] text-[var(--brass-text)] rounded-xl font-black uppercase tracking-[0.1em] text-xs border border-[var(--brass)]/20 hover:bg-[var(--brass-hover)]/10 transition-all"
                aria-label="Auto-match">
                 <Sparkles aria-hidden="true" size={18} />
                 Auto-match

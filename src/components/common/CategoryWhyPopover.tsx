@@ -68,9 +68,9 @@ export default function CategoryWhyPopover({ description, accountName, className
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         title="Category Resolution Audit Trail (Why?)"
-        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold tracking-wider text-[var(--brass)] dark:text-[var(--brass)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/60 rounded border border-[var(--brass-line)] transition-colors cursor-pointer group"
+        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/60 rounded border border-[var(--brass-line)] transition-colors cursor-pointer group"
       >
-        <BrainCircuit size={10} className="text-[var(--brass)] group-hover:scale-110 transition-transform" />
+        <BrainCircuit size={10} className="text-[var(--brass-text)] group-hover:scale-110 transition-transform" />
         <span>Why?</span>
       </button>
 
@@ -82,7 +82,7 @@ export default function CategoryWhyPopover({ description, accountName, className
           />
           <div className="absolute top-full left-0 mt-1 z-[110] w-72 p-3 bg-[var(--surface)] text-[var(--faint)] rounded-xl shadow-2xl border border-[var(--brass)]/30 text-xs font-sans space-y-2 animate-in fade-in zoom-in-95 duration-100">
             <div className="flex items-center justify-between border-b border-[var(--line)] pb-1.5">
-              <span className="font-bold text-xs uppercase tracking-wider text-[var(--brass)] flex items-center gap-1">
+              <span className="font-bold text-xs uppercase tracking-wider text-[var(--brass-text)] flex items-center gap-1">
                 <Cpu size={12} /> Resolution Audit Trail
               </span>
               <span className={`text-xs font-mono px-1.5 py-0.5 rounded border font-bold ${badgeClasses}`}>
@@ -102,11 +102,11 @@ export default function CategoryWhyPopover({ description, accountName, className
             <LoadedEntriesOnlyNote testId="category-why-loaded-only" what="the past entries this explanation learns from" className="text-xs text-[var(--warn)]" />
 
             <div className="p-2 rounded bg-[var(--surface)]/80 border border-[var(--line)] text-xs space-y-1">
-              <div className="text-xs uppercase tracking-wider text-[var(--brass)] font-bold">
+              <div className="text-xs uppercase tracking-wider text-[var(--brass-text)] font-bold">
                 Matching Layer
               </div>
               <div className="font-medium text-[var(--faint)] flex items-center gap-1">
-                <ShieldCheck size={12} className="text-[var(--brass)] shrink-0" />
+                <ShieldCheck size={12} className="text-[var(--brass-text)] shrink-0" />
                 <span>{debugInfo.layer}</span>
               </div>
             </div>
@@ -118,7 +118,7 @@ export default function CategoryWhyPopover({ description, accountName, className
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {Object.entries(debugInfo.dimensions).map(([k, v]) => (
-                    <span key={k} className="text-xs font-mono px-1.5 py-0.5 bg-[var(--brass)]/50 text-[var(--brass)] rounded border border-[var(--brass-line)]/50">
+                    <span key={k} className="text-xs font-mono px-1.5 py-0.5 bg-[var(--brass)]/50 text-[var(--brass-text)] rounded border border-[var(--brass-line)]/50">
                       {k}: {v}
                     </span>
                   ))}
@@ -127,7 +127,7 @@ export default function CategoryWhyPopover({ description, accountName, className
             )}
 
             <div className="text-xs text-[var(--muted)] italic pt-1 border-t border-[var(--line)] flex items-center gap-1">
-              <ArrowRight size={9} className="text-[var(--brass)]" />
+              <ArrowRight size={9} className="text-[var(--brass-text)]" />
               100% deterministic matching pipeline — cost-ordered rule execution.
             </div>
           </div>

@@ -58,8 +58,10 @@ Selected text uses weight 600 (`font-semibold`); normal control text uses weight
 (`font-medium`). Headings use 600. Phone controls keep the 44px rule from the global mobile block.
 
 Theme state colors in `:root` / `.light`: `--focus` is the dedicated keyboard-focus color (`#8CD9FF`
-dark, `#0A5C8A` light; at least 3:1 against the panel/ink backgrounds). `--paper` and `--paper-ink`
-are the print palette. Focus outlines use `--focus`, never brass or a translucent border.
+dark, `#0A5C8A` light; at least 3:1 against the panel/ink backgrounds). `--brass-text` is the
+foreground for brass text and icons, including on 5–20% brass tints; `--brass` stays the fill and
+border token. `--paper` and `--paper-ink` are the print palette. Focus outlines use `--focus`,
+never brass or a translucent border.
 
 ## 4. Typography and financial presentation
 

@@ -188,7 +188,7 @@ export default function StagedAttachmentsField({
                       type="button"
                       onClick={() => { void openPreview(f); }}
                       aria-label={`Preview ${f.name}`}
-                      className="p-1 text-[var(--muted)] hover:text-[var(--brass)] rounded"
+                      className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded"
                       title={`Preview ${f.name}`}
                     >
                       <Eye size={13} aria-hidden="true" />

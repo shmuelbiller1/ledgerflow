@@ -228,7 +228,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
       <section ref={templatesSectionRef} className="ledger-card p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-5" aria-labelledby={`${formId}-email-templates`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Mail className="w-5 h-5 text-[var(--brass)]" aria-hidden="true" />
+            <Mail className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" />
             <div>
               <h2 id={`${formId}-email-templates`} className="text-lg font-bold text-[var(--text)]">Email templates</h2>
               <p className="text-xs text-[var(--muted)]">The text of the emails your customers receive, with per-language variants. A plain-text version is always sent with it.</p>

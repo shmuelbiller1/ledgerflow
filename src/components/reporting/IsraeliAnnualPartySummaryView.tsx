@@ -90,7 +90,7 @@ export default function IsraeliAnnualPartySummaryView() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
-            <FileSpreadsheet className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
+            <FileSpreadsheet className="w-6 h-6 text-[var(--brass-text)]" aria-hidden="true" />
             {reportText('r.israel-annual-customer-amp-vendor-summary', 'Israel: Annual Customer & Vendor Summary')}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">

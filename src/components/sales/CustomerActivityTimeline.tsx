@@ -142,7 +142,7 @@ export default function CustomerActivityTimeline({
     >
       <div className="p-4 border-b border-[var(--line)] flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-[var(--text)] flex items-center gap-2 text-sm">
-          <Clock className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" />
+          <Clock className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
           {t.heading} ({visible.length})
         </h2>
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t.heading}>
@@ -168,9 +168,9 @@ export default function CustomerActivityTimeline({
             <li key={item.id} className="p-4 flex items-start justify-between gap-3 text-sm">
               <div className="flex items-start gap-3 min-w-0">
                 <span className="mt-0.5 shrink-0 text-[var(--muted)]" aria-hidden="true">
-                  {item.kind === 'invoice' && <FileText className="w-4 h-4 text-[var(--brass)] dark:text-[var(--brass)]" />}
+                  {item.kind === 'invoice' && <FileText className="w-4 h-4 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />}
                   {item.kind === 'payment' && <DollarSign className="w-4 h-4 text-[var(--pos)]" />}
-                  {item.kind === 'email' && <Mail className="w-4 h-4 text-[var(--brass)] dark:text-[var(--brass)]" />}
+                  {item.kind === 'email' && <Mail className="w-4 h-4 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />}
                   {item.kind === 'note' && <StickyNote className="w-4 h-4 text-[var(--warn)] dark:text-[var(--warn)]" />}
                 </span>
                 <div className="min-w-0">

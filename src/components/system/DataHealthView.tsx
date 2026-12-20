@@ -23,7 +23,7 @@ type HealthText = ReturnType<typeof useScreenText>;
 
 const SEVERITY: Record<CheckSeverity, { className: string }> = {
   high: { className: 'text-[var(--neg)] border-[var(--neg)]' },
-  medium: { className: 'text-[var(--brass)] border-[var(--brass)]' },
+  medium: { className: 'text-[var(--brass-text)] border-[var(--brass)]' },
   low: { className: 'text-[var(--muted)] border-[var(--line)]' },
 };
 
@@ -81,7 +81,7 @@ export default function DataHealthView() {
   return (
     <div className="p-6 md:p-8 space-y-6 max-w-5xl mx-auto text-[var(--text)]">
       <div className="flex items-center gap-4 pb-4 border-b border-[var(--line)]">
-        <Activity size={24} className="text-[var(--brass)]" aria-hidden="true" />
+        <Activity size={24} className="text-[var(--brass-text)]" aria-hidden="true" />
         <div>
           <h1 className="text-2xl font-bold">{healthText('health.title', 'Data health')}</h1>
           <p className="text-xs text-[var(--muted)]">{healthText('health.subtitle', '{count} checks on your books: entries that don\'t balance, duplicate numbers, missing accounts, wrong dates and more. Updated as you work.', { count: DATA_CHECKS.length })}</p>

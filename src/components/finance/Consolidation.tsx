@@ -46,7 +46,7 @@ export default function Consolidation() {
       <div className="px-4 sm:px-8 py-6 bg-[var(--surface)] border-b border-[var(--line)] text-[var(--text)] flex flex-col sm:flex-row justify-between items-start gap-4 shadow-sm">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-3 text-[var(--text)]">
-            <Layers className="w-6 h-6 text-[var(--brass)]" />
+            <Layers className="w-6 h-6 text-[var(--brass-text)]" />
             Multi-Entity Consolidation
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
@@ -98,7 +98,7 @@ export default function Consolidation() {
                 <div className="col-span-2 text-right">Transactions</div>
                 <div className="col-span-2 text-right">Total Revenue</div>
                 <div className="col-span-2 text-right">Total Expenses</div>
-                <div className="col-span-2 text-right text-[var(--brass)] dark:text-[var(--brass)]">Net Income</div>
+                <div className="col-span-2 text-right text-[var(--brass-text)] dark:text-[var(--brass-text)]">Net Income</div>
               </div>
 
               {summary.worldStatements.map(stmt => (
@@ -110,7 +110,7 @@ export default function Consolidation() {
                   <div className="col-span-2 text-right text-[var(--muted)]">{stmt.transactionCount}</div>
                   <div className="col-span-2 text-right text-[var(--pos)] tabular-nums">{formatCurrency(stmt.totalRevenueCents)}</div>
                   <div className="col-span-2 text-right text-[var(--text)] tabular-nums">{formatCurrency(stmt.totalExpenseCents)}</div>
-                  <div className={cn("col-span-2 text-right font-bold", stmt.netIncomeCents >= 0 ? "text-[var(--brass)] dark:text-[var(--brass)]" : "text-[var(--neg)]", "tabular-nums")}>
+                  <div className={cn("col-span-2 text-right font-bold", stmt.netIncomeCents >= 0 ? "text-[var(--brass-text)] dark:text-[var(--brass-text)]" : "text-[var(--neg)]", "tabular-nums")}>
                     {formatCurrency(stmt.netIncomeCents)}
                   </div>
                 </div>
@@ -121,7 +121,7 @@ export default function Consolidation() {
                 <div className="col-span-2 text-right text-[var(--muted)]">{transactions.length}</div>
                 <div className="col-span-2 text-right text-[var(--pos)] tabular-nums">{formatCurrency(summary.consolidatedRevenueCents)}</div>
                 <div className="col-span-2 text-right text-[var(--faint)] tabular-nums">{formatCurrency(summary.consolidatedExpenseCents)}</div>
-                <div className={cn("col-span-2 text-right font-bold text-base", summary.consolidatedNetIncomeCents >= 0 ? "text-[var(--brass)]" : "text-[var(--neg)]", "tabular-nums")}>
+                <div className={cn("col-span-2 text-right font-bold text-base", summary.consolidatedNetIncomeCents >= 0 ? "text-[var(--brass-text)]" : "text-[var(--neg)]", "tabular-nums")}>
                   {formatCurrency(summary.consolidatedNetIncomeCents)}
                 </div>
               </div>
@@ -147,7 +147,7 @@ export default function Consolidation() {
               </div>
               <div className="p-5 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <div className="flex items-center gap-2 text-xs font-bold uppercase text-[var(--muted)]">
-                  <Globe className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" />
+                  <Globe className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
                   Bilateral Identity Hashes
                 </div>
                 <p className="text-2xl font-black mt-2 text-[var(--text)]">

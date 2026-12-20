@@ -67,8 +67,8 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
 
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-[var(--brass)]/10 text-[var(--brass)] rounded-xl flex items-center justify-center border border-[var(--brass)]/30">
-                    <Sliders aria-hidden="true" size={24} className="text-[var(--brass)]" />
+                  <div className="w-12 h-12 bg-[var(--brass)]/10 text-[var(--brass-text)] rounded-xl flex items-center justify-center border border-[var(--brass)]/30">
+                    <Sliders aria-hidden="true" size={24} className="text-[var(--brass-text)]" />
                   </div>
                   <div>
                     <h2 className="text-xl font-black uppercase tracking-tight italic">Global Baseline Billing & Multiplier Registry</h2>
@@ -98,11 +98,11 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     className="mb-6 p-4 bg-[var(--brass)]/40 border border-[var(--brass)]/30 rounded-xl space-y-3"
                   >
                     <div className="flex justify-between items-center text-xs font-mono">
-                      <span className="text-[var(--brass)] uppercase font-black tracking-widest text-xs flex items-center gap-2">
+                      <span className="text-[var(--brass-text)] uppercase font-black tracking-widest text-xs flex items-center gap-2">
                         <Loader2 aria-hidden="true" size={12} className="animate-spin" />
                         {bulkSyncStatusText}
                       </span>
-                      <span className="text-[var(--brass)] font-bold text-xs">
+                      <span className="text-[var(--brass-text)] font-bold text-xs">
                         {bulkSyncProgress} / {bulkSyncTotal} ({bulkSyncTotal > 0 ? Math.round((bulkSyncProgress / bulkSyncTotal) * 100) : 0}%)
                       </span>
                     </div>
@@ -124,7 +124,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     <label htmlFor={`${formId}-credit-multiplier`} className="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5">
                       Credit Cost Multiplier
                     </label>
-                    <span className="text-xs font-mono text-[var(--brass)] font-bold">{globalConfig.creditCostMultiplier}x</span>
+                    <span className="text-xs font-mono text-[var(--brass-text)] font-bold">{globalConfig.creditCostMultiplier}x</span>
                   </div>
                   <input
                     id={`${formId}-credit-multiplier`}
@@ -149,7 +149,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     <label htmlFor={`${formId}-spend-multiplier`} className="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5">
                       Platform spend Multiplier
                     </label>
-                    <span className="text-xs font-mono text-[var(--brass)] font-bold">{globalConfig.quotaCentsMultiplier}x</span>
+                    <span className="text-xs font-mono text-[var(--brass-text)] font-bold">{globalConfig.quotaCentsMultiplier}x</span>
                   </div>
                   <input
                     id={`${formId}-spend-multiplier`}
@@ -262,7 +262,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
               <div className="absolute inset-0 technical-grid opacity-[0.01] pointer-events-none" />
 
               <div className="flex items-center gap-3 pb-6 border-b border-[var(--line)] mb-6">
-                <div className="w-10 h-10 bg-[var(--brass)]/5 text-[var(--brass)] rounded-xl flex items-center justify-center">
+                <div className="w-10 h-10 bg-[var(--brass)]/5 text-[var(--brass-text)] rounded-xl flex items-center justify-center">
                   <Calculator aria-hidden="true" size={18} />
                 </div>
                 <div>
@@ -278,7 +278,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">Load-Test Queries per Month</span>
-                    <span className="text-xs font-mono font-black text-[var(--brass)]">{simulatedQueries.toLocaleString()} / mo</span>
+                    <span className="text-xs font-mono font-black text-[var(--brass-text)]">{simulatedQueries.toLocaleString()} / mo</span>
                   </div>
                   <input
                     aria-label="Load-test queries per month"
@@ -300,7 +300,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
                     <span className="text-xs font-black uppercase tracking-wider text-[var(--muted)]">Proportion of Custom Key Users</span>
-                    <span className="text-xs font-mono font-black text-[var(--brass)]">{customKeyRatio}% of tenants</span>
+                    <span className="text-xs font-mono font-black text-[var(--brass-text)]">{customKeyRatio}% of tenants</span>
                   </div>
                   <input
                     aria-label="Proportion of custom key users"
@@ -343,7 +343,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 {/* 3 */}
                 <div className="space-y-1 border-[var(--line)] sm:border-l sm:pl-6">
                   <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest block">System Key Royaltiy Yield</span>
-                  <div className="text-xl font-mono font-black text-[var(--brass)]">
+                  <div className="text-xl font-mono font-black text-[var(--brass-text)]">
                     {Math.round(simulatedQueries * (customKeyRatio / 100) * globalConfig.customKeyCreditCharge).toLocaleString()} cr
                   </div>
                   <span className="text-xs font-bold text-[var(--muted)] leading-none">Royalty fee extracted from bypass API</span>
@@ -387,7 +387,7 @@ emptyRow={<tr>
                         </td>
                       </tr>}
 columns={[
-{ header: "Workspace Identity / Name", headClassName: "py-4 px-4", className: "py-4 px-4", cell: ({ tenant }) => (<><div className="font-mono text-xs text-[var(--muted)] font-bold tracking-tight group-hover:text-[var(--brass)]">
+{ header: "Workspace Identity / Name", headClassName: "py-4 px-4", className: "py-4 px-4", cell: ({ tenant }) => (<><div className="font-mono text-xs text-[var(--muted)] font-bold tracking-tight group-hover:text-[var(--brass-text)]">
                                 {tenant.id}
                               </div>
                               <div className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 truncate max-w-[200px]">
@@ -395,19 +395,19 @@ columns={[
                               </div></>) },
 { header: "Plan", headClassName: "py-4 px-4 text-center", className: "py-4 px-4 text-center", cell: ({ tenant }) => (<span className={cn(
                                 "text-xs px-2 py-0.5 rounded-md font-medium uppercase tracking-wider border",
-                                tenant.plan === 'enterprise' ? "bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)]" :
+                                tenant.plan === 'enterprise' ? "bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]" :
                                 tenant.plan === 'growth' ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30" :
                                 "bg-[var(--ink)] text-[var(--muted)] border-[var(--line)]"
                               )}>
                                 {tenant.plan || 'sandbox'}
                               </span>) },
 { header: "Max Seats", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs font-bold", cell: ({ tenant }) => (tenant.maxSeats || 3) },
-{ header: "Compute Bal", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass)] font-bold", cell: () => ('Not available') },
+{ header: "Compute Bal", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)] font-bold", cell: () => ('Not available') },
 { header: "Quota ($)", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--pos)] font-bold", cell: ({ tenant }) => (formatPlatformUsdQuota(tenant.apiQuotaMonthlyLimitCents || 0)) },
 { header: "Used ($)", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--neg)] font-bold", cell: ({ usedDollars }) => (<>${usedDollars}</>) },
-{ header: "Cost/User", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass)] font-bold", cell: ({ costPerUser }) => (<>${costPerUser}</>) },
+{ header: "Cost/User", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)] font-bold", cell: ({ costPerUser }) => (<>${costPerUser}</>) },
 { header: "Tx Rows", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--muted)]", cell: () => ('Not available') },
-{ header: "Approx. Requests", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass)]", cell: ({ tenant }) => ((tenant.requestCount || 0).toLocaleString()) },
+{ header: "Approx. Requests", headClassName: "py-4 px-4 text-right", className: "py-4 px-4 text-right font-mono text-xs text-[var(--brass-text)]", cell: ({ tenant }) => ((tenant.requestCount || 0).toLocaleString()) },
 { header: "Status", headClassName: "py-4 px-4 text-center", className: "py-4 px-4 text-center", cell: ({ tenant, isSpiking }) => (isSpiking ? (
                                 <span className="bg-[var(--neg)]/10 border border-[var(--neg)]/30 text-[var(--neg)] px-2 py-0.5 rounded-lg text-xs font-medium uppercase tracking-wider inline-flex items-center gap-1 shadow-3xs">
                                   Spiking

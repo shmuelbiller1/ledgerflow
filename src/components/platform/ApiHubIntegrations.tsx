@@ -56,7 +56,7 @@ const REASON_BADGE_TONE: Record<string, string> = {
   UNMAPPED_TAX_RATE: 'bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]',
   MISSING_COUNTERPARTY: 'bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]',
   PERIOD_LOCKED: 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30',
-  CURRENCY_MISMATCH: 'bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)]',
+  CURRENCY_MISMATCH: 'bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]',
   UNBALANCED_DOCUMENT: 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30',
   VALIDATION_REFUSED: 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)]',
 };

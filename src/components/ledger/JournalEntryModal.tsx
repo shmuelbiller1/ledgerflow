@@ -545,7 +545,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                            setDescription(words.join(' ') + ' ');
                            setSuggestion(null);
                         }}
-                        className="absolute right-4 top-1/2 translate-y-1 py-1 px-3 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass)] rounded-lg text-xs font-black uppercase flex items-center gap-2 hover:bg-[var(--brass-soft)]/80 transition-all shadow-lg z-20 cursor-pointer"
+                        className="absolute right-4 top-1/2 translate-y-1 py-1 px-3 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass-text)] rounded-lg text-xs font-black uppercase flex items-center gap-2 hover:bg-[var(--brass-soft)]/80 transition-all shadow-lg z-20 cursor-pointer"
                       >
                         <TypeIcon size={10} />
                         Did you mean "{suggestion}"?
@@ -636,7 +636,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   )}
                   {canSaveTemplates && (templateName === null ? (
                     <button type="button" onClick={() => setTemplateName(chosenTemplate?.name || description.trim())}
-                      className="text-xs font-semibold text-[var(--brass)] hover:underline cursor-pointer">Save as template</button>
+                      className="text-xs font-semibold text-[var(--brass-text)] hover:underline cursor-pointer">Save as template</button>
                   ) : (
                     <span className="flex flex-wrap items-center gap-2">
                       <input aria-label="Template name" value={templateName} maxLength={60} onChange={e => setTemplateName(e.target.value)} placeholder="e.g. Monthly payroll accrual"

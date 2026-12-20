@@ -41,7 +41,7 @@ export default function VendorReturnFields({ lines, value, onChange, currency, o
         ]}
       />
       {costCents > 0 && (
-        <button type="button" onClick={() => onUseCost(costCents)} className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
+        <button type="button" onClick={() => onUseCost(costCents)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
           Credit their cost: {formatCurrency(costCents, currency)}
         </button>
       )}

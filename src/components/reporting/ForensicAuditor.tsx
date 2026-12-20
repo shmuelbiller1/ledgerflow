@@ -190,7 +190,7 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
             </div>
             
             <div className="flex items-start gap-3 p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl">
-               <Fingerprint className="text-[var(--brass)] shrink-0 mt-0.5" size={16} />
+               <Fingerprint className="text-[var(--brass-text)] shrink-0 mt-0.5" size={16} />
                <p className="text-xs text-[var(--muted)] leading-relaxed font-medium">
                   {reportText('r.the-statistical-distribution-aligns', 'The statistical distribution aligns')} <span className="text-[var(--text)] font-bold">{riskLevel === 'NOMINAL' ? reportText('r.nominally', 'nominally') : reportText('r.irregularly', 'irregularly')}</span> {reportText('r.with-logarithmic-scales', 'with logarithmic scales.')} {riskLevel !== 'NOMINAL' && reportText('r.a-deviation-in-digit-frequency-marks-potential-a', 'A deviation in digit frequency marks potential administrative processing issues.')}
                </p>
@@ -216,7 +216,7 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
 
             <div className="p-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl space-y-4">
                <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-widest flex items-center gap-2">
-                  <Zap size={12} className="text-[var(--brass)]" />
+                  <Zap size={12} className="text-[var(--brass-text)]" />
                   {reportText('r.target-audit-recommendations', 'Target Audit Recommendations')}
                </h3>
                <div className="space-y-3">

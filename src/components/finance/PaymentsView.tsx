@@ -83,7 +83,7 @@ function PaymentsView() {
       <div className="flex flex-col md:flex-row gap-4 mb-8">
         <div className="relative flex-1 group">
           <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-            <Search aria-hidden="true" size={18} className="text-[var(--muted)] group-focus-within:text-[var(--brass)] transition-colors" />
+            <Search aria-hidden="true" size={18} className="text-[var(--muted)] group-focus-within:text-[var(--brass-text)] transition-colors" />
           </div>
           <input aria-label="Search payments by entity, method, or reference"
             type="text"
@@ -156,21 +156,21 @@ columns={[
                         type="button"
                         aria-label={`Files for payment ${payment.reference || payment.contactName || payment.id}`}
                         onClick={() => setFilesPayment(payment)}
-                        className="p-2 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                        className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
                         title="Attached files"
                       >
                         <Paperclip aria-hidden="true" size={16} />
                       </button>
                       <button aria-label="Preview PDF Receipt"
                         onClick={() => setPreviewPayment(payment)}
-                        className="p-2 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                        className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
                         title="Preview PDF Receipt"
                       >
                         <Eye aria-hidden="true" size={16} />
                       </button>
                       <button aria-label="Download PDF Receipt"
                         onClick={() => downloadDocumentPdf('payment', payment.id, currentWorkspaceId || 'default', `receipt_${payment.number || payment.id}.pdf`)}
-                        className="p-2 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                        className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
                         title="Download PDF Receipt"
                       >
                         <Download aria-hidden="true" size={16} />
@@ -178,7 +178,7 @@ columns={[
                       {canPrintCheques && payment.direction === 'made' && payment.status !== 'void' && (
                         <button type="button" aria-label={`Print cheque for ${payment.contactName || 'the vendor'}`}
                           onClick={() => downloadDocumentPdf('cheque', payment.id, currentWorkspaceId || 'default', `cheque_${payment.reference || payment.number || payment.id}.pdf`)}
-                          className="p-2 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                          className="p-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
                           title="Print cheque (US Letter, cheque on top)">
                           <Printer aria-hidden="true" size={16} />
                         </button>

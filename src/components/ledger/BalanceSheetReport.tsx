@@ -51,7 +51,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
   /** the accounts whose balances make the earnings on this date (the same rule as calculateNetIncome) */
   const earningsAccountIds = accounts.filter(isEarningsAccount).map(account => account.id);
   const cashReason = 'Cash basis totals include the server’s cash adjustments; switch to accrual to open the entries.';
-  const entriesLink = "min-h-11 px-1 text-xs font-bold uppercase tracking-wider text-[var(--muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--brass)] focus-visible:text-[var(--focus)] disabled:no-underline disabled:opacity-60 self-end";
+  const entriesLink = "min-h-11 px-1 text-xs font-bold uppercase tracking-wider text-[var(--muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)] focus-visible:text-[var(--focus)] disabled:no-underline disabled:opacity-60 self-end";
   // Account groups (K-14): the same accounts, a group's children indented under their parent with a
   // subtotal under them. A group starts open, and the section totals below are the report's own.
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());

@@ -45,7 +45,7 @@ export const PricingPage: React.FC = () => {
                   <h2 className="text-xl font-bold text-[var(--text)]">{tier.name}</h2>
                   {tier.id === 'growth' && <Zap className="w-5 h-5 text-[var(--warn)]" />}
                   {tier.id === 'pro' && <Shield className="w-5 h-5 text-[var(--pos)]" />}
-                  {tier.id === 'enterprise' && <Building className="w-5 h-5 text-[var(--brass)]" />}
+                  {tier.id === 'enterprise' && <Building className="w-5 h-5 text-[var(--brass-text)]" />}
                 </div>
 
                 <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] min-h-[36px] mb-6">

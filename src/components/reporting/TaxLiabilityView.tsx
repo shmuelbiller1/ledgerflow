@@ -166,7 +166,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
     <div className="p-6 space-y-6 max-w-5xl mx-auto text-[var(--text)]">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div className="flex items-center gap-3">
-          <Receipt className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
+          <Receipt className="w-6 h-6 text-[var(--brass-text)]" aria-hidden="true" />
           <div>
             <Heading className="text-xl font-bold">{reportText('r.tax-return', 'Tax return')}</Heading>
             <p className="text-xs text-[var(--muted)]">{reportText('r.tax-on-sales-and-purchases-for-the-period-in', 'Tax on sales and purchases for the period, in')} {currency}{reportText('r.drafts-and-voided-documents-are-left-out', '. Drafts and voided documents are left out.')}</p>

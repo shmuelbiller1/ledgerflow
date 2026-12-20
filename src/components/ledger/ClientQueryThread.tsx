@@ -105,7 +105,7 @@ export default function ClientQueryThread({ query, workspaceId, uid, role, onOpe
           />
           <div className="flex flex-wrap items-center justify-end gap-2">
             {onOpenEntry && (
-              <button type="button" onClick={() => onOpenEntry(query.transactionId)} className="mr-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
+              <button type="button" onClick={() => onOpenEntry(query.transactionId)} className="mr-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
                 <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> Open the entry
               </button>
             )}
@@ -121,7 +121,7 @@ export default function ClientQueryThread({ query, workspaceId, uid, role, onOpe
         </div>
       )}
       {query.status === 'closed' && onOpenEntry && (
-        <button type="button" onClick={() => onOpenEntry(query.transactionId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
+        <button type="button" onClick={() => onOpenEntry(query.transactionId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> Open the entry
         </button>
       )}

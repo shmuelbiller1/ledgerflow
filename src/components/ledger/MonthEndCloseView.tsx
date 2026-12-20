@@ -371,7 +371,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {item.status !== 'done' && tab && (
-                      <button type="button" onClick={() => setActiveTab(tab)} className="text-xs font-semibold text-[var(--brass)] hover:underline inline-flex items-center gap-1">
+                      <button type="button" onClick={() => setActiveTab(tab)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline inline-flex items-center gap-1">
                         Open <ArrowRight className="w-3 h-3" aria-hidden="true" />
                       </button>
                     )}
@@ -431,7 +431,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                       <span className="block text-xs text-[var(--muted)]">{m.detail}{m.issue === 'amount' ? ` (document ${formatCurrency(m.expectedCents, baseCurrency)}, ledger ${formatCurrency(m.postedCents, baseCurrency)})` : ''}</span>
                     </span>
                     {canSign && (
-                      <button type="button" disabled={busy} onClick={() => repost([m])} className="text-xs font-semibold text-[var(--brass)] hover:underline disabled:opacity-50">Repost</button>
+                      <button type="button" disabled={busy} onClick={() => repost([m])} className="text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">Repost</button>
                     )}
                   </li>
                 ))}

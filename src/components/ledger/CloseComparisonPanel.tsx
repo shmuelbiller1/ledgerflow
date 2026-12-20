@@ -133,7 +133,7 @@ export default function CloseComparisonPanel({ month, currency }: { month: strin
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h2 id="close-comparison" className="text-lg font-medium text-[var(--text)] flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-[var(--brass)]" aria-hidden="true" /> Compare {monthLabel(result.month)}
+            <TrendingUp className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Compare {monthLabel(result.month)}
           </h2>
           <p className="text-sm text-[var(--muted)] mt-1">
             This month beside the month before it and the same month last year. A big move is at least

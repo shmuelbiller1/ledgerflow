@@ -51,7 +51,7 @@ const LoadedReport: React.FC<Props> = ({
       <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
         <div>
           <h2 className="text-lg font-bold text-[var(--text)] flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-[var(--brass)] dark:text-[var(--brass)]" />
+            <Calendar className="w-5 h-5 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
             {reportText('r.monthly-averages-outlier-forensics', 'Monthly Averages & Outlier Forensics (')}{selectedYear})
           </h2>
           <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-0.5">

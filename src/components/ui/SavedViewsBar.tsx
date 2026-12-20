@@ -112,7 +112,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5 leading-tight">
                       <span className="break-words" title={view.name}>{view.name}</span>
                       {view.isDefault && !compact && (
-                        <span className="text-xs px-1 py-0.2 bg-[var(--brass)]/20 text-[var(--brass)] rounded font-semibold uppercase tracking-wider">
+                        <span className="text-xs px-1 py-0.2 bg-[var(--brass)]/20 text-[var(--brass-text)] rounded font-semibold uppercase tracking-wider">
                           Default
                         </span>
                       )}
@@ -148,7 +148,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
           {currentSearchTerm && !isSavePromptOpen && (
             <button
               onClick={() => setIsSavePromptOpen(true)}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-[var(--brass)]/10 text-[var(--brass)] hover:bg-[var(--brass)]/20 rounded-lg border border-[var(--brass)]/30 transition-all cursor-pointer"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium bg-[var(--brass)]/10 text-[var(--brass-text)] hover:bg-[var(--brass)]/20 rounded-lg border border-[var(--brass)]/30 transition-all cursor-pointer"
             >
               <Plus aria-hidden="true" size={13} />
               <span>Save Active Search</span>

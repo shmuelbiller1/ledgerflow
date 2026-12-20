@@ -121,10 +121,10 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
 
   return (
     <>
-      <button type="button" onClick={() => open('cost')} className="block ml-auto text-xs font-semibold text-[var(--brass)] hover:underline">
+      <button type="button" onClick={() => open('cost')} className="block ml-auto text-xs font-semibold text-[var(--brass-text)] hover:underline">
         Add cost<span className="sr-only"> to {asset.name}</span>
       </button>
-      <button type="button" onClick={() => open('service')} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass)] hover:underline">
+      <button type="button" onClick={() => open('service')} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
         Place in service<span className="sr-only"> {asset.name}</span>
       </button>
       {mode && (

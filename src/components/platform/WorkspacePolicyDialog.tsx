@@ -68,7 +68,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                       className={cn(
                         "px-3 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap",
                         activeFormTab === 'tier'
-                          ? "bg-[var(--brass)]/10 text-[var(--brass)] border border-[var(--brass)]/20"
+                          ? "bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20"
                           : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                       )}
                     >
@@ -80,7 +80,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                       className={cn(
                         "px-3 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap",
                         activeFormTab === 'access'
-                          ? "bg-[var(--brass)]/10 text-[var(--brass)] border border-[var(--brass)]/20"
+                          ? "bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20"
                           : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                       )}
                     >
@@ -92,7 +92,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                       className={cn(
                         "px-3 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap",
                         activeFormTab === 'credits'
-                          ? "bg-[var(--brass)]/10 text-[var(--brass)] border border-[var(--brass)]/20"
+                          ? "bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20"
                           : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                       )}
                     >
@@ -104,7 +104,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                       className={cn(
                         "px-3 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap",
                         activeFormTab === 'roadmap'
-                          ? "bg-[var(--brass)]/10 text-[var(--brass)] border border-[var(--brass)]/20"
+                          ? "bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20"
                           : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                       )}
                     >
@@ -116,7 +116,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                       className={cn(
                         "px-3 py-2 text-xs font-black uppercase tracking-wider rounded-lg transition-all flex items-center gap-1.5 whitespace-nowrap",
                         activeFormTab === 'rates'
-                          ? "bg-[var(--brass)]/10 text-[var(--brass)] border border-[var(--brass)]/20"
+                          ? "bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20"
                           : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                       )}
                     >
@@ -175,10 +175,10 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                             formState.plan === 'enterprise' ? "bg-[var(--brass-soft)] border-[var(--brass-line)] shadow-3xs" : "bg-[var(--surface)] border-[var(--line)] opacity-60"
                           )}>
                             <div className="flex justify-between items-center mb-1">
-                              <span className="text-xs font-black text-[var(--brass)] uppercase tracking-tight flex items-center gap-1">
+                              <span className="text-xs font-black text-[var(--brass-text)] uppercase tracking-tight flex items-center gap-1">
                                 <Building aria-hidden="true" size={10} /> Institutional Enterprise
                               </span>
-                              <span className="text-xs font-black uppercase text-[var(--brass)] bg-[var(--brass-soft)] px-2 py-0.5 rounded-lg">Custom Quote</span>
+                              <span className="text-xs font-black uppercase text-[var(--brass-text)] bg-[var(--brass-soft)] px-2 py-0.5 rounded-lg">Custom Quote</span>
                             </div>
                             <p className="text-xs text-[var(--muted)] font-medium lowercase first-letter:uppercase">Allocates custom credits (e.g. 5M+ credits), unlimited concurrent rate boundaries, VIP status.</p>
                           </div>
@@ -190,7 +190,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                     {activeFormTab === 'access' && (
                       <div className="space-y-4">
                         <div className="p-4 bg-[var(--ink)] rounded-xl border border-[var(--line)] flex items-center gap-3">
-                          <Users aria-hidden="true" size={16} className="text-[var(--brass)]" />
+                          <Users aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
                           <div>
                             <p className="text-xs font-black text-[var(--text)]">Seat Limits & Operations</p>
                             <p className="text-xs text-[var(--muted)]">Determine user access size per tenant. If seats count surpasses maximum limit, further user registration is blocked automatically.</p>
@@ -261,7 +261,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                     {activeFormTab === 'credits' && (
                       <div className="space-y-4">
                         <div className="p-4 bg-[var(--brass-soft)] rounded-xl border border-[var(--brass-line)] flex items-center gap-3">
-                          <Gift aria-hidden="true" size={16} className="text-[var(--brass)]" />
+                          <Gift aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
                           <div>
                             <p className="text-xs font-black text-[var(--text)]">Assign Free Promotional Allocations</p>
                             <p className="text-xs text-[var(--muted)]">Inject computational balance credits for testing, marketing, or to reward long-term institutional customers with free credit balances.</p>
@@ -296,14 +296,14 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                             <button
                               type="button"
                               onClick={() => setFormState(prev => ({ ...prev, computeCreditBalance: prev.computeCreditBalance + 150000 }))}
-                              className="px-3 py-2.5 bg-[var(--brass)]/5 hover:bg-[var(--brass)]/10 text-[var(--brass)] border border-[var(--brass)]/20 rounded-xl text-xs font-black uppercase transition"
+                              className="px-3 py-2.5 bg-[var(--brass)]/5 hover:bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20 rounded-xl text-xs font-black uppercase transition"
                             >
                               +150k Promo
                             </button>
                             <button
                               type="button"
                               onClick={() => setFormState(prev => ({ ...prev, computeCreditBalance: prev.computeCreditBalance + 1000000 }))}
-                              className="px-3 py-2.5 bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] text-[var(--brass)] border border-[var(--brass-line)] rounded-xl text-xs font-black uppercase transition"
+                              className="px-3 py-2.5 bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] text-[var(--brass-text)] border border-[var(--brass-line)] rounded-xl text-xs font-black uppercase transition"
                             >
                               +1M Credits
                             </button>
@@ -316,7 +316,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                     {activeFormTab === 'roadmap' && (
                       <div className="space-y-4 text-left">
                         <div className="p-4 bg-[var(--brass)]/5 rounded-xl border border-[var(--brass)]/10 flex items-center gap-3">
-                          <DollarSign aria-hidden="true" size={16} className="text-[var(--brass)]" />
+                          <DollarSign aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
                           <div>
                             <p className="text-xs font-black text-[var(--text)]">Monetization & API Limits ($)</p>
                             <p className="text-xs text-[var(--muted)]">Establish maximum billing limits per workspace to charge for premium services. Limit over-spending and manage enterprise custom invoicing.</p>

@@ -174,7 +174,7 @@ const ForensicAudit = React.memo(() => {
         <div className="xl:col-span-12 google-card p-4 md:p-10 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] overflow-hidden relative">
            <div className="relative z-10 flex flex-col lg:flex-row gap-12">
               <div className="lg:w-1/3 space-y-6">
-                 <div className="flex items-center gap-3 text-[var(--brass)]">
+                 <div className="flex items-center gap-3 text-[var(--brass-text)]">
                     <Fingerprint size={28} />
                     <h2 className="text-xl font-medium uppercase tracking-wider text-[var(--contrast-fg)]">{auditText('audit.benford.title', 'Benford Patterns')}</h2>
                  </div>
@@ -221,7 +221,7 @@ const ForensicAudit = React.memo(() => {
            <div className="flex items-center justify-between">
               <div>
                  <h2 className="text-xl font-black text-[var(--text)] uppercase tracking-widest flex items-center gap-3">
-                    <Brain className="text-[var(--brass)]" size={24} />
+                    <Brain className="text-[var(--brass-text)]" size={24} />
                     {auditText('audit.outliers.title', 'Statistical Outliers')}
                  </h2>
                  <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1">{scan?.state === 'ready' && scan.info?.currency
@@ -277,7 +277,7 @@ const ForensicAudit = React.memo(() => {
            </div>
 
            <div className="google-card p-4 md:p-8 border-[var(--line)] bg-[var(--contrast-bg)] text-[var(--contrast-fg)]">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--brass)] mb-6">
+              <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--brass-text)] mb-6">
                  {auditText('audit.protocol', 'Audit Protocol')}
               </h3>
               <p className="text-xs text-[var(--faint)] leading-relaxed">

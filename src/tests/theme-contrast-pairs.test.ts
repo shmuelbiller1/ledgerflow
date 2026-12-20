@@ -51,7 +51,7 @@ function parseTheme(css: string, selector: string): Theme {
   const match = css.match(new RegExp(`${selector.replace(/[.*]/g, (m) => `\\${m}`)}[^:}\\n]*\\{([^}]*)\\}`));
   if (!match) throw new Error(`theme block ${selector} not found in index.css`);
   const out: Theme = {};
-  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|text|muted|faint|brass-hover|on-brass|brass|pos|neg|focus):\s*(#[0-9A-Fa-f]{6})/g)) {
+  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|text|muted|faint|brass-hover|brass-text|on-brass|brass|pos|neg|focus):\s*(#[0-9A-Fa-f]{6})/g)) {
     out[decl[1]] = decl[2].toUpperCase();
   }
   return out;
@@ -120,6 +120,19 @@ describe('theme background/foreground pairs (A-260)', () => {
         const selectedSurface = composite(theme.brass, surface, alpha);
         assert.ok(contrastRatio(theme.text, selectedSurface) >= AA_NORMAL_TEXT - 0.005, `${themeName}: selected text on tinted surface misses AA`);
         assert.ok(contrastRatio(theme.brass, selectedSurface) >= 3, `${themeName}: selected border/focus cue misses non-text contrast`);
+      }
+    });
+
+    test(`${themeName}: --brass-text on brass tints from 5% to 20% meets AA on every surface`, () => {
+      const theme = themes[themeName];
+      assert.ok(theme['brass-text'], `${themeName} defines --brass-text`);
+      for (const alpha of [0.05, 0.1, 0.14, 0.15, 0.2]) {
+        for (const surface of ['ink', 'surface', 'panel', 'elevated']) {
+          const tinted = composite(theme.brass, theme[surface], alpha);
+          const ratio = contrastRatio(theme['brass-text'], tinted);
+          assert.ok(ratio >= AA_NORMAL_TEXT - 0.005,
+            `${themeName}: --brass-text on ${Math.round(alpha * 100)}% brass over --${surface} is ${ratio.toFixed(2)}:1, below 4.5:1`);
+        }
       }
     });
   }

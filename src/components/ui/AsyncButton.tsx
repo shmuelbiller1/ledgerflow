@@ -53,7 +53,7 @@ export default function AsyncButton({
     secondary: "bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)]",
     danger: "bg-[var(--neg)]/10 text-[var(--neg)] border border-[var(--neg)]/30/20 hover:bg-[var(--neg)]/20",
     ghost: "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] border border-transparent",
-    outline: "border-2 border-[var(--brass)] text-[var(--brass)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)]"
+    outline: "border-2 border-[var(--brass)] text-[var(--brass-text)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)]"
   };
 
   // Sizes follow the shared control scale: 44px standard target, 8px radius, 14px text,

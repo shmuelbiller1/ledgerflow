@@ -419,7 +419,7 @@ function InventoryForSession() {
               <div className="flex items-baseline gap-3">
                 <span className="text-6xl font-black tracking-tighter text-[var(--contrast-fg)]">{avgIntegrity}</span>
                 <div className="flex flex-col">
-                  <span className="text-xs font-black text-[var(--brass)] uppercase tracking-widest">Avg. Integrity</span>
+                  <span className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest">Avg. Integrity</span>
                   <span className="text-xs font-bold text-[var(--contrast-fg)]/75 uppercase tracking-tighter">Confidence Index</span>
                 </div>
               </div>

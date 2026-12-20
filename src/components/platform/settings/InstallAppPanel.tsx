@@ -15,7 +15,7 @@ export default function InstallAppPanel() {
   return (
     <section aria-labelledby={`${id}-title`} className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3">
       <h3 id={`${id}-title`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-        <Download aria-hidden="true" size={15} className="text-[var(--brass)]" />
+        <Download aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
         Install {BRAND_NAME}
       </h3>
       {isInstalled ? (

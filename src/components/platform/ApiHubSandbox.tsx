@@ -165,7 +165,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                         <label htmlFor={`${formId}-idempotency`} className="text-xs font-black uppercase text-[var(--muted)]">Idempotency Cryptic Key</label>
                         <button
                           onClick={() => setFieldIdempotencyKey("lf_idem_" + crypto.randomUUID())}
-                          className="text-xs font-bold text-[var(--brass)] hover:underline bg-transparent border-0 cursor-pointer"
+                          className="text-xs font-bold text-[var(--brass-text)] hover:underline bg-transparent border-0 cursor-pointer"
                         >
                           Regenerate
                         </button>
@@ -275,7 +275,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                         <label htmlFor={`${formId}-descriptions`} className="text-xs font-black uppercase text-[var(--muted)]">Descriptions feedstock array (one-per-line)</label>
                         <span className={cn(
                           "text-xs font-semibold px-1.5 rounded",
-                          sandboxEndpoint === 'POST_v1_brain_classify_batch' ? "bg-[var(--brass-soft)] text-[var(--brass)]" : "bg-[var(--pos)]/10 text-[var(--muted)]"
+                          sandboxEndpoint === 'POST_v1_brain_classify_batch' ? "bg-[var(--brass-soft)] text-[var(--brass-text)]" : "bg-[var(--pos)]/10 text-[var(--muted)]"
                         )}>
                           {sandboxEndpoint === 'POST_v1_brain_classify_batch' ? `${BRAND_NAME} AI engine` : "Bayesian matching pipeline"}
                         </span>

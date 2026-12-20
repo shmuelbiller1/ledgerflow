@@ -49,7 +49,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
         <div className="absolute -top-16 -left-16 w-56 h-56 bg-[var(--brass)] opacity-10 rounded-full blur-3xl hidden md:block pointer-events-none" />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass)] font-semibold mb-2 shadow-xs">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass-text)] font-semibold mb-2 shadow-xs">
               <FolderKanban aria-hidden="true" size={12} />
               DIMENSIONAL COST ARCHITECTURE
             </div>
@@ -85,7 +85,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 className="option-state min-h-11 rounded-lg px-3 text-xs font-semibold">{reportText('r.profitability', 'Profitability')}</button>
             </div>
             {activeSubTab !== 'profitability' && <div className="relative group">
-              <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-[var(--brass)] transition-colors" size={14} />
+              <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-[var(--brass-text)] transition-colors" size={14} />
               <input
                 aria-label="Search projects or tags"
                 type="text"
@@ -333,7 +333,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                       <button
                         type="button"
                         onClick={() => handleSaveProjectTemplate(selectedProject)}
-                        className="text-xs font-bold uppercase tracking-wider text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
+                        className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                       >
                         Save as template
                       </button>

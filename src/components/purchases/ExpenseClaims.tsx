@@ -80,11 +80,11 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
     <section aria-labelledby="claims-title" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <h2 id="claims-title" className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
-          <Receipt className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" />
+          <Receipt className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
           Expense claims {waiting.length > 0 && <span className="text-[var(--muted)] font-normal">· {waiting.length} waiting</span>}
         </h2>
         {canSubmit && (
-          <button type="button" onClick={() => setCreating(true)} className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline flex items-center gap-1">
+          <button type="button" onClick={() => setCreating(true)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline flex items-center gap-1">
             <Plus className="w-3.5 h-3.5" aria-hidden="true" /> New expense claim
           </button>
         )}
@@ -139,7 +139,7 @@ export default function ExpenseClaims({ bills, vendors, accounts, userRole: role
                 <span className="font-mono font-bold">{formatCurrency(b.amountCents || 0, b.currency || currency)}</span>
                 {canSubmit && (
                   <button type="button" onClick={() => setSubmittingDraft(b)}
-                    className="px-2 py-1 text-xs font-semibold rounded border border-[var(--line)] text-[var(--brass)] dark:text-[var(--brass)]">Say who paid</button>
+                    className="px-2 py-1 text-xs font-semibold rounded border border-[var(--line)] text-[var(--brass-text)] dark:text-[var(--brass-text)]">Say who paid</button>
                 )}
               </li>
             ))}
@@ -410,7 +410,7 @@ function NewClaimDialog({ bills, vendors, accounts, currency, draft, onClose, on
               </div>
             ))}
             <button type="button" onClick={() => setLines(prev => [...prev, blankLine(prev[prev.length - 1]?.accountId || '')])}
-              className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">+ Add a line</button>
+              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">+ Add a line</button>
           </fieldset>
           <div className="space-y-1">
             <label className="block">

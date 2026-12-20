@@ -106,7 +106,7 @@ export default function TagsSettings() {
                   </span>
                   {canChange && editing !== t.tag && (
                     <>
-                      <button type="button" onClick={() => { setEditing(t.tag); setName(t.tag); }} className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline" aria-label={`Rename ${t.tag}`}>Rename</button>
+                      <button type="button" onClick={() => { setEditing(t.tag); setName(t.tag); }} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" aria-label={`Rename ${t.tag}`}>Rename</button>
                       <button type="button" disabled={busy} onClick={() => { if (safeConfirm(`Remove the tag "${t.tag}" from ${t.total} records?`)) void change(t.tag, null); }}
                         className="text-xs text-[var(--muted)] hover:text-[var(--neg)]" aria-label={`Remove ${t.tag}`}>Remove</button>
                     </>

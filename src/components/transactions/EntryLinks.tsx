@@ -115,7 +115,7 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
           return (
             <li key={l.id} className="flex flex-wrap items-center justify-between gap-2">
               <span>
-                <button type="button" onClick={() => openRecord({ type: 'transaction', id })} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline"><bdi>{describe(id)}</bdi></button>
+                <button type="button" onClick={() => openRecord({ type: 'transaction', id })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"><bdi>{describe(id)}</bdi></button>
                 {l.note && <span className="text-xs text-[var(--muted)]"> · <bdi>{l.note}</bdi></span>}
               </span>
               {canLink && <button type="button" disabled={busy} onClick={() => void unlink(l)} className="text-xs text-[var(--neg)] hover:underline disabled:opacity-50">Unlink<span className="sr-only"> {describe(id)}</span></button>}
@@ -123,7 +123,7 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
           );
         })}
       </ul>
-      {canLink && !adding && <button type="button" disabled={busy || !currentRead?.links} onClick={() => setAdding(true)} className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline disabled:opacity-50">Link another entry</button>}
+      {canLink && !adding && <button type="button" disabled={busy || !currentRead?.links} onClick={() => setAdding(true)} className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline disabled:opacity-50">Link another entry</button>}
       {canLink && adding && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)] flex-1 min-w-60">Entry

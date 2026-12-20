@@ -49,7 +49,7 @@ export default function ReleaseNotes() {
         {releases.map(release => (
           <article key={release.id} className="space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-xs font-semibold text-[var(--brass)]">{release.weekLabel}</span>
+              <span className="text-xs font-semibold text-[var(--brass-text)]">{release.weekLabel}</span>
               <time dateTime={release.date} className="text-xs font-medium text-[var(--muted)]">
                 {release.displayDate}
               </time>

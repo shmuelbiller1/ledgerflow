@@ -191,7 +191,7 @@ function ScopedTeamSettings() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[24px]">
         <div className="space-y-1">
           <h2 className="text-xl font-black text-[var(--text)] tracking-tight flex items-center gap-2">
-            <Users aria-hidden="true" size={22} className="text-[var(--brass)]" />
+            <Users aria-hidden="true" size={22} className="text-[var(--brass-text)]" />
             Workspace Team & Role Management
           </h2>
           <p className="text-xs text-[var(--muted)] max-w-xl">
@@ -235,7 +235,7 @@ function ScopedTeamSettings() {
       <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can invite new members">
         <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] space-y-5">
           <div className="text-xs font-black uppercase tracking-wider text-[var(--muted)] flex items-center gap-1.5">
-            <UserPlus aria-hidden="true" size={15} className="text-[var(--brass)]" /> Invite Team Member or Accountant
+            <UserPlus aria-hidden="true" size={15} className="text-[var(--brass-text)]" /> Invite Team Member or Accountant
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -274,7 +274,7 @@ function ScopedTeamSettings() {
 
           {/* Selected Role Powers Explainer */}
           <div className="p-4 bg-[var(--ink)]/40 border border-[var(--line)] rounded-2xl space-y-2">
-            <div className="flex items-center justify-between text-xs font-black text-[var(--brass)] dark:text-[var(--brass)] uppercase tracking-wider">
+            <div className="flex items-center justify-between text-xs font-black text-[var(--brass-text)] dark:text-[var(--brass-text)] uppercase tracking-wider">
               <span>Role Powers: {ROLE_DESCRIPTIONS[selectedRole].title}</span>
               <Shield aria-hidden="true" size={14} />
             </div>
@@ -283,8 +283,8 @@ function ScopedTeamSettings() {
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {ROLE_DESCRIPTIONS[selectedRole].permissions.map((perm) => (
-                <span key={perm} className="px-2 py-0.5 bg-[var(--brass)]/10 border border-[var(--brass)]/20 text-[var(--brass)] dark:text-[var(--brass)] text-xs font-semibold rounded-md flex items-center gap-1">
-                  <Check aria-hidden="true" size={10} className="text-[var(--brass)] dark:text-[var(--brass)]" /> {perm}
+                <span key={perm} className="px-2 py-0.5 bg-[var(--brass)]/10 border border-[var(--brass)]/20 text-[var(--brass-text)] dark:text-[var(--brass-text)] text-xs font-semibold rounded-md flex items-center gap-1">
+                  <Check aria-hidden="true" size={10} className="text-[var(--brass-text)] dark:text-[var(--brass-text)]" /> {perm}
                 </span>
               ))}
             </div>
@@ -344,7 +344,7 @@ function ScopedTeamSettings() {
       <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] space-y-4">
         <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
           <div className="text-xs font-black uppercase tracking-wider text-[var(--muted)] flex items-center gap-2">
-            <Users aria-hidden="true" size={16} className="text-[var(--brass)]" />
+            <Users aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
             Authorized Active Workspace Members ({activeSeatCount})
           </div>
           <button
@@ -362,18 +362,18 @@ function ScopedTeamSettings() {
             {/* Owner Row */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl bg-[var(--ink)]/40 border border-[var(--line)] gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-[var(--brass)]/10 border border-[var(--brass)]/30 text-[var(--brass)] dark:text-[var(--brass)] font-black flex items-center justify-center text-xs">
+                <div className="w-9 h-9 rounded-full bg-[var(--brass)]/10 border border-[var(--brass)]/30 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-black flex items-center justify-center text-xs">
                   OW
                 </div>
                 <div>
                   <div className="text-xs font-bold text-[var(--text)] font-mono flex items-center gap-2">
                     {ownerUid || currentWorkspace?.uid || 'Primary Owner'}
-                    <span className="px-1.5 py-0.5 rounded text-xs font-black uppercase tracking-widest bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)] border border-[var(--brass)]/20">
+                    <span className="px-1.5 py-0.5 rounded text-xs font-black uppercase tracking-widest bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] border border-[var(--brass)]/20">
                       Primary
                     </span>
                   </div>
                   <div className="text-xs text-[var(--muted)] flex items-center gap-1">
-                    <ShieldCheck aria-hidden="true" size={10} className="text-[var(--brass)]" /> Workspace Creator & Owner
+                    <ShieldCheck aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> Workspace Creator & Owner
                   </div>
                 </div>
               </div>
@@ -385,7 +385,7 @@ function ScopedTeamSettings() {
                 >
                   <Activity aria-hidden="true" size={12} /> Activity Log
                 </button>
-                <span className="text-xs font-black uppercase tracking-widest px-3 py-1 rounded-lg bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)] border border-[var(--brass)]/20">
+                <span className="text-xs font-black uppercase tracking-widest px-3 py-1 rounded-lg bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] border border-[var(--brass)]/20">
                   Owner
                 </span>
               </div>
@@ -457,7 +457,7 @@ function ScopedTeamSettings() {
           <div className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/40">
               <div className="flex items-center gap-2">
-                <Activity aria-hidden="true" size={18} className="text-[var(--brass)]" />
+                <Activity aria-hidden="true" size={18} className="text-[var(--brass-text)]" />
                 <h3 id={overlayTitleId} className="text-sm font-bold text-[var(--text)] uppercase tracking-wider">
                   Member Activity History — {selectedMemberForLogs.email || selectedMemberForLogs.uid}
                 </h3>
@@ -482,7 +482,7 @@ function ScopedTeamSettings() {
                   <div key={log.id} className="p-3 bg-[var(--ink)]/30 border border-[var(--line)] rounded-xl flex items-center justify-between text-xs">
                     <div>
                       <div className="font-bold text-[var(--text)] uppercase tracking-tight flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-xs bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)] font-black">
+                        <span className="px-2 py-0.5 rounded text-xs bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-black">
                           {log.action}
                         </span>
                         <span>{log.entityType}</span>

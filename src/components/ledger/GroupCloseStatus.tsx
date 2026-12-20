@@ -73,7 +73,7 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
   return (
     <section aria-labelledby="group-close-title" className="ledger-card p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-4">
       <h3 id="group-close-title" className="text-sm font-black text-[var(--text)] flex items-center gap-2">
-        <Building2 aria-hidden="true" size={16} className="text-[var(--brass)]" /> Close across companies
+        <Building2 aria-hidden="true" size={16} className="text-[var(--brass-text)]" /> Close across companies
       </h3>
       {worldCount >= 2 && (
         <p className="text-xs text-[var(--muted)]">

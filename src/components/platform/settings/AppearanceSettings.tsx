@@ -149,7 +149,7 @@ export default function AppearanceSettings() {
       <div className="ledger-card p-8 md:p-10 bg-[var(--surface)] border border-[var(--line)] shadow-sm rounded-2xl space-y-8">
         <div className="flex items-center justify-between flex-wrap gap-4 border-b border-[var(--line)] pb-6">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass)] rounded-xl flex items-center justify-center">
+            <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass-text)] rounded-xl flex items-center justify-center">
               <Type aria-hidden="true" size={22} />
             </div>
             <div>
@@ -157,7 +157,7 @@ export default function AppearanceSettings() {
               <p className="text-xs text-[var(--muted)]">Adjust text size dynamically across all views, tables, and dashboards.</p>
             </div>
           </div>
-          <div className="px-3.5 py-1.5 bg-[var(--panel)] border border-[var(--line)] rounded-xl font-mono text-xs font-bold text-[var(--brass)]">
+          <div className="px-3.5 py-1.5 bg-[var(--panel)] border border-[var(--line)] rounded-xl font-mono text-xs font-bold text-[var(--brass-text)]">
             Current Scale: {fontSizeScale}%
           </div>
         </div>
@@ -187,10 +187,10 @@ export default function AppearanceSettings() {
         <div className="space-y-3 p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl">
           <div className="flex items-center justify-between text-xs font-bold text-[var(--text)]">
             <label htmlFor={`${settingsId}-font-scale`} className="flex items-center gap-2">
-              <Sliders aria-hidden="true" size={14} className="text-[var(--brass)]" />
+              <Sliders aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
               Fine-Grained Font Scale Slider
             </label>
-            <span className="font-mono text-[var(--brass)]">{fontSizeScale}%</span>
+            <span className="font-mono text-[var(--brass-text)]">{fontSizeScale}%</span>
           </div>
           <input
             id={`${settingsId}-font-scale`}
@@ -212,7 +212,7 @@ export default function AppearanceSettings() {
 
         {/* Live Typography Preview */}
         <div className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-xl space-y-3">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--brass)]">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--brass-text)]">
             Live Typography Preview
           </span>
           <div className="space-y-1">
@@ -251,7 +251,7 @@ export default function AppearanceSettings() {
             >
               <div className="flex items-center justify-between">
                 <span className="font-bold text-xs uppercase tracking-wider text-[var(--text)]">{font.name}</span>
-                {fontFamily === font.id && <Check aria-hidden="true" size={16} className="text-[var(--brass)]" />}
+                {fontFamily === font.id && <Check aria-hidden="true" size={16} className="text-[var(--brass-text)]" />}
               </div>
               <p className={cn("text-base text-[var(--text)] font-semibold truncate", font.style)}>
                 Sample $1,250.00
@@ -287,7 +287,7 @@ export default function AppearanceSettings() {
                   "bg-[var(--panel)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                 )}
               >
-                <Icon aria-hidden="true" size={20} className={theme === item.id ? "text-[var(--brass)]" : "text-[var(--muted)]"} />
+                <Icon aria-hidden="true" size={20} className={theme === item.id ? "text-[var(--brass-text)]" : "text-[var(--muted)]"} />
                 <span className="text-xs font-bold uppercase tracking-wider">{item.name}</span>
               </button>
             );
@@ -297,7 +297,7 @@ export default function AppearanceSettings() {
         {/* Accent Color Palette Picker */}
         <div role="group" aria-labelledby={`${settingsId}-accent-palette`} className="space-y-3">
           <span id={`${settingsId}-accent-palette`} className="text-xs font-bold uppercase tracking-wider text-[var(--muted)] flex items-center gap-2">
-            <Palette aria-hidden="true" size={14} className="text-[var(--brass)]" />
+            <Palette aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
             Accent Palette
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
@@ -330,7 +330,7 @@ export default function AppearanceSettings() {
           {/* Row Density */}
           <div role="group" aria-labelledby={`${settingsId}-row-density`} className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3">
             <span id={`${settingsId}-row-density`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-              <Grid aria-hidden="true" size={15} className="text-[var(--brass)]" />
+              <Grid aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               Table & Row Density
             </span>
             <div className="flex gap-2">
@@ -361,7 +361,7 @@ export default function AppearanceSettings() {
           {/* Date Format */}
           <div role="group" aria-labelledby={`${settingsId}-date-format`} className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3">
             <span id={`${settingsId}-date-format`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-              <Calendar aria-hidden="true" size={15} className="text-[var(--brass)]" />
+              <Calendar aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               Date Display Format
             </span>
             <div className="flex gap-2">
@@ -384,7 +384,7 @@ export default function AppearanceSettings() {
           {/* Workspace Timezone */}
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3 md:col-span-2">
             <label htmlFor={`${settingsId}-timezone`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-              <Clock aria-hidden="true" size={15} className="text-[var(--brass)]" />
+              <Clock aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               Workspace Timezone
             </label>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -407,7 +407,7 @@ export default function AppearanceSettings() {
                 <option value="Australia/Sydney">Australia/Sydney (Australian Eastern Time)</option>
               </select>
               <div className="flex items-center gap-2 text-xs text-[var(--muted)] px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
-                <Globe aria-hidden="true" size={14} className="text-[var(--brass)]" />
+                <Globe aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
                 <span>Active: <strong>{currentTimezone}</strong></span>
               </div>
             </div>
@@ -417,7 +417,7 @@ export default function AppearanceSettings() {
           {/* Fiscal year start */}
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3 md:col-span-2">
             <label htmlFor={`${settingsId}-fiscal-start`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-              <Clock aria-hidden="true" size={15} className="text-[var(--brass)]" />
+              <Clock aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               Fiscal year starts in
             </label>
             <select

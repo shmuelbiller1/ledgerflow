@@ -134,7 +134,7 @@ function FiscalPeriodManager() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[var(--panel)] p-6 rounded-3xl border border-[var(--color-ledger-line)] shadow-xs">
         <div>
           <h1 className="text-xl font-bold text-[var(--text)] flex items-center gap-2.5">
-            <Lock className="w-5 h-5 text-[var(--brass)] dark:text-[var(--brass)]" />
+            <Lock className="w-5 h-5 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
             Fiscal Periods & Hard Close
           </h1>
           <p className="text-xs text-[var(--muted)] mt-1">
@@ -182,7 +182,7 @@ function FiscalPeriodManager() {
                   <div className="flex items-center gap-2.5">
                     <div className={cn(
                       "p-2 rounded-lg",
-                      p.isLocked ? "bg-[var(--elevated)] text-[var(--muted)]" : "bg-[var(--brass-soft)] text-[var(--brass)] dark:text-[var(--brass)]"
+                      p.isLocked ? "bg-[var(--elevated)] text-[var(--muted)]" : "bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)]"
                     )}>
                       <Calendar className="w-4 h-4" />
                     </div>
@@ -209,7 +209,7 @@ function FiscalPeriodManager() {
                   </span>
                   
                   {!p.isLocked && (
-                    <button type="button" onClick={() => setSelectedPeriod(p.id)} className="min-h-11 text-xs font-bold text-[var(--brass)] dark:text-[var(--brass)] flex items-center gap-1">
+                    <button type="button" onClick={() => setSelectedPeriod(p.id)} className="min-h-11 text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] flex items-center gap-1">
                       Review period <ArrowRight className="w-3 h-3" />
                     </button>
                   )}

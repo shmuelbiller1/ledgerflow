@@ -190,7 +190,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
                           onClose();
                           openRecord({ type: 'transaction', id: String(m.transactionId) });
                         }}
-                        className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
+                        className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                       >
                         Entry<span className="sr-only"> of {formatDate(m.date)}</span>
                       </button>

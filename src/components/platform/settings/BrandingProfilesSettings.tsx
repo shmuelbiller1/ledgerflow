@@ -204,7 +204,7 @@ function Scoped() {
   return (
     <section aria-label="Branding profiles" className="space-y-4 p-4 min-w-0">
       <div className="flex items-start gap-3">
-        <Palette aria-hidden="true" className="w-5 h-5 text-[var(--brass)] mt-1" />
+        <Palette aria-hidden="true" className="w-5 h-5 text-[var(--brass-text)] mt-1" />
         <div>
           <h2 className="text-lg font-bold text-[var(--text)]">Branding per label</h2>
           <p className="text-xs text-[var(--muted)]">Set the logo, colour, address and footer a label prints on its documents. A document on that label (or a label under it) uses them; what a label leaves blank comes from its parent label, then from the books&apos; branding.</p>

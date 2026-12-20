@@ -231,12 +231,12 @@ export default function AnalyticalCenter() {
             {/* Display active state details */}
             <div className="space-y-0.5">
               <div className="flex items-center gap-1">
-                <span className="text-xs font-bold text-[var(--brass)] uppercase tracking-widest">{(activeChannelDef).badge || "PRO"}</span>
+                <span className="text-xs font-bold text-[var(--brass-text)] uppercase tracking-widest">{(activeChannelDef).badge || "PRO"}</span>
                 <ChevronRight aria-hidden="true" size={10} className="text-[var(--faint)]" />
                 <span className="text-xs font-semibold text-[var(--faint)] uppercase tracking-wider">{activeChannelDef.id} lens</span>
               </div>
               <h1 className="text-sm font-bold tracking-tight text-[var(--text)] flex items-center gap-1.5 leading-none">
-                <activeChannelDef.icon size={14} className="text-[var(--brass)] dark:text-[var(--brass)] shrink-0" />
+                <activeChannelDef.icon size={14} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] shrink-0" />
                 <span>{activeChannelName}</span>
               </h1>
             </div>
@@ -291,11 +291,11 @@ export default function AnalyticalCenter() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--brass)] opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[var(--brass)]"></span>
                 </span>
-                <span className="font-semibold text-[var(--brass)]">Focused Intelligence Channel Canvas (Sidebar collapsed)</span>
+                <span className="font-semibold text-[var(--brass-text)]">Focused Intelligence Channel Canvas (Sidebar collapsed)</span>
               </div>
               <button 
                 onClick={() => onAction?.('toggle-focus-mode')}
-                className="text-xs font-extrabold uppercase text-[var(--brass)] hover:text-[var(--brass)] underline leading-none cursor-pointer"
+                className="text-xs font-extrabold uppercase text-[var(--brass-text)] hover:text-[var(--brass-text)] underline leading-none cursor-pointer"
               >
                 Restore Sidebar
               </button>
@@ -336,7 +336,7 @@ export default function AnalyticalCenter() {
                   <div className="p-4 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs flex flex-col justify-between hover:border-[var(--line)] transition-colors">
                     <div className="flex items-center justify-between text-[var(--muted)] mb-2">
                       <span className="text-xs font-bold uppercase tracking-wider">Health Score</span>
-                      <Sparkles aria-hidden="true" size={14} className="text-[var(--brass)]" />
+                      <Sparkles aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
                     </div>
                     <div className="space-y-1.5">
                       <p className="text-lg font-black text-[var(--text)] leading-none">
@@ -420,7 +420,7 @@ export default function AnalyticalCenter() {
                      <div className="pt-3 border-t border-[var(--line)] grid grid-cols-3 gap-2 text-center bg-[var(--ink)]/50 -mx-5 -mb-5 rounded-b-2xl p-3">
                         <div>
                            <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Quick Liquidity</p>
-                           <p className="text-xs font-bold text-[var(--brass)] dark:text-[var(--brass)] mt-0.5">{(metrics?.kpis?.currentRatio || 0).toFixed(2)}x</p>
+                           <p className="text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] mt-0.5">{(metrics?.kpis?.currentRatio || 0).toFixed(2)}x</p>
                         </div>
                         <div>
                            <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Compliance</p>
@@ -437,7 +437,7 @@ export default function AnalyticalCenter() {
                   <div className="xl:col-span-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl p-5 shadow-3xs h-[420px] flex flex-col justify-between">
                      <div className="space-y-4">
                         <div className="flex items-center gap-2 pb-2.5 border-b border-[var(--line)]">
-                          <BrainCircuit aria-hidden="true" size={15} className="text-[var(--brass)] dark:text-[var(--brass)] shrink-0" />
+                          <BrainCircuit aria-hidden="true" size={15} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] shrink-0" />
                           <h2 className="text-xs font-extrabold text-[var(--text)] uppercase tracking-wider">Key Metrics Summary</h2>
                         </div>
                         
@@ -480,8 +480,8 @@ export default function AnalyticalCenter() {
                      </div>
 
                      <div className="p-3 bg-[var(--brass-soft)] border border-[var(--brass-line)]/65 rounded-xl flex items-start gap-2.5">
-                        <Info aria-hidden="true" size={13} className="text-[var(--brass)] dark:text-[var(--brass)] shrink-0 mt-0.5" />
-                        <p className="text-xs text-[var(--brass)] font-medium leading-relaxed">
+                        <Info aria-hidden="true" size={13} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] shrink-0 mt-0.5" />
+                        <p className="text-xs text-[var(--brass-text)] font-medium leading-relaxed">
                           Analysis is computed locally based on the transactions and accounts present in the workspace database.
                         </p>
                      </div>
@@ -600,7 +600,7 @@ export default function AnalyticalCenter() {
                       <ViewErrorBoundary viewName={(lensDef)?.label?.en || lensDef.id || activeChannel}>
                         <React.Suspense fallback={
                           <div className="flex flex-col items-center justify-center p-16 space-y-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl min-h-[380px] text-center">
-                            <Loader2 aria-hidden="true" className="w-7 h-7 text-[var(--brass)] animate-spin shrink-0" />
+                            <Loader2 aria-hidden="true" className="w-7 h-7 text-[var(--brass-text)] animate-spin shrink-0" />
                             <p className="text-xs uppercase font-mono font-bold tracking-widest text-[var(--muted)]">Restructuring Lens Component...</p>
                           </div>
                         }>
@@ -653,7 +653,7 @@ export default function AnalyticalCenter() {
             >
               <div className="p-4 border-b border-[var(--line)] bg-[var(--ink)] flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-1.5">
-                  <Target aria-hidden="true" size={14} className="text-[var(--brass)] stroke-[2.5px]" />
+                  <Target aria-hidden="true" size={14} className="text-[var(--brass-text)] stroke-[2.5px]" />
                   <span className="text-xs font-bold text-[var(--text)] tracking-tight">Advanced Overview</span>
                 </div>
                 <button aria-label="Close intelligence menu"

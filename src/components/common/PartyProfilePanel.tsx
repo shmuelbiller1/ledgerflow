@@ -105,14 +105,14 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
       <div className="flex items-center justify-between">
         <h2 id={`${id}-title`} className="font-bold text-[var(--text)] text-sm">Details</h2>
         <div className="flex items-center gap-4">
-          <ApplyCreditsButton kind={side} partyId={party.id} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] disabled:opacity-50" />
+          <ApplyCreditsButton kind={side} partyId={party.id} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] disabled:opacity-50" />
           {canMerge && (
-            <button type="button" onClick={() => setMerging(true)} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)]">
+            <button type="button" onClick={() => setMerging(true)} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">
               <Combine aria-hidden="true" className="w-3.5 h-3.5" /> Merge a duplicate
             </button>
           )}
           {canEdit && (
-            <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)]">
+            <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">
               <Pencil aria-hidden="true" className="w-3.5 h-3.5" /> Edit {side}
             </button>
           )}
@@ -227,7 +227,7 @@ export default function PartyProfilePanel({ side, party }: { side: PartySide; pa
             {(party.contacts || []).map(p => (
               <li key={`${p.name}|${p.email || ''}|${p.phone || ''}|${p.role || ''}`} className="p-2 rounded-lg border border-[var(--line)] text-xs">
                 <div className="font-semibold text-[var(--text)] flex items-center gap-1"><UserRound aria-hidden="true" className="w-3.5 h-3.5" />{p.name}{p.role ? <span className="text-[var(--muted)] font-normal"> · {p.role}</span> : null}</div>
-                {p.email && <a href={`mailto:${p.email}`} className="flex items-center gap-1 text-[var(--brass)] dark:text-[var(--brass)]"><Mail aria-hidden="true" className="w-3 h-3" />{p.email}</a>}
+                {p.email && <a href={`mailto:${p.email}`} className="flex items-center gap-1 text-[var(--brass-text)] dark:text-[var(--brass-text)]"><Mail aria-hidden="true" className="w-3 h-3" />{p.email}</a>}
                 {p.phone && <div className="flex items-center gap-1 text-[var(--muted)]"><Phone aria-hidden="true" className="w-3 h-3" />{p.phone}</div>}
               </li>
             ))}

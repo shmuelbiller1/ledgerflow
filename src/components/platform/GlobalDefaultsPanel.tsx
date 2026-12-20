@@ -157,7 +157,7 @@ export function GlobalDefaultsPanel() {
   return (
     <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
       <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center gap-3">
-        <Sliders aria-hidden="true" size={16} className="text-[var(--brass)]" />
+        <Sliders aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
         <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Global workspace policy defaults</h2>
       </div>
       <div className="p-6 md:p-8 space-y-6">

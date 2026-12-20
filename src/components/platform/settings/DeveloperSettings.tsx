@@ -110,7 +110,7 @@ export default function DeveloperSettings() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
-                    <FileJson size={16} className="text-[var(--brass)]" />
+                    <FileJson size={16} className="text-[var(--brass-text)]" />
                     Interactive Translation Overwrites
                   </p>
                   <p className="text-xs text-[var(--muted)] leading-relaxed max-w-lg">
@@ -133,7 +133,7 @@ export default function DeveloperSettings() {
                   <div className="max-h-40 overflow-y-auto border border-[var(--line)] rounded-xl bg-[var(--surface)] p-4 space-y-2 text-xs custom-scrollbar">
                     {Object.entries(lexiconOverrides).map(([key, value]) => (
                       <div key={key} className="flex justify-between items-center py-1.5 border-b border-[var(--line)] last:border-0 font-mono">
-                        <span className="text-[var(--brass)] font-bold max-w-[40%] truncate" title={key}>{key}</span>
+                        <span className="text-[var(--brass-text)] font-bold max-w-[40%] truncate" title={key}>{key}</span>
                         <span className="text-[var(--text)] truncate max-w-[50%]">[{language.toUpperCase()}]: {value[language]}</span>
                       </div>
                     ))}
@@ -180,7 +180,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                     <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Machine Readable</p>
                   </div>
                 </div>
-                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass)] transition-colors" />
+                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors" />
               </button>
 
               <button 
@@ -196,7 +196,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                     <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Excel / Audit Ready</p>
                   </div>
                 </div>
-                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass)] transition-colors" />
+                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors" />
               </button>
 
               <button 
@@ -212,7 +212,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                     <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Intuit / Quicken Compatible</p>
                   </div>
                 </div>
-                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass)] transition-colors" />
+                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors" />
               </button>
             </div>
           </div>

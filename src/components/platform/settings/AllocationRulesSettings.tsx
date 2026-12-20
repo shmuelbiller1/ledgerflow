@@ -117,7 +117,7 @@ export default function AllocationRulesSettings() {
             </div>
             {canChange && (
               <div className="flex gap-2 text-xs">
-                <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Change<span className="sr-only"> {r.name}</span></button>
+                <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Change<span className="sr-only"> {r.name}</span></button>
                 <button type="button" disabled={busy} onClick={() => void save(rules.filter((_, i) => i !== index), `Rule ${r.name} removed`)} className="text-[var(--neg)] hover:underline">Remove<span className="sr-only"> {r.name}</span></button>
               </div>
             )}
@@ -155,7 +155,7 @@ export default function AllocationRulesSettings() {
                 )}
               </div>
             ))}
-            <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: [...x.draft.shares, { key: newKey(), percent: '', accountId: '', labels: {} }] } }))} className="text-xs text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Add a share</button>
+            <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: [...x.draft.shares, { key: newKey(), percent: '', accountId: '', labels: {} }] } }))} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Add a share</button>
           </div>
           {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">

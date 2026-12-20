@@ -138,7 +138,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
       {/* Header Controls */}
       <div data-print-hide className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-4 print:hidden">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)]">
+          <div className="p-2.5 rounded-xl bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)]">
             <FileText className="w-6 h-6" />
           </div>
           <div>
@@ -155,7 +155,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
               {/* C-78: the server PDF is scoped to the entity chosen here, as the screen is */}
               <button
                 onClick={() => setIsPreviewOpen(true)}
-                className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--brass-soft)] text-[var(--brass)] dark:text-[var(--brass)] hover:bg-[var(--brass-soft)] rounded-lg transition-colors border border-[var(--brass-line)] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:bg-[var(--brass-soft)] rounded-lg transition-colors border border-[var(--brass-line)] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Eye className="w-4 h-4" />
                 {reportText('r.preview-pdf', 'Preview PDF')}
@@ -196,7 +196,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
               setType('customer');
               setContactId('');
             }}
-            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'customer' ? 'bg-[var(--panel)] text-[var(--brass)] dark:text-[var(--brass)] shadow-xs' : 'text-[var(--muted)]'}`}
+            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'customer' ? 'bg-[var(--panel)] text-[var(--brass-text)] dark:text-[var(--brass-text)] shadow-xs' : 'text-[var(--muted)]'}`}
           >
             {reportText('r.customer-statement', 'Customer Statement')}
           </button>
@@ -206,7 +206,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
               setType('vendor');
               setContactId('');
             }}
-            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'vendor' ? 'bg-[var(--panel)] text-[var(--brass)] dark:text-[var(--brass)] shadow-xs' : 'text-[var(--muted)]'}`}
+            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'vendor' ? 'bg-[var(--panel)] text-[var(--brass-text)] dark:text-[var(--brass-text)] shadow-xs' : 'text-[var(--muted)]'}`}
           >
             {reportText('r.vendor-statement', 'Vendor Statement')}
           </button>
@@ -332,14 +332,14 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
 
             <div className="p-4 rounded-xl bg-[var(--surface)]/50 border border-[var(--line)]">
               <span className="text-xs text-[var(--muted)] uppercase font-semibold">{reportText('r.total-period-billed', 'Total Period Billed')}</span>
-              <div className="text-lg font-bold font-mono text-[var(--brass)] dark:text-[var(--brass)] mt-1">
+              <div className="text-lg font-bold font-mono text-[var(--brass-text)] dark:text-[var(--brass-text)] mt-1">
                 {formatCurrency(statementData.entries.reduce((sum, e) => sum + (e.debitCents || 0), 0), homeCurrency)}
               </div>
             </div>
 
             <div className="p-4 rounded-xl bg-[var(--brass)]/10 border border-[var(--brass-line)]/20">
-              <span className="text-xs text-[var(--brass)] dark:text-[var(--brass)] uppercase font-bold">{reportText('r.ending-outstanding-balance', 'Ending Outstanding Balance')}</span>
-              <div className="text-xl font-bold font-mono text-[var(--brass)] dark:text-[var(--brass)] mt-1">
+              <span className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] uppercase font-bold">{reportText('r.ending-outstanding-balance', 'Ending Outstanding Balance')}</span>
+              <div className="text-xl font-bold font-mono text-[var(--brass-text)] dark:text-[var(--brass-text)] mt-1">
                 {formatCurrency(statementData.endingBalanceCents, homeCurrency)}
               </div>
             </div>

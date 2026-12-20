@@ -225,7 +225,7 @@ const TransactionRow = React.memo(({
                     data-testid="attachment-badge"
                     title={`${displayTx.fileUrls.length} attachment${displayTx.fileUrls.length === 1 ? '' : 's'}`}
                     aria-label={`${displayTx.fileUrls.length} attachment${displayTx.fileUrls.length === 1 ? '' : 's'}`}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium uppercase tracking-wider border bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)] border-[var(--brass)]/20 shrink-0 select-none group-hover/active:bg-[var(--brass)] group-hover/active:text-[var(--on-brass)] group-hover/active:border-[var(--ink)]/20"
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium uppercase tracking-wider border bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] border-[var(--brass)]/20 shrink-0 select-none group-hover/active:bg-[var(--brass)] group-hover/active:text-[var(--on-brass)] group-hover/active:border-[var(--ink)]/20"
                   >
                     <Paperclip aria-hidden="true" size={10} className="shrink-0" />
                     <span>{displayTx.fileUrls.length}</span>
@@ -284,7 +284,7 @@ const TransactionRow = React.memo(({
                 <span 
                   key={`tag-${tag}`}
                   dir="auto"
-                  className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-widest truncate w-full border transition-all bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)] group-hover/active:bg-[var(--brass)] group-hover/active:text-[var(--on-brass)] group-hover/active:border-[var(--ink)]/20"
+                  className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-widest truncate w-full border transition-all bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)] group-hover/active:bg-[var(--brass)] group-hover/active:text-[var(--on-brass)] group-hover/active:border-[var(--ink)]/20"
                 >
                   <HighlightMatch text={tag} match={searchTerm} />
                 </span>
@@ -414,7 +414,7 @@ const TransactionRow = React.memo(({
                         onEditDetails?.(tx);
                       }
                     }}
-                    className="flex items-center gap-1 px-2 py-1 bg-[var(--brass)]/10 hover:bg-[var(--brass-hover)] text-[var(--brass)] hover:text-[var(--on-brass)] dark:text-[var(--brass)] dark:hover:text-[var(--on-brass)] rounded border border-[var(--brass)]/20 text-xs font-bold transition-all shrink-0 cursor-pointer"
+                    className="flex items-center gap-1 px-2 py-1 bg-[var(--brass)]/10 hover:bg-[var(--brass-hover)] text-[var(--brass-text)] hover:text-[var(--on-brass)] dark:text-[var(--brass-text)] dark:hover:text-[var(--on-brass)] rounded border border-[var(--brass)]/20 text-xs font-bold transition-all shrink-0 cursor-pointer"
                     title="Reverse & Correct (Sanctioned closed-period correction)"
                   >
                     <RefreshCcw aria-hidden="true" size={10} />
@@ -434,28 +434,28 @@ const TransactionRow = React.memo(({
               )}>
                 <button aria-label="Edit Transaction Details"
                   onClick={(e) => { e.stopPropagation(); onEditDetails?.(tx); }}
-                  className="p-1 text-[var(--muted)] hover:text-[var(--brass)] rounded transition-all"
+                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
                   title="Edit Transaction Details"
                 >
                   <Edit3 aria-hidden="true" size={14} />
                 </button>
                 <button aria-label="Split Transaction"
                   onClick={(e) => { e.stopPropagation(); onSplit(tx.id); }}
-                  className="p-1 text-[var(--muted)] hover:text-[var(--brass)] rounded transition-all"
+                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
                   title="Split Transaction"
                 >
                   <Columns aria-hidden="true" size={14} />
                 </button>
                 <button aria-label="Duplicate Transaction"
                   onClick={(e) => { e.stopPropagation(); onDuplicate?.(tx.id); }}
-                  className="p-1 text-[var(--muted)] hover:text-[var(--brass)] rounded transition-all"
+                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
                   title="Duplicate Transaction"
                 >
                   <Copy aria-hidden="true" size={14} />
                 </button>
                 <button 
                   onClick={(e) => { e.stopPropagation(); onCreateRule(tx); }}
-                  className="p-1 text-[var(--muted)] hover:text-[var(--brass)] rounded transition-all cursor-pointer"
+                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all cursor-pointer"
                   title="Create Auto-Categorization Rule"
                   aria-label="Create Auto-Categorization Rule"
                 >
@@ -492,17 +492,17 @@ const TransactionRow = React.memo(({
         <div className="bg-[var(--brass-soft)] border-b border-[var(--line)] px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] flex items-center justify-center flex-shrink-0 mt-0.5">
-              <BrainCircuit aria-hidden="true" className="text-[var(--brass)]" size={16} />
+              <BrainCircuit aria-hidden="true" className="text-[var(--brass-text)]" size={16} />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-[var(--brass)]">Anomaly Detected</h2>
-              <p className="text-xs text-[var(--brass)]/80 mt-0.5">{anomaly.reason}</p>
+              <h2 className="text-sm font-bold text-[var(--brass-text)]">Anomaly Detected</h2>
+              <p className="text-xs text-[var(--brass-text)]/80 mt-0.5">{anomaly.reason}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button 
               onClick={(e) => { e.stopPropagation(); onUpdate?.(tx.id, { isFlagged: false }); /* mark reviewed */ }}
-              className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--brass)] text-xs font-bold rounded-lg hover:bg-[var(--brass-soft)] transition-colors shadow-sm"
+              className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--brass-text)] text-xs font-bold rounded-lg hover:bg-[var(--brass-soft)] transition-colors shadow-sm"
             >
               Mark Reviewed
             </button>

@@ -159,7 +159,7 @@ function ValuationFigures({ asOfDate: pageAsOfDate }: { asOfDate?: string }) {
       header: reportText('r.on-hand', 'On hand'),
       align: 'right',
       render: (r) => unknown(r) || (
-        <span className={r.quantity < 0 ? 'text-[var(--neg)] font-semibold' : r.belowReorder ? 'text-[var(--brass)] font-semibold' : ''}>
+        <span className={r.quantity < 0 ? 'text-[var(--neg)] font-semibold' : r.belowReorder ? 'text-[var(--brass-text)] font-semibold' : ''}>
           {r.quantity}{r.quantity < 0 ? ` ${reportText('r.negative', '(negative)')}` : r.belowReorder ? ` ${reportText('r.reorder', '(reorder)')}` : ''}
         </span>
       ),

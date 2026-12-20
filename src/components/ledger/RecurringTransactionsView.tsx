@@ -120,7 +120,7 @@ export default function RecurringTransactionsView() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between p-6 border-b border-[var(--line)] bg-[var(--surface)] gap-4">
         <div className="flex items-center gap-4">
-          <div className="h-12 w-12 bg-[var(--brass)]/10 text-[var(--brass)] rounded-xl flex items-center justify-center">
+          <div className="h-12 w-12 bg-[var(--brass)]/10 text-[var(--brass-text)] rounded-xl flex items-center justify-center">
             <RefreshCw aria-hidden="true" size={24} />
           </div>
           <div>
@@ -131,7 +131,7 @@ export default function RecurringTransactionsView() {
 
         <div className="flex items-center gap-3">
           <div className="relative group">
-            <Search aria-hidden="true" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--faint)] group-focus-within:text-[var(--brass)] transition-colors" />
+            <Search aria-hidden="true" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--faint)] group-focus-within:text-[var(--brass-text)] transition-colors" />
             <input aria-label="Search recurring templates"
               type="text"
               placeholder="Search templates..."
@@ -172,7 +172,7 @@ export default function RecurringTransactionsView() {
         </div>
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
           <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] uppercase font-bold tracking-wider mb-1">Next 7 Days</p>
-          <p className="text-2xl font-bold text-[var(--brass)]">
+          <p className="text-2xl font-bold text-[var(--brass-text)]">
             {recurring.filter(r => r.isActive && r.nextOccurrence && new Date(r.nextOccurrence) <= addDays(new Date(), 7)).length}
           </p>
         </div>
@@ -233,7 +233,7 @@ columns={[
 { header: reportText('r.col-last-run', 'Last Run'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<p className="text-sm text-[var(--text)]">
                       {rule.lastOccurrence ? format(parseISO(rule.lastOccurrence), 'MMM dd, yyyy') : 'Never'}
                     </p>) },
-{ header: reportText('r.col-next-occurrence', 'Next Occurrence'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm font-medium text-[var(--brass)]">
+{ header: reportText('r.col-next-occurrence', 'Next Occurrence'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm font-medium text-[var(--brass-text)]">
                       <Calendar aria-hidden="true" size={14} />
                       {/* the next date also sets the day of the month it keeps to */}
                       <InlineEdit kind="date" value={rule.nextOccurrence} label={`Next date of ${rule.description}`} canEdit={canEdit}
@@ -258,7 +258,7 @@ columns={[
 { header: <span className="sr-only">Actions</span>, headClassName: "px-6 py-4 w-20", className: "px-6 py-4", cell: rule => (canEdit && (
                       <div className="flex items-center justify-end gap-2">
                         <button type="button" onClick={() => togglePause(rule)}
-                          className="p-1.5 text-[var(--faint)] hover:text-[var(--brass)] hover:bg-[var(--brass)]/10 rounded-lg transition-all"
+                          className="p-1.5 text-[var(--faint)] hover:text-[var(--brass-text)] hover:bg-[var(--brass)]/10 rounded-lg transition-all"
                           aria-label={rule.isActive ? `Pause ${rule.description}` : `Resume ${rule.description}`} title={rule.isActive ? 'Pause' : 'Resume'}>
                           {rule.isActive ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
                         </button>

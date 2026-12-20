@@ -482,7 +482,7 @@ function StatementImporterContent({
         {/* Header */}
         <div className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex items-center justify-center text-[var(--brass)]">
+            <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex items-center justify-center text-[var(--brass-text)]">
               <FileText aria-hidden="true" size={24} />
             </div>
             <div>
@@ -617,7 +617,7 @@ function StatementImporterContent({
                   <div className="flex items-center gap-4">
                     <button 
                       onClick={toggleAll}
-                      className="text-xs font-black text-[var(--brass)] uppercase tracking-widest hover:underline"
+                      className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest hover:underline"
                      >
                       {parsedTxs.every(t => t.selected) ? 'Deselect All' : 'Select All'}
                     </button>
@@ -662,7 +662,7 @@ function StatementImporterContent({
                               {tx.hasResolvedEntity && (
                                 <span className={cn(
                                   "flex items-center gap-1 text-xs font-black px-1.5 py-0.5 rounded border uppercase tracking-tighter",
-                                  tx.isLearned ? "text-[var(--brass)] bg-[var(--brass-soft)] border-[var(--brass-line)]" : "text-[var(--pos)] bg-[var(--pos)]/10 border-[var(--pos)]/20"
+                                  tx.isLearned ? "text-[var(--brass-text)] bg-[var(--brass-soft)] border-[var(--brass-line)]" : "text-[var(--pos)] bg-[var(--pos)]/10 border-[var(--pos)]/20"
                                 )}>
                                   {tx.isLearned ? <Zap aria-hidden="true" size={8} /> : <Activity aria-hidden="true" size={8} />}
                                   {tx.isLearned ? "Rule Memory" : `Pattern Resolved (${Math.round((tx.resolutionScore || 0) * 100)}%)`}
@@ -706,7 +706,7 @@ function StatementImporterContent({
                                   )}
                                 </p>
                                 {item.category && item.category !== tx.suggestedAccount && (
-                                  <span className="text-xs text-[var(--brass)] font-medium uppercase tracking-wider">{item.category}</span>
+                                  <span className="text-xs text-[var(--brass-text)] font-medium uppercase tracking-wider">{item.category}</span>
                                 )}
                               </div>
                               <p className="text-xs font-mono font-bold text-[var(--muted)] tabular-nums">

@@ -209,7 +209,7 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
     <section aria-labelledby="evidence-pack-title" className="p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-5">
       <div className="space-y-1">
         <h2 id="evidence-pack-title" className="text-base font-black text-[var(--text)] flex items-center gap-2">
-          <FileArchive aria-hidden="true" size={18} className="text-[var(--brass)]" /> Audit evidence pack
+          <FileArchive aria-hidden="true" size={18} className="text-[var(--brass-text)]" /> Audit evidence pack
         </h2>
         <p className="text-xs text-[var(--muted)] max-w-2xl">
           One download for a chosen period: the audit trail, the period locks, the approvals and the access review, each as

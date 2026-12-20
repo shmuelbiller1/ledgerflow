@@ -632,8 +632,8 @@ export function TanStackDataGrid<TData extends object>({
                           >
                             {flexRender(header.column.columnDef.header, header.getContext())}
                             {{
-                              asc: <ChevronUp aria-hidden="true" size={13} className="text-[var(--brass)]" />,
-                              desc: <ChevronDown aria-hidden="true" size={13} className="text-[var(--brass)]" />,
+                              asc: <ChevronUp aria-hidden="true" size={13} className="text-[var(--brass-text)]" />,
+                              desc: <ChevronDown aria-hidden="true" size={13} className="text-[var(--brass-text)]" />,
                             }[sortState as string] ?? null}
                           </button>
                         ) : (

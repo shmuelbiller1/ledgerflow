@@ -202,7 +202,7 @@ export default function Dashboard() {
             >
               <div className={cn(
                 "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
-                hasAccounts ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass)]"
+                hasAccounts ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass-text)]"
               )}>
                 {hasAccounts ? <CheckCircle2 size={16} aria-hidden="true" /> : <Layers size={16} aria-hidden="true" />}
               </div>
@@ -221,7 +221,7 @@ export default function Dashboard() {
             >
               <div className={cn(
                 "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
-                hasTransactions ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass)]"
+                hasTransactions ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass-text)]"
               )}>
                 {hasTransactions ? <CheckCircle2 size={16} aria-hidden="true" /> : <UploadCloud size={16} aria-hidden="true" />}
               </div>
@@ -240,7 +240,7 @@ export default function Dashboard() {
             >
               <div className={cn(
                 "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
-                hasTransactions ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass)]"
+                hasTransactions ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass-text)]"
               )}>
                 {hasTransactions ? <CheckCircle2 size={16} aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
               </div>

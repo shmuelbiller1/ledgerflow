@@ -95,7 +95,7 @@ export default function AccountantQueueView({
       <button
         type="button"
         onClick={() => handleOpen(info.row.original as AccountantQueueItem)}
-        className="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--brass-soft)] text-[var(--brass)] hover:bg-[var(--brass-soft)] dark:text-[var(--brass)] inline-flex items-center gap-1"
+        className="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--brass-soft)] text-[var(--brass-text)] hover:bg-[var(--brass-soft)] dark:text-[var(--brass-text)] inline-flex items-center gap-1"
       >
         Review <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
@@ -123,7 +123,7 @@ export default function AccountantQueueView({
     <div className="space-y-6 p-4 sm:p-6 max-w-6xl mx-auto">
       <div>
         <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
-          <ClipboardCheck className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
+          <ClipboardCheck className="w-6 h-6 text-[var(--brass-text)]" aria-hidden="true" />
           Accountant Queue
         </h1>
         <p className="text-sm text-[var(--muted)] mt-1">

@@ -47,7 +47,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 id="accessibility-statement-heading" className="text-base font-bold text-[var(--text)] flex items-center gap-2">
-              <Accessibility className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" />
+              <Accessibility className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
               {language === 'he'
                 ? 'הצהרת נגישות (יעד תאימות: WCAG 2.1 AA)'
                 : 'Accessibility Statement (Target Standard: WCAG 2.1 AA)'}
@@ -116,7 +116,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
       >
         <div>
           <h3 id="screen-translations-heading" className="text-base font-bold text-[var(--text)] flex items-center gap-2">
-            <Languages className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" />
+            <Languages className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
             {language === 'he'
               ? 'בדיקת כיסוי תרגום מסכים (אנגלית / עברית)'
               : 'Screen Translation Coverage & Terminology Reference (EN / HE)'}

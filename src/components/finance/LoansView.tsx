@@ -292,7 +292,7 @@ function LoansView() {
         <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="your loans" />
         {/* every screen has its page heading, the empty one too */}
         <h1 className="max-w-5xl mx-auto text-xl font-bold text-[var(--text)] flex items-center gap-2">
-          <Banknote className="w-5 h-5 text-[var(--brass)]" aria-hidden="true" /> Loans
+          <Banknote className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Loans
         </h1>
         <EmptyState
           title="No loans yet"
@@ -313,7 +313,7 @@ function LoansView() {
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
             <h1 className="text-xl font-bold text-[var(--text)] flex items-center gap-2">
-              <Banknote className="w-5 h-5 text-[var(--brass)]" aria-hidden="true" /> Loans
+              <Banknote className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Loans
             </h1>
             <p className="text-sm text-[var(--muted)] mt-1">
               Every payment is split into interest and principal to the cent; the last payment takes the remainder, so the loan closes at exactly zero.
@@ -424,7 +424,7 @@ function LoansView() {
                       ? <span className="text-xs font-semibold text-[var(--pos)] inline-flex items-center gap-1"><BadgeCheck className="w-4 h-4" aria-hidden="true" /> In the books</span>
                       : <span className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)] inline-flex items-center gap-1"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> Not in the books yet</span>}
                     {!isOpen && (
-                      <button type="button" onClick={() => setOpenLoanId(loan.id)} className="text-xs font-semibold text-[var(--brass)] hover:underline">
+                      <button type="button" onClick={() => setOpenLoanId(loan.id)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
                         Open the schedule
                       </button>
                     )}
@@ -510,7 +510,7 @@ function LoansView() {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => recordPayment(loan, installment)}
-                                  className="text-xs font-semibold text-[var(--brass)] hover:underline disabled:opacity-50"
+                                  className="text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50"
                                 >
                                   Record payment
                                 </button>

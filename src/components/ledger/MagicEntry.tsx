@@ -262,7 +262,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
           value={text}
           onChange={(e) => handleParse(e.target.value)}
         />
-        {isAiParsing ? <Loader2 aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--brass)] w-5 h-5 animate-spin" /> : <Wand2 aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--brass)] w-5 h-5" />}
+        {isAiParsing ? <Loader2 aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--brass-text)] w-5 h-5 animate-spin" /> : <Wand2 aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--brass-text)] w-5 h-5" />}
         <label htmlFor={`${formId}-receipt`} className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] px-3 py-2 rounded-lg font-medium text-sm flex items-center transition-colors cursor-pointer">
           <Camera aria-hidden="true" className="w-4 h-4 mr-2" /> Snap Receipt
           <input id={`${formId}-receipt`} type="file" accept="image/*" className="hidden" onChange={handleUploadReceipt} />

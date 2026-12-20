@@ -74,7 +74,7 @@ export default function ModuleSubNav({ activeTab, onTabChange }: ModuleSubNavPro
                   : "bg-[var(--panel)]/80 text-[var(--muted)] border-[var(--line)] hover:text-[var(--text)] hover:border-[var(--brass-line)]/50 hover:bg-[var(--elevated)]"
               )}
             >
-              {Icon && <Icon size={14} aria-hidden="true" className="text-[var(--brass)]" />}
+              {Icon && <Icon size={14} aria-hidden="true" className="text-[var(--brass-text)]" />}
               <span>{tab.label.en}</span>
             </button>
           );

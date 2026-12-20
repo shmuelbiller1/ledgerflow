@@ -176,7 +176,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
                 type="checkbox"
                 checked={showDimensions}
                 onChange={e => onShowDimensionsChange?.(e.target.checked)}
-                className="rounded border-[var(--line)] text-[var(--brass)] focus:ring-[var(--focus)]"
+                className="rounded border-[var(--line)] text-[var(--brass-text)] focus:ring-[var(--focus)]"
               />
               <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Show labels</span>
             </label>
@@ -237,7 +237,7 @@ columns={[
                           )); })()}
                         </datalist>
                       </div>) },
-...(dimensionsShown ? activeDimensions.map((dim) => ({key: dim.id, header: displayDimensionName(dim), headClassName: cn('p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs', dim.isWorld && 'text-[var(--brass)]'), className: "p-2.5 align-top", cell: ({ line, idx }: { line: T; idx: number }) => { const dimKey = dim.id.toLowerCase();
+...(dimensionsShown ? activeDimensions.map((dim) => ({key: dim.id, header: displayDimensionName(dim), headClassName: cn('p-3.5 font-bold text-[var(--muted)] uppercase tracking-widest text-xs', dim.isWorld && 'text-[var(--brass-text)]'), className: "p-2.5 align-top", cell: ({ line, idx }: { line: T; idx: number }) => { const dimKey = dim.id.toLowerCase();
                       const dimValue = line.dimensions && dimKey in line.dimensions
                         ? line.dimensions[dimKey]
                         : ((line as unknown as Record<string, string>)[dimKey] || '');

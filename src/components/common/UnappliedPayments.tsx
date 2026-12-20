@@ -104,7 +104,7 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
               <span className="text-[var(--muted)]">{p.date?.slice(0, 10)} · {p.number || 'Payment'}</span>
               <span className="font-mono font-bold">Unapplied: {formatCurrency(p.unappliedCents, p.currency || baseCurrency)}</span>
               {canApply && openId !== p.id && (
-                <button type="button" onClick={() => start(p)} className="text-[var(--brass)] dark:text-[var(--brass)] font-semibold hover:underline">
+                <button type="button" onClick={() => start(p)} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] font-semibold hover:underline">
                   Apply to {docWord}s
                 </button>
               )}

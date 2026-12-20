@@ -312,7 +312,7 @@ export default function TaxReturnsByRegistrationView({
       sheetId="tax-returns-by-registration-sheet"
       headingId="tax-returns-by-registration-heading"
       embedded={embedded}
-      icon={<Receipt aria-hidden="true" size={18} className="text-[var(--brass)]" />}
+      icon={<Receipt aria-hidden="true" size={18} className="text-[var(--brass-text)]" />}
       title={reportText('r.trr.title', 'Tax returns by registration')}
       subtitle={reportText(
         'r.trr.subtitle',
@@ -365,7 +365,7 @@ export default function TaxReturnsByRegistrationView({
                     type="button"
                     onClick={() => setSelectedKey(r.key)}
                     className={`text-start font-semibold underline-offset-2 hover:underline ${
-                      selectedRow?.key === r.key ? 'text-[var(--brass)]' : 'text-[var(--text)]'
+                      selectedRow?.key === r.key ? 'text-[var(--brass-text)]' : 'text-[var(--text)]'
                     }`}
                   >
                     {r.holderLabel} · {r.number}

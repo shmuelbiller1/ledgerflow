@@ -73,9 +73,9 @@ export function BalanceSheetAccountRows({
                   {acc.code}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[var(--text)] group-hover/row:text-[var(--brass)] transition-colors uppercase tracking-tight min-w-0 sm:truncate flex items-center gap-1.5">
+                  <p className="text-xs font-bold text-[var(--text)] group-hover/row:text-[var(--brass-text)] transition-colors uppercase tracking-tight min-w-0 sm:truncate flex items-center gap-1.5">
                     <span className="min-w-0 [overflow-wrap:anywhere] sm:truncate" title={acc.name}>{acc.name}</span>
-                    <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/row:opacity-100 text-[var(--brass)] transition-opacity" />
+                    <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/row:opacity-100 text-[var(--brass-text)] transition-opacity" />
                   </p>
                   <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider [overflow-wrap:anywhere] sm:truncate">{acc.category || fallbackCategory}</p>
                 </div>

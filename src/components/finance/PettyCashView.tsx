@@ -251,7 +251,7 @@ export default function PettyCashView() {
 
   const heading = (
     <h1 className="text-xl font-bold text-[var(--text)] flex items-center gap-2">
-      <Wallet className="w-5 h-5 text-[var(--brass)]" aria-hidden="true" /> Petty cash
+      <Wallet className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Petty cash
     </h1>
   );
 
@@ -315,7 +315,7 @@ export default function PettyCashView() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <section aria-labelledby="petty-cash-spend" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
                   <h2 id="petty-cash-spend" className="text-base font-semibold text-[var(--text)] flex items-center gap-2">
-                    <ReceiptText className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" /> Spend from petty cash
+                    <ReceiptText className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" /> Spend from petty cash
                   </h2>
                   {!categories.length && (
                     <p role="alert" className="text-sm text-[var(--warn)] flex items-start gap-2">
@@ -352,7 +352,7 @@ export default function PettyCashView() {
 
                 <section aria-labelledby="petty-cash-top-up" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
                   <h2 id="petty-cash-top-up" className="text-base font-semibold text-[var(--text)] flex items-center gap-2">
-                    <ArrowDownToLine className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" /> Top up from bank
+                    <ArrowDownToLine className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" /> Top up from bank
                   </h2>
                   <div>
                     <label htmlFor="petty-topup-amount" className={labelClass}>Amount</label>
@@ -375,7 +375,7 @@ export default function PettyCashView() {
 
                 <section aria-labelledby="petty-cash-count" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
                   <h2 id="petty-cash-count" className="text-base font-semibold text-[var(--text)] flex items-center gap-2">
-                    <ClipboardCheck className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" /> Count the box
+                    <ClipboardCheck className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" /> Count the box
                   </h2>
                   <div>
                     <label htmlFor="petty-count-amount" className={labelClass}>Cash in the box (counted)</label>

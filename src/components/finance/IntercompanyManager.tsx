@@ -128,7 +128,7 @@ export default function IntercompanyManager() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
         <div>
-          <div className="flex items-center gap-2 text-xs font-black text-[var(--brass)] dark:text-[var(--brass)] uppercase tracking-widest mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-[var(--brass-text)] dark:text-[var(--brass-text)] uppercase tracking-widest mb-4">
             <Building2 aria-hidden="true" size={14} />
             Consolidated Financial Group
           </div>
@@ -224,7 +224,7 @@ export default function IntercompanyManager() {
               { header: "Source Entity", className: "px-6 py-4", headClassName: "px-6 py-4 text-left", cell: (t) => <span className="text-sm font-black text-[var(--text)] uppercase tracking-tight">
                          {workspaces.find(w => w.id === t.workspaceId)?.name || 'Unknown'}
                        </span> },
-              { header: "Direction", className: "px-6 py-4 text-center", headClassName: "px-6 py-4 text-center", cell: (_t) => <div className="inline-flex items-center justify-center w-8 h-8 bg-[var(--surface)] dark:bg-[var(--elevated)] rounded-full text-[var(--brass)] dark:text-[var(--brass)]">
+              { header: "Direction", className: "px-6 py-4 text-center", headClassName: "px-6 py-4 text-center", cell: (_t) => <div className="inline-flex items-center justify-center w-8 h-8 bg-[var(--surface)] dark:bg-[var(--elevated)] rounded-full text-[var(--brass-text)] dark:text-[var(--brass-text)]">
                         <ArrowRight aria-hidden="true" size={16} />
                       </div> },
               { header: "Target Entity", className: "px-6 py-4", headClassName: "px-6 py-4 text-left", cell: (t) => <span className="text-sm font-black text-[var(--text)] uppercase tracking-tight">
@@ -257,7 +257,7 @@ export default function IntercompanyManager() {
             >
               <div className="p-10 border-b border-[var(--line)]">
                 <h2 id={overlayTitleId} className="text-3xl font-black text-[var(--text)] tracking-tight flex items-center gap-3">
-                  <ArrowLeftRight aria-hidden="true" className="text-[var(--brass)]" size={32} />
+                  <ArrowLeftRight aria-hidden="true" className="text-[var(--brass-text)]" size={32} />
                   New Cross-Entity Transfer
                 </h2>
                 <p className="text-[var(--muted)] font-medium mt-1">Initiate an atomic reciprocal posting between group entities.</p>
@@ -268,7 +268,7 @@ export default function IntercompanyManager() {
                   <div className="space-y-3">
                     <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Source Entity</span>
                     <div className="p-4 bg-[var(--surface)] dark:bg-[var(--elevated)] rounded-2xl border border-[var(--line)] flex items-center gap-3">
-                       <div className="w-8 h-8 bg-[var(--panel)] rounded-lg flex items-center justify-center shadow-sm text-[var(--brass)] dark:text-[var(--brass)]">
+                       <div className="w-8 h-8 bg-[var(--panel)] rounded-lg flex items-center justify-center shadow-sm text-[var(--brass-text)] dark:text-[var(--brass-text)]">
                          <Building2 aria-hidden="true" size={16} />
                        </div>
                        <span className="font-bold text-[var(--muted)]">{activeWorkspace?.name || 'Current Workspace'}</span>
@@ -343,10 +343,10 @@ export default function IntercompanyManager() {
 
                 <div className="p-6 bg-[var(--brass-soft)] rounded-3xl border border-[var(--brass-line)]/50 space-y-4">
                   <div className="flex items-start gap-3">
-                    <AlertCircle aria-hidden="true" className="text-[var(--brass)] dark:text-[var(--brass)] shrink-0 mt-0.5" size={16} />
+                    <AlertCircle aria-hidden="true" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] shrink-0 mt-0.5" size={16} />
                     <div>
-                      <p className="text-xs font-bold text-[var(--brass)]">Ledger Mapping Notice</p>
-                      <p className="text-xs text-[var(--brass)]/70 mt-0.5 leading-relaxed">
+                      <p className="text-xs font-bold text-[var(--brass-text)]">Ledger Mapping Notice</p>
+                      <p className="text-xs text-[var(--brass-text)]/70 mt-0.5 leading-relaxed">
                         This operation will automatically generate balancing entries in both entities using the reciprocal "Due To/From" clearing accounts.
                       </p>
                     </div>

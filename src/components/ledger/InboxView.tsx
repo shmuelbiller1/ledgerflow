@@ -291,7 +291,7 @@ export default function InboxView() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black text-[var(--text)] tracking-tight flex items-center gap-3">
-            <Zap className="text-[var(--brass)]" size={32} />
+            <Zap className="text-[var(--brass-text)]" size={32} />
             To review
           </h1>
           <p className="text-[var(--muted)] font-medium mt-1">
@@ -321,7 +321,7 @@ export default function InboxView() {
         <div className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <Layers size={18} className="text-[var(--brass)]" aria-hidden="true" />
+              <Layers size={18} className="text-[var(--brass-text)]" aria-hidden="true" />
               <div>
                 <h2 className="font-bold text-[var(--text)] text-sm">Decide once, apply to many ({similarClusters.length} merchant groups)</h2>
                 <p className="text-xs text-[var(--muted)]">Grouped by TF-IDF merchant token similarity so banking noise is ignored.</p>
@@ -414,7 +414,7 @@ export default function InboxView() {
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pt-5 sm:pt-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-[var(--brass-soft)] rounded-xl flex items-center justify-center">
-                  <AlertCircle className="text-[var(--brass)]" size={20} />
+                  <AlertCircle className="text-[var(--brass-text)]" size={20} />
                 </div>
                 <div>
                   <h2 className="font-bold text-[var(--text)] text-lg">Check these guesses ({mediumConfidence.length})</h2>
@@ -454,7 +454,7 @@ export default function InboxView() {
                   <div className="flex flex-wrap items-center gap-3 sm:gap-6 min-w-0">
                     <div className="text-start sm:text-right">
                       <p className="text-xs text-[var(--muted)] mb-0.5">Suggested</p>
-                      <p className="text-sm font-medium text-[var(--brass)] bg-[var(--brass-soft)] px-2 py-0.5 rounded-md">{t.reason.text}</p>
+                      <p className="text-sm font-medium text-[var(--brass-text)] bg-[var(--brass-soft)] px-2 py-0.5 rounded-md">{t.reason.text}</p>
                     </div>
                     {/* EU-C2 (C): the account, editable in place — the row's suggestion stays the default */}
                     <select aria-label={`Account for ${t.description}`}
@@ -545,7 +545,7 @@ export default function InboxView() {
                     <div className="flex gap-2">
                       <button 
                         onClick={() => handleResolveLow(t.id, 'Business')}
-                        className="flex-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] hover:text-[var(--brass)] text-[var(--text)] py-2 rounded-lg text-sm font-bold transition-all shadow-sm"
+                        className="flex-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] hover:text-[var(--brass-text)] text-[var(--text)] py-2 rounded-lg text-sm font-bold transition-all shadow-sm"
                       >
                         Business
                       </button>

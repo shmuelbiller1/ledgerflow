@@ -68,7 +68,7 @@ function Explained({ request, formatCurrency, onOpen, onFail }: { request: Expla
         columns={[
           { header: drillText('drill.col.date', 'Date'), className: "py-1 font-mono text-xs", headClassName: "text-left font-semibold py-1", cell: (l) => l.date ? formatDate(l.date) : '' },
           { header: drillText('drill.col.entry', 'Entry'), className: "py-1", headClassName: "text-left font-semibold py-1", cell: (l) => (<>{l.document ? (
-                  <button type="button" className="text-left text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
+                  <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                     onClick={() => { onOpen(); openRecord({ type: l.document!.type, id: l.document!.id }); }}>
                     <bdi>{l.description || l.payee || drillText('drill.entry', 'Entry')}</bdi>
                     <span className="sr-only">{l.document.type === 'transaction' ? drillText('drill.openEntry', ' (open the entry)') : drillText('drill.openRecord', ' (open the {type})', { type: l.document.type })}</span>
@@ -179,7 +179,7 @@ bodyEnd={transactions.length > displayLimit && (
                       <td colSpan={3} className="py-6 text-center border border-dashed border-[var(--line)] rounded-xl">
                         <button 
                           onClick={() => setDisplayLimit(prev => prev + 50)}
-                          className="px-6 py-2 bg-[var(--surface)] hover:bg-[var(--ink)] text-[var(--brass)] font-bold text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer"
+                          className="px-6 py-2 bg-[var(--surface)] hover:bg-[var(--ink)] text-[var(--brass-text)] font-bold text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer"
                         >
                           {drillText('drill.more', 'Load Next 50 (Showing {shown} of {total})', { shown: displayLimit, total: transactions.length })}
                         </button>

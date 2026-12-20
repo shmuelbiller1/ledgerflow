@@ -317,7 +317,7 @@ export default function BillRecordPage({
         <div className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] space-y-3">
           <h2 className="text-sm font-bold text-[var(--text)]">Vendor</h2>
           {vendor ? <button type="button" onClick={() => onOpenVendor(vendor.id)}
-            className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
+            className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
             <bdi>{vendor.name}</bdi><ExternalLink aria-hidden="true" size={12} />
           </button> : <p className="text-xs text-[var(--muted)]">No vendor record linked.</p>}
         </div>
@@ -349,7 +349,7 @@ export default function BillRecordPage({
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[var(--text)]">Lines ({splits.length})</h2>
           {canEditBill && <button type="button" onClick={() => onEdit(bill)}
-            className="min-h-11 text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Edit lines &amp; tax</button>}
+            className="min-h-11 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Edit lines &amp; tax</button>}
         </div>
         {splits.length === 0 ? <p className="text-xs text-[var(--muted)]">No cost lines recorded.</p> :
           <ul className="divide-y divide-[var(--line)] text-xs">{splits.map(({ line, key }) =>

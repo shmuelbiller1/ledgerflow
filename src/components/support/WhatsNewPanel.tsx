@@ -45,7 +45,7 @@ export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 id={headingId} className="flex items-center gap-1.5 text-sm font-bold">
-            <Sparkles aria-hidden="true" size={14} className="text-[var(--brass)]" /> {copy.heading}
+            <Sparkles aria-hidden="true" size={14} className="text-[var(--brass-text)]" /> {copy.heading}
           </h2>
           <p className="text-xs text-[var(--muted)]"><time dateTime={release.date}>{formatDate(release.date)}</time></p>
         </div>

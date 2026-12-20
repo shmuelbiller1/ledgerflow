@@ -369,7 +369,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
             >
               <input className="input-field" {...getInputProps()} aria-label="Upload bank statement" />
               <div className="w-24 h-24 bg-[var(--ink)] rounded-xl flex items-center justify-center mb-8 border border-[var(--line)] group-hover:scale-110 transition-transform">
-                <Upload aria-hidden="true" className={cn("text-[var(--muted)] group-hover:text-[var(--brass)] transition-colors", isDragActive && "text-[var(--brass)]")} size={40} />
+                <Upload aria-hidden="true" className={cn("text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors", isDragActive && "text-[var(--brass-text)]")} size={40} />
               </div>
               {file ? (
                 <div className="text-center">
@@ -434,7 +434,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                 {!isMapping && (
                   <button 
                     onClick={() => setSelectedIndices(new Set(mappedTransactions.keys()))}
-                    className="text-xs text-[var(--brass)] font-black uppercase tracking-[0.2em] hover:underline"
+                    className="text-xs text-[var(--brass-text)] font-black uppercase tracking-[0.2em] hover:underline"
                   >
                     Select all
                   </button>
@@ -476,7 +476,7 @@ columns={[
                           ) : (
                             <div className="flex flex-col gap-0.5">
                               <div className="flex items-center gap-2">
-                                <span className="px-3 py-1 bg-[var(--brass)]/10 text-[var(--brass)] border border-[var(--brass)]/20 rounded-lg text-xs font-medium uppercase tracking-wider">
+                                <span className="px-3 py-1 bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20 rounded-lg text-xs font-medium uppercase tracking-wider">
                                   {tx.category || 'PENDING'}
                                 </span>
                                 <CategoryWhyPopover 

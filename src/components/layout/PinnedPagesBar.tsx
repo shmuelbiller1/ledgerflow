@@ -27,7 +27,7 @@ export function PinPageButton() {
     <button type="button" onClick={onClick} aria-pressed={isPinned}
       aria-label={isPinned ? 'Unpin this page' : 'Pin this page'}
       title={`${isPinned ? 'Unpin' : 'Pin'} this page (${shortcutLabel('alt+p', mac)})`}
-      className={cn('option-state min-h-11 min-w-11 rounded-lg transition-colors hover:bg-[var(--elevated)]', isPinned ? 'text-[var(--brass)]' : 'text-[var(--muted)] hover:text-[var(--text)]')}>
+      className={cn('option-state min-h-11 min-w-11 rounded-lg transition-colors hover:bg-[var(--elevated)]', isPinned ? 'text-[var(--brass-text)]' : 'text-[var(--muted)] hover:text-[var(--text)]')}>
       {isPinned ? <PinOff aria-hidden="true" size={17} /> : <Pin aria-hidden="true" size={17} />}
     </button>
   );
@@ -47,7 +47,7 @@ export default function PinnedPagesBar() {
   if (pinned.length === 0) return null;
   return (
     <nav aria-label="Pinned pages" className="flex items-center gap-1.5 px-4 sm:px-6 py-1.5 border-b border-[var(--line)] bg-[var(--surface)] overflow-x-auto">
-      <Pin aria-hidden="true" size={12} className="text-[var(--brass)] shrink-0" />
+      <Pin aria-hidden="true" size={12} className="text-[var(--brass-text)] shrink-0" />
       {pinned.map((page, i) => {
         const label = pageLabel(page, language);
         const active = pageKey(page) === here;

@@ -172,7 +172,7 @@ export default function CashFlowPredictor() {
                 </div>
               </div>
               <div className="p-4 rounded-2xl border bg-[var(--brass-soft)] border-[var(--brass-line)] flex items-start gap-4">
-                <Zap className="text-[var(--brass)]" />
+                <Zap className="text-[var(--brass-text)]" />
                 <div>
                   <h2 className="font-bold text-[var(--text)]">{forecastText('forecast.recommendation', 'Strategic Recommendation')}</h2>
                   <p className="text-xs text-[var(--muted)] mt-1">{forecastData.recommendations[0]}</p>

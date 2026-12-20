@@ -209,7 +209,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)] bg-[var(--elevated)]/50">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-[var(--brass)]/15 border border-[var(--brass)]/30 text-[var(--brass)]">
+            <div className="p-2.5 rounded-xl bg-[var(--brass)]/15 border border-[var(--brass)]/30 text-[var(--brass-text)]">
               <Filter aria-hidden="true" size={20} />
             </div>
             <div>
@@ -268,7 +268,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
           {isCreating && (
             <div className="bg-[var(--elevated)] p-5 rounded-2xl border border-[var(--brass)]/40 shadow-xs space-y-5 animate-in fade-in duration-150">
               <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
-                <h3 className="text-sm font-bold text-[var(--brass)]">
+                <h3 className="text-sm font-bold text-[var(--brass-text)]">
                   {editingView ? `Edit View: ${editingView.name}` : 'Create New Saved View'}
                 </h3>
                 <button
@@ -359,7 +359,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                         type="checkbox"
                         checked={formData.isDefault}
                         onChange={(e) => setFormData(prev => ({ ...prev, isDefault: e.target.checked }))}
-                        className="rounded border-[var(--line)] text-[var(--brass)] focus:ring-0"
+                        className="rounded border-[var(--line)] text-[var(--brass-text)] focus:ring-0"
                       />
                       <span>Default View (Allowed Multiple)</span>
                     </label>
@@ -370,7 +370,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                         type="checkbox"
                         checked={formData.isPinned}
                         onChange={(e) => setFormData(prev => ({ ...prev, isPinned: e.target.checked }))}
-                        className="rounded border-[var(--line)] text-[var(--brass)] focus:ring-0"
+                        className="rounded border-[var(--line)] text-[var(--brass-text)] focus:ring-0"
                       />
                       <span>Pin to Top View Bar</span>
                     </label>
@@ -379,7 +379,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
                 <div className="space-y-3 bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
                   <h4 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                    <Filter aria-hidden="true" size={13} className="text-[var(--brass)]" />
+                    <Filter aria-hidden="true" size={13} className="text-[var(--brass-text)]" />
                     <span>Filter Rules</span>
                   </h4>
 
@@ -482,7 +482,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                           ...prev,
                           filter: { ...prev.filter, isTaxDeductibleOnly: e.target.checked }
                         }))}
-                        className="rounded border-[var(--line)] text-[var(--brass)] focus:ring-0"
+                        className="rounded border-[var(--line)] text-[var(--brass-text)] focus:ring-0"
                       />
                       <span>Only Tax Deductible Items</span>
                     </label>
@@ -551,7 +551,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             <span className="font-bold text-sm text-[var(--text)] truncate">{view.name}</span>
 
                             {view.isDefault && (
-                              <span className="text-xs px-1.5 py-0.5 bg-[var(--brass)]/20 text-[var(--brass)] rounded font-semibold uppercase tracking-wider">
+                              <span className="text-xs px-1.5 py-0.5 bg-[var(--brass)]/20 text-[var(--brass-text)] rounded font-semibold uppercase tracking-wider">
                                 Default View
                               </span>
                             )}

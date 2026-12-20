@@ -150,7 +150,7 @@ export default function PriceListsSettings() {
               </div>
               {canChange && (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(l, currency) })} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Change<span className="sr-only"> {l.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(l, currency) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Change<span className="sr-only"> {l.name}</span></button>
                   <button type="button" disabled={busy} onClick={() => void save(lists.filter((_, i) => i !== index), `Price list ${l.name} removed`)} className="text-[var(--neg)] hover:underline">Remove<span className="sr-only"> {l.name}</span></button>
                 </div>
               )}
@@ -178,7 +178,7 @@ export default function PriceListsSettings() {
                 <button type="button" onClick={() => set({ prices: draft.prices.filter((_, j) => j !== i) })} className="text-xs text-[var(--neg)] hover:underline">Remove item {i + 1}</button>
               </div>
             ))}
-            <button type="button" onClick={() => set({ prices: [...draft.prices, { key: newKey(), itemId: '', price: '' }] })} className="text-xs text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Add an item's price</button>
+            <button type="button" onClick={() => set({ prices: [...draft.prices, { key: newKey(), itemId: '', price: '' }] })} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Add an item's price</button>
           </div>
           <div role="group" aria-label="Customers on this list" className="space-y-1">
             <p className="text-xs text-[var(--muted)]">Customers on this list ({draft.customerIds.length}); a customer is on one list at most:</p>

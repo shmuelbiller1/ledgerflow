@@ -109,7 +109,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
       <div className="w-full max-w-md bg-[var(--surface)] border border-[var(--line)] rounded-[28px] p-8 shadow-2xl space-y-6">
         {/* Header Branding */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-[var(--brass)]/10 border border-[var(--brass)]/20 text-[var(--brass)] flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--brass)]/10 border border-[var(--brass)]/20 text-[var(--brass-text)] flex items-center justify-center mx-auto">
             <Building2 size={24} />
           </div>
           <h1 className="text-xl font-black text-[var(--text)] tracking-tight">
@@ -122,7 +122,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
 
         {loading ? (
           <div className="py-12 text-center space-y-3">
-            <RefreshCw size={24} className="animate-spin text-[var(--brass)] mx-auto" />
+            <RefreshCw size={24} className="animate-spin text-[var(--brass-text)] mx-auto" />
             <p className="text-xs font-mono text-[var(--muted)]">Verifying cryptographically signed invite token...</p>
           </div>
         ) : error ? (
@@ -147,11 +147,11 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
               </div>
               <div className="flex justify-between items-center border-b border-[var(--line)] pb-2">
                 <span className="text-[var(--muted)] font-medium">Invited Email:</span>
-                <span className="font-mono font-bold text-[var(--brass)]">{inviteDetails?.email}</span>
+                <span className="font-mono font-bold text-[var(--brass-text)]">{inviteDetails?.email}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-[var(--muted)] font-medium">Assigned Role:</span>
-                <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-[var(--brass)]/10 text-[var(--brass)] border border-[var(--brass)]/20">
+                <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20">
                   {inviteDetails?.role}
                 </span>
               </div>

@@ -44,7 +44,7 @@ export default function PracticeView() {
   }))), [shown]);
   const open = (r: PracticeRow, page: PinnedPage) => { setCurrentWorkspaceId(r.workspaceId); goToPage(page); };
   const count = (r: PracticeRow, n: number, label: string, page: PinnedPage) => (n > 0
-    ? <button type="button" onClick={() => open(r, page)} className="font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">{n}<span className="sr-only"> {label} in {r.name}: open</span></button>
+    ? <button type="button" onClick={() => open(r, page)} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{n}<span className="sr-only"> {label} in {r.name}: open</span></button>
     : <span className="text-[var(--muted)]">0</span>);
 
   return (

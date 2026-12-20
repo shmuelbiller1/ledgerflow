@@ -170,7 +170,7 @@ export function TaxReserveWidget() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-[var(--line)]/50">
         <div>
           <div className="flex items-center gap-2">
-            <span className="p-1 rounded bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass)]">
+            <span className="p-1 rounded bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass-text)]">
               <Landmark aria-hidden="true" size={14} />
             </span>
             <h2 className="font-bold text-sm text-[var(--text)] font-sans">Safe-to-Spend & Liquidity Autopilot</h2>
@@ -187,7 +187,7 @@ export function TaxReserveWidget() {
             className={cn(
               "px-3 py-1 rounded-lg transition-all cursor-pointer",
               mode === 'simple'
-                ? "bg-[var(--panel)] text-[var(--brass)] border border-[var(--brass-line)]/40 font-bold shadow-xs"
+                ? "bg-[var(--panel)] text-[var(--brass-text)] border border-[var(--brass-line)]/40 font-bold shadow-xs"
                 : "text-[var(--muted)] hover:text-[var(--text)]"
             )}
           >
@@ -219,25 +219,25 @@ export function TaxReserveWidget() {
             
             <div className="p-4 bg-[var(--surface)]/60 border border-[var(--line)] rounded-xl flex flex-col justify-center">
               <p className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold mb-1 flex items-center gap-1">
-                Est. Tax Set-Aside <span className="text-xs text-[var(--brass)] bg-[var(--brass-soft)] px-1 py-0.2 rounded border border-[var(--brass-line)]/40">{taxRate}%</span>
+                Est. Tax Set-Aside <span className="text-xs text-[var(--brass-text)] bg-[var(--brass-soft)] px-1 py-0.2 rounded border border-[var(--brass-line)]/40">{taxRate}%</span>
               </p>
               <p className="font-mono text-xl font-bold text-[var(--neg)] tabular-nums">{formatCurrency(estimatedTax)}</p>
             </div>
             
             <div className="p-4 bg-gradient-to-br from-[var(--brass-soft)]/40 via-[var(--brass-soft)]/10 to-[var(--surface)] border border-[var(--brass-line)] rounded-xl flex flex-col justify-center shadow-xs">
-              <p className="font-mono text-xs uppercase tracking-widest text-[var(--brass)] font-bold mb-1">Safe to Spend</p>
+              <p className="font-mono text-xs uppercase tracking-widest text-[var(--brass-text)] font-bold mb-1">Safe to Spend</p>
               <p className="font-mono text-xl font-bold text-[var(--text)] tabular-nums">{formatCurrency(simpleSafeToSpendCents)}</p>
             </div>
           </div>
 
           <div className="flex items-center justify-between text-xs bg-[var(--brass-soft)]/20 border border-[var(--brass-line)]/30 rounded-xl px-4 py-2.5">
             <div className="flex items-center gap-2">
-              <Sparkles aria-hidden="true" size={14} className="text-[var(--brass)] animate-pulse shrink-0" />
+              <Sparkles aria-hidden="true" size={14} className="text-[var(--brass-text)] animate-pulse shrink-0" />
               <span className="text-[var(--muted)]">Want real-time safety buffers, committed bill protection, and irregular outlays reserving?</span>
             </div>
             <button
               onClick={() => setMode('autopilot')}
-              className="text-[var(--brass)] font-bold hover:underline cursor-pointer text-xs flex items-center gap-1 shrink-0 ml-2"
+              className="text-[var(--brass-text)] font-bold hover:underline cursor-pointer text-xs flex items-center gap-1 shrink-0 ml-2"
             >
               Configure Autopilot <ArrowRight aria-hidden="true" size={12} />
             </button>
@@ -259,7 +259,7 @@ export function TaxReserveWidget() {
             <div className="shrink-0 mt-0.5">
               {dailyMessage.severity === 'danger' && <ShieldAlert aria-hidden="true" size={16} />}
               {dailyMessage.severity === 'warning' && <AlertTriangle aria-hidden="true" size={16} />}
-              {dailyMessage.severity === 'caution' && <Info aria-hidden="true" size={16} className="text-[var(--brass)]" />}
+              {dailyMessage.severity === 'caution' && <Info aria-hidden="true" size={16} className="text-[var(--brass-text)]" />}
               {dailyMessage.severity === 'safe' && <CheckCircle2 aria-hidden="true" size={16} />}
             </div>
             <div className="space-y-1">
@@ -284,7 +284,7 @@ export function TaxReserveWidget() {
                 {/* 1. Liquid Cash */}
                 <div className="p-3.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-[var(--brass)]/10 border border-[var(--brass-line)]/30 flex items-center justify-center text-xs text-[var(--brass)]">1</span>
+                    <span className="w-5 h-5 rounded-full bg-[var(--brass)]/10 border border-[var(--brass-line)]/30 flex items-center justify-center text-xs text-[var(--brass-text)]">1</span>
                     <div>
                       <p className="font-semibold text-[var(--text)]">Raw Liquid Cash Balance</p>
                       <p className="text-xs text-[var(--faint)]">Sum of bank & checking accounts</p>
@@ -316,7 +316,7 @@ export function TaxReserveWidget() {
                       onChange={(e) => setTaxRate(Number(e.target.value))}
                       className="flex-1 accent-[var(--brass)] h-1 bg-[var(--line)] rounded-lg appearance-none cursor-pointer"
                     />
-                    <span className="text-xs font-bold text-[var(--brass)] bg-[var(--brass-soft)] px-1.5 py-0.5 rounded border border-[var(--brass-line)]/50 shrink-0 w-8 text-center">{taxRate}%</span>
+                    <span className="text-xs font-bold text-[var(--brass-text)] bg-[var(--brass-soft)] px-1.5 py-0.5 rounded border border-[var(--brass-line)]/50 shrink-0 w-8 text-center">{taxRate}%</span>
                   </div>
                 </div>
 
@@ -366,13 +366,13 @@ export function TaxReserveWidget() {
                 <div className="p-3.5 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-[var(--brass)]/10 border border-[var(--brass-line)]/30 flex items-center justify-center text-xs text-[var(--brass)]">4</span>
+                      <span className="w-5 h-5 rounded-full bg-[var(--brass)]/10 border border-[var(--brass-line)]/30 flex items-center justify-center text-xs text-[var(--brass-text)]">4</span>
                       <div>
                         <p className="font-semibold text-[var(--text)]">Irregular/Annual Envelopes Reserve</p>
                         <p className="text-xs text-[var(--faint)]">Holding back minor amounts for annual spikes</p>
                       </div>
                     </div>
-                    <span className="font-bold text-[var(--brass)] tabular-nums">-{formatCurrency(totalIrregularReservesCents)}</span>
+                    <span className="font-bold text-[var(--brass-text)] tabular-nums">-{formatCurrency(totalIrregularReservesCents)}</span>
                   </div>
 
                   {/* Mini-Reserve Pill Toggles */}
@@ -408,13 +408,13 @@ export function TaxReserveWidget() {
                 <div className="p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-[var(--brass)]/10 border border-[var(--brass-line)]/30 flex items-center justify-center text-xs text-[var(--brass)]">5</span>
+                      <span className="w-5 h-5 rounded-full bg-[var(--brass)]/10 border border-[var(--brass-line)]/30 flex items-center justify-center text-xs text-[var(--brass-text)]">5</span>
                       <div>
                         <p className="font-semibold text-[var(--text)]">Interactive Safety Buffer</p>
                         <p className="text-xs text-[var(--faint)]">Locked emergency cash safety floor</p>
                       </div>
                     </div>
-                    <span className="font-bold text-[var(--brass)] tabular-nums">-{formatCurrency(bufferCents)}</span>
+                    <span className="font-bold text-[var(--brass-text)] tabular-nums">-{formatCurrency(bufferCents)}</span>
                   </div>
                   {/* Slider */}
                   <div className="pl-7 pr-2 flex items-center gap-3">
@@ -428,14 +428,14 @@ export function TaxReserveWidget() {
                       onChange={(e) => setSafetyBuffer(Number(e.target.value))}
                       className="flex-1 accent-[var(--brass)] h-1 bg-[var(--line)] rounded-lg appearance-none cursor-pointer"
                     />
-                    <span className="text-xs font-bold text-[var(--brass)] bg-[var(--brass-soft)] px-1.5 py-0.5 rounded border border-[var(--brass-line)]/50 shrink-0 w-14 text-center tabular-nums">{formatCurrency(bufferCents)}</span>
+                    <span className="text-xs font-bold text-[var(--brass-text)] bg-[var(--brass-soft)] px-1.5 py-0.5 rounded border border-[var(--brass-line)]/50 shrink-0 w-14 text-center tabular-nums">{formatCurrency(bufferCents)}</span>
                   </div>
                 </div>
 
                 {/* Safe to Spend Output */}
                 <div className="p-4 bg-gradient-to-br from-[var(--brass-soft)]/60 via-[var(--brass-soft)]/20 to-[var(--surface)] border border-[var(--brass-line)]/30 rounded-b-xl flex items-center justify-between">
                   <div>
-                    <p className="font-sans font-bold text-xs text-[var(--brass)] uppercase tracking-wider">True Safe-to-Spend Balance</p>
+                    <p className="font-sans font-bold text-xs text-[var(--brass-text)] uppercase tracking-wider">True Safe-to-Spend Balance</p>
                     <p className="text-xs text-[var(--faint)] font-mono">1 - 2 - 3 - 4 - 5</p>
                   </div>
                   <span className={cn(
@@ -484,7 +484,7 @@ export function TaxReserveWidget() {
 
               {/* Recommended Autopilot Decisions */}
               <div className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-4 space-y-3.5 shadow-xs">
-                <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--brass)] flex items-center gap-1.5">
+                <h4 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] flex items-center gap-1.5">
                   <Sparkles aria-hidden="true" size={12} /> Optimization Interventions
                 </h4>
 

@@ -48,9 +48,9 @@ export const ConnectionBanner: React.FC = () => {
       <div 
         id="connection-banner-syncing"
         role="status" 
-        className="bg-[var(--brass)]/10 border-b border-[var(--brass-line)]/25 text-[var(--brass)] px-4 py-1.5 flex items-center justify-center gap-2 text-xs font-medium tracking-wide animate-in fade-in duration-150"
+        className="bg-[var(--brass)]/10 border-b border-[var(--brass-line)]/25 text-[var(--brass-text)] px-4 py-1.5 flex items-center justify-center gap-2 text-xs font-medium tracking-wide animate-in fade-in duration-150"
       >
-        <Loader2 className="w-3.5 h-3.5 text-[var(--brass)] animate-spin shrink-0" />
+        <Loader2 className="w-3.5 h-3.5 text-[var(--brass-text)] animate-spin shrink-0" />
         <span>Saving changes to cloud…</span>
       </div>
     );

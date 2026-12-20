@@ -103,7 +103,9 @@
     --ink: #0A1920; --surface: #0F242D; --panel: #122A33; --elevated: #173741;
     --line: #20414B; --grid: rgba(120, 170, 175, 0.06);
     --text: #DEE8E6; --muted: #87A0A2; --faint: #7E989B;
-    --brass: #D6A852; --brass-soft: rgba(214, 168, 82, 0.14); --brass-line: rgba(214, 168, 82, 0.4);
+    --brass: #D6A852; --brass-text: #E5BE6B; --brass-soft: rgba(214, 168, 82, 0.14); --brass-line: rgba(214, 168, 82, 0.4);
+    /* --brass-text is the foreground for brass text and icons, including on 5-20% brass tints
+       where --brass itself drops below 4.5:1 on darker surfaces. --brass stays the fill/border. */
     /* #1333 P0.5: the foreground that belongs on a --brass fill (and its hover shade), so no
        button hardcodes black or white against a theme-dependent brass (black on light brass
        #7A550E is 3.13:1; white on dark brass is 1.9:1 — each theme picks the readable one). */
@@ -128,7 +130,7 @@
     --ink: #E7EDEB; --surface: #F4F8F7; --panel: #FFFFFF; --elevated: #FFFFFF;
     --line: #D4DEDB; --grid: rgba(20, 60, 64, 0.05);
     --text: #0E2229; --muted: #4D6564; --faint: #4F6469;
-    --brass: #7A550E; --brass-soft: rgba(122, 85, 14, 0.10); --brass-line: rgba(122, 85, 14, 0.35);
+    --brass: #7A550E; --brass-text: #5F4108; --brass-soft: rgba(122, 85, 14, 0.10); --brass-line: rgba(122, 85, 14, 0.35);
     /* #1333 P0.5: white on light brass is 6.7:1; the hover shade darkens instead of lightening
        so the white foreground stays readable under the pointer. */
     --on-brass: #FFFFFF; --brass-hover: #66470C;

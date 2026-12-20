@@ -56,12 +56,12 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
               >
                 <button type="button" onClick={() => handleSort('date')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                  Date {sortConfig?.key === 'date' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass)]" />)}
+                  Date {sortConfig?.key === 'date' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                 </button>
                 <button
                   aria-label="Filter by date"
                   onClick={(e) => { e.stopPropagation(); setActiveFilterColumn(activeFilterColumn === 'date' ? null : 'date'); }}
-                  className={cn("opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--elevated)] rounded transition-all", (filterCriteria?.startDate || filterCriteria?.endDate) && "opacity-100 text-[var(--brass)]")}
+                  className={cn("opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 p-1 hover:bg-[var(--elevated)] rounded transition-all", (filterCriteria?.startDate || filterCriteria?.endDate) && "opacity-100 text-[var(--brass-text)]")}
                 >
                   <Filter aria-hidden="true" size={10} />
                 </button>
@@ -112,7 +112,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
               >
                 <button type="button" onClick={() => handleSort('description')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                  Description {sortConfig?.key === 'description' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass)]" />)}
+                  Description {sortConfig?.key === 'description' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                 </button>
                 <button
                   aria-label="Filter by description"
@@ -137,7 +137,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
                 >
                   <button type="button" onClick={() => handleSort('category')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                    Category {sortConfig?.key === 'category' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass)]" />)}
+                    Category {sortConfig?.key === 'category' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                   </button>
                   <button
                     aria-label="Filter by category"
@@ -150,7 +150,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                     <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
                       <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter Category</p>
                       <div className="mb-3 relative group/lsearch">
-                        <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/lsearch:text-[var(--brass)] transition-colors" size={12} />
+                        <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/lsearch:text-[var(--brass-text)] transition-colors" size={12} />
                         <input
                           type="text"
                           aria-label="Search category filters"
@@ -171,7 +171,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                               type="checkbox"
                               checked={filterCriteria?.selectedCategories?.includes(val)}
                               onChange={() => toggleColumnFilter('category', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass)]"
+                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
                             />
                             <span className="text-sm text-[var(--text)] truncate">{val}</span>
                           </label>
@@ -186,7 +186,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                          </button>
                          <button
                            onClick={() => setActiveFilterColumn(null)}
-                           className="text-xs font-bold text-[var(--brass)] uppercase tracking-wider"
+                           className="text-xs font-bold text-[var(--brass-text)] uppercase tracking-wider"
                          >
                            Apply
                          </button>
@@ -200,7 +200,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
                 >
                   <button type="button" onClick={() => handleSort('project')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                    Project {sortConfig?.key === 'project' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass)]" />)}
+                    Project {sortConfig?.key === 'project' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                   </button>
                   <button
                     aria-label="Filter by project"
@@ -213,7 +213,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                     <div role="presentation" className="absolute top-full left-0 z-[100] mt-1 w-64 bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl p-4 normal-case font-medium text-[var(--text)] cursor-default" onClick={e => e.stopPropagation()}>
                       <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mb-3">Filter Projects</p>
                       <div className="mb-3 relative group/psearch">
-                        <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/psearch:text-[var(--brass)] transition-colors" size={12} />
+                        <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/psearch:text-[var(--brass-text)] transition-colors" size={12} />
                         <input
                           type="text"
                           aria-label="Search project filters"
@@ -234,7 +234,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                               type="checkbox"
                               checked={filterCriteria?.selectedProjects?.includes(val)}
                               onChange={() => toggleColumnFilter('project', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass)]"
+                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
                             />
                             <span className="text-sm text-[var(--text)] truncate">{val}</span>
                           </label>
@@ -249,7 +249,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
                   <button type="button" onClick={() => handleSort('class')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                    <div className="flex items-center gap-2">Class {sortConfig?.key === 'class' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass)]" />)}</div>
+                    <div className="flex items-center gap-2">Class {sortConfig?.key === 'class' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}</div>
                   </button>
                   <button
                     aria-label="Filter by class"
@@ -270,7 +270,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                               type="checkbox"
                               checked={filterCriteria?.selectedClasses?.includes(val)}
                               onChange={() => toggleColumnFilter('class', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass)]"
+                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
                             />
                             <span className="text-sm text-[var(--text)] truncate">{val}</span>
                           </label>
@@ -285,7 +285,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   className="pl-3 pr-1 py-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate flex items-center justify-between gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
                   <button type="button" onClick={() => handleSort('location')} className="flex flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                    <div className="flex items-center gap-2">Location {sortConfig?.key === 'location' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass)]" />)}</div>
+                    <div className="flex items-center gap-2">Location {sortConfig?.key === 'location' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}</div>
                   </button>
                   <button
                     aria-label="Filter by location"
@@ -306,7 +306,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                               type="checkbox"
                               checked={filterCriteria?.selectedLocations?.includes(val)}
                               onChange={() => toggleColumnFilter('location', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass)]"
+                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
                             />
                             <span className="text-sm text-[var(--text)] truncate">{val}</span>
                           </label>
@@ -321,7 +321,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                 className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-right flex items-center justify-end gap-2 group relative cursor-pointer hover:bg-[var(--surface)]/5 transition-colors"
               >
                 <button type="button" onClick={() => handleSort('amount')} className="flex justify-end flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                  Amount {sortConfig?.key === 'amount' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass)]" />)}
+                  Amount {sortConfig?.key === 'amount' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                 </button>
                 <button
                   aria-label="Filter by amount"
@@ -410,7 +410,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                   className="p-4 border-r border-white/10 font-black text-xs uppercase tracking-widest truncate text-center flex items-center justify-center gap-2 group cursor-pointer hover:bg-[var(--surface)]/5 transition-colors relative"
                 >
                   <button type="button" onClick={() => handleSort('status')} className="flex justify-center flex-1 min-w-0 items-center gap-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
-                    Status {sortConfig?.key === 'status' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass)]" />)}
+                    Status {sortConfig?.key === 'status' && (sortConfig.direction === 'asc' ? <ArrowUpRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> : <ArrowDownRight aria-hidden="true" size={10} className="text-[var(--brass-text)]" />)}
                   </button>
                   <button
                     aria-label="Filter by status"
@@ -431,7 +431,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                               type="checkbox"
                               checked={filterCriteria?.selectedStatuses?.includes(val)}
                               onChange={() => toggleColumnFilter('status', val)}
-                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass)]"
+                              className="w-4 h-4 rounded border-[var(--line)] text-[var(--brass-text)]"
                             />
                             <span className="text-sm text-[var(--text)] truncate">{val}</span>
                           </label>

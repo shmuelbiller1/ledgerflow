@@ -71,7 +71,7 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
                                </div>
                                <span className={cn(
                                  "text-xs font-black tracking-wider uppercase px-2 py-0.5 rounded border shadow-3xs",
-                                 p.margin > 30 ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30" : "bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)]"
+                                 p.margin > 30 ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30" : "bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]"
                                )}>
                                  {p.margin > 30 ? 'EFFICIENT' : 'STABLE'}
                                </span>

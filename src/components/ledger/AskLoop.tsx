@@ -142,7 +142,7 @@ export default function AskLoop() {
                     <div className="flex flex-col sm:flex-row gap-2.5">
                       <button 
                         onClick={() => handleResolve(tx.id, defaultExpenseAccount.id, defaultExpenseAccount.name, 'Business Expense')} 
-                        className="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center bg-[var(--brass-soft)] text-[var(--brass)] hover:bg-[var(--brass-soft)] border border-[var(--brass-line)]/80 transition-colors shadow-sm"
+                        className="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center bg-[var(--brass-soft)] text-[var(--brass-text)] hover:bg-[var(--brass-soft)] border border-[var(--brass-line)]/80 transition-colors shadow-sm"
                       >
                         <Building2 aria-hidden="true" className="w-4 h-4 mr-2" /> Business Expense
                       </button>

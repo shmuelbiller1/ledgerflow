@@ -37,8 +37,8 @@ export const TagBreakdownReportView: React.FC<Props> = ({
    */
   const columns: ColumnDef<(typeof tagData)[number], unknown>[] = [
     { id: 'tag', accessorFn: row => row.tag, header: reportText('r.tag', 'Tag'), cell: info => (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[var(--brass-soft)] text-[var(--brass)] border border-[var(--brass-line)] rounded-md">
-        <Hash className="w-3 h-3 text-[var(--brass)]" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-[var(--brass-soft)] text-[var(--brass-text)] border border-[var(--brass-line)] rounded-md">
+        <Hash className="w-3 h-3 text-[var(--brass-text)]" aria-hidden="true" />
         <bdi>{String(info.getValue())}</bdi>
       </span>
     ) },
@@ -55,7 +55,7 @@ export const TagBreakdownReportView: React.FC<Props> = ({
       <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
         <div>
           <h2 className="text-lg font-bold text-[var(--text)] flex items-center gap-2">
-            <Tag className="w-5 h-5 text-[var(--brass)] dark:text-[var(--brass)]" />
+            <Tag className="w-5 h-5 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
             {reportText('r.tag-analytical-dimension-breakdown', 'Tag & Analytical Dimension Breakdown')}
           </h2>
           <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-0.5">

@@ -132,7 +132,7 @@ export default function GuestCountrySamplePicker() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 id="demo-company-heading" className="text-base font-bold text-[var(--text)] flex items-center gap-2">
-            <Globe2 className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" />
+            <Globe2 className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
             {language === 'he'
               ? 'חברות דמו לשנה מלאה (ישראל / ארה״ב) ואיפוס בדיקות'
               : '1-Year Country Sample Books (Israel & US) & Tester Reset'}

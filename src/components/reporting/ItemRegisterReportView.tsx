@@ -105,7 +105,7 @@ export default function ItemRegisterReportView() {
               ))}
             columns={[
               { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 font-mono text-xs", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => formatDate(r.date) },
-              { header: side === 'sales' ? reportText('r.invoice-2', 'Invoice') : reportText('r.bill-2', 'Bill'), className: "py-1 px-2", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => <button type="button" className="font-mono text-[var(--brass)] dark:text-[var(--brass)] hover:underline" onClick={() => openRecord({ type: r.documentType, id: r.documentId })}>
+              { header: side === 'sales' ? reportText('r.invoice-2', 'Invoice') : reportText('r.bill-2', 'Bill'), className: "py-1 px-2", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => <button type="button" className="font-mono text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => openRecord({ type: r.documentType, id: r.documentId })}>
                       {r.number}<span className="sr-only">{reportText('r.open-it', ': open it')}</span>
                     </button> },
               { header: side === 'sales' ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor'), className: "py-1 px-2", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => <bdi>{r.party}</bdi> },

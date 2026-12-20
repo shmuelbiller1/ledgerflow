@@ -86,11 +86,11 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             
             {/* Reverse & Correct Workflow Alert banner */}
             {isReverseMode && (
-              <div className="flex items-start gap-3 p-4 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-2xl text-[var(--brass)] dark:text-[var(--brass)]">
-                <RefreshCcw aria-hidden="true" className="shrink-0 mt-0.5 text-[var(--brass)] dark:text-[var(--brass)]" size={18} />
+              <div className="flex items-start gap-3 p-4 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-2xl text-[var(--brass-text)] dark:text-[var(--brass-text)]">
+                <RefreshCcw aria-hidden="true" className="shrink-0 mt-0.5 text-[var(--brass-text)] dark:text-[var(--brass-text)]" size={18} />
                 <div className="text-xs space-y-1">
                   <p className="font-bold">Sanctioned Closed-Period Correction</p>
-                  <p className="text-[var(--brass)]/90 dark:text-[var(--brass)] leading-relaxed">
+                  <p className="text-[var(--brass-text)]/90 dark:text-[var(--brass-text)] leading-relaxed">
                     This action atomically posts a reversal to zero out the original locked entry, sets <code className="font-mono bg-[var(--brass-soft)] px-1 py-0.5 rounded">reversalEventId</code> on the original, and posts this corrected entry into the open period.
                   </p>
                 </div>

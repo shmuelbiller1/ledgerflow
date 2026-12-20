@@ -195,7 +195,7 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
     <section aria-labelledby="accountant-pack-title" className="p-4 min-w-0 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <FileArchive aria-hidden="true" className="mt-2 h-6 w-6 text-[var(--brass)]" />
+          <FileArchive aria-hidden="true" className="mt-2 h-6 w-6 text-[var(--brass-text)]" />
           <div>
             <h2 id="accountant-pack-title" className="text-lg font-semibold">{reportText('r.accountant-export-pack', 'Accountant export pack')}</h2>
             <p className="text-sm text-[var(--muted)]">

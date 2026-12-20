@@ -160,7 +160,7 @@ columns={[
                                                 className={cn(
                                                   "text-xs font-medium uppercase tracking-wider px-1.5 py-0.5 rounded border",
                                                   scope.startsWith('write:') ? "bg-[var(--warn)]/5 text-[var(--warn)] border-[var(--warn-line)]/10" :
-                                                  scope.startsWith('brain:') ? "bg-[var(--brass)]/5 text-[var(--brass)] border-[var(--brass-line)]/10" :
+                                                  scope.startsWith('brain:') ? "bg-[var(--brass)]/5 text-[var(--brass-text)] border-[var(--brass-line)]/10" :
                                                   "bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]"
                                                 )}
                                               >

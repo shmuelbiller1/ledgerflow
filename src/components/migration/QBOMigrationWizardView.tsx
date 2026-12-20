@@ -59,7 +59,7 @@ export function QBOMigrationWizardView({ onClose, withOccurrenceKeys, overlayDia
                 className="space-y-6"
               >
                 <div className="bg-[var(--brass)]/5 border border-[var(--brass)]/20 rounded-xl p-5 flex gap-4 items-start">
-                  <div className="w-10 h-10 rounded-full bg-[var(--brass)]/10 text-[var(--brass)] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-[var(--brass)]/10 text-[var(--brass-text)] flex items-center justify-center shrink-0">
                     <Download aria-hidden="true" size={20} />
                   </div>
                   <div className="flex-1">
@@ -123,7 +123,7 @@ export function QBOMigrationWizardView({ onClose, withOccurrenceKeys, overlayDia
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Preview of Parsed Data (First 3 Records)</span>
-                      <span className="text-xs font-mono font-bold text-[var(--brass)]">{parsedRows.length} Total Rows</span>
+                      <span className="text-xs font-mono font-bold text-[var(--brass-text)]">{parsedRows.length} Total Rows</span>
                     </div>
                     <div className="overflow-x-auto">
                       <RowTable

@@ -12,7 +12,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
       name: 'Core Applications',
       count: APP_TABS.length,
       icon: Component,
-      color: 'text-[var(--brass)]',
+      color: 'text-[var(--brass-text)]',
       bg: 'bg-[var(--brass-soft)]',
       border: 'border-[var(--brass-line)]',
       desc: 'Main operations and workflows'
@@ -22,7 +22,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
       name: 'Intelligence Engine',
       count: INTELLIGENCE_TABS_REGISTRY.length + ANALYTICAL_LENSES_REGISTRY.length,
       icon: Brain,
-      color: 'text-[var(--brass)]',
+      color: 'text-[var(--brass-text)]',
       bg: 'bg-[var(--brass-soft)]',
       border: 'border-[var(--brass-line)]',
       desc: 'AI copilot & analytical lenses'
@@ -62,7 +62,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
       name: 'Command Palette',
       count: SYSTEM_COMMANDS.length,
       icon: Zap,
-      color: 'text-[var(--brass)]',
+      color: 'text-[var(--brass-text)]',
       bg: 'bg-[var(--brass-soft)]',
       border: 'border-[var(--brass-line)]',
       desc: 'Omni-search commands'
@@ -90,10 +90,10 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
           <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-2xl relative overflow-hidden group">
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[var(--brass)]/40 via-[var(--line)] to-[var(--line)] pointer-events-none" />
             <div className="relative z-10 flex flex-col items-center text-center">
-              <div className="w-14 h-14 bg-[var(--brass)]/20 text-[var(--brass)] rounded-2xl border border-[var(--brass)]/30 flex items-center justify-center mb-4">
+              <div className="w-14 h-14 bg-[var(--brass)]/20 text-[var(--brass-text)] rounded-2xl border border-[var(--brass)]/30 flex items-center justify-center mb-4">
                 <Database size={28} />
               </div>
-              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--brass)] mb-1">State Machine</h3>
+              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--brass-text)] mb-1">State Machine</h3>
               <h2 className="text-xl font-bold text-[var(--text)] tracking-tight">Zustand Central Store</h2>
               <p className="text-xs text-[var(--muted)] mt-2">Single source of integrity for UI state, Active Tools, and Global Data.</p>
             </div>
@@ -147,7 +147,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
         >
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-[var(--brass-soft)] text-[var(--brass)] rounded-2xl flex items-center justify-center border border-[var(--brass-line)]">
+              <div className="w-12 h-12 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-2xl flex items-center justify-center border border-[var(--brass-line)]">
                 <GitCommit size={24} />
               </div>
               <div>
@@ -190,9 +190,9 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
           transition={{ delay: 0.8 }}
           className="flex items-center gap-3 px-4 py-3 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-2xl w-full"
         >
-          <Code size={16} className="text-[var(--brass)]" />
-          <p className="text-xs font-medium text-[var(--brass)]">
-            <strong>Highly Extensible:</strong> Adding new features simply requires appending to the arrays in <code className="bg-[var(--surface)] px-1.5 py-0.5 rounded text-[var(--brass)] font-mono text-xs border border-[var(--brass-line)]">src/config/registry.tsx</code>. The UI dynamically adapts.
+          <Code size={16} className="text-[var(--brass-text)]" />
+          <p className="text-xs font-medium text-[var(--brass-text)]">
+            <strong>Highly Extensible:</strong> Adding new features simply requires appending to the arrays in <code className="bg-[var(--surface)] px-1.5 py-0.5 rounded text-[var(--brass-text)] font-mono text-xs border border-[var(--brass-line)]">src/config/registry.tsx</code>. The UI dynamically adapts.
           </p>
         </motion.div>
 

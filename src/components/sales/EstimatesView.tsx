@@ -59,8 +59,8 @@ const FILTERS: Array<{ id: 'all' | 'quotes' | 'orders' | 'done'; label: string; 
 ];
 const STAGE_STYLE: Record<OrderStage, string> = {
   quote: 'bg-[var(--warn)]/10 text-[var(--warn)] dark:text-[var(--warn)]',
-  order: 'bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)]',
-  'partly invoiced': 'bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)]',
+  order: 'bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)]',
+  'partly invoiced': 'bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)]',
   invoiced: 'bg-[var(--pos)]/10 text-[var(--pos)]',
   declined: 'bg-[var(--muted)]/10 text-[var(--muted)]',
   expired: 'bg-[var(--muted)]/10 text-[var(--muted)]' };
@@ -340,7 +340,7 @@ function EstimatesView() {
       <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="this screen" />
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="shrink-0 p-2.5 rounded-xl bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)]">
+          <div className="shrink-0 p-2.5 rounded-xl bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)]">
             <FileText className="w-6 h-6" />
           </div>
           <div className="min-w-0">
@@ -423,7 +423,7 @@ function EstimatesView() {
             <EstimateLinesEditor lines={lines} onChange={setLines} currency={workspaceCurrency} customerId={customerId} />
           ) : (
             <button type="button" onClick={() => setLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}
-              className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
+              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
               Add lines (items, quantities, prices)
             </button>
           )}
@@ -496,7 +496,7 @@ columns={[
                         {est.customerReference && <div>Customer ref {est.customerReference}</div>}
                         {progress.invoices.length > 0 && <div>Invoiced {formatCurrency(progress.invoicedCents, est.currency)} ({progress.invoices.map((inv, i) => (
                           <React.Fragment key={inv.id}>{i > 0 && ', '}<button type="button" onClick={() => openRecord({ type: 'invoice', id: inv.id })}
-                            className="underline decoration-dotted underline-offset-2 hover:text-[var(--brass)]"
+                            className="underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)]"
                             title={`Open invoice ${inv.number || inv.id}`}>{inv.number || inv.id}</button></React.Fragment>
                         ))})</div>}
                         {progress.leftCents > 0 && <div className="font-semibold text-[var(--text)]">{formatCurrency(progress.leftCents, est.currency)} left to invoice</div>}
@@ -513,18 +513,18 @@ columns={[
                     })()}</>}</div>) },
 { id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: { est, progress, stage, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<><div className="flex items-center justify-end gap-1.5">
                       <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for estimate ${est.number || est.id}`}
-                        onClick={() => toggleFiles(attachmentKey)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass)] focus-visible:outline focus-visible:outline-2" title="Files">
+                        onClick={() => toggleFiles(attachmentKey)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title="Files">
                         <Paperclip className="w-4 h-4" aria-hidden="true" />
                       </button>
                       <button type="button" onClick={() => setPreviewEstimate(est)} aria-label={`Preview PDF for estimate ${est.number || est.id}`}
-                        className="inline-flex min-h-11 items-center justify-center gap-1 px-2 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--elevated)] rounded-md transition-colors" title="Preview PDF">
+                        className="inline-flex min-h-11 items-center justify-center gap-1 px-2 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--elevated)] rounded-md transition-colors" title="Preview PDF">
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                         {/* WCAG AA: slate-500 on the dark row's panel is 3.36:1; slate-300 reaches
                             ~10:1 and keeps the label readable in both themes. */}
                         <span className="text-xs font-semibold dark:text-[var(--faint)]">Preview</span>
                       </button>
                       <button type="button" onClick={() => downloadDocumentPdf('estimate', est.id, currentWorkspaceId || 'default', `estimate_${est.number || est.id}.pdf`)} aria-label={`Download PDF for estimate ${est.number || est.id}`}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--elevated)] rounded-md transition-colors" title="Download PDF">
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--elevated)] rounded-md transition-colors" title="Download PDF">
                         <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                       {canTakeDeposit && !['converted', 'declined', 'expired'].includes(est.status) && (
@@ -537,7 +537,7 @@ columns={[
                       {canWrite && stage === 'quote' && (
                         <>
                           <button type="button" onClick={() => { setOrdering(est.id); setCustomerReference(''); }}
-                            className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass)] dark:text-[var(--brass)] rounded-md hover:bg-[var(--brass)]/10"
+                            className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-md hover:bg-[var(--brass)]/10"
                             aria-label={`Make estimate ${est.number || est.id} an order`} title="The customer said yes: invoice it in one go or in parts">
                             Order
                           </button>
@@ -551,7 +551,7 @@ columns={[
                       )}
                       {deliveriesShip && isOrder(est) && hasItemLines(est) && stage !== 'declined' && (
                         <button type="button" onClick={() => setDelivering(est)}
-                          className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass)] dark:text-[var(--brass)] rounded-md hover:bg-[var(--brass)]/10 ms-1"
+                          className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-md hover:bg-[var(--brass)]/10 ms-1"
                           aria-label={`Deliver order ${est.number || ''}`.trim()} title="Goods leaving: stock goes down and their cost is booked">
                           Deliver
                         </button>

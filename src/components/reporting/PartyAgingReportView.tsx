@@ -158,7 +158,7 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-black text-[var(--text)] tracking-tight flex items-center gap-2">
-            <Clock aria-hidden="true" className="w-6 h-6 text-[var(--brass)]" />
+            <Clock aria-hidden="true" className="w-6 h-6 text-[var(--brass-text)]" />
             {isCustomer ? reportText('r.accounts-receivable-ar-aging', 'Accounts Receivable (AR) Aging') : reportText('r.accounts-payable-ap-aging', 'Accounts Payable (AP) Aging')}
           </h2>
           <p className="text-sm text-[var(--muted)] dark:text-[var(--faint)]">
@@ -283,7 +283,7 @@ columns={[
               <div>
                 <button
                   onClick={closeDrillDown}
-                  className="flex items-center gap-1 text-xs text-[var(--brass)] dark:text-[var(--brass)] hover:underline font-bold mb-1"
+                  className="flex items-center gap-1 text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline font-bold mb-1"
                 >
                   <ArrowLeft aria-hidden="true" className="w-3 h-3" /> {reportText('r.back-to-aging-schedule', 'Back to Aging Schedule')}
                 </button>
@@ -313,7 +313,7 @@ columns={[
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <FileText aria-hidden="true" className="w-4 h-4 text-[var(--brass)]" />
+                        <FileText aria-hidden="true" className="w-4 h-4 text-[var(--brass-text)]" />
                         <span className="font-bold text-[var(--text)]">
                           #{doc.number || doc.id.slice(0, 8).toUpperCase()}
                         </span>
@@ -329,7 +329,7 @@ columns={[
                       <div className="text-lg font-mono font-black text-[var(--text)]">
                         <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(owed, doc.currency)}</bdi>
                       </div>
-                      <button type="button" className="text-xs text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
+                      <button type="button" className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                         onClick={() => { setSelectedPartyId(null); openRecord({ type: isCustomer ? 'invoice' : 'bill', id: doc.id }); }}>
                         {reportText('r.open', 'Open')}<span className="sr-only"> {isCustomer ? reportText('r.invoice', 'invoice') : reportText('r.bill', 'bill')} {doc.number || doc.id}</span>
                       </button>

@@ -66,7 +66,7 @@ export function buildBillColumns({
             />
             <button id={billOpenerId(b.id)} type="button" onClick={() => openRecord({ type: 'bill', id: b.id })}
               aria-label={openLabel} title={openLabel}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--brass)] dark:text-[var(--brass)] rounded-lg hover:bg-[var(--elevated)]">
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-lg hover:bg-[var(--elevated)]">
               <ExternalLink className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
@@ -200,7 +200,7 @@ export function buildBillColumns({
               <button
                 type="button"
                 onClick={e => { e.stopPropagation(); onSpread(b); }}
-                className="px-2 py-1 text-xs text-[var(--brass)] dark:text-[var(--brass)] hover:underline rounded-md"
+                className="px-2 py-1 text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline rounded-md"
                 title={purchasesText('title.spread', 'A prepaid expense: spread the cost over the months it covers')}
                 aria-label={purchasesText('aria.spread', 'Spread bill {n} over months').replace('{n}', b.number || '').replace('  ', ' ')}
               >

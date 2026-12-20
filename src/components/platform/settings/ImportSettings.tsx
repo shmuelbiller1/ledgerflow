@@ -392,7 +392,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     <div className="space-y-8">
       <section className="ledger-card p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)] shadow-sm rounded-2xl space-y-6" aria-labelledby="import-title">
         <div className="flex items-center gap-4 border-b border-[var(--line)] pb-5">
-          <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass)] rounded-xl flex items-center justify-center">
+          <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass-text)] rounded-xl flex items-center justify-center">
             <Upload size={22} aria-hidden="true" />
           </div>
           <div>
@@ -490,7 +490,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
               );
             })}
           </div>
-          <button type="button" onClick={() => downloadSample(kind)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass)] hover:underline">
+          <button type="button" onClick={() => downloadSample(kind)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline">
             <Download size={14} aria-hidden="true" /> Download an empty {definition.label.toLowerCase()} template
           </button>
         </fieldset>
@@ -764,7 +764,7 @@ columns={[
               {result.skipped.length > 0 && <> Skipped {result.skipped.length} that already existed.</>}
               {result.openingStockCents > 0 && <> Opening stock of {formatCurrency(result.openingStockCents)} recorded.</>}
             </div>
-            <button type="button" disabled={busy} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass)] hover:underline disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
               <Undo2 size={14} aria-hidden="true" /> Undo this import
             </button>
           </div>
@@ -783,7 +783,7 @@ columns={[
             {recent.map(r => (
               <li key={r.batchId} className="py-2 flex items-center justify-between gap-4 text-sm">
                 <span className="text-[var(--text)]">{r.description}<span className="block text-xs text-[var(--muted)]">{r.timestamp.slice(0, 16).replace('T', ' ')}</span></span>
-                <button type="button" disabled={busy || readingFile !== null} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass)] hover:underline disabled:opacity-50">
+                <button type="button" disabled={busy || readingFile !== null} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
                   <Undo2 size={14} aria-hidden="true" /> Undo
                 </button>
               </li>

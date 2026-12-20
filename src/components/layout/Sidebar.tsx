@@ -173,7 +173,7 @@ const Sidebar = React.memo(({
           <WorkspaceSwitcher onSelect={onSelectWorkspace} onNewWorkspace={onNewWorkspace} />
         ) : (
           <div className="flex items-center justify-center w-full">
-            <div className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass)] shrink-0 shadow-sm" title={workspaces.find(w => w.id === currentWorkspaceId)?.name || `${BRAND_NAME}`}>
+            <div className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] shrink-0 shadow-sm" title={workspaces.find(w => w.id === currentWorkspaceId)?.name || `${BRAND_NAME}`}>
               <Compass aria-hidden="true" size={18} className="animate-spin-slow" />
             </div>
           </div>

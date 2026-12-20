@@ -237,7 +237,7 @@ function CreditNotesView() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text)] flex items-start gap-2">
-            <RotateCcw className="w-6 h-6 shrink-0 text-[var(--brass)] dark:text-[var(--brass)]" />
+            <RotateCcw className="w-6 h-6 shrink-0 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
             Credit Notes & Vendor Credits
           </h1>
           <p className="text-sm text-[var(--muted)] dark:text-[var(--faint)] mt-1">
@@ -262,13 +262,13 @@ function CreditNotesView() {
           onClick={() => setActiveTab('customer')}
           className={`flex items-center gap-2 py-3 px-4 font-medium text-sm border-b-2 transition ${
             activeTab === 'customer'
-              ? 'border-[var(--brass)] text-[var(--brass)] dark:text-[var(--brass)] dark:border-[var(--brass-line)]'
+              ? 'border-[var(--brass)] text-[var(--brass-text)] dark:text-[var(--brass-text)] dark:border-[var(--brass-line)]'
               : 'border-transparent text-[var(--muted)] hover:text-[var(--text)] dark:text-[var(--faint)]'
           }`}
         >
           <Users className="w-4 h-4" />
           Customer Credit Notes (A/R)
-          <span className="ml-1 px-2 py-0.5 text-xs bg-[var(--brass-soft)] text-[var(--brass)] dark:text-[var(--brass)] rounded-full font-semibold">
+          <span className="ml-1 px-2 py-0.5 text-xs bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-full font-semibold">
             {creditNotes.length}
           </span>
         </button>
@@ -276,7 +276,7 @@ function CreditNotesView() {
           onClick={() => setActiveTab('vendor')}
           className={`flex items-center gap-2 py-3 px-4 font-medium text-sm border-b-2 transition ${
             activeTab === 'vendor'
-              ? 'border-[var(--brass)] text-[var(--brass)] dark:text-[var(--brass)] dark:border-[var(--brass-line)]'
+              ? 'border-[var(--brass)] text-[var(--brass-text)] dark:text-[var(--brass-text)] dark:border-[var(--brass-line)]'
               : 'border-transparent text-[var(--muted)] hover:text-[var(--text)] dark:text-[var(--faint)]'
           }`}
         >
@@ -329,7 +329,7 @@ columns={[
 { id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: { cn, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
                           <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for credit note ${cn.number || ''}`.trim()}
                             onClick={() => toggleFiles(attachmentKey)}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass)] focus-visible:outline focus-visible:outline-2" title="Files">
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title="Files">
                             <Paperclip className="w-4 h-4" aria-hidden="true" />
                           </button>
                           {canEdit && cn.status === 'draft' && (
@@ -337,7 +337,7 @@ columns={[
                               type="button"
                               aria-label={`Issue credit note ${cn.number || ''}`.trim()}
                               onClick={() => void updateEntity('creditNotes', cn.id, { status: 'open' }, `Credit Note ${cn.number || cn.id} issued`)}
-                              className="min-h-11 rounded-md border border-[var(--brass)] px-2.5 py-1 text-xs font-bold text-[var(--brass)] dark:text-[var(--brass)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]"
+                              className="min-h-11 rounded-md border border-[var(--brass)] px-2.5 py-1 text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]"
                             >
                               Issue
                             </button>
@@ -350,14 +350,14 @@ columns={[
                           )}
                           <button type="button" aria-label={`Preview PDF of credit note ${cn.number || ''}`.trim()}
                             onClick={() => setPreviewCreditNote(cn)}
-                            className="p-1.5 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] rounded-md transition-colors"
+                            className="p-1.5 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] rounded-md transition-colors"
                             title="Preview PDF"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
                           <button type="button" aria-label={`Download PDF of credit note ${cn.number || ''}`.trim()}
                             onClick={() => downloadDocumentPdf('creditNote', cn.id, currentWorkspaceId || 'default', `credit_note_${cn.number || cn.id}.pdf`)}
-                            className="p-1.5 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] rounded-md transition-colors"
+                            className="p-1.5 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] rounded-md transition-colors"
                             title="Download PDF"
                           >
                             <Download className="w-4 h-4" />
@@ -408,7 +408,7 @@ columns={[
 { id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: { vc, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
                           <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for vendor credit ${vc.number || ''}`.trim()}
                             onClick={() => toggleFiles(attachmentKey)}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass)] focus-visible:outline focus-visible:outline-2" title="Files">
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title="Files">
                             <Paperclip className="w-4 h-4" aria-hidden="true" />
                           </button>
                           {usable(vc) && (<>
@@ -431,7 +431,7 @@ columns={[
         <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-xl p-6 w-full max-w-lg shadow-xl space-y-4">
             <h2 id={titleId} className="text-xl font-bold text-[var(--text)] flex items-center gap-2">
-              <RotateCcw className="w-5 h-5 text-[var(--brass)]" />
+              <RotateCcw className="w-5 h-5 text-[var(--brass-text)]" />
               {activeTab === 'customer' ? 'Issue Customer Credit Note' : 'Record Vendor Credit'}
             </h2>
 

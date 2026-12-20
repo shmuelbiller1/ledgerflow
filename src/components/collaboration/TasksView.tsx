@@ -164,7 +164,7 @@ export default function TasksView() {
                     {t.due ? <> · <span className={isLate(t, today) ? 'font-semibold text-[var(--neg)]' : ''}>{isLate(t, today) ? 'late, was due' : 'by'} {formatDate(t.due)}</span></> : ''}
                     {t.status === 'done' && t.doneAt ? ` · done ${formatDate(t.doneAt.slice(0, 10))}` : ''}
                   </p>
-                  {t.record && <button type="button" onClick={() => openRecord({ type: t.record!.type, id: t.record!.id })} className="text-xs text-[var(--brass)] dark:text-[var(--brass)] hover:underline"><bdi>{t.record.label}</bdi></button>}
+                  {t.record && <button type="button" onClick={() => openRecord({ type: t.record!.type, id: t.record!.id })} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"><bdi>{t.record.label}</bdi></button>}
                   {t.note && <p className="mt-1 whitespace-pre-line text-xs text-[var(--text)]"><bdi>{t.note}</bdi></p>}
                 </div>
                 {(role === 'owner' || t.createdBy === uid) && <button type="button" onClick={() => void remove(t)} className="text-xs text-[var(--neg)] hover:underline">Remove<span className="sr-only"> {t.title}</span></button>}

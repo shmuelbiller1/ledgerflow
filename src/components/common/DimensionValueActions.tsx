@@ -281,7 +281,7 @@ function DimensionValueActionsInner({
         onClick={() => {
           void createLabel();
         }}
-        className="min-h-11 px-2 inline-flex items-center gap-1 font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline text-start disabled:opacity-50"
+        className="min-h-11 px-2 inline-flex items-center gap-1 font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline text-start disabled:opacity-50"
       >
         <Plus aria-hidden="true" size={12} className="shrink-0" />
         <span dir="auto">

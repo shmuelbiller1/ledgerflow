@@ -188,7 +188,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
               <div className="p-6 border-b border-[var(--line)] flex items-center justify-between">
                  <div>
                     <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-                       <Play aria-hidden="true" size={14} className="text-[var(--brass)]" /> Analysis Parameters
+                       <Play aria-hidden="true" size={14} className="text-[var(--brass-text)]" /> Analysis Parameters
                     </h3>
                     <p className="text-xs text-[var(--muted)] uppercase tracking-wider mt-1 opacity-60">Tune computational vectors</p>
                  </div>
@@ -325,11 +325,11 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
 
                {/* Insights Engine */}
                <div className="p-6 bg-[var(--brass-soft)] border border-[var(--brass-line)] dark:border-[var(--brass-line)] rounded-xl space-y-4">
-                  <h3 className="text-xs font-black uppercase tracking-wider text-[var(--brass)] dark:text-[var(--brass)]">Algorithmic Consensus Output</h3>
+                  <h3 className="text-xs font-black uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)]">Algorithmic Consensus Output</h3>
                   <div className="space-y-2">
                      {withStableKeys(results.insights, ins => ins).map(({ item: ins, key }) => (
-                        <div key={key} className="flex gap-3 text-sm text-[var(--brass)] dark:text-[var(--brass)]">
-                           <CheckCircle2 aria-hidden="true" size={16} className="text-[var(--brass)] shrink-0 mt-0.5" />
+                        <div key={key} className="flex gap-3 text-sm text-[var(--brass-text)] dark:text-[var(--brass-text)]">
+                           <CheckCircle2 aria-hidden="true" size={16} className="text-[var(--brass-text)] shrink-0 mt-0.5" />
                            <p className="leading-relaxed font-medium">{ins}</p>
                         </div>
                      ))}
@@ -341,8 +341,8 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                  <div className="p-6 bg-[var(--surface)] border border-white/10 rounded-xl space-y-4">
                    <div className="flex flex-wrap items-center justify-between gap-3">
                      <div className="flex items-center gap-2">
-                       <ListFilter aria-hidden="true" size={16} className="text-[var(--brass)]" />
-                       <h3 className="text-xs font-black uppercase tracking-wider text-[var(--brass)]">
+                       <ListFilter aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
+                       <h3 className="text-xs font-black uppercase tracking-wider text-[var(--brass-text)]">
                          Report Output & Details ({results.rows.length} Items)
                        </h3>
                      </div>
@@ -372,7 +372,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                              onClose();
                              setActiveTab('transactions');
                            }}
-                           className="text-xs font-bold text-[var(--brass)] hover:underline flex items-center gap-1 cursor-pointer ml-2"
+                           className="text-xs font-bold text-[var(--brass-text)] hover:underline flex items-center gap-1 cursor-pointer ml-2"
                          >
                            View in Ledger Grid <ArrowUpRight aria-hidden="true" size={14} />
                          </button>

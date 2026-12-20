@@ -427,7 +427,7 @@ export default function InvoiceRecordPage({
                   <button
                     type="button"
                     onClick={() => onOpenCustomer(customer.id)}
-                    className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
+                    className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                   >
                     <bdi>{customer.name}</bdi>
                     <ExternalLink aria-hidden="true" size={12} />
@@ -442,7 +442,7 @@ export default function InvoiceRecordPage({
                   <button
                     type="button"
                     onClick={() => openRecord({ type: 'transaction', id: linkedTx.id })}
-                    className="inline-flex min-h-11 items-center gap-1 font-mono font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
+                    className="inline-flex min-h-11 items-center gap-1 font-mono font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                   >
                     <span>{linkedTx.description || linkedTx.id}</span>
                     <ExternalLink aria-hidden="true" size={12} />
@@ -518,7 +518,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => onEdit(invoice)}
-              className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
+              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
             >
               Edit lines &amp; tax
             </button>

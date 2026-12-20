@@ -342,7 +342,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
             </div>
             <div className="flex flex-col">
               <span className="text-xs font-bold text-[var(--text)] uppercase tracking-wider group-hover/toggle:text-[var(--text)] transition-colors flex items-center gap-1">
-                {reportText('r.comparative-mode', 'Comparative Mode ')}<SplitSquareHorizontal aria-hidden="true" size={10} className={cn(isComparative ? "text-[var(--brass)]" : "text-[var(--muted)]")} />
+                {reportText('r.comparative-mode', 'Comparative Mode ')}<SplitSquareHorizontal aria-hidden="true" size={10} className={cn(isComparative ? "text-[var(--brass-text)]" : "text-[var(--muted)]")} />
               </span>
               <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{reportText('r.compare-to-prior-prev', 'Compare to Prior Prev')}</span>
             </div>

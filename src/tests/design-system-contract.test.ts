@@ -175,4 +175,8 @@ test('filled semantic badges keep paired foregrounds and saved-view swatches sta
   assert.equal(colors.length, 9, 'all nine saved-view colour presets stay selectable');
   assert.equal(new Set(colors).size, 9, 'saved-view colour presets stay distinct');
   assert.match(grid, /rowHeight = \(isCompactMode \|\| isProMode\) \? 44 : 52/);
+  for (const source of [savedViews, manager]) {
+    assert.ok(source.includes('bg-[var(--brass)]/20 text-[var(--brass-text)]'), 'Default badges pair the brass tint with --brass-text');
+    assert.doesNotMatch(source, /bg-\[var\(--brass\)\]\/20\s+text-\[var\(--brass\)\]/, 'Default badges must not use --brass on a 20% brass tint');
+  }
 });

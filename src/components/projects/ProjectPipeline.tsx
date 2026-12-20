@@ -22,7 +22,7 @@ type PipelineStage = 'planning' | 'in_progress' | 'review' | 'completed' | 'arch
 
 const STAGES: { id: PipelineStage; label: string; icon: React.ElementType; color: string; borderColor: string }[] = [
   { id: 'planning', label: 'Planning', icon: Target, color: 'bg-[var(--surface)] text-[var(--text)]', borderColor: 'border-[var(--line)]' },
-  { id: 'in_progress', label: 'In Progress', icon: PlayCircle, color: 'bg-[var(--brass-soft)] text-[var(--brass)]', borderColor: 'border-[var(--brass-line)]' },
+  { id: 'in_progress', label: 'In Progress', icon: PlayCircle, color: 'bg-[var(--brass-soft)] text-[var(--brass-text)]', borderColor: 'border-[var(--brass-line)]' },
   { id: 'review', label: 'Review', icon: Clock, color: 'bg-[var(--warn-soft)] text-[var(--warn)]', borderColor: 'border-[var(--warn-line)]' },
   { id: 'completed', label: 'Completed', icon: CheckCircle, color: 'bg-[var(--pos)]/10 text-[var(--pos)]', borderColor: 'border-[var(--pos)]/30' },
   { id: 'archived', label: 'Archived', icon: Archive, color: 'bg-stone-100 text-stone-700', borderColor: 'border-stone-200' }

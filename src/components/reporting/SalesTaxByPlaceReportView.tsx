@@ -198,7 +198,7 @@ export default function SalesTaxByPlaceReportView({
       sheetId="sales-tax-by-place-sheet"
       headingId="sales-tax-by-place-heading"
       embedded={embedded}
-      icon={<MapPin aria-hidden="true" size={18} className="text-[var(--brass)]" />}
+      icon={<MapPin aria-hidden="true" size={18} className="text-[var(--brass-text)]" />}
       title={reportText('r.stp.title', 'Sales tax by place')}
       subtitle={reportText(
         'r.stp.subtitle',
@@ -331,7 +331,7 @@ export default function SalesTaxByPlaceReportView({
                   <button
                     type="button"
                     onClick={() => openRecord({ type: 'invoice', id: r.sampleInvoiceId! })}
-                    className="font-semibold text-[var(--brass)] underline-offset-2 hover:underline"
+                    className="font-semibold text-[var(--brass-text)] underline-offset-2 hover:underline"
                   >
                     {r.documentCount}
                   </button>

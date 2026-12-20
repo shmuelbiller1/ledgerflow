@@ -236,9 +236,9 @@ columns={[
               onSave={v => saveAccountField(account, 'description', v)} className="text-xs text-[var(--muted)] mt-0.5 truncate max-w-md block" /></>) },
 { header: reportText('r.type', 'Type'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cell: ({ account }) => (<span className={cn(
               "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider border",
-              account.type === 'asset' ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--brass)]" :
+              account.type === 'asset' ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--brass-text)]" :
               account.type === 'liability' ? "bg-[var(--warn-soft)] border-[var(--warn-line)] text-[var(--warn)]" :
-              account.type === 'equity' ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--brass)]" :
+              account.type === 'equity' ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--brass-text)]" :
               isIncomeAccount(account) ? "bg-[var(--pos)]/10 border-[var(--pos)]/30 text-[var(--pos)]" : "bg-[var(--neg)]/10 border-[var(--neg)]/30 text-[var(--neg)]"
             )}>
               {account.type}

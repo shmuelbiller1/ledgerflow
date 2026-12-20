@@ -147,7 +147,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                     {formatCurrency(Math.round(trueCost / item.unitsPerPackage))} / {item.measurementUnit || 'unit'}
                   </p>
                 )}
-                <p className={cn('text-xs font-bold uppercase tracking-tighter tabular-nums', item.landedCostStructure.direct > 0 ? 'text-[var(--brass)] dark:text-[var(--brass)]' : 'text-[var(--muted)]')}>
+                <p className={cn('text-xs font-bold uppercase tracking-tighter tabular-nums', item.landedCostStructure.direct > 0 ? 'text-[var(--brass-text)] dark:text-[var(--brass-text)]' : 'text-[var(--muted)]')}>
                   Direct: +{formatCurrency(item.landedCostStructure.direct)}
                 </p>
                 <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-tighter tabular-nums">
@@ -260,7 +260,7 @@ export function buildInventoryColumns(deps: InventoryColumnDeps): ColumnDef<Inve
                 </div>
                 <div className="flex flex-col items-center">
                   <span className="text-xs font-bold text-[var(--muted)] uppercase">EOQ</span>
-                  <span className="text-xs font-black text-[var(--brass)] dark:text-[var(--brass)] font-mono">{(item.eoq ?? 0) > 0 ? item.eoq : '---'} units</span>
+                  <span className="text-xs font-black text-[var(--brass-text)] dark:text-[var(--brass-text)] font-mono">{(item.eoq ?? 0) > 0 ? item.eoq : '---'} units</span>
                 </div>
                 <div className="text-right">
                   <span className="text-xs font-bold text-[var(--muted)] uppercase">Maturity</span>

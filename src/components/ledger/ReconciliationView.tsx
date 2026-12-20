@@ -85,7 +85,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
       <div className="bg-[var(--surface)] p-6 md:p-8 border-b border-[var(--line)] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-6 relative overflow-hidden">
 
         <div className="relative z-10 flex items-center gap-4 min-w-0">
-          <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex items-center justify-center text-[var(--brass)] shrink-0">
+          <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex items-center justify-center text-[var(--brass-text)] shrink-0">
              <ArrowLeftRight aria-hidden="true" size={22} />
           </div>
           <div>
@@ -127,7 +127,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
            {viewMode === 'pending' && Array.from(optimizedMatches.values()).length > 0 && (
              <button
                 onClick={() => setShowAutoConfirm(true)}
-                className="flex items-center gap-2 px-4 h-10 bg-[var(--brass-soft)] text-[var(--brass)] font-bold rounded-xl text-xs hover:opacity-90 transition-all border border-[var(--brass-line)] cursor-pointer shadow-sm"
+                className="flex items-center gap-2 px-4 h-10 bg-[var(--brass-soft)] text-[var(--brass-text)] font-bold rounded-xl text-xs hover:opacity-90 transition-all border border-[var(--brass-line)] cursor-pointer shadow-sm"
              >
                 <Zap aria-hidden="true" size={14} className="fill-[var(--brass)]" />
                 Review {Array.from(optimizedMatches.values()).length} suggested matches
@@ -154,7 +154,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
       {/* Verification Filter & Info Stripe */}
       <div className="bg-[var(--ink)] border-b border-[var(--line)] px-6 py-3 flex flex-col md:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-3 text-xs text-[var(--muted)] font-medium">
-          <Info aria-hidden="true" size={14} className="text-[var(--brass)] shrink-0" />
+          <Info aria-hidden="true" size={14} className="text-[var(--brass-text)] shrink-0" />
           <span>
             {viewMode === 'pending'
               ? "Pick a bank statement line, then pick the ledger entry that matches it."
@@ -197,7 +197,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
           {/* Connector Graphic in Gap spacing */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none hidden xl:flex">
              <div className="w-14 h-14 bg-[var(--surface)] rounded-full border-4 border-white shadow-xl flex items-center justify-center text-[var(--pos)] ring-2 ring-[var(--line)]">
-                <LinkIcon aria-hidden="true" size={20} className={cn(selectedBankId && selectedLedgerId && "animate-pulse text-[var(--brass)]")} />
+                <LinkIcon aria-hidden="true" size={20} className={cn(selectedBankId && selectedLedgerId && "animate-pulse text-[var(--brass-text)]")} />
              </div>
           </div>
 
@@ -205,7 +205,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
           <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)] overflow-hidden flex flex-col shadow-sm">
              <div className="px-5 py-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/50">
                 <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Bank statement lines</span>
-                <span className="text-xs font-mono font-bold bg-[var(--brass-soft)] text-[var(--brass)] px-2 py-0.5 rounded border border-[var(--brass-line)]">{filteredBankFeed.length} to review</span>
+                <span className="text-xs font-mono font-bold bg-[var(--brass-soft)] text-[var(--brass-text)] px-2 py-0.5 rounded border border-[var(--brass-line)]">{filteredBankFeed.length} to review</span>
              </div>
              <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-3">
                 <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">
@@ -315,7 +315,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
           <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)] overflow-hidden flex flex-col shadow-sm">
              <div className="px-5 py-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/50">
                 <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Ledger entries</span>
-                <span className="text-xs font-mono font-bold bg-[var(--brass-soft)] text-[var(--brass)] px-2 py-0.5 rounded border border-[var(--brass-line)]">{filteredLedgerEntries.length} uncleared items</span>
+                <span className="text-xs font-mono font-bold bg-[var(--brass-soft)] text-[var(--brass-text)] px-2 py-0.5 rounded border border-[var(--brass-line)]">{filteredLedgerEntries.length} uncleared items</span>
              </div>
              <div className="flex-1 overflow-y-auto p-4 custom-scrollbar space-y-3">
                 {visibleLedgerEntries.map(ltx => {
@@ -368,7 +368,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                 )}
                 {filteredLedgerEntries.length === 0 && (
                   <div className="h-full py-20 flex flex-col items-center justify-center p-10 text-center">
-                     <ShieldCheck aria-hidden="true" size={40} className="text-[var(--brass)] mb-3" />
+                     <ShieldCheck aria-hidden="true" size={40} className="text-[var(--brass-text)] mb-3" />
                      <h2 className="font-extrabold text-sm text-[var(--text)]">No ledger entries to match</h2>
                      <p className="text-xs text-[var(--muted)] dark:text-[var(--muted)] mt-1">{searchQuery ? 'Clear the search to see uncleared entries' : 'All posted entries are cleared; add a new entry from Overview when there is more work'}</p>
                   </div>
@@ -441,7 +441,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
 
                              {/* Internal Ledger Match Info */}
                              <div className="flex-1 min-w-0">
-                               <span className="text-xs font-black uppercase text-[var(--brass)] dark:text-[var(--brass)] font-mono tracking-wider">Matched ledger entry</span>
+                               <span className="text-xs font-black uppercase text-[var(--brass-text)] dark:text-[var(--brass-text)] font-mono tracking-wider">Matched ledger entry</span>
                                <h4 className="font-bold text-sm text-[var(--text)] break-words">{linkedTx?.description || 'Linked entry no longer found'}</h4>
                                <p className="text-xs text-[var(--muted)] font-mono mt-0.5 mt-0.5 tabular-nums">Ledger amount: {linkedTx ? formatCurrency(linkedCashCents ?? linkedTx.totalAmountCents) : 'N/A'}</p>
                              </div>
@@ -529,7 +529,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                 {/* Node B */}
                 <div className="md:col-span-2 flex flex-col bg-[var(--ink)]/50 p-4 rounded-xl border border-[var(--line)] relative overflow-hidden group">
                   <div className="absolute top-0 right-0 p-2 opacity-10"><Maximize2 aria-hidden="true" size={36} /></div>
-                  <span className="text-xs font-bold text-[var(--brass)] uppercase tracking-wider font-mono">Ledger entry</span>
+                  <span className="text-xs font-bold text-[var(--brass-text)] uppercase tracking-wider font-mono">Ledger entry</span>
                   <span className="text-md font-bold break-words mt-1 tracking-tight">{selectedLedgerTx?.description || 'No ledger entry selected'}</span>
                   <div className="flex items-center justify-between mt-3 flex-wrap gap-1">
                     <span className="text-xs font-mono text-[var(--muted)]">{selectedLedgerTx?.date || 'N/A'}</span>
@@ -561,7 +561,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
                       <div className="flex items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-[var(--brass)]" />
                         <span className="text-xs text-[var(--muted)] font-bold uppercase tracking-tight">
-                          Description similarity: <strong className="text-[var(--brass)]">{checkSimilarity.textScore}%</strong>
+                          Description similarity: <strong className="text-[var(--brass-text)]">{checkSimilarity.textScore}%</strong>
                         </span>
                       </div>
 

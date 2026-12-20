@@ -32,7 +32,7 @@ export default function ArchitectureViewer() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10 pb-8 border-b border-[var(--line)]">
         <div>
           <h1 className="text-3xl font-black text-[var(--text)] flex items-center gap-3 tracking-tight">
-            <Network aria-hidden="true" className="text-[var(--brass)] dark:text-[var(--brass)] w-8 h-8" />
+            <Network aria-hidden="true" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] w-8 h-8" />
             System Architecture & Developer Hub
           </h1>
           <p className="text-[var(--muted)] mt-3 max-w-3xl text-sm leading-relaxed">
@@ -46,7 +46,7 @@ export default function ArchitectureViewer() {
               onClick={() => setActiveTab(tab as unknown as React.SetStateAction<"topology" | "modules" | "algorithms" | "data">)}
               className={`px-6 py-2.5 rounded-xl text-sm font-bold capitalize transition-all ${
                 activeTab === tab 
-                  ? 'bg-[var(--surface)] text-[var(--brass)] dark:text-[var(--brass)] shadow-sm ring-1 ring-[var(--line)]/5' 
+                  ? 'bg-[var(--surface)] text-[var(--brass-text)] dark:text-[var(--brass-text)] shadow-sm ring-1 ring-[var(--line)]/5'
                   : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
@@ -63,7 +63,7 @@ export default function ArchitectureViewer() {
             
             <div className="bg-[var(--surface)] p-10 rounded-xl border border-[var(--line)] shadow-xl shadow-slate-200/20">
               <h2 className="text-xl font-bold text-[var(--text)] mb-8 flex items-center gap-3">
-                <Waypoints aria-hidden="true" className="text-[var(--brass)]" />
+                <Waypoints aria-hidden="true" className="text-[var(--brass-text)]" />
                 The Tripartite Data Flow
               </h2>
               
@@ -79,7 +79,7 @@ export default function ArchitectureViewer() {
                   </div>
                 </div>
 
-                <ArrowRight aria-hidden="true" className="hidden lg:block w-8 h-8 text-[var(--brass)] flex-shrink-0" />
+                <ArrowRight aria-hidden="true" className="hidden lg:block w-8 h-8 text-[var(--brass-text)] flex-shrink-0" />
 
                 {/* Layer 2: State */}
                 <div className="w-full lg:w-1/3 bg-[var(--brass)] border-2 border-[var(--brass)] rounded-[24px] p-6 text-center relative z-10 shadow-lg shadow-indigo-600/20 text-[var(--on-brass)]">
@@ -91,7 +91,7 @@ export default function ArchitectureViewer() {
                   </div>
                 </div>
 
-                <ArrowRight aria-hidden="true" className="hidden lg:block w-8 h-8 text-[var(--brass)] flex-shrink-0" />
+                <ArrowRight aria-hidden="true" className="hidden lg:block w-8 h-8 text-[var(--brass-text)] flex-shrink-0" />
 
                 {/* Layer 3: Presentation */}
                 <div className="w-full lg:w-1/3 space-y-4">
@@ -110,10 +110,10 @@ export default function ArchitectureViewer() {
               </div>
 
               <div className="mt-10 bg-[var(--brass-soft)] rounded-2xl p-6 border border-[var(--brass-line)]">
-                <h4 className="font-bold text-[var(--brass)] mb-2 flex items-center gap-2">
-                  <Sparkles aria-hidden="true" className="w-5 h-5 text-[var(--brass)]" /> Golden Rule of Scalability
+                <h4 className="font-bold text-[var(--brass-text)] mb-2 flex items-center gap-2">
+                  <Sparkles aria-hidden="true" className="w-5 h-5 text-[var(--brass-text)]" /> Golden Rule of Scalability
                 </h4>
-                <p className="text-[var(--brass)]/80 text-sm leading-relaxed">
+                <p className="text-[var(--brass-text)]/80 text-sm leading-relaxed">
                   Views (Layer 3) and Algorithms (Layer 3) <strong>MUST NEVER</strong> fetch their own data or access Firebase directly. They must always receive <code>transactions</code> and <code>accounts</code> directly from the Zustand Store (Layer 2) or via function props. This guarantees absolute decoupling, infinite testability, and prevents state fragmentation.
                 </p>
               </div>
@@ -128,7 +128,7 @@ export default function ArchitectureViewer() {
             
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-bold text-[var(--text)] flex items-center gap-3">
-                <Blocks aria-hidden="true" className="text-[var(--brass)]" /> Active System Modules ({APP_TABS.length})
+                <Blocks aria-hidden="true" className="text-[var(--brass-text)]" /> Active System Modules ({APP_TABS.length})
               </h2>
               <input aria-label="Search modules"
                 type="text" 
@@ -143,7 +143,7 @@ export default function ArchitectureViewer() {
               {filteredModules.map((tab) => (
                 <div key={tab.id} className="bg-[var(--surface)] p-5 rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] hover:shadow-md transition-all group">
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-[var(--ink)] flex items-center justify-center text-[var(--muted)] group-hover:bg-[var(--brass-soft)] group-hover:text-[var(--brass)] transition-colors">
+                    <div className="w-10 h-10 rounded-xl bg-[var(--ink)] flex items-center justify-center text-[var(--muted)] group-hover:bg-[var(--brass-soft)] group-hover:text-[var(--brass-text)] transition-colors">
                       {tab.icon && <tab.icon size={20} />}
                     </div>
                     <div>

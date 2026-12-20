@@ -25,10 +25,10 @@ function KindIcon({ kind }: { kind: string }) {
   const props = { size: 16, 'aria-hidden': true as const };
   if (kind.startsWith('payment')) return <CreditCard {...props} className="text-[var(--pos)]" />;
   if (kind.startsWith('bank')) return <Landmark {...props} className="text-[var(--neg)]" />;
-  if (kind.startsWith('member')) return <Users {...props} className="text-[var(--brass)]" />;
+  if (kind.startsWith('member')) return <Users {...props} className="text-[var(--brass-text)]" />;
   if (kind.startsWith('email')) return <MailWarning {...props} className="text-[var(--neg)]" />;
-  if (kind.startsWith('query')) return <MessageCircleQuestion {...props} className="text-[var(--brass)]" />;
-  return <FileText {...props} className="text-[var(--brass)]" />;
+  if (kind.startsWith('query')) return <MessageCircleQuestion {...props} className="text-[var(--brass-text)]" />;
+  return <FileText {...props} className="text-[var(--brass-text)]" />;
 }
 
 function Preferences({ onDone }: { onDone: () => void }) {
@@ -176,7 +176,7 @@ export default function NotificationDrawer() {
           className="w-screen max-w-md bg-[var(--surface)] border-l border-[var(--line)] shadow-2xl flex flex-col text-[var(--text)]">
           <div className="p-5 border-b border-[var(--line)] flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Bell size={18} className="text-[var(--brass)]" aria-hidden="true" />
+              <Bell size={18} className="text-[var(--brass-text)]" aria-hidden="true" />
               <div>
                 <h2 id={titleId} className="text-base font-bold">{choosing ? 'Choose notifications' : 'Notifications'}</h2>
                 {!choosing && <p className="text-xs text-[var(--muted)]">{unread} unread</p>}

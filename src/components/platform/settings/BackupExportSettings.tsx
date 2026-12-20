@@ -25,7 +25,7 @@ import { BRAND } from '../../../config/brand';
 
 interface RestoreFile { name: string; text: string }
 
-const outlineAction = 'min-h-11 hover:bg-[var(--brass-soft)] hover:text-[var(--brass)]';
+const outlineAction = 'min-h-11 hover:bg-[var(--brass-soft)] hover:text-[var(--brass-text)]';
 
 function isObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -289,7 +289,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
         </div>, document.body,
       )}
       <div className="flex items-center gap-4 border-b border-[var(--line)] pb-6">
-        <div className="h-12 w-12 bg-[var(--brass)]/10 text-[var(--brass)] rounded-xl flex items-center justify-center">
+        <div className="h-12 w-12 bg-[var(--brass)]/10 text-[var(--brass-text)] rounded-xl flex items-center justify-center">
           <Database aria-hidden="true" size={24} />
         </div>
         <div>

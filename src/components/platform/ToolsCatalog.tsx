@@ -233,8 +233,8 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                    className="flex items-center gap-3 px-4 py-2.5 bg-[var(--ink)] hover:bg-[var(--brass)]/10 border border-[var(--line)] hover:border-[var(--brass)] rounded-xl text-left transition-all cursor-pointer group shrink-0"
                  >
                     <Star aria-hidden="true" size={14} className="text-[var(--warn)] border-[var(--warn-line)] shrink-0" />
-                    <span className="text-xs font-bold uppercase tracking-tight text-[var(--text)] group-hover:text-[var(--brass)] transition-colors whitespace-nowrap">{tool.name}</span>
-                    <ArrowRight aria-hidden="true" size={12} className="text-[var(--muted)] group-hover:text-[var(--brass)] group-hover:translate-x-0.5 transition-all" />
+                    <span className="text-xs font-bold uppercase tracking-tight text-[var(--text)] group-hover:text-[var(--brass-text)] transition-colors whitespace-nowrap">{tool.name}</span>
+                    <ArrowRight aria-hidden="true" size={12} className="text-[var(--muted)] group-hover:text-[var(--brass-text)] group-hover:translate-x-0.5 transition-all" />
                  </button>
                ))}
             </div>
@@ -316,10 +316,10 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                    <div className="mt-6 pt-6 border-t border-[var(--line)] flex items-center justify-between">
                       <button className={cn(
                         "flex items-center gap-2 text-xs font-bold uppercase tracking-wider transition-all",
-                        tool.implemented ? "text-[var(--text)] group-hover:text-[var(--brass)]" : "text-[var(--muted)] cursor-not-allowed"
+                        tool.implemented ? "text-[var(--text)] group-hover:text-[var(--brass-text)]" : "text-[var(--muted)] cursor-not-allowed"
                       )} aria-label={tool.implemented ? `Open ${tool.name}` : `${tool.name} in development`}>
                          {tool.implemented ? 'Open Mathematical Sandbox' : 'In Development'}
-                         {tool.implemented && <Zap aria-hidden="true" size={14} className="text-[var(--brass)]" />}
+                         {tool.implemented && <Zap aria-hidden="true" size={14} className="text-[var(--brass-text)]" />}
                       </button>
                    </div>
                 </motion.div>

@@ -157,7 +157,7 @@ export default function SalesRepsSettings() {
               </div>
               {canChange && (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Change<span className="sr-only"> {r.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Change<span className="sr-only"> {r.name}</span></button>
                   <button type="button" disabled={busy} onClick={() => void save(reps.filter((_, i) => i !== index), `Sales rep ${r.name} removed`)} className="text-[var(--neg)] hover:underline">Remove<span className="sr-only"> {r.name}</span></button>
                 </div>
               )}
@@ -178,7 +178,7 @@ export default function SalesRepsSettings() {
               <button
                 type="button"
                 onClick={() => set({ groupRows: [...draft.groupRows, { rowId: makeGroupRowId(), group: '', percent: '' }] })}
-                className="text-xs text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
+                className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
               >
                 Add item-group rate
               </button>

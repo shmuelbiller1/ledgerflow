@@ -62,7 +62,7 @@ export default function IntelligenceChannelGroup({ group, allItems, items, activ
                     : "bg-transparent border-transparent text-[var(--muted)] hover:bg-[var(--ink)]"
                 )}
               >
-                <IconComponent size={13} className={cn(isActive ? "text-[var(--brass)]" : "text-[var(--muted)]")} />
+                <IconComponent size={13} className={cn(isActive ? "text-[var(--brass-text)]" : "text-[var(--muted)]")} />
                 <span>{nameOf(item, language)}</span>
               </button>
             );

@@ -110,7 +110,7 @@ function ScopedChartsDashboard() {
         <div className="p-6 bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-xs">
           <div className="flex items-center justify-between text-[var(--muted)] mb-2">
             <span className="text-xs font-semibold uppercase tracking-wider">Net Profit Trend</span>
-            <TrendingUp size={18} className="text-[var(--brass)]" />
+            <TrendingUp size={18} className="text-[var(--brass-text)]" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-extrabold text-[var(--text)]">

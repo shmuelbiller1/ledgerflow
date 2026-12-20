@@ -134,7 +134,7 @@ export default function YearEndPackView({ selectedYear }: { selectedYear?: numbe
           {entry.reportId && reportWords[entry.reportId]
             ? <span data-print-hide>{entry.reportId === 'month-end-close'
               // the month-end close is its own screen, not a report (Gitar on #927)
-              ? <button type="button" className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline" onClick={() => useUIStore.getState().setActiveTab('month-end-close')}>{reportWords[entry.reportId]}</button>
+              ? <button type="button" className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => useUIStore.getState().setActiveTab('month-end-close')}>{reportWords[entry.reportId]}</button>
               : <CloseReportLink report={entry.reportId} label={reportWords[entry.reportId]} endDate={entry.id === 'profit-and-loss' ? undefined : pack.endDate} />}</span>
             : null}
         </div>

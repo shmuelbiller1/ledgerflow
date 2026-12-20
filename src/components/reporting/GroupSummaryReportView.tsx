@@ -326,7 +326,7 @@ export default function GroupSummaryReportView() {
                                 {summary.accountLines!.filter(o => o.section === l.section && o.key !== l.key).map(o => <option key={o.key} value={o.key}>{o.code ? `${o.code} ` : ''}{o.name}</option>)}
                               </select>
                               {(l.combined || []).map(from => (
-                                <button key={from} type="button" className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
+                                <button key={from} type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                                   onClick={() => { const next = { ...summary.lineMerges!.merges }; delete next[from]; void combine(next); }}>
                                   {reportText('r.undo', 'Undo')} {from.split('|')[1]?.replace(/^(code|name):/, '')}
                                 </button>
@@ -392,7 +392,7 @@ rowHeaderClassName={'font-normal text-start'}
 rowClassName={"border-b border-[var(--line)]/50"}
 columns={[
 { header: reportText('r.company', 'Company'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i, member }) => (<bdi>{member?.name || i.workspaceId}</bdi>) },
-{ header: reportText('r.entry', 'Entry'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i }) => (<button type="button" className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
+{ header: reportText('r.entry', 'Entry'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i }) => (<button type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                               onClick={() => { setCurrentWorkspaceId(i.workspaceId); openRecord({ type: 'transaction', id: i.transactionId }); }}>
                               {i.date}: <bdi>{i.description || reportText('r.entry-2', 'entry')}</bdi>
                             </button>) },

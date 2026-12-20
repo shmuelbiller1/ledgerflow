@@ -321,7 +321,7 @@ columns={[
                       </div>
                     ))}
                     <button type="button" aria-expanded={scheduleOf === asset.id} onClick={() => setScheduleOf(scheduleOf === asset.id ? '' : asset.id)}
-                      className="mt-1 text-xs font-semibold text-[var(--brass)] hover:underline">
+                      className="mt-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
                       {scheduleOf === asset.id ? 'Hide schedule' : 'Schedule'}<span className="sr-only"> of {asset.name}</span>
                     </button></>) },
 { id: 'bought', header: "Bought", accessorFn: asset => asset.purchaseDate, cell: ({ row: { original: asset } }) => (formatDate(asset.purchaseDate)) },
@@ -333,7 +333,7 @@ columns={[
                       ? <>{(asset.disposalProceedsCents || 0) > 0 ? 'Sold' : 'Scrapped'} {formatDate(asset.disposedOn)}{asset.disposalGainLossCents ? ` · ${asset.disposalGainLossCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(asset.disposalGainLossCents))}` : ''}</>
                       : asset.status === 'in_progress' ? `Being built since ${formatDate(asset.purchaseDate)}` : asset.depreciatedThrough || 'not yet') },
 ...(canWrite ? [{ id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: asset } }: { row: { original: FixedAsset } }) => (<div className="text-end tabular-nums">{<>{asset.status !== 'disposed' ? (
-                        <button type="button" onClick={() => setDisposing(asset)} className="text-xs font-semibold text-[var(--brass)] hover:underline">
+                        <button type="button" onClick={() => setDisposing(asset)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
                           Sell or scrap<span className="sr-only"> {asset.name}</span>
                         </button>
                       ) : asset.disposalTransactionId ? (
@@ -343,7 +343,7 @@ columns={[
                       ) : null}
                       {workspace && <ConstructionActions asset={asset} accounts={chart} workspaceId={workspace.id} today={today} currency={workspace.currency || 'USD'} />}
                       {asset.status !== 'disposed' && (
-                        <button type="button" onClick={() => setMoving(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass)] hover:underline">
+                        <button type="button" onClick={() => setMoving(asset)} className="block ml-auto mt-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
                           Move<span className="sr-only"> {asset.name}</span>
                         </button>
                       )}

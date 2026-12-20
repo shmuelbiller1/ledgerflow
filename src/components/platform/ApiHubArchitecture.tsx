@@ -9,7 +9,7 @@ export function ApiHubArchitecture(_props: { model: ReturnType<typeof useApiHubM
  return (<div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="ledger-card p-6 md:col-span-2 space-y-6">
             <h2 className="font-bold flex items-center gap-2 text-lg">
-              <Activity aria-hidden="true" className="text-[var(--brass)]" size={20} />
+              <Activity aria-hidden="true" className="text-[var(--brass-text)]" size={20} />
               Platform Architecture
             </h2>
             <p className="text-sm text-[var(--muted)] leading-relaxed">

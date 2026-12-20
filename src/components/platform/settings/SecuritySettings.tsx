@@ -300,7 +300,7 @@ export default function SecuritySettings() {
             <div key={item.label} className="flex items-start gap-6 p-5 bg-[var(--ink)]/40 border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold text-[var(--brass)] uppercase tracking-widest">{item.label}</p>
+                  <p className="text-xs font-bold text-[var(--brass-text)] uppercase tracking-widest">{item.label}</p>
                   <span className={cn(
                     "px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider border",
                     item.active ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/20" : "bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]"

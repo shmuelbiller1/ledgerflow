@@ -317,7 +317,7 @@ const Ledger = React.memo(() => {
         <div className="absolute -top-16 -left-16 w-56 h-56 bg-[var(--brass)] opacity-10 rounded-full blur-3xl hidden md:block pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass)] font-semibold mb-2 shadow-xs">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass-text)] font-semibold mb-2 shadow-xs">
               <Layers aria-hidden="true" size={12} />
               <LexiconText cardKey="ledger.unifiedFinancialLedger" defaultVal="Unified Financial Ledger" />
             </div>
@@ -352,7 +352,7 @@ const Ledger = React.memo(() => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/30 via-[var(--panel)] to-[var(--panel)] group">
           <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
-            <span className="flex items-center gap-1.5"><Scale aria-hidden="true" size={13} className="text-[var(--brass)]" /><LexiconText cardKey="ledger.stabilityVector" defaultVal="Stability Vector" /></span>
+            <span className="flex items-center gap-1.5"><Scale aria-hidden="true" size={13} className="text-[var(--brass-text)]" /><LexiconText cardKey="ledger.stabilityVector" defaultVal="Stability Vector" /></span>
           </div>
           <div className="flex items-center gap-3 mt-1">
             <div className={cn("w-2.5 h-2.5 rounded-full shrink-0", totalProfitCents !== undefined ? "bg-[var(--pos)] shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-[var(--neg)]")} />
@@ -366,13 +366,13 @@ const Ledger = React.memo(() => {
         <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/20 via-[var(--panel)] to-[var(--panel)] group">
           <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
             <span><LexiconText cardKey="ledger.netInternalFlux" defaultVal="Net Internal Flux" /></span>
-            <Activity aria-hidden="true" size={14} className="text-[var(--brass)]" />
+            <Activity aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
           </div>
           <p className={cn("text-2xl font-mono font-bold tracking-tight mt-1 truncate", totalProfitCents >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
             {formatCurrency(totalProfitCents)}
           </p>
           <div className="mt-3 flex items-center gap-1.5 text-xs font-mono text-[var(--muted)]">
-             <Activity aria-hidden="true" size={12} className="text-[var(--brass)] shrink-0" />
+             <Activity aria-hidden="true" size={12} className="text-[var(--brass-text)] shrink-0" />
              <LexiconText cardKey="ledger.liveThrottling" defaultVal="Live Throttling" />
           </div>
         </div>
@@ -380,7 +380,7 @@ const Ledger = React.memo(() => {
         <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/20 via-[var(--panel)] to-[var(--panel)] group">
           <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
             <span><LexiconText cardKey="ledger.forensicIntegrity" defaultVal="Forensic Integrity" /></span>
-            <ShieldCheck aria-hidden="true" size={14} className="text-[var(--brass)]" />
+            <ShieldCheck aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
           </div>
           <div className="flex items-center gap-2 mt-1">
              <ShieldCheck aria-hidden="true" size={18} className="text-[var(--pos)] shrink-0" />
@@ -393,18 +393,18 @@ const Ledger = React.memo(() => {
         </div>
 
         <div className="p-5 bg-[var(--panel)] border border-[var(--brass-line)] rounded-2xl shadow-sm relative overflow-hidden group bg-gradient-to-b from-[var(--brass-soft)] via-[var(--brass-soft)]/30 to-[var(--panel)]">
-          <div className="font-mono text-xs uppercase tracking-widest text-[var(--brass)] font-semibold flex items-center justify-between mb-2">
+          <div className="font-mono text-xs uppercase tracking-widest text-[var(--brass-text)] font-semibold flex items-center justify-between mb-2">
             <span><LexiconText cardKey="ledger.coreBackboneProtocol" defaultVal="Core Backbone Protocol" /></span>
-            <Cpu aria-hidden="true" size={14} className="text-[var(--brass)]" />
+            <Cpu aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
           </div>
           <div className="flex items-center gap-3 mt-1">
             <div className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] flex items-center justify-center border border-[var(--brass-line)]/60 shrink-0 shadow-xs">
-               <Cpu aria-hidden="true" size={16} className="text-[var(--brass)]" />
+               <Cpu aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
             </div>
-            <p className="text-xs font-mono font-bold text-[var(--brass)] tracking-wider truncate">CB-0x{(workspaceId || "TEMP_WS").slice(0, 6).toUpperCase()}</p>
+            <p className="text-xs font-mono font-bold text-[var(--brass-text)] tracking-wider truncate">CB-0x{(workspaceId || "TEMP_WS").slice(0, 6).toUpperCase()}</p>
           </div>
           <div className="mt-3 flex items-center gap-1 text-xs font-mono text-[var(--muted)]">
-             <ShieldCheck aria-hidden="true" size={12} className="shrink-0 text-[var(--brass)]" />
+             <ShieldCheck aria-hidden="true" size={12} className="shrink-0 text-[var(--brass-text)]" />
              <LexiconText cardKey="ledger.nexusSecurityActive" defaultVal="Nexus Security Active" />
           </div>
         </div>

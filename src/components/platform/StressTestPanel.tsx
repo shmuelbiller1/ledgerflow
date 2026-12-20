@@ -22,10 +22,10 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                 <button
                   type="button"
                   onClick={() => handleTriggerStressEvent('normal_gemini')}
-                  className="w-full py-2.5 bg-[var(--surface)]/5 hover:bg-[var(--surface)]/10 rounded-xl text-xs font-black uppercase text-[var(--contrast-fg)] hover:text-[var(--brass)] transition-all text-left px-4 flex items-center justify-between"
+                  className="w-full py-2.5 bg-[var(--surface)]/5 hover:bg-[var(--surface)]/10 rounded-xl text-xs font-black uppercase text-[var(--contrast-fg)] hover:text-[var(--brass-text)] transition-all text-left px-4 flex items-center justify-between"
                 >
                   <span>1. POST /gemini/summarize (200 OK)</span>
-                  <Play aria-hidden="true" size={10} className="text-[var(--brass)]" />
+                  <Play aria-hidden="true" size={10} className="text-[var(--brass-text)]" />
                 </button>
                 <button
                   type="button"
@@ -50,7 +50,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
             <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-4 md:p-8 shadow-3xs flex flex-col h-[520px]">
               <div className="flex items-center justify-between pb-4 border-b border-[var(--line)] mb-4">
                 <div className="flex items-center gap-3">
-                  <Terminal aria-hidden="true" size={18} className="text-[var(--brass)] animate-pulse" />
+                  <Terminal aria-hidden="true" size={18} className="text-[var(--brass-text)] animate-pulse" />
                   <h2 className="text-base font-black uppercase tracking-tight italic text-[var(--text)]">Event Logging Stream</h2>
                 </div>
                 <div className="flex h-2.5 w-2.5 relative">
@@ -104,7 +104,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                             "text-xs font-bold px-1.5 py-0.5 rounded-md border",
                             isError ? "bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30" :
                             isWarning ? "bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]" :
-                            "bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)]"
+                            "bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]"
                           )}>
                             HTTP_{log.statusCode} {log.simulated && '[SIMULATED]'}
                           </span>
@@ -115,7 +115,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                         <div className="mb-2 font-black text-[var(--text)] break-all leading-tight text-xs">
                           <span className={cn(
                             "font-bold mr-1.5",
-                            isError ? "text-[var(--neg)]" : isWarning ? "text-[var(--warn)]" : "text-[var(--brass)]"
+                            isError ? "text-[var(--neg)]" : isWarning ? "text-[var(--warn)]" : "text-[var(--brass-text)]"
                           )}>{log.method}</span> {log.path}
                         </div>
                         <div className="space-y-0.5 text-xs text-[var(--muted)] font-semibold uppercase tracking-wider pt-1.5 border-t border-[var(--line)]">

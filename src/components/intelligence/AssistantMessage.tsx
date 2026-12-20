@@ -43,7 +43,7 @@ export function AnswerBadge({ source }: { source: AnswerSource }) {
   const tone = source.kind === 'books'
     ? 'border-[var(--pos)]/30 bg-[var(--pos)]/10 text-[var(--pos)] dark:border-[var(--pos)]/30 dark:text-[var(--pos)]'
     : source.kind === 'ai'
-      ? 'border-[var(--brass-line)] bg-[var(--brass-soft)] text-[var(--brass)] dark:border-[var(--brass-line)] dark:text-[var(--brass)]'
+      ? 'border-[var(--brass-line)] bg-[var(--brass-soft)] text-[var(--brass-text)] dark:border-[var(--brass-line)] dark:text-[var(--brass-text)]'
       : 'border-[var(--line)] bg-[var(--elevated)] text-[var(--text)]';
   const Icon = source.kind === 'books' ? BookOpenCheck : source.kind === 'ai' ? Sparkles : ExternalLink;
   return <p className={`mt-3 inline-flex max-w-full items-start gap-2 rounded-lg border px-2.5 py-1.5 text-xs ${tone}`}>
@@ -70,7 +70,7 @@ export function AssistantMessage({ message }: { message: ChatMessage }) {
     }
   };
   return <div className="flex items-start gap-2.5">
-    <span aria-hidden="true" className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brass-soft)] text-sm font-bold text-[var(--brass)] dark:text-[var(--brass)]">{ASSISTANT_NAME[0]}</span>
+    <span aria-hidden="true" className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brass-soft)] text-sm font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)]">{ASSISTANT_NAME[0]}</span>
     <div className="min-w-0 max-w-[90%] rounded-2xl rounded-es-sm border border-[var(--line)] bg-[var(--surface)] px-4 py-3 shadow-sm">
       <p className="mb-1 text-xs font-semibold text-[var(--muted)]">{ASSISTANT_NAME}</p>
       <div className="prose prose-sm max-h-[60vh] max-w-none overflow-y-auto break-words text-[var(--text)] [&_table]:my-2 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto" data-testid="answer-body"
@@ -114,7 +114,7 @@ export function AssistantWelcome({ onPick, canDraft }: { onPick: (question: stri
 export function AssistantThinking() {
   const t = useAssistantText();
   return <div role="status" className="flex items-center gap-2.5 text-sm text-[var(--muted)]">
-    <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brass-soft)] text-sm font-bold text-[var(--brass)] dark:text-[var(--brass)]">{ASSISTANT_NAME[0]}</span>
+    <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brass-soft)] text-sm font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)]">{ASSISTANT_NAME[0]}</span>
     <span>{t('Flo is thinking')}<span aria-hidden="true" className="inline-flex w-5 animate-pulse">…</span></span>
   </div>;
 }

@@ -112,7 +112,7 @@ export default function WorkOrdersView() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
-            <Layers className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
+            <Layers className="w-6 h-6 text-[var(--brass-text)]" aria-hidden="true" />
             {reportText('r.work-orders-kit-assembly', 'Work Orders (Kit Assembly)')}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
@@ -191,7 +191,7 @@ export default function WorkOrdersView() {
             headRowClassName="border-b border-[var(--line)] text-xs font-semibold text-[var(--muted)]"
             bodyClassName="divide-y divide-[var(--line)]"
             columns={[
-              { header: reportText('r.work-order', 'Work order'), className: "px-4 py-3 font-mono font-semibold text-[var(--brass)] dark:text-[var(--brass)]", headClassName: "px-4 py-3 text-start", cell: (wo) => wo.woNumber },
+              { header: reportText('r.work-order', 'Work order'), className: "px-4 py-3 font-mono font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]", headClassName: "px-4 py-3 text-start", cell: (wo) => wo.woNumber },
               { header: reportText('r.kit', 'Kit'), className: "px-4 py-3 font-medium text-[var(--text)]", headClassName: "px-4 py-3 text-start", cell: (wo) => (<>{wo.kitName}
                     {wo.notes && <div className="text-xs text-[var(--muted)]">{wo.notes}</div>}</>) },
               { header: reportText('r.qty-to-build', 'Qty to build'), className: "px-4 py-3 text-end tabular-nums font-semibold", headClassName: "px-4 py-3 text-end", cell: (wo) => wo.quantityToBuild },

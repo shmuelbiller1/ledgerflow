@@ -216,7 +216,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
           >
             <div className="bg-[var(--surface)] px-5 py-3.5 flex items-center justify-between border-b border-[var(--line)]">
               <div className="flex items-center gap-3">
-                <Terminal aria-hidden="true" size={16} className="text-[var(--brass)]" />
+                <Terminal aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
                 <span className="text-xs font-medium text-[var(--faint)] uppercase tracking-wider">System Terminal :: {BRAND_NAME}</span>
               </div>
               <button aria-label="Close" onClick={onClose} className="text-[var(--faint)] hover:text-[var(--text)] transition-colors"><X aria-hidden="true" size={18} /></button>
@@ -229,14 +229,14 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
               {withHistoryKeys(history).map(({ line, key }) => (
                 <div key={key} className={cn(
                   "mb-1 whitespace-pre-wrap",
-                  line.startsWith('>') ? "text-[var(--brass)] font-bold" : 
+                  line.startsWith('>') ? "text-[var(--brass-text)] font-bold" :
                   line.toLowerCase().includes('error') ? "text-[var(--neg)]" : "opacity-90"
                 )}>
                   {line}
                 </div>
               ))}
               {isProcessing && (
-                <div className="flex items-center gap-2 text-[var(--brass)] mt-1 animate-pulse">
+                <div className="flex items-center gap-2 text-[var(--brass-text)] mt-1 animate-pulse">
                   <Loader2 aria-hidden="true" size={12} className="animate-spin" />
                   <span>Processing...</span>
                 </div>
@@ -244,7 +244,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
             </div>
 
             <form onSubmit={handleCommand} className="px-6 py-4 bg-[var(--surface)] border-t border-[var(--line)] flex items-center gap-3">
-              <ChevronRight aria-hidden="true" size={16} className="text-[var(--brass)]" />
+              <ChevronRight aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
               <input aria-label="Diagnostic command"
                 ref={inputRef}
                 value={input}
@@ -268,7 +268,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
                 <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">TLS 1.3 Encryption</span>
               </div>
               <div className="ml-auto flex items-center gap-2">
-                <Sparkles aria-hidden="true" size={11} className="text-[var(--brass)]" />
+                <Sparkles aria-hidden="true" size={11} className="text-[var(--brass-text)]" />
                 <span className="text-xs text-[var(--muted)] uppercase font-medium tracking-wider">AI Guard Active</span>
               </div>
             </div>

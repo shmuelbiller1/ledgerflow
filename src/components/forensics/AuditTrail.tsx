@@ -83,7 +83,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                 <span className={cn(
                   "px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider",
                   log.action?.toLowerCase() === 'create' ? "bg-[var(--pos)]/20 text-[var(--pos)]" :
-                  log.action?.toLowerCase() === 'update' ? "bg-[var(--brass)]/20 text-[var(--brass)] dark:text-[var(--brass)]" :
+                  log.action?.toLowerCase() === 'update' ? "bg-[var(--brass)]/20 text-[var(--brass-text)] dark:text-[var(--brass-text)]" :
                   log.action?.includes('DRIFT') ? "bg-[var(--neg)]/20 text-[var(--neg)]" :
                   "bg-[var(--muted)]/20 text-[var(--muted)] dark:text-[var(--faint)]"
                 )}>
@@ -102,7 +102,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
           <div className="flex items-center gap-4">
             <div className="hidden md:flex flex-col items-end gap-1">
               <div className="px-2 py-0.5 bg-[var(--bg)] rounded border border-[var(--line)]">
-                <p className="text-xs font-mono font-bold text-[var(--brass)] dark:text-[var(--brass)]">
+                <p className="text-xs font-mono font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)]">
                   {HEX_PREFIX}{(log.id || 'xxxxxx').substring(0, 8).toUpperCase()}
                 </p>
               </div>
@@ -117,7 +117,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
               <div className="space-y-2">
                 <p className="text-xs font-bold text-[var(--muted)] dark:text-[var(--faint)] uppercase tracking-widest">{trailText('trail.payload', 'Payload Context')}</p>
                 <div className="bg-[var(--bg)] rounded-2xl p-4 border border-[var(--line)] overflow-auto max-h-64">
-                  <pre className="text-xs font-mono text-[var(--brass)] whitespace-pre-wrap">
+                  <pre className="text-xs font-mono text-[var(--brass-text)] whitespace-pre-wrap">
                     {JSON.stringify(log.details || {}, null, 2)}
                   </pre>
                 </div>
@@ -137,8 +137,8 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
                   </div>
                 </div>
                 <div className="bg-[var(--brass)]/5 p-4 rounded-2xl border border-[var(--brass)]/10 flex items-start gap-3">
-                  <Shield aria-hidden="true" size={16} className="text-[var(--brass)] shrink-0 mt-0.5" />
-                  <p className="text-xs text-[var(--brass)] leading-relaxed italic">
+                  <Shield aria-hidden="true" size={16} className="text-[var(--brass-text)] shrink-0 mt-0.5" />
+                  <p className="text-xs text-[var(--brass-text)] leading-relaxed italic">
                     {chainText}
                   </p>
                 </div>
@@ -223,7 +223,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
       {/* A-276: the header stacks on a phone, so the search and Export stay on screen */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs font-black text-[var(--brass)] dark:text-[var(--brass)] uppercase tracking-widest truncate mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-[var(--brass-text)] dark:text-[var(--brass-text)] uppercase tracking-widest truncate mb-4">
             <Shield aria-hidden="true" size={14} />
             {trailText('trail.kicker', 'Audit stream')}
           </div>
@@ -232,7 +232,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto">
           <div className="relative group/search w-full sm:w-auto">
-            <Search aria-hidden="true" className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/search:text-[var(--brass)] transition-colors" size={18} />
+            <Search aria-hidden="true" className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/search:text-[var(--brass-text)] transition-colors" size={18} />
             <input aria-label={trailText('trail.search', 'Search history')}
               type="text"
               placeholder={trailText('trail.searchPlaceholder', 'Search history...')}

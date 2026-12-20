@@ -216,7 +216,7 @@ function AuditLogViewerForUser() {
                 >
                   <div className={cn(
                     "w-10 h-10 rounded-xl flex items-center justify-center border",
-                    log.action.includes('UPDATED') ? "bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]" : "bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)]"
+                    log.action.includes('UPDATED') ? "bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]" : "bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]"
                   )}>
                     <History aria-hidden="true" size={18} />
                   </div>

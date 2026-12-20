@@ -79,9 +79,9 @@ export function ProfitAndLossAccountRows<Row extends ProfitAndLossRow>({
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span className="font-mono text-xs font-bold text-[var(--muted)] bg-[var(--ink)] px-1.5 py-0.5 rounded border border-[var(--line)] uppercase shrink-0">{acc.code}</span>
-                <span className="text-[var(--text)] font-bold group-hover:text-[var(--brass)] transition-colors uppercase tracking-tight text-xs break-words min-w-0 flex items-center gap-1.5">
+                <span className="text-[var(--text)] font-bold group-hover:text-[var(--brass-text)] transition-colors uppercase tracking-tight text-xs break-words min-w-0 flex items-center gap-1.5">
                   {acc.name}
-                  <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover:opacity-100 text-[var(--brass)] transition-opacity" />
+                  <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover:opacity-100 text-[var(--brass-text)] transition-opacity" />
                 </span>
               </div>
               <div className="flex flex-col items-end shrink-0">

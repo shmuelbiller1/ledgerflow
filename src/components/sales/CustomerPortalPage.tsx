@@ -173,7 +173,7 @@ columns={[
 { header: "Still due", headClassName: "p-3 text-right", className: "p-3 text-right tabular-nums", cell: inv => (formatCurrency(inv.dueCents, inv.currency)) },
 { header: "Status", headClassName: "p-3", cellProps: inv => ({ "className": `p-3 ${inv.status === 'overdue' ? 'text-[var(--neg)] font-semibold' : inv.status === 'paid' ? 'text-[var(--muted)]' : ''}` }), cell: inv => (STATUS[inv.status]) },
 { header: <span className="sr-only">Open</span>, headClassName: "p-3", className: "p-3", cell: inv => (inv.payPath && (
-                            <a href={inv.payPath} className="font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline whitespace-nowrap">
+                            <a href={inv.payPath} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline whitespace-nowrap">
                               {inv.status === 'paid' ? 'View' : 'View and pay'}<span className="sr-only"> invoice {inv.number}</span>
                             </a>
                           )) }
@@ -202,7 +202,7 @@ columns={[
                       { header: "Amount", align: 'right', className: "p-3 tabular-nums", headClassName: "p-3", cell: (q) => formatCurrency(q.amountCents, q.currency || data.currency) },
                       { header: "Status", className: "p-3", headClassName: "p-3", cell: (q) => QUOTE_STATE[q.state] },
                       { header: <span className="sr-only">Accept</span>, className: "p-3", headClassName: "p-3", cell: (q) => q.canAccept && q.signToken && (
-                              <a href={`/e/${encodeURIComponent(q.signToken)}`} className="font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline whitespace-nowrap">
+                              <a href={`/e/${encodeURIComponent(q.signToken)}`} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline whitespace-nowrap">
                                 Review and accept<span className="sr-only"> quote {q.number}</span>
                               </a>
                             ) },

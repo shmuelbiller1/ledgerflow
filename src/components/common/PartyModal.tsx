@@ -357,7 +357,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
               </div>
             ))}
             {form.contacts.length < 20 && (
-              <button type="button" onClick={() => set({ contacts: [...form.contacts, { name: '', rowKey: crypto.randomUUID() }] })} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)]">
+              <button type="button" onClick={() => set({ contacts: [...form.contacts, { name: '', rowKey: crypto.randomUUID() }] })} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">
                 <Plus aria-hidden="true" className="w-3.5 h-3.5" /> Add a person
               </button>
             )}

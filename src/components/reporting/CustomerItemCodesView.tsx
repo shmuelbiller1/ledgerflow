@@ -103,7 +103,7 @@ export default function CustomerItemCodesView() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
-            <Barcode className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
+            <Barcode className="w-6 h-6 text-[var(--brass-text)]" aria-hidden="true" />
             {reportText('r.customer-item-codes', 'Customer Item Codes')}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
@@ -185,7 +185,7 @@ export default function CustomerItemCodesView() {
             rows={filtered} rowKey={r => JSON.stringify([r.itemId, r.customerId])}
             columns={[
               { header: reportText('r.customer', 'Customer'), className: 'font-medium text-[var(--text)]', cell: r => r.customerName },
-              { header: reportText('r.buyer-part-code', 'Buyer part code'), rowHeader: true, className: 'font-mono font-semibold text-[var(--brass)] dark:text-[var(--brass)]', cell: r => <>{r.customerCode}
+              { header: reportText('r.buyer-part-code', 'Buyer part code'), rowHeader: true, className: 'font-mono font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]', cell: r => <>{r.customerCode}
                     {r.duplicateForCustomer && (
                       <span className="ms-2 inline-block px-2 py-0.5 text-xs font-sans font-bold rounded bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)]">
                         {reportText('r.duplicate-for-buyer', 'Duplicate for buyer')}

@@ -360,7 +360,7 @@ export default function ReceivePaymentModal({
                   direction === mode
                     ? mode === 'received'
                       ? 'bg-[var(--panel)] text-[var(--pos)] shadow-xs'
-                      : 'bg-[var(--panel)] text-[var(--brass)] dark:text-[var(--brass)] shadow-xs'
+                      : 'bg-[var(--panel)] text-[var(--brass-text)] dark:text-[var(--brass-text)] shadow-xs'
                     : 'text-[var(--muted)] hover:text-[var(--text)]'
                 )}
               >

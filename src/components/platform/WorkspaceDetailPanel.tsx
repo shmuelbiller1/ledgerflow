@@ -73,7 +73,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
   return (
     <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
       <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center gap-3">
-        <Building aria-hidden="true" size={16} className="text-[var(--brass)]" />
+        <Building aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
         <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Workspace detail</h2>
         <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Read-only — edit policies in the workspace dialog</span>
       </div>
@@ -123,7 +123,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
 
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <ShieldCheck aria-hidden="true" size={14} className="text-[var(--brass)]" />
+                <ShieldCheck aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
                 <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text)]">
                   Grants covering this workspace ({detail.grants.length})
                 </h3>

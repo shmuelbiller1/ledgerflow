@@ -63,7 +63,7 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
         panelClassName="bg-[var(--panel)] rounded-2xl shadow-xl w-full max-w-2xl z-10 overflow-hidden flex flex-col max-h-[90vh]">
           <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-[var(--brass-soft)] text-[var(--brass)] rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-xl flex items-center justify-center">
                 <Activity aria-hidden="true" size={20} />
               </div>
               <div>
@@ -82,7 +82,7 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
                 <div className="relative">
                   <div className="w-16 h-16 border-4 border-[var(--line)] border-t-indigo-600 rounded-full animate-spin" />
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <ShieldCheck aria-hidden="true" className="w-6 h-6 text-[var(--brass)]" />
+                    <ShieldCheck aria-hidden="true" className="w-6 h-6 text-[var(--brass-text)]" />
                   </div>
                 </div>
                 <div className="text-center">
@@ -123,10 +123,10 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
 
                 {report.score < 100 && (
                   <div className="p-4 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex gap-3">
-                    <RefreshCw aria-hidden="true" className="text-[var(--brass)] shrink-0 mt-0.5" size={20} />
+                    <RefreshCw aria-hidden="true" className="text-[var(--brass-text)] shrink-0 mt-0.5" size={20} />
                     <div>
-                      <h4 className="text-sm font-bold text-[var(--brass)]">Recommendation</h4>
-                      <p className="text-sm text-[var(--brass)] mt-1">
+                      <h4 className="text-sm font-bold text-[var(--brass-text)]">Recommendation</h4>
+                      <p className="text-sm text-[var(--brass-text)] mt-1">
                         Head over to the Inbox to clear your pending items and anomalies to bring your books to perfect health.
                       </p>
                     </div>

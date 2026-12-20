@@ -161,7 +161,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                   <span className="flex-1 min-w-0 truncate text-[var(--text)]">
                     {e.description || 'Journal entry'}
                     {e.reference && e.reference !== e.id && <span className="text-[var(--muted)]"> · {e.reference}</span>}
-                    {e.adjusting && <span className="ml-2 text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)]">adjusting</span>}
+                    {e.adjusting && <span className="ml-2 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">adjusting</span>}
                     {e.isReversal && <span className="ml-2 text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">a reversal</span>}
                     {e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">reversed</span>}
                     {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">reverses on {e.autoReverseOn}</span>}
@@ -235,7 +235,7 @@ columns={[
         </ul>
       )}
       {entries.length > shown && (
-        <button type="button" onClick={() => setShown(n => n + PAGE)} className="m-3 self-center text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
+        <button type="button" onClick={() => setShown(n => n + PAGE)} className="m-3 self-center text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
           Show {Math.min(PAGE, entries.length - shown)} more of {entries.length - shown}
         </button>
       )}

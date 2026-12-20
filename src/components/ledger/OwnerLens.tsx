@@ -48,7 +48,7 @@ export default function OwnerLens() {
         <div className="absolute -top-16 -left-16 w-56 h-56 bg-[var(--brass)] opacity-10 rounded-full blur-3xl hidden md:block pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass)] font-semibold mb-2 shadow-xs">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass-text)] font-semibold mb-2 shadow-xs">
               <Compass size={12} />
               EXECUTIVE SUMMARY
             </div>
@@ -85,8 +85,8 @@ export default function OwnerLens() {
 
         <div className="bg-[var(--panel)] border border-[var(--brass-line)] rounded-2xl shadow-sm p-6 bg-gradient-to-b from-[var(--brass-soft)] via-[var(--brass-soft)]/30 to-[var(--panel)] transition-all">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[var(--brass)] font-mono text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
-              <Wallet className="w-4 h-4 text-[var(--brass)]" />
+            <h2 className="text-[var(--brass-text)] font-mono text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5">
+              <Wallet className="w-4 h-4 text-[var(--brass-text)]" />
               Net Capital Remaining
             </h2>
             <span className="w-2 h-2 rounded-full bg-[var(--brass)] shadow-[0_0_8px_var(--brass)]" />
@@ -97,7 +97,7 @@ export default function OwnerLens() {
       </div>
 
       <div className="bg-[var(--panel)] border border-[var(--brass-line)]/80 rounded-2xl shadow-sm p-6 relative overflow-hidden bg-gradient-to-r from-[var(--brass-soft)]/30 via-[var(--panel)] to-[var(--panel)]">
-        <div className="flex items-center gap-2 text-xs font-mono font-semibold text-[var(--brass)] uppercase tracking-wider mb-2">
+        <div className="flex items-center gap-2 text-xs font-mono font-semibold text-[var(--brass-text)] uppercase tracking-wider mb-2">
           <Sparkles size={14} />
           Explain This Month's Performance
         </div>
@@ -112,7 +112,7 @@ export default function OwnerLens() {
           {transactions.length > 5 && (
             <button 
               onClick={() => setShowAllActivity(!showAllActivity)}
-              className="text-xs font-mono font-semibold text-[var(--brass)] hover:underline transition-colors cursor-pointer"
+              className="text-xs font-mono font-semibold text-[var(--brass-text)] hover:underline transition-colors cursor-pointer"
             >
               {showAllActivity ? 'Show Top 5' : `View All (${transactions.length})`}
             </button>

@@ -448,7 +448,7 @@ export default function BlueprintSettings() {
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
                     isHidden 
                       ? 'bg-[var(--surface)] text-[var(--faint)]' 
-                      : 'bg-[var(--brass-soft)] text-[var(--brass)] group-hover:bg-[var(--brass-soft)]'
+                      : 'bg-[var(--brass-soft)] text-[var(--brass-text)] group-hover:bg-[var(--brass-soft)]'
                   }`}>
                     {React.createElement(tab.icon, { size: 16, 'aria-hidden': true })}
                   </div>
@@ -517,9 +517,9 @@ export default function BlueprintSettings() {
               <div key={key} className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:bg-[var(--ink)]/50 transition-colors">
                 <div className="space-y-1.5 md:max-w-md">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-[var(--brass)] tracking-tight">{key}</span>
+                    <span className="font-mono text-xs font-bold text-[var(--brass-text)] tracking-tight">{key}</span>
                     {hasOverride && (
-                      <span className="text-xs bg-[var(--brass-soft)] text-[var(--brass)] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">Overridden</span>
+                      <span className="text-xs bg-[var(--brass-soft)] text-[var(--brass-text)] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">Overridden</span>
                     )}
                   </div>
                   {!isEditing && (

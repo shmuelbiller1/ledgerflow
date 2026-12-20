@@ -151,7 +151,7 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
         <div className="bg-[var(--panel)] rounded-xl border border-[var(--line)] overflow-hidden flex flex-col">
           <div className="p-4 border-b border-[var(--line)] flex items-center justify-between">
             <h2 className="font-bold text-[var(--text)] flex items-center gap-2 text-sm">
-              <FileText className="w-4 h-4 text-[var(--brass)] dark:text-[var(--brass)]" aria-hidden="true" />
+              <FileText className="w-4 h-4 text-[var(--brass-text)] dark:text-[var(--brass-text)]" aria-hidden="true" />
               {config.documentPlural} ({documents.length})
             </h2>
           </div>

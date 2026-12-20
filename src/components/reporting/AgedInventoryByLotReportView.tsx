@@ -63,7 +63,7 @@ export default function AgedInventoryByLotReportView({
    */
   const columns: ColumnDef<AgedLotRow, unknown>[] = [
     { id: 'item', accessorFn: row => row.itemName, header: reportText('r.item', 'Item'), cell: info => <span className="font-medium"><bdi>{String(info.getValue())}</bdi></span> },
-    { id: 'lot', accessorFn: row => row.lotNumber, header: reportText('r.lot-number', 'Lot number'), cell: info => <span className="font-mono font-semibold text-[var(--brass)] dark:text-[var(--brass)]"><bdi>{String(info.getValue())}</bdi></span> },
+    { id: 'lot', accessorFn: row => row.lotNumber, header: reportText('r.lot-number', 'Lot number'), cell: info => <span className="font-mono font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]"><bdi>{String(info.getValue())}</bdi></span> },
     { id: 'received', accessorFn: row => row.firstReceivedDate, header: reportText('r.received-date', 'Received date'), cell: info => <span className="tabular-nums">{String(info.getValue())}</span> },
     { id: 'age', accessorFn: row => row.ageDays, header: reportText('r.age-days', 'Age (days)'), cell: info => <span className="tabular-nums font-semibold">{String(info.getValue())}</span> },
     { id: 'bucket', accessorFn: row => LOT_AGE_BUCKETS.find(b => b.key === row.bucket)?.label || row.bucket, header: reportText('r.bucket', 'Bucket') },
@@ -99,7 +99,7 @@ export default function AgedInventoryByLotReportView({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
-            <Clock className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
+            <Clock className="w-6 h-6 text-[var(--brass-text)]" aria-hidden="true" />
             {reportText('r.aged-inventory-by-lot', 'Aged Inventory by Lot')}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">

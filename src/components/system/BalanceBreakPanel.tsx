@@ -29,7 +29,7 @@ export default function BalanceBreakPanel() {
   return (
     <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3" aria-labelledby="balance-break">
       <h2 id="balance-break" className="text-sm font-bold flex items-center gap-2 text-[var(--text)]">
-        <Scale size={16} className="text-[var(--brass)]" aria-hidden="true" />
+        <Scale size={16} className="text-[var(--brass-text)]" aria-hidden="true" />
         Since when don&apos;t the books balance?
       </h2>
 

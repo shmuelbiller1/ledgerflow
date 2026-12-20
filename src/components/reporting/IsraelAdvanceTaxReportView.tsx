@@ -310,7 +310,7 @@ export default function IsraelAdvanceTaxReportView() {
                   {status === 'due-soon' && (
                     <span className="px-2 py-0.5 rounded text-xs bg-[var(--warn)]/10 text-[var(--warn)] font-semibold">{reportText('r.due-soon', 'Due soon')}</span>
                   )}
-                  {status === 'active' && <span className="px-2 py-0.5 rounded text-xs bg-[var(--brass)]/10 text-[var(--brass)] font-medium">{reportText('r.active', 'Active')}</span>}
+                  {status === 'active' && <span className="px-2 py-0.5 rounded text-xs bg-[var(--brass)]/10 text-[var(--brass-text)] font-medium">{reportText('r.active', 'Active')}</span>}
                   {status === 'upcoming' && <span className="px-2 py-0.5 rounded text-xs bg-[var(--muted)]/10 text-[var(--muted)]">{reportText('r.upcoming', 'Upcoming')}</span>}
                   {status === 'past' && <span className="px-2 py-0.5 rounded text-xs bg-[var(--muted)]/10 text-[var(--muted)]">{reportText('r.past', 'Past')}</span>}
                 </>

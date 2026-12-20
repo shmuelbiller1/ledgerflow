@@ -147,7 +147,7 @@ export default function ScheduledReportsSettings() {
               {canChange && (
                 <>
                   <button type="button" disabled={Boolean(busy)} onClick={() => void sendNow(s)} aria-label={`Send ${SCHEDULED_REPORTS[s.report]} now`}
-                    className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline inline-flex items-center gap-1 disabled:opacity-50">
+                    className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline inline-flex items-center gap-1 disabled:opacity-50">
                     <Send className="w-3.5 h-3.5" aria-hidden="true" /> {busy === s.id ? 'Sending…' : 'Send now'}
                   </button>
                   <button type="button" disabled={Boolean(busy)} onClick={() => void save(schedules.filter(x => x.id !== s.id), `${SCHEDULED_REPORTS[s.report]} is no longer emailed`)}

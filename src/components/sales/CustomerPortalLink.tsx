@@ -93,7 +93,7 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
             if (!navigator.clipboard?.writeText) { toast.error('Clipboard is unavailable; select the link to copy it.'); return; }
             void navigator.clipboard.writeText(link).then(() => toast.success('Link copied')).catch(() => { toast.error('Could not copy link to clipboard'); });
           }}
-            className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Copy</button>
+            className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Copy</button>
           {canShare && (
             <>
               <button type="button" disabled={busy} onClick={() => { if (safeConfirm('Make a new link? The old one stops working.')) void call('POST'); }}

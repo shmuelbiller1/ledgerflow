@@ -139,7 +139,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                         className={cn(
                           "px-3 py-1 bg-[var(--surface)] border rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
                           groupBy === dim.id 
-                            ? "border-[var(--brass)] bg-[var(--brass-soft)] text-[var(--brass)] font-bold" 
+                            ? "border-[var(--brass)] bg-[var(--brass-soft)] text-[var(--brass-text)] font-bold"
                             : "border-[var(--line)] hover:border-[var(--line)] text-[var(--muted)]"
                         )}
                       >
@@ -161,7 +161,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                           className={cn(
                             "px-2.5 py-1 bg-[var(--surface)] border rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
                             rowDim === dim.id 
-                              ? "border-[var(--brass)] bg-[var(--brass-soft)] text-[var(--brass)] font-bold" 
+                              ? "border-[var(--brass)] bg-[var(--brass-soft)] text-[var(--brass-text)] font-bold"
                               : "border-[var(--line)] hover:border-[var(--line)] text-[var(--muted)]"
                           )}
                         >
@@ -183,7 +183,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                           className={cn(
                             "px-2.5 py-1 bg-[var(--surface)] border rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer",
                             colDim === dim.id 
-                              ? "border-[var(--brass)] bg-[var(--brass-soft)] text-[var(--brass)] font-bold" 
+                              ? "border-[var(--brass)] bg-[var(--brass-soft)] text-[var(--brass-text)] font-bold"
                               : "border-[var(--line)] hover:border-[var(--line)] text-[var(--muted)] disabled:opacity-40"
                           )}
                         >
@@ -251,7 +251,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                                });
                              }}
                              title="Drill down into transactions"
-                             className="text-xs font-bold text-[var(--muted)] hover:text-[var(--brass)] px-2.5 py-0.5 bg-[var(--surface)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/50 rounded-md transition-colors inline-flex items-center gap-1 cursor-pointer"
+                             className="text-xs font-bold text-[var(--muted)] hover:text-[var(--brass-text)] px-2.5 py-0.5 bg-[var(--surface)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/50 rounded-md transition-colors inline-flex items-center gap-1 cursor-pointer"
                            >
                              <span>{data.items.length} lines</span>
                              <ExternalLink aria-hidden="true" size={9} />
@@ -359,7 +359,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                                 cellVal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
                               , "tabular-nums")}>
                                  {formatCurrency(cellVal)}
-                                 <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/cell:opacity-100 text-[var(--brass)] transition-opacity" />
+                                 <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/cell:opacity-100 text-[var(--brass-text)] transition-opacity" />
                               </span>
                             ) : (
                               <span className="text-[var(--faint)]">-</span>
@@ -384,7 +384,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                       >
                         <span className={cn("flex items-center justify-end gap-1.5", rowTotalVal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]", "tabular-nums")}>
                            {formatCurrency(rowTotalVal)}
-                           <ExternalLink aria-hidden="true" size={11} className="opacity-0 group-hover/rowtot:opacity-100 text-[var(--brass)] transition-opacity" />
+                           <ExternalLink aria-hidden="true" size={11} className="opacity-0 group-hover/rowtot:opacity-100 text-[var(--brass-text)] transition-opacity" />
                         </span>
                       </td>
                     </tr>
@@ -415,7 +415,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                       >
                         <span className={cn("flex items-center justify-end gap-1", colTotalVal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]", "tabular-nums")}>
                            {formatCurrency(colTotalVal)}
-                           <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/coltot:opacity-100 text-[var(--brass)] transition-opacity" />
+                           <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover/coltot:opacity-100 text-[var(--brass-text)] transition-opacity" />
                         </span>
                       </td>
                     );
@@ -436,7 +436,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                   >
                     <span className={cn("flex items-center justify-end gap-1.5", matrixData.grandTotal >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]", "tabular-nums")}>
                        {formatCurrency(matrixData.grandTotal)}
-                       <ExternalLink aria-hidden="true" size={11} className="opacity-0 group-hover/gtot:opacity-100 text-[var(--brass)] transition-opacity" />
+                       <ExternalLink aria-hidden="true" size={11} className="opacity-0 group-hover/gtot:opacity-100 text-[var(--brass-text)] transition-opacity" />
                     </span>
                   </td>
                 </tr>

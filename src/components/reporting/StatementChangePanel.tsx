@@ -235,7 +235,7 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
                       {line.document ? (
                         <button
                           type="button"
-                          className="text-left text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
+                          className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                           onClick={() => openRecord({ type: line.document!.type, id: line.document!.id })}
                         >
                           <bdi>{line.description || line.payee || reportText('r.entry-lower', 'entry')}</bdi>

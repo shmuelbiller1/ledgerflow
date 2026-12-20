@@ -256,7 +256,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
   return (
     <section className="ledger-card p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-4" aria-labelledby="xero-documents-title">
       <div className="flex items-start gap-3">
-        <FileSpreadsheet size={18} aria-hidden="true" className="text-[var(--brass)] mt-0.5" />
+        <FileSpreadsheet size={18} aria-hidden="true" className="text-[var(--brass-text)] mt-0.5" />
         <div>
           <h2 id="xero-documents-title" className="text-sm font-bold text-[var(--text)]">Xero invoices and bills</h2>
           <p className="text-xs text-[var(--muted)]">

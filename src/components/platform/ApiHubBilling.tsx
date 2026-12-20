@@ -12,7 +12,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
             <div className="ledger-card p-6 space-y-3 shadow-3xs hover:border-[var(--line)] transition-all border border-[var(--line)]">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase text-[var(--muted)] tracking-wider">Workspace Plan Tier</span>
-                <span className="px-2 py-0.5 bg-[var(--brass-soft)] text-[var(--brass)] text-xs font-black rounded-full uppercase tracking-wider">Enterprise API</span>
+                <span className="px-2 py-0.5 bg-[var(--brass-soft)] text-[var(--brass-text)] text-xs font-black rounded-full uppercase tracking-wider">Enterprise API</span>
               </div>
               <div className="flex items-baseline gap-1 pt-1.5">
                 <span className="text-2xl font-black text-[var(--text)] font-display">SaaS Growth</span>
@@ -61,7 +61,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
             {/* Interactive seat allocation slider for CFOs / Persons */}
             <div className="ledger-card p-6 space-y-5 shadow-3xs border border-[var(--line)]">
               <div className="flex items-center gap-3 border-b border-[var(--brass-line)] pb-3">
-                <div className="p-2 bg-[var(--brass-soft)] text-[var(--brass)] rounded-lg">
+                <div className="p-2 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-lg">
                   <Sliders aria-hidden="true" size={16} />
                 </div>
                 <div>
@@ -74,7 +74,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
                 <div className="space-y-1.5">
                   <div className="flex justify-between items-center text-xs">
                     <span className="font-bold text-[var(--text)]">Allocated Ledger Seats</span>
-                    <span className="font-mono font-black text-[var(--brass)] bg-[var(--brass-soft)] px-2 py-0.5 rounded">{simSeatsCount} Active Seats</span>
+                    <span className="font-mono font-black text-[var(--brass-text)] bg-[var(--brass-soft)] px-2 py-0.5 rounded">{simSeatsCount} Active Seats</span>
                   </div>
                   <input
                     aria-label="Allocated ledger seats"
@@ -116,7 +116,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
             {/* Load Stress-Tester tool */}
             <div className="ledger-card p-6 space-y-5 shadow-3xs border border-[var(--line)]">
               <div className="flex items-center gap-3 border-b border-[var(--brass-line)] pb-3">
-                <div className="p-2 bg-[var(--brass-soft)] text-[var(--brass)] rounded-lg">
+                <div className="p-2 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-lg">
                   <Gauge aria-hidden="true" size={16} />
                 </div>
                 <div>
@@ -129,7 +129,7 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
                 <div className="space-y-2">
                   <div className="flex justify-between items-center text-xs">
                     <span className="font-bold text-[var(--text)]">Burst Intensity</span>
-                    <span className="font-mono font-black text-[var(--brass)] bg-[var(--brass-soft)] px-2 py-0.5 rounded">{simRequestsCount} Parallel Queries</span>
+                    <span className="font-mono font-black text-[var(--brass-text)] bg-[var(--brass-soft)] px-2 py-0.5 rounded">{simRequestsCount} Parallel Queries</span>
                   </div>
                   <input
                     aria-label="Burst intensity"
@@ -177,8 +177,8 @@ export function ApiHubBilling({ model }: { model: ReturnType<typeof useApiHubMod
           {/* Subledgers trace of compute costs */}
           <div className="ledger-card p-6 space-y-4 shadow-3xs border border-[var(--line)]">
             <div className="flex items-center gap-2 border-b border-[var(--line)] pb-3">
-              <Zap aria-hidden="true" size={14} className="text-[var(--brass)]" />
-              <h4 className="font-header font-bold text-[var(--brass)] text-sm uppercase tracking-wide">Ledger computational processing trace</h4>
+              <Zap aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
+              <h4 className="font-header font-bold text-[var(--brass-text)] text-sm uppercase tracking-wide">Ledger computational processing trace</h4>
             </div>
 
             <div className="bg-[var(--code-bg)] p-4 rounded-xl border border-[var(--code-bg-hover)] space-y-2 text-xs font-mono leading-relaxed text-[var(--code-fg)]">

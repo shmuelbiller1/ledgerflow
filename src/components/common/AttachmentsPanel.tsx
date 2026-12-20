@@ -146,7 +146,7 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
             <Paperclip className="w-3.5 h-3.5" aria-hidden="true" /> {attachText('attach.title', 'Files')}{files && files.length > 0 ? ` (${files.length})` : ''}
           </h3>
           {canAttach && (
-            <label htmlFor={inputId} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
+            <label htmlFor={inputId} className={`inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 ${busy ? 'opacity-50 pointer-events-none' : ''}`}>
               {busy ? attachText('attach.busy', 'Attaching…') : attachText('attach.choose', 'Choose files')}
               <input id={inputId} type="file" multiple className="sr-only" aria-label={attachText('attach.input', 'Attach files to {label}', { label: target.label })}
                 onChange={e => { void add(e.target.files); e.target.value = ''; }} />
@@ -189,7 +189,7 @@ function AttachmentsPanelContent({ target, className = '', workspaceId, uid, rol
                 <li key={file.id} className="flex flex-wrap items-center gap-2 py-1.5">
                   <span className="flex-1 min-w-0 truncate" title={file.name}><bdi>{file.name}</bdi></span>
                   <span className="text-[var(--muted)] tabular-nums shrink-0">{file.sizeBytes ? formatBytes(file.sizeBytes) : ''} · {String(file.createdAt).slice(0, 10)}</span>
-                  {canPreview && <button type="button" onClick={() => setPreview(file)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass)] focus-visible:outline focus-visible:outline-2" aria-label={attachText('attach.previewOf', 'Preview {name}', { name: file.name })} title={attachText('attach.preview', 'Preview')}>
+                  {canPreview && <button type="button" onClick={() => setPreview(file)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" aria-label={attachText('attach.previewOf', 'Preview {name}', { name: file.name })} title={attachText('attach.preview', 'Preview')}>
                     <Eye className="w-4 h-4" aria-hidden="true" />
                   </button>}
                   {downloadable ? <a href={downloadable} download={file.name} rel="noreferrer" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline focus-visible:outline-2" aria-label={attachText('attach.download', 'Download {name}', { name: file.name })}>

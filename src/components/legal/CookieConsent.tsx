@@ -31,7 +31,7 @@ export default function CookieConsent({ onOpenPrivacyPolicy }: CookieConsentProp
       >
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-[var(--brass-soft)] text-[var(--brass)] rounded-lg">
+            <div className="p-2 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-lg">
               <Cookie size={18} />
             </div>
             <h2 id="cookie-notice-title" className="text-sm font-bold text-[var(--text)]">Cookie & Privacy Notice</h2>
@@ -54,7 +54,7 @@ export default function CookieConsent({ onOpenPrivacyPolicy }: CookieConsentProp
             <button
               type="button"
               onClick={onOpenPrivacyPolicy}
-              className="min-h-11 text-[var(--brass)] hover:underline font-semibold"
+              className="min-h-11 text-[var(--brass-text)] hover:underline font-semibold"
             >
               Read Privacy Policy
             </button>

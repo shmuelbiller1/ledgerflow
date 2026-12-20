@@ -28,7 +28,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-[var(--line)] bg-[var(--surface)]/50">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-[var(--brass-soft)] text-[var(--brass)] rounded-xl">
+              <div className="p-2.5 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-xl">
                 {activeTab === 'privacy' ? <ShieldCheck size={20} /> : <FileText size={20} />}
               </div>
               <div>
@@ -53,7 +53,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
               onClick={() => setActiveTab('terms')}
               className={`py-3 border-b-2 transition-all flex items-center gap-2 ${
                 activeTab === 'terms'
-                  ? 'border-[var(--brass)] text-[var(--brass)] font-bold'
+                  ? 'border-[var(--brass)] text-[var(--brass-text)] font-bold'
                   : 'border-transparent text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
@@ -64,7 +64,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
               onClick={() => setActiveTab('privacy')}
               className={`py-3 border-b-2 transition-all flex items-center gap-2 ${
                 activeTab === 'privacy'
-                  ? 'border-[var(--brass)] text-[var(--brass)] font-bold'
+                  ? 'border-[var(--brass)] text-[var(--brass-text)] font-bold'
                   : 'border-transparent text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >

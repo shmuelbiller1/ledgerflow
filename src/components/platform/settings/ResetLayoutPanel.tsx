@@ -27,7 +27,7 @@ export default function ResetLayoutPanel({ reload = () => window.location.reload
   };
   return <section className="ledger-card space-y-3 p-6" aria-labelledby="reset-layout-title">
     <div className="flex items-center gap-3">
-      <RotateCcw aria-hidden="true" size={20} className="text-[var(--brass)]" />
+      <RotateCcw aria-hidden="true" size={20} className="text-[var(--brass-text)]" />
       <h2 id="reset-layout-title" className="text-xl font-bold text-[var(--text)]">Screen layout</h2>
     </div>
     <p className="text-sm text-[var(--muted)]">Your button order, pinned pages, bookmarks, dashboard widgets and column choices are saved to your account, so they are the same after you sign out or use another device.</p>

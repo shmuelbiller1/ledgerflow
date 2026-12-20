@@ -196,7 +196,7 @@ function BudgetManager() {
       {/* Rule Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
         <div>
-          <div className="flex items-center gap-2 text-xs font-black text-[var(--brass)] dark:text-[var(--brass)] uppercase tracking-widest truncate mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-[var(--brass-text)] dark:text-[var(--brass-text)] uppercase tracking-widest truncate mb-4">
             <Target aria-hidden="true" size={14} />
             {budgetText('budgets.kicker', 'Resource Allocation Matrix')}
           </div>
@@ -264,7 +264,7 @@ function BudgetManager() {
                       setEditingBudget(b.id); setBudgetLabelId(budgetLabel(b)?.dimensionId || ''); setBudgetLabelValue(budgetLabel(b)?.value || '');
                       setIsAdding(true);
                     }}
-                    className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg p-2 text-[var(--muted)] hover:text-[var(--brass)] transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                    className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg p-2 text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                   >
                     <Edit2 aria-hidden="true" size={16} />
                   </button>

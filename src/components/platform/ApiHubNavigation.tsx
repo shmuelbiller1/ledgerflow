@@ -50,7 +50,7 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
           }}
           className={cn(
             "flex-1 py-1 px-3 text-xs font-black uppercase tracking-wider rounded-lg transition-all text-center whitespace-nowrap cursor-pointer",
-            activeTab === 'logs' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-[var(--brass)]" : "text-[var(--muted)] hover:text-[var(--text)]"
+            activeTab === 'logs' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-[var(--brass-text)]" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
           API Logs
@@ -62,7 +62,7 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
           }}
           className={cn(
             "flex-1 py-1 px-3 text-xs font-black uppercase tracking-wider rounded-lg transition-all text-center whitespace-nowrap cursor-pointer",
-            activeTab === 'billing' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-[var(--brass)]" : "text-[var(--muted)] hover:text-[var(--text)]"
+            activeTab === 'billing' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-[var(--brass-text)]" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
           Compute Metering

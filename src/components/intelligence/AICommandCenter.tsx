@@ -115,7 +115,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
             <div className="flex items-center gap-6 border-b border-white/5 pb-8 mb-8">
                <div className={cn(
                  "p-4 bg-[var(--surface)]/5 rounded-xl transition-all",
-                 isProcessing ? "text-[var(--brass)] animate-spin" : "text-[var(--brass)] shadow-[0_0_20px_rgba(79,70,229,0.3)]"
+                 isProcessing ? "text-[var(--brass-text)] animate-spin" : "text-[var(--brass-text)] shadow-[0_0_20px_rgba(79,70,229,0.3)]"
                )}>
                  <Sparkles aria-hidden="true" size={32} />
                </div>
@@ -149,7 +149,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                  <button 
                    type="button" 
                    onClick={() => runQuery("Compare current period vs prior period")}
-                   className="text-xs font-black text-[var(--contrast-fg)]/40 hover:text-[var(--brass)] uppercase tracking-widest transition-colors cursor-pointer" 
+                   className="text-xs font-black text-[var(--contrast-fg)]/40 hover:text-[var(--brass-text)] uppercase tracking-widest transition-colors cursor-pointer"
                    aria-label="Compare Period"
                  >
                    Compare Period
@@ -157,7 +157,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                  <button 
                    type="button" 
                    onClick={() => runQuery("Scan transactions for anomalies and outliers")}
-                   className="text-xs font-black text-[var(--contrast-fg)]/40 hover:text-[var(--brass)] uppercase tracking-widest transition-colors cursor-pointer" 
+                   className="text-xs font-black text-[var(--contrast-fg)]/40 hover:text-[var(--brass-text)] uppercase tracking-widest transition-colors cursor-pointer"
                    aria-label="Anomaly Sweep"
                  >
                    Anomaly Sweep
@@ -203,7 +203,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                        <item.icon size={16} className={item.color} />
                        <span className="text-xs font-black text-[var(--contrast-fg)]/80 uppercase tracking-widest">{item.label}</span>
                      </div>
-                     <ArrowRight aria-hidden="true" size={14} className="text-[var(--contrast-fg)]/20 group-hover:text-[var(--brass)] transition-colors" />
+                     <ArrowRight aria-hidden="true" size={14} className="text-[var(--contrast-fg)]/20 group-hover:text-[var(--brass-text)] transition-colors" />
                    </button>
                  ))}
                </div>

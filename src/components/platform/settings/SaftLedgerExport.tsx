@@ -112,7 +112,7 @@ function SaftLedgerExportBody() {
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
       <div className="mb-4 flex items-center gap-3">
-        <FileCode2 aria-hidden="true" className="text-[var(--brass)]" size={24} />
+        <FileCode2 aria-hidden="true" className="text-[var(--brass-text)]" size={24} />
         <h3 className="font-bold text-[var(--text)]">General Ledger XML (SAF-T)</h3>
       </div>
       <p className="mb-3 text-sm text-[var(--muted)]">

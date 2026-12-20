@@ -107,7 +107,7 @@ export default function StandardCostReportView() {
           <button
             type="button"
             onClick={() => setActiveTab('inventory')}
-            className="min-h-11 px-3 py-1 text-xs font-semibold rounded border border-[var(--brass)] text-[var(--brass)] hover:bg-[var(--brass)]/10"
+            className="min-h-11 px-3 py-1 text-xs font-semibold rounded border border-[var(--brass)] text-[var(--brass-text)] hover:bg-[var(--brass)]/10"
           >
             {reportText('r.go-to-inventory', 'Go to Inventory')}
           </button>

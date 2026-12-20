@@ -102,7 +102,7 @@ export function PartyReportLayout<T>({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
         <div>
           <h2 className="text-xl font-bold text-[var(--text)] flex items-center gap-2.5">
-            <Icon className="w-5 h-5 text-[var(--brass)] dark:text-[var(--brass)]" />
+            <Icon className="w-5 h-5 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
             {title}
           </h2>
           <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1 max-w-2xl">

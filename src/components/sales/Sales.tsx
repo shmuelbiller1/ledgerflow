@@ -601,7 +601,7 @@ export default function Sales() {
             {formatCurrency(agingBuckets.total)}
           </p>
           <div className="mt-3 flex items-center gap-2 text-xs font-mono text-[var(--muted)]">
-            <ShieldCheck aria-hidden="true" size={12} className="text-[var(--brass)]" />
+            <ShieldCheck aria-hidden="true" size={12} className="text-[var(--brass-text)]" />
             {salesText('summary.unpaid', 'Unpaid invoices, all customers')}
           </div>
         </motion.div>

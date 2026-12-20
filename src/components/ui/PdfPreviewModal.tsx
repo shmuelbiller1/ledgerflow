@@ -105,7 +105,7 @@ export default function PdfPreviewModal({
         {/* Header */}
         <div data-print-hide className="flex items-center justify-between px-6 py-4 border-b border-[var(--line)] bg-[var(--surface)]/50 dark:bg-[var(--surface)]/50">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-[var(--brass-soft)] text-[var(--brass)] dark:text-[var(--brass)] rounded-xl">
+            <div className="p-2 bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-xl">
               <FileText aria-hidden="true" className="w-5 h-5" />
             </div>
             <div>
@@ -149,7 +149,7 @@ export default function PdfPreviewModal({
         <div className="flex-1 min-h-[550px] bg-[var(--surface)] dark:bg-[var(--surface)] p-4 flex items-center justify-center overflow-hidden">
           {isLoading ? (
             <div className="flex flex-col items-center gap-3 text-[var(--muted)]">
-              <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-[var(--brass)]" />
+              <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-[var(--brass-text)]" />
               <p className="text-sm font-medium">Generating PDF document...</p>
             </div>
           ) : error ? (

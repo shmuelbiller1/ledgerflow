@@ -252,14 +252,14 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                             "text-xs font-medium uppercase tracking-wider px-2 py-1 rounded-md",
                             acc.type === 'income' ? 'bg-[var(--pos)]/10 text-[var(--pos)]' :
                             acc.type === 'expense' ? 'bg-[var(--neg)]/10 text-[var(--neg)]' :
-                            'bg-[var(--brass-soft)] text-[var(--brass)]'
+                            'bg-[var(--brass-soft)] text-[var(--brass-text)]'
                           )}>{acc.type}</span>
                         </div>
                       ))}
                       {generatedData.chartOfAccounts.length > 8 && (
                         <button 
                           onClick={() => setShowAllAccounts(!showAllAccounts)}
-                          className="w-full p-4 text-center text-xs text-[var(--brass)] font-bold hover:underline cursor-pointer bg-[var(--surface)]/30"
+                          className="w-full p-4 text-center text-xs text-[var(--brass-text)] font-bold hover:underline cursor-pointer bg-[var(--surface)]/30"
                         >
                           {showAllAccounts ? 'Show Top 8 Accounts' : `+ ${generatedData.chartOfAccounts.length - 8} more accounts (Click to expand)`}
                         </button>

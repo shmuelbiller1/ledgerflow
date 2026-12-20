@@ -126,7 +126,7 @@ export default function PeriodClosingPanel({ workspaceId, currency, onOpenMonth 
       Agrees with balance snapshot {doc.snapshot.id} ({doc.snapshot.entryCount} entries, checksum {doc.snapshot.checksum.slice(0, 16)}…).
     </p>
     <p data-print-hide className="text-sm print:hidden">
-      <button type="button" onClick={() => onOpenMonth?.(month)} className="text-xs font-semibold text-[var(--brass)] hover:underline">
+      <button type="button" onClick={() => onOpenMonth?.(month)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
         Open the close checklist and close package for {month}
       </button>
       <span className="text-xs text-[var(--muted)]"> ({doc.links.closePackage.file})</span>

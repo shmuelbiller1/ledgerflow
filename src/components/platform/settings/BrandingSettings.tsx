@@ -116,7 +116,7 @@ function BrandingSettingsContent() {
   return (
     <section ref={panelRef} className="ledger-card p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-6" aria-labelledby={`${formId}-title`}>
       <div className="flex items-start gap-3">
-        <Palette aria-hidden="true" className="w-5 h-5 text-[var(--brass)] mt-1" />
+        <Palette aria-hidden="true" className="w-5 h-5 text-[var(--brass-text)] mt-1" />
         <div>
           <h2 id={`${formId}-title`} className="text-lg font-bold text-[var(--text)]">Branding on documents</h2>
           <p className="text-xs text-[var(--muted)]">Logo, colour, address, footer and terms on every invoice, estimate, credit note, receipt and statement PDF.</p>

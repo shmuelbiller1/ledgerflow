@@ -106,7 +106,7 @@ export function RecordPage({
           ref={backRef}
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline mb-3"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline mb-3"
         >
           <ArrowLeft aria-hidden="true" size={16} />
           <span>{backLabel}</span>

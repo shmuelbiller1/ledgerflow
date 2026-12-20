@@ -94,7 +94,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
         <div className="min-w-40">
           <div className="font-bold break-all">{row.email || row.uid}</div>
           {row.email && <div className="text-xs text-[var(--muted)] break-all">{row.uid}</div>}
-          {row.isSelf && <span className="text-xs font-bold text-[var(--brass)]">You</span>}
+          {row.isSelf && <span className="text-xs font-bold text-[var(--brass-text)]">You</span>}
           {row.roleOnly && <div className="text-xs text-[var(--warn)]">Role on record; not in the workspace member list — this person still has access, review it</div>}
         </div>
       );
@@ -128,7 +128,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <h2 id="access-review-title" className="text-base font-black text-[var(--text)] flex items-center gap-2">
-            <Users aria-hidden="true" size={18} className="text-[var(--brass)]" /> Access review
+            <Users aria-hidden="true" size={18} className="text-[var(--brass-text)]" /> Access review
           </h2>
           <p className="text-xs text-[var(--muted)] max-w-2xl">
             Who can open this workspace, what each person may do, when they last signed in, whether two-step login covers

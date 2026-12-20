@@ -155,7 +155,7 @@ export default function QueryView() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight">Ad-Hoc Deterministic Query Builder</h1>
-            <span className="px-2.5 py-0.5 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass)] text-xs font-bold rounded-full uppercase">
+            <span className="px-2.5 py-0.5 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass-text)] text-xs font-bold rounded-full uppercase">
               Fava BQL Spec
             </span>
           </div>
@@ -169,7 +169,7 @@ export default function QueryView() {
             onClick={() => setShowSaveModal(true)}
             className="px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
           >
-            <Bookmark aria-hidden="true" size={14} className="text-[var(--brass)]" />
+            <Bookmark aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
             <span>Save Query</span>
           </button>
           <button
@@ -186,7 +186,7 @@ export default function QueryView() {
       <div className="p-6 bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-2xs space-y-4">
         <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
           <h2 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-2">
-            <Filter aria-hidden="true" size={14} className="text-[var(--brass)]" />
+            <Filter aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
             <span>Query Filters & Criteria</span>
           </h2>
           <button

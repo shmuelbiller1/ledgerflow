@@ -55,7 +55,7 @@ export default function ApprovalDelegatePanel({ captureSession }: { captureSessi
     <div className="space-y-2 text-sm">
       {forMe.map(d => <p key={d.from} className="text-[var(--text)]">You approve invoices in the place of {nameOf(d.from)} until {formatDate(d.until)}.</p>)}
       {canHand && (mine ? (
-        <p className="text-[var(--text)]">{nameOf(mine.to)} approves in your place until {formatDate(mine.until)}. <button type="button" disabled={busy} onClick={() => void save({ clear: true })} className="min-h-11 min-w-11 text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Take it back</button></p>
+        <p className="text-[var(--text)]">{nameOf(mine.to)} approves in your place until {formatDate(mine.until)}. <button type="button" disabled={busy} onClick={() => void save({ clear: true })} className="min-h-11 min-w-11 text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Take it back</button></p>
       ) : (
         <fieldset disabled={busy} className="flex flex-wrap items-end gap-2">
           <legend className="mb-1 text-xs font-semibold text-[var(--muted)]">While you are away, someone approves in your place</legend>

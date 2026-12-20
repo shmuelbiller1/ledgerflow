@@ -373,7 +373,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
     if (target) drill(target);
   };
   const sectionIds = (section?: { accounts?: Record<string, unknown> }) => Object.keys(section?.accounts || {});
-  const totalCell = "mt-3 self-start min-h-11 px-1 text-xs font-bold uppercase tracking-wider underline decoration-dotted underline-offset-2 hover:text-[var(--brass)] focus-visible:text-[var(--focus)]";
+  const totalCell = "mt-3 self-start min-h-11 px-1 text-xs font-bold uppercase tracking-wider underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)] focus-visible:text-[var(--focus)]";
 
   // Account groups (K-14): the same P&L lines, a group's children indented under their parent with
   // a subtotal under them. A group starts open and no figure here is the report's own total.
@@ -476,7 +476,7 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
                 type="button"
                 onClick={() => setShowChange(v => !v)}
                 aria-expanded={showChange}
-                className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-xs font-bold text-[var(--text)] underline decoration-dotted underline-offset-2 hover:text-[var(--brass)]"
+                className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-xs font-bold text-[var(--text)] underline decoration-dotted underline-offset-2 hover:text-[var(--brass-text)]"
               >
                 {reportText('r.why-did-net-profit-change', 'Why did net profit change?')}
               </button>

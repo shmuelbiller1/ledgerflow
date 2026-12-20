@@ -244,7 +244,7 @@ export default function BillingSettings() {
                     <ul className="space-y-2.5 text-xs text-[var(--muted)] dark:text-[var(--muted)] mb-6">
                       {p.features.map((f) => (
                         <li key={f} className="flex items-center gap-2">
-                          <CheckCircle2 size={14} className="text-[var(--brass)] shrink-0" />
+                          <CheckCircle2 size={14} className="text-[var(--brass-text)] shrink-0" />
                           <span>{f}</span>
                         </li>
                       ))}

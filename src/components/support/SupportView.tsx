@@ -286,7 +286,7 @@ export default function SupportView() {
                   onClick={() => setAdminFilter(f)}
                   className={cn(
                     "px-3 py-1 min-h-11 rounded-full text-xs font-medium whitespace-nowrap transition-colors",
-                    adminFilter === f ? "bg-[var(--brass-soft)] text-[var(--brass)]" : "bg-[var(--panel)] text-[var(--muted)] border border-[var(--line)]"
+                    adminFilter === f ? "bg-[var(--brass-soft)] text-[var(--brass-text)]" : "bg-[var(--panel)] text-[var(--muted)] border border-[var(--line)]"
                   )}
                 >
                   {filterLabel[f]}
@@ -345,7 +345,7 @@ export default function SupportView() {
                     "px-2 py-0.5 rounded text-xs font-bold uppercase",
                     ticket.status === 'open' && "bg-[var(--pos)]/10 text-[var(--pos)]",
                     ticket.status === 'pending_support' && "bg-[var(--warn-soft)] text-[var(--warn)]",
-                    ticket.status === 'pending_user' && "bg-[var(--brass-soft)] text-[var(--brass)]",
+                    ticket.status === 'pending_user' && "bg-[var(--brass-soft)] text-[var(--brass-text)]",
                     ticket.status === 'resolved' && "bg-[var(--surface)] dark:bg-[var(--elevated)] text-[var(--text)]"
                   )}>
                     {statusLabel[ticket.status] ?? ticket.status.replace('_', ' ')}
@@ -436,7 +436,7 @@ export default function SupportView() {
                               type="checkbox"
                               checked={selectedDiagnosticId === latestError.errorLogId}
                               onChange={e => setSelectedDiagnosticId(e.currentTarget.checked ? latestError.errorLogId : null)}
-                              className="rounded border-[var(--warn-line)] text-[var(--brass)] dark:text-[var(--brass)] focus:border-[var(--focus)]"
+                              className="rounded border-[var(--warn-line)] text-[var(--brass-text)] dark:text-[var(--brass-text)] focus:border-[var(--focus)]"
                             />
                             {supportText('supportView.attachError', 'Attach error stack trace and release diagnostics to this report')}
                           </label>
@@ -569,7 +569,7 @@ export default function SupportView() {
                             <span className="text-[var(--muted)]">{supportText('supportView.stackTrace', 'Stack trace:')}</span>
                             <button 
                               onClick={copyDiagnostics}
-                              className="text-xs text-[var(--brass)] hover:text-[var(--brass)] flex items-center gap-1"
+                              className="text-xs text-[var(--brass-text)] hover:text-[var(--brass-text)] flex items-center gap-1"
                             >
                               {copiedTrace ? <Check aria-hidden="true" className="w-3 h-3 text-[var(--pos)]" /> : <Copy aria-hidden="true" className="w-3 h-3" />}
                               {copiedTrace ? supportText('supportView.copied', 'Copied') : supportText('supportView.copy', 'Copy')}
@@ -650,7 +650,7 @@ export default function SupportView() {
                     {isAdmin && (
                       <button 
                         onClick={() => updateStatus('open')}
-                        className="ml-2 text-[var(--brass)] dark:text-[var(--brass)] font-bold hover:underline"
+                        className="ml-2 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold hover:underline"
                       >
                         {supportText('supportView.reopen', 'Re-open Ticket')}
                       </button>
@@ -667,7 +667,7 @@ export default function SupportView() {
               className="flex flex-col items-center justify-center p-8 text-center"
             >
               <div className="w-20 h-20 bg-[var(--brass-soft)] rounded-3xl flex items-center justify-center mb-6">
-                <MessageSquare aria-hidden="true" className="w-10 h-10 text-[var(--brass)] dark:text-[var(--brass)]" />
+                <MessageSquare aria-hidden="true" className="w-10 h-10 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
               </div>
               <h2 className="text-2xl font-bold text-[var(--text)] mb-2">{supportText('supportView.selectTicket', 'Select a ticket to view')}</h2>
               <p className="text-[var(--muted)] max-w-sm">
