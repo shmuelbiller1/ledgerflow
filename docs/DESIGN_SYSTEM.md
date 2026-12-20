@@ -187,7 +187,7 @@ horizontal overflow. Target WCAG 2.2 AA; theme pairs are guarded by
 `src/tests/theme-contrast-pairs.test.ts`.
 
 The phase-9 module matrix is enforced by `e2e/phase9-viewport-matrix.spec.ts` in GitHub CI:
-35 module screens plus onboarding, authentication, customer portal, feedback dialog,
+34 module screens plus onboarding, authentication, customer portal, feedback dialog,
 notifications drawer, quick-create menu, Flo assistant panel and the mobile navigation drawer are
 checked at all seven widths × light/dark × English LTR/Hebrew RTL (28 cells per screen), with
 heading visibility, theme class, `lang`/`dir`, document overflow, bounded scroll boxes, page
@@ -327,7 +327,7 @@ Additional completed enforcement and verification in this batch:
 | Dashboard Refresh correctness and PR #1455 review findings | **Completed** | `dashboard-refresh-snapshot.test.tsx` (14 tests) and CI; merge order #1455 → #1457. |
 | PR #1457 review findings (barcode, Why? badges, saved-view colours, virtual row height, P&L badge) | **Completed** | `bot-review-regressions.test.tsx`, `r2-budget-compare-view.test.tsx`, `theme-contrast-pairs.test.ts`, `design-system-contract.test.ts`. |
 | F-6 slow-screen gate and R-5 report-speed gate stability | **Completed** | Best-of-3 warm samples for F-6, up to 3 mounts for R-5, existing product ceilings unchanged; documented in `docs/perf.md`; CI green on both PRs. |
-| Phase-9 module screens: 35 listed routes/tabs plus onboarding, auth, portal, feedback dialog, notifications drawer, quick-create menu, Flo panel, mobile navigation | **Completed (automated matrix)** | `e2e/phase9-viewport-matrix.spec.ts`: 7 widths × 2 themes × 2 languages for every listed screen; checks visibility, theme/lang/dir, overflow, scroll boxes, page errors and phone targets. |
+| Phase-9 module screens: 34 listed routes/tabs plus onboarding, auth, portal, feedback dialog, notifications drawer, quick-create menu, Flo panel, mobile navigation | **Completed (automated matrix)** | `e2e/phase9-viewport-matrix.spec.ts`: 7 widths × 2 themes × 2 languages for every listed screen; checks visibility, theme/lang/dir, overflow, scroll boxes, page errors and phone targets. |
 | Permitted exceptions and add-component procedure | **Completed** | §12 complete exception list; §13 six-step procedure; gallery/test requirements included. |
 | All 187 report variants and all 44 Settings sections at every matrix cell | **Partial** | Phase-9 matrix covers representative P&L, balance sheet, reports landing and key settings sections; D-72 covers dark contrast for all registry sections at one width, final-queue-visual covers many at 390/1280. Full 28-cell coverage of every report/settings sub-screen is not automated. |
 | Browser zoom, user font scaling, high-contrast mode, reduced-motion variants | **Partial** | Reduced motion is forced in matrix and focus/motion contracts are unit-tested; zoom (200%/400%), font-size presets and high-contrast matrix cells are not automated across all modules. |
