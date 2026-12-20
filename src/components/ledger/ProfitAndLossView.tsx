@@ -590,8 +590,8 @@ const ProfitAndLossView: React.FC<ProfitAndLossViewProps> = ({ startDate, endDat
             >{reportText('r.entries', 'Entries')}</button>
             {isComparative && prevData.netIncome !== 0 && (
                <span className={cn(
-                 "text-xs font-bold ms-auto", 
-                 (data.netIncome || 0) >= prevData.netIncome ? "text-[var(--pos)]" : "text-[var(--neg)]"
+                 "text-xs font-bold ms-auto px-1.5 py-0.5 rounded", 
+                 (data.netIncome || 0) >= prevData.netIncome ? "bg-[var(--pos)] text-[var(--on-pos)]" : "bg-[var(--neg)] text-[var(--on-neg)]"
                )}>
                  {(((data.netIncome || 0) - prevData.netIncome) / Math.abs(prevData.netIncome) * 100).toFixed(1)}{reportText('r.vs', '% vs ')}{vsBudget ? reportText('r.budget', 'Budget') : reportText('r.prior', 'Prior')}
                </span>

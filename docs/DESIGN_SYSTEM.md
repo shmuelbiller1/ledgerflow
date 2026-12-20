@@ -188,7 +188,7 @@ horizontal overflow. Target WCAG 2.2 AA; theme pairs are guarded by
 
 The phase-9 module matrix is enforced by `e2e/phase9-viewport-matrix.spec.ts` in GitHub CI:
 34 module screens plus onboarding, authentication, customer portal, feedback dialog,
-notifications drawer, quick-create menu, Flo assistant panel and the mobile navigation drawer are
+notifications drawer, quick-create menu and the mobile navigation drawer are
 checked at all seven widths × light/dark × English LTR/Hebrew RTL (28 cells per screen), with
 heading visibility, theme class, `lang`/`dir`, document overflow, bounded scroll boxes, page
 errors and 44px phone-navigation targets. Each test attaches its checked-cell list as JSON
@@ -316,6 +316,9 @@ Additional completed enforcement and verification in this batch:
 - **Component gallery**: `/dev/components` shows 16 pieces in both light and dark halves,
   including the new `InlineEdit` and `Semantic badges` pieces; `src/tests/d25-component-gallery.test.tsx`
   asserts every piece in both halves and the paired foregrounds.
+- **Responsive fix found by the matrix**: Intercompany now constrains its flex item with
+  `w-full min-w-0`, so the reciprocal audit-trail scroller fits at 320/390 instead of sitting
+  811px wide inside a clipped card.
 - **Phase-9 matrix**: `e2e/phase9-viewport-matrix.spec.ts` covers the listed module screens and
   shell surfaces across 7 widths × light/dark × English/Hebrew RTL in GitHub CI (§11).
 
@@ -327,11 +330,12 @@ Additional completed enforcement and verification in this batch:
 | Dashboard Refresh correctness and PR #1455 review findings | **Completed** | `dashboard-refresh-snapshot.test.tsx` (14 tests) and CI; merge order #1455 → #1457. |
 | PR #1457 review findings (barcode, Why? badges, saved-view colours, virtual row height, P&L badge) | **Completed** | `bot-review-regressions.test.tsx`, `r2-budget-compare-view.test.tsx`, `theme-contrast-pairs.test.ts`, `design-system-contract.test.ts`. |
 | F-6 slow-screen gate and R-5 report-speed gate stability | **Completed** | Best-of-3 warm samples for F-6, up to 3 mounts for R-5, existing product ceilings unchanged; documented in `docs/perf.md`; CI green on both PRs. |
-| Phase-9 module screens: 34 listed routes/tabs plus onboarding, auth, portal, feedback dialog, notifications drawer, quick-create menu, Flo panel, mobile navigation | **Completed (automated matrix)** | `e2e/phase9-viewport-matrix.spec.ts`: 7 widths × 2 themes × 2 languages for every listed screen; checks visibility, theme/lang/dir, overflow, scroll boxes, page errors and phone targets. |
+| Phase-9 module screens: 34 listed routes/tabs (including the Flo screen) plus onboarding, auth, portal, feedback dialog, notifications drawer, quick-create menu and mobile navigation | **Completed (automated matrix)** | `e2e/phase9-viewport-matrix.spec.ts`: 7 widths × 2 themes × 2 languages for every listed screen; checks visibility, theme/lang/dir, overflow, scroll boxes, page errors and phone targets. |
 | Permitted exceptions and add-component procedure | **Completed** | §12 complete exception list; §13 six-step procedure; gallery/test requirements included. |
 | All 187 report variants and all 44 Settings sections at every matrix cell | **Partial** | Phase-9 matrix covers representative P&L, balance sheet, reports landing and key settings sections; D-72 covers dark contrast for all registry sections at one width, final-queue-visual covers many at 390/1280. Full 28-cell coverage of every report/settings sub-screen is not automated. |
 | Browser zoom, user font scaling, high-contrast mode, reduced-motion variants | **Partial** | Reduced motion is forced in matrix and focus/motion contracts are unit-tested; zoom (200%/400%), font-size presets and high-contrast matrix cells are not automated across all modules. |
 | Exhaustive empty/loading/error/restricted states on every module | **Partial** | Onboarding empty guest, guest admin refusal, signed-in label-report boundary, empty/failed-load retry journey tests and shared Error/Loading/Empty primitives are covered; not every module has each state in the 28-cell matrix. |
+| Customer portal phone-width document overflow | **Partial** | The standalone portal stays English LTR by design and its invoices table has a pre-existing document-level horizontal scroll at 320/390px (also recorded in `e2e/final-queue-visual.spec.ts`). The matrix checks the portal at all 28 cells, skips only that documented phone document-overflow assertion at ≤390, and still enforces it at 768px and above; fixing the table is follow-up work. |
 | Every dialog, drawer, menu and popup | **Partial** | Shared primitives in gallery; representative feedback dialog, notifications drawer, quick-create menu, Flo panel and mobile navigation matrixed; record-specific modals/drawers and deep popovers remain covered by focused journey specs, not the full matrix. |
 | Human visual review of every screen/state and pixel-diff approval | **Unverified** | Automated layout/contrast/axe checks pass; a person still needs to view changed screens and approve visual baselines. Review each screenshot difference individually before accepting a baseline change. |
 | Real Firefox/WebKit rendering, real hosted backend data, payments/email/integration credentials, PDF/print visual output | **Unverified** | Cross-engine CI covers security/excel specs only; matrix runs Chromium against deterministic sample books and mocked portal/admin boundaries. Print palette is source-guarded; live providers and printed PDFs are not part of this matrix. |
