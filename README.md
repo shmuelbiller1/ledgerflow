@@ -1,5 +1,7 @@
 # LedgerFlow
 [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
+[![Lines of code](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
+[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
 ## License
 
 LedgerFlow is **source-available, not open source**. It is licensed under the [PolyForm Strict License 1.0.0](LICENSE.md), which permits limited noncommercial use but does **not** permit distribution, modifications, or commercial deployment. Commercial use, resale, managed hosting, or other public business offerings require separate written permission from the copyright holder. The public repository is not permission to commercialize LedgerFlow.
