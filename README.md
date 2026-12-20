@@ -1,4 +1,7 @@
 # LedgerFlow
+[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
+[![Lines of code](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
+[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
 
 Double-entry bookkeeping for small businesses and their accountants, in **English and Hebrew (עברית)**. Follow a sale from the invoice to the bank statement, see what customers still owe, and trace a report total back to the entries behind it.
 
@@ -56,9 +59,7 @@ For release history, open **Help → What's new** or browse the [bilingual relea
 
 ## Development
 
-[![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
-[![Lines of code](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
-[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
+
 
 ### Code map
 
