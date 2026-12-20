@@ -1,5 +1,6 @@
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { installFinalQueueBooks } from './helpers/finalQueueBooks';
+import { installSmallSample } from './helpers/sampleFixture';
 import { scrollBoxProblems } from './helpers/phoneGeometry';
 
 /**
@@ -303,7 +304,9 @@ test.describe('Phase 9 viewport matrix: public, onboarding and shell overlays', 
 
   test('quick-create menu across all widths, themes and languages', async ({ page }, testInfo) => {
     test.setTimeout(240_000);
-    await initGuest(page);
+    // The small sample's workspace uid matches the guest owner actor, so New is an enabled owner action.
+    await installSmallSample(page);
+    await initGuest(page, false);
     await page.setViewportSize({ width: 1280, height: 850 });
     await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
