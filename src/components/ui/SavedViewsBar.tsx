@@ -60,7 +60,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
       name: newViewName.trim(),
       description: `Custom search view for "${currentSearchTerm || 'filtered view'}"`,
       icon: 'Filter',
-      color: 'var(--muted)',
+      color: '#3b82f6',
       isPinned: true,
       isDefault: false,
       filter: {

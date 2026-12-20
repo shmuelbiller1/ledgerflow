@@ -27,16 +27,17 @@ const AVAILABLE_ICONS = [
   { name: 'Filter', icon: Filter, label: 'Custom Filter' }
 ];
 
+// User-chosen saved-view badge colours are preference data, not theme tokens (DESIGN_SYSTEM §12.3).
 const PRESET_COLORS = [
-  'var(--muted)',
-  'var(--muted)',
-  'var(--muted)',
-  'var(--muted)',
-  'var(--muted)',
-  'var(--muted)',
-  'var(--muted)',
-  'var(--muted)',
-  'var(--muted)'
+  '#10b981',
+  '#3b82f6',
+  '#ef4444',
+  '#8b5cf6',
+  '#f59e0b',
+  '#ec4899',
+  '#06b6d4',
+  '#6366f1',
+  '#64748b'
 ];
 
 interface SavedViewsManagerModalProps {
@@ -82,7 +83,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
     name: '',
     description: '',
     icon: 'Wallet',
-    color: 'var(--muted)',
+    color: '#3b82f6',
     isDefault: false,
     isPinned: true,
     targetTab: 'all',

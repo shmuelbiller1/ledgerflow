@@ -52,10 +52,10 @@ export default function CategoryWhyPopover({ description, accountName, className
     const pct = Math.round(rawConf * 100);
     if (rawConf >= 0.75) {
       bandLabel = `Confident (${pct}%)`;
-      badgeClasses = 'bg-[var(--pos)] text-[var(--pos)] border-[var(--pos)]/30';
+      badgeClasses = 'bg-[var(--pos)] text-[var(--on-pos)] border-[var(--pos)]/30';
     } else if (rawConf >= 0.40) {
       bandLabel = `Weak Evidence (${pct}%)`;
-      badgeClasses = 'bg-[var(--warn)] text-[var(--warn)] border-[var(--warn-line)]';
+      badgeClasses = 'bg-[var(--warn)] text-[var(--on-warn)] border-[var(--warn-line)]';
     } else {
       bandLabel = `No Evidence (${pct}%)`;
       badgeClasses = 'bg-[var(--surface)] text-[var(--faint)] border-[var(--line)]';

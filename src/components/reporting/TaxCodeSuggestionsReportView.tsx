@@ -171,6 +171,6 @@ export default function TaxCodeSuggestionsReportView() {
       {!history.length && !loading && !partial && <p className="text-sm text-[var(--muted)]">{reportText('r.no-history-rows-yet', 'No history rows yet.')}</p>}
     </ExpandableSection>
 
-    <p className="text-xs text-[var(--muted)]">{reportText('r.capability', 'Capability:')} <b>{reportText('r.calculation-only', 'Calculation only')}</b> {reportText('r.help-text-only-no-tax-advice-see-docs-capabiliti', '— help text only, no tax advice. See docs/CAPABILITIES var(--muted)-era notes; this report does not post, file or verify a tax treatment.')}</p>
+    <p className="text-xs text-[var(--muted)]">{reportText('r.capability', 'Capability:')} <b>{reportText('r.calculation-only', 'Calculation only')}</b> {reportText('r.help-text-only-no-tax-advice-see-docs-capabiliti', '— help text only, no tax advice. See docs/CAPABILITIES #143-era notes; this report does not post, file or verify a tax treatment.')}</p>
   </section>;
 }

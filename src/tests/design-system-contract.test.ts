@@ -156,3 +156,23 @@ test('phone quick-create keeps the primary accent and shared controls keep seman
   assert.match(asyncButton, /rounded-lg font-medium/);
   assert.doesNotMatch(asyncButton, /rounded-xl|text-white|text-black/);
 });
+
+test('filled semantic badges keep paired foregrounds and saved-view swatches stay distinct', () => {
+  const why = read('src/components/common/CategoryWhyPopover.tsx');
+  const pnl = read('src/components/ledger/ProfitAndLossView.tsx');
+  const barcode = read('src/components/assets/AssetBarcode.tsx');
+  const manager = read('src/components/ui/SavedViewsManagerModal.tsx');
+  const grid = read('src/components/ledger/TransactionGrid.tsx');
+  assert.ok(why.includes('bg-[var(--pos)] text-[var(--on-pos)]'));
+  assert.ok(why.includes('bg-[var(--warn)] text-[var(--on-warn)]'));
+  assert.doesNotMatch(why, /bg-\[var\(--(pos|warn)\)\]\s+text-\[var\(--\1\)\]/);
+  assert.ok(pnl.includes('"bg-[var(--pos)] text-[var(--on-pos)]"'));
+  assert.ok(pnl.includes('"bg-[var(--neg)] text-[var(--on-neg)]"'));
+  assert.doesNotMatch(pnl, /bg-\[var\(--(pos|neg)\)\]\s+text-\[var\(--\1\)\]/);
+  assert.ok(barcode.includes('fill="var(--paper)"') && barcode.includes('fill="var(--paper-ink)"'));
+  const presets = manager.match(/const PRESET_COLORS = \[([\s\S]*?)\];/)?.[1] ?? '';
+  const colors = [...presets.matchAll(/'(#[0-9a-f]{6})'/g)].map(m => m[1]);
+  assert.equal(colors.length, 9, 'all nine saved-view colour presets stay selectable');
+  assert.equal(new Set(colors).size, 9, 'saved-view colour presets stay distinct');
+  assert.match(grid, /rowHeight = \(isCompactMode \|\| isProMode\) \? 44 : 52/);
+});
