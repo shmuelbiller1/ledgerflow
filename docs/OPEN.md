@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-19 · Rows scanned: 2740 · Open: 699 (source-stated P0–P2: 110, unrated: 511, backlog P3: 78) · Decided: 29 · Done: 556 · Duplicates merged: 363
+Generated: 2026-12-20 · Rows scanned: 2740 · Open: 699 (source-stated P0–P2: 110, unrated: 511, backlog P3: 78) · Decided: 29 · Done: 556 · Duplicates merged: 363
 
 ## How to read this
 
