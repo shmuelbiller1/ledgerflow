@@ -59,7 +59,7 @@ const PRIVACY: LegalSection[] = [
     `To fix and improve it, as described in section 5.`,
   ] },
   { title: `4. Flo and other AI features`, body: [
-    `When you ask Flo a question or scan a receipt, the parts of your books needed for that answer are sent to the AI provider that runs the model. We use AI providers on terms that do not let them train their models on your data.`,
+    `When you ask Flo a question or scan a receipt, the parts of your books needed for that answer are sent through our AI gateway (Arena) to the AI model provider that answers it, only to produce that answer. We do not use your data to train AI models, and we have not joined any program that lets AI providers use it to test or improve their models. Each model provider keeps request data for its own limited period under its own terms.`,
     `For every Flo answer we keep usage numbers: which model answered, how long it took, what it cost, and whether it worked. These numbers contain no question text, answer text, amounts or names. We keep them for 90 days.`,
   ] },
   { title: `5. Helping us improve Flo`, body: [
@@ -69,7 +69,7 @@ const PRIVACY: LegalSection[] = [
     `If cleaning fails, nothing but the usage numbers is kept. Cleaned text is still treated as confidential.`,
   ] },
   { title: `6. Who else handles your data`, body: [
-    `We use a small number of service providers, only to run the service: Supabase (database and sign-in), Vercel (hosting), Stripe (payments), AI model providers (Flo and receipt reading), and bank-feed providers only if you connect a bank. They may process data in other countries, under their own security and data-protection terms.`,
+    `We use a small number of service providers, only to run the service: Supabase (database and sign-in), Vercel (hosting), Stripe (payments), Arena and the AI model providers it routes to (Flo and receipt reading), and bank-feed providers only if you connect a bank. They may process data in other countries, under their own security and data-protection terms.`,
     `We share data with others only when you ask us to (for example, inviting your accountant), or when the law requires it.`,
   ] },
   { title: `7. Who on our side can see it`, body: [
@@ -88,7 +88,7 @@ const PRIVACY: LegalSection[] = [
     `We use cookies and similar storage to keep you signed in and remember your settings. Anything optional is asked for in the cookie notice.`,
   ] },
   { title: `11. Children`, body: [
-    `${BRAND_NAME} is for adults running a business or their own finances. It is not meant for children under 16.`,
+    `${BRAND_NAME} is for adults running a business or their own finances. You must be 18 or older to use it.`,
   ] },
   { title: `12. Changes and contact`, body: [
     `If this policy changes in a way that matters, we will ask you to read and agree again. For questions or requests, use Report a problem in the app.`,
