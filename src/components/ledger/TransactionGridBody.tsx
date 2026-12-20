@@ -155,7 +155,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           type="text"
                           aria-label="Search category filters"
                           placeholder="Search categories..."
-                          className="input-field w-full pl-8 pr-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[var(--brass-line)]"
+                          className="input-field w-full pl-8 pr-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
                           value={columnSearchTerms.category || ''}
                           onChange={(e) => setColumnSearchTerms(prev => ({ ...prev, category: e.target.value }))}
                         />
@@ -218,7 +218,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                           type="text"
                           aria-label="Search project filters"
                           placeholder="Search entities..."
-                          className="input-field w-full pl-8 pr-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[var(--brass-line)]"
+                          className="input-field w-full pl-8 pr-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
                           value={columnSearchTerms.project || ''}
                           onChange={(e) => setColumnSearchTerms(prev => ({ ...prev, project: e.target.value }))}
                         />
@@ -343,7 +343,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                                   id={`${formId}-min-amount`}
                                   type="number"
                                   placeholder="0"
-                                  className="input-field w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono focus:ring-1 focus:ring-[var(--brass-line)] outline-none"
+                                  className="input-field w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono focus:ring-1 focus:ring-[var(--focus)] outline-none"
                                   value={filterCriteria?.minAmount !== undefined ? minorToMajor(amountFilterValueToMinorUnits(filterCriteria.minAmount), baseCurrency) : ''}
                                   onChange={(e) => onFilterApplied({ ...filterCriteria, minAmount: e.target.value ? amountFilterValueFromMinorUnits(parseAmountToCents(e.target.value, { currency: baseCurrency }) ?? 0) : undefined })}
                                />
@@ -357,7 +357,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                                   id={`${formId}-max-amount`}
                                   type="number"
                                   placeholder="∞"
-                                  className="input-field w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono focus:ring-1 focus:ring-[var(--brass-line)] outline-none"
+                                  className="input-field w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono focus:ring-1 focus:ring-[var(--focus)] outline-none"
                                   value={filterCriteria?.maxAmount !== undefined ? minorToMajor(amountFilterValueToMinorUnits(filterCriteria.maxAmount), baseCurrency) : ''}
                                   onChange={(e) => onFilterApplied({ ...filterCriteria, maxAmount: e.target.value ? amountFilterValueFromMinorUnits(parseAmountToCents(e.target.value, { currency: baseCurrency }) ?? 0) : undefined })}
                                />
@@ -452,12 +452,12 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
               <div className="absolute inset-0 technical-grid opacity-[0.03] pointer-events-none" />
               <div className="flex flex-wrap items-center gap-4 lg:gap-6 relative z-10 w-full overflow-x-auto no-scrollbar ">
                  <div className="flex items-baseline gap-2 whitespace-nowrap">
-                   <p className="text-xs font-medium uppercase tracking-wider truncate text-white/70">Entries</p>
-                   <p className="text-sm font-bold text-white/80">{transactionsWithBalance.length}</p>
+                   <p className="text-xs font-medium uppercase tracking-wider truncate text-[var(--contrast-fg)]/70">Entries</p>
+                   <p className="text-sm font-bold text-[var(--contrast-fg)]/80">{transactionsWithBalance.length}</p>
                  </div>
                  <div className="hidden sm:block w-px h-4 bg-[var(--surface)]/10" />
                  <div className="flex items-baseline gap-2 whitespace-nowrap">
-                   <p className="text-xs font-medium uppercase tracking-wider truncate text-white/70">Out of balance</p>
+                   <p className="text-xs font-medium uppercase tracking-wider truncate text-[var(--contrast-fg)]/70">Out of balance</p>
                    <p className={cn(
                      "text-sm font-bold font-mono tracking-tighter",
                      totalBalancedSum === 0
@@ -472,13 +472,13 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                      <div className="hidden sm:block w-px h-4 bg-[var(--surface)]/10" />
                      <div className="flex items-center gap-4 lg:gap-6">
                         <div className="flex items-baseline gap-2 text-[var(--pos)] whitespace-nowrap">
-                          <p className="text-xs font-medium uppercase tracking-wider truncate text-white/70">Sum ({selectedIds.size})</p>
+                          <p className="text-xs font-medium uppercase tracking-wider truncate text-[var(--contrast-fg)]/70">Sum ({selectedIds.size})</p>
                           <p className="text-sm font-bold font-mono tracking-tighter tabular-nums">
                             {formatCurrency(selectedMetricsResult.sum)}
                           </p>
                         </div>
-                        <div className="flex items-baseline gap-2 text-white/60 whitespace-nowrap">
-                          <p className="text-xs font-medium uppercase tracking-wider truncate text-white/70">Average</p>
+                        <div className="flex items-baseline gap-2 text-[var(--contrast-fg)]/60 whitespace-nowrap">
+                          <p className="text-xs font-medium uppercase tracking-wider truncate text-[var(--contrast-fg)]/70">Average</p>
                           <p className="text-sm font-bold font-mono tracking-tighter uppercase tabular-nums">
                             {formatCurrency(selectedMetricsResult.mean)}
                           </p>
@@ -509,7 +509,7 @@ export function TransactionGridBody({ model }: { model: TransactionGridModel }) 
                         ? "bg-[var(--pos)] shadow-[0_0_10px_var(--muted)]"
                         : "bg-[var(--neg)] animate-pulse shadow-[0_0_10px_var(--muted)]"
                     )} />
-                    <span className="text-xs font-black uppercase tracking-[0.3em] text-white/80">
+                    <span className="text-xs font-black uppercase tracking-[0.3em] text-[var(--contrast-fg)]/80">
                       {totalBalancedSum === 0
                         ? "Balanced"
                         : "Not balanced"}

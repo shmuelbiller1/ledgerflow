@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { hardcodedColorCandidates } from '../../scripts/hardcoded-color-candidates.mjs';
 
 test('frontend control inventory emits stable source-candidate data and readable summary', () => {
   const dir = mkdtempSync(join(process.cwd(), '.tmp-ledgerflow-ui-inventory-'));
@@ -42,4 +43,12 @@ test('frontend control inventory emits stable source-candidate data and readable
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('hardcoded foreground color detector catches black/white and opacity variants the shade pattern missed', () => {
+  assert.deepEqual(hardcodedColorCandidates('<div className="bg-[var(--brass)] text-black" />'), ['text-black']);
+  assert.deepEqual(hardcodedColorCandidates('<div className="text-black/75" />'), ['text-black/75']);
+  assert.deepEqual(hardcodedColorCandidates('<span className="placeholder:text-white/20 hover:text-white" />'), ['text-white/20', 'text-white']);
+  assert.deepEqual(hardcodedColorCandidates('<Star className="fill-black stroke-white" />'), ['fill-black', 'stroke-white']);
+  assert.deepEqual(hardcodedColorCandidates('<div className="bg-[var(--brass)] text-[var(--on-brass)]/75 border-[var(--line)]" />'), []);
 });

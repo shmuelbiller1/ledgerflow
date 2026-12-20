@@ -668,7 +668,7 @@ export default function Purchases() {
             getRowProps={b => ({
               id: recordElementId('bill', b.id),
               'aria-current': focusedBillId === b.id ? 'true' : undefined,
-              className: focusedBillId === b.id ? 'ring-2 ring-inset ring-[var(--brass)]' : undefined,
+              className: focusedBillId === b.id ? 'ring-2 ring-inset ring-[var(--focus)]' : undefined,
             })}
             footerContent={<DocumentTotalsFoot docs={filteredBills} homeCurrency={homeCurrency} colSpan={8} noun="bill" />}
             afterTable={filteredBills.length > visibleBills.length ? (

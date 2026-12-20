@@ -129,7 +129,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
                   onClick={() => handleAppendOperator(op.prefix)}
                   className="flex items-center gap-2 p-2 text-left bg-[var(--surface-elevated)] border border-[var(--line)] hover:border-[var(--brass)] rounded-xl transition-all cursor-pointer group"
                 >
-                  <div className="p-1.5 bg-[var(--brass)]/10 text-[var(--brass)] rounded-lg group-hover:bg-[var(--brass)] group-hover:text-black transition-colors">
+                  <div className="p-1.5 bg-[var(--brass)]/10 text-[var(--brass)] rounded-lg group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] transition-colors">
                     <OpIcon size={13} />
                   </div>
                   <div>

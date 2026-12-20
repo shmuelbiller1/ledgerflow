@@ -197,7 +197,7 @@ export default function SplitEditor({
                       placeholder="Qty"
                       value={line.quantity || ''}
                       onChange={(e) => updateLine(idx, { quantity: Number.parseFloat(e.target.value) || 1 })}
-                      className="input-field w-16 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-center text-[var(--muted)] focus:border-[var(--brass)] outline-none"
+                      className="input-field w-16 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-center text-[var(--muted)] focus:border-[var(--focus)] outline-none"
                     />
                     <span className="text-[var(--muted)] text-xs font-black uppercase">×</span>
                     <input 
@@ -207,7 +207,7 @@ export default function SplitEditor({
                       step={amountStep(transaction.currency)}
                       value={line.unitPriceCents ? minorToMajor(line.unitPriceCents, transaction.currency) : ''}
                       onChange={(e) => updateLine(idx, { unitPriceCents: TruthEngine.parseAmountToCents(e.target.value || '0', transaction.currency) })}
-                      className="input-field w-20 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-right text-[var(--muted)] focus:border-[var(--brass)] outline-none"
+                      className="input-field w-20 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-right text-[var(--muted)] focus:border-[var(--focus)] outline-none"
                     />
                   </div>
 
@@ -222,7 +222,7 @@ export default function SplitEditor({
                         // MU-01: minor units of the transaction's own currency
                         updateLine(idx, { amountCents: parseAmountToCents(e.target.value, { currency: transaction.currency }) });
                       }}
-                      className="input-field w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm font-mono text-right text-[var(--text)] focus:border-[var(--brass)] focus:ring-1 focus:ring-[var(--brass-line)] outline-none transition-all"
+                      className="input-field w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm font-mono text-right text-[var(--text)] focus:border-[var(--focus)] focus:ring-1 focus:ring-[var(--focus)] outline-none transition-all"
                     />
                   </div>
 
@@ -352,7 +352,7 @@ export default function SplitEditor({
                             placeholder="e.g. Organic, Office Supplies, High Priority"
                             value={line.tags?.join(', ') || ''}
                             onChange={(e) => updateLine(idx, { tags: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
-                            className="input-field w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium text-[var(--text)] focus:border-[var(--brass)] outline-none"
+                            className="input-field w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium text-[var(--text)] focus:border-[var(--focus)] outline-none"
                           />
                         </Labelled>
                       </div>

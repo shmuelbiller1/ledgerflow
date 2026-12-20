@@ -207,7 +207,7 @@ export default function QueryView() {
                 aria-describedby="query-text-limit"
                 onChange={e => setQueryFilter({ ...queryFilter, searchTerm: e.target.value.slice(0, ENTRY_QUERY_TEXT_MAX) })}
                 placeholder="Search payee, memo, tx #..."
-                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
+                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
               />
             </Labelled>
             {/* the server takes at most this much search text (CodeRabbit on #516) */}
@@ -220,7 +220,7 @@ export default function QueryView() {
                 type="date"
                 value={queryFilter.startDate || ''}
                 onChange={e => setQueryFilter({ ...queryFilter, startDate: e.target.value })}
-                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
+                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
               />
             </Labelled>
           </div>
@@ -231,7 +231,7 @@ export default function QueryView() {
                 type="date"
                 value={queryFilter.endDate || ''}
                 onChange={e => setQueryFilter({ ...queryFilter, endDate: e.target.value })}
-                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
+                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
               />
             </Labelled>
           </div>
@@ -251,7 +251,7 @@ export default function QueryView() {
                   if (cents !== undefined) setQueryFilter({ ...queryFilter, minAmountCents: cents });
                 }}
                 placeholder="0.00"
-                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
+                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
               />
             </Labelled>
             {minRefused && (
@@ -285,7 +285,7 @@ export default function QueryView() {
               value={savedQueryName}
               onChange={e => setSavedQueryName(e.target.value)}
               placeholder="e.g. Transactions > $5k in Q3"
-              className="input-field w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] mb-6 focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
+              className="input-field w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] mb-6 focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
             />
             <div className="flex items-center justify-end gap-3">
               <button

@@ -57,6 +57,10 @@ Defined in `@theme` in `src/index.css`:
 Selected text uses weight 600 (`font-semibold`); normal control text uses weight 500
 (`font-medium`). Headings use 600. Phone controls keep the 44px rule from the global mobile block.
 
+Theme state colors in `:root` / `.light`: `--focus` is the dedicated keyboard-focus color (`#8CD9FF`
+dark, `#0A5C8A` light; at least 3:1 against the panel/ink backgrounds). `--paper` and `--paper-ink`
+are the print palette. Focus outlines use `--focus`, never brass or a translucent border.
+
 ## 4. Typography and financial presentation
 
 - Page title (`PageHeader`): 24px, semibold, one line where possible, one plain description.
@@ -86,7 +90,7 @@ One family, declared once:
 `sm` = approved compact desktop variant (36px), `lg` = 48px, `icon` = 44px square. Every button has
 8px radius, 14px text, weight 500, 8px icon gap, 1px border and a 150ms color transition.
 
-Required states: resting, hover, pressed, selected, keyboard focus (global 2px brass outline),
+Required states: resting, hover, pressed, selected, keyboard focus (global 2px `--focus` outline; focused financial grid cells use a 2px inset `--focus` ring),
 disabled, loading (`AsyncButton` `aria-busy` + spinner + loading text), expanded/collapsed
 (disclosure chevron rotated when open), error (message under the control, never color alone).
 Do not use `scale` or dimension changes for selection.
@@ -259,15 +263,19 @@ Source-level consolidation and focused unit verification in this batch:
   `--contrast-bg`/`--contrast-fg` (an always-dark inverse pair) and code/brand preview tokens.
   Legacy `--color-ledger-*` aliases now resolve to the live theme tokens so remaining ledger
   classes follow the active theme. Dark status foregrounds were tuned to keep 4.5:1 on their
-  10% tinted backgrounds. Hardcoded-color candidates fell from 460 → 0.
+  10% tinted backgrounds. Production foreground literals (`text-black`, `text-white`, `fill-black`
+  and opacity variants such as `text-black/75`) moved to semantic tokens; print documents use
+  `--paper`/`--paper-ink`. Hardcoded-color candidates fell from 460 → 0, and
+  `scripts/hardcoded-color-candidates.mjs` now detects foreground black/white with opacity so the
+  inventory scanner cannot miss those cases again.
 - **Fields**: 1,216 remaining text-like inputs, selects and textareas across 360 files now
   carry `.input-field`, preserving their existing utility classes. Shared `InlineEdit` merges the
   class without overriding its field styling.
-- **Dashboard Refresh**: one atomic snapshot feeds summary cards and widgets, with effective
-  opening balances, live invalidation, workspace/period guards, single-flight refresh, explicit
-  failure/partial/incomplete messages, RTL-safe drawer edges, readable chart labels, visible
-  detail openers and natural card heights. The functional fix and its 9 regression tests are in
-  their own branch/PR (`fix/dashboard-refresh-snapshot`, PR #1455), separate from visual work.
+- **Dashboard Refresh**: the functional fix belongs to its own branch/PR
+  (`fix/dashboard-refresh-snapshot`, PR #1455) and is a prerequisite of this design branch. It uses
+  per-collection snapshot refs, the read-only `/api/v1/balances/dashboard-snapshot` endpoint,
+  opening-balance cut-off plus opening-day fingerprint, loading recovery and refresh while widgets
+  are hidden; the design work only consumes that behavior and does not change its accounting logic.
 - **Inventory (source candidates)**: 4,442 total; 108 selected-state candidates (0 undocumented
   gap); 0 hardcoded-color nodes; 1,220 text-like fields (1,220 use `.input-field`, 0 remain);
   314 files outside `src/components/ui/` directly import a shared primitive.
@@ -281,8 +289,9 @@ Remaining work and limits (do not start a parallel system):
   variant, module-by-module visual review) remains incremental work; automated enforcement now
   blocks new hardcoded colors, fields without the shared class, competing selected states and
   retired conventions.
-- Rendered verification was run with Chromium/Playwright for representative screens and specs;
-  the full 320–1920px matrix, zoom and every module screen still need review in CI before visual
-  baselines are refreshed. Review every screenshot difference individually.
+- Rendered verification was run in Chromium/Playwright for the dashboard (390/1280 light/dark and
+  Hebrew overview), Saved Views wrapping and focused transaction cells in both themes. The visual
+  regression suite covers the remaining screens; review every screenshot difference individually
+  before accepting a baseline change.
 - Keep PRs independently reviewable: Dashboard Refresh functional correctness is PR #1455;
   the design-system consolidation stays separate.

@@ -151,7 +151,7 @@ export function PartyReportLayout<T>({
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={searchPlaceholder}
-            className="input-field w-full pl-9 pr-3 py-1.5 text-xs bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] placeholder:text-[var(--faint)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)]"
+            className="input-field w-full pl-9 pr-3 py-1.5 text-xs bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] placeholder:text-[var(--faint)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
           />
         </div>
 

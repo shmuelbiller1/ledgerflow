@@ -160,7 +160,7 @@ export default function AskLoop() {
                       <span className="text-xs font-semibold text-[var(--muted)]">Or assign account:</span>
                       <div className="relative flex-1">
                         <select aria-label="Assign account"
-                          className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--text)] outline-none focus:border-[var(--brass)] focus:bg-[var(--surface)]"
+                          className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--text)] outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)]"
                           value={selectedAccounts[tx.id] || ''}
                           onChange={(e) => {
                             const accId = e.target.value;

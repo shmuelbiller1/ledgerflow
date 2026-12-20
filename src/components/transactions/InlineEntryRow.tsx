@@ -66,7 +66,7 @@ export default function InlineEntryRow() {
     }
   };
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); void save(); } };
-  const field = 'px-2 py-1.5 text-xs bg-[var(--ink)] border border-[var(--line)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--brass)]';
+  const field = 'px-2 py-1.5 text-xs bg-[var(--ink)] border border-[var(--line)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--focus)]';
 
   return (
     <div role="group" aria-label="Add an entry" className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-[var(--line)] bg-[var(--surface)]">

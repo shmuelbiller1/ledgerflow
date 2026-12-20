@@ -198,7 +198,7 @@ export function TaxReserveWidget() {
             className={cn(
               "px-3 py-1 rounded-lg transition-all cursor-pointer flex items-center gap-1",
               mode === 'autopilot'
-                ? "bg-gradient-to-r from-[var(--brass)] to-[var(--brass-hover)] text-black font-bold shadow-xs"
+                ? "bg-gradient-to-r from-[var(--brass)] to-[var(--brass-hover)] text-[var(--on-brass)] font-bold shadow-xs"
                 : "text-[var(--muted)] hover:text-[var(--text)]"
             )}
           >
@@ -341,7 +341,7 @@ export function TaxReserveWidget() {
                         type="date" 
                         value={nextPayday} 
                         onChange={(e) => setNextPayday(e.target.value)}
-                        className="input-field bg-[var(--panel)] border border-[var(--line)] rounded px-1.5 py-0.5 text-xs text-[var(--text)] font-mono focus:outline-none focus:border-[var(--brass)]"
+                        className="input-field bg-[var(--panel)] border border-[var(--line)] rounded px-1.5 py-0.5 text-xs text-[var(--text)] font-mono focus:outline-none focus:border-[var(--focus)]"
                       />
                     </div>
                     <span className="text-xs text-[var(--faint)]">

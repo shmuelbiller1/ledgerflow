@@ -45,11 +45,11 @@ export const LedgerBackupReminder: React.FC = () => {
         Backup due
       </span>
       {showBackup && <button onClick={handleGoToBackup} aria-label="Export backup" title="Export backup"
-        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
+        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
         <Download aria-hidden="true" className="w-4 h-4" />
       </button>}
       <button onClick={() => setIsDismissed(true)} aria-label="Dismiss notices" title="Dismiss notices"
-        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
+        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
         <X aria-hidden="true" className="w-4 h-4" />
       </button>
     </div>

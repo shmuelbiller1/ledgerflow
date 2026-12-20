@@ -71,7 +71,7 @@ function EditableNodeAliases({
         }
       }}
       placeholder="e.g. Alias 1, Alias 2"
-      className="input-field w-full bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--brass)] rounded-lg px-2.5 py-1 text-xs text-[var(--muted)] outline-none"
+      className="input-field w-full bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--focus)] rounded-lg px-2.5 py-1 text-xs text-[var(--muted)] outline-none"
     />
   );
 }
@@ -534,7 +534,7 @@ function DimensionsSettingsContent() {
                     value={newAxisId}
                     onChange={e => setNewAxisId(e.target.value)}
                     placeholder="e.g. cost_center or property"
-                    className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--brass)] font-mono disabled:opacity-50"
+                    className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--focus)] font-mono disabled:opacity-50"
                   />
                 </Labelled>
               </div>
@@ -552,7 +552,7 @@ function DimensionsSettingsContent() {
                       }
                     }}
                     placeholder="e.g. Cost Center or Property"
-                    className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--brass)] disabled:opacity-50"
+                    className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--focus)] disabled:opacity-50"
                   />
                 </Labelled>
               </div>
@@ -692,7 +692,7 @@ columns={[
                         }
                       }}
                       placeholder="Display Description (e.g. Food & Beverage)"
-                      className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--brass)] disabled:opacity-50"
+                      className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--focus)] disabled:opacity-50"
                     />
                   </div>
                   <div className="sm:col-span-3">
@@ -709,7 +709,7 @@ columns={[
                         }
                       }}
                       placeholder="Aliases (comma-separated)"
-                      className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--brass)] disabled:opacity-50"
+                      className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--focus)] disabled:opacity-50"
                     />
                   </div>
                   <div className="sm:col-span-2">

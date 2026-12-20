@@ -523,7 +523,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                     label: fill(reportText('r.total-debit-column-at', 'Total debit column at {date} · every posted line. This column totals the period’s gross debits; the lines net to zero because each entry balances.'), { date: asOfDate }),
                   })}
                   title={reportText('r.open-every-posted-line-behind-the-total-debit-co', 'Open every posted line behind the total debit column')}
-                  className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass)] focus-visible:text-[var(--brass)]"
+                  className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass)] focus-visible:text-[var(--focus)]"
                 >{formatCurrency(trialBalance.totalDebits)}<span className="sr-only"> {reportText('r.see-the-posted-lines-behind-the-total-debit-colu', '— see the posted lines behind the total debit column')}</span></button>
                 {/* Codex #600 P2: the print stylesheet hides buttons, so the paper carries the total as text */}
                 <span data-testid="tb-total-debits-print" className="hidden print:inline">{formatCurrency(trialBalance.totalDebits)}</span>
@@ -537,7 +537,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                     label: fill(reportText('r.total-credit-column-at', 'Total credit column at {date} · every posted line. This column totals the period’s gross credits; the lines net to zero because each entry balances.'), { date: asOfDate }),
                   })}
                   title={reportText('r.open-every-posted-line-behind-the-total-credit-c', 'Open every posted line behind the total credit column')}
-                  className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass)] focus-visible:text-[var(--brass)]"
+                  className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass)] focus-visible:text-[var(--focus)]"
                 >{formatCurrency(trialBalance.totalCredits)}<span className="sr-only"> {reportText('r.see-the-posted-lines-behind-the-total-credit-col', '— see the posted lines behind the total credit column')}</span></button>
                 {/* Codex #600 P2: the print stylesheet hides buttons, so the paper carries the total as text */}
                 <span data-testid="tb-total-credits-print" className="hidden print:inline">{formatCurrency(trialBalance.totalCredits)}</span>

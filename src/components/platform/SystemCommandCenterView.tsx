@@ -115,7 +115,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
                                 type="text"
                                 value={currentVal}
                                 onChange={e => setLexiconOverride(key, 'en', e.target.value)}
-                                className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-sm font-medium focus:border-[var(--brass)] focus:ring-2 focus:ring-[var(--brass)]/20 transition-all"
+                                className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-sm font-medium focus:border-[var(--focus)] focus:ring-2 focus:ring-[var(--focus)] transition-all"
                               />
                             </Labelled>
                           </div>

@@ -73,11 +73,11 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
 
   return (
     <div className={cn(compact ? "w-full" : "w-full bg-[var(--surface-card)] border border-[var(--line)] rounded-xl p-3 shadow-xs transition-all", className)}>
-      <div className={cn("flex items-center justify-between gap-2", compact ? "flex-wrap md:flex-nowrap" : "flex-wrap")}>
+      <div className={cn(compact ? "flex flex-wrap items-center gap-2" : "flex flex-col gap-3 md:flex-row md:items-start md:justify-between")}>
         
         {/* Left: View Chips */}
-        <div className="flex items-center gap-1.5 py-0.5 min-w-0 flex-1 flex-nowrap overflow-x-auto md:flex-wrap md:overflow-visible">
-          <div className="flex items-center gap-1 pr-2 border-r border-[var(--line)] shrink-0">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-0.5">
+          <div className="flex min-h-9 items-center gap-1 border-e border-[var(--line)] pe-2 shrink-0">
             <Filter aria-hidden="true" size={14} className="text-[var(--muted)]" />
             <span className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider">Views</span>
           </div>
@@ -88,13 +88,13 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
             const isActive = activeViewId === view.id;
 
             return (
-              <div key={view.id} className="group relative flex shrink-0 items-center gap-1">
+              <div key={view.id} className="group relative flex min-w-0 max-w-full items-center gap-1">
                 <button
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setActiveView(isActive ? null : view.id)}
                   className={cn(
-                    "option-state flex items-center gap-2 rounded-lg border text-start transition-colors duration-150 select-none",
+                    "option-state flex min-w-0 max-w-full items-center gap-2 rounded-lg border text-start transition-colors duration-150 select-none",
                     compact ? "min-h-9 px-2 py-1" : "min-h-11 px-3 py-1.5",
                     isActive
                       ? "text-[var(--text)]"
@@ -108,9 +108,9 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                     <IconComponent size={14} aria-hidden="true" />
                   </span>
 
-                  <div className="flex flex-col text-start">
-                    <div className="flex items-center gap-1.5 leading-none">
-                      <span className="whitespace-nowrap" title={view.name}>{view.name}</span>
+                  <div className="flex min-w-0 flex-col text-start">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 leading-tight">
+                      <span className="break-words" title={view.name}>{view.name}</span>
                       {view.isDefault && !compact && (
                         <span className="text-xs px-1 py-0.2 bg-[var(--brass)]/20 text-[var(--brass)] rounded font-semibold uppercase tracking-wider">
                           Default
@@ -144,7 +144,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
         </div>
 
         {/* Right Action Controls */}
-        <div className="flex items-center gap-2 shrink-0 ml-auto">
+        <div className={cn("flex flex-wrap items-center gap-2", compact ? "shrink-0" : "w-full md:w-auto md:shrink-0 md:justify-end")}>
           {currentSearchTerm && !isSavePromptOpen && (
             <button
               onClick={() => setIsSavePromptOpen(true)}
@@ -163,7 +163,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                 value={newViewName}
                 onChange={(e) => setNewViewName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleQuickSaveCurrent()}
-                className="input-field px-2 py-1 text-xs bg-[var(--bg)] border border-[var(--line)] rounded text-[var(--text)] outline-none w-32 focus:border-[var(--brass)]"
+                className="input-field px-2 py-1 text-xs bg-[var(--bg)] border border-[var(--line)] rounded text-[var(--text)] outline-none w-32 focus:border-[var(--focus)]"
                 ref={focusOnMount}
               />
               <button
@@ -189,7 +189,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
               "flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer",
               compact
                 ? "bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text)] hover:bg-[var(--line)]/50 rounded-lg border border-[var(--line)] transition-all"
-                : "btn-tonal min-h-11"
+                : "btn-tonal w-full md:w-auto"
             )}
           >
             <SlidersHorizontal aria-hidden="true" size={13} />

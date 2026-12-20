@@ -436,8 +436,8 @@ fetch(url, {
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-[var(--muted)] font-mono font-bold uppercase">Latency: <strong className="text-[var(--text)]">{sandboxLatency} ms</strong></span>
                     <span className={cn(
-                      "px-2 px-1 py-0.5 rounded-md text-xs font-black tracking-wider uppercase font-mono text-white",
-                      (sandboxStatus === -1 || (sandboxStatus >= 200 && sandboxStatus < 300)) ? "bg-[var(--pos)]" : "bg-[var(--neg)]"
+                      "px-2 px-1 py-0.5 rounded-md text-xs font-black tracking-wider uppercase font-mono",
+                      (sandboxStatus === -1 || (sandboxStatus >= 200 && sandboxStatus < 300)) ? "bg-[var(--pos)] text-[var(--on-pos)]" : "bg-[var(--neg)] text-[var(--on-neg)]"
                     )}>
                       {sandboxStatus === 0 ? 'No response' : sandboxStatus === -1 ? 'HTTP 2xx (exact status unavailable)' : `Status ${sandboxStatus}`}
                     </span>

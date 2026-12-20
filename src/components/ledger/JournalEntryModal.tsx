@@ -517,7 +517,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="input-field w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--brass-line)] focus:bg-[var(--surface)] transition-all font-bold text-[var(--text)]"
+                    className="input-field w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all font-bold text-[var(--text)]"
                   />
                 </div>
                 <div className="md:col-span-2 space-y-2 relative">
@@ -529,7 +529,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                     value={description}
                     onChange={(e) => handleDescriptionChange(e.target.value)}
                     placeholder="e.g. Monthly depreciation adjustment"
-                    className="input-field w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--brass-line)] focus:bg-[var(--surface)] transition-all font-bold text-[var(--text)]"
+                    className="input-field w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all font-bold text-[var(--text)]"
                   />
                   
                   <AnimatePresence>
@@ -561,7 +561,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                     value={reference}
                     onChange={(e) => setReference(e.target.value)}
                     placeholder="e.g. JE-2026-001"
-                    className="input-field w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--brass-line)] focus:bg-[var(--surface)] transition-all shadow-sm font-bold text-[var(--text)]"
+                    className="input-field w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all shadow-sm font-bold text-[var(--text)]"
                   />
                 </div>
                 
@@ -571,7 +571,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                      id="je-currency"
                      value={transactionCurrency}
                      onChange={(e) => chooseCurrency(e.target.value)}
-                     className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--brass-line)] focus:bg-[var(--surface)] transition-all font-bold appearance-none text-[var(--text)] cursor-pointer"
+                     className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all font-bold appearance-none text-[var(--text)] cursor-pointer"
                    >
                      {currencyChoices.map(cur => (
                        <option key={cur} value={cur}>{cur}</option>
@@ -593,7 +593,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                        onChange={(e) => { setRateTyped(true); const n = Number.parseFloat(e.target.value); setExchangeRate(Number.isFinite(n) && n > 0 ? n : null); }}
                        placeholder="Type the rate"
                        required
-                       className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--brass-line)] focus:bg-[var(--surface)] transition-all font-mono font-bold text-[var(--text)]"
+                       className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all font-mono font-bold text-[var(--text)]"
                      />
                      {rateNote && <p className="text-xs text-[var(--muted)]">{rateNote}</p>}
                    </div>

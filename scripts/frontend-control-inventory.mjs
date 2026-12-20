@@ -3,6 +3,7 @@
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
+import { hardcodedColorCandidates } from './hardcoded-color-candidates.mjs';
 
 const root = process.cwd();
 const sourceRoot = path.join(root, 'src');
@@ -112,7 +113,7 @@ for (const file of files) {
         const style = prop(node, 'style')?.getText(source) ?? '';
         // Comments can mention issue numbers (#440) or old colors; only live attributes count.
         const liveStatement = statement.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
-        const colors = [...new Set(liveStatement.match(/(?:#[\da-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla)\([^)]*\)|\b(?:text|bg|border)-(?:red|blue|green|yellow|black|white|gray|slate|neutral|amber|orange|purple|pink|indigo|emerald|rose|zinc|cyan|teal|violet|fuchsia|lime|sky)-\d{2,3}\b)/g) ?? [])];
+        const colors = hardcodedColorCandidates(liveStatement);
         const gatingAttributes = node.attributes.properties.filter((attribute) => ts.isJsxAttribute(attribute) && /^(?:hidden|disabled|aria-disabled|data-(?:permission|module|feature)|can[A-Z]|is[A-Z].*(?:Enabled|Allowed|Visible)|requires[A-Z])/.test(attribute.name.getText(source)));
         const gate = gatingAttributes.map((attribute) => `${attribute.name.getText(source)}=${quotedValue(attribute) || attribute.initializer?.getText(source) || 'present'}`);
         const previousText = text.slice(Math.max(0, node.getFullStart() - 240), node.getStart(source));

@@ -89,7 +89,7 @@ export default function FirstWeekChecklist() {
                 t('firstWeek.progress'), { done: completed, total: steps.length })}</p>
               <p className="mt-1 text-sm text-[var(--muted)]">{t('firstWeek.intro')}</p>
             </div>
-            <button type="button" onClick={() => { saveFirstWeekDismissed(userId, workspaceId); setDismissed(true); }} aria-label={t('firstWeek.hide')} title={t('firstWeek.hideTitle')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--panel)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
+            <button type="button" onClick={() => { saveFirstWeekDismissed(userId, workspaceId); setDismissed(true); }} aria-label={t('firstWeek.hide')} title={t('firstWeek.hideTitle')} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--panel)] focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
               <X size={16} aria-hidden="true" />
             </button>
           </div>

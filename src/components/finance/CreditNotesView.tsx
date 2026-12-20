@@ -554,7 +554,7 @@ columns={[
                 <button
                   type="button"
                   onClick={closeCreateModal}
-                  className="px-4 py-2 text-sm text-[var(--muted)] dark:text-[var(--faint)] hover:text-[var(--text)] dark:hover:text-white"
+                  className="px-4 py-2 text-sm text-[var(--muted)] dark:text-[var(--faint)] hover:text-[var(--text)]"
                 >
                   Cancel
                 </button>

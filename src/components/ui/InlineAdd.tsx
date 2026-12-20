@@ -48,7 +48,7 @@ export default function InlineAdd({ placeholder, label, onAdd, existing, suggest
           list={suggestions?.length ? listId : undefined}
           onChange={e => { setText(e.target.value); setNotice(''); }}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void submit(); } if (e.key === 'Escape') { setText(''); setNotice(''); } }}
-          className="input-field flex-1 min-w-0 px-2 py-1.5 text-sm bg-transparent border-b border-dashed border-[var(--line)] focus:border-[var(--brass)] focus:outline-none text-[var(--text)] placeholder:text-[var(--faint)]" />
+          className="input-field flex-1 min-w-0 px-2 py-1.5 text-sm bg-transparent border-b border-dashed border-[var(--line)] focus:border-[var(--focus)] focus:outline-none text-[var(--text)] placeholder:text-[var(--faint)]" />
         {suggestions?.length ? <datalist id={listId}>{suggestions.map(s => <option key={s} value={s} />)}</datalist> : null}
       </div>
       {notice && <p role="status" className="text-xs text-[var(--warn)] pl-6">&quot;{notice}&quot; already exists. Press Enter again to add another one anyway.</p>}

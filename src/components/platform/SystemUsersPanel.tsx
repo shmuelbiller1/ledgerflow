@@ -372,7 +372,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                             <select
                               value={userFormState.role}
                               onChange={e => setUserFormState(prev => ({ ...prev, role: e.target.value }))}
-                              className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-bold text-[var(--text)] focus:border-[var(--brass)] outline-none transition-all"
+                              className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                             >
                               <option value="client">Client (Standard Access)</option>
                               <option value="admin">Admin (System Access)</option>

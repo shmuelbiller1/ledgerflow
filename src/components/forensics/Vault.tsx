@@ -538,7 +538,7 @@ function Vault() {
               <h2 className="text-xl font-black text-[var(--text)] mb-2">Your documents could not be loaded</h2>
               <p className="text-sm text-[var(--muted)] max-w-md mx-auto mb-4">{loadError} Nothing has been deleted; this is a read failure.</p>
               <button type="button" onClick={() => { setLoadError(''); setLoading(true); setLoadVersion(v => v + 1); }}
-                className="h-11 px-5 rounded-lg bg-[var(--brass)] text-black font-bold text-sm">Try again</button>
+                className="h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">Try again</button>
             </div>
           )}
 
@@ -551,7 +551,7 @@ function Vault() {
                 <>
                   <h2 className="text-3xl font-black text-[var(--text)] tracking-tight mb-3">No file matches these filters</h2>
                   <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50">There {documents.length === 1 ? 'is' : 'are'} {documents.length} file{documents.length === 1 ? '' : 's'} here; none of them is a {fileType === 'all' ? 'match' : FILE_TYPE_LABELS[fileType].toLowerCase()}{month !== 'all' ? ` from ${month}` : ''}{linkedTo !== 'all' ? ` attached to ${linkedTo}` : ''}.</p>
-                  <button type="button" onClick={clearFilters} className="mt-6 h-11 px-5 rounded-lg bg-[var(--brass)] text-black font-bold text-sm">Clear the filters</button>
+                  <button type="button" onClick={clearFilters} className="mt-6 h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">Clear the filters</button>
                 </>
               ) : (
                 <>
@@ -694,11 +694,11 @@ function Vault() {
                           <p className="text-sm font-bold tracking-tight">
                             {transactions.find(t => t.id === selectedDoc.linkedTransactionId)?.description || 'Unknown Transaction'}
                           </p>
-                          <p className="text-xs font-black text-white/30 uppercase tracking-[0.3em] mt-2 font-mono">
+                          <p className="text-xs font-black text-[var(--contrast-fg)]/30 uppercase tracking-[0.3em] mt-2 font-mono">
                              ID: {selectedDoc.linkedTransactionId.substring(0, 8)} • {transactions.find(t => t.id === selectedDoc.linkedTransactionId)?.date || ''}
                           </p>
                         </div>
-                        <ExternalLink aria-hidden="true" size={20} className="text-white/20 group-hover:text-[var(--pos)] transition-colors z-10" />
+                        <ExternalLink aria-hidden="true" size={20} className="text-[var(--contrast-fg)]/20 group-hover:text-[var(--pos)] transition-colors z-10" />
                      </div>
                    </div>
                  )}

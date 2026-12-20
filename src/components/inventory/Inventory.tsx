@@ -401,26 +401,26 @@ function InventoryForSession() {
           </div>
           <div className="relative z-10 w-full md:w-2/3">
             <div className="flex items-center gap-5 mb-4">
-              <div className="w-12 h-12 bg-[var(--surface)]/10 rounded-2xl flex items-center justify-center text-white border border-white/5">
+              <div className="w-12 h-12 bg-[var(--surface)]/10 rounded-2xl flex items-center justify-center text-[var(--contrast-fg)] border border-white/5">
                 <Zap aria-hidden="true" size={24} />
               </div>
               <div>
                 <h2 className="text-2xl font-black uppercase tracking-tighter">Rule Inventory Core</h2>
-                <p className="text-xs font-bold text-white/75 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
+                <p className="text-xs font-bold text-[var(--contrast-fg)]/75 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
               </div>
             </div>
-            <p className="text-sm text-white/80 leading-relaxed font-medium">
-              Synthesizing <span className="text-white font-black">{activeTransactions.length}</span> transaction nodes for <span className="text-white font-black">{items.length}</span> SKUs.
+            <p className="text-sm text-[var(--contrast-fg)]/80 leading-relaxed font-medium">
+              Synthesizing <span className="text-[var(--contrast-fg)] font-black">{activeTransactions.length}</span> transaction nodes for <span className="text-[var(--contrast-fg)] font-black">{items.length}</span> SKUs.
               The &ldquo;Core Integrity&rdquo; engine has cross-referenced historical sourcing, overhead vectors, and market arbitrage with weighted recency bias.
             </p>
           </div>
           <div className="relative z-10 flex flex-col items-center md:items-end w-full md:w-1/3">
             <div className="flex flex-col items-center">
               <div className="flex items-baseline gap-3">
-                <span className="text-6xl font-black tracking-tighter text-white">{avgIntegrity}</span>
+                <span className="text-6xl font-black tracking-tighter text-[var(--contrast-fg)]">{avgIntegrity}</span>
                 <div className="flex flex-col">
                   <span className="text-xs font-black text-[var(--brass)] uppercase tracking-widest">Avg. Integrity</span>
-                  <span className="text-xs font-bold text-white/75 uppercase tracking-tighter">Confidence Index</span>
+                  <span className="text-xs font-bold text-[var(--contrast-fg)]/75 uppercase tracking-tighter">Confidence Index</span>
                 </div>
               </div>
               <div className="w-48 h-1.5 bg-[var(--surface)]/10 rounded-full mt-4 overflow-hidden">
@@ -608,7 +608,7 @@ function InventoryForSession() {
             </div>
           )}
           focusRowId={focusedItem}
-          getRowProps={item => ({ id: recordElementId('item', item.id), className: cn('group', focusedItem === item.id && 'ring-2 ring-inset ring-[var(--brass)]') })}
+          getRowProps={item => ({ id: recordElementId('item', item.id), className: cn('group', focusedItem === item.id && 'ring-2 ring-inset ring-[var(--focus)]') })}
           emptyState={!loadFailed && !focusedItem ? (
             <EmptyState
               title="No items yet"

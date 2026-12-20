@@ -61,7 +61,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                 "w-10 h-10 rounded-xl flex items-center justify-center shadow-md",
                 isReverseMode ? "bg-[var(--brass)] text-[var(--on-brass)] shadow-indigo-600/20" : "bg-[var(--contrast-bg)] text-[var(--contrast-fg)] shadow-zinc-800/10"
               )}>
-                {isReverseMode ? <RefreshCcw aria-hidden="true" size={18} className="text-white" /> : <Sliders aria-hidden="true" size={18} className="text-[var(--faint)]" />}
+                {isReverseMode ? <RefreshCcw aria-hidden="true" size={18} className="text-[var(--on-brass)]" /> : <Sliders aria-hidden="true" size={18} className="text-[var(--faint)]" />}
               </div>
               <div>
                 <h2 id={titleId} className="text-lg font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
@@ -146,7 +146,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     type="date"
                     value={reversalDate}
                     onChange={(e) => setReversalDate(e.target.value)}
-                    className="input-field w-full mt-1.5 bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
+                    className="input-field w-full mt-1.5 bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
                   />
                 </div>
                 <div>
@@ -159,7 +159,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     value={correctionReason}
                     onChange={(e) => setCorrectionReason(e.target.value)}
                     placeholder="e.g. Reclassified to correct department"
-                    className="input-field w-full mt-1.5 bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
+                    className="input-field w-full mt-1.5 bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--focus)]"
                   />
                 </div>
               </div>
@@ -721,10 +721,10 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               disabled={isLocked}
               loadingText={isReverseMode ? "Posting Reversal & Correction..." : "Recording..."}
               className={cn(
-                "px-5 py-2 text-white rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-50",
+                "px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-50",
                 isReverseMode 
-                  ? "bg-[var(--brass)] hover:bg-[var(--brass-hover)] shadow-indigo-600/20" 
-                  : "bg-[var(--surface)] hover:bg-[var(--surface)] shadow-zinc-800/15"
+                  ? "bg-[var(--brass)] text-[var(--on-brass)] hover:bg-[var(--brass-hover)] shadow-indigo-600/20" 
+                  : "bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--surface)] shadow-zinc-800/15"
               )}
             >
               {isReverseMode ? 'Post Reversal & Correction' : 'Record synchronized changes'}

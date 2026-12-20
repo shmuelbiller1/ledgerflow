@@ -542,7 +542,7 @@ function StatementImporterContent({
                     value={rawText}
                     onChange={(e) => setRawText(e.target.value)}
                     placeholder="Paste raw text from your bank statement, CSV, or PDF export here..."
-                    className="input-field w-full h-64 p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl font-mono text-sm text-[var(--text)] focus:border-[var(--brass-line)] outline-none transition-all resize-none"
+                    className="input-field w-full h-64 p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl font-mono text-sm text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all resize-none"
                   />
                 </div>
               </motion.div>
@@ -562,7 +562,7 @@ function StatementImporterContent({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="space-y-3 md:col-span-3">
                     <Labelled labelClassName="micro-label !text-[var(--text)]" label="Header Rows to Skip">
-                      <input type="number" min="0" value={mapping.skipRows} onChange={(e) => setMapping({...mapping, skipRows: Number.parseInt(e.target.value) || 0})} className="input-field w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--brass-line)]" />
+                      <input type="number" min="0" value={mapping.skipRows} onChange={(e) => setMapping({...mapping, skipRows: Number.parseInt(e.target.value) || 0})} className="input-field w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--focus)]" />
                     </Labelled>
                   </div>
                   {(['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo'] as const).map(field => (
@@ -571,7 +571,7 @@ function StatementImporterContent({
                         <select 
                           value={mapping[field]}
                           onChange={(e) => setMapping({...mapping, [field]: Number.parseInt(e.target.value, 10)})}
-                          className="input-field w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--brass-line)] cursor-pointer"
+                          className="input-field w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--focus)] cursor-pointer"
                         >
                           <option value={-1}>Select Column</option>
                           {csvHeaders.map(({ item: col, key }, idx) => (

@@ -351,10 +351,10 @@ const Reports = React.memo(() => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => onAction('export')} className="min-h-11 px-3 flex items-center gap-2 text-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]">
+          <button onClick={() => onAction('export')} className="min-h-11 px-3 flex items-center gap-2 text-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
             <Download size={16} aria-hidden="true" /> {reportText('r.export', 'Export')}
           </button>
-          <button onClick={printReport} className="min-h-11 px-3 flex items-center gap-2 text-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]">
+          <button onClick={printReport} className="min-h-11 px-3 flex items-center gap-2 text-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
             <Printer size={16} aria-hidden="true" /> {reportText('r.print-pdf', 'Print / PDF')}
           </button>
           <button type="button" onClick={() => {
@@ -367,7 +367,7 @@ const Reports = React.memo(() => {
                 ? 'Report link copied. Paste it to open this report with the same period and comparison.'
                 : 'Could not copy automatically. The address bar already contains this report link; copy it from there.');
             });
-          }} className="min-h-11 px-3 flex items-center gap-2 text-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]">
+          }} className="min-h-11 px-3 flex items-center gap-2 text-sm text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">
             <Link2 size={16} aria-hidden="true" /> {reportText('r.copy-link', 'Copy link')}
           </button>
         </div>
@@ -407,7 +407,7 @@ const Reports = React.memo(() => {
               value={selectedYear}
               onChange={(e) => { setCustomPeriod(undefined); setSelectedYear(Number(e.target.value)); }}
               aria-label={reportText('r.select-year', 'Select Year')}
-              className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+              className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
             >
               {availableYears.map(year => (
                 <option key={year} value={year}>{year}</option>
@@ -421,7 +421,7 @@ const Reports = React.memo(() => {
                 value={selectedMonth}
                 onChange={(e) => { setCustomPeriod(undefined); setSelectedMonth(Number(e.target.value)); }}
                 aria-label={reportText('r.select-month', 'Select Month')}
-                className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer animate-fade-in"
+                className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer animate-fade-in"
               >
                 {monthNames.map((name, idx) => (
                   <option key={name} value={idx}>{name}</option>
@@ -434,7 +434,7 @@ const Reports = React.memo(() => {
                 value={selectedQuarter}
                 onChange={(e) => { setCustomPeriod(undefined); setSelectedQuarter(Number(e.target.value)); }}
                 aria-label={reportText('r.select-quarter', 'Select Quarter')}
-                className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer animate-fade-in"
+                className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer animate-fade-in"
               >
                 {quarterNames.map((name, idx) => (
                   <option key={name} value={idx}>{name}</option>
@@ -446,7 +446,7 @@ const Reports = React.memo(() => {
               value={compareMode}
               onChange={(e) => setCompareMode(e.target.value as CompareMode)}
               aria-label={reportText('r.compare-to', 'Compare to')}
-              className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+              className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
             >
               <option value="none">{reportText('r.no-comparison', 'No comparison')}</option>
               <option value="previous">{reportText('r.vs-previous-period', 'vs previous period')}</option>

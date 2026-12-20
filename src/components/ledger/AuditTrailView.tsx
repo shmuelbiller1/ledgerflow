@@ -146,7 +146,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search audit trail by description, entity, or ID..."
-            className="input-field w-full pl-9 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)]"
+            className="input-field w-full pl-9 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
           />
         </div>
 
@@ -155,7 +155,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           <select aria-label="Filter audit trail by user"
             value={userFilter}
             onChange={(e) => setUserFilter(e.target.value)}
-            className="input-field w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)]"
+            className="input-field w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
           >
             <option value="ALL">All Users / Service Accounts</option>
             {uniqueUsers.map(u => (
@@ -168,7 +168,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           <select aria-label="Filter audit trail by action"
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="input-field w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)]"
+            className="input-field w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
           >
             <option value="ALL">All Action Directives</option>
             {uniqueActions.map(a => (

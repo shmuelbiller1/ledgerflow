@@ -52,7 +52,7 @@ export function CreateFromBankLine({ line, accounts, onCreate }: {
     } finally { setBusy(false); }
   };
 
-  const field = 'w-full min-h-11 rounded-lg bg-white/10 border border-white/15 px-2 text-xs text-white';
+  const field = 'w-full min-h-11 rounded-lg px-2 text-xs';
   return (
     <div className="flex flex-col gap-2 w-full" aria-label="Create an entry from this bank line" role="group">
       {suggested && <p className="text-xs text-[var(--pos)]">Suggested by your bank rules. Check it, change anything, then create the entry.</p>}

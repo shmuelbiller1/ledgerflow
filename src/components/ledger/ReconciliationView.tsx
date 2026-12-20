@@ -166,7 +166,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
             <select aria-label="Reconciliation account"
               value={selectedAccountId}
               onChange={e => setSelectedAccountId(e.target.value)}
-              className="input-field h-9 w-full sm:w-auto px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:border-[var(--brass)] transition-all cursor-pointer"
+              className="input-field h-9 w-full sm:w-auto px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:border-[var(--focus)] transition-all cursor-pointer"
             >
               <option value="all">All Cash Accounts ({cashAccounts.length})</option>
               {cashAccounts.map(acc => (
@@ -181,7 +181,7 @@ export function ReconciliationView(model: ReturnType<typeof useReconciliationMod
             <input aria-label="Search reconciliation amounts or descriptions"
               type="text"
               placeholder="Search amount or description"
-              className="input-field w-full h-9 ps-9 pe-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:border-[var(--brass)] transition-all"
+              className="input-field w-full h-9 ps-9 pe-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:border-[var(--focus)] transition-all"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
             />

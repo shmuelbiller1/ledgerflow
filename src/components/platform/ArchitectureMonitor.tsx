@@ -94,7 +94,7 @@ export default function ArchitectureMonitor(_props: { layerStatus?: unknown[] })
                 <Database size={28} />
               </div>
               <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--brass)] mb-1">State Machine</h3>
-              <h2 className="text-xl font-bold text-white tracking-tight">Zustand Central Store</h2>
+              <h2 className="text-xl font-bold text-[var(--text)] tracking-tight">Zustand Central Store</h2>
               <p className="text-xs text-[var(--muted)] mt-2">Single source of integrity for UI state, Active Tools, and Global Data.</p>
             </div>
           </div>

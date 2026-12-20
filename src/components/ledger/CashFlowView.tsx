@@ -419,7 +419,7 @@ export default function CashFlowView({ startDate, endDate, compareStartDate, com
 
            <div className="mt-12 p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)] flex justify-between items-center shadow-lg">
                <div>
-                 <span className="text-xs font-bold text-white/40 uppercase tracking-widest block mb-1">{labels.netChange}</span>
+                 <span className="text-xs font-bold text-[var(--contrast-fg)]/40 uppercase tracking-widest block mb-1">{labels.netChange}</span>
                  <span className="text-xs text-[var(--pos)] font-bold uppercase tracking-widest block">{labels.netChangeSub}</span>
                </div>
                <div className="flex items-center gap-6 tabular-nums">

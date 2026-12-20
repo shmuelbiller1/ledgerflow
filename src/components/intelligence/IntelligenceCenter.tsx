@@ -174,7 +174,7 @@ export default function AnalyticalCenter() {
                 placeholder="Search analytics & auditing..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="input-field w-full text-xs px-3 py-1.5 pl-8 bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--brass-line)] focus:outline-none rounded-lg transition-all text-[var(--text)] placeholder:text-[var(--faint)]"
+                className="input-field w-full text-xs px-3 py-1.5 pl-8 bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--focus)] focus:outline-none rounded-lg transition-all text-[var(--text)] placeholder:text-[var(--faint)]"
               />
               <Search aria-hidden="true" size={12} className="absolute left-2.5 top-2.5 text-[var(--muted)]" />
               {searchTerm && (

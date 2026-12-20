@@ -241,7 +241,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                   placeholder="Search saved views..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="input-field w-full pl-9 pr-4 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)] focus:outline-none focus:border-[var(--brass)]"
+                  className="input-field w-full pl-9 pr-4 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)] focus:outline-none focus:border-[var(--focus)]"
                 />
               </div>
 
@@ -289,7 +289,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                         value={formData.name}
                         onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                         placeholder="e.g. Operating Liquidity"
-                        className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] focus:border-[var(--brass)] outline-none"
+                        className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] focus:border-[var(--focus)] outline-none"
                       />
                     </Labelled>
                   </div>
@@ -301,7 +301,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                         value={formData.description}
                         onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                         placeholder="Short summary of this filter lens"
-                        className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] focus:border-[var(--brass)] outline-none"
+                        className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] focus:border-[var(--focus)] outline-none"
                       />
                     </Labelled>
                   </div>
@@ -539,7 +539,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                     >
                       <div className="flex items-start gap-3.5 flex-1 min-w-0">
                         <div
-                          className="p-2.5 rounded-xl text-white flex items-center justify-center shrink-0 shadow-xs"
+                          className="p-2.5 rounded-xl text-[var(--contrast-fg)] flex items-center justify-center shrink-0 shadow-xs"
                           style={{ backgroundColor: view.color || 'var(--muted)' }}
                         >
                           <IconComp size={18} />

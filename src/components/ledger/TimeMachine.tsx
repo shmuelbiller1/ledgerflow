@@ -89,7 +89,7 @@ export default function TimeMachine() {
         </div>
         <button 
           onClick={() => setShowNewBranchModal(true)}
-          className="h-10 px-4 bg-[var(--brass)] hover:opacity-90 text-black rounded-xl font-bold text-sm flex items-center gap-2 transition-all shadow-md"
+          className="h-10 px-4 bg-[var(--brass)] hover:opacity-90 text-[var(--on-brass)] rounded-xl font-bold text-sm flex items-center gap-2 transition-all shadow-md"
         >
           <GitBranch aria-hidden="true" size={16} />
           Try something (New Branch)
@@ -316,7 +316,7 @@ export default function TimeMachine() {
             <select aria-label="First comparison period"
               value={diffPeriodA}
               onChange={(e) => setDiffPeriodA(e.target.value)}
-              className="input-field border border-[var(--line)] rounded-xl px-4 py-3 text-sm font-bold text-[var(--text)] shadow-sm focus:border-[var(--brass)] outline-none bg-[var(--surface)]"
+              className="input-field border border-[var(--line)] rounded-xl px-4 py-3 text-sm font-bold text-[var(--text)] shadow-sm focus:border-[var(--focus)] outline-none bg-[var(--surface)]"
             >
               <option value="Tax Filing (March 15)">Tax Filing (March 15)</option>
               <option value="Q1 Close (April 1)">Q1 Close (April 1)</option>
@@ -325,7 +325,7 @@ export default function TimeMachine() {
             <select aria-label="Second comparison period"
               value={diffPeriodB}
               onChange={(e) => setDiffPeriodB(e.target.value)}
-              className="input-field border border-[var(--line)] rounded-xl px-4 py-3 text-sm font-bold text-[var(--text)] shadow-sm focus:border-[var(--brass)] outline-none bg-[var(--surface)]"
+              className="input-field border border-[var(--line)] rounded-xl px-4 py-3 text-sm font-bold text-[var(--text)] shadow-sm focus:border-[var(--focus)] outline-none bg-[var(--surface)]"
             >
               <option value="Today (Live)">Today (Live)</option>
             </select>
@@ -381,7 +381,7 @@ export default function TimeMachine() {
                       value={newBranchName}
                       onChange={e => setNewBranchName(e.target.value)}
                       placeholder="e.g. hire-new-developer" 
-                      className="input-field w-full px-4 py-3 rounded-xl border border-[var(--line)] text-sm font-medium focus:border-[var(--brass)] outline-none transition-colors"
+                      className="input-field w-full px-4 py-3 rounded-xl border border-[var(--line)] text-sm font-medium focus:border-[var(--focus)] outline-none transition-colors"
                     />
                   </Labelled>
                 </div>
@@ -391,7 +391,7 @@ export default function TimeMachine() {
                       value={newBranchDesc}
                       onChange={e => setNewBranchDesc(e.target.value)}
                       placeholder="What if we hire a new developer in Q3?" 
-                      className="input-field w-full px-4 py-3 rounded-xl border border-[var(--line)] text-sm font-medium focus:border-[var(--brass)] outline-none transition-colors resize-none h-24"
+                      className="input-field w-full px-4 py-3 rounded-xl border border-[var(--line)] text-sm font-medium focus:border-[var(--focus)] outline-none transition-colors resize-none h-24"
                     />
                   </Labelled>
                 </div>

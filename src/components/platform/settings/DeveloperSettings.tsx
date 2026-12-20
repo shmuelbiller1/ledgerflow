@@ -70,7 +70,7 @@ export default function DeveloperSettings() {
         {/* ui-control-exception: switch track keeps its own on/off geometry, not an option-state button */}
         <button type="button" role="switch" aria-checked={developerMode} aria-labelledby="dev-mode-title" aria-describedby="dev-mode-help"
           onClick={() => setDeveloperMode(!developerMode)}
-          className={`shrink-0 px-4 py-2 rounded-lg text-xs font-bold border ${developerMode ? 'bg-[var(--brass)] text-black border-[var(--brass)]' : 'border-[var(--line)] text-[var(--text)]'}`}>
+          className={`shrink-0 px-4 py-2 rounded-lg text-xs font-bold border ${developerMode ? 'bg-[var(--brass)] text-[var(--on-brass)] border-[var(--brass)]' : 'border-[var(--line)] text-[var(--text)]'}`}>
           {developerMode ? 'On' : 'Off'}
         </button>
       </div>
@@ -148,7 +148,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                       </pre>
                       <button 
                         onClick={copyLexiconCodeToClipboard}
-                        className="absolute top-2 right-2 p-2 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-white rounded-lg transition-colors cursor-pointer"
+                        className="absolute top-2 right-2 p-2 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-[var(--text)] rounded-lg transition-colors cursor-pointer"
                         title="Copy Config Patch"
                        aria-label="Copy Config Patch">
                         <Copy size={12} />
@@ -172,7 +172,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                 className="flex items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-black transition-all">
+                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] transition-all">
                     <Download size={18} />
                   </div>
                   <div className="text-left">
@@ -188,7 +188,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                 className="flex items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-black transition-all">
+                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] transition-all">
                     <Database size={18} />
                   </div>
                   <div className="text-left">
@@ -204,7 +204,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                 className="flex items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group cursor-pointer"
                aria-label="Bank Interchange (OFX) Intuit / Quicken Compatible">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-black transition-all">
+                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] transition-all">
                     <RefreshCw size={18} />
                   </div>
                   <div className="text-left">

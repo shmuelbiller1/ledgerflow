@@ -265,7 +265,7 @@ columns={[
                     <ArrowUpDown aria-hidden="true" className="w-3 h-3 text-[var(--muted)]" />
                   </span></button>{' '}<span className="hidden print:inline">{reportText('r.total-outstanding', 'Total Outstanding')}</span></>, headClassName: "p-4 text-right cursor-pointer hover:bg-[var(--elevated)] transition-colors", className: "p-4 text-right font-mono font-bold text-[var(--text)]", cell: row => (<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(row.total, currency)}</bdi>) },
 { header: <span className="sr-only">{reportText('r.actions', 'Actions')}</span>, headClassName: "p-4 w-10", className: "p-4 text-right", cell: row => (<button type="button" aria-label={fill(reportText('r.open-name', 'Open {name}'), { name: row.partyName })} onClick={e => { e.stopPropagation(); openDrillDown(row.partyId, e.currentTarget); }} className="min-h-11 min-w-11 inline-flex items-center justify-center p-1 rounded-md">
-                      <ChevronRight aria-hidden="true" className="w-4 h-4 text-[var(--muted)] group-hover:text-[var(--text)] dark:group-hover:text-white transition-colors" />
+                      <ChevronRight aria-hidden="true" className="w-4 h-4 text-[var(--muted)] group-hover:text-[var(--text)] transition-colors" />
                     </button>) }
 ]}
 />

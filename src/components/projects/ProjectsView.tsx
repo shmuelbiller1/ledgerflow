@@ -64,7 +64,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 className={cn(
                   "px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all gap-1.5 flex items-center cursor-pointer",
                   activeSubTab === 'pipeline'
-                    ? "bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-black font-bold shadow-sm"
+                    ? "bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] font-bold shadow-sm"
                     : "text-[var(--muted)] hover:text-[var(--text)]"
                 )}
               >
@@ -75,7 +75,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 className={cn(
                   "px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all gap-1.5 flex items-center cursor-pointer",
                   activeSubTab === 'list'
-                    ? "bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-black font-bold shadow-sm"
+                    ? "bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] font-bold shadow-sm"
                     : "text-[var(--muted)] hover:text-[var(--text)]"
                 )}
               >
@@ -92,12 +92,12 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 placeholder="Search projects or tags..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="input-field pl-9 pr-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs focus:outline-none focus:border-[var(--brass-line)] focus:ring-1 focus:ring-[var(--brass)] transition-all w-52 sm:w-60 text-[var(--text)] placeholder:text-[var(--faint)] font-medium"
+                className="input-field pl-9 pr-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs focus:outline-none focus:border-[var(--focus)] focus:ring-1 focus:ring-[var(--focus)] transition-all w-52 sm:w-60 text-[var(--text)] placeholder:text-[var(--faint)] font-medium"
               />
             </div>}
             <button
               onClick={() => setIsNewProjectModalOpen(true)}
-              className="h-9 px-4 bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-black hover:opacity-95 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center gap-1.5 shadow-md hover:shadow-lg cursor-pointer"
+              className="h-9 px-4 bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] hover:opacity-95 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center gap-1.5 shadow-md hover:shadow-lg cursor-pointer"
             >
               <Plus aria-hidden="true" size={15} />
               Initialize Project
@@ -156,10 +156,10 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                         <ProjectInlineDetails project={project} />
                         <h2 className="font-bold text-sm tracking-tight"><RecordInlineField collection="projects" record={project} field="name" label={`Name of ${project.name}`} /></h2>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "bg-[var(--surface)]/10 text-white" : "bg-[var(--elevated)] text-[var(--text)]")}>
+                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "bg-[var(--surface)]/10 text-[var(--contrast-fg)]" : "bg-[var(--elevated)] text-[var(--text)]")}>
                             {project.type}
                           </span>
-                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider border", selectedProjectId === project.id ? "border-white/10 text-white/80" : "border-[var(--line)] text-[var(--muted)]")}>
+                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider border", selectedProjectId === project.id ? "border-white/10 text-[var(--contrast-fg)]/80" : "border-[var(--line)] text-[var(--muted)]")}>
                             {project.status}
                           </span>
                         </div>
@@ -175,7 +175,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                           }}
                           className={cn(
                             "p-1.5 rounded-md transition-all",
-                            selectedProjectId === project.id ? "text-white/80 hover:text-white hover:bg-[var(--surface)]/10" : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
+                            selectedProjectId === project.id ? "text-[var(--contrast-fg)]/80 hover:text-[var(--contrast-fg)] hover:bg-[var(--surface)]/10" : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                           )}
                         >
                           <Pencil aria-hidden="true" size={12} />
@@ -187,14 +187,14 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                           }}
                           className={cn(
                             "p-1.5 rounded-md transition-all",
-                            selectedProjectId === project.id ? "text-white/80 hover:text-[var(--neg)] hover:bg-[var(--surface)]/10" : "text-[var(--muted)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10"
+                            selectedProjectId === project.id ? "text-[var(--contrast-fg)]/80 hover:text-[var(--neg)] hover:bg-[var(--surface)]/10" : "text-[var(--muted)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10"
                           )}
                         >
                           <Trash2 aria-hidden="true" size={12} />
                         </AsyncButton>
                       </div>
                       <div className="text-right">
-                        <p className={cn("text-xs font-bold uppercase tracking-wider mb-0.5", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Net Impact</p>
+                        <p className={cn("text-xs font-bold uppercase tracking-wider mb-0.5", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Net Impact</p>
                         <p className={cn("text-base font-bold font-mono tracking-tight", stats.actualCents < 0 ? (selectedProjectId === project.id ? "text-[var(--neg)]" : "font-semibold text-[var(--neg)] dark:text-[var(--neg)]") : (selectedProjectId === project.id ? "text-[var(--pos)]" : "font-semibold text-[var(--pos)] dark:text-[var(--pos)]"))}>
                           {formatCurrency(stats.actualCents)}
                         </p>
@@ -204,15 +204,15 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
 
                 <div className="grid grid-cols-3 gap-4 mb-4 relative z-10 pt-2 border-t border-[var(--line)]/10">
                   <div className="space-y-0.5">
-                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Allocated</p>
+                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Allocated</p>
                     <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.budgetCents)}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Cost Burn</p>
+                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Cost Burn</p>
                     <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.expenseCents)}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Usage</p>
+                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Usage</p>
                     <p className="font-semibold font-mono text-xs">{progress.toFixed(1)}%</p>
                   </div>
                 </div>
@@ -417,7 +417,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                   <select
                     value={selectedTemplateId}
                     onChange={(e) => handleApplyTemplate(e.target.value)}
-                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold text-[var(--text)] focus:outline-none focus:border-[var(--brass)] transition-all"
+                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold text-[var(--text)] focus:outline-none focus:border-[var(--focus)] transition-all"
                   >
                     <option value="">Blank project (no template)</option>
                     {projectTemplates.map(tpl => (
@@ -437,7 +437,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                     value={newProject.name}
                     onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
                     placeholder="e.g., Project Overlord"
-                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold focus:outline-none focus:border-[var(--brass)] transition-all"
+                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold focus:outline-none focus:border-[var(--focus)] transition-all"
                   />
                 </Labelled>
               </div>
@@ -476,7 +476,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                     value={newProject.description || ''}
                     onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
                     placeholder="Intelligence briefing on project goals..."
-                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-medium focus:outline-none focus:border-[var(--brass)] transition-all h-24"
+                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-medium focus:outline-none focus:border-[var(--focus)] transition-all h-24"
                   />
                 </Labelled>
               </div>
@@ -532,7 +532,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                     dir="auto"
                     value={editingProject.name}
                     onChange={(e) => setEditingProject({ ...editingProject, name: e.target.value })}
-                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold focus:outline-none focus:border-[var(--brass)] transition-all"
+                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold focus:outline-none focus:border-[var(--focus)] transition-all"
                   />
                 </Labelled>
               </div>
@@ -594,7 +594,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                       type="number"
                       value={minorToMajor(editingProject.budgetCents, projectCurrency)}
                       onChange={(e) => setEditingProject({ ...editingProject, budgetCents: parseAmountToCents(e.target.value, { currency: projectCurrency }) })}
-                      className="input-field w-full pl-10 pr-4 py-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold focus:outline-none focus:border-[var(--brass)] transition-all"
+                      className="input-field w-full pl-10 pr-4 py-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold focus:outline-none focus:border-[var(--focus)] transition-all"
                     />
                   </div>
                 </div>
@@ -606,7 +606,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                     dir="auto"
                     value={editingProject.description || ''}
                     onChange={(e) => setEditingProject({ ...editingProject, description: e.target.value })}
-                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-medium focus:outline-none focus:border-[var(--brass)] transition-all h-24"
+                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-medium focus:outline-none focus:border-[var(--focus)] transition-all h-24"
                   />
                 </Labelled>
               </div>

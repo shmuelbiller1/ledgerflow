@@ -29,10 +29,10 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
       return (
         <span className="flex items-center gap-2.5">
           <span className={cn(
-            'px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider font-mono text-white',
-            row.method === 'POST' ? 'bg-[var(--pos)]'
-              : row.method === 'PUT' ? 'bg-[var(--warn)]'
-                : row.method === 'DELETE' ? 'bg-[var(--neg)]' : 'bg-[var(--brass)]',
+            'px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider font-mono',
+            row.method === 'POST' ? 'bg-[var(--pos)] text-[var(--on-pos)]'
+              : row.method === 'PUT' ? 'bg-[var(--warn)] text-[var(--on-warn)]'
+                : row.method === 'DELETE' ? 'bg-[var(--neg)] text-[var(--on-neg)]' : 'bg-[var(--brass)] text-[var(--on-brass)]',
           )}>{row.method || 'GET'}</span>
           <span className="font-mono text-xs font-bold max-w-[200px] truncate">{row.path || '/api/v1/status'}</span>
         </span>

@@ -108,6 +108,8 @@
        button hardcodes black or white against a theme-dependent brass (black on light brass
        #7A550E is 3.13:1; white on dark brass is 1.9:1 — each theme picks the readable one). */
     --on-brass: #000000; --brass-hover: #E5BE6B;
+    /* Dedicated keyboard focus colour: ≥ 3:1 on every surface (theme-contrast-pairs.test.ts). */
+    --focus: #8CD9FF; --paper: #FFFFFF; --paper-ink: #000000;
     --pos: #A5F5D5; --neg: #E37C60;
     --on-pos: #0A1920; --on-neg: #0A1920; --on-warn: #0A1920;
     --warn: #FBBF24; --warn-soft: rgba(251, 191, 36, 0.14); --warn-line: rgba(251, 191, 36, 0.4);
@@ -130,6 +132,7 @@
     /* #1333 P0.5: white on light brass is 6.7:1; the hover shade darkens instead of lightening
        so the white foreground stays readable under the pointer. */
     --on-brass: #FFFFFF; --brass-hover: #66470C;
+    --focus: #0A5C8A; --paper: #FFFFFF; --paper-ink: #000000;
     --pos: #146A42; --neg: #A9412C; /* ≥ 4.5:1 on surface and ink (were 4.06 / 4.41) */
     --on-pos: #FFFFFF; --on-neg: #FFFFFF; --on-warn: #FFFFFF;
     --warn: #92400E; --warn-soft: rgba(146, 64, 14, 0.10); --warn-line: rgba(146, 64, 14, 0.35);
@@ -236,7 +239,7 @@
   
   .input-field {
     @apply min-h-11 bg-[var(--panel)] border border-[var(--line)] text-[0.875rem] py-2 px-3 text-[var(--text)]
-           focus:outline-none focus:border-[var(--brass)] focus:ring-1 focus:ring-[var(--brass)]
+           focus:outline-none focus:border-[var(--focus)] focus:ring-1 focus:ring-[var(--focus)]
            placeholder:text-[var(--faint)] transition-colors duration-150 rounded-lg font-normal shadow-sm;
   }
   /* Shared expandable-section surface: one interactive header with a visible boundary, padding,
@@ -244,7 +247,7 @@
   .lf-expandable-summary {
     @apply flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-4 py-2.5
            text-sm font-semibold text-[var(--text)] transition-colors duration-150
-           hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-[var(--brass)];
+           hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-[var(--focus)];
   }
   .lf-expandable-summary::-webkit-details-marker { display: none; }
   .paper-texture {
@@ -350,6 +353,7 @@
     --line: #BFC8C6; --grid: transparent;
     --text: #0E2229; --muted: #3F5655; --faint: #4F6469;
     --brass: #7A550E; --on-brass: #FFFFFF; --brass-hover: #66470C; --pos: #0E2229; --neg: #0E2229;
+    --focus: #0A5C8A; --paper: #FFFFFF; --paper-ink: #000000;
     /* D-52: charts print in the light palette (the dark one is pale on paper) */
     --chart-1: #2F6DB3; --chart-2: #A86500; --chart-3: #1F7F52; --chart-4: #B8432B;
     --chart-5: #7650A8; --chart-6: #11797E; --chart-7: #B0447A; --chart-8: #7D6B12;
@@ -419,7 +423,7 @@
 /* E-22: every control focused from the keyboard shows a ring, whatever outline classes it has
    (many use outline-none for mouse users). */
 :where(a, button, input, select, textarea, summary, [tabindex], [role="button"], [role="switch"]):focus-visible {
-  outline: 2px solid var(--brass) !important;
+  outline: 2px solid var(--focus) !important;
   outline-offset: 2px;
 }
 

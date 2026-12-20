@@ -135,7 +135,7 @@ export default function RecurringTransactionsView() {
             <input aria-label="Search recurring templates"
               type="text"
               placeholder="Search templates..."
-              className="input-field pl-10 pr-4 py-2 bg-[var(--bg)] border border-[var(--line)] rounded-lg text-sm w-full md:w-64 focus:ring-2 focus:ring-[var(--brass)]/20 focus:border-[var(--brass)] outline-none transition-all"
+              className="input-field pl-10 pr-4 py-2 bg-[var(--bg)] border border-[var(--line)] rounded-lg text-sm w-full md:w-64 focus:ring-2 focus:ring-[var(--focus)] focus:border-[var(--focus)] outline-none transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />

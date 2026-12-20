@@ -182,7 +182,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 mb-8">
           <div className="space-y-4">
              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-[var(--brass)] rounded-xl flex items-center justify-center text-black shadow-lg">
+                <div className="w-12 h-12 bg-[var(--brass)] rounded-xl flex items-center justify-center text-[var(--on-brass)] shadow-lg">
                    <Library aria-hidden="true" size={24} />
                 </div>
                 <div>
@@ -203,7 +203,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Query capabilities..." 
-                  className="input-field w-full sm:w-80 h-11 pl-12 pr-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] outline-none focus:border-[var(--brass-line)] transition-all shadow-sm"
+                  className="input-field w-full sm:w-80 h-11 pl-12 pr-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] outline-none focus:border-[var(--focus)] transition-all shadow-sm"
                 />
              </div>
           </div>
@@ -251,7 +251,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                 activeCat === cat ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] border border-[var(--line)] text-[var(--muted)] hover:border-[var(--brass-line)] hover:text-[var(--text)]"
               )}
             >
-              {cat === 'Speed Dial' && <Star aria-hidden="true" size={12} className={activeCat === cat ? "fill-black" : "border-[var(--warn-line)] text-[var(--warn)]"} />}
+              {cat === 'Speed Dial' && <Star aria-hidden="true" size={12} className={activeCat === cat ? "fill-[var(--text)]" : "border-[var(--warn-line)] text-[var(--warn)]"} />}
               {cat}
             </button>
           ))}
@@ -293,7 +293,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                    </div>
 
                    <div className="space-y-6">
-                      <div className="w-11 h-11 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--text)] border border-[var(--line)] group-hover:bg-[var(--brass)] group-hover:text-black transition-all">
+                      <div className="w-11 h-11 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--text)] border border-[var(--line)] group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] transition-all">
                          <tool.icon size={22} />
                       </div>
                       <div>

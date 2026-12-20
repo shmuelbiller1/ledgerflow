@@ -664,7 +664,7 @@ export default function Sales() {
             getRowProps={inv => ({
               id: recordElementId('invoice', inv.id),
               'data-record-id': inv.id,
-              className: cn('group', focusedInvoiceId === inv.id && 'ring-2 ring-inset ring-[var(--brass)]'),
+              className: cn('group', focusedInvoiceId === inv.id && 'ring-2 ring-inset ring-[var(--focus)]'),
             })}
             footerContent={<DocumentTotalsFoot docs={filteredInvoices} homeCurrency={homeCurrency} colSpan={8} noun="invoice" />}
             emptyState={(

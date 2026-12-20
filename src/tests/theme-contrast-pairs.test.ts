@@ -51,7 +51,7 @@ function parseTheme(css: string, selector: string): Theme {
   const match = css.match(new RegExp(`${selector.replace(/[.*]/g, (m) => `\\${m}`)}[^:}\\n]*\\{([^}]*)\\}`));
   if (!match) throw new Error(`theme block ${selector} not found in index.css`);
   const out: Theme = {};
-  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|text|muted|faint|brass-hover|on-brass|brass|pos|neg):\s*(#[0-9A-Fa-f]{6})/g)) {
+  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|text|muted|faint|brass-hover|on-brass|brass|pos|neg|focus):\s*(#[0-9A-Fa-f]{6})/g)) {
     out[decl[1]] = decl[2].toUpperCase();
   }
   return out;
@@ -95,6 +95,21 @@ describe('theme background/foreground pairs (A-260)', () => {
         });
       }
     }
+
+    test(`${themeName}: the dedicated keyboard focus colour meets 3:1 on every surface and focused tint`, () => {
+      const theme = themes[themeName];
+      assert.ok(theme.focus, `${themeName} defines --focus`);
+      for (const surface of ['ink', 'surface', 'panel', 'elevated']) {
+        const ratio = contrastRatio(theme.focus, theme[surface]);
+        assert.ok(ratio >= 3, `${themeName}: --focus on --${surface} is ${ratio.toFixed(2)}:1, below 3:1`);
+      }
+      const alpha = themeName === 'dark' ? 0.15 : 0.1;
+      for (const surface of ['ink', 'surface', 'panel', 'elevated']) {
+        const tinted = composite(theme.brass, theme[surface], alpha);
+        const ratio = contrastRatio(theme.focus, tinted);
+        assert.ok(ratio >= 3, `${themeName}: --focus on brass-tinted --${surface} is ${ratio.toFixed(2)}:1, below 3:1`);
+      }
+    });
 
     test(`${themeName}: the brass label on the tinted chip --brass-soft meets AA`, () => {
       const alpha = themeName === 'dark' ? 0.14 : 0.1;
@@ -170,7 +185,7 @@ describe('theme background/foreground pairs (A-260)', () => {
   });
 
   test('#1333 P1 focus remains visible and reduced motion is respected globally', () => {
-    assert.match(css, /:where\(a, button, input, select, textarea, summary, \[tabindex\], \[role="button"\], \[role="switch"\]\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--brass\)/s);
+    assert.match(css, /:where\(a, button, input, select, textarea, summary, \[tabindex\], \[role="button"\], \[role="switch"\]\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--focus\)/s);
     assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)/);
   });
 

@@ -412,7 +412,7 @@ function BudgetManager() {
                       value={newBudget.targetId}
                       onChange={(e) => setNewBudget({ ...newBudget, targetId: e.target.value })}
                       placeholder={budgetText('budgets.field.accountPlaceholder', 'Select Protocol Node...')}
-                      className="input-field w-full px-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-4 focus:ring-[var(--brass-line)]/10 focus:border-[var(--brass)] transition-all font-black text-[var(--text)] uppercase tracking-widest"
+                      className="input-field w-full px-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-4 focus:ring-[var(--focus)]/10 focus:border-[var(--focus)] transition-all font-black text-[var(--text)] uppercase tracking-widest"
                     />
                     <datalist id={`${formId}-account-list`}>
                       {accounts.map((acc) => (
@@ -434,7 +434,7 @@ function BudgetManager() {
                         required
                         value={minorToMajor(newBudget.amountCents, budgetCurrency)}
                         onChange={(e) => setNewBudget({ ...newBudget, amountCents: TruthEngine.parseAmountToCents(e.target.value || '0', budgetCurrency) })}
-                        className="input-field w-full pl-12 pr-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-4 focus:ring-[var(--brass-line)]/10 focus:border-[var(--brass)] transition-all font-mono font-black text-[var(--text)] text-right text-xl"
+                        className="input-field w-full pl-12 pr-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-4 focus:ring-[var(--focus)]/10 focus:border-[var(--focus)] transition-all font-mono font-black text-[var(--text)] text-right text-xl"
                       />
                     </div>
                   </div>
@@ -443,7 +443,7 @@ function BudgetManager() {
                       <select 
                         value={newBudget.period}
                         onChange={(e) => setNewBudget({ ...newBudget, period: e.target.value })}
-                        className="input-field w-full px-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-4 focus:ring-[var(--brass-line)]/10 focus:border-[var(--brass)] transition-all font-black text-[var(--text)] appearance-none cursor-pointer uppercase tracking-widest"
+                        className="input-field w-full px-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-4 focus:ring-[var(--focus)]/10 focus:border-[var(--focus)] transition-all font-black text-[var(--text)] appearance-none cursor-pointer uppercase tracking-widest"
                       >
                         <option value="monthly">{budgetText('budgets.field.monthly', 'Monthly Cycle')}</option>
                         <option value="quarterly">{budgetText('budgets.field.quarterly', 'Quarterly Cycle')}</option>

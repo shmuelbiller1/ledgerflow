@@ -169,7 +169,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
              </div>
              <div>
                 <div className="flex items-center gap-2">
-                   <h2 id={titleId} className="text-xl font-black uppercase italic text-[var(--text)] dark:text-white tracking-tight leading-none">{algorithm.name}</h2>
+                   <h2 id={titleId} className="text-xl font-black uppercase italic text-[var(--text)] tracking-tight leading-none">{algorithm.name}</h2>
                    <span className="hidden sm:inline-block px-2 py-0.5 bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30/20 text-xs font-medium uppercase tracking-wider rounded">
                      Real-Time Data Connected
                    </span>
@@ -187,7 +187,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
            <div className="w-full md:w-80 border-b md:border-r md:border-b-0 border-[var(--line)] bg-[var(--surface)] flex flex-col shrink-0">
               <div className="p-6 border-b border-[var(--line)] flex items-center justify-between">
                  <div>
-                    <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text)] dark:text-white flex items-center gap-2">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
                        <Play aria-hidden="true" size={14} className="text-[var(--brass)]" /> Analysis Parameters
                     </h3>
                     <p className="text-xs text-[var(--muted)] uppercase tracking-wider mt-1 opacity-60">Tune computational vectors</p>
@@ -215,7 +215,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                          <div className="flex justify-between items-center text-xs font-bold font-mono">
                             <span className="text-xs text-[var(--muted)] uppercase tracking-wider font-sans">{inp.label}</span>
                             {kind === 'number' && (
-                              <span className="text-[var(--text)] dark:text-white">{params[inp.key] as number}</span>
+                              <span className="text-[var(--text)]">{params[inp.key] as number}</span>
                             )}
                          </div>
                          
@@ -294,7 +294,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                  
                  <div className="p-4 bg-[var(--ink)] rounded-xl border border-[var(--line)]">
                     <span className="text-xs uppercase tracking-wider font-black text-[var(--muted)] block mb-2">Ingestion Status</span>
-                    <div className="space-y-1 font-mono text-xs font-bold text-[var(--text)] dark:text-white">
+                    <div className="space-y-1 font-mono text-xs font-bold text-[var(--text)]">
                        <div className="flex justify-between"><span>Transactions:</span> <span className="text-[var(--pos)]">{transactions.length}</span></div>
                        <div className="flex justify-between"><span>Active Accounts:</span> <span className="text-[var(--pos)]">{accounts.length}</span></div>
                     </div>
@@ -310,7 +310,7 @@ export default function ToolSandbox({ toolId, onClose }: ToolSandboxProps) {
                   {withStableKeys(results.metrics, m => m.label).map(({ item: m, key }) => (
                      <div key={key} className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-sm">
                         <span className="text-xs font-medium uppercase tracking-wider text-[var(--muted)] block mb-1">{m.label}</span>
-                        <h4 className="text-3xl font-black text-[var(--text)] dark:text-white tracking-tighter italic">
+                        <h4 className="text-3xl font-black text-[var(--text)] tracking-tighter italic">
                            {m.value}
                         </h4>
                         {m.trend && <p className="text-xs uppercase font-bold text-[var(--pos)] tracking-wider mt-2">{m.trend}</p>}
@@ -398,7 +398,7 @@ rowKey={({ key }) => key}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={"hover:bg-white/5 transition-colors"}
 columns={[
-...tableColumns.map(col => ({ key: col.key, header: col.label, headClassName: "py-2.5 px-3 whitespace-nowrap", className: "py-2.5 px-3 whitespace-nowrap " + (['amount', 'grossSales', 'taxableSales', 'taxCollected', 'taxDue', 'budget', 'actual', 'variance', 'balance', 'debit', 'credit', 'gross', 'net', 'taxes', 'employerBurden', 'liability'].includes(col.key) ? "font-bold text-white" : ""), cell: ({ item: row }: { item: Record<string, unknown> }) => {
+...tableColumns.map(col => ({ key: col.key, header: col.label, headClassName: "py-2.5 px-3 whitespace-nowrap", className: "py-2.5 px-3 whitespace-nowrap " + (['amount', 'grossSales', 'taxableSales', 'taxCollected', 'taxDue', 'budget', 'actual', 'variance', 'balance', 'debit', 'credit', 'gross', 'net', 'taxes', 'employerBurden', 'liability'].includes(col.key) ? "font-bold text-[var(--text)]" : ""), cell: ({ item: row }: { item: Record<string, unknown> }) => {
                                const val = row[col.key];
                                const isFlagType = col.key === 'type';
 return (isFlagType ? (

@@ -72,7 +72,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   </div>
                   <div>
                     <h2 className="text-xl font-black uppercase tracking-tight italic">Global Baseline Billing & Multiplier Registry</h2>
-                    <p className="text-xs text-white/40 font-bold tracking-widest uppercase mt-1">Configure standard fallback coefficients applied automatically or synced globally</p>
+                    <p className="text-xs text-[var(--contrast-fg)]/40 font-bold tracking-widest uppercase mt-1">Configure standard fallback coefficients applied automatically or synced globally</p>
                   </div>
                 </div>
 
@@ -116,12 +116,12 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 )}
               </AnimatePresence>
 
-              {!globalConfigLoaded && <p role="alert" className="text-sm text-white">Global configuration was not loaded; saving is disabled.</p>}
+              {!globalConfigLoaded && <p role="alert" className="text-sm text-[var(--contrast-fg)]">Global configuration was not loaded; saving is disabled.</p>}
               <form onSubmit={handleSaveGlobalConfig} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-6 items-end">
                 {/* Multiplier 1 */}
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
-                    <label htmlFor={`${formId}-credit-multiplier`} className="block text-xs font-bold text-white/50 uppercase tracking-widest ml-0.5">
+                    <label htmlFor={`${formId}-credit-multiplier`} className="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5">
                       Credit Cost Multiplier
                     </label>
                     <span className="text-xs font-mono text-[var(--brass)] font-bold">{globalConfig.creditCostMultiplier}x</span>
@@ -134,9 +134,9 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     step="0.05"
                     value={globalConfig.creditCostMultiplier}
                     onChange={(e) => setGlobalConfig(prev => ({ ...prev, creditCostMultiplier: Number(e.target.value) }))}
-                    className="w-full h-1.5 bg-[var(--surface)]/10 rounded-lg appearance-none cursor-pointer accent-indigo-500 focus:outline-none focus:ring-1 focus:ring-[var(--brass-line)]"
+                    className="w-full h-1.5 bg-[var(--surface)]/10 rounded-lg appearance-none cursor-pointer accent-indigo-500 focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
                   />
-                  <div className="flex justify-between text-xs text-white/30 font-bold uppercase">
+                  <div className="flex justify-between text-xs text-[var(--contrast-fg)]/30 font-bold uppercase">
                     <span>Free</span>
                     <span>Standard (1.0)</span>
                     <span>High (5.0)</span>
@@ -146,7 +146,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                 {/* Multiplier 2 */}
                 <div className="space-y-2">
                   <div className="flex justify-between items-center">
-                    <label htmlFor={`${formId}-spend-multiplier`} className="block text-xs font-bold text-white/50 uppercase tracking-widest ml-0.5">
+                    <label htmlFor={`${formId}-spend-multiplier`} className="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5">
                       Platform spend Multiplier
                     </label>
                     <span className="text-xs font-mono text-[var(--brass)] font-bold">{globalConfig.quotaCentsMultiplier}x</span>
@@ -159,9 +159,9 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                     step="0.05"
                     value={globalConfig.quotaCentsMultiplier}
                     onChange={(e) => setGlobalConfig(prev => ({ ...prev, quotaCentsMultiplier: Number(e.target.value) }))}
-                    className="w-full h-1.5 bg-[var(--surface)]/10 rounded-lg appearance-none cursor-pointer accent-indigo-500 focus:outline-none focus:ring-1 focus:ring-[var(--brass-line)]"
+                    className="w-full h-1.5 bg-[var(--surface)]/10 rounded-lg appearance-none cursor-pointer accent-indigo-500 focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
                   />
-                  <div className="flex justify-between text-xs text-white/30 font-bold uppercase">
+                  <div className="flex justify-between text-xs text-[var(--contrast-fg)]/30 font-bold uppercase">
                     <span>Free Spend</span>
                     <span>1.0x</span>
                     <span>Premium (5.0)</span>
@@ -170,62 +170,62 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
 
                 {/* Self API key credits */}
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-bold text-white/50 uppercase tracking-widest ml-0.5" label="Key Overhead Credits">
+                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label="Key Overhead Credits">
                     <input
                       type="number"
                       min="0"
                       max="1000"
                       value={globalConfig.customKeyCreditCharge}
                       onChange={(e) => setGlobalConfig(prev => ({ ...prev, customKeyCreditCharge: Number(e.target.value || 0) }))}
-                      className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-white focus:border-[var(--brass)] outline-none transition-all"
+                      className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-[var(--contrast-fg)] focus:border-[var(--focus)] outline-none transition-all"
                     />
                   </Labelled>
-                  <p className="text-xs text-white/30 uppercase font-black">standard: 10 per call</p>
+                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">standard: 10 per call</p>
                 </div>
 
                 {/* Self API key cents */}
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-bold text-white/50 uppercase tracking-widest ml-0.5" label="Key Overhead Cents">
+                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label="Key Overhead Cents">
                     <input
                       type="number"
                       min="0"
                       max="100"
                       value={globalConfig.customKeyCentsCharge}
                       onChange={(e) => setGlobalConfig(prev => ({ ...prev, customKeyCentsCharge: Number(e.target.value || 0) }))}
-                      className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-white focus:border-[var(--brass)] outline-none transition-all"
+                      className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-[var(--contrast-fg)] focus:border-[var(--focus)] outline-none transition-all"
                     />
                   </Labelled>
-                  <p className="text-xs text-white/30 uppercase font-black">standard: 0 cents</p>
+                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">standard: 0 cents</p>
                 </div>
 
                 {/* User Limit Cap */}
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-bold text-white/50 uppercase tracking-widest ml-0.5" label="User Registration Limit">
+                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label="User Registration Limit">
                     <input
                       type="number"
                       min="1"
                       max="10000"
                       value={globalConfig.maxRegistrationLimit ?? 100}
                       onChange={(e) => setGlobalConfig(prev => ({ ...prev, maxRegistrationLimit: Number(e.target.value || 0) }))}
-                      className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-white focus:border-[var(--brass)] outline-none transition-all"
+                      className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-[var(--contrast-fg)] focus:border-[var(--focus)] outline-none transition-all"
                     />
                   </Labelled>
-                  <p className="text-xs text-white/30 uppercase font-black">limit total users</p>
+                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">limit total users</p>
                 </div>
 
                 {/* Free Tx Cap */}
                 <div className="space-y-2">
-                  <Labelled labelClassName="block text-xs font-bold text-white/50 uppercase tracking-widest ml-0.5" label="Free Tier Tx Cap">
+                  <Labelled labelClassName="block text-xs font-bold text-[var(--contrast-fg)]/50 uppercase tracking-widest ml-0.5" label="Free Tier Tx Cap">
                     <input
                       type="number"
                       min="1"
                       max="100000"
                       value={globalConfig.freeWorkspaceTxCap ?? 100}
                       onChange={(e) => setGlobalConfig(prev => ({ ...prev, freeWorkspaceTxCap: Number(e.target.value || 0) }))}
-                      className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-white focus:border-[var(--brass)] outline-none transition-all"
+                      className="input-field w-full h-11 bg-[var(--surface)]/5 border border-white/10 rounded-xl px-4 text-xs font-mono font-bold text-[var(--contrast-fg)] focus:border-[var(--focus)] outline-none transition-all"
                     />
                   </Labelled>
-                  <p className="text-xs text-white/30 uppercase font-black">cap per free workspace</p>
+                  <p className="text-xs text-[var(--contrast-fg)]/30 uppercase font-black">cap per free workspace</p>
                 </div>
 
                 {/* Submit button */}

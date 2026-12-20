@@ -123,7 +123,7 @@ function AuditLogViewerForUser() {
                 value={filters.userId}
                 onChange={handleFilterChange}
                 placeholder="Filter by Actor..."
-                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[var(--brass)]"
+                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[var(--focus)]"
               />
             </div>
           </div>
@@ -137,7 +137,7 @@ function AuditLogViewerForUser() {
                 value={filters.workspaceId}
                 onChange={handleFilterChange}
                 placeholder="Filter by Workspace..."
-                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[var(--brass)]"
+                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[var(--focus)]"
               />
             </div>
           </div>
@@ -147,7 +147,7 @@ function AuditLogViewerForUser() {
                 name="action"
                 value={filters.action}
                 onChange={handleFilterChange}
-                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 py-2 text-xs font-medium outline-none focus:border-[var(--brass)]"
+                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 py-2 text-xs font-medium outline-none focus:border-[var(--focus)]"
               >
                 <option value="">All Actions</option>
                 <option value="ADMIN_WORKSPACE_UPDATED">Workspace Update</option>
@@ -166,7 +166,7 @@ function AuditLogViewerForUser() {
                 name="startDate"
                 value={filters.startDate}
                 onChange={handleFilterChange}
-                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[var(--brass)]"
+                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[var(--focus)]"
               />
             </div>
           </div>

@@ -57,7 +57,7 @@ export default function SystemArchitecture({ isOpen, onClose, transactions, acco
                   <div>
                      <h3 className="text-[var(--faint)] text-xs font-medium uppercase tracking-wider mb-2">Analytical Summary</h3>
                      <p className="text-xs leading-relaxed text-[var(--faint)]">
-                        The {BRAND_NAME} data pipeline implements a <span className="text-white font-bold italic">Deterministic Intelligence</span> protocol. 
+                        The {BRAND_NAME} data pipeline implements a <span className="text-[var(--text)] font-bold italic">Deterministic Intelligence</span> protocol. 
                         Every transaction passes through O(1) Bloom filters, MinHash Entity Resolution, and Trend Analysis 
                         before being committed to the ledger.
                      </p>

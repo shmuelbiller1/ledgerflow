@@ -6,7 +6,7 @@ import type { ReportLabelFilterValue } from '../../lib/reportLabelScope';
 import { useReportText } from './useReportText';
 
 
-const field = 'bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal';
+const field = 'bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal';
 
 /**
  * EU-E4: the label filter a report shows when it can honour it — one of the workspace's labels (not Category) and

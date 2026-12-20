@@ -192,7 +192,7 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
             <div className="flex items-start gap-3 p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl">
                <Fingerprint className="text-[var(--brass)] shrink-0 mt-0.5" size={16} />
                <p className="text-xs text-[var(--muted)] leading-relaxed font-medium">
-                  {reportText('r.the-statistical-distribution-aligns', 'The statistical distribution aligns')} <span className="text-white font-bold">{riskLevel === 'NOMINAL' ? reportText('r.nominally', 'nominally') : reportText('r.irregularly', 'irregularly')}</span> {reportText('r.with-logarithmic-scales', 'with logarithmic scales.')} {riskLevel !== 'NOMINAL' && reportText('r.a-deviation-in-digit-frequency-marks-potential-a', 'A deviation in digit frequency marks potential administrative processing issues.')}
+                  {reportText('r.the-statistical-distribution-aligns', 'The statistical distribution aligns')} <span className="text-[var(--text)] font-bold">{riskLevel === 'NOMINAL' ? reportText('r.nominally', 'nominally') : reportText('r.irregularly', 'irregularly')}</span> {reportText('r.with-logarithmic-scales', 'with logarithmic scales.')} {riskLevel !== 'NOMINAL' && reportText('r.a-deviation-in-digit-frequency-marks-potential-a', 'A deviation in digit frequency marks potential administrative processing issues.')}
                </p>
             </div>
           </div>
@@ -241,7 +241,7 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
                <button 
                  onClick={handleGenerateAuditReport}
                  disabled={isRunning}
-                 className="w-full h-11 bg-[var(--brass)] hover:opacity-90 text-black rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-3xs"
+                 className="w-full h-11 bg-[var(--brass)] hover:opacity-90 text-[var(--on-brass)] rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-3xs"
                >
                  {isRunning ? <Loader2 size={12} className="animate-spin" /> : <FileText size={12} />}
                  {isRunning ? reportText('r.analyzing-ledger', 'Analyzing Ledger...') : reportText('r.execute-full-forensic-scan', 'Execute Full Forensic Scan')}

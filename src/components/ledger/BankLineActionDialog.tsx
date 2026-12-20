@@ -149,7 +149,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
         </p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">Cancel</button>
-          <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? 'Saving…' : mode === 'pay' ? 'Record payment' : 'Split'}</button>
+          <button type="submit" disabled={busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? 'Saving…' : mode === 'pay' ? 'Record payment' : 'Split'}</button>
         </div>
       </form>
     </div>

@@ -279,7 +279,7 @@ function ScopedFxRevaluationPanel() {
         {plan && !plan.posted && (
           <button type="button" disabled={busy || nothingToPost || !canRun} onClick={() => run('run')}
             title={canRun ? 'Posts the entry and the one that reverses it tomorrow' : 'Owners and accountants post ledger entries'}
-            className="rounded-lg bg-[var(--brass)] px-3 py-2 text-xs font-bold text-black disabled:opacity-50">
+            className="rounded-lg bg-[var(--brass)] px-3 py-2 text-xs font-bold text-[var(--on-brass)] disabled:opacity-50">
             Post it
           </button>
         )}

@@ -178,7 +178,7 @@ export function GlobalDefaultsPanel() {
                   value={String(form[f.key] ?? '')}
                   disabled={applying}
                   onChange={e => updateField(f.key, e.target.value === '' ? undefined : Number(e.target.value))}
-                  className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-sm font-mono focus:border-[var(--brass)] focus:ring-2 focus:ring-[var(--brass)]/20 transition-all"
+                  className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-sm font-mono focus:border-[var(--focus)] focus:ring-2 focus:ring-[var(--focus)] transition-all"
                 />
               </Labelled>
               <p className="text-xs text-[var(--muted)]">{f.hint}</p>

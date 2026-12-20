@@ -82,21 +82,28 @@ test('expandable sections share one primitive with a visible chevron and native 
 test('dashboard refresh is one atomic snapshot shared by summary cards and widgets', () => {
   assert.doesNotMatch(widgets, /widgetSnapshots/, 'the per-widget refresh map is retired');
   assert.match(widgets, /interface DashboardSnapshot/);
-  assert.match(widgets, /activeSnapshot/);
-  assert.match(widgets, /sameRefs\(/);
+  assert.match(widgets, /freshSnapshotValue/);
+  assert.match(widgets, /SNAPSHOT_REFS/);
+  assert.doesNotMatch(widgets, /activeSnapshot|sameRefs\(/, 'per-collection freshness replaces whole-snapshot invalidation');
   assert.match(widgets, /SUMMARY_KEYS/);
-  const summaryBlock = widgets.slice(widgets.indexOf('aria-label="Dashboard at a glance"'), widgets.indexOf('<ExpandableSection title="Customize widgets"'));
+  const summaryStart = widgets.indexOf('aria-label="Dashboard at a glance"');
+  const summaryBlock = widgets.slice(summaryStart, widgets.indexOf('{viewsBar}', summaryStart));
   assert.ok(summaryBlock.includes('summaryReady ? formatCurrency(item.cents ?? 0, currency)'));
   assert.doesNotMatch(summaryBlock, /state\.transactions|useLedgerStore\.getState\(\)\.transactions/, 'summary does not bypass the effective snapshot');
   // Failed or partial refresh: report and stop before committing any snapshot.
   assert.match(widgets, /if \(failedKeys\.length\)[\s\S]*?setRefreshError[\s\S]*?return;/);
   assert.doesNotMatch(widgets, /Object\.keys\(updates\)/);
-  // Opening balances apply to the effective (snapshot) transactions, not only the global store.
+  // One serializable server snapshot, with separate reads only as a fallback.
+  assert.match(widgets, /\/api\/v1\/balances\/dashboard-snapshot/);
+  assert.match(widgets, /liveRefs: startedRefs/);
+  assert.match(widgets, /snapshot\.liveRefs\[SNAPSHOT_REFS\[key\]\] === liveRefs\[SNAPSHOT_REFS\[key\]\]/);
+  // Opening balances apply to the effective (snapshot) transactions and the cut-off day fingerprint.
   assert.match(widgets, /foldServerOpening\(scoped\.transactions, effectiveOpening\)/);
+  assert.match(widgets, /openingDayFingerprint\(scoped\.transactions, opening\.asOf\)/);
   assert.match(widgets, /openingMismatch/);
-  // Live updates supersede the snapshot.
-  assert.match(widgets, /sameRefs\(startedRefs, liveCollections\(\)\)/);
-  assert.match(widgets, /sameRefs\(snapshot\.liveRefs, liveRefs\)/);
+  // A successful refresh recovers from the initial loading state; Refresh stays available when every widget is hidden.
+  assert.match(widgets, /const summaryReady = valid && data && !partial\.length && \(isGuest \|\| PARTIAL_KEYS\.every\(key => loaded\[key\] \|\| freshFromSnapshot\(key\)\)\)/);
+  assert.match(widgets, /disabled=\{isGuest \|\| refreshing\}/);
   assert.match(widgets, /data-testid="dashboard-refresh-error"/);
 });
 

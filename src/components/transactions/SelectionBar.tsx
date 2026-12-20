@@ -91,7 +91,7 @@ export default function SelectionBar({
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }}
-            className="input-field w-48 bg-[var(--contrast-bg)] text-xs font-medium uppercase tracking-wider px-4 py-2.5 rounded-xl border-none outline-none text-[var(--faint)] hover:text-[var(--contrast-fg)] transition-all focus:ring-1 focus:ring-[var(--brass)] placeholder:text-[var(--muted)]"
+            className="input-field w-48 bg-[var(--contrast-bg)] text-xs font-medium uppercase tracking-wider px-4 py-2.5 rounded-xl border-none outline-none text-[var(--faint)] hover:text-[var(--contrast-fg)] transition-all focus:ring-1 focus:ring-[var(--focus)] placeholder:text-[var(--muted)]"
           />
           <datalist id="selection-bulk-account">
             {choices.map(c => (
@@ -113,7 +113,7 @@ export default function SelectionBar({
             <input aria-label="Set label" list="selection-label-values" placeholder="Set label…" value={valueText}
               onChange={e => setValueText(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); applyLabel(); } }}
-              className="input-field w-36 bg-[var(--surface)] text-xs font-medium px-3 py-2.5 rounded-xl outline-none text-[var(--faint)] focus:ring-1 focus:ring-[var(--brass)] placeholder:text-[var(--muted)]" />
+              className="input-field w-36 bg-[var(--surface)] text-xs font-medium px-3 py-2.5 rounded-xl outline-none text-[var(--faint)] focus:ring-1 focus:ring-[var(--focus)] placeholder:text-[var(--muted)]" />
             <datalist id="selection-label-values">
               {labelValues.map(n => <option key={n.id} value={n.description} />)}
             </datalist>

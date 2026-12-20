@@ -90,7 +90,7 @@ export default function LedgerInterruptOverlay() {
                 <span className="inline-flex px-3 py-1 bg-[var(--neg)]/20 text-[var(--neg)] border border-[var(--neg)]/30/30 text-xs font-medium uppercase tracking-wider rounded-lg">
                   TRIPLE-ENTRY SECURITY PROTOCOL BREACHED
                 </span>
-                <h2 id={overlayTitleId} className="text-2xl md:text-4xl font-extrabold text-white tracking-tight leading-none">
+                <h2 id={overlayTitleId} className="text-2xl md:text-4xl font-extrabold text-[var(--contrast-fg)] tracking-tight leading-none">
                   Ledger Disparity Identified
                 </h2>
                 <p className="text-[var(--faint)] text-xs tracking-wider uppercase font-mono mt-1">
@@ -175,7 +175,7 @@ export default function LedgerInterruptOverlay() {
 
                 <button
                   onClick={handleOverride}
-                  className="px-6 py-3 bg-transparent hover:bg-[var(--surface)]/5 active:scale-95 text-[var(--faint)] hover:text-white rounded-xl text-xs font-medium uppercase tracking-wider transition-all"
+                  className="px-6 py-3 bg-transparent hover:bg-[var(--surface)]/5 active:scale-95 text-[var(--faint)] hover:text-[var(--contrast-fg)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all"
                  aria-label="Safe Bypass">
                   Safe Bypass
                 </button>

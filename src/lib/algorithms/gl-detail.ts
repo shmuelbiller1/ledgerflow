@@ -121,7 +121,7 @@ export const GL_DETAIL_ALGO: AlgorithmDefinition = {
         { label: 'Transactions', value: sourceTransactionIds.size, color: 'text-indigo-400' },
         { label: 'Total Debits', value: formatCurrency(totalDebits, ctx.reportingCurrency), color: 'text-emerald-400' },
         { label: 'Total Credits', value: formatCurrency(totalCredits, ctx.reportingCurrency), color: 'text-emerald-400' },
-        { label: 'Net Change', value: formatCurrency(totalDebits - totalCredits, ctx.reportingCurrency), color: 'text-white' }
+        { label: 'Net Change', value: formatCurrency(totalDebits - totalCredits, ctx.reportingCurrency), color: 'text-[var(--text)]' }
       ],
       charts: [],
       insights: [

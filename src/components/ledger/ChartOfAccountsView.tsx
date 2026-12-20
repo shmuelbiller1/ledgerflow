@@ -203,7 +203,7 @@ rowKey={({ account }) => account.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={({ depth, account }) => cn(
           "group hover:bg-[var(--ink)] transition-colors cursor-pointer border-b border-[var(--line)]",
-          depth > 0 && "bg-[var(--ink)]/20", focusedAccount === account.id && 'ring-2 ring-inset ring-[var(--brass)]'
+          depth > 0 && "bg-[var(--ink)]/20", focusedAccount === account.id && 'ring-2 ring-inset ring-[var(--focus)]'
         )}
 rowProps={({ account }) => ({ id: recordElementId('account', account.id), 'aria-current': focusedAccount === account.id ? 'true' : undefined })}
 emptyRow={accounts.length === 0 && !requestedAccount && !capped ? <tr>

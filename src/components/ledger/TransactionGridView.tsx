@@ -58,7 +58,7 @@ export function TransactionGridView(model: TransactionGridModel) {
       className={cn(
         "ledger-card flex flex-col min-h-full transition-all bg-[var(--surface)] border border-[var(--line)] shadow-sm relative",
         isCompactMode && "rounded-none border-none",
-        dragActive && "ring-4 ring-[var(--brass-line)] ring-inset"
+        dragActive && "ring-4 ring-[var(--focus)] ring-inset"
       )}
     >
       {dragActive && (
@@ -97,8 +97,8 @@ export function TransactionGridView(model: TransactionGridModel) {
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-white/50 uppercase tracking-widest leading-none mb-1">AI Processor</p>
-                  <p className="text-xs font-medium text-white truncate">{item.name}</p>
+                  <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest leading-none mb-1">AI Processor</p>
+                  <p className="text-xs font-medium text-[var(--text)] truncate">{item.name}</p>
                 </div>
                 {item.status === 'error' && (
                   <button
@@ -106,7 +106,7 @@ export function TransactionGridView(model: TransactionGridModel) {
                     onClick={() => setParsingQueue(parsingQueue.filter(i => i.id !== item.id))}
                     className="p-1 hover:bg-[var(--surface)]/10 rounded"
                   >
-                    <Plus aria-hidden="true" size={10} className="text-white rotate-45" />
+                    <Plus aria-hidden="true" size={10} className="text-[var(--text)] rotate-45" />
                   </button>
                 )}
               </motion.div>

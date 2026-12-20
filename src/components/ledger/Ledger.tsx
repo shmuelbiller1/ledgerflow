@@ -57,7 +57,7 @@ const TabButton = ({ label, icon: Icon, active, onClick, cardKey }: { id: SubTab
     className={cn(
       "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap border cursor-pointer",
       active 
-        ? "bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-black font-bold border-[var(--brass-line)] shadow-sm" 
+        ? "bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] font-bold border-[var(--brass-line)] shadow-sm" 
         : "bg-[var(--surface)] border-[var(--line)]/80 text-[var(--muted)] hover:border-[var(--brass-line)]/60 hover:text-[var(--text)] shadow-3xs"
     )}
    >
@@ -339,7 +339,7 @@ const Ledger = React.memo(() => {
             </button>
             <button aria-label="Append Node: add account"
               onClick={() => setActiveModal('account')}
-              className="h-10 px-5 bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-black hover:opacity-95 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg cursor-pointer active:scale-95"
+              className="h-10 px-5 bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] hover:opacity-95 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg cursor-pointer active:scale-95"
             >
               <Plus aria-hidden="true" size={14} className="stroke-[3px]" />
               <LexiconText cardKey="ledger.button.appendNode" defaultVal="Append Node" />
@@ -534,7 +534,7 @@ const Ledger = React.memo(() => {
                         value={newAccount.code}
                         onChange={(e) => setNewAccount({ ...newAccount, code: e.target.value })}
                         placeholder="e.g. 1001"
-                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--brass-line)] focus:bg-[var(--ink)] transition-all font-mono text-[var(--text)]"
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-mono text-[var(--text)]"
                       />
                     </Labelled>
                   </div>
@@ -543,7 +543,7 @@ const Ledger = React.memo(() => {
                       <select 
                         value={newAccount.type}
                         onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value as ChartAccount['type'] })}
-                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--brass-line)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)] appearance-none cursor-pointer"
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)] appearance-none cursor-pointer"
                       >
                         <option value="asset">Asset</option>
                         <option value="liability">Liability</option>
@@ -563,7 +563,7 @@ const Ledger = React.memo(() => {
                       value={newAccount.name}
                       onChange={(e) => setNewAccount({ ...newAccount, name: e.target.value })}
                       placeholder="e.g. Main Operating Account"
-                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--brass-line)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
                     />
                   </Labelled>
                 </div>
@@ -575,7 +575,7 @@ const Ledger = React.memo(() => {
                       value={newAccount.category}
                       onChange={(e) => setNewAccount({ ...newAccount, category: e.target.value })}
                       placeholder="e.g. Current Assets"
-                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--brass-line)] focus:bg-[var(--ink)] transition-all text-[var(--text)]"
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all text-[var(--text)]"
                     />
                   </Labelled>
                 </div>
@@ -587,7 +587,7 @@ const Ledger = React.memo(() => {
                       onChange={(e) => setNewAccount({ ...newAccount, description: e.target.value })}
                       placeholder="Briefly describe the purpose of this account..."
                       rows={3}
-                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--brass-line)] focus:bg-[var(--ink)] transition-all resize-none text-[var(--text)]"
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all resize-none text-[var(--text)]"
                     />
                   </Labelled>
                 </div>
@@ -605,7 +605,7 @@ const Ledger = React.memo(() => {
                           setNewAccount({ ...newAccount, parentId: acc ? acc.id : e.target.value });
                         }}
                         placeholder="None (Root)"
-                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--brass-line)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
                       />
                       {/* K-14: only the accounts this one may sit inside are offered */}
                       <datalist id={`${formId}-parent-account-options`}>
@@ -625,7 +625,7 @@ const Ledger = React.memo(() => {
                           // MU-01: in the books' currency's minor units (whole yen, three-decimal dinars)
                           setNewAccount({ ...newAccount, openingBalanceCents: readAmountCents(e.target.value, { currency: bookCurrency }) ?? 0 });
                         }}
-                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--brass-line)] focus:bg-[var(--ink)] transition-all font-mono text-[var(--text)] text-right"
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-mono text-[var(--text)] text-right"
                       />
                     </Labelled>
                     {/* N-13: the rule every report uses (src/lib/accountUtils.ts openingDebitCents) */}
@@ -639,7 +639,7 @@ const Ledger = React.memo(() => {
                       type="date" 
                       value={newAccount.asOfDate}
                       onChange={(e) => setNewAccount({ ...newAccount, asOfDate: e.target.value })}
-                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--brass-line)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
                     />
                   </Labelled>
                 </div>

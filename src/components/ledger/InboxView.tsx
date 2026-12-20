@@ -443,7 +443,7 @@ export default function InboxView() {
                     else if (key === 'l') { e.preventDefault(); labelRefs.current[t.id]?.focus(); }
                     else if (key === 'r') { e.preventDefault(); toggleAlways(t.id); }
                   }}
-                  className="option-state flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 hover:bg-[var(--ink)] focus:outline-2 focus:outline-[var(--brass)] rounded-xl transition-colors border border-transparent hover:border-[var(--line)]">
+                  className="option-state flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 hover:bg-[var(--ink)] focus:outline-2 focus:outline-[var(--focus)] rounded-xl transition-colors border border-transparent hover:border-[var(--line)]">
                   <div className="flex items-center gap-4">
                     <div className="w-2 h-2 rounded-full bg-[var(--brass)]"></div>
                     <div>

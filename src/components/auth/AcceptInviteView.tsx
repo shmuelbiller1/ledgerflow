@@ -168,7 +168,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
                   onClick={() => {
                     if (setActiveTab) setActiveTab('auth' as unknown as string);
                   }}
-                  className="w-full py-2.5 bg-[var(--warn)] hover:bg-[var(--warn)] text-black font-bold text-xs rounded-xl transition-all"
+                  className="w-full py-2.5 bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] font-bold text-xs rounded-xl transition-all"
                 >
                   Sign In / Create Account
                 </button>

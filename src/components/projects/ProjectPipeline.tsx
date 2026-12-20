@@ -132,7 +132,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
             key={stage.id} 
             className={cn(
               "flex-1 min-w-[340px] max-w-[380px] flex flex-col h-full rounded-xl border p-4 transition-all duration-300 relative",
-              dragOverStage === stage.id ? "bg-[var(--surface)] border-[var(--brass-line)] ring-4 ring-[var(--brass-line)]" : "bg-[var(--ink)]/50 border-[var(--line)]/60"
+              dragOverStage === stage.id ? "bg-[var(--surface)] border-[var(--brass-line)] ring-4 ring-[var(--focus)]" : "bg-[var(--ink)]/50 border-[var(--line)]/60"
             )}
             onDragOver={(e) => handleDragOver(e, stage.id)}
             onDragLeave={handleDragLeave}

@@ -188,16 +188,16 @@ const TransactionRow = React.memo(({
             checked={isSelected}
             onChange={(e) => { e.stopPropagation(); onToggleSelection(tx.id); }}
             className={cn(
-              "w-4 h-4 rounded border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)]/20 cursor-pointer relative z-10 accent-ledger-ink transition-all group-hover/active:border-white/40",
+              "w-4 h-4 rounded border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)]/20 cursor-pointer relative z-10 accent-ledger-ink transition-all group-hover/active:border-[var(--ink)]/40",
               isCompactMode && "w-3.5 h-3.5"
             )}
           />
         </div>
         <div className={cn(
-          "px-4 text-[var(--muted)] font-mono whitespace-nowrap text-xs h-full flex items-center border-r border-[var(--line)]/50 transition-colors group-hover/active:text-white/60", 
+          "px-4 text-[var(--muted)] font-mono whitespace-nowrap text-xs h-full flex items-center border-r border-[var(--line)]/50 transition-colors group-hover/active:text-[var(--ink)]/60", 
           isProMode && "px-2 text-xs",
           isCompactMode && "px-1 text-xs",
-          isFocused && focusedField === 'date' && "ring-2 ring-inset ring-[var(--brass-line)] bg-[var(--brass)]/5"
+          isFocused && focusedField === 'date' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
         )}>
           <InlineEdit kind="date" value={displayTx.date} label={`Date of ${displayTx.description || 'this entry'}`} canEdit={canEditDate}
             display={displayTx.date ? formatDate(displayTx.date) : 'N/A'} onSave={v => onUpdate?.(tx.id, { date: String(v) })}
@@ -205,9 +205,9 @@ const TransactionRow = React.memo(({
         </div>
         <div 
           className={cn(
-            "px-4 font-bold text-[var(--text)] transition-colors text-xs h-full flex flex-col justify-center relative border-r border-[var(--line)]/50 group-hover/active:text-white", 
+            "px-4 font-bold text-[var(--text)] transition-colors text-xs h-full flex flex-col justify-center relative border-r border-[var(--line)]/50 group-hover/active:text-[var(--ink)]", 
             isProMode && "px-2 text-xs",
-            isFocused && focusedField === 'description' && "ring-2 ring-inset ring-[var(--brass-line)] bg-[var(--brass)]/5",
+            isFocused && focusedField === 'description' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5",
             "overflow-hidden"
           )} 
           dir="auto"
@@ -225,7 +225,7 @@ const TransactionRow = React.memo(({
                     data-testid="attachment-badge"
                     title={`${displayTx.fileUrls.length} attachment${displayTx.fileUrls.length === 1 ? '' : 's'}`}
                     aria-label={`${displayTx.fileUrls.length} attachment${displayTx.fileUrls.length === 1 ? '' : 's'}`}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium uppercase tracking-wider border bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)] border-[var(--brass)]/20 shrink-0 select-none group-hover/active:bg-[var(--brass)] group-hover/active:text-[var(--on-brass)] group-hover/active:border-white/20"
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium uppercase tracking-wider border bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)] border-[var(--brass)]/20 shrink-0 select-none group-hover/active:bg-[var(--brass)] group-hover/active:text-[var(--on-brass)] group-hover/active:border-[var(--ink)]/20"
                   >
                     <Paperclip aria-hidden="true" size={10} className="shrink-0" />
                     <span>{displayTx.fileUrls.length}</span>
@@ -238,7 +238,7 @@ const TransactionRow = React.memo(({
                 )}
               </div>
               {!isCompactMode && tx.verification?.hash && (
-                <span className="text-xs text-[var(--muted)] font-mono flex items-center gap-1 transition-colors group-hover/active:text-white/40">
+                <span className="text-xs text-[var(--muted)] font-mono flex items-center gap-1 transition-colors group-hover/active:text-[var(--ink)]/40">
                   <Zap aria-hidden="true" size={9} className={isLocked ? "text-[var(--warn)]" : "text-[var(--pos)]"} />
                   {tx.verification.hash.slice(0, 8)} {isLocked && <span className="text-xs font-black tracking-widest uppercase bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)] px-1.5 py-0.5 border border-[var(--warn-line)]/20 rounded font-sans scale-90 origin-left">SEALED</span>}
                 </span>
@@ -250,7 +250,7 @@ const TransactionRow = React.memo(({
             "px-4 h-full flex items-center border-r border-[var(--line)]/50", 
             isProMode && "px-2", 
             isCompactMode && "px-1",
-            isFocused && focusedField === 'category' && "ring-2 ring-inset ring-[var(--brass-line)] bg-[var(--brass)]/5"
+            isFocused && focusedField === 'category' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-col gap-0.5 w-full min-w-0">
               {(() => {
@@ -284,7 +284,7 @@ const TransactionRow = React.memo(({
                 <span 
                   key={`tag-${tag}`}
                   dir="auto"
-                  className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-widest truncate w-full border transition-all bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)] group-hover/active:bg-[var(--brass)] group-hover/active:text-[var(--on-brass)] group-hover/active:border-white/20"
+                  className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-widest truncate w-full border transition-all bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)] group-hover/active:bg-[var(--brass)] group-hover/active:text-[var(--on-brass)] group-hover/active:border-[var(--ink)]/20"
                 >
                   <HighlightMatch text={tag} match={searchTerm} />
                 </span>
@@ -296,7 +296,7 @@ const TransactionRow = React.memo(({
           <div className={cn(
             "px-4 h-full flex items-center border-r border-[var(--line)]/50", 
             isProMode && "px-2",
-            isFocused && focusedField === 'project' && "ring-2 ring-inset ring-[var(--brass-line)] bg-[var(--brass)]/5"
+            isFocused && focusedField === 'project' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
               {lineProject && (
@@ -307,7 +307,7 @@ const TransactionRow = React.memo(({
                   }}
                   aria-label={lineProject}
                   dir="auto"
-                  className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] hover:border-[var(--line)] transition-colors truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10"
+                  className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] hover:border-[var(--line)] transition-colors truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10"
                 >
                   <HighlightMatch text={lineProject} match={searchTerm} />
                 </button>
@@ -319,13 +319,13 @@ const TransactionRow = React.memo(({
           <div className={cn(
             "px-4 h-full flex items-center border-r border-[var(--line)]/50", 
             isProMode && "px-2",
-            isFocused && focusedField === 'class' && "ring-2 ring-inset ring-[var(--brass-line)] bg-[var(--brass)]/5"
+            isFocused && focusedField === 'class' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
               <InlineEdit value={classText} label={`Class of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
                 placeholder="—" suggestions={classes} onSave={v => setOnLines('class', v)}
                 display={classText ? (
-                  <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10">
+                  <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
                     <HighlightMatch text={classText} match={searchTerm} />
                   </span>
                 ) : null} />
@@ -336,13 +336,13 @@ const TransactionRow = React.memo(({
           <div className={cn(
             "px-4 h-full flex items-center border-r border-[var(--line)]/50", 
             isProMode && "px-2",
-            isFocused && focusedField === 'location' && "ring-2 ring-inset ring-[var(--brass-line)] bg-[var(--brass)]/5"
+            isFocused && focusedField === 'location' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
               <InlineEdit value={locationText} label={`Location of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
                 placeholder="—" suggestions={locations} onSave={v => setOnLines('location', v)}
                 display={locationText ? (
-                  <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10">
+                  <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
                     <HighlightMatch text={locationText} match={searchTerm} />
                   </span>
                 ) : null} />
@@ -355,7 +355,7 @@ const TransactionRow = React.memo(({
             isInflow(tx, accounts)
               ? "text-[var(--pos)] group-hover/active:text-[var(--pos)]"
               : "text-[var(--neg)] group-hover/active:text-[var(--neg)]",
-            isFocused && focusedField === 'amountCents' && "ring-2 ring-inset ring-[var(--brass-line)] bg-[var(--brass)]/5"
+            isFocused && focusedField === 'amountCents' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}
         >
           <span data-testid="tx-amount" className={cn("relative z-10 tabular-nums tracking-tight whitespace-nowrap", isPrivacyMode && "blur-[6px] select-none pointer-events-none opacity-20 transition-all")}>
@@ -372,7 +372,7 @@ const TransactionRow = React.memo(({
         </div>
         {!isMobileGrid && !isTabletGrid && show('balance') && (
           <div className={cn(
-            "px-4 text-right font-bold font-mono text-[var(--muted)] text-xs h-full flex items-center justify-end border-r border-[var(--line)]/50 transition-colors group-hover/active:text-white/60 whitespace-nowrap tabular-nums",
+            "px-4 text-right font-bold font-mono text-[var(--muted)] text-xs h-full flex items-center justify-end border-r border-[var(--line)]/50 transition-colors group-hover/active:text-[var(--ink)]/60 whitespace-nowrap tabular-nums",
             isProMode && "px-2 text-xs"
           )}>
             {formatCurrency(tx.balanceCents || 0)}
@@ -382,7 +382,7 @@ const TransactionRow = React.memo(({
           <div className={cn(
             "px-4 text-center h-full flex items-center justify-center border-r border-[var(--line)]/50", 
             isProMode && "px-2",
-            isFocused && focusedField === 'status' && "ring-2 ring-inset ring-[var(--brass-line)] bg-[var(--brass)]/5"
+            isFocused && focusedField === 'status' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <span className={cn(
               "px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider border transition-all",
@@ -390,7 +390,7 @@ const TransactionRow = React.memo(({
               tx.status === 'flagged' ? "bg-[var(--warn)]/10 text-[var(--warn)] border-[var(--warn-line)]/20 group-hover/active:bg-[var(--warn)] group-hover:text-[var(--on-warn)]" :
               tx.status === 'void' ? "bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30/20 group-hover/active:bg-[var(--neg)] group-hover:text-[var(--on-neg)]" :
               tx.status === 'draft' ? "bg-[var(--muted)]/10 text-[var(--muted)] border-[var(--line)]/20 group-hover/active:bg-[var(--muted)]/20 group-hover/active:text-[var(--text)]" :
-              "bg-[var(--ink)] text-[var(--muted)] border-[var(--line)] group-hover/active:bg-[var(--surface)]/10 group-hover/active:text-white group-hover/active:border-white/20",
+              "bg-[var(--ink)] text-[var(--muted)] border-[var(--line)] group-hover/active:bg-[var(--surface)]/10 group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20",
               tx.lines?.some(l => l.isAnalyticalTagged) && "border-[var(--warn-line)] shadow-[0_0_8px_rgba(245,158,11,0.3)]"
             )}>
               {tx.status || tx.type}
@@ -398,7 +398,7 @@ const TransactionRow = React.memo(({
           </div>
         )}
         {!isMobileGrid && !isTabletGrid && (
-          <div className={cn("px-4 text-right h-full flex items-center justify-end group-hover/active:text-white")}>
+          <div className={cn("px-4 text-right h-full flex items-center justify-end group-hover/active:text-[var(--ink)]")}>
             {isLocked ? (
               <div className="flex items-center justify-end gap-1.5">
                 <div className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[var(--muted)] bg-[var(--warn-soft)] px-2 py-1 rounded border border-[var(--warn-line)]/20 shrink-0 select-none">

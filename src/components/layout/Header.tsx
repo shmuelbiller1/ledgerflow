@@ -89,7 +89,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
                 {collaborators.slice(0, 3).map((c, idx) => (
                   <div 
                     key={c.id} 
-                    className={`w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center text-white ring-1 ring-white ${idx > 0 ? '-ms-1.5' : ''}`}
+                    className={`w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center text-[var(--contrast-fg)] ring-1 ring-[var(--contrast-fg)] ${idx > 0 ? '-ms-1.5' : ''}`}
                     style={{ backgroundColor: c.color }}
                     title={`${c.name} (${c.email})`}
                   >
@@ -192,7 +192,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
               <button
                 onClick={() => setActiveTab('system-command-center' as unknown as string)}
                 title="Open Admin Control Panel"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-bold text-[var(--brass)] bg-[var(--brass-soft)] hover:bg-[var(--brass)] hover:text-black border border-[var(--brass-line)] rounded-md transition-colors cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-bold text-[var(--brass)] bg-[var(--brass-soft)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] border border-[var(--brass-line)] rounded-md transition-colors cursor-pointer"
               >
                 <ShieldCheck aria-hidden="true" size={12} />
                 <span>ADMIN PANEL</span>
@@ -203,7 +203,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
               onClick={onLogout}
               aria-label={`Logged in as ${user.email || 'user'}${isAdmin ? ' (Administrator)' : ''}. Click to Log Out.`}
               title={`Logged in as ${user.email}${isAdmin ? ' (Administrator)' : ''}. Click to Log Out.`}
-              className="h-8 w-8 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass)] text-xs font-mono font-bold cursor-pointer hover:bg-[var(--brass)] hover:text-black transition-colors"
+              className="h-8 w-8 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass)] text-xs font-mono font-bold cursor-pointer hover:bg-[var(--brass)] hover:text-[var(--on-brass)] transition-colors"
             >
               <span aria-hidden="true">{user.email?.[0]?.toUpperCase() || 'S'}</span>
             </button>

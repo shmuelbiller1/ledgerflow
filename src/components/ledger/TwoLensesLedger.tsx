@@ -21,7 +21,7 @@ function TwoLensesLedger() {
           <button
             onClick={() => setLens('owner')}
             className={`px-4 py-2 text-xs font-bold rounded-lg flex items-center transition-all cursor-pointer ${
-              lens === 'owner' ? 'bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-black font-bold shadow-sm' : 'text-[var(--muted)] hover:text-[var(--text)]'
+              lens === 'owner' ? 'bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] font-bold shadow-sm' : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
             <Briefcase className="w-4 h-4 mr-1.5" /> Owner Lens
@@ -29,7 +29,7 @@ function TwoLensesLedger() {
           <button
             onClick={() => setLens('accountant')}
             className={`px-4 py-2 text-xs font-bold rounded-lg flex items-center transition-all cursor-pointer ${
-              lens === 'accountant' ? 'bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-black font-bold shadow-sm' : 'text-[var(--muted)] hover:text-[var(--text)]'
+              lens === 'accountant' ? 'bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] font-bold shadow-sm' : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
             <Calculator className="w-4 h-4 mr-1.5" /> Accountant Lens

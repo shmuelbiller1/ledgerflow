@@ -393,7 +393,7 @@ export default function AppearanceSettings() {
                 value={currentTimezone}
                 onChange={(e) => handleTimezoneChange(e.target.value)}
                 disabled={isUpdatingZone}
-                className="input-field flex-1 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+                className="input-field flex-1 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
               >
                 <option value="UTC">UTC (Coordinated Universal Time)</option>
                 <option value="America/New_York">America/New_York (Eastern Time)</option>
@@ -424,7 +424,7 @@ export default function AppearanceSettings() {
               id={`${settingsId}-fiscal-start`}
               value={fiscalStartMonth}
               onChange={(e) => handleFiscalStartChange(Number(e.target.value))}
-              className="input-field w-full sm:w-64 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+              className="input-field w-full sm:w-64 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
             >
               {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => (
                 <option key={m} value={i + 1}>{m}</option>
@@ -444,7 +444,7 @@ export default function AppearanceSettings() {
               disabled={isSavingTaxRounding || !canSetTaxRounding}
               aria-busy={isSavingTaxRounding}
               onChange={(e) => handleTaxRoundingChange(e.target.value as TaxRounding)}
-              className="input-field w-full sm:w-64 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+              className="input-field w-full sm:w-64 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
             >
               {(Object.keys(TAX_ROUNDING) as TaxRounding[]).map(mode => (
                 <option key={mode} value={mode}>{TAX_ROUNDING[mode]}</option>

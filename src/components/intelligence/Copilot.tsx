@@ -240,7 +240,7 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
       {preservePage && <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold"><span className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center">
           <input type="checkbox" className="peer absolute inset-0 m-0 h-11 w-11 cursor-pointer opacity-0" checked={sharePage} onChange={e => { setSharePage(e.target.checked); if (!e.target.checked) setPageText(null); }} />
-          <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded border border-[var(--muted)] bg-[var(--surface)] peer-checked:border-[var(--brass-line)] peer-checked:bg-[var(--brass)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--brass)]">{sharePage && <Check size={14} className="text-[var(--on-brass)]" />}</span>
+          <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded border border-[var(--muted)] bg-[var(--surface)] peer-checked:border-[var(--brass-line)] peer-checked:bg-[var(--brass)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]">{sharePage && <Check size={14} className="text-[var(--on-brass)]" />}</span>
         </span>{t('Share page text with the assistant')}</label>
         {sharePage && <>
           <p className="text-sm text-[var(--muted)]">{t('Optional: capture up to {limit} characters of visible page text, then review or edit it before sending. Capture again if the page changes. Text is sent with your question and may be processed by the AI provider. Form values are not captured. Remove anything sensitive; masking is not guaranteed.', { limit: PAGE_TEXT_LIMIT })}</p>
@@ -255,7 +255,7 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
       <div className="flex flex-wrap items-center gap-2">
         <VoiceInputButton value={question} onChange={setQuestion} language={language} disabled={busy || draftBusy} />
         <button type="submit" disabled={busy || draftBusy || !question.trim()} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('Send question')}</button>
-        {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--brass)] ${busy || draftBusy ? 'pointer-events-none opacity-50' : ''}`}>
+        {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] ${busy || draftBusy ? 'pointer-events-none opacity-50' : ''}`}>
           <Paperclip aria-hidden="true" size={16} /> {t('Attach a receipt or bill')}
           <input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,application/pdf" disabled={busy || draftBusy} className="sr-only"
             onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void attach(file); }} />

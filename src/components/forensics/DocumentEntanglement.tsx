@@ -73,7 +73,7 @@ export default function DocumentEntanglement({ isOpen, onClose, receiptUrl, pars
             </div>
           )}
           
-          <div className="absolute top-8 left-8 bg-[var(--surface)]/80 backdrop-blur-md text-white px-4 py-2 rounded-full text-xs font-medium uppercase tracking-wider flex items-center gap-2">
+          <div className="absolute top-8 left-8 bg-[var(--surface)]/80 backdrop-blur-md text-[var(--text)] px-4 py-2 rounded-full text-xs font-medium uppercase tracking-wider flex items-center gap-2">
             <div className="w-2 h-2 bg-[var(--pos)]/10 rounded-full animate-pulse" />
             Original Document
           </div>

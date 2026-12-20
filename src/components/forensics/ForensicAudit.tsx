@@ -176,7 +176,7 @@ const ForensicAudit = React.memo(() => {
               <div className="lg:w-1/3 space-y-6">
                  <div className="flex items-center gap-3 text-[var(--brass)]">
                     <Fingerprint size={28} />
-                    <h2 className="text-xl font-medium uppercase tracking-wider text-white">{auditText('audit.benford.title', 'Benford Patterns')}</h2>
+                    <h2 className="text-xl font-medium uppercase tracking-wider text-[var(--contrast-fg)]">{auditText('audit.benford.title', 'Benford Patterns')}</h2>
                  </div>
                  <p className="text-sm text-[var(--faint)] leading-relaxed">
                     {auditText('audit.benford.help', 'Analyzing the distribution of first digits. In a natural dataset, the digit \'1\' should appear roughly 30% of the time, while \'9\' appears less than 5%. Deviations here indicate potential artificial entry or systematic errors.')}
@@ -283,7 +283,7 @@ const ForensicAudit = React.memo(() => {
               <p className="text-xs text-[var(--faint)] leading-relaxed">
                  {auditText('audit.protocolHelp', 'All transactions are passed through a series of deterministic and heuristic filters. The integrity suite continuously monitors for data drift and classification mismatches to ensure audit-ready ledger states.')}
               </p>
-              <button className="min-h-11 w-full mt-6 py-3 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-white rounded-xl text-xs font-medium uppercase tracking-wider transition-all" type="button" onClick={() => useUIStore.getState().setActiveTab('audit-trail')} aria-label={auditText('audit.openTrail', 'Open audit trail')}>
+              <button className="min-h-11 w-full mt-6 py-3 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-[var(--contrast-fg)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all" type="button" onClick={() => useUIStore.getState().setActiveTab('audit-trail')} aria-label={auditText('audit.openTrail', 'Open audit trail')}>
                  {auditText('audit.openTrail', 'Open audit trail')}
               </button>
            </div>

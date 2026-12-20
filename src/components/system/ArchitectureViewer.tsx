@@ -133,7 +133,7 @@ export default function ArchitectureViewer() {
               <input aria-label="Search modules"
                 type="text" 
                 placeholder="Search modules..." 
-                className="input-field px-4 py-2 rounded-xl border border-[var(--line)] focus:ring-2 focus:ring-[var(--brass)] outline-none text-sm w-64"
+                className="input-field px-4 py-2 rounded-xl border border-[var(--line)] focus:ring-2 focus:ring-[var(--focus)] outline-none text-sm w-64"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />

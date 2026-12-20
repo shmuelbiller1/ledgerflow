@@ -172,13 +172,13 @@ export default function IntercompanyManager() {
         </div>
 
         <div className="p-8 bg-[var(--brass)] rounded-xl text-[var(--on-brass)] shadow-xl">
-           <p className="text-xs font-bold text-[var(--brass)] uppercase tracking-widest mb-1">Active Entities</p>
+           <p className="text-xs font-bold text-[var(--on-brass)]/75 uppercase tracking-widest mb-1">Active Entities</p>
            <h2 className="text-3xl font-black">{workspaces.length}</h2>
-           <p className="text-xs text-[var(--brass)] mt-2 font-medium">Monitoring reciprocal balances across group.</p>
+           <p className="text-xs text-[var(--on-brass)]/75 mt-2 font-medium">Monitoring reciprocal balances across group.</p>
         </div>
 
-        <div className="p-8 bg-[var(--brass)] rounded-xl text-black shadow-lg">
-           <p className="text-xs font-bold text-black/75 uppercase tracking-widest mb-1">Pending Eliminations</p>
+        <div className="p-8 bg-[var(--brass)] rounded-xl text-[var(--on-brass)] shadow-lg">
+           <p className="text-xs font-bold text-[var(--on-brass)]/75 uppercase tracking-widest mb-1">Pending Eliminations</p>
            <h2 className="text-3xl font-black">0</h2>
            <div className="flex items-center gap-1.5 mt-3 text-xs font-bold opacity-80">
              <Clock aria-hidden="true" size={14} />
@@ -197,7 +197,7 @@ export default function IntercompanyManager() {
               aria-label="Filter transfers"
               type="text" 
               placeholder="Filter transfers..." 
-              className="input-field pl-10 pr-4 py-2 bg-[var(--panel)] border border-[var(--line)] rounded-xl text-sm focus:outline-none focus:border-[var(--brass)]"
+              className="input-field pl-10 pr-4 py-2 bg-[var(--panel)] border border-[var(--line)] rounded-xl text-sm focus:outline-none focus:border-[var(--focus)]"
             />
           </div>
         </div>
@@ -280,7 +280,7 @@ export default function IntercompanyManager() {
                       <select 
                         value={formData.targetWorkspaceId}
                         onChange={e => setFormData({...formData, targetWorkspaceId: e.target.value})}
-                        className="input-field w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[var(--brass)] outline-none transition-all"
+                        className="input-field w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[var(--focus)] outline-none transition-all"
                       >
                         <option value="">Select Target...</option>
                         {otherWorkspaces.map(w => (
@@ -298,7 +298,7 @@ export default function IntercompanyManager() {
                       placeholder="e.g. Monthly management fee recharge..."
                       value={formData.description}
                       onChange={e => setFormData({...formData, description: e.target.value})}
-                      className="input-field w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[var(--brass)] outline-none transition-all"
+                      className="input-field w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[var(--focus)] outline-none transition-all"
                     />
                   </Labelled>
                 </div>
@@ -312,7 +312,7 @@ export default function IntercompanyManager() {
                         placeholder="0"
                         value={formData.amountText}
                         onChange={e => setFormData({...formData, amountText: e.target.value})}
-                        className="input-field w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-black text-2xl font-mono focus:border-[var(--brass)] outline-none transition-all"
+                        className="input-field w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-black text-2xl font-mono focus:border-[var(--focus)] outline-none transition-all"
                       />
                     </Labelled>
                     {crossCurrency && (
@@ -323,7 +323,7 @@ export default function IntercompanyManager() {
                           placeholder="0"
                           value={formData.targetAmountText}
                           onChange={e => setFormData({...formData, targetAmountText: e.target.value})}
-                          className="input-field w-full p-3 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-mono focus:border-[var(--brass)] outline-none transition-all"
+                          className="input-field w-full p-3 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-mono focus:border-[var(--focus)] outline-none transition-all"
                         />
                       </Labelled>
                     )}
@@ -335,7 +335,7 @@ export default function IntercompanyManager() {
                         type="date" 
                         value={formData.date}
                         onChange={e => setFormData({...formData, date: e.target.value})}
-                        className="input-field w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[var(--brass)] outline-none transition-all"
+                        className="input-field w-full p-4 bg-[var(--panel)] rounded-2xl border-2 border-[var(--line)] font-bold text-sm focus:border-[var(--focus)] outline-none transition-all"
                       />
                     </Labelled>
                   </div>

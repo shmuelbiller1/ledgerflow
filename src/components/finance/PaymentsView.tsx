@@ -90,7 +90,7 @@ function PaymentsView() {
             placeholder="Search payments by entity, method, or reference..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="input-field w-full pl-12 pr-4 py-4 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] focus:outline-none focus:ring-4 focus:ring-[var(--brass)]/10 focus:border-[var(--brass)] transition-all text-[var(--text)] font-medium placeholder:text-[var(--faint)] shadow-sm"
+            className="input-field w-full pl-12 pr-4 py-4 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] focus:outline-none focus:ring-4 focus:ring-[var(--focus)] focus:border-[var(--focus)] transition-all text-[var(--text)] font-medium placeholder:text-[var(--faint)] shadow-sm"
           />
         </div>
         <ListSavedFiltersMenu

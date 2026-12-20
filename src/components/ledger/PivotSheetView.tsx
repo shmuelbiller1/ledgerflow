@@ -202,7 +202,7 @@ export function PivotSheetView({ homeCurrency, layouts, saveCurrentLayout, apply
                value={searchTerm}
                onChange={(e) => setSearchTerm(e.target.value)}
                placeholder="Search spreadsheet cells ..." 
-               className="input-field h-9 w-full sm:w-64 pl-9 pr-3 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line)] rounded-xl text-xs font-medium outline-none focus:border-[var(--brass)] transition-all shadow-3xs"
+               className="input-field h-9 w-full sm:w-64 pl-9 pr-3 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line)] rounded-xl text-xs font-medium outline-none focus:border-[var(--focus)] transition-all shadow-3xs"
              />
           </div>
         </div>

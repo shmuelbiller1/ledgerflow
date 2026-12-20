@@ -219,7 +219,7 @@ export default function DiagnosticConsole({ isOpen, onClose }: DiagnosticConsole
                 <Terminal aria-hidden="true" size={16} className="text-[var(--brass)]" />
                 <span className="text-xs font-medium text-[var(--faint)] uppercase tracking-wider">System Terminal :: {BRAND_NAME}</span>
               </div>
-              <button aria-label="Close" onClick={onClose} className="text-[var(--faint)] hover:text-white transition-colors"><X aria-hidden="true" size={18} /></button>
+              <button aria-label="Close" onClick={onClose} className="text-[var(--faint)] hover:text-[var(--text)] transition-colors"><X aria-hidden="true" size={18} /></button>
             </div>
 
             <div 

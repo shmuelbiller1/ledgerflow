@@ -79,7 +79,7 @@ export const GridEditor = ({
              // Delay to allow suggestion click
              setSafeTimeout(() => handleEvaluateAndSave(val), 200);
           }}
-          className="input-field w-full bg-transparent border-none outline-none font-mono text-xs font-black text-white uppercase tracking-wider placeholder:text-white/10"
+          className="input-field w-full bg-transparent border-none outline-none font-mono text-xs font-black text-[var(--text)] uppercase tracking-wider placeholder:text-[var(--faint)]/60"
         />
       </div>
       {suggestions.length > 0 && (
@@ -93,8 +93,8 @@ export const GridEditor = ({
                }}
                className="w-full text-left px-4 py-2 hover:bg-[var(--surface)]/5 flex items-center justify-between group/s"
              >
-                <span className="text-xs font-black text-white/60 uppercase tracking-widest group-hover/s:text-[var(--pos)]">{s.name}</span>
-                <span className="text-xs font-bold text-white/20 uppercase">TAB</span>
+                <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest group-hover/s:text-[var(--pos)]">{s.name}</span>
+                <span className="text-xs font-bold text-[var(--faint)] uppercase">TAB</span>
              </button>
            ))}
         </div>

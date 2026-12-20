@@ -156,7 +156,7 @@ export default function TemplateSelector({
           </div>
           <button 
             onClick={onClose}
-            className="w-12 h-12 flex items-center justify-center bg-[var(--ink)] hover:brightness-95 hover:text-[var(--contrast-fg)] text-[var(--muted)] rounded-xl transition-all cursor-pointer active:scale-95"
+            className="w-12 h-12 flex items-center justify-center bg-[var(--ink)] hover:brightness-95 hover:text-[var(--text)] text-[var(--muted)] rounded-xl transition-all cursor-pointer active:scale-95"
             aria-label="Close modal"
           >
             <Plus className="rotate-45" size={20} />
@@ -289,13 +289,13 @@ export default function TemplateSelector({
                     <motion.div
                       whileHover={{ y: -4 }}
                       onClick={onSaveCurrent}
-                      className="p-6 rounded-[30px] border-2 border-dashed border-[var(--line)] bg-[var(--ink)]/20 hover:border-[var(--line)] hover:brightness-95 hover:text-[var(--contrast-fg)] transition-all cursor-pointer group flex flex-col items-center justify-center text-center min-h-[180px] shadow-sm"
+                      className="p-6 rounded-[30px] border-2 border-dashed border-[var(--line)] bg-[var(--ink)]/20 hover:border-[var(--line)] hover:brightness-95 hover:text-[var(--text)] transition-all cursor-pointer group flex flex-col items-center justify-center text-center min-h-[180px] shadow-sm"
                     >
                       <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center mb-4 group-hover:bg-[var(--surface)] group-hover:text-[var(--text)] transition-all shadow-sm">
                         <Plus size={18} />
                       </div>
-                      <h3 className="text-sm font-black text-[var(--text)] group-hover:text-white mb-1 uppercase tracking-wider">Save current chart</h3>
-                      <p className="text-xs font-bold text-[var(--muted)] group-hover:text-white/60 uppercase tracking-widest">Save as a template</p>
+                      <h3 className="text-sm font-black text-[var(--text)] group-hover:text-[var(--text)] mb-1 uppercase tracking-wider">Save current chart</h3>
+                      <p className="text-xs font-bold text-[var(--muted)] group-hover:text-[var(--muted)] uppercase tracking-widest">Save as a template</p>
                     </motion.div>
                   )}
 

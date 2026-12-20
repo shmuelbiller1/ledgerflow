@@ -43,10 +43,10 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
       </div>
 
       {/* Describe a Rule (AI Rule Builder) */}
-      <div className="bg-gradient-to-r from-[var(--line)] to-[var(--line)] text-white p-4 rounded-xl shadow-xs border border-[var(--line)]">
+      <div className="bg-[var(--surface)] text-[var(--text)] p-4 rounded-xl shadow-xs border border-[var(--line)]">
         <div className="flex items-center gap-2 mb-2">
           <Sparkles aria-hidden="true" className="w-4 h-4 text-[var(--warn)]" />
-          <h3 className="text-sm font-semibold text-white">Describe a Rule in Plain English</h3>
+          <h3 className="text-sm font-semibold text-[var(--text)]">Describe a Rule in Plain English</h3>
         </div>
         <p className="text-xs text-[var(--faint)] mb-3">
           Type what you want to automate (e.g. &quot;Categorize any transaction containing AWS as Software & IT, and tag as Infrastructure&quot;).
@@ -60,7 +60,7 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
                 onChange={(e) => setAiSentence(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') inBackground(handleGenerateAiRule()); }}
                 placeholder="e.g. Set category to Marketing when vendor is Google Ads and amount is over $100..."
-                className="input-field flex-1 w-full bg-[var(--surface)]/80 border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-white placeholder:text-[var(--faint)] focus:outline-hidden focus:border-[var(--warn-line)]"
+                className="input-field flex-1 w-full bg-[var(--surface)]/80 border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--faint)] focus:outline-hidden focus:border-[var(--warn-line)]"
               />
               <button
                 onClick={handleGenerateAiRule}
@@ -91,13 +91,13 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
             <div className="flex items-center justify-between border-b border-[var(--line)] pb-2">
               <span className="font-semibold text-[var(--warn)]">AI Proposed Rule</span>
               <span className="text-[var(--faint)]">
-                Dry Run Match: <strong className="text-white" id="dryrun-summary-total-matched">{aiPreview.affectedCount}</strong> transaction(s) matched on ledger (dryRun.summary.totalMatched)
+                Dry Run Match: <strong className="text-[var(--text)]" id="dryrun-summary-total-matched">{aiPreview.affectedCount}</strong> transaction(s) matched on ledger (dryRun.summary.totalMatched)
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[var(--faint)] bg-[var(--surface)]/60 p-3 rounded-md">
               <div>
                 <strong className="text-[var(--faint)] block text-xs uppercase">Rule Name</strong>
-                <span className="text-white font-medium">{aiPreview.rule.name}</span>
+                <span className="text-[var(--text)] font-medium">{aiPreview.rule.name}</span>
               </div>
               <div>
                 <strong className="text-[var(--faint)] block text-xs uppercase">Condition</strong>
@@ -134,7 +134,7 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
               </button>
               <button
                 onClick={() => handleSaveAiRule(false)}
-                className="px-3 py-1.5 bg-[var(--contrast-bg)] hover:bg-[var(--line)] text-[var(--contrast-fg)] rounded-md text-xs font-medium"
+                className="px-3 py-1.5 bg-[var(--contrast-bg)] hover:bg-[var(--line)] text-[var(--text)] rounded-md text-xs font-medium"
               >
                 Save (as Inactive)
               </button>
@@ -408,7 +408,7 @@ columns={[
               <button
                 onClick={handleApplyToExisting}
                 disabled={!canEditRules || isApplyingExisting || dryRunResult.errors.length > 0 || dryRunResult.matches.length === 0}
-                className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
+                className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--text)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
               >
                 {isApplyingExisting ? (
                   <>

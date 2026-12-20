@@ -136,7 +136,7 @@ export default function VoiceInputButton({ value, onChange, disabled = false, la
       aria-pressed={listening}
       aria-label={listening ? t('Stop voice input') : t('Speak a question')}
       title={listening ? t('Stop voice input') : t('Speak a question')}
-      className="option-state inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-medium hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)] disabled:opacity-50"
+      className="option-state inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-3 text-sm font-medium hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)] disabled:opacity-50"
     >
       {listening ? <Square aria-hidden="true" size={16} /> : <Mic aria-hidden="true" size={16} />}
       <span>{listening ? t('Listening…') : t('Speak')}</span>

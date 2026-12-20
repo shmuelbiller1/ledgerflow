@@ -176,7 +176,7 @@ export default function DocumentLineEditor<T extends DocumentEditorLine>({
                 type="checkbox"
                 checked={showDimensions}
                 onChange={e => onShowDimensionsChange?.(e.target.checked)}
-                className="rounded border-[var(--line)] text-[var(--brass)] focus:ring-[var(--brass)]"
+                className="rounded border-[var(--line)] text-[var(--brass)] focus:ring-[var(--focus)]"
               />
               <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Show labels</span>
             </label>
@@ -345,7 +345,7 @@ return (<MoneyInput
           type="button"
           aria-label={invoice ? undefined : 'Add Split Expense'}
           onClick={() => onChange(prev => [...prev, createLine()])}
-          className={`flex items-center gap-2 min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all ${invoice ? 'hover:bg-[var(--elevated)]' : 'hover:bg-[var(--elevated)]'}`}
+          className={`flex items-center gap-2 min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all hover:bg-[var(--elevated)]`}
         >
           <Plus size={14} />
           {invoice ? 'Add Item' : 'Add Split'}

@@ -260,7 +260,7 @@ function ScopedTeamSettings() {
               <select disabled={!canManage || saving} aria-label="Role for invited team member"
                 value={selectedRole}
                 onChange={(e) => setSelectedRole(e.target.value as WorkspaceRole)}
-                className="input-field w-full px-3 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--brass)] capitalize"
+                className="input-field w-full px-3 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--focus)] capitalize"
               >
                 <option value="viewer">Viewer (Read-Only)</option>
                 <option value="bookkeeper">Bookkeeper (Transactions/Invoices)</option>

@@ -15,14 +15,14 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                 <Wrench aria-hidden="true" className="text-[var(--neg)] animate-spin-slow" size={18} />
                 <h2 className="text-sm font-black uppercase tracking-wider text-[var(--neg)]">Stress Test Injector</h2>
               </div>
-              <p className="text-xs text-white/50 uppercase font-black mb-4 leading-relaxed">
+              <p className="text-xs text-[var(--contrast-fg)]/50 uppercase font-black mb-4 leading-relaxed">
                 Manually dispatch synthetic test requests to visualize real-time error piping, quota exception handling, and diagnostic reporting on the dashboard.
               </p>
               <div className="flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => handleTriggerStressEvent('normal_gemini')}
-                  className="w-full py-2.5 bg-[var(--surface)]/5 hover:bg-[var(--surface)]/10 rounded-xl text-xs font-black uppercase text-white hover:text-[var(--brass)] transition-all text-left px-4 flex items-center justify-between"
+                  className="w-full py-2.5 bg-[var(--surface)]/5 hover:bg-[var(--surface)]/10 rounded-xl text-xs font-black uppercase text-[var(--contrast-fg)] hover:text-[var(--brass)] transition-all text-left px-4 flex items-center justify-between"
                 >
                   <span>1. POST /gemini/summarize (200 OK)</span>
                   <Play aria-hidden="true" size={10} className="text-[var(--brass)]" />
@@ -134,7 +134,7 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
               <div className="absolute technical-grid inset-0 opacity-[0.05]" />
               <Cpu aria-hidden="true" size={32} className="text-[var(--pos)] mb-4" />
               <h3 className="text-lg font-black tracking-tight italic uppercase mb-1">Decentralized Trust Hook</h3>
-              <p className="text-xs font-medium text-white/40 leading-relaxed uppercase tracking-widest leading-loose">
+              <p className="text-xs font-medium text-[var(--contrast-fg)]/40 leading-relaxed uppercase tracking-widest leading-loose">
                 Real-time cryptographic pipeline audits. Mutex locks prevent race overrides, securing multi-tenant ledger synchronization bounds on memory channels.
               </p>
             </div>

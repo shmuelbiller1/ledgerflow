@@ -8,8 +8,8 @@ import { test, expect, type Page } from '@playwright/test';
  *
  * The unit suite checks the classes and the token list; these two tests check what a person sees.
  */
-async function openManager(page: Page) {
-  await page.setViewportSize({ width: 1280, height: 900 });
+async function openManager(page: Page, width = 1280) {
+  await page.setViewportSize({ width, height: 900 });
   await page.addInitScript(() => {
     localStorage.setItem('isGuest', 'true');
     localStorage.setItem('has_seen_onboarding', 'true');
@@ -54,4 +54,40 @@ test('the panel is painted, and `?` does not open the help behind it', async ({ 
   await expect(page.getByRole('heading', { name: 'Keyboard shortcuts' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('saved views wrap on phone and desktop without clipping a view name', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.addInitScript(() => {
+    localStorage.setItem('isGuest', 'true');
+    localStorage.setItem('has_seen_onboarding', 'true');
+  });
+  await page.goto('/');
+  await page.waitForSelector('text="Overview"', { timeout: 15000 });
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const view = page.getByRole('button', { name: /Liquid Cash & Bank Funds/ }).first();
+    await expect(view).toBeVisible();
+    await expect(page.getByRole('button', { name: /Manage All Views/ }).first()).toBeVisible();
+    const layout = await view.evaluate(el => {
+      const name = el.querySelector('span[title]') as HTMLElement | null;
+      const nameBox = name?.getBoundingClientRect();
+      const buttonBox = el.getBoundingClientRect();
+      const bar = el.closest('div.w-full') as HTMLElement | null;
+      return {
+        nameBox: nameBox ? { left: nameBox.left, right: nameBox.right, width: nameBox.width } : null,
+        buttonBox: { left: buttonBox.left, right: buttonBox.right, width: buttonBox.width },
+        nameText: name?.textContent ?? '',
+        nameVisible: Boolean(name && getComputedStyle(name).visibility !== 'hidden' && nameBox && nameBox.width > 0),
+        barOverflow: bar ? bar.scrollWidth - bar.clientWidth : 0,
+      };
+    });
+    expect(layout.nameVisible).toBe(true);
+    expect(layout.nameBox, 'the view name keeps its full width inside the button').toBeTruthy();
+    expect(layout.nameBox!.left).toBeGreaterThanOrEqual(layout.buttonBox.left - 1);
+    expect(layout.nameBox!.right).toBeLessThanOrEqual(layout.buttonBox.right + 1);
+    expect(layout.nameBox!.right).toBeLessThanOrEqual(width + 1);
+    expect(layout.barOverflow, `the saved views bar does not scroll sideways at ${width}px`).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  }
 });

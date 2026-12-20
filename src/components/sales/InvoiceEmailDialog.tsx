@@ -120,7 +120,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
             </p>
           )}
           <button type="button" disabled={busy || !to.includes('@') || invoice.status === 'draft'} onClick={send}
-            className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">
+            className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">
             {busy ? 'Sending…' : held && canSign ? 'Approve and send' : paperCopy ? 'Email anyway' : 'Send'}
           </button>
           {invoice.status === 'draft' && <p className="text-xs text-[var(--muted)]">Save the invoice as final before emailing it.</p>}

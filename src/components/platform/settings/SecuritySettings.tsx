@@ -274,7 +274,7 @@ export default function SecuritySettings() {
             type="date" 
             value={lockDate || ''}
             onChange={(e) => handleLockDateChange(e.target.value || null)}
-            className="input-field bg-[var(--surface)] border border-[var(--line)] px-4 py-2.5 rounded-xl font-bold text-[var(--text)] outline-none focus:border-[var(--brass-line)] shadow-sm"
+            className="input-field bg-[var(--surface)] border border-[var(--line)] px-4 py-2.5 rounded-xl font-bold text-[var(--text)] outline-none focus:border-[var(--focus)] shadow-sm"
           />
         </div>
       </div>

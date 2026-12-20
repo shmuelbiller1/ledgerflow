@@ -123,7 +123,7 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">Cancel</button>
-          <button type="submit" disabled={busy || !currency} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? 'Saving…' : title}</button>
+          <button type="submit" disabled={busy || !currency} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? 'Saving…' : title}</button>
         </div>
       </form>
     </div>

@@ -52,7 +52,7 @@ export default function CurrencyConverter({ isOpen, onClose }: CurrencyConverter
 
   const innerContent = (
     <div className="p-6 w-full max-w-xl mx-auto bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-xl shadow-sm hover:shadow-md transition-all duration-200">
-      <h2 className="text-xl font-medium text-[var(--text)] dark:text-white mb-6">
+      <h2 className="text-xl font-medium text-[var(--text)] mb-6">
         Currency Converter
       </h2>
 

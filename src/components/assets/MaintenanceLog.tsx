@@ -115,7 +115,7 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
           <span className="basis-full">The cost here is a note: the service's bill books it.</span>
         </fieldset>
       )}
-      {open && <AttachmentsPanel className="[&_label]:relative [&_label]:inline-flex [&_label]:min-h-11 [&_label]:items-center [&_label:focus-within]:outline-2 [&_label:focus-within]:outline-offset-2 [&_label:focus-within]:outline-[var(--brass)] [&_input[type=file]]:left-0" target={{ collection: 'assets', id: asset.id, label: `Asset maintenance: ${asset.name}`, scope: 'Asset maintenance:' }} />}
+      {open && <AttachmentsPanel className="[&_label]:relative [&_label]:inline-flex [&_label]:min-h-11 [&_label]:items-center [&_label:focus-within]:outline-2 [&_label:focus-within]:outline-offset-2 [&_label:focus-within]:outline-[var(--focus)] [&_input[type=file]]:left-0" target={{ collection: 'assets', id: asset.id, label: `Asset maintenance: ${asset.name}`, scope: 'Asset maintenance:' }} />}
     </ExpandableSection>
   );
 }

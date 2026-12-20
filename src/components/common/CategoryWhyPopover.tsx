@@ -95,7 +95,7 @@ export default function CategoryWhyPopover({ description, accountName, className
                 Description: <span className="text-[var(--faint)] font-mono italic">"{description}"</span>
               </div>
               <div className="text-xs text-[var(--muted)] flex items-center gap-1">
-                Resolved Account: <span className="font-bold text-white">{debugInfo.accountName || accountName || 'Manual Review'}</span>
+                Resolved Account: <span className="font-bold text-[var(--text)]">{debugInfo.accountName || accountName || 'Manual Review'}</span>
               </div>
             </div>
 

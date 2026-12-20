@@ -191,7 +191,7 @@ columns={[
                                 newMappings[idx].targetAccountId = e.target.value;
                                 setAccountMappings(newMappings);
                               }}
-                              className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--brass)] font-medium"
+                              className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--focus)] font-medium"
                             >
                               <option value="__create_new__">+ Create New Account ({m.qbAccount})</option>
                               <optgroup label="Existing Accounts">

@@ -114,7 +114,7 @@ function InfoTooltip({ label, text }: { label: string; text: string }) {
   const hide = () => { setOpen(false); setCoords(null); };
   return (
     <span className="relative inline-flex" onMouseEnter={show} onMouseLeave={hide}>
-      <button ref={trigger} type="button" aria-label={`About ${label}`} aria-describedby={open ? id : undefined} onFocus={show} onBlur={hide} onClick={show} onKeyDown={event => { if (event.key === 'Escape') hide(); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
+      <button ref={trigger} type="button" aria-label={`About ${label}`} aria-describedby={open ? id : undefined} onFocus={show} onBlur={hide} onClick={show} onKeyDown={event => { if (event.key === 'Escape') hide(); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
         <Info aria-hidden="true" size={16} />
       </button>
       {open && <span id={id} role="tooltip" style={coords ? { left: coords.left, top: coords.top, width: coords.width } : undefined} className={`pointer-events-none z-50 w-64 max-w-[80vw] rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs font-normal text-[var(--text)] shadow-lg ${coords ? 'fixed' : 'absolute start-0 top-full mt-1'}`}>{text}</span>}
@@ -122,11 +122,11 @@ function InfoTooltip({ label, text }: { label: string; text: string }) {
   );
 }
 
-export default function DashboardWidgets({ children, afterTopBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode }) {
+export default function DashboardWidgets({ children, afterTopBar, viewsBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode; viewsBar?: React.ReactNode }) {
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
-  return <ScopedDashboardWidgets key={`${uid || 'guest'}:${workspaceId}`} afterTopBar={afterTopBar}>{children}</ScopedDashboardWidgets>;
+  return <ScopedDashboardWidgets key={`${uid || 'guest'}:${workspaceId}`} afterTopBar={afterTopBar} viewsBar={viewsBar}>{children}</ScopedDashboardWidgets>;
 }
-function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode }) {
+function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode; viewsBar?: React.ReactNode }) {
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const isGuest = useAuthStore(state => state.isGuest && !state.user);
@@ -433,8 +433,29 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
       </div>
       <p className="text-xs text-[var(--muted)]">Current unpaid amounts; later documents excluded. Past payments are not reconstructed.</p>
     </section>
-    {children}
+    {viewsBar}
     {valid && <p className="text-sm text-[var(--muted)]">Previous period: {data?.previousPeriod.startDate} to {data?.previousPeriod.endDate}. Sparklines show 12 calendar months ending at the selected date.</p>}
+    {valid && (() => {
+      const visible = layout.order.filter(id => !layout.hidden.includes(id));
+      const primary = visible.filter(id => PRIMARY_WIDGETS.includes(id));
+      const more = visible.filter(id => MORE_WIDGETS.includes(id));
+      const primaryRows: DashboardWidget[][] = [];
+      for (let i = 0; i < primary.length; i += 2) primaryRows.push(primary.slice(i, i + 2));
+      return <>
+        <div className="grid grid-cols-1 gap-4">
+          {primaryRows.map((row, rowIndex) => {
+            const loneLast = row.length === 1 && primaryRows.length > 1;
+            return <div key={row.join('|') || rowIndex} className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              {row.map(id => <div key={id} className={loneLast ? 'min-w-0 md:col-span-2' : 'min-w-0'}>{renderWidgetCard(id)}</div>)}
+            </div>;
+          })}
+        </div>
+        {more.length > 0 && <ExpandableSection title="More" open={moreOpen} onOpenChange={changeMoreOpen}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">{more.map(renderWidgetCard)}</div>
+        </ExpandableSection>}
+      </>;
+    })()}
+    {children}
     <ExpandableSection title="Customize widgets" bodyClassName="space-y-1">
       {layout.order.map(id => {
         const group = PRIMARY_WIDGETS.includes(id) ? PRIMARY_WIDGETS : MORE_WIDGETS;
@@ -446,28 +467,6 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
       {role === 'owner' && <div className="flex flex-wrap items-center gap-2 pt-2"><label className="min-h-11 flex items-center gap-2">Starting dashboard for<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="input-field border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? 'owners' : `${r}s`}</option>)}</select></label><button type="button" onClick={() => void giveToRole()} className="btn-tonal min-h-11">Give them this layout</button>{roleNote && <p role="status">{roleNote}</p>}</div>}
     </ExpandableSection>
     {storageError && <p role="status">Layout changed for this visit; this browser could not save it.</p>}
-    {valid && (() => {
-      const visible = layout.order.filter(id => !layout.hidden.includes(id));
-      const primary = visible.filter(id => PRIMARY_WIDGETS.includes(id));
-      const more = visible.filter(id => MORE_WIDGETS.includes(id));
-      const firstRow = primary.slice(0, 2);
-      const secondRow = primary.slice(2, 4);
-      const thirdLeft = primary[4];
-      const thirdRight = primary.slice(5);
-      return <>
-        <div className="space-y-4">
-          {firstRow.length > 0 && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">{firstRow.map(renderWidgetCard)}</div>}
-          {secondRow.length > 0 && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">{secondRow.map(renderWidgetCard)}</div>}
-          {(thirdLeft || thirdRight.length > 0) && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
-            {thirdLeft && renderWidgetCard(thirdLeft)}
-            {thirdRight.length > 0 && <div className="grid gap-4 items-start">{thirdRight.map(renderWidgetCard)}</div>}
-          </div>}
-        </div>
-        {more.length > 0 && <ExpandableSection title="More" open={moreOpen} onOpenChange={changeMoreOpen}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">{more.map(renderWidgetCard)}</div>
-        </ExpandableSection>}
-      </>;
-    })()}
     {layout.hidden.length === DASHBOARD_WIDGETS.length && <p>All widgets are hidden. Use Customize widgets or Reset layout to show them.</p>}
   </section>;
 }

@@ -455,7 +455,7 @@ export function TanStackDataGrid<TData extends object>({
                   value={activeSearch}
                   onChange={e => handleSearchUpdate(e.target.value)}
                   placeholder={searchPlaceholder}
-                  className="input-field w-full min-h-11 md:min-h-9 pl-9 pr-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brass)] shadow-2xs"
+                  className="input-field w-full min-h-11 md:min-h-9 pl-9 pr-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--focus)] shadow-2xs"
                 />
               </div>
             )}
@@ -531,7 +531,7 @@ export function TanStackDataGrid<TData extends object>({
               </div>
             )
           ) : (
-            <div ref={gridRef} role="region" aria-label={caption} tabIndex={0} className="space-y-3 outline-none rounded-2xl focus-visible:ring-2 focus-visible:ring-[var(--brass)]">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+            <div ref={gridRef} role="region" aria-label={caption} tabIndex={0} className="space-y-3 outline-none rounded-2xl focus-visible:ring-2 focus-visible:ring-[var(--focus)]">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
             <div role="list" className="space-y-3">
               {visibleRows.map(row => {
                 const extra = getRowProps ? getRowProps(row.original) : {};
@@ -597,7 +597,7 @@ export function TanStackDataGrid<TData extends object>({
           role="region"
           aria-label={caption}
           tabIndex={0 /* NOSONAR: S6845 — this labelled scrolling region needs keyboard focus for scrolling */}
-          className="lg:overflow-auto lg:max-h-[70vh] print:max-h-none print:overflow-visible border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-2xs focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none"
+          className="lg:overflow-auto lg:max-h-[70vh] print:max-h-none print:overflow-visible border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-2xs focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none"
           onScroll={onGridScroll}
         >
           <table data-list-table={columnScope} className="w-full text-start border-collapse">

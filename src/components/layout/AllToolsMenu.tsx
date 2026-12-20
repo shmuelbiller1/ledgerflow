@@ -40,7 +40,7 @@ export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: s
         {tools.map(tab => {
           const isActive = activeTab === tab.id;
           return <button key={tab.id} type="button" {...reorder.itemProps(tab.id)} aria-current={isActive ? 'page' : undefined}
-            className={cn("option-state w-full min-h-11 rounded-lg border px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-[var(--brass)]", isActive ? "" : "border-transparent hover:bg-[var(--elevated)]")}
+            className={cn("option-state w-full min-h-11 rounded-lg border px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus)]", isActive ? "" : "border-transparent hover:bg-[var(--elevated)]")}
             onClick={() => onSelect(tab.id)}>{tab.label[language] || tab.label.en}</button>;
         })}
       </div>

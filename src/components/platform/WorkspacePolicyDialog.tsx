@@ -135,7 +135,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                             <select
                               value={formState.plan}
                               onChange={(e) => setFormState(prev => ({ ...prev, plan: e.target.value }))}
-                              className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 text-xs font-bold text-[var(--text)] focus:border-[var(--brass)] focus:ring-1 focus:ring-[var(--brass)] outline-none cursor-pointer transition-all"
+                              className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 text-xs font-bold text-[var(--text)] focus:border-[var(--focus)] focus:ring-1 focus:ring-[var(--focus)] outline-none cursor-pointer transition-all"
                             >
                               <option value="sandbox">Sandbox Tier (Capped default offline development)</option>
                               <option value="growth">Growth Platform Tier (Professional Core Business - Paid)</option>
@@ -206,7 +206,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 min={1}
                                 max={500}
                                 onChange={(e) => setFormState(prev => ({ ...prev, maxSeats: Number(e.target.value) }))}
-                                className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--brass)] outline-none transition-all"
+                                className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                               />
                             </Labelled>
                             <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">Capped at 500 seats/tenant</p>
@@ -220,7 +220,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 min={5}
                                 max={10000}
                                 onChange={(e) => setFormState(prev => ({ ...prev, concurrentUserLimit: Number(e.target.value) }))}
-                                className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--brass)] outline-none transition-all"
+                                className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                               />
                             </Labelled>
                             <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">Prevents endpoint throttling</p>
@@ -276,7 +276,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                               min={0}
                               max={10000000}
                               onChange={(e) => setFormState(prev => ({ ...prev, computeCreditBalance: Number(e.target.value) }))}
-                              className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--brass)] outline-none transition-all"
+                              className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                             />
                           </Labelled>
                           <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">Required dynamically by rule classifying pipeline & algorithms on API routes</p>
@@ -331,7 +331,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 step="0.01"
                                 value={(formState.apiQuotaMonthlyLimitCents / 100).toFixed(2)}
                                 onChange={(e) => setFormState(prev => ({ ...prev, apiQuotaMonthlyLimitCents: Math.round(Number(e.target.value || 0) * 100) }))}
-                                className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--brass)] outline-none transition-all"
+                                className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                               />
                             </Labelled>
                             <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">Auto-caps programmatic use</p>
@@ -398,7 +398,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 max="10"
                                 value={formState.creditCostMultiplier}
                                 onChange={(e) => setFormState(prev => ({ ...prev, creditCostMultiplier: Number(e.target.value || 0) }))}
-                                className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--brass)] outline-none transition-all"
+                                className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                               />
                             </Labelled>
                             <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">
@@ -415,7 +415,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                 max="10"
                                 value={formState.quotaCentsMultiplier}
                                 onChange={(e) => setFormState(prev => ({ ...prev, quotaCentsMultiplier: Number(e.target.value || 0) }))}
-                                className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--brass)] outline-none transition-all"
+                                className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                               />
                             </Labelled>
                             <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider leading-relaxed">
@@ -439,7 +439,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                   min="0"
                                   value={formState.customKeyCreditCharge}
                                   onChange={(e) => setFormState(prev => ({ ...prev, customKeyCreditCharge: Number(e.target.value || 0) }))}
-                                  className="input-field w-full h-10 bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--brass)] outline-none transition-all"
+                                  className="input-field w-full h-10 bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                                 />
                               </Labelled>
                               <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider">
@@ -454,7 +454,7 @@ export function WorkspacePolicyDialog({ model }: { model: SystemCommandCenterMod
                                   min="0"
                                   value={formState.customKeyCentsCharge}
                                   onChange={(e) => setFormState(prev => ({ ...prev, customKeyCentsCharge: Number(e.target.value || 0) }))}
-                                  className="input-field w-full h-10 bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--brass)] outline-none transition-all"
+                                  className="input-field w-full h-10 bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 text-xs font-mono font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                                 />
                               </Labelled>
                               <p className="text-xs text-[var(--muted)] mt-1 uppercase font-bold tracking-wider">

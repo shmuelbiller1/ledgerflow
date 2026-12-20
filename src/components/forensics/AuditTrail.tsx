@@ -64,7 +64,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
         ref={cardRef}
         className={cn(
           "w-full flex flex-col p-5 bg-[var(--surface)] rounded-xl border transition-all group overflow-hidden",
-          isExpanded ? "border-[var(--brass)] ring-1 ring-[var(--brass-line)]/20" : "border-[var(--line)] hover:border-[var(--line)]"
+          isExpanded ? "border-[var(--brass)] ring-1 ring-[var(--focus)]/20" : "border-[var(--line)] hover:border-[var(--line)]"
         )}
       >
         <button
@@ -238,7 +238,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
               placeholder={trailText('trail.searchPlaceholder', 'Search history...')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="input-field w-full sm:w-80 h-14 pl-14 pr-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:border-[var(--brass)] transition-all shadow-sm"
+              className="input-field w-full sm:w-80 h-14 pl-14 pr-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:border-[var(--focus)] transition-all shadow-sm"
             />
           </div>
           <button 

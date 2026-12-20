@@ -119,7 +119,7 @@ export default function PdfPreviewModal({
                 <button aria-label="Open in new tab"
                   type="button"
                   onClick={handleOpenNewTab}
-                  className="p-2 text-[var(--muted)] hover:text-[var(--text)] dark:hover:text-white hover:bg-[var(--elevated)] rounded-lg transition-colors"
+                  className="p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
                   title="Open in new tab"
                 >
                   <ExternalLink aria-hidden="true" className="w-4 h-4" />

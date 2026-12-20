@@ -227,7 +227,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                       <select 
                         value={selectedAccount}
                         onChange={(e) => setSelectedAccount(e.target.value)}
-                        className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--brass-line)] transition-all font-black text-[var(--text)] uppercase italic tracking-tight"
+                        className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] transition-all font-black text-[var(--text)] uppercase italic tracking-tight"
                       >
                         <option value="" className="bg-[var(--ink)]">Select an account...</option>
                         {accounts.filter(a => a.type === 'asset' || a.type === 'liability').map(acc => (
@@ -244,7 +244,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                           type="date"
                           value={statementDate}
                           onChange={(e) => setStatementDate(e.target.value)}
-                          className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--brass-line)] transition-all font-black text-[var(--text)] uppercase italic tracking-tight"
+                          className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] transition-all font-black text-[var(--text)] uppercase italic tracking-tight"
                         />
                       </Labelled>
                     </div>
@@ -255,7 +255,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                           step="0.01"
                           value={endingBalance}
                           onChange={(e) => setEndingBalance(e.target.value)}
-                          className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--brass-line)] transition-all font-mono font-black text-[var(--text)] text-lg italic"
+                          className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] transition-all font-mono font-black text-[var(--text)] text-lg italic"
                         />
                       </Labelled>
                     </div>
@@ -320,7 +320,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                         placeholder="Search transactions..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="input-field ps-11 pe-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-black uppercase italic tracking-tight focus:outline-none focus:ring-1 focus:ring-[var(--brass-line)] text-[var(--text)] w-64 transition-all"
+                        className="input-field ps-11 pe-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-black uppercase italic tracking-tight focus:outline-none focus:ring-1 focus:ring-[var(--focus)] text-[var(--text)] w-64 transition-all"
                       />
                     </div>
                   </div>

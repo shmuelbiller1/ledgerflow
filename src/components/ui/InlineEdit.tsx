@@ -108,7 +108,7 @@ export default function InlineEdit({
 
   if (editing) {
     const offered = (typeof suggestions === 'function' ? suggestions(draft) : suggestions) || [];
-    const fieldClass = cn('w-full min-w-[6rem] px-2 py-1 text-sm bg-[var(--ink)] border border-[var(--brass-line)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--brass)]', inputClassName);
+    const fieldClass = cn('w-full min-w-[6rem] px-2 py-1 text-sm bg-[var(--ink)] border border-[var(--brass-line)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--focus)]', inputClassName);
     const common = {
       'aria-label': label,
       'aria-invalid': error ? true : undefined,
@@ -146,7 +146,7 @@ export default function InlineEdit({
         no hover, see the same cue. Read-only values (canEdit false above) stay plain text. */}
     <button ref={editButton} type="button" onClick={e => { e.stopPropagation(); start(); }} aria-labelledby={`${listId}-edit-label ${listId}-edit-value`} data-inline-edit="" title={`Click to edit ${label.toLowerCase()}`}
       disabled={saving} aria-busy={saving || undefined}
-      className={cn('group text-left max-w-full rounded px-0.5 -mx-0.5 border-b border-dashed border-[var(--line)] hover:border-[var(--brass-line)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brass)] cursor-text', saving && 'opacity-60', className)}>
+      className={cn('group text-left max-w-full rounded px-0.5 -mx-0.5 border-b border-dashed border-[var(--line)] hover:border-[var(--brass-line)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] cursor-text', saving && 'opacity-60', className)}>
       <span id={`${listId}-edit-value`} className="contents">{shown ?? <span className="text-[var(--text)] italic">{placeholder || 'Add'}</span>}</span>
       {saving
         ? <Loader2 aria-hidden="true" className="inline w-3 h-3 ml-1 animate-spin" />

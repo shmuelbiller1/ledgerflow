@@ -96,7 +96,7 @@ function ScopedTrend({
             viewBox={`0 0 ${width} ${height}`}
             role="img"
             aria-label={`${label}, last 12 months; values available in details`}
-            className="w-full h-36"
+            className="w-full h-40"
             style={{ color: toneColor }}
             onPointerMove={(event) => {
               if (!rows.length) return;
@@ -203,7 +203,7 @@ function ScopedTrend({
             )}
           </svg>
           <div
-            className="h-20 flex items-center"
+            className="h-[4.5rem] flex items-center"
             data-testid={`${label} chart readout`}
           >
             {selectedRow ? (

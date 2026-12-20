@@ -68,7 +68,7 @@ export const PAYROLL_SUMMARY_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: 'Total Gross Pay', value: formatCurrency(totalGross, ctx.reportingCurrency), color: 'text-white' },
+        { label: 'Total Gross Pay', value: formatCurrency(totalGross, ctx.reportingCurrency), color: 'text-[var(--text)]' },
         { label: 'Total Net Pay', value: formatCurrency(totalNet, ctx.reportingCurrency), color: 'text-indigo-400' },
         { label: 'Total Employer Taxes', value: formatCurrency(totalEmployerBurden, ctx.reportingCurrency), color: 'text-amber-400' },
         { label: 'Total Period Liability', value: formatCurrency(totalLiability, ctx.reportingCurrency), color: 'text-rose-400' }

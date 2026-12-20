@@ -400,7 +400,7 @@ export default function SupportView() {
                         maxLength={200}
                         value={newTicketSubject}
                         onChange={e => setNewTicketSubject(e.target.value)}
-                        className="input-field w-full px-4 py-3 border rounded-xl focus:ring-2 focus:border-[var(--brass-line)] outline-none"
+                        className="input-field w-full px-4 py-3 border rounded-xl focus:ring-2 focus:border-[var(--focus)] outline-none"
                         placeholder={supportText('supportView.subjectPlaceholder', 'e.g. Encountered error during bank reconcile')}
                       />
                     </Labelled>
@@ -436,7 +436,7 @@ export default function SupportView() {
                               type="checkbox"
                               checked={selectedDiagnosticId === latestError.errorLogId}
                               onChange={e => setSelectedDiagnosticId(e.currentTarget.checked ? latestError.errorLogId : null)}
-                              className="rounded border-[var(--warn-line)] text-[var(--brass)] dark:text-[var(--brass)] focus:border-[var(--brass-line)]"
+                              className="rounded border-[var(--warn-line)] text-[var(--brass)] dark:text-[var(--brass)] focus:border-[var(--focus)]"
                             />
                             {supportText('supportView.attachError', 'Attach error stack trace and release diagnostics to this report')}
                           </label>
@@ -453,7 +453,7 @@ export default function SupportView() {
                         value={initialMessage}
                         onChange={e => setInitialMessage(e.target.value)}
                         rows={5}
-                        className="input-field w-full px-4 py-3 border rounded-xl focus:ring-2 focus:border-[var(--brass-line)] outline-none resize-none"
+                        className="input-field w-full px-4 py-3 border rounded-xl focus:ring-2 focus:border-[var(--focus)] outline-none resize-none"
                         placeholder={supportText('supportView.messagePlaceholder', 'Describe what happened, steps to reproduce, or what you were trying to accomplish...')}
                       />
                     </Labelled>
@@ -631,7 +631,7 @@ export default function SupportView() {
                       value={messageInput}
                       onChange={e => setMessageInput(e.target.value)}
                       placeholder={supportText('supportView.replyPlaceholder', 'Type your reply...')}
-                      className="input-field flex-1 px-4 py-3 border rounded-xl focus:ring-2 focus:border-[var(--brass-line)] outline-none"
+                      className="input-field flex-1 px-4 py-3 border rounded-xl focus:ring-2 focus:border-[var(--focus)] outline-none"
                     />
                     <button
                       aria-label={supportText('supportView.send', 'Send reply')}

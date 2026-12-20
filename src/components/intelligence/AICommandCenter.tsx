@@ -126,11 +126,11 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                    value={query}
                    onChange={(e) => setQuery(e.target.value)}
                    placeholder="Enter Natural Language Query..."
-                   className="input-field w-full bg-transparent border-none text-2xl md:text-4xl font-black tracking-tighter focus:outline-none placeholder:text-white/20 font-display text-white"
+                   className="input-field w-full bg-transparent border-none text-2xl md:text-4xl font-black tracking-tighter focus:outline-none placeholder:text-[var(--contrast-fg)]/20 font-display text-[var(--contrast-fg)]"
                  />
                  <div className="flex items-center gap-3 mt-3">
                    <div className="w-1.5 h-1.5 rounded-full bg-[var(--brass)] animate-pulse shadow-[0_0_8px_rgba(79,70,229,0.8)]" />
-                   <span className="text-xs font-black text-white/40 uppercase tracking-widest truncate">Analytical Engine Active</span>
+                   <span className="text-xs font-black text-[var(--contrast-fg)]/40 uppercase tracking-widest truncate">Analytical Engine Active</span>
                  </div>
                </div>
             </div>
@@ -149,7 +149,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                  <button 
                    type="button" 
                    onClick={() => runQuery("Compare current period vs prior period")}
-                   className="text-xs font-black text-white/40 hover:text-[var(--brass)] uppercase tracking-widest transition-colors cursor-pointer" 
+                   className="text-xs font-black text-[var(--contrast-fg)]/40 hover:text-[var(--brass)] uppercase tracking-widest transition-colors cursor-pointer" 
                    aria-label="Compare Period"
                  >
                    Compare Period
@@ -157,7 +157,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                  <button 
                    type="button" 
                    onClick={() => runQuery("Scan transactions for anomalies and outliers")}
-                   className="text-xs font-black text-white/40 hover:text-[var(--brass)] uppercase tracking-widest transition-colors cursor-pointer" 
+                   className="text-xs font-black text-[var(--contrast-fg)]/40 hover:text-[var(--brass)] uppercase tracking-widest transition-colors cursor-pointer" 
                    aria-label="Anomaly Sweep"
                  >
                    Anomaly Sweep
@@ -168,7 +168,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
 
           <div className="grid grid-cols-2 gap-10 relative z-10">
             <div className="space-y-6">
-              <h2 className="text-xs font-black text-white/20 uppercase tracking-widest truncate">Command History</h2>
+              <h2 className="text-xs font-black text-[var(--contrast-fg)]/20 uppercase tracking-widest truncate">Command History</h2>
               <div className="space-y-3">
                 {history.length > 0 ? history.map(h => (
                   <button 
@@ -176,17 +176,17 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                     onClick={() => runQuery(h)}
                     className="w-full text-left p-4 rounded-xl bg-[var(--surface)]/5 border border-white/5 hover:bg-[var(--surface)]/10 transition-all flex items-center justify-between group cursor-pointer"
                   >
-                    <span className="text-xs font-bold text-white/60 group-hover:text-white transition-colors">{h}</span>
-                    <History aria-hidden="true" size={14} className="text-white/20" />
+                    <span className="text-xs font-bold text-[var(--contrast-fg)]/60 group-hover:text-[var(--contrast-fg)] transition-colors">{h}</span>
+                    <History aria-hidden="true" size={14} className="text-[var(--contrast-fg)]/20" />
                   </button>
                 )) : (
-                  <p className="text-xs font-bold text-white/20 italic">No previous executions detected.</p>
+                  <p className="text-xs font-bold text-[var(--contrast-fg)]/20 italic">No previous executions detected.</p>
                 )}
               </div>
             </div>
 
             <div className="space-y-6">
-               <h2 className="text-xs font-black text-white/20 uppercase tracking-widest truncate">System Shortcuts</h2>
+               <h2 className="text-xs font-black text-[var(--contrast-fg)]/20 uppercase tracking-widest truncate">System Shortcuts</h2>
                <div className="grid grid-cols-1 gap-3">
                  {[
                    { label: "Analyze High-Value Outflow", icon: AlertCircle, color: 'text-[var(--neg)]' },
@@ -201,9 +201,9 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                    >
                      <div className="flex items-center gap-4">
                        <item.icon size={16} className={item.color} />
-                       <span className="text-xs font-black text-white/80 uppercase tracking-widest">{item.label}</span>
+                       <span className="text-xs font-black text-[var(--contrast-fg)]/80 uppercase tracking-widest">{item.label}</span>
                      </div>
-                     <ArrowRight aria-hidden="true" size={14} className="text-white/20 group-hover:text-[var(--brass)] transition-colors" />
+                     <ArrowRight aria-hidden="true" size={14} className="text-[var(--contrast-fg)]/20 group-hover:text-[var(--brass)] transition-colors" />
                    </button>
                  ))}
                </div>

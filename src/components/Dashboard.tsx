@@ -164,7 +164,7 @@ export default function Dashboard() {
       <ExpandableSection title={dashText('dashboard.guide.title', 'First-hour bookkeeping guide')}>
         <FirstHourGuide />
       </ExpandableSection>
-      <DashboardWidgets afterTopBar={<FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} />}>
+      <DashboardWidgets afterTopBar={<FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} />} viewsBar={<SavedViewsBar />}>
         <SinceLastVisitCard />
         <NeedsAttentionCard />
         <BooksSafeCard />
@@ -255,8 +255,6 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Saved Views & Default Lenses Bar */}
-      <SavedViewsBar />
 
       </DashboardWidgets>
       <ExpandableSection title={dashText('dashboard.planner.title', 'Live tax and spending planning')}>
