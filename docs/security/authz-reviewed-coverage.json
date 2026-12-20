@@ -8416,15 +8416,15 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:createUserWithEmailAndPassword#1",
-      "fingerprint": "d7d7d737296a9dcc195cff4b85410f2ea73286f2890ffd06670d0d73dbab6de3",
+      "fingerprint": "af3e2ffdf12f983fed1ab9191c0133a6334bccf806a310ad8594c882c48b6c9e",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser auth helper createUserWithEmailAndPassword (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "assertions": "SEC-13(k): browser auth helper createUserWithEmailAndPassword (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Re-reviewed 20 Dec 2026: sign-up also sends the Terms/Privacy acceptance record ({ version, acceptedAt, via }) as user metadata; no new privilege or target.",
+      "reviewedAtRevision": "bf7696243c7bb05033fb424c7a3df85c95ecb3bd",
       "reviewedFingerprint": "d7d7d737296a9dcc195cff4b85410f2ea73286f2890ffd06670d0d73dbab6de3",
       "reviewedPolicy": "browser-rls"
     },
@@ -28809,22 +28809,22 @@
     },
     {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.signUp#1",
-      "fingerprint": "89a603fdd977ef2a6888830ba66c0689835a9d4c36b5df8c3a59bed019c313c7",
+      "fingerprint": "0639736de7357ae0c74b418b7773ce3d5847ca23a0b8dccebcbcba4e38ec1056",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ email, password, options: { emailRedirectTo: redirectTo } }",
+        "targetExpression": "{ email, password, options: { emailRedirectTo: redirectTo, data: { policyAcceptance: policyAcceptanceRecord('signup') } } }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "tests": [
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): browser auth/client SDK call (getSupabase().auth.signUp in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "assertions": "SEC-13(l): browser auth/client SDK call (getSupabase().auth.signUp in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l. Re-reviewed 20 Dec 2026: options.data carries only the policy acceptance record; same GoTrue sign-up endpoint.",
+      "reviewedAtRevision": "bf7696243c7bb05033fb424c7a3df85c95ecb3bd",
       "reviewedFingerprint": "89a603fdd977ef2a6888830ba66c0689835a9d4c36b5df8c3a59bed019c313c7",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
-      "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.updateUser#1",
+      "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.updateUser#2",
       "fingerprint": "449b77cd54d63ac7ab032ea4aa14cc480cf8cb3d687e2717bab8db51e1ee54f7",
       "policy": "outbound-unreviewed",
       "details": {
@@ -28835,7 +28835,7 @@
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
       "assertions": "SEC-13(l): browser auth/client SDK call (getSupabase().auth.updateUser in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
+      "reviewedAtRevision": "bf7696243c7bb05033fb424c7a3df85c95ecb3bd",
       "reviewedFingerprint": "449b77cd54d63ac7ab032ea4aa14cc480cf8cb3d687e2717bab8db51e1ee54f7",
       "reviewedPolicy": "outbound-unreviewed"
     },
@@ -31513,6 +31513,23 @@
       "reviewedFingerprint": "5e31ddbf1552bb09f3832b993028a84e559bca7e1cefffdfed6ddeb8c3e30a5d",
       "reviewedPolicy": "sql-unreviewed",
       "deploymentVerified": false
+    },
+    {
+      "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.updateUser#1",
+      "fingerprint": "25d0d84d464ccbe035375222c28f1e7601acdc69a55055b6066f1090074b0394",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "{ data: { policyAcceptance: record } }",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/policy-acceptance.test.tsx"
+      ],
+      "assertions": "SEC-13(l): recordPolicyAcceptance (src/lib/db/auth.ts) calls getSupabase().auth.updateUser({ data: { policyAcceptance } }) on the publishable-key GoTrue client for the signed-in user only; it writes the Terms/Privacy acceptance record to that user's own metadata, with no service-role key and no other target. Covered by src/tests/policy-acceptance.test.tsx and e2e/policy-acceptance.spec.ts.",
+      "reviewedAtRevision": "bf7696243c7bb05033fb424c7a3df85c95ecb3bd",
+      "reviewedFingerprint": "449b77cd54d63ac7ab032ea4aa14cc480cf8cb3d687e2717bab8db51e1ee54f7",
+      "reviewedPolicy": "outbound-unreviewed"
     }
   ]
 }
