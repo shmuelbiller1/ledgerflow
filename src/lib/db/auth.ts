@@ -9,6 +9,7 @@
  * Admin status comes from app_metadata (only the server can set it), exposed as
  * claims.admin / claims.role like Firebase custom claims.
  */
+import { policyAcceptanceRecord, readPolicyAcceptance, type PolicyAcceptance } from '../legal/policy';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { getSupabase } from './client';
 
@@ -34,6 +35,8 @@ export interface User extends UserInfo {
   tenantId: string | null;
   providerData: UserInfo[];
   metadata: { creationTime?: string; lastSignInTime?: string };
+  /** The Terms and Privacy Policy version this account accepted, or null (src/lib/legal/policy.ts). */
+  policyAcceptance?: PolicyAcceptance | null;
   getIdToken(forceRefresh?: boolean): Promise<string>;
   getIdTokenResult(forceRefresh?: boolean): Promise<IdTokenResult>;
   reload(): Promise<void>;
@@ -103,6 +106,7 @@ function toUser(u: SupabaseUser): User {
     tenantId: null,
     providerData,
     metadata: { creationTime: u.created_at, lastSignInTime: u.last_sign_in_at },
+    policyAcceptance: readPolicyAcceptance((u.user_metadata as Record<string, unknown> | undefined)?.policyAcceptance),
     getIdToken: (forceRefresh?: boolean) => currentAccessToken(forceRefresh),
     async getIdTokenResult(forceRefresh?: boolean): Promise<IdTokenResult> {
       const token = await currentAccessToken(forceRefresh);
@@ -272,9 +276,18 @@ export async function verifySecondFactor(auth: Auth, code: string): Promise<void
 
 export async function createUserWithEmailAndPassword(_auth: Auth, email: string, password: string): Promise<UserCredential> {
   const redirectTo = typeof window !== 'undefined' ? window.location.origin : undefined;
-  const { data, error } = await getSupabase().auth.signUp({ email, password, options: { emailRedirectTo: redirectTo } });
+  // The sign-up form only submits after the person ticks the Terms and Privacy Policy box.
+  const { data, error } = await getSupabase().auth.signUp({ email, password, options: { emailRedirectTo: redirectTo, data: { policyAcceptance: policyAcceptanceRecord('signup') } } });
   if (error || !data.user) fail(error, 'signup-failed');
   return { user: toUser(data.user) };
+}
+
+/** Records that the signed-in person accepted the current Terms and Privacy Policy. */
+export async function recordPolicyAcceptance(): Promise<PolicyAcceptance> {
+  const record = policyAcceptanceRecord('prompt');
+  const { error } = await getSupabase().auth.updateUser({ data: { policyAcceptance: record } });
+  if (error) fail(error, 'policy-acceptance-failed');
+  return record;
 }
 
 /** Supabase already sends the confirmation email on sign-up; this re-sends it. */

@@ -13,7 +13,8 @@ test('first visit, opt-in and withdrawal control automatic crash reports on a ph
     localStorage.setItem('sb-ledgerflow-unconfigured-auth-token', JSON.stringify({
       access_token: 'telemetry-test-access-token', token_type: 'bearer', refresh_token: 'telemetry-test-refresh-token',
       expires_in: 3600, expires_at: now + 3600,
-      user: { id: '5ca3c79c-8a3d-4c3f-9358-af6c49906d36', aud: 'authenticated', email: 'diagnostics@example.test', role: 'authenticated' },
+      user: { id: '5ca3c79c-8a3d-4c3f-9358-af6c49906d36', aud: 'authenticated', email: 'diagnostics@example.test', role: 'authenticated',
+        user_metadata: { policyAcceptance: { version: '2026-12-20', acceptedAt: '2026-12-20T00:00:00.000Z', via: 'signup' } } },
     }));
   });
   const submitted: Array<{ message: string; url: string; referer?: string }> = [];
