@@ -52,6 +52,12 @@ test('an account with no recorded acceptance must agree before the app opens, an
   expect(saved[0]).toMatchObject({ version: POLICY_VERSION, via: 'prompt' });
 });
 
+test('an invitation link does not open the app before the policy is accepted', async ({ page }) => {
+  await signInWithSession(page, {});
+  await page.goto('/invite/policy-test-token');
+  await expect(page.getByRole('heading', { name: 'Please review our updated terms' })).toBeVisible();
+});
+
 test('an account that accepted the current version goes straight in', async ({ page }) => {
   await signInWithSession(page, { policyAcceptance: { version: POLICY_VERSION, acceptedAt: '2026-12-20T00:00:00Z', via: 'signup' } });
   await page.goto('/');

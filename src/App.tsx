@@ -562,7 +562,9 @@ const shortcutMap = useMemo(() => {
   }
 
   const isInviteRoute = window.location.pathname.startsWith('/invite/');
-  if (isInviteRoute) {
+  // A signed-in account that has not accepted the current policy sees the accept screen first
+  // (below); the invite opens once it has accepted.
+  if (isInviteRoute && !needsPolicyAcceptance) {
     return (
       <>
         <Suspense fallback={<InitializationScreen language={language} />}>
