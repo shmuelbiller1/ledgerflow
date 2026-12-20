@@ -1,6 +1,6 @@
 /**
  * A-287: the assistant's answers render the model's Markdown cleanly and safely. Real answers from the model
- * tests (`src/tests/fixtures/a287-assistant-answers.json`, copied from the 26 Nov run): a bills table and a bold, bulleted payment question. A table
+ * tests (`docs/eval/runs/2026-11-26-23-16.json`): a bills table and a bold, bulleted payment question. A table
  * is a real table that scrolls sideways inside the bubble, whose answer takes the keyboard; raw HTML is never rendered; links keep only http and
  * https; a long answer scrolls inside the bubble and can take the keyboard.
  */
@@ -15,7 +15,7 @@ import { AssistantMessage } from '../components/intelligence/AssistantMessage';
 afterEach(() => cleanup());
 
 type Turn = { case: string; model: string; answer?: string };
-const turns = (JSON.parse(readFileSync('src/tests/fixtures/a287-assistant-answers.json', 'utf8')) as { turns: Turn[] }).turns;
+const turns = (JSON.parse(readFileSync('docs/eval/runs/2026-11-26-23-16.json', 'utf8')) as { turns: Turn[] }).turns;
 const realAnswer = (kase: string, has: string) => {
   const found = turns.find(t => t.case === kase && t.answer?.includes(has))?.answer;
   assert.ok(found, `a real ${kase} answer containing ${has}`);

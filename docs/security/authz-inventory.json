@@ -39489,7 +39489,7 @@
       "source": "src/server/routes/balanceRoutes.ts",
       "line": 81,
       "operation": "balanceRouter.get '/dashboard-snapshot'",
-      "fingerprint": "89b699e18377f7fdfcb3d81d99ad0cc2c18d0989d761bbf8c28f3b3f1bacf4a7",
+      "fingerprint": "3e9d3c8b94f142aa63c936438ff0b710b207846cd6df030ad559def9aaf5e940",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
