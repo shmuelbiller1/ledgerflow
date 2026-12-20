@@ -218,7 +218,7 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
         if (result?.value) Object.assign(values, result.value);
         if (result?.truncated) truncatedKeys.push(result.truncated);
       }
-      // Keep the live refs from the start: any collection that changed while the read ran is
+      // Keep the live refs from the start — any collection that changed while the read ran is
       // newer than this snapshot and is shown from the live store; the others use the refresh.
       setSnapshot({ workspaceId, at: Date.now(), values, truncated: truncatedKeys, liveRefs: startedRefs });
     } finally {
