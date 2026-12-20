@@ -28,6 +28,7 @@ const AVAILABLE_ICONS = [
 ];
 
 // User-chosen saved-view badge colours are preference data, not theme tokens (DESIGN_SYSTEM §12.3).
+const DEFAULT_VIEW_COLOR = '#3b82f6';
 const PRESET_COLORS = [
   '#10b981',
   '#3b82f6',
@@ -83,7 +84,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
     name: '',
     description: '',
     icon: 'Wallet',
-    color: '#3b82f6',
+    color: DEFAULT_VIEW_COLOR,
     isDefault: false,
     isPinned: true,
     targetTab: 'all',
@@ -113,7 +114,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
       name: 'New Custom View',
       description: 'Filter rule set tracking specific cash or ledger criteria',
       icon: 'Filter',
-      color: 'var(--muted)',
+      color: DEFAULT_VIEW_COLOR,
       isDefault: false,
       isPinned: true,
       targetTab: 'all' as const,
@@ -134,7 +135,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
       name: view.name,
       description: view.description || '',
       icon: view.icon || 'Filter',
-      color: view.color || 'var(--muted)',
+      color: view.color || DEFAULT_VIEW_COLOR,
       isDefault: !!view.isDefault,
       isPinned: !!view.isPinned,
       targetTab: view.targetTab || 'all',
@@ -541,7 +542,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                       <div className="flex items-start gap-3.5 flex-1 min-w-0">
                         <div
                           className="p-2.5 rounded-xl text-[var(--contrast-fg)] flex items-center justify-center shrink-0 shadow-xs"
-                          style={{ backgroundColor: view.color || 'var(--muted)' }}
+                          style={{ backgroundColor: view.color || DEFAULT_VIEW_COLOR }}
                         >
                           <IconComp size={18} />
                         </div>

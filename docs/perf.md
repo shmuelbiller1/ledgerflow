@@ -260,3 +260,22 @@ These are two sequential observations per synthetic fixture, local Node v22 and 
 | 5,000 | 1,000 | 10,000 | 54 | 149 | 229 |
 
 These are single runs, Node v22 and disposable PostgreSQL 17.7 on x86-64, with injected identity, USD only, one workspace and one request at a time. Helper generation excludes database inserts; report times exclude setup and cleanup. Trial balance precedes the pivot and can warm database/OS caches; application cache is invalidated. Node-only CPU and RSS snapshots are emitted, not peak or DB resources. Two 5,000-entry fixture deletes logged 10.5 and 11.4 seconds, outside reported request times and not a production deletion benchmark. The harness checks its fixture was removed. These numbers do not establish real posting behavior, concurrency, hosted capacity, representative costs or percentiles, and they justify no new limit.
+
+## F-6 and R-5 timing gates under shared CI load (20 Dec 2026)
+
+Both timing gates previously failed once on a shared GitHub runner when another parallel job paused the
+process for several seconds even though no screen or report regressed (D-60 saw `generalLedger` at 5004 ms
+against its 600 ms budget; R-5 saw 3098.13 ms against its 3000 ms CI budget).
+
+- **F-6 (`e2e/f6-slow-screen-finder.spec.ts`)**: each of the 20 registered screens is measured three
+times after warm-up, resetting to another already-warmed screen before each measurement. The gate keeps
+its hard ceiling (`5×` `firstRenderMs` in CI, `3×` locally) and fails only when the **best** of the
+three warm samples exceeds it. A real O(N²) or synchronous regression raises every sample; a transient
+host CPU pause raises only one. All three samples and the minimum are attached in
+`slow-screen-finder-report.json`.
+- **R-5 (`src/tests/r5-every-report-speed.test.tsx`)**: the product budget stays `REPORT_BUDGET_MS`
+locally and `3×` on CI; when a mount is over budget it retries up to twice and takes the best of the
+up-to-three mounts. A real regression exceeds the budget in every sample.
+
+Neither change raises the budget or weakens the regression signal: the ceiling remains the product
+budget multiplied by the documented CI allowance, and the evidence is attached/printed per run.

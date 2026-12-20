@@ -21,6 +21,7 @@ import MonthNavigator from '../ui/MonthNavigator';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { RowTable } from '../ui/RowTable';
 import ExpandableSection from '../ui/ExpandableSection';
+import InlineEdit from '../ui/InlineEdit';
 import { chartColor, chartColors } from '../../lib/chartPalette';
 import { GALLERY_PIECES, type GalleryPiece } from './galleryPieces';
 
@@ -76,6 +77,18 @@ function Pieces({ theme }: { theme: 'light' | 'dark' }) {
         <button type="button" aria-pressed="false" className="option-state btn-tonal">Unselected</button>
         <button type="button" aria-pressed="true" aria-label="Selected icon action" className="option-state btn-tonal btn-icon"><FileText aria-hidden="true" size={18} /></button>
         <a href="#gallery" className="link-affordance text-sm">Text link</a>
+      </div>
+    ),
+    InlineEdit: (
+      <InlineEdit value="Office supplies" label="Description" onSave={() => {}} />
+    ),
+    'Semantic badges': (
+      <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+        <span className="rounded border border-[var(--pos)]/30 bg-[var(--pos)] px-1.5 py-0.5 text-[var(--on-pos)]">Confident (82%)</span>
+        <span className="rounded border border-[var(--warn-line)] bg-[var(--warn)] px-1.5 py-0.5 text-[var(--on-warn)]">Weak Evidence (52%)</span>
+        <span className="rounded border border-[var(--neg)]/30 bg-[var(--neg)] px-1.5 py-0.5 text-[var(--on-neg)]">-29.4% vs Budget</span>
+        <span className="rounded bg-[var(--brass)]/20 px-1.5 py-0.5 text-[var(--brass-text)]">Default View</span>
+        <span className="rounded bg-[var(--brass)] px-1.5 py-0.5 text-[var(--on-brass)]">Accent</span>
       </div>
     ),
     Labelled: (

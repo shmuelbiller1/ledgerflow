@@ -51,7 +51,7 @@ function parseTheme(css: string, selector: string): Theme {
   const match = css.match(new RegExp(`${selector.replace(/[.*]/g, (m) => `\\${m}`)}[^:}\\n]*\\{([^}]*)\\}`));
   if (!match) throw new Error(`theme block ${selector} not found in index.css`);
   const out: Theme = {};
-  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|text|muted|faint|brass-hover|brass-text|on-brass|brass|pos|neg|focus):\s*(#[0-9A-Fa-f]{6})/g)) {
+  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|text|muted|faint|brass-hover|brass-text|on-brass|on-pos|on-neg|on-warn|paper-ink|paper|brass|pos|neg|warn|focus):\s*(#[0-9A-Fa-f]{6})/g)) {
     out[decl[1]] = decl[2].toUpperCase();
   }
   return out;
@@ -95,6 +95,15 @@ describe('theme background/foreground pairs (A-260)', () => {
         });
       }
     }
+
+    test(`${themeName}: filled semantic badges and print barcode pairs meet AA`, () => {
+      const theme = themes[themeName];
+      for (const [on, fill] of [['on-pos', 'pos'], ['on-neg', 'neg'], ['on-warn', 'warn'], ['paper-ink', 'paper']] as const) {
+        assert.ok(theme[on] && theme[fill], `${themeName} defines both --${on} and --${fill}`);
+        const ratio = contrastRatio(theme[on], theme[fill]);
+        assert.ok(ratio >= AA_NORMAL_TEXT - 0.005, `${themeName}: --${on} on --${fill} is ${ratio.toFixed(2)}:1, below AA`);
+      }
+    });
 
     test(`${themeName}: the dedicated keyboard focus colour meets 3:1 on every surface and focused tint`, () => {
       const theme = themes[themeName];

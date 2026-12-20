@@ -68,6 +68,10 @@ describe('R-2: the KPI cards name what they compare to', () => {
     assert.match(document.body.textContent || '', /-29\.4% vs Budget/);
     assert.match(document.body.textContent || '', /-16\.7% vs Budget/);
     assert.match(document.body.textContent || '', /14\.3% vs Budget/);
+    const failingNet = [...document.querySelectorAll('span')].find(el => /-29\.4% vs Budget/.test(el.textContent || ''));
+    assert.ok(failingNet, 'the net-income comparison badge renders');
+    assert.match(failingNet.className, /bg-\[var\(--neg\)\]/);
+    assert.match(failingNet.className, /text-\[var\(--on-neg\)\]/, 'negative net badge uses the contrasting on-neg foreground');
   });
   test('"vs Prior" on the cards when comparing to the previous period', async () => {
     useLedgerStore.setState({ transactions: [...transactions,
@@ -82,5 +86,9 @@ describe('R-2: the KPI cards name what they compare to', () => {
     // net 6,000 vs February 4,000 = +50.0%
     assert.match(document.body.textContent || '', /50\.0% vs Prior/);
     assert.match(document.body.textContent || '', /25\.0% vs Prior/);
+    const risingNet = [...document.querySelectorAll('span')].find(el => /50\.0% vs Prior/.test(el.textContent || ''));
+    assert.ok(risingNet, 'the positive net-income comparison badge renders');
+    assert.match(risingNet.className, /bg-\[var\(--pos\)\]/);
+    assert.match(risingNet.className, /text-\[var\(--on-pos\)\]/, 'positive net badge uses the contrasting on-pos foreground');
   });
 });

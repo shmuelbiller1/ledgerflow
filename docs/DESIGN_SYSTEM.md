@@ -186,7 +186,24 @@ dialogs focus-trapped and Escape-closable, overlays restored to their opener, an
 horizontal overflow. Target WCAG 2.2 AA; theme pairs are guarded by
 `src/tests/theme-contrast-pairs.test.ts`.
 
+The phase-9 module matrix is enforced by `e2e/phase9-viewport-matrix.spec.ts` in GitHub CI:
+35 module screens plus onboarding, authentication, customer portal, feedback dialog,
+notifications drawer, quick-create menu, Flo assistant panel and the mobile navigation drawer are
+checked at all seven widths × light/dark × English LTR/Hebrew RTL (28 cells per screen), with
+heading visibility, theme class, `lang`/`dir`, document overflow, bounded scroll boxes, page
+errors and 44px phone-navigation targets. Each test attaches its checked-cell list as JSON
+evidence. Existing focused suites remain: `e2e/final-queue-visual.spec.ts` (rendered
+content/a11y/overflow for reports and settings), `e2e/d72-contrast-every-screen.spec.ts` (dark
+contrast for every registry report/settings section), `e2e/contrast.spec.ts` (both themes),
+`e2e/f4-phone-20-screens.spec.ts` and `e2e/phone-targets.spec.ts` (phone/touch checks),
+`e2e/h1-h4-h6-screens.spec.ts` (Hebrew RTL, focusable tables,
+empty/failed-load retry), and `e2e/visual-regression.spec.ts` (22 reviewed pixel baselines).
+See §15 for what the matrix does not cover.
+
 ## 12. Permitted exceptions
+
+This is the complete permitted exception list. Anything not listed here must use the shared
+tokens, classes and primitives; new exceptions require the review and source marker below.
 
 1. `role="switch"` controls keep their own on/off track; they are not styled with `.option-state`.
    The three current switches (high contrast, reduced motion, developer mode) are marked with
@@ -241,6 +258,8 @@ New exceptions must be narrow, documented here, and marked in source with
 
 ## 15. Migration status (20 Dec 2026)
 
+### Completed / verified
+
 Source-level consolidation and focused unit verification in this batch:
 
 - **Tokens and buttons**: one button family (primary/tonal/quiet/danger/icon), `.input-field`,
@@ -282,18 +301,42 @@ Source-level consolidation and focused unit verification in this batch:
   gap); 0 hardcoded-color nodes; 1,220 text-like fields (1,220 use `.input-field`, 0 remain);
   314 files outside `src/components/ui/` directly import a shared primitive.
 
-Remaining work and limits (do not start a parallel system):
+Additional completed enforcement and verification in this batch:
 
-- `fieldsWithoutSharedClass` and `hardcodedColorNodes` are at 0; keep both ceilings at 0. New
-  text-like fields use `.input-field` (or a reviewed, documented exception) and new colors use
-  semantic tokens from `src/index.css`.
-- Per-module layout polish beyond the source migration (component gallery coverage for every new
-  variant, module-by-module visual review) remains incremental work; automated enforcement now
-  blocks new hardcoded colors, fields without the shared class, competing selected states and
-  retired conventions.
-- Rendered verification was run in Chromium/Playwright for the dashboard (390/1280 light/dark and
-  Hebrew overview), Saved Views wrapping and focused transaction cells in both themes. The visual
-  regression suite covers the remaining screens; review every screenshot difference individually
-  before accepting a baseline change.
-- Keep PRs independently reviewable: Dashboard Refresh functional correctness is PR #1455;
-  the design-system consolidation stays separate.
+- **Review-finding proofs**: every open bot finding has code plus a rendered or behavioural test:
+  Dashboard Refresh opening fingerprint/freshness/readiness (`src/tests/dashboard-refresh-snapshot.test.tsx`);
+  barcode paper/ink fills, Why? confidence `--on-pos`/`--on-warn`, nine distinct saved-view presets
+  and the `#3b82f6` new-view default, compact/Pro 44px virtual rows fitting `.input-field`
+  (`src/tests/bot-review-regressions.test.tsx`); net-income comparison `--on-pos`/`--on-neg`
+  (`src/tests/r2-budget-compare-view.test.tsx`); and filled semantic/barcode contrast in both themes
+  (`src/tests/theme-contrast-pairs.test.ts`).
+- **Timing gates**: F-6 measures each warm screen three times and gates on the best sample while
+  keeping the 5× CI ceiling and recording all samples; R-5 keeps its 3× CI product budget and
+  retries an over-budget mount up to twice. See `docs/perf.md`.
+- **Component gallery**: `/dev/components` shows 16 pieces in both light and dark halves,
+  including the new `InlineEdit` and `Semantic badges` pieces; `src/tests/d25-component-gallery.test.tsx`
+  asserts every piece in both halves and the paired foregrounds.
+- **Phase-9 matrix**: `e2e/phase9-viewport-matrix.spec.ts` covers the listed module screens and
+  shell surfaces across 7 widths × light/dark × English/Hebrew RTL in GitHub CI (§11).
+
+### Status matrix
+
+| Area | Status | Evidence / remaining gap |
+| --- | --- | --- |
+| Tokens, buttons, forms, selected states, expandables, semantic color migration | **Completed** | Source ceilings at 0; `frontend-control-inventory.test.ts`, `design-system-contract.test.ts`, `theme-contrast-pairs.test.ts`; gallery both themes. |
+| Dashboard Refresh correctness and PR #1455 review findings | **Completed** | `dashboard-refresh-snapshot.test.tsx` (14 tests) and CI; merge order #1455 → #1457. |
+| PR #1457 review findings (barcode, Why? badges, saved-view colours, virtual row height, P&L badge) | **Completed** | `bot-review-regressions.test.tsx`, `r2-budget-compare-view.test.tsx`, `theme-contrast-pairs.test.ts`, `design-system-contract.test.ts`. |
+| F-6 slow-screen gate and R-5 report-speed gate stability | **Completed** | Best-of-3 warm samples for F-6, up to 3 mounts for R-5, existing product ceilings unchanged; documented in `docs/perf.md`; CI green on both PRs. |
+| Phase-9 module screens: 35 listed routes/tabs plus onboarding, auth, portal, feedback dialog, notifications drawer, quick-create menu, Flo panel, mobile navigation | **Completed (automated matrix)** | `e2e/phase9-viewport-matrix.spec.ts`: 7 widths × 2 themes × 2 languages for every listed screen; checks visibility, theme/lang/dir, overflow, scroll boxes, page errors and phone targets. |
+| Permitted exceptions and add-component procedure | **Completed** | §12 complete exception list; §13 six-step procedure; gallery/test requirements included. |
+| All 187 report variants and all 44 Settings sections at every matrix cell | **Partial** | Phase-9 matrix covers representative P&L, balance sheet, reports landing and key settings sections; D-72 covers dark contrast for all registry sections at one width, final-queue-visual covers many at 390/1280. Full 28-cell coverage of every report/settings sub-screen is not automated. |
+| Browser zoom, user font scaling, high-contrast mode, reduced-motion variants | **Partial** | Reduced motion is forced in matrix and focus/motion contracts are unit-tested; zoom (200%/400%), font-size presets and high-contrast matrix cells are not automated across all modules. |
+| Exhaustive empty/loading/error/restricted states on every module | **Partial** | Onboarding empty guest, guest admin refusal, signed-in label-report boundary, empty/failed-load retry journey tests and shared Error/Loading/Empty primitives are covered; not every module has each state in the 28-cell matrix. |
+| Every dialog, drawer, menu and popup | **Partial** | Shared primitives in gallery; representative feedback dialog, notifications drawer, quick-create menu, Flo panel and mobile navigation matrixed; record-specific modals/drawers and deep popovers remain covered by focused journey specs, not the full matrix. |
+| Human visual review of every screen/state and pixel-diff approval | **Unverified** | Automated layout/contrast/axe checks pass; a person still needs to view changed screens and approve visual baselines. Review each screenshot difference individually before accepting a baseline change. |
+| Real Firefox/WebKit rendering, real hosted backend data, payments/email/integration credentials, PDF/print visual output | **Unverified** | Cross-engine CI covers security/excel specs only; matrix runs Chromium against deterministic sample books and mocked portal/admin boundaries. Print palette is source-guarded; live providers and printed PDFs are not part of this matrix. |
+
+Keep both zero ceilings (`fieldsWithoutSharedClass`, `hardcodedColorNodes`) at 0. New text-like
+fields use `.input-field`; new colors use semantic tokens from `src/index.css`. New variants need
+the gallery in both themes and a focused test. Do not start a parallel design system, and keep
+PR #1455 (financial correctness) ahead of PR #1457 (design consolidation) in merge order.

@@ -71,6 +71,11 @@ export function readHiddenColumns(key: string): ReadonlySet<string> {
   }
 }
 
+/** Compact/Pro rows keep 44px so the shared .input-field inline editors fit inside virtualized rows. */
+export function transactionRowHeight(isCompactMode: boolean, isProMode: boolean): number {
+  return (isCompactMode || isProMode) ? 44 : 52;
+}
+
 /** Narrowest the table can be: its fixed widths plus room for the description (the 1fr column). */
 export function gridMinWidth(template: string, descriptionMin = 240): number {
   return template.split(' ').reduce((sum, track) => {

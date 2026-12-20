@@ -163,6 +163,7 @@ test('filled semantic badges keep paired foregrounds and saved-view swatches sta
   const barcode = read('src/components/assets/AssetBarcode.tsx');
   const manager = read('src/components/ui/SavedViewsManagerModal.tsx');
   const grid = read('src/components/ledger/TransactionGrid.tsx');
+  const rowHeightLib = read('src/lib/transactionColumns.ts');
   assert.ok(why.includes('bg-[var(--pos)] text-[var(--on-pos)]'));
   assert.ok(why.includes('bg-[var(--warn)] text-[var(--on-warn)]'));
   assert.doesNotMatch(why, /bg-\[var\(--(pos|warn)\)\]\s+text-\[var\(--\1\)\]/);
@@ -174,7 +175,8 @@ test('filled semantic badges keep paired foregrounds and saved-view swatches sta
   const colors = [...presets.matchAll(/'(#[0-9a-f]{6})'/g)].map(m => m[1]);
   assert.equal(colors.length, 9, 'all nine saved-view colour presets stay selectable');
   assert.equal(new Set(colors).size, 9, 'saved-view colour presets stay distinct');
-  assert.match(grid, /rowHeight = \(isCompactMode \|\| isProMode\) \? 44 : 52/);
+  assert.ok(rowHeightLib.includes('return (isCompactMode || isProMode) ? 44 : 52;'), 'compact/Pro row height is 44px for the inline editor');
+  assert.ok(grid.includes('const rowHeight = transactionRowHeight(isCompactMode, isProMode)'), 'the virtual list uses the tested row-height helper');
   for (const source of [savedViews, manager]) {
     assert.ok(source.includes('bg-[var(--brass)]/20 text-[var(--brass-text)]'), 'Default badges pair the brass tint with --brass-text');
     assert.doesNotMatch(source, /bg-\[var\(--brass\)\]\/20\s+text-\[var\(--brass\)\]/, 'Default badges must not use --brass on a 20% brass tint');

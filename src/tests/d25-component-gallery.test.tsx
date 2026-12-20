@@ -24,16 +24,30 @@ describe('D-25 component gallery', () => {
     const dark = screen.getByTestId('gallery-dark');
     assert.ok(light.classList.contains('light'), 'the light half overrides the colours');
     assert.ok(dark.classList.contains('dark'), 'the dark half carries the dark: variant');
-    for (const half of [light, dark]) {
+    for (const [theme, half] of [['light', light], ['dark', dark]] as const) {
       for (const piece of GALLERY_PIECES) assert.ok(within(half).getByRole('region', { name: piece }), piece);
       // money in three decimal sizes, drawn by the shared Money piece
       const money = within(half).getByRole('region', { name: 'Money' }).textContent || '';
       for (const figure of ['$1,234.56', '¥98,765', '12.345']) assert.ok(money.includes(figure), figure);
       assert.equal(within(half).getByRole('region', { name: 'Chart palette' }).querySelectorAll('span').length, 10);
+      assert.ok(within(within(half).getByRole('region', { name: 'InlineEdit' })).getByTitle('Click to edit description'), 'InlineEdit is shown');
+      const badges = within(half).getByRole('region', { name: 'Semantic badges' });
+      const spans = [...badges.querySelectorAll('span')];
+      for (const [bg, fg] of [
+        ['bg-[var(--pos)]', 'text-[var(--on-pos)]'],
+        ['bg-[var(--warn)]', 'text-[var(--on-warn)]'],
+        ['bg-[var(--neg)]', 'text-[var(--on-neg)]'],
+        ['bg-[var(--brass)]/20', 'text-[var(--brass-text)]'],
+        ['bg-[var(--brass)]', 'text-[var(--on-brass)]'],
+      ]) {
+        assert.ok(spans.some(span => span.classList.contains(bg) && span.classList.contains(fg)), `${theme} half shows ${bg} with ${fg}`);
+      }
     }
-    assert.equal(GALLERY_PIECES.length, 14);
+    assert.equal(GALLERY_PIECES.length, 16);
     assert.ok((GALLERY_PIECES as readonly string[]).includes('ExpandableSection'));
     assert.ok((GALLERY_PIECES as readonly string[]).includes('Selection states'));
+    assert.ok((GALLERY_PIECES as readonly string[]).includes('InlineEdit'));
+    assert.ok((GALLERY_PIECES as readonly string[]).includes('Semantic badges'));
   });
 
   // CodeRabbit on #1170: the app owns <html>'s theme class; the gallery scopes each half's colours itself

@@ -8,7 +8,7 @@ import { Transaction, FilterCriteria } from '../../types';
 
 import { toast } from 'sonner';
 
-import { emptyLabelColumns, gridTemplate, gridTracks, orderedGridTracks } from '../../lib/transactionColumns';
+import { emptyLabelColumns, gridTemplate, gridTracks, orderedGridTracks, transactionRowHeight } from '../../lib/transactionColumns';
 import { gridFieldEditable, gridFieldLabel, gridFields, reconcileGridFocus, type GridFocus } from '../../lib/ledgerGridNav';
 import { listStateFromParams, listStateToParams, replaceSearchParams } from '../../lib/listPermalink';
 import { useTransactionColumnLayout } from '../../hooks/useTransactionColumnLayout';
@@ -289,7 +289,7 @@ function useTransactionGridModel() {
   }, []);
 
   // compact/Pro rows keep 44px so the shared .input-field inline editors fit inside virtualized rows
-  const rowHeight = (isCompactMode || isProMode) ? 44 : 52;
+  const rowHeight = transactionRowHeight(isCompactMode, isProMode);
   // one width per cell the rows draw (desktop rows also have a running balance and actions)
   const emptyColumns = useMemo(() => emptyLabelColumns(transactionsWithBalance), [transactionsWithBalance]);
   const gridCols = gridTemplate({ mobile: isMobileGrid, tablet: isTabletGrid, compact: isProMode || isCompactMode }, hiddenColumns, columnLayout, emptyColumns);
