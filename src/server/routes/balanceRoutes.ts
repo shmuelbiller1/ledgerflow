@@ -1,4 +1,4 @@
-import { LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
+import { LEDGER_COLLECTIONS, type LedgerKey } from '../../lib/ledgerCollections';
 import { trendWindowStart } from '../../lib/documentTrends';
 import { thresholdWindowStart } from '../../lib/registrationThresholdWatch';
 import { monthsBetween } from '../../lib/spreadWaterfall';
@@ -73,6 +73,40 @@ export function createBalanceRouter(live = getDb(), db = live): express.Router {
    * Only for a ledger too big to load whole (the browser's entry cap): a smaller one loads every entry, as before, so no
    * screen that sums every entry loses the closed years.
    */
+  /**
+   * Dashboard Refresh (one database moment): GET /api/v1/balances/dashboard-snapshot?workspaceId=…[&includeScenarios=1]
+   * — any member of the workspace. Reads every dashboard collection in one serializable read-only transaction with
+   * the browser's workspace scope and caps, so the refreshed widgets and summary cards cannot mix two database moments.
+   */
+  balanceRouter.get('/dashboard-snapshot', async (req, res) => {
+    const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId : '';
+    const includeScenarios = req.query.includeScenarios === '1';
+    if (!workspaceId) return res.status(400).json({ status: 'error', message: 'workspaceId is required' });
+    if (!(await allowMember(workspaceId, req, res))) return;
+    try {
+      const keys: LedgerKey[] = ['accounts', 'transactions', 'invoices', 'bills', 'customers', 'vendors'];
+      if (includeScenarios) keys.push('scenarios');
+      const result = await db.runTransaction(async tx => {
+        const values: Record<string, unknown[]> = {};
+        const truncated: string[] = [];
+        for (const key of keys) {
+          const spec = LEDGER_COLLECTIONS[key];
+          let read = db.collection(spec.collection).where('workspaceId', '==', workspaceId);
+          if ('newestFirstBy' in spec && spec.newestFirstBy) read = read.orderBy(spec.newestFirstBy, 'desc');
+          read = read.limit(spec.cap);
+          const snap = await tx.get(read);
+          values[key] = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          if (snap.docs.length >= spec.cap) truncated.push(key);
+        }
+        return { values, truncated };
+      }, { readOnly: true });
+      res.json({ status: 'success', workspaceId, ...result });
+    } catch (err) {
+      console.error('[dashboard-snapshot] could not read the snapshot', logSafeDetail(err));
+      res.status(500).json({ status: 'error', message: 'Could not read the dashboard snapshot', details: errorMessage(err) });
+    }
+  });
+
   balanceRouter.get('/closed-through', async (req, res) => {
     const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId : '';
     if (!workspaceId) return res.status(400).json({ status: 'error', message: 'workspaceId is required' });

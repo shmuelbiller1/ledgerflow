@@ -261,8 +261,6 @@
  "usd-fallback|src/components/common/SpreadDialog.tsx|SpreadDialog": 1,
  "usd-fallback|src/components/common/UnappliedPayments.tsx|UnappliedPayments": 1,
  "usd-fallback|src/components/dashboard/BooksSafeCard.tsx|BooksSafeCard": 1,
- "usd-fallback|src/components/dashboard/DashboardWidgets.tsx|renderWidget": 3,
- "usd-fallback|src/components/dashboard/DashboardWidgets.tsx|ScopedDashboardWidgets": 4,
  "usd-fallback|src/components/dashboard/NeedsAttentionCard.tsx|NeedsAttentionCard": 1,
  "usd-fallback|src/components/finance/CreditNotesView.tsx|CreditNotesView": 1,
  "usd-fallback|src/components/finance/FxRevaluationPanel.tsx|ScopedFxRevaluationPanel": 1,

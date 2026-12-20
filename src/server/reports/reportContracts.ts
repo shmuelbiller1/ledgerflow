@@ -73,6 +73,7 @@ export const ROUTE_CONTRACTS: readonly RouteContract[] = [
   r('/budget-actual-periods', ['startDate', 'endDate', 'mode', 'budgetId'], period()),
   // ── /api/v1/balances (balanceRoutes.ts) ───────────────────────────────────────────────────────────────────────
   b('/', ['asOf', 'byLabel'], asOf('balance', 'not-applicable'), { notes: 'Per-account cents of every postable entry to asOf, without the accounts\' own opening balances; byLabel=1 adds label → value → account, never a filter.' }),
+  b('/dashboard-snapshot', ['includeScenarios'], { dates: 'none', basis: ['accrual'], currency: 'workspace-base', figures: 'activity', openingBalances: 'not-applicable', labels: false }, { notes: 'Raw workspace-scoped dashboard collections (accounts, transactions, invoices, bills, customers, vendors; includeScenarios=1 adds scenarios) read in one serializable read-only transaction for Dashboard Refresh, with the browser caps.' }),
   b('/closed-through', [], { ...asOf('balance', 'not-applicable'), dates: 'none' }),
   b('/activity', ['from', 'to', 'excludeDocumentId'], period()),
   b('/top-lines', ['from', 'to', 'limit'], period()),

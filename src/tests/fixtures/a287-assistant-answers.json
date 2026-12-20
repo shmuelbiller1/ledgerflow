@@ -1,0 +1,14 @@
+{
+  "turns": [
+    {
+      "case": "due-this-week",
+      "model": "gpt-6-luna",
+      "answer": "Two open bills are due in the next 7 days (through November 29, 2026):\n\n| Due date | Bill | Vendor | Amount | Status |\n|---|---|---|---:|---|\n| Nov 25, 2026 | B-201 | City Electric Co | USD 310.00 | Open |\n| Nov 27, 2026 | B-203 | Office Mart | USD 640.00 | Open |\n\nSource: bills records B-201 and B-203, filtered to due dates November 22–29, 2026."
+    },
+    {
+      "case": "payment",
+      "model": "gpt-6-luna",
+      "answer": "I found Acme Ltd’s **INV-1001** (overdue, with **USD 1,200.00** unpaid). To draft the **USD 500.00** payment, please provide:\n\n- **Payment date**\n- **Cash account** to receive it (Cash or Bank)"
+    }
+  ]
+}

@@ -21,7 +21,9 @@ import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useScenarioStore } from '../lib/scenarioStore';
 import { getSupabase } from '../lib/db/client';
 import { formatCurrency } from '../lib/utils';
-import type { ChartAccount, Transaction } from '../types';
+import type { ChartAccount, Customer, Transaction } from '../types';
+import { DASHBOARD_WIDGETS } from '../lib/dashboardOverview';
+import { openingDayFingerprint } from '../lib/serverBalances';
 
 const WS = 'component-workspace';
 type Row = { id: string; data: Record<string, unknown> };
@@ -292,4 +294,106 @@ test('a later live update invalidates the refresh snapshot so widgets never stay
   const about = cashCard().getByRole('button', { name: 'About Cash' });
   fireEvent.blur(about); fireEvent.focus(about);
   assert.match(cashCard().getByRole('tooltip').textContent || '', /Live data; update time not tracked/);
+});
+
+test('an unrelated live collection update keeps the fresh refreshed figures', async () => {
+  setLive([cash(), sales()], [entry('live', '2026-09-10', 10000)]);
+  db.chartAccounts = [accountRow(cash()), accountRow(sales())];
+  db.transactions = [entryRow(entry('fresh', '2026-09-12', 25000))];
+  render(<DashboardWidgets />);
+  setPeriod('2026-09-01', '2026-09-30');
+
+  await refresh();
+  await waitFor(() => assert.equal(summary('balance-sheet'), formatCurrency(25000, 'USD')));
+  await act(async () => {
+    useLedgerStore.setState({ customers: [{ id: 'new-customer', workspaceId: WS, name: 'New customer' } as unknown as Customer] });
+  });
+  assert.equal(summary('balance-sheet'), formatCurrency(25000, 'USD'), 'the refreshed Cash figure does not revert for a customer update');
+  assert.ok(cashWidgetValue().includes(formatCurrency(25000, 'USD')), 'the refreshed Cash widget stays fresh');
+  assert.equal(summary('pnl'), formatCurrency(25000, 'USD'));
+});
+
+test('a changed historical entry on the same cut-off day rejects the stale opening balance', async () => {
+  const loaded = [entry('cutoff-day', '2026-09-16', 1000), entry('later', '2026-09-20', 500)];
+  setLive([cash(), sales()], loaded);
+  useLedgerStore.setState({
+    serverOpening: {
+      workspaceId: WS, asOf: '2026-09-16', accounts: { [`${WS}-cash`]: 500000, [`${WS}-sales`]: -500000 },
+      dayFingerprint: openingDayFingerprint(loaded, '2026-09-16'),
+    },
+  });
+  db.chartAccounts = [accountRow(cash()), accountRow(sales())];
+  db.transactions = [entryRow(entry('cutoff-day', '2026-09-16', 3000)), entryRow(entry('later', '2026-09-20', 500))];
+  render(<DashboardWidgets />);
+  setPeriod('2026-09-01', '2026-09-30');
+  await waitFor(() => assert.equal(summary('balance-sheet'), formatCurrency(500500, 'USD')));
+
+  await refresh();
+  await waitFor(() => assert.match(screen.getByRole('alert').textContent || '', /do not match the cut-off the server summed/));
+  assert.equal(summary('balance-sheet'), formatCurrency(3500, 'USD'), 'the stale opening is not added to the edited cut-off-day entry');
+  assert.ok(cashWidgetValue().includes(formatCurrency(3500, 'USD')));
+  assert.equal(screen.queryByText(formatCurrency(500500, 'USD')), null);
+});
+
+test('a successful refresh recovers the summary while the original collections still show loading', async () => {
+  setLive([cash(), sales()], [entry('live', '2026-09-10', 10000)]);
+  db.chartAccounts = [accountRow(cash()), accountRow(sales())];
+  db.transactions = [entryRow(entry('fresh', '2026-09-12', 25000))];
+  useDataNeedsStore.setState({ loaded: {} });
+  render(<DashboardWidgets />);
+  setPeriod('2026-09-01', '2026-09-30');
+  assert.equal(summary('balance-sheet'), 'Loading…');
+
+  await refresh();
+  await waitFor(() => assert.equal(summary('balance-sheet'), formatCurrency(25000, 'USD')));
+  assert.ok(cashWidgetValue().includes(formatCurrency(25000, 'USD')), 'the refreshed widget is shown even while the original load is pending');
+  assert.equal(summary('pnl'), formatCurrency(25000, 'USD'));
+});
+
+test('Refresh stays available when every customizable widget is hidden and refreshes the summary figures', async () => {
+  setLive([cash(), sales()], [entry('live', '2026-09-10', 10000)]);
+  db.chartAccounts = [accountRow(cash()), accountRow(sales())];
+  db.transactions = [entryRow(entry('fresh', '2026-09-12', 25000))];
+  const uid = useAuthStore.getState().user?.uid || 'guest';
+  localStorage.setItem(`lf_dashboard_layout_v1:${uid}:${WS}`, JSON.stringify({ order: [...DASHBOARD_WIDGETS], hidden: [...DASHBOARD_WIDGETS] }));
+  render(<DashboardWidgets />);
+  setPeriod('2026-09-01', '2026-09-30');
+  const button = screen.getByRole('button', { name: 'Refresh dashboard' }) as HTMLButtonElement;
+  assert.equal(button.disabled, false, 'the summary cards can still be refreshed with no widgets shown');
+  assert.match(screen.getByText(/All widgets are hidden/).textContent || '', /All widgets are hidden/);
+
+  await refresh();
+  await waitFor(() => assert.equal(summary('balance-sheet'), formatCurrency(25000, 'USD')));
+  assert.equal(summary('pnl'), formatCurrency(25000, 'USD'));
+  assert.equal(rangeCalls.transactions, 1);
+});
+
+test('refresh uses one serializable server snapshot instead of separate collection reads', async () => {
+  setLive([cash(), sales()], [entry('live', '2026-09-10', 10000)]);
+  db.chartAccounts = [accountRow(cash()), accountRow(sales())];
+  db.transactions = [entryRow(entry('client-stale', '2026-09-12', 15000))];
+  let serverSnapshotCalls = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    if (String(input).includes('/api/v1/balances/dashboard-snapshot')) {
+      serverSnapshotCalls++;
+      return new Response(JSON.stringify({
+        status: 'success',
+        values: {
+          accounts: [cash(), sales()],
+          transactions: [entry('server-consistent', '2026-09-12', 40000)],
+          invoices: [], bills: [], customers: [], vendors: [], scenarios: [],
+        },
+        truncated: [],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify({ banks: [] }), { status: 200 });
+  }) as typeof fetch;
+  render(<DashboardWidgets />);
+  setPeriod('2026-09-01', '2026-09-30');
+
+  await refresh();
+  await waitFor(() => assert.equal(summary('balance-sheet'), formatCurrency(40000, 'USD')));
+  assert.ok(cashWidgetValue().includes(formatCurrency(40000, 'USD')));
+  assert.equal(serverSnapshotCalls, 1);
+  assert.equal(rangeCalls.transactions, undefined, 'the client does not issue separate collection reads when the server snapshot succeeds');
 });

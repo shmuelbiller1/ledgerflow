@@ -10,7 +10,7 @@ import { LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import type { LedgerKey, LedgerCollectionSpec } from '../../lib/ledgerCollections';
 import type { ChartAccount, Transaction, Invoice, Bill, Customer, Vendor } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
-import { foldServerOpening, openingCutoff, periodBeforeOpening } from '../../lib/serverBalances';
+import { foldServerOpening, openingCutoff, openingDayFingerprint, periodBeforeOpening } from '../../lib/serverBalances';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -62,7 +62,28 @@ interface DashboardSnapshot {
 }
 interface RefreshFailure { workspaceId: string; message: string }
 
-const sameRefs = (a: readonly unknown[], b: readonly unknown[]) => a.length === b.length && a.every((value, index) => value === b[index]);
+/** A server snapshot answer is used only when it holds every collection the refresh asked for. */
+function serverSnapshot(answer: unknown, keys: readonly LedgerKey[]): { values: WidgetSnapshot; truncated: LedgerKey[] } | null {
+  if (!answer || typeof answer !== 'object') return null;
+  const body = answer as { values?: unknown; truncated?: unknown };
+  if (!body.values || typeof body.values !== 'object') return null;
+  const rows = body.values as Record<string, unknown>;
+  const values: WidgetSnapshot = {};
+  const truncated: LedgerKey[] = [];
+  for (const key of keys) {
+    if (!Array.isArray(rows[key])) return null;
+    (values as Record<string, unknown>)[key] = rows[key];
+    if (Array.isArray(body.truncated) && body.truncated.includes(key)) truncated.push(key);
+  }
+  return { values, truncated };
+}
+
+/** Which live-store array each snapshot collection came from, so a newer live collection replaces only itself. */
+const SNAPSHOT_REFS: Record<keyof WidgetSnapshot, number> = { accounts: 0, transactions: 1, invoices: 2, bills: 3, customers: 4, vendors: 5, scenarios: 6 };
+function freshSnapshotValue<K extends keyof WidgetSnapshot>(snapshot: DashboardSnapshot | null, liveRefs: LiveRefs, key: K): WidgetSnapshot[K] | undefined {
+  if (!snapshot || snapshot.values[key] === undefined) return undefined;
+  return snapshot.liveRefs[SNAPSHOT_REFS[key]] === liveRefs[SNAPSHOT_REFS[key]] ? snapshot.values[key] : undefined;
+}
 /** The latest live collection arrays; a refresh is only applied if none of them changed while it ran. */
 function liveCollections(): LiveRefs {
   const ledger = useLedgerStore.getState();
@@ -136,11 +157,13 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
   const changeMoreOpen = (open: boolean) => { setMoreOpen(open); try { localStorage.setItem(moreKey, open ? '1' : '0'); } catch { /* best-effort: nothing kept to save */ } };
   const visibleWidgetIds = layout.order.filter(id => !layout.hidden.includes(id));
   const liveRefs = useMemo<LiveRefs>(() => [accounts, transactions, invoices, bills, customers, vendors, scenarios], [accounts, transactions, invoices, bills, customers, vendors, scenarios]);
-  // A live store update supersedes a one-shot snapshot: the fresh live rows are shown instead of a stale refresh.
-  const activeSnapshot = snapshot && snapshot.workspaceId === workspaceId && sameRefs(snapshot.liveRefs, liveRefs) ? snapshot : null;
+  // A refresh snapshot is per collection: a newer live update replaces only that collection,
+  // while the other refreshed collections stay fresh instead of reverting to older rows.
+  const snapshotForWorkspace = snapshot && snapshot.workspaceId === workspaceId ? snapshot : null;
+  const freshFromSnapshot = (key: LedgerKey) => key in SNAPSHOT_REFS && freshSnapshotValue(snapshotForWorkspace, liveRefs, key as keyof WidgetSnapshot) !== undefined;
 
   const refreshWidgets = async () => {
-    if (isGuest || !workspaceId || refreshInFlight.current || visibleWidgetIds.length === 0) return;
+    if (isGuest || !workspaceId || refreshInFlight.current) return;
     refreshInFlight.current = true;
     const request = ++refreshRequest.current;
     const startedRefs = liveCollections();
@@ -149,6 +172,19 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     try {
       const keys: LedgerKey[] = [...SUMMARY_KEYS];
       if (visibleWidgetIds.includes('scenario')) keys.push('scenarios');
+      // One serializable server read gives every collection the same database moment. If that route is
+      // unavailable (an older server or a test double), fall back to the separate workspace-scoped reads.
+      let fromServer: { values: WidgetSnapshot; truncated: LedgerKey[] } | null = null;
+      try {
+        const query = new URLSearchParams({ workspaceId, ...(keys.includes('scenarios') ? { includeScenarios: '1' } : {}) }).toString();
+        const answer = await runCommand<unknown>({ path: `/api/v1/balances/dashboard-snapshot?${query}` });
+        fromServer = serverSnapshot(answer, keys);
+      } catch { fromServer = null; }
+      if (useAuthStore.getState().currentWorkspaceId !== workspaceId || refreshRequest.current !== request) return;
+      if (fromServer) {
+        setSnapshot({ workspaceId, at: Date.now(), values: fromServer.values, truncated: fromServer.truncated, liveRefs: startedRefs });
+        return;
+      }
       const results = new Map<LedgerKey, { value?: WidgetSnapshot; truncated?: LedgerKey; error?: string }>();
       // Fetch each distinct source once; the whole result becomes one snapshot or none of it does.
       await Promise.all(keys.map(async key => {
@@ -175,8 +211,6 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
         setRefreshError({ workspaceId, message: failedKeys.map(key => `${key}: ${results.get(key)?.error}`).join('; ') });
         return;
       }
-      // A live update arrived while the request ran: the live rows are newer than this read.
-      if (!sameRefs(startedRefs, liveCollections())) return;
       const values: WidgetSnapshot = {};
       const truncatedKeys: LedgerKey[] = [];
       for (const key of keys) {
@@ -184,7 +218,9 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
         if (result?.value) Object.assign(values, result.value);
         if (result?.truncated) truncatedKeys.push(result.truncated);
       }
-      setSnapshot({ workspaceId, at: Date.now(), values, truncated: truncatedKeys, liveRefs: liveCollections() });
+      // Keep the live refs from the start: any collection that changed while the read ran is
+      // newer than this snapshot and is shown from the live store; the others use the refresh.
+      setSnapshot({ workspaceId, at: Date.now(), values, truncated: truncatedKeys, liveRefs: startedRefs });
     } finally {
       refreshInFlight.current = false;
       if (refreshRequest.current === request && useAuthStore.getState().currentWorkspaceId === workspaceId) setRefreshing(false);
@@ -220,25 +256,25 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
   // Effective data: one consistent version for the summary cards and every widget.
   const scoped = useMemo(() => {
     const belongs = (record: { workspaceId?: string }) => !workspaceId || record.workspaceId === workspaceId;
-    const fromSnapshot = <T extends { workspaceId?: string }>(values: T[] | undefined, live: T[]) => (values ?? live).filter(belongs);
-    const values = activeSnapshot?.values;
+    const fromSnapshot = <T extends { workspaceId?: string }>(key: keyof WidgetSnapshot, live: T[]) => ((freshSnapshotValue(snapshotForWorkspace, liveRefs, key) as T[] | undefined) ?? live).filter(belongs);
     return {
-      accounts: fromSnapshot(values?.accounts, accounts),
-      transactions: fromSnapshot(values?.transactions, transactions),
-      invoices: fromSnapshot(values?.invoices, invoices),
-      bills: fromSnapshot(values?.bills, bills),
-      customers: fromSnapshot(values?.customers, customers),
-      vendors: fromSnapshot(values?.vendors, vendors),
+      accounts: fromSnapshot('accounts', accounts),
+      transactions: fromSnapshot('transactions', transactions),
+      invoices: fromSnapshot('invoices', invoices),
+      bills: fromSnapshot('bills', bills),
+      customers: fromSnapshot('customers', customers),
+      vendors: fromSnapshot('vendors', vendors),
     };
-  }, [activeSnapshot, workspaceId, accounts, transactions, invoices, bills, customers, vendors]);
-  const effectiveScenarios = activeSnapshot?.values.scenarios || scenarios;
+  }, [snapshotForWorkspace, liveRefs, workspaceId, accounts, transactions, invoices, bills, customers, vendors]);
+  const effectiveScenarios = freshSnapshotValue(snapshotForWorkspace, liveRefs, 'scenarios') || scenarios;
   // L-123 step 3b: the server's balances through the oldest loaded day, folded in (src/lib/serverBalances.ts).
-  // It only applies to the same effective transactions; a refresh that changed the cutoff shows the gap.
+  // It only applies to the same effective transactions: a different cutoff or changed entries on that day show the gap.
   const serverOpening = useLedgerStore(state => state.serverOpening);
   const opening = serverOpening && (!workspaceId || serverOpening.workspaceId === workspaceId) ? serverOpening : null;
   const effectiveCutoff = useMemo(() => openingCutoff(scoped.transactions), [scoped.transactions]);
-  const effectiveOpening = opening && opening.asOf === effectiveCutoff ? opening : null;
-  const openingMismatch = Boolean(activeSnapshot && opening && !effectiveOpening);
+  const effectiveOpening = opening && opening.asOf === effectiveCutoff
+    && (!opening.dayFingerprint || opening.dayFingerprint === openingDayFingerprint(scoped.transactions, opening.asOf)) ? opening : null;
+  const openingMismatch = Boolean(snapshotForWorkspace && opening && !effectiveOpening);
   const data = useMemo(() => {
     if (!valid) return null;
     const loadedOnly = dashboardComparison(scoped.accounts, scoped.transactions, period);
@@ -250,15 +286,15 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
   // with the server's balances folded in, entries past the loading cap no longer change the totals (only a period
   // that starts on or before the server's day still reads the loaded entries alone, and says so)
   const capCovered = !!effectiveOpening && !periodBeforeOpening(period.startDate, effectiveOpening);
-  const snapshotTruncated = new Set<LedgerKey>(activeSnapshot?.truncated || []);
+  const snapshotTruncated = new Set<LedgerKey>(snapshotForWorkspace?.truncated || []);
   const partial = PARTIAL_KEYS.filter(key => {
-    const failedNow = Boolean(failed[key]) && activeSnapshot?.values[key as keyof WidgetSnapshot] === undefined;
-    const capped = activeSnapshot ? snapshotTruncated.has(key) : isCollectionCapped(truncated, key);
+    const failedNow = Boolean(failed[key]) && !freshFromSnapshot(key);
+    const capped = freshFromSnapshot(key) ? snapshotTruncated.has(key) : isCollectionCapped(truncated, key);
     return failedNow || (capped && !(key === 'transactions' && capCovered));
   });
   const owedToYou = useMemo(() => valid ? partyStats(scoped.invoices.filter(doc => !doc.date || doc.date.slice(0, 10) <= period.endDate), [], 'customer', period.endDate, currency).outstandingCents : 0, [scoped.invoices, valid, period.endDate, currency]);
   const youOwe = useMemo(() => valid ? partyStats(scoped.bills.filter(doc => !doc.date || doc.date.slice(0, 10) <= period.endDate), [], 'vendor', period.endDate, currency).outstandingCents : 0, [scoped.bills, valid, period.endDate, currency]);
-  const summaryReady = valid && data && !loading && !partial.length && (isGuest || PARTIAL_KEYS.every(key => loaded[key] || activeSnapshot?.values[key as keyof WidgetSnapshot] !== undefined));
+  const summaryReady = valid && data && !partial.length && (isGuest || PARTIAL_KEYS.every(key => loaded[key] || freshFromSnapshot(key)));
   const logicalRefreshFailure = refreshError?.workspaceId === workspaceId ? refreshError.message : '';
   const reportLink = (report: string) => dashboardReportHref(report, period.startDate, period.endDate, fiscalStart);
   const preloadReportView = (report: string) => {
@@ -330,19 +366,20 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
       if (ghosts.length === 0) return <p className="text-sm text-[var(--muted)]">Forecast preview only; excluded from posted figures.{scenario?.name ? ` ${scenario.name}` : ''} No active scenario entries in this range.</p>;
       return <><p className="text-sm">Forecast preview only; excluded from posted figures. {scenario?.name}</p><ul>{ghosts.map(ghost => <li key={ghost.id} className="py-2"><bdi>{ghost.description}</bdi><span className="block text-sm">{ghost.date} · {ghost.type} · {formatCurrency(Math.abs(ghost.amountCents), currency)}</span></li>)}</ul></>;
     }
-    if (id === 'feeds') return <BankFeedHealth key={activeSnapshot?.at || 0} />;
+    if (id === 'feeds') return <BankFeedHealth key={snapshotForWorkspace?.at || 0} />;
     if (id === 'banks') return <><p className="text-sm">Posted ledger balances including opening balances, as of {period.endDate}, in base currency.</p><ul>{data.current.banks.map(bank => <li key={bank.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'account', id: bank.id })} className="min-h-11 flex justify-between gap-3 w-full text-start"><bdi className="min-w-0 break-words">{bank.name}</bdi><span className="shrink-0 tabular-nums">{formatCurrency(bank.cents, currency)}</span></button></li>)}</ul>{data.current.banks.length === 0 && <p>No cash-role accounts.</p>}</>;
     if (id === 'summary') return <dl>{data.current.summary.map(row => <div key={row.label} className="flex justify-between gap-2 py-2"><dt>{row.label}<span className="block text-xs text-[var(--muted)]">{row.scope}</span></dt><dd className="tabular-nums">{formatCurrency(row.cents, currency)}</dd></div>)}</dl>;
     if (id === 'recent') return <ul>{recent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || 'Transaction'}</bdi><span className="block text-sm text-[var(--muted)]">{tx.date} · {formatCurrency(tx.totalAmountCents, tx.currency)}</span></button></li>)}{recent.length === 0 && <li>No posted transactions in this range.</li>}</ul>;
     return <><p>{data.current.balanced && !data.current.orphanCount ? 'Balanced' : 'Review needed'}</p><p className="text-sm">Statement balance at {period.endDate}. {data.current.orphanCount} orphaned account lines.</p><a href={reportLink('trial-balance')} onPointerEnter={() => preloadReportView('trial-balance')} onFocus={() => preloadReportView('trial-balance')} onClick={event => openReportInSpa(event, 'trial-balance')} className="min-h-11 inline-flex items-center underline">Open trial balance</a></>;
   };
   const renderWidgetCard = (id: DashboardWidget) => {
-    const widget = activeSnapshot;
+    const widget = snapshotForWorkspace;
     const sources = WIDGET_SOURCES[id];
-    const sourceFailures = sources.filter(key => failed[key] && widget?.values[key as keyof WidgetSnapshot] === undefined);
-    const pending = isGuest ? [] : sources.filter(key => !loaded[key] && widget?.values[key as keyof WidgetSnapshot] === undefined);
+    const sourceFailures = sources.filter(key => failed[key] && !freshFromSnapshot(key));
+    const pending = isGuest ? [] : sources.filter(key => !loaded[key] && !freshFromSnapshot(key));
     const isKpi = KPIS.includes(id as typeof KPIS[number]);
-    const liveDataText = isGuest ? 'Demo data — no live refresh' : widget ? `Refreshed at ${new Date(widget.at).toLocaleTimeString()}` : id === 'feeds' ? 'Latest server response; sync date shown below' : 'Live data; update time not tracked';
+    const sourceFresh = sources.length > 0 && sources.every(freshFromSnapshot);
+    const liveDataText = isGuest ? 'Demo data — no live refresh' : sourceFresh && widget ? `Refreshed at ${new Date(widget.at).toLocaleTimeString()}` : id === 'feeds' ? 'Latest server response; sync date shown below' : 'Live data; update time not tracked';
     const agingNote = id === 'receivables' || id === 'payables' ? ` Current unpaid amounts aged at ${period.endDate}; documents dated later are excluded. Past payments are not rewound.` : '';
     return <article key={id} aria-label={LABELS[id]} className="min-w-0 h-full border border-[var(--line)] rounded-xl bg-[var(--panel)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -353,7 +390,7 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
       </div>
       {(sourceFailures.length > 0) ? <p role="alert">Could not load {sourceFailures.join(', ')}. Use Refresh to try again.</p> : <>
         {pending.length ? <p role="status">Loading {pending.join(', ')}…</p> : <>
-        {widget?.truncated.length ? <p role="status">Partial history: {widget.truncated.join(', ')}</p> : null}
+        {sources.some(key => snapshotTruncated.has(key)) ? <p role="status">Partial history: {sources.filter(key => snapshotTruncated.has(key)).join(', ')}</p> : null}
         {renderWidget(id)}</>}
       </>}
     </article>;
@@ -362,14 +399,14 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     <div className="flex flex-wrap gap-3 items-center"><label className="flex items-center gap-2 text-sm text-[var(--muted)]">Period<select aria-label="Period (dashboard date range)" value={range} onChange={event => setRange(event.target.value as DashboardRange)} className="min-h-11 text-sm text-[var(--text)] border border-[var(--line)] bg-[var(--surface)] rounded-lg px-3"><option value="month">This month</option><option value="quarter">This fiscal quarter</option><option value="year">This fiscal year</option><option value="custom">Custom range</option></select></label>
       {range === 'custom' && <><label>From<input aria-label="Dashboard from" type="date" value={custom.startDate} onChange={event => setCustom({ ...custom, startDate: event.target.value })} className="block min-h-11 bg-[var(--panel)] border rounded px-2" /></label><label>To<input aria-label="Dashboard to" type="date" value={custom.endDate} onChange={event => setCustom({ ...custom, endDate: event.target.value })} className="block min-h-11 bg-[var(--panel)] border rounded px-2" /></label></>}
       {valid && <span className="text-sm text-[var(--muted)]">{shortDate(period.startDate)} – {shortDate(period.endDate)}</span>}
-      <button type="button" onClick={() => void refreshWidgets()} disabled={isGuest || refreshing || visibleWidgetIds.length === 0} aria-busy={refreshing || undefined} className="btn-tonal min-h-11" aria-label="Refresh dashboard">{refreshing ? 'Refreshing…' : 'Refresh'}</button>
+      <button type="button" onClick={() => void refreshWidgets()} disabled={isGuest || refreshing} aria-busy={refreshing || undefined} className="btn-tonal min-h-11" aria-label="Refresh dashboard">{refreshing ? 'Refreshing…' : 'Refresh'}</button>
     </div>
     {logicalRefreshFailure && <p role="alert" data-testid="dashboard-refresh-error">Refresh failed: {logicalRefreshFailure}. Showing the last consistent figures. Nothing was changed.</p>}
     {afterTopBar}
     {!valid && <p role="alert">Choose valid dates with From on or before To.</p>}
     {loading && <p role="status">Loading dashboard collections…</p>}
     {partial.length > 0 && <p role="alert">Incomplete data: {partial.join(', ')}. These loaded-data figures may omit history; use authoritative reports before relying on totals.</p>}
-    {openingMismatch && <p role="alert">Opening balances are not included in these refreshed figures because the refreshed entries start on a different day. Use the reports before relying on totals.</p>}
+    {openingMismatch && <p role="alert">Opening balances are not included in these refreshed figures because the refreshed entries do not match the cut-off the server summed. Use the reports before relying on totals.</p>}
     <section aria-label="Dashboard at a glance" className="space-y-2">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {[
