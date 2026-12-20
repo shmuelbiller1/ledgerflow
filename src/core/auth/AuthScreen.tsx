@@ -238,15 +238,15 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                         checked={agreed}
                         onChange={(e) => { setAgreed(e.target.checked); setAgreeError(''); }}
                         disabled={!registrationAllowed}
-                        className="mt-0.5 h-5 w-5 shrink-0 accent-[#0A0A0A]"
+                        className="mt-0.5 h-5 w-5 shrink-0 accent-neutral-950"
                         aria-invalid={agreeError ? true : undefined}
                         aria-describedby={agreeError ? 'auth-agree-error' : undefined}
                       />
-                      <label htmlFor="auth-agree-input" className="text-sm text-[#525252] leading-snug">
+                      <label htmlFor="auth-agree-input" className="text-sm text-neutral-600 leading-snug">
                         {t('auth.agree.prefix')}{' '}
-                        <button type="button" onClick={() => { setLegalTab('terms'); setLegalModalOpen(true); }} className="font-semibold text-[#0A0A0A] underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] rounded-sm">{t('auth.terms')}</button>{' '}
+                        <button type="button" onClick={() => { setLegalTab('terms'); setLegalModalOpen(true); }} className="font-semibold text-neutral-950 underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 rounded-sm">{t('auth.terms')}</button>{' '}
                         {t('auth.agree.and')}{' '}
-                        <button type="button" onClick={() => { setLegalTab('privacy'); setLegalModalOpen(true); }} className="font-semibold text-[#0A0A0A] underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] rounded-sm">{t('auth.privacy')}</button>.
+                        <button type="button" onClick={() => { setLegalTab('privacy'); setLegalModalOpen(true); }} className="font-semibold text-neutral-950 underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 rounded-sm">{t('auth.privacy')}</button>.
                       </label>
                     </div>
                     {agreeError && <p id="auth-agree-error" role="alert" className="mt-1 text-xs text-red-700">{agreeError}</p>}
