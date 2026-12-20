@@ -59,7 +59,7 @@ const PRIVACY: LegalSection[] = [
     `To fix and improve it, as described in section 5.`,
   ] },
   { title: `4. Flo and other AI features`, body: [
-    `When you ask Flo a question or scan a receipt, the parts of your books needed for that answer are sent through our AI gateway (Arena) to the AI model provider that answers it, only to produce that answer. We do not use your data to train AI models, and we have not joined any program that lets AI providers use it to test or improve their models. Each model provider keeps request data for its own limited period under its own terms.`,
+    `When you ask Flo a question or scan a receipt, the parts of your books needed for that answer are sent through our AI gateway (Arena) to the AI model provider that answers it, only to produce that answer. We do not use your data to train AI models ourselves. Arena and each model provider handle and keep request data under their own terms.`,
     `For every Flo answer we keep usage numbers: which model answered, how long it took, what it cost, and whether it worked. These numbers contain no question text, answer text, amounts or names. We keep them for 90 days.`,
   ] },
   { title: `5. Helping us improve Flo`, body: [
