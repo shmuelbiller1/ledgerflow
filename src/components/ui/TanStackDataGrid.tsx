@@ -455,7 +455,7 @@ export function TanStackDataGrid<TData extends object>({
                   value={activeSearch}
                   onChange={e => handleSearchUpdate(e.target.value)}
                   placeholder={searchPlaceholder}
-                  className="w-full min-h-11 md:min-h-9 pl-9 pr-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+                  className="input-field w-full min-h-11 md:min-h-9 pl-9 pr-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium text-[var(--text)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brass)] shadow-2xs"
                 />
               </div>
             )}
@@ -531,7 +531,7 @@ export function TanStackDataGrid<TData extends object>({
               </div>
             )
           ) : (
-            <div ref={gridRef} role="region" aria-label={caption} tabIndex={0} className="space-y-3 outline-none rounded-2xl focus-visible:ring-2 focus-visible:ring-indigo-500">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+            <div ref={gridRef} role="region" aria-label={caption} tabIndex={0} className="space-y-3 outline-none rounded-2xl focus-visible:ring-2 focus-visible:ring-[var(--brass)]">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
             <div role="list" className="space-y-3">
               {visibleRows.map(row => {
                 const extra = getRowProps ? getRowProps(row.original) : {};
@@ -597,7 +597,7 @@ export function TanStackDataGrid<TData extends object>({
           role="region"
           aria-label={caption}
           tabIndex={0 /* NOSONAR: S6845 — this labelled scrolling region needs keyboard focus for scrolling */}
-          className="lg:overflow-auto lg:max-h-[70vh] print:max-h-none print:overflow-visible border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-2xs focus-visible:ring-2 focus-visible:ring-indigo-500 outline-none"
+          className="lg:overflow-auto lg:max-h-[70vh] print:max-h-none print:overflow-visible border border-[var(--line)] rounded-2xl bg-[var(--surface)] shadow-2xs focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none"
           onScroll={onGridScroll}
         >
           <table data-list-table={columnScope} className="w-full text-start border-collapse">
@@ -621,7 +621,7 @@ export function TanStackDataGrid<TData extends object>({
                               : 'none'
                             : undefined
                         }
-                        className="px-4 py-3 text-xs font-bold text-[var(--muted)] uppercase tracking-wider select-none hover:bg-[var(--elevated)] transition-colors"
+                        className="px-3 py-3 text-xs font-bold text-[var(--muted)] uppercase tracking-wider select-none hover:bg-[var(--elevated)] transition-colors"
                       >
                         {canSort ? (
                           <button
@@ -632,8 +632,8 @@ export function TanStackDataGrid<TData extends object>({
                           >
                             {flexRender(header.column.columnDef.header, header.getContext())}
                             {{
-                              asc: <ChevronUp aria-hidden="true" size={13} className="text-indigo-600" />,
-                              desc: <ChevronDown aria-hidden="true" size={13} className="text-indigo-600" />,
+                              asc: <ChevronUp aria-hidden="true" size={13} className="text-[var(--brass)]" />,
+                              desc: <ChevronDown aria-hidden="true" size={13} className="text-[var(--brass)]" />,
                             }[sortState as string] ?? null}
                           </button>
                         ) : (
@@ -688,12 +688,12 @@ export function TanStackDataGrid<TData extends object>({
                           <th
                             key={cell.id}
                             scope="row"
-                            className="px-4 py-3 text-xs text-[var(--text)] font-medium text-start"
+                            className="px-3 py-3 text-xs text-[var(--text)] font-medium text-start"
                           >
                             {renderCellContent(cell)}
                           </th>
                         ) : (
-                          <td key={cell.id} className="px-4 py-3 text-xs text-[var(--text)] font-medium">
+                          <td key={cell.id} className="px-3 py-3 text-xs text-[var(--text)] font-medium">
                             {renderCellContent(cell)}
                           </td>
                         ),
@@ -768,7 +768,7 @@ export function TanStackDataGrid<TData extends object>({
             aria-label={listText('Rows per page')}
             value={table.getState().pagination.pageSize}
             onChange={e => table.setPageSize(Number(e.target.value))}
-            className="px-2.5 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-semibold text-[var(--text)] focus:outline-none"
+            className="input-field px-2.5 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-semibold text-[var(--text)] focus:outline-none"
           >
             {pageSizeOptions.map(size => (
               <option key={size} value={size}>

@@ -52,12 +52,12 @@ export default function ImportServicesReportView({ endDate = '' }: { endDate?: s
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1">{reportText('r.from', 'From')}
-        <input aria-label={reportText('r.import-review-from-date', 'Import review from date')} type="date" className={field} value={from} onChange={event => setChosenFrom(event.target.value)} />
+        <input aria-label={reportText('r.import-review-from-date', 'Import review from date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={from} onChange={event => setChosenFrom(event.target.value)} />
       </label>
       <label className="flex flex-col gap-1">{reportText('r.to', 'To')}
-        <input aria-label={reportText('r.import-review-to-date', 'Import review to date')} type="date" className={field} value={to} readOnly />
+        <input aria-label={reportText('r.import-review-to-date', 'Import review to date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={to} readOnly />
       </label>
-      <button type="button" className="btn-secondary min-h-11 px-3" disabled={!review.rows.length} onClick={() => downloadCsv(
+      <button type="button" className="btn-tonal min-h-11 px-3" disabled={!review.rows.length} onClick={() => downloadCsv(
         `purchases-from-abroad-${from}-${to}.csv`, [...IMPORT_BILLS_CSV_HEADERS, 'Capability'], importBillsCsvRows(review).map(row => [...row, taxCapabilityCsvValue('purchases-from-abroad')]),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>

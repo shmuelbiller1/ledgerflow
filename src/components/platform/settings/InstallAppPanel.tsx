@@ -23,7 +23,7 @@ export default function InstallAppPanel() {
       ) : isInstallable ? (
         <>
           <p className="text-sm text-[var(--muted)]">Open {BRAND_NAME} in its own window, from your desktop, dock or home screen.</p>
-          <button type="button" onClick={() => void promptInstall()} className="px-4 py-2 text-sm font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">
+          <button type="button" onClick={() => void promptInstall()} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] hover:bg-[var(--pos)]">
             Install {BRAND_NAME}
           </button>
         </>

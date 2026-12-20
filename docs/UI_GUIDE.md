@@ -1,5 +1,9 @@
 # UI guide: how LedgerFlow screens should look and behave
 
+This is the short screen checklist. The authoritative design system — tokens, button and input
+variants, selected-state contract, expandable sections, financial presentation, responsive/RTL
+a11y rules, exceptions and enforcement — is [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
+
 Written 18 Oct 2026 for every AI that touches a screen. The owner asked for "better design in certain
 places"; this is the yardstick. When a screen breaks a rule below, fixing it is a valid task. Tasks
 D-77…D-92 (AI #4) apply it to the screens that need it most.
@@ -57,8 +61,9 @@ what to do next*.
 ## 3. Shared pieces to use (don't build new ones)
 
 `Money`, `EmptyState`, `LoadingState`, `AsyncButton` (shows pending, prevents double click),
-`ConfirmButton` (destructive actions only), `InlineEdit`/`InlineAdd`, `MonthNavigator`, `Labelled`,
-`TanStackDataGrid` (lists), `PdfPreviewModal`, `RequireRole`. If one is missing something, extend it.
+`ConfirmButton` (destructive actions only), `ExpandableSection`, `InlineEdit`/`InlineAdd`,
+`MonthNavigator`, `Labelled`, `PageHeader`, `TanStackDataGrid` (lists), `RowTable` (report tables),
+`PdfPreviewModal`, `RequireRole`. If one is missing something, extend it.
 
 ## 4. How to do a UI task
 

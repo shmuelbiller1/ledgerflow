@@ -1,6 +1,6 @@
 # Screens and interaction contracts
 
-Read root AGENTS.md, docs/COORDINATION.md and docs/DEVELOPER_WORKFLOWS.md. Respect reserved screens; use sibling components and existing APIs for assigned work.
+Read root AGENTS.md, docs/COORDINATION.md, docs/DEVELOPER_WORKFLOWS.md and the authoritative design system docs/DESIGN_SYSTEM.md. Respect reserved screens; use sibling components and existing APIs for assigned work. Every screen follows the shared design system: 44px controls, 8px button/12px card radius, 14px text, 16–18px icons, one button family, the balanced .option-state selected treatment, ExpandableSection for disclosures, .input-field, logical RTL-safe utilities, and Money/formatCurrency with an explicit currency.
 
 - Request lazy collections before rendering their data through useLedgerCollections. Capped lists are not complete history. Detail editing must load the selected record if its list is absent or truncated.
 - Related-record fields need an Edit details action using RelatedRecordEditButton and the record-details drawer. Keep the parent form mounted, preserve the draft/selected line, and return focus on close. Existing labeled customer/vendor/item/project controls also support Ctrl/Command + Alt + E. Prefer explicit data-record-kind/data-record-id or an explicit typed target for new/custom selectors.

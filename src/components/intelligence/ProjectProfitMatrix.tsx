@@ -46,19 +46,19 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
                 </div>
 
                 {/* Strategic Profitability List */}
-                <div className="p-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-[32px] shadow-3xs">
+                <div className="p-5 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-3xs">
                    <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider mb-3">Enterprise Segment Allocations Performance</h3>
                    <div className="space-y-2">
                       {projectStats.map(p => (
-                         <div key={p.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-[var(--ink)]/50 border border-[var(--line)]/60 rounded-xl hover:bg-slate-100/40 transition-colors gap-3">
+                         <div key={p.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 bg-[var(--ink)]/50 border border-[var(--line)]/60 rounded-xl hover:bg-[var(--surface)]/40 transition-colors gap-3">
                             <div className="flex items-center gap-3">
-                               <div className="w-6 h-6 rounded bg-emerald-50 text-emerald-700 border border-emerald-100 flex items-center justify-center shrink-0">
+                               <div className="w-6 h-6 rounded bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30 flex items-center justify-center shrink-0">
                                   <TrendingUp aria-hidden="true" size={11} className="stroke-[2.5px]" />
                                </div>
                                <div>
-                                  <p className="text-xs font-bold text-slate-850">{p.name}</p>
+                                  <p className="text-xs font-bold text-[var(--text)]">{p.name}</p>
                                   <p className="text-xs text-[var(--muted)] mt-0.5 leading-none">
-                                     Operating profit bounds: <span className="font-semibold text-slate-700 whitespace-nowrap">${p.profit.toLocaleString()}</span>
+                                     Operating profit bounds: <span className="font-semibold text-[var(--text)] whitespace-nowrap">${p.profit.toLocaleString()}</span>
                                   </p>
                                </div>
                             </div>
@@ -71,7 +71,7 @@ export function ProjectProfitMatrix({ projectStats, onAction }: ProjectProfitMat
                                </div>
                                <span className={cn(
                                  "text-xs font-black tracking-wider uppercase px-2 py-0.5 rounded border shadow-3xs",
-                                 p.margin > 30 ? "bg-emerald-50 text-emerald-700 border-emerald-150" : "bg-indigo-50 text-indigo-700 border-indigo-150"
+                                 p.margin > 30 ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30" : "bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)]"
                                )}>
                                  {p.margin > 30 ? 'EFFICIENT' : 'STABLE'}
                                </span>

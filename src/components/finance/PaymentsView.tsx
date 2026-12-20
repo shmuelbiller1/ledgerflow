@@ -83,14 +83,14 @@ function PaymentsView() {
       <div className="flex flex-col md:flex-row gap-4 mb-8">
         <div className="relative flex-1 group">
           <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-            <Search aria-hidden="true" size={18} className="text-[var(--muted)] group-focus-within:text-indigo-500 transition-colors" />
+            <Search aria-hidden="true" size={18} className="text-[var(--muted)] group-focus-within:text-[var(--brass)] transition-colors" />
           </div>
           <input aria-label="Search payments by entity, method, or reference"
             type="text"
             placeholder="Search payments by entity, method, or reference..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-12 pr-4 py-4 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all text-[var(--text)] font-medium placeholder:text-slate-400 shadow-sm"
+            className="input-field w-full pl-12 pr-4 py-4 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] focus:outline-none focus:ring-4 focus:ring-[var(--brass)]/10 focus:border-[var(--brass)] transition-all text-[var(--text)] font-medium placeholder:text-[var(--faint)] shadow-sm"
           />
         </div>
         <ListSavedFiltersMenu
@@ -101,7 +101,7 @@ function PaymentsView() {
         />
       </div>
 
-      <div className="ledger-card p-1 rounded-[32px] overflow-hidden">
+      <div className="ledger-card p-1 rounded-xl overflow-hidden">
         <TanStackDataGrid
 caption="Payments Register"
 data={paged.visible}
@@ -117,7 +117,7 @@ emptyState={<div className="p-4 text-center">
                     <div className="absolute technical-grid inset-0 opacity-5 pointer-events-none" />
                     {loading ? <LoadingState what="payments" /> : (
                     <div className="relative z-10 flex flex-col items-center gap-4">
-                      <div className="w-20 h-20 bg-slate-200/20 rounded-[32px] flex items-center justify-center text-slate-500/30">
+                      <div className="w-20 h-20 bg-[var(--elevated)]/20 rounded-xl flex items-center justify-center text-[var(--muted)]/30">
                         <DollarSign aria-hidden="true" size={40} />
                       </div>
                       <p className="text-base font-black text-[var(--muted)] uppercase tracking-[0.3em]">No payments recorded</p>
@@ -140,7 +140,7 @@ columns={[
                       )}
                     </div>) },
 { id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: payment => payment.amountCents, cell: ({ row: { original: payment } }) => (<div className="text-end tabular-nums">{<span className={cn(
-                      payment.direction === 'received' ? "text-emerald-500" : "text-rose-500"
+                      payment.direction === 'received' ? "text-[var(--pos)]" : "text-[var(--neg)]"
                     )}>
                       {payment.direction === 'received' ? '+' : '-'}{formatCurrency(payment.amountCents || 0, payment.currency)}
                     </span>}</div>) },
@@ -156,21 +156,21 @@ columns={[
                         type="button"
                         aria-label={`Files for payment ${payment.reference || payment.contactName || payment.id}`}
                         onClick={() => setFilesPayment(payment)}
-                        className="p-2 text-[var(--muted)] hover:text-indigo-600 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                        className="p-2 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
                         title="Attached files"
                       >
                         <Paperclip aria-hidden="true" size={16} />
                       </button>
                       <button aria-label="Preview PDF Receipt"
                         onClick={() => setPreviewPayment(payment)}
-                        className="p-2 text-[var(--muted)] hover:text-indigo-600 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                        className="p-2 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
                         title="Preview PDF Receipt"
                       >
                         <Eye aria-hidden="true" size={16} />
                       </button>
                       <button aria-label="Download PDF Receipt"
                         onClick={() => downloadDocumentPdf('payment', payment.id, currentWorkspaceId || 'default', `receipt_${payment.number || payment.id}.pdf`)}
-                        className="p-2 text-[var(--muted)] hover:text-indigo-600 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                        className="p-2 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
                         title="Download PDF Receipt"
                       >
                         <Download aria-hidden="true" size={16} />
@@ -178,7 +178,7 @@ columns={[
                       {canPrintCheques && payment.direction === 'made' && payment.status !== 'void' && (
                         <button type="button" aria-label={`Print cheque for ${payment.contactName || 'the vendor'}`}
                           onClick={() => downloadDocumentPdf('cheque', payment.id, currentWorkspaceId || 'default', `cheque_${payment.reference || payment.number || payment.id}.pdf`)}
-                          className="p-2 text-[var(--muted)] hover:text-indigo-600 hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
+                          className="p-2 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--surface)] rounded-xl border border-transparent hover:border-[var(--line)] transition-all"
                           title="Print cheque (US Letter, cheque on top)">
                           <Printer aria-hidden="true" size={16} />
                         </button>

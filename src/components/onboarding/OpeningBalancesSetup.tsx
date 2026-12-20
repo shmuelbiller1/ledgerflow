@@ -68,7 +68,7 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
             </p>
             <div className="space-y-1">
               <label htmlFor="setup-start" className="micro-label">Start date</label>
-              <input id="setup-start" type="date" className={`${field} sm:w-48`} value={startDate} onChange={e => setStartDate(e.target.value)} />
+              <input id="setup-start" type="date" className={`input-field ${field} sm:w-48`} value={startDate} onChange={e => setStartDate(e.target.value)} />
             </div>
             {!equity ? (
               <p className="text-sm text-[var(--neg)]">Add an &quot;Opening Balance Equity&quot; account to the chart of accounts first, or start from zero.</p>
@@ -84,7 +84,7 @@ export default function OpeningBalancesSetup({ onClose }: { onClose: () => void 
                 bodyClassName=""
                 columns={[
                   { header: "Account", className: "py-1.5", headClassName: "py-1", cell: (a) => <label htmlFor={`ob-${a.id}`}>{a.code ? `${a.code} · ` : ''}{a.name}</label> },
-                  { header: (<>Balance ({currency})</>), align: 'right', className: "py-1.5", headClassName: "py-1", cell: (a) => <input id={`ob-${a.id}`} type="number" step="0.01" inputMode="decimal" className={`${field} w-36 text-right font-mono`}
+                  { header: (<>Balance ({currency})</>), align: 'right', className: "py-1.5", headClassName: "py-1", cell: (a) => <input id={`ob-${a.id}`} type="number" step="0.01" inputMode="decimal" className={`input-field ${field} w-36 text-right font-mono`}
                           value={amounts[a.id] || ''} placeholder="0.00" onChange={e => setAmounts({ ...amounts, [a.id]: e.target.value })} /> },
                 ]}
               />

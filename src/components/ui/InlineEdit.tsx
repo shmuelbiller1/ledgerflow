@@ -108,6 +108,7 @@ export default function InlineEdit({
 
   if (editing) {
     const offered = (typeof suggestions === 'function' ? suggestions(draft) : suggestions) || [];
+    const fieldClass = cn('w-full min-w-[6rem] px-2 py-1 text-sm bg-[var(--ink)] border border-[var(--brass-line)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--brass)]', inputClassName);
     const common = {
       'aria-label': label,
       'aria-invalid': error ? true : undefined,
@@ -117,18 +118,17 @@ export default function InlineEdit({
       onBlur: () => { void finish(true); },
       // clicks in the box stay here (rows that open the record on click don't react)
       onClick: (e: React.MouseEvent) => e.stopPropagation(),
-      className: cn('w-full min-w-[6rem] px-2 py-1 text-sm bg-[var(--ink)] border border-[var(--brass-line)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--brass)]', inputClassName),
     };
     return (
       <span className={cn('inline-flex flex-col gap-0.5 w-full', className)}>
         {kind === 'textarea' ? (
-          <textarea {...common} rows={3} onChange={e => { setDraft(e.target.value); setError(''); }} />
+          <textarea className={cn('input-field', fieldClass)} {...common} rows={3} onChange={e => { setDraft(e.target.value); setError(''); }} />
         ) : kind === 'select' ? (
-          <select {...common} onChange={e => { setDraft(e.target.value); setError(''); }}>
+          <select className={cn('input-field', fieldClass)} {...common} onChange={e => { setDraft(e.target.value); setError(''); }}>
             {(options || []).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         ) : (
-          <input {...common} type={kind === 'money' ? 'text' : kind === 'number' ? 'text' : kind} inputMode={kind === 'money' || kind === 'number' ? 'decimal' : undefined}
+          <input className={cn('input-field', fieldClass)} {...common} type={kind === 'money' ? 'text' : kind === 'number' ? 'text' : kind} inputMode={kind === 'money' || kind === 'number' ? 'decimal' : undefined}
             list={offered.length ? listId : undefined} onFocus={e => e.currentTarget.select()}
             onChange={e => { setDraft(e.target.value); setError(''); }} />
         )}

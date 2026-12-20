@@ -65,7 +65,7 @@ export default function BankClearanceReportView() {
   const clearanceColumns: ColumnDef<ClearanceRow, unknown>[] = [
     { id: 'date', accessorFn: row => row.date, header: reportText('r.date-2', 'Date'), cell: info => <span className="font-mono text-xs">{formatDate(String(info.getValue()))}</span> },
     { id: 'entry', accessorFn: row => row.description || 'Entry', header: reportText('r.entry', 'Entry'), cell: info => (
-      <button type="button" className="text-left text-indigo-600 dark:text-indigo-400 hover:underline" onClick={() => openRecord({ type: 'transaction', id: (info.row.original as ClearanceRow).id })}>
+      <button type="button" className="text-left text-[var(--brass)] dark:text-[var(--brass)] hover:underline" onClick={() => openRecord({ type: 'transaction', id: (info.row.original as ClearanceRow).id })}>
         <bdi>{String(info.getValue())}</bdi><span className="sr-only">{reportText('r.open-it', ': open it')}</span>
       </button>
     ) },
@@ -88,7 +88,7 @@ export default function BankClearanceReportView() {
     { id: 'cleared', accessorFn: clearedText, sortingFn: (a, b) => clearedSortKey(a.original).localeCompare(clearedSortKey(b.original)), header: reportText('r.cleared', 'Cleared'), cell: info => {
       // the cell prints the record's own state; only the sort key carries the stored date
       const text = clearedText(info.row.original as ClearanceRow);
-      return text === 'Outstanding' ? <span className="text-amber-700 dark:text-amber-400">{text}</span> : <span className="text-xs">{text}</span>;
+      return text === 'Outstanding' ? <span className="text-[var(--warn)] dark:text-[var(--warn)]">{text}</span> : <span className="text-xs">{text}</span>;
     } },
   ];
 
@@ -101,12 +101,12 @@ export default function BankClearanceReportView() {
       {ready && (banks.length === 0 ? <p className="text-sm text-[var(--muted)]">{reportText('r.no-bank-or-cash-account-yet', 'No bank or cash account yet.')}</p> : (
         <div className="flex flex-wrap items-end gap-3 text-sm">
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.bank-account', 'Bank account')}
-            <select value={accountId} onChange={e => setPicked(e.target.value)} className={field}>
+            <select value={accountId} onChange={e => setPicked(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
               {banks.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={from} onChange={e => setFrom(e.target.value)} className={field} /></label>
-          <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={field} /></label>
+          <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={from} onChange={e => setFrom(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+          <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
         </div>
       ))}
       {ready && summary && (

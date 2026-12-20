@@ -44,16 +44,16 @@ export function MilestoneSchedule({ estimateId, milestones, canWrite, onPick, on
         <legend className="text-xs font-semibold text-[var(--muted)]">Milestones</legend>
         {editing.map((m, i) => (
           <div key={m.id} className="flex flex-wrap items-center gap-2">
-            <input aria-label={`Milestone ${i + 1} name`} value={m.label} disabled={Boolean(m.invoicedAt)} onChange={e => set(i, { label: e.target.value })} placeholder="Halfway" className={field} />
-            <input aria-label={`Milestone ${i + 1} percentage`} inputMode="decimal" value={m.percentText} disabled={Boolean(m.invoicedAt)} onChange={e => set(i, { percentText: e.target.value })} className={`${field} w-16 text-right`} />%
-            <input aria-label={`Milestone ${i + 1} date`} type="date" value={m.due || ''} disabled={Boolean(m.invoicedAt)} onChange={e => set(i, { due: e.target.value || undefined })} className={field} />
-            {m.invoicedAt ? <span className="text-xs text-[var(--muted)]">invoiced</span> : <button type="button" onClick={() => setEditing(list => list && list.filter((_, j) => j !== i))} className="text-xs text-rose-600 hover:underline">Remove milestone {i + 1}</button>}
+            <input aria-label={`Milestone ${i + 1} name`} value={m.label} disabled={Boolean(m.invoicedAt)} onChange={e => set(i, { label: e.target.value })} placeholder="Halfway" className={['input-field', field].filter(Boolean).join(' ')} />
+            <input aria-label={`Milestone ${i + 1} percentage`} inputMode="decimal" value={m.percentText} disabled={Boolean(m.invoicedAt)} onChange={e => set(i, { percentText: e.target.value })} className={`input-field ${field} w-16 text-right`} />%
+            <input aria-label={`Milestone ${i + 1} date`} type="date" value={m.due || ''} disabled={Boolean(m.invoicedAt)} onChange={e => set(i, { due: e.target.value || undefined })} className={['input-field', field].filter(Boolean).join(' ')} />
+            {m.invoicedAt ? <span className="text-xs text-[var(--muted)]">invoiced</span> : <button type="button" onClick={() => setEditing(list => list && list.filter((_, j) => j !== i))} className="text-xs text-[var(--neg)] hover:underline">Remove milestone {i + 1}</button>}
           </div>
         ))}
-        <button type="button" onClick={() => setEditing(list => [...(list || []), { id: newId(), label: '', percent: 0, percentText: '' }])} className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline">Add a milestone</button>
-        {problem && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{problem}</p>}
+        <button type="button" onClick={() => setEditing(list => [...(list || []), { id: newId(), label: '', percent: 0, percentText: '' }])} className="text-xs text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Add a milestone</button>
+        {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
         <div className="flex gap-2">
-          <button type="button" disabled={Boolean(problem)} onClick={() => void save()} className="rounded bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50">Save milestones</button>
+          <button type="button" disabled={Boolean(problem)} onClick={() => void save()} className="rounded bg-[var(--brass)] px-2.5 py-1 text-xs font-semibold text-[var(--on-brass)] disabled:opacity-50">Save milestones</button>
           <button type="button" onClick={() => setEditing(null)} className="text-xs text-[var(--muted)] hover:underline">Cancel</button>
         </div>
       </fieldset>
@@ -68,8 +68,8 @@ export function MilestoneSchedule({ estimateId, milestones, canWrite, onPick, on
         </ul>
       )}
       <div className="flex flex-wrap gap-3">
-        {next && <button type="button" onClick={() => onPick(next)} className="font-semibold text-emerald-700 hover:underline">Invoice the next milestone: <bdi>{next.label}</bdi> ({next.percent}%)</button>}
-        {canWrite && <button type="button" onClick={() => setEditing(milestones.map(m => ({ ...m, percentText: String(m.percent) })))} className="text-indigo-600 dark:text-indigo-400 hover:underline">{milestones.length ? 'Change the milestones' : 'Set milestones'}</button>}
+        {next && <button type="button" onClick={() => onPick(next)} className="font-semibold text-[var(--pos)] hover:underline">Invoice the next milestone: <bdi>{next.label}</bdi> ({next.percent}%)</button>}
+        {canWrite && <button type="button" onClick={() => setEditing(milestones.map(m => ({ ...m, percentText: String(m.percent) })))} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline">{milestones.length ? 'Change the milestones' : 'Set milestones'}</button>}
       </div>
     </div>
   );

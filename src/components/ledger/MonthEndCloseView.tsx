@@ -52,9 +52,9 @@ const ITEM_TABS: Partial<Record<CloseItem['id'], AppTab>> = {
 
 const STATE_LABEL = {
   open: { text: 'Open', tone: 'text-[var(--muted)]' },
-  soft: { text: 'Soft-closed: only owners and accountants can post', tone: 'text-amber-600' },
+  soft: { text: 'Soft-closed: only owners and accountants can post', tone: 'text-[var(--warn)]' },
   hard: { text: 'Closed: nobody can post', tone: 'text-[var(--pos)]' },
-  'partly-open': { text: 'Closed, with dates unlocked', tone: 'text-amber-600' },
+  'partly-open': { text: 'Closed, with dates unlocked', tone: 'text-[var(--warn)]' },
 } as const;
 
 function previousMonth(today: string): string {
@@ -318,7 +318,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
             <div>
               <label htmlFor="close-month" className="block text-xs font-semibold text-[var(--muted)] mb-1">Month</label>
               <input id="close-month" type="month" value={month} disabled={busy} onChange={e => chooseMonth(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]" />
+                className="input-field px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]" />
             </div>
             <button type="button" onClick={exportPackage} disabled={busy || !checklistReady || partial} className="px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)] inline-flex items-center gap-2 disabled:opacity-50">
               <BookOpen className="w-4 h-4" aria-hidden="true" /> Close package (.xlsx)
@@ -362,7 +362,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   <span className="mt-0.5" aria-hidden="true">
                     {item.status === 'done' || signed ? <CheckCircle2 className="w-5 h-5 text-[var(--pos)]" />
                       : item.status === 'blocker' ? <XCircle className="w-5 h-5 text-[var(--neg)]" />
-                      : item.count ? <AlertTriangle className="w-5 h-5 text-amber-500" /> : <Circle className="w-5 h-5 text-[var(--muted)]" />}
+                      : item.count ? <AlertTriangle className="w-5 h-5 text-[var(--warn)]" /> : <Circle className="w-5 h-5 text-[var(--muted)]" />}
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-[var(--text)]">{item.title}</p>
@@ -485,7 +485,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
                   <div className="flex-1 min-w-[16rem]">
                     <label htmlFor="reopen-reason" className="block text-xs font-semibold text-[var(--muted)] mb-1">Reason for reopening</label>
                     <input id="reopen-reason" value={reopenReason} onChange={e => setReopenReason(e.target.value)} placeholder="e.g. a supplier bill arrived late"
-                      className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]" />
+                      className="input-field w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]" />
                   </div>
                   <button type="button" disabled={busy || reopenReason.trim().length < 5 || (state !== 'soft' && role !== 'owner')} onClick={reopen}
                     className="px-4 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50 inline-flex items-center gap-2"
@@ -530,15 +530,15 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
                 <div>
                   <label htmlFor="unlock-from" className="block text-xs font-semibold text-[var(--muted)] mb-1">From</label>
-                  <input id="unlock-from" type="date" value={unlock.fromDate} onChange={e => setUnlock({ ...unlock, fromDate: e.target.value })} className="w-full px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]" />
+                  <input id="unlock-from" type="date" value={unlock.fromDate} onChange={e => setUnlock({ ...unlock, fromDate: e.target.value })} className="input-field w-full px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]" />
                 </div>
                 <div>
                   <label htmlFor="unlock-to" className="block text-xs font-semibold text-[var(--muted)] mb-1">To</label>
-                  <input id="unlock-to" type="date" value={unlock.toDate} onChange={e => setUnlock({ ...unlock, toDate: e.target.value })} className="w-full px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]" />
+                  <input id="unlock-to" type="date" value={unlock.toDate} onChange={e => setUnlock({ ...unlock, toDate: e.target.value })} className="input-field w-full px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]" />
                 </div>
                 <div>
                   <label htmlFor="unlock-reason" className="block text-xs font-semibold text-[var(--muted)] mb-1">Reason</label>
-                  <input id="unlock-reason" value={unlock.reason} onChange={e => setUnlock({ ...unlock, reason: e.target.value })} className="w-full px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]" />
+                  <input id="unlock-reason" value={unlock.reason} onChange={e => setUnlock({ ...unlock, reason: e.target.value })} className="input-field w-full px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]" />
                 </div>
                 <button type="button" disabled={busy || !unlock.fromDate || !unlock.toDate || unlock.reason.trim().length < 5} onClick={doUnlock}
                   className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">Unlock</button>

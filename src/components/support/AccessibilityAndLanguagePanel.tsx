@@ -63,7 +63,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
               type="button"
               onClick={() => setLanguage('en')}
               aria-pressed={language === 'en'}
-              className={`min-h-11 px-3 text-xs font-medium ${language === 'en' ? 'bg-[var(--text)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
+              className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
             >
               English
             </button>
@@ -71,7 +71,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
               type="button"
               onClick={() => setLanguage('he')}
               aria-pressed={language === 'he'}
-              className={`min-h-11 px-3 text-xs font-medium ${language === 'he' ? 'bg-[var(--text)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
+              className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
             >
               עברית
             </button>
@@ -103,7 +103,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
           <button
             type="button"
             onClick={onOpenSupport}
-            className="btn-secondary min-h-11 px-4 rounded-lg text-xs font-semibold"
+            className="btn-tonal min-h-11 px-4 rounded-lg text-xs font-semibold"
           >
             {language === 'he' ? 'דיווח על בעיית נגישות בתמיכה' : 'Report an accessibility barrier'}
           </button>
@@ -135,11 +135,7 @@ export default function AccessibilityAndLanguagePanel({ onOpenSupport, bundles: 
               type="button"
               onClick={() => setSelectedScreen(row.screenId)}
               aria-pressed={selectedScreen === row.screenId}
-              className={`min-h-11 px-3 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 ${
-                selectedScreen === row.screenId
-                  ? 'bg-[var(--text)] text-[var(--surface)] border-[var(--text)]'
-                  : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)]'
-              }`}
+              className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-1.5"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-[var(--pos)]" aria-hidden="true" />
               <bdi>{language === 'he' ? row.screenNameHe : row.screenNameEn}</bdi>

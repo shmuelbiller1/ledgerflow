@@ -487,16 +487,16 @@ export function GrantManagementPanel() {
                 setGrantEmail(e.target.value);
                 workspaceLookupSeq.current += 1;
                 setWorkspaceOptions([]); setSelectedWorkspaceIds([]); setWorkspaceLookupEmail(''); setLoadingWorkspaces(false);
-              }} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+              }} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <label htmlFor={ids.grantKind} className="text-xs text-[var(--muted)] flex flex-col gap-1">Kind
-              <select id={ids.grantKind} value={grantKind} onChange={e => setGrantKind(e.target.value as typeof grantKind)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+              <select id={ids.grantKind} value={grantKind} onChange={e => setGrantKind(e.target.value as typeof grantKind)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
                 {KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
               </select>
             </label>
             {grantKind === 'complimentary' && (
               <label htmlFor={ids.grantLevel} className="text-xs text-[var(--muted)] flex flex-col gap-1">Plan level
-                <select id={ids.grantLevel} value={grantLevel} onChange={e => setGrantLevel(e.target.value as typeof grantLevel)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+                <select id={ids.grantLevel} value={grantLevel} onChange={e => setGrantLevel(e.target.value as typeof grantLevel)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
                   <option value="full">Full (enterprise meter)</option>
                   <option value="growth">Growth</option>
                   <option value="pro">Pro</option>
@@ -504,12 +504,12 @@ export function GrantManagementPanel() {
               </label>
             )}
             <label htmlFor={ids.grantScope} className="text-xs text-[var(--muted)] flex flex-col gap-1 min-w-[240px]">Scope
-              <select id={ids.grantScope} value={grantScope} onChange={e => { setGrantScope(e.target.value as typeof grantScope); setSelectedWorkspaceIds([]); }} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+              <select id={ids.grantScope} value={grantScope} onChange={e => { setGrantScope(e.target.value as typeof grantScope); setSelectedWorkspaceIds([]); }} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
                 {SCOPES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
               </select>
             </label>
             <label htmlFor={ids.grantDuration} className="text-xs text-[var(--muted)] flex flex-col gap-1">Expires in (days, optional)
-              <input id={ids.grantDuration} type="number" min={1} max={3650} value={grantDuration} onChange={e => setGrantDuration(e.target.value)} placeholder="leave empty = no expiry" className="min-h-11 w-28 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+              <input id={ids.grantDuration} type="number" min={1} max={3650} value={grantDuration} onChange={e => setGrantDuration(e.target.value)} placeholder="leave empty = no expiry" className="input-field min-h-11 w-28 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <button type="submit" disabled={creating || !grantEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? 'Creating…' : 'Grant access'}</button>
           </div>
@@ -549,7 +549,7 @@ export function GrantManagementPanel() {
             </div>
           )}
           <label htmlFor={ids.grantReason} className="text-xs text-[var(--muted)] flex flex-col gap-1">Reason (required, at least 8 characters — shown in the audit trail)
-            <input id={ids.grantReason} type="text" required minLength={8} value={grantReason} onChange={e => setGrantReason(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+            <input id={ids.grantReason} type="text" required minLength={8} value={grantReason} onChange={e => setGrantReason(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
           </label>
         </form>
       </section>
@@ -576,7 +576,7 @@ export function GrantManagementPanel() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[var(--text)] font-medium">
                       <bdi>{label}</bdi>
-                      <span className={`ml-2 text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${ended ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>{g.status}</span>
+                      <span className={`ml-2 text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${ended ? 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]' : 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30'}`}>{g.status}</span>
                       <span className="ml-2 text-[var(--muted)]">{g.kind}{g.level ? ` · ${g.level}` : ''} · {g.scope === 'all_owned_workspaces' ? 'all owned' : `${g.workspaceIds?.length ?? 0} selected`}</span>
                     </span>
                     <span className="text-[var(--muted)]">expires {formatWhen(g.expiresAt)}</span>
@@ -585,7 +585,7 @@ export function GrantManagementPanel() {
                   {!ended && (
                     <div className="flex gap-2">
                       <button type="button" disabled={isBusy} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">Extend</button>
-                      <button type="button" disabled={isBusy} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-50">Revoke</button>
+                      <button type="button" disabled={isBusy} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">Revoke</button>
                     </div>
                   )}
                   {ended && g.revokeReason && <p className="text-[var(--muted)]">Revoked: {g.revokeReason}</p>}
@@ -598,17 +598,17 @@ export function GrantManagementPanel() {
 
       {/* extend dialog */}
       {extending && (
-        <div className="fixed inset-0 bg-slate-900/60 flex items-center justify-center z-[250] p-4" role="dialog" aria-modal="true" aria-labelledby={`${ids.grantsTitle}-extend`}>
+        <div className="fixed inset-0 bg-[var(--surface)]/60 flex items-center justify-center z-[250] p-4" role="dialog" aria-modal="true" aria-labelledby={`${ids.grantsTitle}-extend`}>
           <form onSubmit={submitExtend} className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] shadow-2xl p-6 space-y-4 w-full max-w-sm">
             <h3 id={`${ids.grantsTitle}-extend`} className="text-sm font-bold text-[var(--text)]">Extend grant for {extending.email}</h3>
             <label htmlFor={`${ids.grantDuration}-ext`} className="text-xs text-[var(--muted)] flex flex-col gap-1">New expiry date
-              <input id={`${ids.grantDuration}-ext`} type="datetime-local" required value={extendExpiry} onChange={e => setExtendExpiry(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+              <input id={`${ids.grantDuration}-ext`} type="datetime-local" required value={extendExpiry} onChange={e => setExtendExpiry(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <label htmlFor={`${ids.grantReason}-ext`} className="text-xs text-[var(--muted)] flex flex-col gap-1">Reason (required, at least 8 characters)
-              <input id={`${ids.grantReason}-ext`} type="text" required minLength={8} value={extendReason} onChange={e => setExtendReason(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+              <input id={`${ids.grantReason}-ext`} type="text" required minLength={8} value={extendReason} onChange={e => setExtendReason(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <div className="flex gap-2 justify-end">
-              <button type="button" onClick={() => setExtending(null)} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-slate-600">Cancel</button>
+              <button type="button" onClick={() => setExtending(null)} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--muted)]">Cancel</button>
               <button type="submit" disabled={busyGrantId === extending.grantId} className="px-4 py-1.5 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">Extend</button>
             </div>
           </form>
@@ -621,10 +621,10 @@ export function GrantManagementPanel() {
         <h2 id={`${ids.createTitle}-override`} className="text-sm font-bold text-[var(--text)]">Set a commercial plan</h2>
         <form onSubmit={submitOverride} className="flex flex-wrap gap-3 items-end">
           <label htmlFor={`${ids.grantEmail}-override`} className="text-xs text-[var(--muted)] flex flex-col gap-1 min-w-[200px]">Email
-            <input id={`${ids.grantEmail}-override`} type="email" required value={overrideEmail} onChange={e => setOverrideEmail(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+            <input id={`${ids.grantEmail}-override`} type="email" required value={overrideEmail} onChange={e => setOverrideEmail(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
           </label>
           <label htmlFor={`${ids.grantKind}-override`} className="text-xs text-[var(--muted)] flex flex-col gap-1">Plan
-            <select id={`${ids.grantKind}-override`} value={overrideLevel} onChange={e => setOverrideLevel(e.target.value as typeof overrideLevel)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+            <select id={`${ids.grantKind}-override`} value={overrideLevel} onChange={e => setOverrideLevel(e.target.value as typeof overrideLevel)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
               <option value="pro">Pro</option>
               <option value="growth">Growth</option>
               <option value="none">Take access away (Free)</option>
@@ -639,7 +639,7 @@ export function GrantManagementPanel() {
         <h2 id={ids.adminsTitle} className="text-sm font-bold text-[var(--text)]">Platform admins</h2>
         <form onSubmit={grantAdmin} className="flex flex-wrap gap-3 items-end">
           <label htmlFor={ids.adminEmail} className="text-xs text-[var(--muted)] flex flex-col gap-1">Email
-            <input id={ids.adminEmail} type="email" required value={adminEmail} onChange={e => setAdminEmail(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+            <input id={ids.adminEmail} type="email" required value={adminEmail} onChange={e => setAdminEmail(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
           </label>
           <button type="submit" disabled={adminBusy || !adminEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{adminBusy ? 'Saving…' : 'Make admin'}</button>
         </form>
@@ -654,7 +654,7 @@ export function GrantManagementPanel() {
                 <li key={admin.uid} className="px-3 py-2 flex items-center justify-between gap-2">
                   <span className="text-[var(--text)] font-medium"><bdi>{labelEmail}</bdi>{isSelf && <span className="ml-2 text-[var(--muted)]">(you)</span>}</span>
                   {!isSelf && admin.email && (
-                    <button type="button" disabled={adminBusy} onClick={() => void revokeAdminByEmail(admin.email)} className="text-rose-600 hover:underline disabled:opacity-50">Remove<span className="sr-only"> {admin.email}</span></button>
+                    <button type="button" disabled={adminBusy} onClick={() => void revokeAdminByEmail(admin.email)} className="text-[var(--neg)] hover:underline disabled:opacity-50">Remove<span className="sr-only"> {admin.email}</span></button>
                   )}
                 </li>
               );

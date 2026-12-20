@@ -19,7 +19,7 @@ export function PageHeader({ icon, title, description, children, className = '' 
   return (
     <div className={`flex flex-col md:flex-row md:items-center justify-between gap-4 ${className}`}>
       <div className="min-w-0">
-        <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight flex items-center gap-2 leading-tight">
+        <h1 className="text-2xl font-semibold text-[var(--text)] tracking-tight flex items-center gap-2 leading-tight">
           {icon}
           <span className="min-w-0 break-words">{title}</span>
         </h1>

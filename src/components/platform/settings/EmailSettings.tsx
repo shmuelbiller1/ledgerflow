@@ -264,13 +264,13 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
               <label htmlFor={`${formId}-tpl-subject`} className="block text-xs font-semibold text-[var(--text)] mb-1">Subject ({TEMPLATE_LANGUAGE_LABELS[lang]})</label>
               <input id={`${formId}-tpl-subject`} dir={lang === 'he' ? 'rtl' : 'ltr'} maxLength={MAX_SUBJECT} disabled={!canEdit}
                 value={rawDraftValue?.subject ?? langDefault.subject}
-                onChange={e => editTemplate('subject', e.target.value)} className={inputClass} />
+                onChange={e => editTemplate('subject', e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')} />
             </div>
             <div>
               <label htmlFor={`${formId}-tpl-body`} className="block text-xs font-semibold text-[var(--text)] mb-1">Text ({TEMPLATE_LANGUAGE_LABELS[lang]})</label>
               <textarea id={`${formId}-tpl-body`} dir={lang === 'he' ? 'rtl' : 'ltr'} rows={12} maxLength={MAX_BODY} disabled={!canEdit}
                 value={rawDraftValue?.body ?? langDefault.body}
-                onChange={e => editTemplate('body', e.target.value)} className={`${inputClass} font-mono text-xs`} />
+                onChange={e => editTemplate('body', e.target.value)} className={`input-field ${inputClass} font-mono text-xs`} />
             </div>
             <p className="text-xs text-[var(--muted)]">You can use: {PLACEHOLDERS.map(p => `{{${p}}}`).join(' ')}</p>
             {unknown.length > 0 && <p className="text-xs text-[var(--neg)]" role="alert">Unknown: {unknown.map(p => `{{${p}}}`).join(', ')} (it will be sent as written)</p>}
@@ -286,8 +286,8 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
           </div>
           <div className="space-y-2">
             <p className="text-xs font-semibold text-[var(--muted)]">Preview ({TEMPLATE_LANGUAGE_LABELS[lang]})</p>
-            <div dir={preview.dir} className="rounded-xl border border-[var(--line)] bg-white text-slate-800 overflow-hidden">
-              <div className="px-4 py-2 border-b border-slate-200 text-xs"><strong>Subject:</strong> {preview.subject}</div>
+            <div dir={preview.dir} className="rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] overflow-hidden">
+              <div className="px-4 py-2 border-b border-[var(--line)] text-xs"><strong>Subject:</strong> {preview.subject}</div>
               {/* The preview HTML is built from escaped text by renderEmail */}
               <div className="text-sm" dangerouslySetInnerHTML={{ __html: preview.html }} />
             </div>
@@ -306,7 +306,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
         </label>
         <div className="max-w-sm">
           <label htmlFor={`${formId}-reminder-days`} className="block text-xs font-semibold text-[var(--text)] mb-1">Days after the due date</label>
-          <input id={`${formId}-reminder-days`} disabled={!canEdit} value={daysText} onChange={e => setDaysText(e.target.value)} placeholder="3, 14, 30" className={inputClass} />
+          <input id={`${formId}-reminder-days`} disabled={!canEdit} value={daysText} onChange={e => setDaysText(e.target.value)} placeholder="3, 14, 30" className={['input-field', inputClass].filter(Boolean).join(' ')} />
         </div>
         <label htmlFor={`${formId}-thanks`} className="flex items-start gap-2 text-sm text-[var(--text)] pt-2 border-t border-[var(--line)]">
           <input id={`${formId}-thanks`} type="checkbox" className="mt-1" disabled={!canEdit} checked={Boolean(reminders.thankYou)} onChange={e => setReminders({ ...reminders, thankYou: e.target.checked })} />
@@ -347,7 +347,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
               The amount, in {workspace?.currency || 'the workspace currency'}
             </label>
             <input id={`${formId}-approval-limit`} inputMode="decimal" disabled={!canEdit || !approval.enabled}
-              value={limitText} onChange={e => setLimitText(e.target.value)} placeholder="2000" className={inputClass} />
+              value={limitText} onChange={e => setLimitText(e.target.value)} placeholder="2000" className={['input-field', inputClass].filter(Boolean).join(' ')} />
           </div>
           <p className="text-xs text-[var(--muted)]">
             {approval.enabled && approval.thresholdCents > 0
@@ -367,7 +367,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
                 Purchase order limit, in {workspace?.currency || 'the workspace currency'}
               </label>
               <input id={`${formId}-po-approval-limit`} inputMode="decimal" disabled={!canEdit || !poApproval.enabled}
-                value={poLimitText} onChange={e => setPoLimitText(e.target.value)} placeholder="1500" className={inputClass} />
+                value={poLimitText} onChange={e => setPoLimitText(e.target.value)} placeholder="1500" className={['input-field', inputClass].filter(Boolean).join(' ')} />
             </div>
             <p className="text-xs text-[var(--muted)]">
               {poApproval.enabled && poApproval.thresholdCents > 0
@@ -388,7 +388,7 @@ function EmailSettingsContent({ scopeVersion }: { scopeVersion: React.RefObject<
                   : `Bills over, in ${workspace?.currency || 'the workspace currency'}`}
               </label>
               <input id={`${formId}-bill-limit`} inputMode="decimal" disabled={!canEdit}
-                value={billLimitText} onChange={e => setBillLimitText(e.target.value)} placeholder="5000" className={inputClass} />
+                value={billLimitText} onChange={e => setBillLimitText(e.target.value)} placeholder="5000" className={['input-field', inputClass].filter(Boolean).join(' ')} />
             </div>
             <p className="text-xs text-[var(--muted)]">
               {(() => {

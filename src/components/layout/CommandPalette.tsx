@@ -234,7 +234,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           actionId: 'switch-tab',
           record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },
-          icon: <DollarSign aria-hidden="true" size={16} className="text-emerald-500 shrink-0" />
+          icon: <DollarSign aria-hidden="true" size={16} className="text-[var(--pos)] shrink-0" />
         });
       } else {
         // Search inside lines
@@ -251,7 +251,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
               actionId: 'switch-tab',
               record: { type: 'transaction', id: t.id },
               payload: { tab: 'transactions', id: t.id },
-              icon: <FileText aria-hidden="true" size={16} className="text-blue-500 shrink-0" />
+              icon: <FileText aria-hidden="true" size={16} className="text-[var(--brass)] shrink-0" />
             });
             break; // Don't duplicate if multiple lines match
           }
@@ -269,7 +269,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           category: `Dimension Node • ${node.dimensionId}`,
           actionId: 'switch-tab',
           payload: { tab: 'intelligence' },
-          icon: <FolderPlus aria-hidden="true" size={16} className="text-purple-500 shrink-0" />
+          icon: <FolderPlus aria-hidden="true" size={16} className="text-[var(--brass)] shrink-0" />
         });
       }
     });
@@ -284,7 +284,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           category: `Project / Unit • ${p.status}`,
           actionId: 'switch-tab',
           payload: { tab: 'projects', id: p.id },
-          icon: <FolderKanban aria-hidden="true" size={16} className="text-purple-500 shrink-0" />
+          icon: <FolderKanban aria-hidden="true" size={16} className="text-[var(--brass)] shrink-0" />
         });
       }
     });
@@ -299,7 +299,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           category: `Customer ${(c as typeof c & { group?: string }).group ? '• ' + (c as typeof c & { group?: string }).group : ''}`,
           actionId: 'switch-tab',
           payload: { tab: 'sales', id: c.id },
-          icon: <User aria-hidden="true" size={16} className="text-amber-500 shrink-0" />
+          icon: <User aria-hidden="true" size={16} className="text-[var(--warn)] shrink-0" />
         });
       }
     });
@@ -314,7 +314,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           category: `Vendor ${(v as typeof v & { group?: string }).group ? '• ' + (v as typeof v & { group?: string }).group : ''}`,
           actionId: 'switch-tab',
           payload: { tab: 'purchases', id: v.id },
-          icon: <Building aria-hidden="true" size={16} className="text-rose-500 shrink-0" />
+          icon: <Building aria-hidden="true" size={16} className="text-[var(--neg)] shrink-0" />
         });
       }
     });
@@ -330,7 +330,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           actionId: 'switch-tab',
           record: { type: 'account', id: a.id },
           payload: { tab: 'ledger', accountId: a.id },
-          icon: <Tags aria-hidden="true" size={16} className="text-blue-500 shrink-0" />
+          icon: <Tags aria-hidden="true" size={16} className="text-[var(--brass)] shrink-0" />
         });
       }
     });
@@ -346,7 +346,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           actionId: 'switch-tab',
           record: { type: 'invoice', id: i.id },
           payload: { tab: 'sales', id: i.id },
-          icon: <FileText aria-hidden="true" size={16} className="text-emerald-500 shrink-0" />
+          icon: <FileText aria-hidden="true" size={16} className="text-[var(--pos)] shrink-0" />
         });
       }
     });
@@ -362,7 +362,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           actionId: 'switch-tab',
           record: { type: 'bill', id: b.id },
           payload: { tab: 'purchases', id: b.id },
-          icon: <FileText aria-hidden="true" size={16} className="text-rose-500 shrink-0" />
+          icon: <FileText aria-hidden="true" size={16} className="text-[var(--neg)] shrink-0" />
         });
       }
     });
@@ -378,7 +378,7 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
           actionId: 'switch-tab',
           record: { type: 'item', id: item.id },
           payload: { tab: 'inventory', id: item.id },
-          icon: <Tags aria-hidden="true" size={16} className="text-emerald-500 shrink-0" />
+          icon: <Tags aria-hidden="true" size={16} className="text-[var(--pos)] shrink-0" />
         });
       }
     });
@@ -479,7 +479,7 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] bg-gray-900/40 backdrop-blur-sm"
+            className="fixed inset-0 z-[200] bg-[var(--surface)]/40 backdrop-blur-sm"
             onClick={onClose}
           />
           <motion.div
@@ -487,14 +487,14 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
             initial={{ opacity: 0, scale: 0.95, y: -20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -20 }}
-            className="fixed z-[201] top-[10%] left-1/2 -translate-x-1/2 w-full max-w-3xl bg-[var(--surface)] rounded-[32px] shadow-2xl overflow-hidden border border-gray-200"
+            className="fixed z-[201] top-[10%] left-1/2 -translate-x-1/2 w-full max-w-3xl bg-[var(--surface)] rounded-xl shadow-2xl overflow-hidden border border-[var(--line)]"
           >
             <h2 id={titleId} className="sr-only">Command palette</h2>
-            <div className="flex items-center px-6 py-5 border-b border-gray-100">
-              <Search aria-hidden="true" className="text-indigo-600 mr-4" size={24} />
+            <div className="flex items-center px-6 py-5 border-b border-[var(--line)]">
+              <Search aria-hidden="true" className="text-[var(--brass)] mr-4" size={24} />
               <input aria-label="Search commands or enter a transaction"
                 ref={focusOnMount}
-                className="flex-1 bg-transparent border-none outline-none text-gray-900 placeholder-gray-400 text-xl font-medium"
+                className="input-field flex-1 bg-transparent border-none outline-none text-[var(--text)] placeholder:text-[var(--faint)] text-xl font-medium"
                 placeholder='Type $40 gas cash, paid Maria 150, new project: Aspen, or search...'
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
@@ -506,27 +506,27 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                 }}
                 disabled={isExecuting}
               />
-              <div className="px-2 py-1 bg-gray-100 text-gray-500 rounded text-xs font-mono uppercase tracking-widest hidden sm:block">
+              <div className="px-2 py-1 bg-[var(--surface)] text-[var(--muted)] rounded text-xs font-mono uppercase tracking-widest hidden sm:block">
                 ESC to close
               </div>
             </div>
             
             <div className="max-h-[60dvh] overflow-y-auto bg-[var(--ink)]">
               {parsedIntent.type !== 'unknown' && (
-                <div className="p-3 bg-indigo-50/80 border-b border-indigo-100">
+                <div className="p-3 bg-[var(--brass-soft)] border-b border-[var(--brass-line)]">
                   <button
                     onClick={handleExecuteIntent}
-                    className="w-full flex items-center justify-between p-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl transition-all shadow-md group text-left cursor-pointer"
+                    className="w-full flex items-center justify-between p-4 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-2xl transition-all shadow-md group text-left cursor-pointer"
                    aria-label="Instant Command Execution (Press Enter) Execute">
                     <div className="flex items-center gap-3">
                       <div className="p-2.5 bg-white/20 rounded-xl">
                         {parsedIntent.type === 'project' ? <FolderPlus aria-hidden="true" size={20} /> : <Zap aria-hidden="true" size={20} />}
                       </div>
                       <div>
-                        <p className="text-sm font-bold tracking-wide uppercase text-indigo-200">Instant Command Execution (Press Enter)</p>
+                        <p className="text-sm font-bold tracking-wide uppercase text-[var(--brass)]">Instant Command Execution (Press Enter)</p>
                         <p className="text-base font-semibold" data-testid="typed-entry-preview">{plan ? plan.preview : parsedIntent.displaySummary}</p>
                         {plan && (plan.because || plan.question || plan.unknownLabels.length > 0) && (
-                          <p className="text-xs text-indigo-100">{plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}${plan.unknownLabels.length ? ` · no label value "${plan.unknownLabels.join('", "')}"` : ''}${confirming ? ' · press Enter again to post' : ''}`}</p>
+                          <p className="text-xs text-[var(--brass)]">{plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}${plan.unknownLabels.length ? ` · no label value "${plan.unknownLabels.join('", "')}"` : ''}${confirming ? ' · press Enter again to post' : ''}`}</p>
                         )}
                       </div>
                     </div>
@@ -537,10 +537,10 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                   </button>
                   {/* a chooser stays while its choice is in use, so a wrong pick can be changed before posting */}
                   {plan && (!plan.accountId || chosenAccountId) && plan.amountCents > 0 && (
-                    <label className="mt-2 flex items-center gap-2 text-sm text-indigo-900">
+                    <label className="mt-2 flex items-center gap-2 text-sm text-[var(--brass)]">
                       Account
                       <select aria-label="Account for the typed entry" value={chosenAccountId} onChange={e => { setChosenAccountId(e.target.value); setConfirming(false); }}
-                        className="flex-1 rounded-lg border border-indigo-200 bg-white px-2 py-1.5">
+                        className="input-field flex-1 rounded-lg border border-[var(--brass-line)] bg-[var(--panel)] px-2 py-1.5">
                         <option value="">Choose…</option>
                         {typedAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                       </select>
@@ -548,10 +548,10 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                   )}
                   {/* shown whenever there is more than one place the money could be, set to the one chosen for it, so any pick can be changed */}
                   {plan && plan.amountCents > 0 && (plan.moneyAccounts.length > 1 || (!plan.cashAccountId && plan.moneyAccounts.length > 0)) && (
-                    <label className="mt-2 flex items-center gap-2 text-sm text-indigo-900">
+                    <label className="mt-2 flex items-center gap-2 text-sm text-[var(--brass)]">
                       {plan.isExpense ? 'Paid from' : 'Paid into'}
                       <select aria-label="Bank, cash or card account for the typed entry" value={chosenMoneyAccountId || plan.cashAccountId || ''} onChange={e => { setChosenMoneyAccountId(e.target.value); setConfirming(false); }}
-                        className="flex-1 rounded-lg border border-indigo-200 bg-white px-2 py-1.5">
+                        className="input-field flex-1 rounded-lg border border-[var(--brass-line)] bg-[var(--panel)] px-2 py-1.5">
                         <option value="">Choose…</option>
                         {plan.moneyAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                       </select>
@@ -561,7 +561,7 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
               )}
 
               {isExecuting ? (
-                <div className="flex flex-col items-center justify-center p-16 text-gray-500">
+                <div className="flex flex-col items-center justify-center p-16 text-[var(--muted)]">
                   <Loader2 aria-hidden="true" className="animate-spin mb-4" size={32} />
                   <p className="text-base font-medium">Navigating universe...</p>
                 </div>
@@ -577,17 +577,17 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                       className="w-full flex items-center justify-between px-5 py-4 hover:bg-[var(--surface)] hover:shadow-sm rounded-2xl transition-all group text-left border border-transparent hover:border-[var(--line)]"
                     >
                       <div className="flex items-center gap-4 min-w-0 flex-1 mr-4">
-                        <div className="p-2 bg-slate-100 rounded-lg group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors shrink-0">
+                        <div className="p-2 bg-[var(--surface)] rounded-lg group-hover:bg-[var(--brass-soft)] group-hover:text-[var(--brass)] transition-colors shrink-0">
                           {item.icon}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-base font-semibold text-gray-900 truncate">{item.type === 'recent' && item.record ? <RecentRecordName record={item.record} fallback={item.label} /> : item.label}</p>
-                          <p className="text-xs font-medium text-gray-500 truncate">{item.category}</p>
+                          <p className="text-base font-semibold text-[var(--text)] truncate">{item.type === 'recent' && item.record ? <RecentRecordName record={item.record} fallback={item.label} /> : item.label}</p>
+                          <p className="text-xs font-medium text-[var(--muted)] truncate">{item.category}</p>
                         </div>
                       </div>
                       <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex items-center shrink-0">
-                         <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 mr-2 hidden sm:inline">Jump</span>
-                         <ArrowRight aria-hidden="true" size={16} className="text-indigo-600 inline-block -translate-x-2 group-hover:translate-x-0 transition-all shrink-0" />
+                         <span className="text-xs font-bold uppercase tracking-wider text-[var(--brass)] mr-2 hidden sm:inline">Jump</span>
+                         <ArrowRight aria-hidden="true" size={16} className="text-[var(--brass)] inline-block -translate-x-2 group-hover:translate-x-0 transition-all shrink-0" />
                       </div>
                     </button>
                       ))}
@@ -595,9 +595,9 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                   ))}
                 </div>
               ) : query.length > 0 ? (
-                <div className="p-16 text-center text-gray-500">
-                  <Tags aria-hidden="true" size={48} className="mx-auto mb-4 text-gray-300" />
-                  <p className="text-lg font-bold text-gray-900">No results matched</p>
+                <div className="p-16 text-center text-[var(--muted)]">
+                  <Tags aria-hidden="true" size={48} className="mx-auto mb-4 text-[var(--faint)]" />
+                  <p className="text-lg font-bold text-[var(--text)]">No results matched</p>
                   <p className="text-sm font-medium mt-1">Try searching by tags, units, categories, or dollar amounts.</p>
                 </div>
               ) : (

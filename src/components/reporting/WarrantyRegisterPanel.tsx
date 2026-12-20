@@ -100,12 +100,12 @@ export default function WarrantyRegisterPanel() {
       <p className="text-sm text-[var(--muted)]">{reportText('r.serials-come-from-the-serial-numbers-recorded-on', 'Serials come from the serial numbers recorded on issued invoice lines. Add the manufacturer or supplier’s warranty end date for each serial; this screen does not infer coverage, create a warranty term, change stock, or affect an invoice. Date edits are recorded with the previous value, time and user.')}</p>
     </div>
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-invoices-inventory-and-customers', 'Loading invoices, inventory and customers…')}</p>}
-    {partial && <p role="alert" className="text-sm text-[var(--warning,#b45309)]">{reportText('r.at-least-one-source-list-is-capped-or-failed-thi', 'At least one source list is capped or failed. This register may be incomplete; warranty date edits and full exports are disabled until the lists are complete.')}</p>}
+    {partial && <p role="alert" className="text-sm text-[var(--warning,var(--muted))]">{reportText('r.at-least-one-source-list-is-capped-or-failed-thi', 'At least one source list is capped or failed. This register may be incomplete; warranty date edits and full exports are disabled until the lists are complete.')}</p>}
     {allWarrantyRecords.length > 0 && <p className="text-xs text-[var(--muted)]">{allWarrantyRecords.length} {reportText('r.warranty-record-s-saved-on-customer-records-only', 'warranty record(s) saved on customer records; only records for loaded, issued invoice serials appear below.')}</p>}
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.show', 'Show')}
-        <select aria-label={reportText('r.warranty-status-filter', 'Warranty status filter')} className={field} value={filter} onChange={event => setFilter(event.target.value as WarrantyFilter)}>
+        <select aria-label={reportText('r.warranty-status-filter', 'Warranty status filter')} className={['input-field', field].filter(Boolean).join(' ')} value={filter} onChange={event => setFilter(event.target.value as WarrantyFilter)}>
           <option value="under warranty">{reportText('r.under-warranty', 'Under warranty')}</option>
           <option value="all">{reportText('r.all-issued-invoice-serials', 'All issued invoice serials')}</option>
           <option value="expired">{reportText('r.expired', 'Expired')}</option>
@@ -113,7 +113,7 @@ export default function WarrantyRegisterPanel() {
         </select>
       </label>
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.find-customer-item-serial-or-invoice', 'Find customer, item, serial or invoice')}
-        <input aria-label={reportText('r.find-warranty-record', 'Find warranty record')} type="search" className={field} value={query} onChange={event => setQuery(event.target.value)} placeholder={reportText('r.search-warranty-register', 'Search warranty register')} />
+        <input aria-label={reportText('r.find-warranty-record', 'Find warranty record')} type="search" className={['input-field', field].filter(Boolean).join(' ')} value={query} onChange={event => setQuery(event.target.value)} placeholder={reportText('r.search-warranty-register', 'Search warranty register')} />
       </label>
       <span className="text-sm text-[var(--muted)]">{rows.length} {reportText('r.of', 'of')} {candidates.length} {reportText('r.serial-s', 'serial(s)')}</span>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50" disabled={loading || partial || !rows.length}

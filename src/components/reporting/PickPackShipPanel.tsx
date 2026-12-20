@@ -182,20 +182,20 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
     </div>
 
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-orders-invoices-inventory-and-stock-move', 'Loading orders, invoices, inventory and stock movements…')}</p>}
-    {partial && <p role="alert" className="text-sm text-[var(--warning,#b45309)]">{reportText('r.at-least-one-required-list-is-capped-or-failed-p', 'At least one required list is capped or failed. Pick quantities may be incomplete; printing and shipment edits are disabled until the lists are complete.')}</p>}
+    {partial && <p role="alert" className="text-sm text-[var(--warning,var(--muted))]">{reportText('r.at-least-one-required-list-is-capped-or-failed-p', 'At least one required list is capped or failed. Pick quantities may be incomplete; printing and shipment edits are disabled until the lists are complete.')}</p>}
     {mode === 'delivery'
       ? <p className="text-sm text-[var(--muted)]">{reportText('r.this-workspace-moves-stock-when-a-delivery-is-re', 'This workspace moves stock when a delivery is recorded. Use the existing Sales order delivery workflow before adding shipment tracking here.')}</p>
       : <p className="text-sm text-[var(--muted)]">{reportText('r.this-workspace-moves-stock-when-an-invoice-is-is', 'This workspace moves stock when an invoice is issued. Only issued invoices can be marked shipped here.')}</p>}
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.pick-location', 'Pick location')}
-        <select aria-label={reportText('r.warehouse-pick-location', 'Warehouse pick location')} className={field} value={locationId} onChange={event => setSelectedLocationId(event.target.value)}>
+        <select aria-label={reportText('r.warehouse-pick-location', 'Warehouse pick location')} className={['input-field', field].filter(Boolean).join(' ')} value={locationId} onChange={event => setSelectedLocationId(event.target.value)}>
           {!locations.length && <option value={NO_LOCATION_VALUE}>{reportText('r.no-location-values-configured', 'No Location values configured')}</option>}
           {locations.map(location => <option key={location.id} value={location.id}>{location.description || location.id}{location.status === 'archived' ? ` ${reportText('r.archived', '(archived)')}` : ''}</option>)}
         </select>
       </label>
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.sales-order', 'Sales order')}
-        <select aria-label={reportText('r.pick-and-ship-sales-order', 'Pick and ship sales order')} className={field} value={order?.id || ''} onChange={event => {
+        <select aria-label={reportText('r.pick-and-ship-sales-order', 'Pick and ship sales order')} className={['input-field', field].filter(Boolean).join(' ')} value={order?.id || ''} onChange={event => {
           setSelectedOrderId(event.target.value);
           setSelectedSourceKey('');
           setCarrier('');
@@ -262,7 +262,7 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
         ? <p className="text-sm text-[var(--muted)]">{reportText('r.no-existing', 'No existing')} {mode === 'delivery' ? reportText('r.delivery', 'delivery') : reportText('r.issued-invoice', 'issued invoice')} {reportText('r.with-stock-lines-is-available-for-this-order-rec', 'with stock lines is available for this order. Record the normal fulfilment first; this form never creates it.')}</p>
         : <>
           <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm max-w-2xl">{reportText('r.existing', 'Existing')} {mode === 'delivery' ? reportText('r.delivery', 'delivery') : reportText('r.issued-invoice', 'issued invoice')}
-            <select aria-label={reportText('r.existing-shipment-source', 'Existing shipment source')} className={field} value={currentSource ? shipmentSourceKey(currentSource.sourceType, currentSource.sourceId) : ''}
+            <select aria-label={reportText('r.existing-shipment-source', 'Existing shipment source')} className={['input-field', field].filter(Boolean).join(' ')} value={currentSource ? shipmentSourceKey(currentSource.sourceType, currentSource.sourceId) : ''}
               onChange={event => {
                 setSelectedSourceKey(event.target.value);
                 setCarrier('');
@@ -275,13 +275,13 @@ export default function PickPackShipPanel({ embedded = false }: { embedded?: boo
           </label>
           {unshippedSources.length > 0 && <div className="flex flex-wrap items-end gap-3">
             <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.carrier', 'Carrier')}
-              <input aria-label={reportText('r.shipment-carrier', 'Shipment carrier')} className={field} maxLength={80} value={carrier} onChange={event => setCarrier(event.target.value)} placeholder={reportText('r.carrier-name', 'Carrier name')} />
+              <input aria-label={reportText('r.shipment-carrier', 'Shipment carrier')} className={['input-field', field].filter(Boolean).join(' ')} maxLength={80} value={carrier} onChange={event => setCarrier(event.target.value)} placeholder={reportText('r.carrier-name', 'Carrier name')} />
             </label>
             <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.tracking-number', 'Tracking number')}
-              <input aria-label={reportText('r.shipment-tracking-number', 'Shipment tracking number')} className={field} maxLength={120} value={trackingNumber} onChange={event => setTrackingNumber(event.target.value)} placeholder={reportText('r.tracking-reference', 'Tracking reference')} />
+              <input aria-label={reportText('r.shipment-tracking-number', 'Shipment tracking number')} className={['input-field', field].filter(Boolean).join(' ')} maxLength={120} value={trackingNumber} onChange={event => setTrackingNumber(event.target.value)} placeholder={reportText('r.tracking-reference', 'Tracking reference')} />
             </label>
             <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.shipment-date', 'Shipment date')}
-              <input aria-label={reportText('r.shipment-date', 'Shipment date')} type="date" className={field} max={today} value={shippedDate} onChange={event => setShippedDate(event.target.value)} />
+              <input aria-label={reportText('r.shipment-date', 'Shipment date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} max={today} value={shippedDate} onChange={event => setShippedDate(event.target.value)} />
             </label>
             <button type="button" onClick={() => { void markShipped(); }} disabled={!canEdit || !mayUseCurrentRows || !currentSource || saving}
               className="min-h-11 px-4 rounded bg-[var(--text)] text-[var(--surface)] disabled:opacity-50">{saving ? reportText('r.saving-shipment', 'Saving shipment…') : reportText('r.mark-shipped', 'Mark shipped')}</button>

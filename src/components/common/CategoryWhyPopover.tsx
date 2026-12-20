@@ -46,19 +46,19 @@ export default function CategoryWhyPopover({ description, accountName, className
   const rawConf = debugInfo.confidence;
 
   let bandLabel = 'No Evidence';
-  let badgeClasses = 'bg-slate-800 text-slate-400 border-slate-700';
+  let badgeClasses = 'bg-[var(--surface)] text-[var(--faint)] border-[var(--line)]';
 
   if (!isManual && rawConf !== undefined && rawConf !== null && rawConf > 0) {
     const pct = Math.round(rawConf * 100);
     if (rawConf >= 0.75) {
       bandLabel = `Confident (${pct}%)`;
-      badgeClasses = 'bg-emerald-950 text-emerald-400 border-emerald-800';
+      badgeClasses = 'bg-[var(--pos)] text-[var(--pos)] border-[var(--pos)]/30';
     } else if (rawConf >= 0.40) {
       bandLabel = `Weak Evidence (${pct}%)`;
-      badgeClasses = 'bg-amber-950 text-amber-400 border-amber-800';
+      badgeClasses = 'bg-[var(--warn)] text-[var(--warn)] border-[var(--warn-line)]';
     } else {
       bandLabel = `No Evidence (${pct}%)`;
-      badgeClasses = 'bg-slate-800 text-slate-400 border-slate-700';
+      badgeClasses = 'bg-[var(--surface)] text-[var(--faint)] border-[var(--line)]';
     }
   }
 
@@ -68,9 +68,9 @@ export default function CategoryWhyPopover({ description, accountName, className
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         title="Category Resolution Audit Trail (Why?)"
-        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold tracking-wider text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded border border-indigo-200 dark:border-indigo-800 transition-colors cursor-pointer group"
+        className="inline-flex items-center gap-1 px-1.5 py-0.5 text-xs font-bold tracking-wider text-[var(--brass)] dark:text-[var(--brass)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/60 rounded border border-[var(--brass-line)] transition-colors cursor-pointer group"
       >
-        <BrainCircuit size={10} className="text-indigo-500 group-hover:scale-110 transition-transform" />
+        <BrainCircuit size={10} className="text-[var(--brass)] group-hover:scale-110 transition-transform" />
         <span>Why?</span>
       </button>
 
@@ -80,9 +80,9 @@ export default function CategoryWhyPopover({ description, accountName, className
             className="fixed inset-0 z-[100]" 
             role="presentation" aria-hidden="true" onClick={() => setIsOpen(false)} 
           />
-          <div className="absolute top-full left-0 mt-1 z-[110] w-72 p-3 bg-slate-900 text-slate-100 rounded-xl shadow-2xl border border-indigo-500/30 text-xs font-sans space-y-2 animate-in fade-in zoom-in-95 duration-100">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-              <span className="font-bold text-xs uppercase tracking-wider text-indigo-400 flex items-center gap-1">
+          <div className="absolute top-full left-0 mt-1 z-[110] w-72 p-3 bg-[var(--surface)] text-[var(--faint)] rounded-xl shadow-2xl border border-[var(--brass)]/30 text-xs font-sans space-y-2 animate-in fade-in zoom-in-95 duration-100">
+            <div className="flex items-center justify-between border-b border-[var(--line)] pb-1.5">
+              <span className="font-bold text-xs uppercase tracking-wider text-[var(--brass)] flex items-center gap-1">
                 <Cpu size={12} /> Resolution Audit Trail
               </span>
               <span className={`text-xs font-mono px-1.5 py-0.5 rounded border font-bold ${badgeClasses}`}>
@@ -92,21 +92,21 @@ export default function CategoryWhyPopover({ description, accountName, className
 
             <div className="space-y-1">
               <div className="text-xs text-[var(--muted)]">
-                Description: <span className="text-slate-200 font-mono italic">"{description}"</span>
+                Description: <span className="text-[var(--faint)] font-mono italic">"{description}"</span>
               </div>
               <div className="text-xs text-[var(--muted)] flex items-center gap-1">
                 Resolved Account: <span className="font-bold text-white">{debugInfo.accountName || accountName || 'Manual Review'}</span>
               </div>
             </div>
 
-            <LoadedEntriesOnlyNote testId="category-why-loaded-only" what="the past entries this explanation learns from" className="text-xs text-amber-300" />
+            <LoadedEntriesOnlyNote testId="category-why-loaded-only" what="the past entries this explanation learns from" className="text-xs text-[var(--warn)]" />
 
-            <div className="p-2 rounded bg-slate-950/80 border border-slate-800 text-xs space-y-1">
-              <div className="text-xs uppercase tracking-wider text-indigo-300 font-bold">
+            <div className="p-2 rounded bg-[var(--surface)]/80 border border-[var(--line)] text-xs space-y-1">
+              <div className="text-xs uppercase tracking-wider text-[var(--brass)] font-bold">
                 Matching Layer
               </div>
-              <div className="font-medium text-slate-200 flex items-center gap-1">
-                <ShieldCheck size={12} className="text-indigo-400 shrink-0" />
+              <div className="font-medium text-[var(--faint)] flex items-center gap-1">
+                <ShieldCheck size={12} className="text-[var(--brass)] shrink-0" />
                 <span>{debugInfo.layer}</span>
               </div>
             </div>
@@ -118,7 +118,7 @@ export default function CategoryWhyPopover({ description, accountName, className
                 </div>
                 <div className="flex flex-wrap gap-1">
                   {Object.entries(debugInfo.dimensions).map(([k, v]) => (
-                    <span key={k} className="text-xs font-mono px-1.5 py-0.5 bg-indigo-900/50 text-indigo-200 rounded border border-indigo-700/50">
+                    <span key={k} className="text-xs font-mono px-1.5 py-0.5 bg-[var(--brass)]/50 text-[var(--brass)] rounded border border-[var(--brass-line)]/50">
                       {k}: {v}
                     </span>
                   ))}
@@ -126,8 +126,8 @@ export default function CategoryWhyPopover({ description, accountName, className
               </div>
             )}
 
-            <div className="text-xs text-[var(--muted)] italic pt-1 border-t border-slate-800 flex items-center gap-1">
-              <ArrowRight size={9} className="text-indigo-400" />
+            <div className="text-xs text-[var(--muted)] italic pt-1 border-t border-[var(--line)] flex items-center gap-1">
+              <ArrowRight size={9} className="text-[var(--brass)]" />
               100% deterministic matching pipeline — cost-ordered rule execution.
             </div>
           </div>

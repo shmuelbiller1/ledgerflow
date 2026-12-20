@@ -66,12 +66,12 @@ export default function LabelValuePageView() {
       <div className="flex flex-wrap items-end gap-3">
         <h2 id="label-value-title" className="text-xl font-bold flex-1">{node ? node.description : reportText('r.choose-a-value', 'Choose a value')}</h2>
         <label className="flex flex-col text-xs">{reportText('r.label', 'Label')}
-          <select aria-label={reportText('r.label', 'Label')} className={field} value={labelId} onChange={e => { setLabel(e.target.value); setValue(''); }}>
+          <select aria-label={reportText('r.label', 'Label')} className={['input-field', field].filter(Boolean).join(' ')} value={labelId} onChange={e => { setLabel(e.target.value); setValue(''); }}>
             {labels.map(d => <option key={d.id} value={d.id}>{displayDimensionName(d)}</option>)}
           </select>
         </label>
         <label className="flex flex-col text-xs">{reportText('r.value', 'Value')}
-          <select aria-label={reportText('r.value', 'Value')} className={field} value={valueId} onChange={e => setValue(e.target.value)}>
+          <select aria-label={reportText('r.value', 'Value')} className={['input-field', field].filter(Boolean).join(' ')} value={valueId} onChange={e => setValue(e.target.value)}>
             {values.map(v => <option key={v.id} value={v.id}>{v.description}</option>)}
           </select>
         </label>
@@ -83,7 +83,7 @@ export default function LabelValuePageView() {
           <div className="rounded-xl border border-[var(--line)] p-4">
             <div className="text-xs text-[var(--muted)]">{reportText('r.profit-this-year', 'Profit this year')}</div>
             <div className="text-2xl font-bold tabular-nums" data-testid="label-value-profit">
-              {profitNow?.error ? <span className="text-sm text-rose-600">{profitNow.error}</span> : profitNow ? money(profitNow.netIncome || 0) : reportText('r.working-it-out', 'Working it out…')}
+              {profitNow?.error ? <span className="text-sm text-[var(--neg)]">{profitNow.error}</span> : profitNow ? money(profitNow.netIncome || 0) : reportText('r.working-it-out', 'Working it out…')}
             </div>
           </div>
           <div className="grid gap-4 md:grid-cols-2">

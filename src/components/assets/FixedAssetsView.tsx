@@ -244,7 +244,7 @@ export const FixedAssetsView: React.FC = () => {
           <div className="flex items-end gap-2 flex-wrap">
             <div>
               <label htmlFor="dep-month" className="block text-xs font-semibold text-[var(--muted)] mb-1">Depreciation month</label>
-              <input id="dep-month" type="month" value={runMonth} onChange={e => e.target.value && setRunMonth(e.target.value)} className={inputClass} />
+              <input id="dep-month" type="month" value={runMonth} onChange={e => e.target.value && setRunMonth(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')} />
             </div>
             <button type="button" onClick={runDepreciation} disabled={running || dueForRun.length === 0}
               className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--brass)] text-[var(--ink)] disabled:opacity-50"
@@ -275,7 +275,7 @@ export const FixedAssetsView: React.FC = () => {
       {list.length > 0 && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs font-semibold text-[var(--muted)]">Find (name, tag or place; a scanned label types its tag here)
-            <input type="search" value={find} onChange={e => setFind(e.target.value)} className={`${inputClass} block`} />
+            <input type="search" value={find} onChange={e => setFind(e.target.value)} className={`input-field ${inputClass} block`} />
           </label>
           {canWrite && untagged.length > 0 && (
             <button type="button" disabled={tagging} onClick={() => void giveTags()} className="px-3 py-2 text-xs font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] disabled:opacity-50">Give tags ({untagged.length})</button>
@@ -382,7 +382,7 @@ columns={[
               {fromBills.length > 0 && (
                 <div>
                   <label htmlFor="asset-from-bill" className="block font-semibold text-[var(--text)] mb-1">From a bill (optional)</label>
-                  <select id="asset-from-bill" value={form.source} onChange={e => pickBillLine(e.target.value)} className={inputClass}>
+                  <select id="asset-from-bill" value={form.source} onChange={e => pickBillLine(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                     <option value="">Not from a bill</option>
                     {fromBills.map(c => <option key={`${c.billId}#${c.line}`} value={`${c.billId}#${c.line}`}>{c.label}</option>)}
                   </select>
@@ -394,29 +394,29 @@ columns={[
               </label>
               <div>
                 <label htmlFor="asset-name" className="block font-semibold text-[var(--text)] mb-1">Name</label>
-                <input id="asset-name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Delivery van" className={inputClass} />
+                <input id="asset-name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="e.g. Delivery van" className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor="asset-cost" className="block font-semibold text-[var(--text)] mb-1">Cost</label>
-                  <input id="asset-cost" inputMode="decimal" value={form.cost} onChange={e => setForm({ ...form, cost: e.target.value })} placeholder="4500.00" className={`${inputClass} font-mono`} />
+                  <input id="asset-cost" inputMode="decimal" value={form.cost} onChange={e => setForm({ ...form, cost: e.target.value })} placeholder="4500.00" className={`input-field ${inputClass} font-mono`} />
                 </div>
                 <div>
                   <label htmlFor="asset-salvage" className="block font-semibold text-[var(--text)] mb-1">Value at the end (salvage)</label>
-                  <input id="asset-salvage" inputMode="decimal" value={form.salvage} onChange={e => setForm({ ...form, salvage: e.target.value })} className={`${inputClass} font-mono`} />
+                  <input id="asset-salvage" inputMode="decimal" value={form.salvage} onChange={e => setForm({ ...form, salvage: e.target.value })} className={`input-field ${inputClass} font-mono`} />
                 </div>
                 <div>
                   <label htmlFor="asset-years" className="block font-semibold text-[var(--text)] mb-1">Useful life (years)</label>
-                  <input id="asset-years" type="number" min="0.5" step="0.5" value={form.years} onChange={e => setForm({ ...form, years: e.target.value })} className={inputClass} />
+                  <input id="asset-years" type="number" min="0.5" step="0.5" value={form.years} onChange={e => setForm({ ...form, years: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
                 </div>
                 <div>
                   <label htmlFor="asset-date" className="block font-semibold text-[var(--text)] mb-1">{form.building ? 'Building started on' : 'Bought on'}</label>
-                  <input id="asset-date" type="date" value={form.purchaseDate} onChange={e => setForm({ ...form, purchaseDate: e.target.value })} className={inputClass} />
+                  <input id="asset-date" type="date" value={form.purchaseDate} onChange={e => setForm({ ...form, purchaseDate: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
                 </div>
               </div>
               <div>
                 <label htmlFor="asset-method" className="block font-semibold text-[var(--text)] mb-1">Method</label>
-                <select id="asset-method" value={form.method} onChange={e => setForm({ ...form, method: e.target.value as FixedAsset['depreciationMethod'] })} className={inputClass}>
+                <select id="asset-method" value={form.method} onChange={e => setForm({ ...form, method: e.target.value as FixedAsset['depreciationMethod'] })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                   <option value="straight-line">Straight line (the same every month)</option>
                   <option value="declining-balance">Declining balance (more at the start)</option>
                 </select>
@@ -428,7 +428,7 @@ columns={[
               ].map(field => (
                 <div key={field.id}>
                   <label htmlFor={`asset-${field.id}`} className="block font-semibold text-[var(--text)] mb-1">{field.label}</label>
-                  <select id={`asset-${field.id}`} value={form[field.id]} onChange={e => setForm({ ...form, [field.id]: e.target.value })} className={inputClass}>
+                  <select id={`asset-${field.id}`} value={form[field.id]} onChange={e => setForm({ ...form, [field.id]: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                     <option value="">Choose…</option>
                     {field.options.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} · ` : ''}{a.name}</option>)}
                   </select>

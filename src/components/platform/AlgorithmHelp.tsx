@@ -1,6 +1,7 @@
 import React from 'react';
 import { algorithmPurpose } from '../../lib/algorithmPurpose';
 import type { AlgorithmDefinition } from '../../lib/algorithms/types';
+import ExpandableSection from '../ui/ExpandableSection';
 const NOTES: Record<string, { method: string; example: string; limits: string }> = {
   planning_runway: { method: 'Reconstructs cash from opening balances and posted cash-account movements, then averages net cash movement across the selected trailing calendar months.', example: 'With a three-month window, one unusually large payment affects the average for that window. Compare one, three and twelve months before interpreting a zero-cash date.', limits: 'A finite runway assumes the measured burn persists. No-burn or cash-generating periods do not imply unlimited future funding. Current month/reference-date behavior follows the implementation, so this is not an independently filed as-of statement.' },
   planning_5: { method: 'Combines cash and receivables after the selected haircut, then compares them with estimated monthly outflows under the selected shock. Account roles and loaded balances determine the inputs.', example: 'A 30% receivables haircut retains 70% of receivables for the liquidity scenario. A 15% outflow shock increases estimated outflows; neither edits the receivable or its invoice.', limits: 'This is a simplified scenario inspired by banking ratios. It is not a certified Basel III regulatory calculation, and account-category classification and historical outflow coverage affect the result.' },
@@ -12,17 +13,16 @@ const NOTES: Record<string, { method: string; example: string; limits: string }>
 };
 export function AlgorithmHelp({ algorithm, incomplete }: { algorithm: AlgorithmDefinition; incomplete: boolean }) {
   const note = algorithm.help || NOTES[algorithm.id];
-  return <details className="border border-[var(--line)] rounded-xl p-4 text-sm text-[var(--text)]">
-    <summary className="cursor-pointer font-semibold">How this tool works</summary>
-    <div className="space-y-3 pt-3">
+  return <ExpandableSection title="How this tool works" className="text-sm text-[var(--text)]">
+    <div className="space-y-3">
       <p>{algorithmPurpose(algorithm)}</p>
       <p><strong>Data and scope:</strong> {algorithm.help?.scope || "The currently loaded workspace ledger and account context, plus the supporting collections requested by this tool. Date/as-of parameters determine the context supplied to the calculation. Draft and void transactions are excluded by the shared context builder."}</p>
-      {incomplete && algorithm.requires?.length !== 0 && <p role="status" className="text-amber-700 dark:text-amber-400">The loaded data is incomplete. Treat these results as partial; use a full-history report for complete statement figures.</p>}
+      {incomplete && algorithm.requires?.length !== 0 && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">The loaded data is incomplete. Treat these results as partial; use a full-history report for complete statement figures.</p>}
       <p><strong>Inputs:</strong> Change parameters to explore a scenario. Number fields accept typing; press Enter or leave the field to apply a valid value. Escape restores the last applied value. Reset restores the algorithm defaults.</p>
       <ul className="list-disc pl-5">{algorithm.inputs.map(input => <li key={input.key}><strong>{input.label}:</strong> {input.kind === 'number' || !input.kind ? `range ${input.min}–${input.max}; step ${input.step ?? 1}; default ${String(input.defaultValue)}.` : input.kind === 'select' ? `choose one of ${input.options.map(option => option.label).join('; ')}.` : input.kind === 'dateRange' ? 'start and end dates for the supplied reporting period.' : input.kind === 'account' ? 'select a ledger account or use the unfiltered option.' : input.kind === 'text' ? 'paste the text it reads.' : 'enable or disable this assumption.'}</li>)}</ul>
       {note && <><p><strong>Method:</strong> {note.method}</p><p><strong>Example:</strong> {note.example}</p><p><strong>Limits:</strong> {note.limits}</p></>}
       <p><strong>Reading results:</strong> Check the unit on each metric and the labels on every chart/table. A score, forecast or suggested classification is analytical output, not a posted accounting balance. Follow the result’s insights and insufficient-data notices. No ledger entry is created by changing these inputs.</p>
       <p>Hebrew and mixed English/Hebrew labels are supported as data. Keep original record labels when interpreting or exporting results.</p>
     </div>
-  </details>;
+  </ExpandableSection>;
 }

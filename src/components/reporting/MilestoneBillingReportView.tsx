@@ -63,14 +63,14 @@ export default function MilestoneBillingReportView() {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.show', 'Show')}
-        <select aria-label={reportText('r.which-orders', 'Which orders')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <select aria-label={reportText('r.which-orders', 'Which orders')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={show} onChange={event => setShow(event.target.value as 'open' | 'all')}>
           <option value="open">{reportText('r.orders-still-being-billed', 'Orders still being billed')}</option>
           <option value="all">{reportText('r.also-fully-converted-orders', 'Also fully converted orders')}</option>
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.milestones-of', 'Milestones of')}
-        <select aria-label={reportText('r.order-to-inspect', 'Order to inspect')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <select aria-label={reportText('r.order-to-inspect', 'Order to inspect')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={selected?.est.id || ''} onChange={event => setSelectedId(event.target.value)}>
           {orders.map(o => <option key={o.est.id} value={o.est.id}>
             {o.est.number || o.est.id} · {o.est.customerName || reportText('r.no-customer', 'No customer')} · {String(o.est.date || '').slice(0, 10)}

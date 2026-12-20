@@ -61,21 +61,21 @@ export default function ImportAcceptanceView() {
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.source-trial-balance-csv', 'Source trial balance (CSV)')}
           <input key={scope} type="file" accept=".csv,text/csv" onChange={e => { void readFile(e.target.files?.[0]); }} className="text-[var(--text)]" />
         </label>
-        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.as-of-2', 'As of')}<input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className={field} /></label>
+        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.as-of-2', 'As of')}<input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
       </div>
-      {source && source.data.lines.length === 0 && <p role="alert" className="text-sm text-rose-600">{source.data.problems[0] || reportText('r.the-file-has-no-account-lines', 'The file has no account lines')}</p>}
+      {source && source.data.lines.length === 0 && <p role="alert" className="text-sm text-[var(--neg)]">{source.data.problems[0] || reportText('r.the-file-has-no-account-lines', 'The file has no account lines')}</p>}
       {key && !shown && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
-      {shown?.error && <p role="alert" className="text-sm text-rose-600">{shown.error}</p>}
+      {shown?.error && <p role="alert" className="text-sm text-[var(--neg)]">{shown.error}</p>}
       {!source && !key && <ReportEmptyState title={reportText('r.no-source-trial-balance-yet', 'No source trial balance yet')}
         description={reportText('r.export-a-trial-balance-csv-from-the-old-system-f', 'Export a trial balance CSV from the old system for the move date, choose that date here, then upload the file. The comparison is read-only and does not change the books.')} />}
       {acceptance && source && source.data.lines.length > 0 && (
         <div className="space-y-3" data-testid="import-acceptance">
-          <p role="status" className={`text-sm font-semibold ${acceptance.accepted ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+          <p role="status" className={`text-sm font-semibold ${acceptance.accepted ? 'text-[var(--pos)] dark:text-[var(--pos)]' : 'text-[var(--warn)] dark:text-[var(--warn)]'}`}>
             {acceptance.accepted
               ? fill(reportText('r.accepted-every-account-in-0-agrees-with-1-on-2', 'Accepted: every account in {0} agrees with {1} on {2}.'), { 0: source.name, 1: BRAND_NAME, 2: asOf })
               : `${acceptance.differences.length === 1 ? fill(reportText('r.not-accepted-one', 'Not accepted yet: {0} account differs'), { 0: acceptance.differences.length }) : fill(reportText('r.not-accepted-many', 'Not accepted yet: {0} accounts differ'), { 0: acceptance.differences.length })}${acceptance.problems.length ? (acceptance.problems.length === 1 ? fill(reportText('r.file-problem-one', ', and the file has {0} problem'), { 0: acceptance.problems.length }) : fill(reportText('r.file-problem-many', ', and the file has {0} problems'), { 0: acceptance.problems.length })) : ''}.`}
           </p>
-          {acceptance.problems.map(p => <p key={p} className="text-xs text-amber-700 dark:text-amber-400">{p}</p>)}
+          {acceptance.problems.map(p => <p key={p} className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{p}</p>)}
           <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
             <RowTable
 caption={<>{reportText('r.totals-on', 'Totals on')} {asOf}</>}
@@ -92,7 +92,7 @@ columns={[
 { header: reportText('r.total', 'Total'), headClassName: "text-left font-semibold py-1", className: "text-left font-normal py-1", cell: c => (c.label) },
 { header: reportText('r.source', 'Source'), headClassName: "text-right font-semibold py-1", className: "text-right font-mono py-1", cell: c => (money(c.sourceCents)) },
 { header: BRAND_NAME, headClassName: "text-right font-semibold py-1", className: "text-right font-mono py-1", cell: c => (money(c.ledgerCents)) },
-{ header: reportText('r.col-difference', 'Difference'), headClassName: "text-right font-semibold py-1", cellProps: c => ({ "className": `text-right font-mono py-1 ${c.differenceCents ? 'text-rose-600' : ''}` }), cell: c => (c.differenceCents ? money(c.differenceCents) : reportText('r.agrees', 'agrees')) }
+{ header: reportText('r.col-difference', 'Difference'), headClassName: "text-right font-semibold py-1", cellProps: c => ({ "className": `text-right font-mono py-1 ${c.differenceCents ? 'text-[var(--neg)]' : ''}` }), cell: c => (c.differenceCents ? money(c.differenceCents) : reportText('r.agrees', 'agrees')) }
 ]}
 />
           </div>
@@ -112,7 +112,7 @@ columns={[
                   { header: reportText('r.why', 'Why'), className: "py-1", headClassName: "text-left font-semibold py-1", cell: (d) => d.why },
                   { header: reportText('r.source', 'Source'), align: 'right', className: "font-mono py-1", headClassName: "font-semibold py-1", cell: (d) => money(d.sourceCents) },
                   { header: BRAND_NAME, align: 'right', className: "font-mono py-1", headClassName: "font-semibold py-1", cell: (d) => money(d.ledgerCents) },
-                  { header: reportText('r.col-difference', 'Difference'), align: 'right', className: "font-mono py-1 text-rose-600", headClassName: "font-semibold py-1", cell: (d) => money(d.differenceCents) },
+                  { header: reportText('r.col-difference', 'Difference'), align: 'right', className: "font-mono py-1 text-[var(--neg)]", headClassName: "font-semibold py-1", cell: (d) => money(d.differenceCents) },
                 ]}
               />
             </div>

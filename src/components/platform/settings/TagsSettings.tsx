@@ -87,8 +87,8 @@ export default function TagsSettings() {
         <p className="text-xs text-[var(--muted)]">Labels group line amounts in reports; tags help you find records.</p>
         <p className="text-sm text-[var(--muted)]">Every tag used in this workspace and where. Rename one everywhere at once; renaming it to another tag&apos;s name merges the two.</p>
       </div>
-      <input type="search" aria-label="Find a tag" value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a tag" className={`${field} w-64`} dir="auto" />
-      {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{error}</p>}
+      <input type="search" aria-label="Find a tag" value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a tag" className={`input-field ${field} w-64`} dir="auto" />
+      {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       {tags === null ? (
         <p className="text-sm text-[var(--muted)]">Loading…</p>
       ) : shown.length === 0 ? (
@@ -106,17 +106,17 @@ export default function TagsSettings() {
                   </span>
                   {canChange && editing !== t.tag && (
                     <>
-                      <button type="button" onClick={() => { setEditing(t.tag); setName(t.tag); }} className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline" aria-label={`Rename ${t.tag}`}>Rename</button>
+                      <button type="button" onClick={() => { setEditing(t.tag); setName(t.tag); }} className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline" aria-label={`Rename ${t.tag}`}>Rename</button>
                       <button type="button" disabled={busy} onClick={() => { if (safeConfirm(`Remove the tag "${t.tag}" from ${t.total} records?`)) void change(t.tag, null); }}
-                        className="text-xs text-[var(--muted)] hover:text-rose-600" aria-label={`Remove ${t.tag}`}>Remove</button>
+                        className="text-xs text-[var(--muted)] hover:text-[var(--neg)]" aria-label={`Remove ${t.tag}`}>Remove</button>
                     </>
                   )}
                 </div>
                 {editing === t.tag && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <input aria-label={`New name for ${t.tag}`} value={name} onChange={e => setName(e.target.value)} maxLength={50} className={field} dir="auto" />
+                    <input aria-label={`New name for ${t.tag}`} value={name} onChange={e => setName(e.target.value)} maxLength={50} className={['input-field', field].filter(Boolean).join(' ')} dir="auto" />
                     <button type="button" disabled={busy || !name.trim() || name.trim() === t.tag} onClick={() => void change(t.tag, merging || name.trim())}
-                      className="px-2 py-1 text-xs rounded bg-indigo-600 text-white font-semibold disabled:opacity-50">
+                      className="px-2 py-1 text-xs rounded bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">
                       {merging ? `Merge into "${merging}"` : 'Rename everywhere'}
                     </button>
                     <button type="button" onClick={() => setEditing(null)} className="text-xs text-[var(--muted)] hover:underline">Cancel</button>

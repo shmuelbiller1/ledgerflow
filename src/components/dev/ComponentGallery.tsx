@@ -20,6 +20,7 @@ import { Labelled } from '../ui/Labelled';
 import MonthNavigator from '../ui/MonthNavigator';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
 import { RowTable } from '../ui/RowTable';
+import ExpandableSection from '../ui/ExpandableSection';
 import { chartColor, chartColors } from '../../lib/chartPalette';
 import { GALLERY_PIECES, type GalleryPiece } from './galleryPieces';
 
@@ -48,9 +49,11 @@ function Pieces({ theme }: { theme: 'light' | 'dark' }) {
     PageHeader: <PageHeader icon={<FileText aria-hidden="true" size={18} />} title="A screen title" description="One plain sentence under it." />,
     Buttons: (
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-primary min-h-11 px-4 rounded-lg">Primary</button>
-        <button type="button" className="btn-tonal min-h-11 px-4 rounded-lg">Tonal</button>
-        <button type="button" disabled className="btn-tonal min-h-11 px-4 rounded-lg">Disabled</button>
+        <button type="button" className="btn-primary">Primary</button>
+        <button type="button" className="btn-tonal">Tonal</button>
+        <button type="button" className="btn-quiet">Quiet</button>
+        <button type="button" className="btn-danger">Delete</button>
+        <button type="button" disabled className="btn-tonal">Disabled</button>
       </div>
     ),
     AsyncButton: (
@@ -62,6 +65,19 @@ function Pieces({ theme }: { theme: 'light' | 'dark' }) {
       </div>
     ),
     ConfirmButton: <ConfirmButton onConfirm={async () => {}} confirmMessage="Delete the sample?">Delete</ConfirmButton>,
+    ExpandableSection: (
+      <ExpandableSection title="Expandable section" defaultOpen>
+        <p className="text-sm text-[var(--muted)]">One interactive header with a visible boundary and a rotating chevron.</p>
+      </ExpandableSection>
+    ),
+    'Selection states': (
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" aria-pressed="true" className="option-state btn-tonal">Selected</button>
+        <button type="button" aria-pressed="false" className="option-state btn-tonal">Unselected</button>
+        <button type="button" aria-pressed="true" aria-label="Selected icon action" className="option-state btn-tonal btn-icon"><FileText aria-hidden="true" size={18} /></button>
+        <a href="#gallery" className="link-affordance text-sm">Text link</a>
+      </div>
+    ),
     Labelled: (
       <Labelled label="Reference">
         <input className="input-field min-h-11" defaultValue="INV-0042" />

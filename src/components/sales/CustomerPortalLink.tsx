@@ -82,29 +82,29 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
     <section aria-labelledby={`portal-${customer.id}`} className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-2 text-sm">
       <h3 id={`portal-${customer.id}`} className="font-semibold text-[var(--text)] flex items-center gap-2"><Link2 className="w-4 h-4" aria-hidden="true" /> Customer portal</h3>
       <p className="text-xs text-[var(--muted)]">A private link where <bdi>{customer.name}</bdi> sees their invoices and pays them, without signing in.</p>
-      {canShare && worldNodes.length > 0 && !needsRefresh && <label className="block text-xs">World scope (optional): <select value={worldId} disabled={busy} onChange={event => setWorldSelection({ customerId: customer.id, value: event.target.value })} className="ms-2 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1"><option value="">All worlds</option>{worldNodes.map(node => <option key={node.id} value={node.id}>{node.description}</option>)}</select><span className="ms-2 text-[var(--muted)]">A scoped link shows only invoices tagged to that world.</span></label>}
+      {canShare && worldNodes.length > 0 && !needsRefresh && <label className="block text-xs">World scope (optional): <select value={worldId} disabled={busy} onChange={event => setWorldSelection({ customerId: customer.id, value: event.target.value })} className="input-field ms-2 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1"><option value="">All worlds</option>{worldNodes.map(node => <option key={node.id} value={node.id}>{node.description}</option>)}</select><span className="ms-2 text-[var(--muted)]">A scoped link shows only invoices tagged to that world.</span></label>}
       {needsRefresh ? (
-        <p role="alert" className="text-xs text-rose-600">Could not confirm the link's current state: {uncertain.message} Reload the customer from the server before sharing or changing its link.</p>
+        <p role="alert" className="text-xs text-[var(--neg)]">Could not confirm the link's current state: {uncertain.message} Reload the customer from the server before sharing or changing its link.</p>
       ) : link ? (
         <div className="flex flex-wrap items-center gap-2">
           <input readOnly value={link} aria-label="Portal link" dir="ltr" onFocus={e => e.currentTarget.select()}
-            className="flex-1 min-w-[16rem] px-2 py-1.5 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
+            className="input-field flex-1 min-w-[16rem] px-2 py-1.5 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
           <button type="button" onClick={() => {
             if (!navigator.clipboard?.writeText) { toast.error('Clipboard is unavailable; select the link to copy it.'); return; }
             void navigator.clipboard.writeText(link).then(() => toast.success('Link copied')).catch(() => { toast.error('Could not copy link to clipboard'); });
           }}
-            className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Copy</button>
+            className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Copy</button>
           {canShare && (
             <>
               <button type="button" disabled={busy} onClick={() => { if (safeConfirm('Make a new link? The old one stops working.')) void call('POST'); }}
                 className="text-xs text-[var(--muted)] hover:underline disabled:opacity-50">New link</button>
-              <button type="button" disabled={busy} onClick={() => void call('DELETE')} className="text-xs text-[var(--muted)] hover:text-rose-600 disabled:opacity-50">Turn off</button>
+              <button type="button" disabled={busy} onClick={() => void call('DELETE')} className="text-xs text-[var(--muted)] hover:text-[var(--neg)] disabled:opacity-50">Turn off</button>
             </>
           )}
         </div>
       ) : (
         <button type="button" disabled={busy} onClick={() => void call('POST')}
-          className="px-3 py-1.5 rounded bg-indigo-600 text-white text-xs font-semibold disabled:opacity-50">{busy ? 'Making…' : 'Make a portal link'}</button>
+          className="px-3 py-1.5 rounded bg-[var(--brass)] text-[var(--on-brass)] text-xs font-semibold disabled:opacity-50">{busy ? 'Making…' : 'Make a portal link'}</button>
       )}
     </section>
   );

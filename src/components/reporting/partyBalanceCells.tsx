@@ -17,8 +17,8 @@ export interface PartyBalanceContact {
 export function partyNameCell(item: PartyBalanceContact) {
   return (
     <div>
-      <div className="font-semibold text-neutral-900 dark:text-white">{item.name}</div>
-      <div className="flex items-center gap-3 text-xs text-neutral-400 mt-0.5">
+      <div className="font-semibold text-[var(--text)]">{item.name}</div>
+      <div className="flex items-center gap-3 text-xs text-[var(--faint)] mt-0.5">
         {item.email && <span className="flex items-center gap-1"><Mail className="w-2.5 h-2.5" />{item.email}</span>}
         {item.phone && <span className="flex items-center gap-1"><Phone className="w-2.5 h-2.5" />{item.phone}</span>}
       </div>
@@ -31,8 +31,8 @@ export function partyOpenCountCell(count: number) {
   return (
     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
       count > 0
-        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
-        : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
+        ? 'bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)]'
+        : 'bg-[var(--surface)] text-[var(--muted)] dark:bg-[var(--surface)] dark:text-[var(--faint)]'
     }`}>
       {count}
     </span>
@@ -42,7 +42,7 @@ export function partyOpenCountCell(count: number) {
 /** What was paid, in the colour the reports use for money received. */
 export function partyPaidCell(cents: number, currency: string) {
   return (
-    <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+    <span className="text-[var(--pos)] font-medium">
       {formatCurrency(cents, currency)}
     </span>
   );
@@ -54,8 +54,8 @@ export function partyPaidCell(cents: number, currency: string) {
  */
 export function partyBalanceCell(cents: number, currency: string, owedTone: 'rose' | 'amber') {
   const tone = cents > 0
-    ? (owedTone === 'rose' ? 'text-rose-600 dark:text-rose-400' : 'text-amber-600 dark:text-amber-400')
-    : cents < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-500';
+    ? (owedTone === 'rose' ? 'text-[var(--neg)]' : 'text-[var(--warn)] dark:text-[var(--warn)]')
+    : cents < 0 ? 'text-[var(--pos)]' : 'text-[var(--muted)]';
   return (
     <span className={`font-bold ${tone}`}>
       {formatCurrency(cents, currency)}

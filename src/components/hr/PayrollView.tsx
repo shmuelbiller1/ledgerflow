@@ -345,14 +345,14 @@ const PayrollViewContent: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {canRunPayroll && (
-            <button onClick={() => setImportOpen(true)} className="min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--elevated)] hover:bg-neutral-200 text-[var(--text)] rounded-lg border border-[var(--line)] cursor-pointer" id="import-payroll-btn">
+            <button onClick={() => setImportOpen(true)} className="min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--elevated)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-lg border border-[var(--line)] cursor-pointer" id="import-payroll-btn">
               Import from payroll provider
             </button>
           )}
           <button
             disabled={!canWrite}
             onClick={() => { setEmployeeError(''); setIsAddingEmployee(true); }}
-            className="px-3.5 py-2 text-xs font-semibold bg-[var(--elevated)] hover:bg-neutral-200 text-[var(--text)] rounded-lg flex items-center gap-1.5 transition-colors border border-[var(--line)] cursor-pointer"
+            className="px-3.5 py-2 text-xs font-semibold bg-[var(--elevated)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-lg flex items-center gap-1.5 transition-colors border border-[var(--line)] cursor-pointer"
             id="add-employee-btn"
           >
             <Plus aria-hidden="true" className="w-3.5 h-3.5" />
@@ -361,7 +361,7 @@ const PayrollViewContent: React.FC = () => {
           <button
             onClick={openRun}
             disabled={employees.length === 0}
-            className="px-4 py-2 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
             id="create-pay-run-btn"
           >
             <Play aria-hidden="true" className="w-3.5 h-3.5" />
@@ -375,8 +375,8 @@ const PayrollViewContent: React.FC = () => {
       )}
 
       {/* Statutory Disclaimer Banner */}
-      <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-lg text-amber-900 text-xs flex items-start gap-2.5">
-        <AlertCircle aria-hidden="true" className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+      <div className="p-3 bg-[var(--warn-soft)] border border-[var(--warn-line)] rounded-lg text-[var(--warn)] text-xs flex items-start gap-2.5">
+        <AlertCircle aria-hidden="true" className="w-4 h-4 text-[var(--warn)] shrink-0 mt-0.5" />
         <div>
           <span className="font-bold">Statutory Note: </span>
           {PAYROLL_DISCLAIMER}
@@ -384,12 +384,12 @@ const PayrollViewContent: React.FC = () => {
       </div>
 
       {successMessage && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-sm flex items-center justify-between">
+        <div className="p-4 bg-[var(--pos)]/10 border border-[var(--pos)]/30 rounded-lg text-[var(--pos)] text-sm flex items-center justify-between">
           <div className="flex items-center gap-2">
             <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-[var(--pos)]" />
             <span>{successMessage}</span>
           </div>
-          <button aria-label="Dismiss payroll confirmation" onClick={() => setSuccessMessage(null)} className="text-emerald-700 hover:text-emerald-900">
+          <button aria-label="Dismiss payroll confirmation" onClick={() => setSuccessMessage(null)} className="text-[var(--pos)] hover:text-[var(--pos)]">
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
@@ -421,7 +421,7 @@ const PayrollViewContent: React.FC = () => {
       {activeTab === 'runs' ? (
         payRuns.length === 0 ? (
           <div className="text-center py-12 bg-[var(--surface)] rounded-lg border border-[var(--line)] p-6">
-            <Briefcase aria-hidden="true" className="w-8 h-8 text-neutral-300 mx-auto mb-3" />
+            <Briefcase aria-hidden="true" className="w-8 h-8 text-[var(--faint)] mx-auto mb-3" />
             <h2 className="text-sm font-semibold text-[var(--text)]">No Pay Runs Processed Yet</h2>
             <p className="text-xs text-[var(--muted)] mt-1 max-w-md mx-auto">
               Add employees to your roster and execute your first automated pay run to calculate deductions and post wages to the ledger.
@@ -429,7 +429,7 @@ const PayrollViewContent: React.FC = () => {
             <button
               onClick={openRun}
               disabled={employees.length === 0}
-              className="mt-4 px-4 py-2 text-xs font-semibold bg-neutral-900 text-white rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="mt-4 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               <Play aria-hidden="true" className="w-3.5 h-3.5" />
               Generate First Pay Run
@@ -443,7 +443,7 @@ const PayrollViewContent: React.FC = () => {
       ) : (
         employees.length === 0 ? (
           <div className="text-center py-12 bg-[var(--surface)] rounded-lg border border-[var(--line)] p-6">
-            <Users aria-hidden="true" className="w-8 h-8 text-neutral-300 mx-auto mb-3" />
+            <Users aria-hidden="true" className="w-8 h-8 text-[var(--faint)] mx-auto mb-3" />
             <h2 className="text-sm font-semibold text-[var(--text)]">No Employees in Directory</h2>
             <p className="text-xs text-[var(--muted)] mt-1 max-w-md mx-auto">
               Add team members to calculate recurring payroll obligations, tax withholdings, and pay stubs.
@@ -451,7 +451,7 @@ const PayrollViewContent: React.FC = () => {
             <button
               disabled={!canWrite}
             onClick={() => { setEmployeeError(''); setIsAddingEmployee(true); }}
-              className="mt-4 px-4 py-2 text-xs font-semibold bg-neutral-900 text-white rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+              className="mt-4 px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus aria-hidden="true" className="w-3.5 h-3.5" />
               Add Employee
@@ -554,7 +554,7 @@ const PayrollViewContent: React.FC = () => {
                   id: 'status', header: listText('Status'), accessorFn: ({ emp }) => emp.status,
                   cell: ({ row: { original: { emp } } }) => (
                     <div className="text-center">
-                      <span className="inline-block px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-xs font-semibold">
+                      <span className="inline-block px-2 py-0.5 bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30 rounded-full text-xs font-semibold">
                         {emp.status}
                       </span>
                     </div>
@@ -566,7 +566,7 @@ const PayrollViewContent: React.FC = () => {
             <section aria-labelledby="nec-title" className="border-t border-[var(--line)] p-4 text-xs">
               <h2 id="nec-title" className="text-sm font-semibold text-[var(--text)]">1099-NEC for {thisYear}</h2>
               <p className="text-[var(--muted)] mt-0.5">{necThresholdCents(thisYear) !== undefined ? `Contractors paid ${formatCurrency(necThresholdCents(thisYear)!, 'USD')} or more this year by posted pay runs (the IRS 1099-NEC threshold for ${thisYear}); each needs a 1099-NEC.` : `No IRS 1099-NEC threshold is recorded for ${thisYear} yet, so every contractor paid by posted pay runs is listed for review.`}</p>
-              <ul className="mt-2 divide-y divide-neutral-100">
+              <ul className="mt-2 divide-y divide-[var(--line)]">
                 {necList.map(c => (
                   <li key={c.employeeId} className="py-1.5 flex justify-between"><span>{c.name}</span><span className="font-mono">{formatCurrency(c.paidCents)}</span></li>
                 ))}

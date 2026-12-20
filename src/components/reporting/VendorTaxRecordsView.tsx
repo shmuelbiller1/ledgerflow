@@ -45,7 +45,7 @@ function ScopedVendors(){
       caption={<>{reportText('r.current-vendor-tax-declarations-recorded-expiry', 'Current vendor tax declarations — recorded expiry assessed on')} {today}</>}
       captionClassName="py-2 text-start font-semibold"
       tableClassName="report-schedule comparison-report-table w-full min-w-[760px] text-sm"
-      rowClassName={row => row.certificateState==='Expired'?'bg-red-500/10':''}
+      rowClassName={row => row.certificateState==='Expired'?'bg-[var(--neg)]/10':''}
       bodyClassName=""
       rows={rows} rowKey={row => row.id}
       columns={[

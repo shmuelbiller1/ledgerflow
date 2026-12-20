@@ -74,13 +74,13 @@ export default function StockSourcesUsesReportView() {
     <section aria-labelledby="stock-sources-uses-title" className="space-y-4">
       <h2 id="stock-sources-uses-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.stock-sources-and-uses', 'Stock sources and uses')}</h2>
       <div className="flex flex-wrap items-end gap-3 text-sm">
-        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={field} /></label>
-        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={field} /></label>
+        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
         <button type="button" onClick={exportCsv} disabled={!rows || rows.length === 0} className="min-h-11 rounded-lg border border-[var(--line)] px-3 py-2 font-semibold text-[var(--text)] disabled:opacity-50">{reportText('r.export-csv', 'Export CSV')}</button>
       </div>
-      {startDate > endDate && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
+      {startDate > endDate && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
       {key && !shown && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
-      {shown?.error && <p role="alert" className="text-sm text-rose-600">{shown.error}</p>}
+      {shown?.error && <p role="alert" className="text-sm text-[var(--neg)]">{shown.error}</p>}
       {rows && rows.length === 0 && <ReportEmptyState
         title={reportText('r.no-stock-and-no-movements-in-this-period', 'No stock and no movements in this period.')}
         description={reportText('r.choose-another-period-or-receive-stock-in-inventor-2', 'Choose another period, or receive stock in Inventory; what came in and what went out of the period is listed here.')}
@@ -95,7 +95,7 @@ function flowRows(lines: FlowLine[], currency: string, reportText: ReturnType<ty
     key: l.key,
     className: "border-b border-[var(--line)]/50",
     cells: [
-      { scope: 'row', className: "text-left font-normal py-1 pl-4", content: <><bdi>{l.label}</bdi>{l.unknown && <span className="ml-1 text-xs text-amber-700 dark:text-amber-400">{reportText('r.not-recorded-2', '(not recorded)')}</span>}</> },
+      { scope: 'row', className: "text-left font-normal py-1 pl-4", content: <><bdi>{l.label}</bdi>{l.unknown && <span className="ml-1 text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.not-recorded-2', '(not recorded)')}</span>}</> },
       { className: "text-right font-mono py-1", content: qty(l.quantity) },
       { className: "text-right font-mono py-1", content: formatCurrency(l.valueCents, currency) },
     ],
@@ -143,9 +143,9 @@ function ItemFlow({ row, currency }: { row: ItemSourcesUses; currency: string })
         ] }]}
       />
       {row.differenceUnits !== 0
-        ? <p role="alert" className="mt-1 text-xs text-rose-600">{reportText('r.these-do-not-add-up', 'These do not add up:')} {qty(row.differenceUnits)} {reportText('r.units-are-not-explained-by-the-stock-history', 'units are not explained by the stock history.')}</p>
+        ? <p role="alert" className="mt-1 text-xs text-[var(--neg)]">{reportText('r.these-do-not-add-up', 'These do not add up:')} {qty(row.differenceUnits)} {reportText('r.units-are-not-explained-by-the-stock-history', 'units are not explained by the stock history.')}</p>
         : <p className="mt-1 text-xs text-[var(--muted)]">{reportText('r.opening-came-from-went-to-closing', 'Opening + came from − went to = closing.')}</p>}
-      {row.unknownUnits > 0 && <p className="text-xs text-amber-700 dark:text-amber-400">{qty(row.unknownUnits)} {reportText('r.units-have-no-vendor-customer-or-reason-recorded', 'units have no vendor, customer or reason recorded.')}</p>}
+      {row.unknownUnits > 0 && <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{qty(row.unknownUnits)} {reportText('r.units-have-no-vendor-customer-or-reason-recorded', 'units have no vendor, customer or reason recorded.')}</p>}
     </div>
   );
 }

@@ -83,7 +83,7 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
           </button>
         </div>
         <form onSubmit={submit} className="p-5 space-y-4 overflow-y-auto">
-          <input aria-label="Filter items to count" placeholder="Filter by name, SKU or category" value={filter} onChange={e => setFilter(e.target.value)} className={stockFieldClass} />
+          <input aria-label="Filter items to count" placeholder="Filter by name, SKU or category" value={filter} onChange={e => setFilter(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
           <ReportSchedule
             caption="Items to count"
             captionClassName="sr-only"
@@ -120,7 +120,7 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
                     step="any"
                     value={counted[item.id] ?? ''}
                     onChange={(e) => setCounted((c) => ({ ...c, [item.id]: e.target.value }))}
-                    className="w-24 px-2 py-1 text-right bg-[var(--ink)] border border-[var(--line)] rounded-md tabular-nums"
+                    className="input-field w-24 px-2 py-1 text-right bg-[var(--ink)] border border-[var(--line)] rounded-md tabular-nums"
                   />
                 ),
               },
@@ -149,7 +149,7 @@ export default function StockCountDialog({ items, workspaceId, accounts, currenc
           {problem && Object.keys(counted).length > 0 && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
-            <button type="submit" disabled={saving || !!problem} className="px-4 py-2 text-sm font-semibold rounded-lg bg-emerald-700 text-white disabled:opacity-50">
+            <button type="submit" disabled={saving || !!problem} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-50">
               {saving ? 'Saving…' : 'Save count'}
             </button>
           </div>

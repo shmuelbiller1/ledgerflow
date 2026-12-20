@@ -59,10 +59,10 @@ export default function ReportNote({ report, startDate, endDate }: { report: str
         <div className="space-y-2" data-print-hide>
           <label className="flex flex-col gap-1">
             <span className="text-xs text-[var(--muted)]">{reportText('r.note-for-this-report-and-period', 'Note for this report and period')}</span>
-            <textarea value={text} maxLength={REPORT_NOTE_MAX} onChange={e => setText(e.target.value)} rows={2} className="w-full rounded border border-[var(--line)] bg-[var(--panel)] p-2 text-[var(--text)]" placeholder={reportText('r.e-g-rent-was-paid-late-this-month', 'e.g. Rent was paid late this month')} />
+            <textarea value={text} maxLength={REPORT_NOTE_MAX} onChange={e => setText(e.target.value)} rows={2} className="input-field w-full rounded border border-[var(--line)] bg-[var(--panel)] p-2 text-[var(--text)]" placeholder={reportText('r.e-g-rent-was-paid-late-this-month', 'e.g. Rent was paid late this month')} />
           </label>
           <div className="flex gap-2">
-            <button type="button" disabled={busy} onClick={() => void save()} className="min-h-11 px-3 rounded bg-indigo-600 text-white font-semibold disabled:opacity-50">{reportText('r.save-note', 'Save note')}</button>
+            <button type="button" disabled={busy} onClick={() => void save()} className="min-h-11 px-3 rounded bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">{reportText('r.save-note', 'Save note')}</button>
             <button type="button" disabled={busy} onClick={() => { setText(saved); setEditing(false); }} className="min-h-11 px-3 rounded border border-[var(--line)]">{reportText('r.cancel', 'Cancel')}</button>
           </div>
         </div>

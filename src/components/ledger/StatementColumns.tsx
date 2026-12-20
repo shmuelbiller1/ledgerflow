@@ -1,5 +1,6 @@
 import { toast } from 'sonner';
 import { useReportText } from '../reporting/useReportText';
+import ExpandableSection from '../ui/ExpandableSection';
 import { StatementChangeReview } from './StatementChangeReview';
 import type { ReportLabelFilterValue } from '../../lib/reportLabelScope';
 import ExportTemplateControls from '../reporting/ExportTemplateControls';
@@ -236,7 +237,7 @@ export function StatementColumns(props: StatementColumnsProps) {
             onChange={(event) =>
               onModeChange(event.target.value as ReportColumnMode)
             }
-            className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3"
+            className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3"
           >
             <option value="total">Total</option>
             <option value="months">Months</option>
@@ -263,8 +264,7 @@ export function StatementColumns(props: StatementColumnsProps) {
         </button>
       </div>
       {active && columns.length > 0 && <ExportTemplateControls report={`statement:${kind}:${mode}`} columns={columns.map(column=>`${column.period.id}|${column.period.label}|percent:${showPercent}|compare:${compare}`)} layout={{order:layout.order.map(id=>String(ids.indexOf(id))),hidden:layout.hidden.map(id=>String(ids.indexOf(id)))}} onUse={next=>updateLayout({order:next.order.map(index=>ids[Number(index)]),hidden:next.hidden.map(index=>ids[Number(index)])})} />}
-      {active && columns.length > 1 && <details data-print-hide className="rounded-xl border p-3">
-        <summary className="min-h-11 cursor-pointer">Choose and order periods</summary>
+      {active && columns.length > 1 && <ExpandableSection printHide className="text-sm" title="Choose and order periods">
         <p className="text-sm">Amounts, percentages, comparisons, totals and CSV follow this order. At least one period stays visible.</p>
         <fieldset className="space-y-2">
           <legend className="sr-only">Visible report periods</legend>
@@ -281,7 +281,7 @@ export function StatementColumns(props: StatementColumnsProps) {
           })}
           <button type="button" className="min-h-11 px-3 border rounded" onClick={() => updateLayout(validPeriodLayout(null, ids))}>Reset period columns</button>
         </fieldset>
-      </details>}
+      </ExpandableSection>}
       {active && report.refusal && <p role="alert" data-testid="statement-columns-refusal" className="text-sm">{report.refusal}</p>}
       {active && !report.refusal && (
         <>

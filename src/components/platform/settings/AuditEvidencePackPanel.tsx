@@ -221,31 +221,31 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-xs font-bold text-[var(--muted)]">From
           <input type="date" value={from} max={to} onChange={event => setFrom(event.target.value)}
-            className="mt-1 block min-h-11 w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 text-[var(--text)]" />
+            className="input-field mt-1 block min-h-11 w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 text-[var(--text)]" />
         </label>
         <label className="text-xs font-bold text-[var(--muted)]">To
           <input type="date" value={to} min={from} onChange={event => setTo(event.target.value)}
-            className="mt-1 block min-h-11 w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 text-[var(--text)]" />
+            className="input-field mt-1 block min-h-11 w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 text-[var(--text)]" />
         </label>
         <button type="button" onClick={download} disabled={invalidPeriod || busy || Boolean(blocked)}
           className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
           <Download aria-hidden="true" size={14} /> Download .zip
         </button>
         <button type="button" onClick={() => void downloadLenderPack()} disabled={invalidPeriod || busy || lenderBusy || Boolean(blocked)}
-          className="min-h-11 px-4 border border-emerald-600/50 text-emerald-700 dark:text-emerald-400 rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
+          className="min-h-11 px-4 border border-[var(--pos)]/30/50 text-[var(--pos)] dark:text-[var(--pos)] rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">
           <Briefcase aria-hidden="true" size={14} /> {lenderBusy ? 'Fetching full ledger…' : 'Lender-ready package (.zip)'}
         </button>
       </div>
 
       <AuditChainCheck workspaceId={workspaceId} auditLogs={auditLogs as unknown as HashChainableAuditEntry[]} loading={loading} />
 
-      {invalidPeriod && <p role="alert" className="text-sm text-rose-400">Choose a valid period: the first date must not be after the last.</p>}
-      {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
+      {invalidPeriod && <p role="alert" className="text-sm text-[var(--neg)]">Choose a valid period: the first date must not be after the last.</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       {notice && <p role="status" className="text-sm text-[var(--pos)]">{notice}</p>}
       {busy && <LoadingState what="the records this pack needs" />}
 
       {!busy && blocked && (
-        <div role="alert" className="p-4 border border-rose-500/30 bg-rose-500/5 rounded-xl space-y-2">
+        <div role="alert" className="p-4 border border-[var(--neg)]/30/30 bg-[var(--neg)]/5 rounded-xl space-y-2">
           <p className="text-sm text-[var(--text)]">{blocked}</p>
           <button type="button" onClick={() => {
             const needs = useDataNeedsStore.getState();
@@ -270,7 +270,7 @@ function ScopedEvidencePack({ workspaceId }: { workspaceId: string }) {
             <p className="text-xs text-[var(--muted)]">Nothing was recorded in this period. The pack still downloads, and each file says so with its header row only — a missing period is evidence too.</p>
           )}
           {(invoicesCapped || payRunsCapped) && (
-            <p role="status" className="text-xs text-amber-400">
+            <p role="status" className="text-xs text-[var(--warn)]">
               This workspace holds more {[invoicesCapped ? 'invoices (10,000)' : '', payRunsCapped ? 'pay runs (1,000)' : ''].filter(Boolean).join(' and ')} than
               the browser loads, so an approval older than the loaded rows may be missing from the pack. It says so in the
               README; nothing here pretends to be the complete history.
@@ -293,8 +293,8 @@ function checkButtonLabel(checking: boolean, done: boolean): string {
 }
 
 const CHAIN_LOOK: Record<AuditChainState, { Icon: typeof ShieldCheck; tone: string }> = {
-  intact: { Icon: ShieldCheck, tone: 'text-emerald-500' },
-  broken: { Icon: ShieldAlert, tone: 'text-rose-500' },
+  intact: { Icon: ShieldCheck, tone: 'text-[var(--pos)]' },
+  broken: { Icon: ShieldAlert, tone: 'text-[var(--neg)]' },
   'no-chained-records': { Icon: ShieldQuestionMark, tone: 'text-[var(--muted)]' },
 };
 
@@ -351,12 +351,12 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
         <div className="flex items-start gap-2">
           <Icon aria-hidden="true" size={15} className={`${tone} shrink-0 mt-0.5`} />
           <div className="space-y-1 min-w-0">
-            <p role="status" className={`font-semibold ${summary.state === 'broken' ? 'text-rose-500' : 'text-[var(--text)]'}`}>{summary.headline}</p>
+            <p role="status" className={`font-semibold ${summary.state === 'broken' ? 'text-[var(--neg)]' : 'text-[var(--text)]'}`}>{summary.headline}</p>
             {!full && auditLogsCapped && (
               <p className="text-[var(--muted)]">The browser holds only the newest 500 audit records, so this covers those. The full check covers every record.</p>
             )}
             {fullOutdated && (
-              <p className="text-amber-600 dark:text-amber-400">Audit records changed after the full check ran, so its result is no longer shown. This is the check of the records loaded now; run the full check again.</p>
+              <p className="text-[var(--warn)] dark:text-[var(--warn)]">Audit records changed after the full check ran, so its result is no longer shown. This is the check of the records loaded now; run the full check again.</p>
             )}
             {summary.head && (
               <p className="text-[var(--muted)]">
@@ -372,7 +372,7 @@ function AuditChainCheck({ workspaceId, auditLogs, loading }: { workspaceId: str
           className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold disabled:opacity-50">
           {checkButtonLabel(checking, Boolean(fullRun))}
         </button>
-        {checkError && <p role="alert" className="text-rose-400">The full check could not run: {checkError}</p>}
+        {checkError && <p role="alert" className="text-[var(--neg)]">The full check could not run: {checkError}</p>}
       </div>
     </section>
   );

@@ -95,11 +95,11 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
         <div className="space-y-3 p-4 text-sm">
           <div>
             <label htmlFor="email-to" className="mb-1 block text-xs font-semibold text-[var(--text)]">To</label>
-            <input id="email-to" type="email" value={to} onChange={e => setTo(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]" />
+            <input id="email-to" type="email" value={to} onChange={e => setTo(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]" />
           </div>
           <div>
             <label htmlFor="email-template" className="mb-1 block text-xs font-semibold text-[var(--text)]">Email</label>
-            <select id="email-template" value={template} onChange={e => setTemplate(e.target.value as 'invoice' | 'reminder')} className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]">
+            <select id="email-template" value={template} onChange={e => setTemplate(e.target.value as 'invoice' | 'reminder')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]">
               <option value="invoice">The invoice</option>
               <option value="reminder">Payment reminder</option>
             </select>

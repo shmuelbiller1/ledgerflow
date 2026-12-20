@@ -239,7 +239,7 @@ export default function RegisteredReportExplorer({
             id={selectId}
             value={selectedReportId}
             onChange={e => setSelectedReportId(e.target.value)}
-            className="rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)]"
+            className="input-field rounded-md border border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text)]"
           >
             {catalog.map(item => (
               <option key={item.id} value={item.id}>

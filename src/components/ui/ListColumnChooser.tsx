@@ -1,5 +1,6 @@
 import { useListText } from '../../lib/i18n/useListText';
 import { useEffect, useState } from 'react';
+import ExpandableSection from './ExpandableSection';
 import { useAuthStore } from '../../stores/useAuthStore';
 import {
   listColumnCss,
@@ -63,10 +64,12 @@ function ScopedChooser({ scope, label, columns, storageKey, lockedColumns, onHid
   return (
     <>
       <style>{listColumnCss(scope, hidden)}</style>
-      <details data-print-hide className="px-3 py-1 text-sm open:m-2 open:rounded open:border open:bg-[var(--surface)] open:p-2">
-        <summary className="min-h-11 md:min-h-7 inline-flex items-center cursor-pointer text-xs text-[var(--muted)] hover:text-[var(--text)]">
-          {hidden.length ? listText('Columns ({count} hidden)', { count: hidden.length }) : listText('Columns')}
-        </summary>
+      <ExpandableSection
+        printHide
+        title={hidden.length ? listText('Columns ({count} hidden)', { count: hidden.length }) : listText('Columns')}
+        className="rounded-lg bg-transparent text-sm"
+        summaryClassName="text-xs font-medium text-[var(--muted)] hover:text-[var(--text)]"
+      >
         <p className="mb-2 text-xs text-[var(--muted)]">
           Hide columns to fit {label.toLowerCase()} on this screen. Your choice is saved for this
           workspace on this device. Selection and actions stay visible; print includes every column.
@@ -89,7 +92,7 @@ function ScopedChooser({ scope, label, columns, storageKey, lockedColumns, onHid
         <button type="button" onClick={showAll}
           className="mt-2 min-h-11 rounded border px-3" disabled={hidden.length === 0}>{listText('Show all columns')}</button>
         {storageWarning && <p role="status" className="mt-2 text-xs">Browser storage is unavailable. This choice lasts until the screen reloads.</p>}
-      </details>
+      </ExpandableSection>
     </>
   );
 }

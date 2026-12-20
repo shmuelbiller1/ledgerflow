@@ -8,6 +8,7 @@
  *   estimateDraftsDue, ESTIMATE_FREQUENCIES).
  */
 import { TanStackDataGrid } from '../ui/TanStackDataGrid';
+import ExpandableSection from '../ui/ExpandableSection';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -280,7 +281,7 @@ function CustomerQuotesContent() {
 
       {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-estimates-and-customers', 'Loading estimates and customers…')}</p>}
       {partial && (
-        <p role="alert" className="text-sm text-amber-700">
+        <p role="alert" className="text-sm text-[var(--warn)]">
           {reportText('r.estimates-or-customers-are-only-partly-loaded-qu', 'Estimates or customers are only partly loaded; quotes outside the loaded list are not shown.')}
         </p>
       )}
@@ -288,7 +289,7 @@ function CustomerQuotesContent() {
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
         <label className="flex flex-col gap-1 text-sm">{reportText('r.quote-state', 'Quote state')}
           <select aria-label={reportText('r.quote-state', 'Quote state')} value={quoteState} onChange={event => setQuoteState(event.target.value)}
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]">
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]">
             <option value="all">{reportText('r.all-states', 'All states')}</option><option value="open">{reportText('r.open', 'Open')}</option><option value="expired">{reportText('r.expired', 'Expired')}</option><option value="signed">{reportText('r.signed', 'Signed')}</option>
           </select>
         </label>
@@ -298,7 +299,7 @@ function CustomerQuotesContent() {
             aria-label={reportText('r.filter-by-customer', 'Filter by customer')}
             value={customerFilter}
             onChange={e => setCustomerFilter(e.target.value)}
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           >
             <option value="__all__">{reportText('r.all-customers', 'All customers')}</option>
             {wsCustomers.map(c => (
@@ -314,7 +315,7 @@ function CustomerQuotesContent() {
             type="date"
             value={today}
             onChange={e => setToday(e.target.value)}
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           />
         </label>
       </div>
@@ -385,8 +386,7 @@ function CustomerQuotesContent() {
                 header: reportText('r.follow-up', 'Follow-up'),
                 cell: ({ row: { original: { r } } }) =>
                   r.state === 'open' || r.state === 'expired' ? (
-                    <details>
-                      <summary className="min-h-11 cursor-pointer">{reportText('r.follow-up-draft', 'Follow-up draft')}</summary>
+                    <ExpandableSection title={reportText('r.follow-up-draft', 'Follow-up draft')} className="font-normal">
                       <p className="text-sm text-[var(--muted)]">
                         {reportText(
                           'r.select-and-copy-this-draft-then-review-it-before',
@@ -401,11 +401,11 @@ function CustomerQuotesContent() {
                           readOnly
                           rows={6}
                           onFocus={(event) => event.currentTarget.select()}
-                          className="block min-h-11 w-64 max-w-full border rounded p-2 bg-[var(--panel)] text-[var(--text)]"
+                          className="input-field block min-h-11 w-64 max-w-full border rounded p-2 bg-[var(--panel)] text-[var(--text)]"
                           value={`Hello ${r.customerName},\n\nFollowing up on quote ${r.number}.${r.state === 'expired' ? ` Its recorded validity ended${r.expiryDate ? ` on ${r.expiryDate}` : ''}; please contact us for an updated quote before accepting.` : r.expiryDate ? ` Its recorded validity runs through ${r.expiryDate}.` : ''}\n\nWould you like to discuss next steps?`}
                         />
                       </label>
-                    </details>
+                    </ExpandableSection>
                   ) : (
                     reportText('r.no-follow-up-draft-for-this-state', 'No follow-up draft for this state')
                   ),
@@ -428,7 +428,7 @@ function CustomerQuotesContent() {
                     setSelectedEstId(e.target.value);
                     setOptionalPositions({});
                   }}
-                  className="min-h-11 min-w-0 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+                  className="input-field min-h-11 min-w-0 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
                 >
                   {wsEstimates.map(e => (
                     <option key={e.id} value={e.id}>{e.number} · {e.customerName}</option>
@@ -444,7 +444,7 @@ function CustomerQuotesContent() {
                   value={proposalTitle}
                   placeholder={activeProposal.title}
                   onChange={e => setProposalTitle(e.target.value)}
-                  className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+                  className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
                 />
               </label>
             </div>
@@ -457,7 +457,7 @@ function CustomerQuotesContent() {
                 value={coverLetter}
                 onChange={e => setCoverLetter(e.target.value)}
                 placeholder={reportText('r.scope-summary-and-introduction-for-the-customer', 'Scope summary and introduction for the customer')}
-                className="border rounded p-2 bg-[var(--panel)] text-[var(--text)]"
+                className="input-field border rounded p-2 bg-[var(--panel)] text-[var(--text)]"
               />
             </label>
             <div className="space-y-1 text-sm">
@@ -474,7 +474,7 @@ function CustomerQuotesContent() {
                 </label>
               ))}
             </div>
-            {propProblem && <p role="alert" className="text-sm text-amber-700">{propProblem}</p>}
+            {propProblem && <p role="alert" className="text-sm text-[var(--warn)]">{propProblem}</p>}
             <p className="text-sm text-[var(--muted)]">
               {reportText('r.required-total', 'Required total:')} <strong>{formatCurrency(propTotals.requiredCents, homeCurrency)}</strong>
               {propTotals.optionalItems > 0 && (
@@ -499,7 +499,7 @@ function CustomerQuotesContent() {
                     aria-label={reportText('r.recurring-frequency', 'Recurring frequency')}
                     value={frequency}
                     onChange={e => setFrequency(e.target.value as RecurringTransaction['frequency'])}
-                    className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+                    className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
                   >
                     {ESTIMATE_FREQUENCIES.map(f => (
                       <option key={f} value={f}>{f}</option>
@@ -514,7 +514,7 @@ function CustomerQuotesContent() {
                 )}
               </div>
               {recurringInfo.problem ? (
-                <p role="alert" className="text-sm text-amber-700">{recurringInfo.problem}</p>
+                <p role="alert" className="text-sm text-[var(--warn)]">{recurringInfo.problem}</p>
               ) : (
                 <div className="space-y-2 text-sm">
                   <div>

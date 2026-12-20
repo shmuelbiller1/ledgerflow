@@ -60,7 +60,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
       name: newViewName.trim(),
       description: `Custom search view for "${currentSearchTerm || 'filtered view'}"`,
       icon: 'Filter',
-      color: '#3b82f6',
+      color: 'var(--muted)',
       isPinned: true,
       isDefault: false,
       filter: {
@@ -88,35 +88,27 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
             const isActive = activeViewId === view.id;
 
             return (
-              <div
-                key={view.id}
-                className={cn(
-                  compact
-                    ? "group relative flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium transition-all shrink-0 border select-none"
-                    : "group relative flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0 select-none",
-                  isActive
-                    ? compact
-                      ? "bg-[var(--brass)]/15 border-[var(--brass)] text-[var(--text)] shadow-xs font-semibold scale-[1.02]"
-                      : "bg-[var(--brass-soft)] text-[var(--text)] font-semibold"
-                    : compact
-                      ? "bg-[var(--surface-elevated)] border-[var(--line)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--line-strong)]"
-                      : "bg-transparent text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]"
-                )}
-              >
+              <div key={view.id} className="group relative flex shrink-0 items-center gap-1">
                 <button
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setActiveView(isActive ? null : view.id)}
-                  className="flex items-center gap-2 text-left cursor-pointer"
+                  className={cn(
+                    "option-state flex items-center gap-2 rounded-lg border text-start transition-colors duration-150 select-none",
+                    compact ? "min-h-9 px-2 py-1" : "min-h-11 px-3 py-1.5",
+                    isActive
+                      ? "text-[var(--text)]"
+                      : "border-transparent text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]"
+                  )}
                 >
-                  <div 
-                    className="p-1 rounded-md text-white flex items-center justify-center shrink-0"
-                    style={{ backgroundColor: view.color || '#3b82f6' }}
+                  <span
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--on-brass)]"
+                    style={{ backgroundColor: view.color || 'var(--brass)' }}
                   >
-                    <IconComponent size={12} />
-                  </div>
+                    <IconComponent size={14} aria-hidden="true" />
+                  </span>
 
-                  <div className="flex flex-col text-left">
+                  <div className="flex flex-col text-start">
                     <div className="flex items-center gap-1.5 leading-none">
                       <span className="whitespace-nowrap" title={view.name}>{view.name}</span>
                       {view.isDefault && !compact && (
@@ -142,9 +134,9 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                     togglePinView(view.id);
                   }}
                   title={view.isPinned ? "Unpin view" : "Pin view"}
-                  className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 p-0.5 text-[var(--muted)] hover:text-amber-400 transition-opacity"
+                  className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 p-0.5 text-[var(--muted)] hover:text-[var(--warn)] transition-opacity"
                 >
-                  <Star aria-hidden="true" size={12} className={cn(view.isPinned && "fill-amber-400 text-amber-400 opacity-100")} />
+                  <Star aria-hidden="true" size={12} className={cn(view.isPinned && "border-[var(--warn-line)] text-[var(--warn)] opacity-100")} />
                 </button>
               </div>
             );
@@ -171,7 +163,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                 value={newViewName}
                 onChange={(e) => setNewViewName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleQuickSaveCurrent()}
-                className="px-2 py-1 text-xs bg-[var(--bg)] border border-[var(--line)] rounded text-[var(--text)] outline-none w-32 focus:border-[var(--brass)]"
+                className="input-field px-2 py-1 text-xs bg-[var(--bg)] border border-[var(--line)] rounded text-[var(--text)] outline-none w-32 focus:border-[var(--brass)]"
                 ref={focusOnMount}
               />
               <button

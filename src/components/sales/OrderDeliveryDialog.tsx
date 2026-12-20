@@ -163,21 +163,21 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
               { header: "Ordered", align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => l.ordered },
               { header: "Delivered", align: 'right', className: "py-1 font-mono", headClassName: "font-semibold py-1", cell: (l) => l.delivered },
               { header: "Now", align: 'right', className: "py-1", headClassName: "font-semibold py-1", cell: (l) => <input aria-label={`Deliver now: ${l.description || 'item'}`} inputMode="decimal" value={now[l.position] ?? ''} disabled={!canWrite || l.left === 0}
-                      onChange={e => setNow(n => ({ ...n, [l.position]: e.target.value }))} className={`${field} w-20 text-right font-mono`} /> },
+                      onChange={e => setNow(n => ({ ...n, [l.position]: e.target.value }))} className={`input-field ${field} w-20 text-right font-mono`} /> },
             ]}
           />
           {canWrite && (
             <div className="flex flex-wrap items-end gap-3 text-xs">
               <label className="flex flex-col gap-0.5 text-[var(--muted)]">Date
-                <input type="date" value={date} onChange={e => setDate(e.target.value)} className={field} />
+                <input type="date" value={date} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
               </label>
               <label className="flex flex-col gap-0.5 text-[var(--muted)]">From location (optional)
-                <input list="delivery-locations" value={locationId} onChange={e => setLocationId(e.target.value)} className={`${field} w-36`} />
+                <input list="delivery-locations" value={locationId} onChange={e => setLocationId(e.target.value)} className={`input-field ${field} w-36`} />
               </label>
               <datalist id="delivery-locations">{(nodes || []).filter(n => n.dimensionId === 'location').map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
               <button type="button" onClick={() => void deliver()} disabled={Boolean(problem) || busy}
-                className="ml-auto rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Deliver</button>
-              {problem && <p role="status" className="w-full text-amber-700 dark:text-amber-400">{problem}</p>}
+                className="ml-auto rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Deliver</button>
+              {problem && <p role="status" className="w-full text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
             </div>
           )}
           {canWrite && anyDelivered && (
@@ -187,10 +187,10 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                 <label key={l.position} className="flex items-center justify-between gap-2">
                   <span><bdi>{l.description || 'Item'}</bdi> <span className="text-[var(--muted)]">(of {l.delivered} delivered)</span></span>
                   <input aria-label={`Came back: ${l.description || 'item'}`} inputMode="decimal" value={back[l.position] ?? ''}
-                    onChange={e => setBack(b => ({ ...b, [l.position]: e.target.value }))} className={`${field} w-20 text-right font-mono`} />
+                    onChange={e => setBack(b => ({ ...b, [l.position]: e.target.value }))} className={`input-field ${field} w-20 text-right font-mono`} />
                 </label>
               ))}
-              {Object.values(back).some(v => v.trim()) && backProblem && <p role="status" className="text-amber-700 dark:text-amber-400">{backProblem}</p>}
+              {Object.values(back).some(v => v.trim()) && backProblem && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{backProblem}</p>}
               <button type="button" onClick={() => void recordReturn()} disabled={Boolean(backProblem) || busy}
                 className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">Record what came back</button>
             </fieldset>
@@ -203,11 +203,11 @@ export default function OrderDeliveryDialog({ order, canWrite, onClose }: { orde
                   <li key={d.deliveryId} className="flex items-center justify-between gap-2 rounded border border-[var(--line)] px-2 py-1">
                     <span>{formatDate(d.date)}: {d.lines.map(l => `${describe(l.position)} × ${l.quantity}`).join(', ')}</span>
                     <span className="flex gap-3">
-                      <button type="button" onClick={() => void openNote(d.deliveryId)} className="text-indigo-600 dark:text-indigo-400 hover:underline">
+                      <button type="button" onClick={() => void openNote(d.deliveryId)} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
                         Delivery note<span className="sr-only"> of {formatDate(d.date)}</span>
                       </button>
                       {canWrite && (
-                        <button type="button" disabled={busy} onClick={() => void undo(d.deliveryId, d.date)} className="text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-50">
+                        <button type="button" disabled={busy} onClick={() => void undo(d.deliveryId, d.date)} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline disabled:opacity-50">
                           Undo<span className="sr-only"> the delivery of {formatDate(d.date)}</span>
                         </button>
                       )}

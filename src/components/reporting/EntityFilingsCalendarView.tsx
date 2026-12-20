@@ -134,13 +134,13 @@ export default function EntityFilingsCalendarView() {
 
     <div className="flex flex-wrap gap-3 items-end p-3 rounded-lg border border-[var(--line)] bg-[var(--surface)]">
       <label className="block text-sm">{reportText('r.year', 'Year')}
-        <input type="number" className={field + ' mt-1'} value={year} onChange={e => setYear(Number(e.target.value) || currentFilingYear(getLocalDateISO()))} min={2020} max={2099} />
+        <input type="number" className={['input-field', field + ' mt-1'].filter(Boolean).join(' ')} value={year} onChange={e => setYear(Number(e.target.value) || currentFilingYear(getLocalDateISO()))} min={2020} max={2099} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={handleCsv} disabled={Boolean(error)}>{reportText('r.export-csv', 'Export CSV')}</button>
       {labelValues.length > 1 && <fieldset className="flex flex-wrap gap-2 items-end">
         <legend className="text-sm">{reportText('r.combine-labels', 'Combine labels into one entity (one value from each)')}</legend>
         {labelValues.map(([label, values]) => <label key={label} className="block text-sm"><bdi>{label}</bdi>
-          <select className={field + ' mt-1 block'} value={picked[label] || ''} onChange={e => setPicked(p => ({ ...p, [label]: e.target.value }))}>
+          <select className={['input-field', field + ' mt-1 block'].filter(Boolean).join(' ')} value={picked[label] || ''} onChange={e => setPicked(p => ({ ...p, [label]: e.target.value }))}>
             <option value="">{reportText('r.not-part-of-it', '(not part of it)')}</option>
             {values.map(v => <option key={v.value} value={v.value}>{v.text}</option>)}
           </select>
@@ -156,7 +156,7 @@ export default function EntityFilingsCalendarView() {
       <span className="text-xs text-[var(--muted)]">{entities.length} {reportText('r.label-s-the-books', 'label(s) + the books →')} {results.length} {reportText('r.entity-results', 'entity results ·')} {allRows.length} {reportText('r.due', 'due ·')} {blocked.length} {reportText('r.blocked', 'blocked ·')} {undecided.length} {reportText('r.undecided', 'undecided')}</span>
     </div>
 
-      {error && <p role="alert" className="text-sm text-amber-700">{reportText('r.could-not-compute-the-filings-for', 'Could not compute the filings for')} {year}: <bdi>{error}</bdi>{reportText('r.this-is-a-failure-to-calculate', '. This is a failure to calculate,')} <b>{reportText('r.not', 'not')}</b> {reportText('r.an-all-clear-do-not-treat-the-table-as-empty-bec', 'an all-clear — do not treat the table as empty because nothing is due.')}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.could-not-compute-the-filings-for', 'Could not compute the filings for')} {year}: <bdi>{error}</bdi>{reportText('r.this-is-a-failure-to-calculate', '. This is a failure to calculate,')} <b>{reportText('r.not', 'not')}</b> {reportText('r.an-all-clear-do-not-treat-the-table-as-empty-bec', 'an all-clear — do not treat the table as empty because nothing is due.')}</p>}
       <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50 align-top"

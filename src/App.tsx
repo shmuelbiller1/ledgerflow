@@ -207,6 +207,7 @@ export default function App() {
     const resolvedTheme = theme === 'system'
       ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
       : theme;
+    // Accent palette data (user preference): each pair must keep 4.5:1 or more for text on --brass.
     const accentMap: Record<string, { dark: string; light: string }> = {
       emerald: { dark: '#D6A852', light: '#7A550E' },
       indigo: { dark: '#818CF8', light: '#4F46E5' },
@@ -621,7 +622,7 @@ const shortcutMap = useMemo(() => {
         {isPending && (
           <div className="fixed top-0 left-0 right-0 h-1 z-[1000] overflow-hidden">
               <motion.div 
-                className="h-full bg-emerald-500 shadow-[0_0_15px_#10b981]"
+                className="h-full bg-[var(--pos)] shadow-[0_0_15px_var(--muted)]"
                 initial={{ x: '-100%' }}
                 animate={{ x: '100%' }}
                 transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}

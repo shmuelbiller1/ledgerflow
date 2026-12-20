@@ -250,7 +250,7 @@ export default function DunningLettersReportView() {
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       {[0, 1, 2].map(slot =>
         <label key={slot + 1} className="flex flex-col gap-1 text-sm">{reportText('r.step', 'Step')} {slot + 1} {reportText('r.from-day', 'from day')}
-          <input aria-label={fill(reportText('r.step-0-from-days-overdue', 'Step {0} from days overdue'), { 0: slot + 1 })} className="min-h-11 w-20 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+          <input aria-label={fill(reportText('r.step-0-from-days-overdue', 'Step {0} from days overdue'), { 0: slot + 1 })} className="input-field min-h-11 w-20 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
             inputMode="numeric" value={scheduleText[slot]} onChange={event => setStepDay(slot, event.target.value)} />
         </label>)}
       {canSaveSchedule && (
@@ -277,14 +277,14 @@ export default function DunningLettersReportView() {
         </>
       )}
       <label className="flex flex-col gap-1 text-sm">{reportText('r.show', 'Show')}
-        <select aria-label={reportText('r.which-invoices', 'Which invoices')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <select aria-label={reportText('r.which-invoices', 'Which invoices')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={filter} onChange={event => setFilter(event.target.value as 'due' | 'all')}>
           <option value="due">{reportText('r.invoices-with-a-letter-due', 'Invoices with a letter due')}</option>
           <option value="all">{reportText('r.every-overdue-invoice', 'Every overdue invoice')}</option>
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.letter-language', 'Letter language')}
-        <select aria-label={reportText('r.letter-language', 'Letter language')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <select aria-label={reportText('r.letter-language', 'Letter language')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={language} onChange={event => setLanguage(event.target.value as DunningLanguage)}>
           <option value="en">{reportText('r.english', 'English')}</option>
           <option value="he">{reportText('r.x-12', 'עברית')}</option>
@@ -374,7 +374,7 @@ export default function DunningLettersReportView() {
         {canSendEmail && (
           <button
             type="button"
-            className="min-h-11 px-4 rounded bg-emerald-700 text-white text-sm font-semibold disabled:opacity-40"
+            className="min-h-11 px-4 rounded bg-[var(--pos)] text-[var(--on-pos)] text-sm font-semibold disabled:opacity-40"
             disabled={sendingInvoiceId === selected.invoice.id}
             onClick={() => { void handleSendLetter(); }}
           >

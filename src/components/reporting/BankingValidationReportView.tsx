@@ -42,13 +42,13 @@ export default function BankingValidationReportView() {
           <h3 className="font-semibold">{reportText('r.check-an-iban', 'Check an IBAN')}</h3>
           <label className="flex flex-col gap-1 text-sm">{reportText('r.iban', 'IBAN')}
             <input aria-label={reportText('r.iban', 'IBAN')} value={iban} onChange={e => setIban(e.target.value)} placeholder={CODE_NAMES.c0}
-              className="min-h-11 border rounded px-3 bg-[var(--surface)] font-mono" />
+              className="input-field min-h-11 border rounded px-3 bg-[var(--surface)] font-mono" />
           </label>
           {iban.trim() && (
             <div className="text-sm space-y-1">
               <p>{reportText('r.country-2', 'Country:')} <b>{iban.slice(0,2).toUpperCase() || '—'}</b> {reportText('r.expected-length', '· Expected length:')} <b>{expectedLen ?? reportText('r.unknown-country', 'unknown country')}</b> {reportText('r.typed', '· Typed:')} <b>{ibanResult.len}</b></p>
-              {ibanResult.ok === true && <p role="status" className="text-emerald-700">{reportText('r.valid-length-and-check-digits-match', '✓ Valid: length and check digits match.')}</p>}
-              {ibanResult.ok === false && <p role="alert" className="text-amber-700">✗ {ibanResult.prob}</p>}
+              {ibanResult.ok === true && <p role="status" className="text-[var(--pos)]">{reportText('r.valid-length-and-check-digits-match', '✓ Valid: length and check digits match.')}</p>}
+              {ibanResult.ok === false && <p role="alert" className="text-[var(--warn)]">✗ {ibanResult.prob}</p>}
               <p className="text-xs text-[var(--muted)]">{reportText('r.examples-il-23-israel-de-22-gb-22-fr-27-it-27-sa', 'Examples: IL 23 (Israel), DE 22, GB 22, FR 27, IT 27, SA 24. US does not use IBAN.')}</p>
             </div>
           )}
@@ -58,12 +58,12 @@ export default function BankingValidationReportView() {
           <h3 className="font-semibold">{reportText('r.check-a-us-routing-number', 'Check a US routing number')}</h3>
           <label className="flex flex-col gap-1 text-sm">{reportText('r.routing-number', 'Routing number')}
             <input aria-label={reportText('r.routing-number', 'Routing number')} value={routing} onChange={e => setRouting(e.target.value)} placeholder="021000021"
-              inputMode="numeric" className="min-h-11 border rounded px-3 bg-[var(--surface)] font-mono" />
+              inputMode="numeric" className="input-field min-h-11 border rounded px-3 bg-[var(--surface)] font-mono" />
           </label>
           {routing.trim() && (
             <div className="text-sm">
-              {routingOk === true && <p role="status" className="text-emerald-700">{reportText('r.valid-9-digits-and-checksum-passes-3-d0-d3-d6-7', '✓ Valid: 9 digits and checksum passes (3·(d0+d3+d6)+7·(d1+d4+d7)+(d2+d5+d8) ≡ 0 mod 10).')}</p>}
-              {routingOk === false && <p role="alert" className="text-amber-700">{reportText('r.invalid-must-be-9-digits-with-a-valid-check-digi', '✗ Invalid: must be 9 digits with a valid check digit.')}</p>}
+              {routingOk === true && <p role="status" className="text-[var(--pos)]">{reportText('r.valid-9-digits-and-checksum-passes-3-d0-d3-d6-7', '✓ Valid: 9 digits and checksum passes (3·(d0+d3+d6)+7·(d1+d4+d7)+(d2+d5+d8) ≡ 0 mod 10).')}</p>}
+              {routingOk === false && <p role="alert" className="text-[var(--warn)]">{reportText('r.invalid-must-be-9-digits-with-a-valid-check-digi', '✗ Invalid: must be 9 digits with a valid check digit.')}</p>}
               <p className="text-xs text-[var(--muted)] mt-2">{reportText('r.examples-021000021-chase-011000015-federal-reser', 'Examples: 021000021 (Chase), 011000015 (Federal Reserve). Routing numbers identify US banks for ACH/wires.')}</p>
             </div>
           )}

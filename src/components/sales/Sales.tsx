@@ -505,7 +505,7 @@ export default function Sales() {
         <p role="status" className="text-xs text-[var(--muted)] px-1">{salesText('status.refreshing', 'Refreshing this screen…')}</p>
       )}
 
-      <PageHeader icon={<TrendingUp className="w-6 h-6 text-emerald-500" aria-hidden="true" />} title={salesText('title', 'Sales')}
+      <PageHeader icon={<TrendingUp className="w-6 h-6 text-[var(--pos)]" aria-hidden="true" />} title={salesText('title', 'Sales')}
         description={salesText('description', 'Invoices you send and the money customers owe you.')}>
         <SalesSubTabs
           active={subTab}
@@ -558,10 +558,10 @@ export default function Sales() {
           animate={{ opacity: 1, y: 0 }}
           className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] shadow-sm relative overflow-hidden"
         >
-          <p className={cn('text-xs font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.overdue > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-[var(--muted)]')}>
+          <p className={cn('text-xs font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.overdue > 0 ? 'text-[var(--neg)]' : 'text-[var(--muted)]')}>
             {salesText('summary.overdue', 'Overdue')}
           </p>
-          <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.overdue > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--muted)]')}>
+          <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.overdue > 0 ? 'text-[var(--neg)]' : 'text-[var(--muted)]')}>
             {formatCurrency(agingBuckets.overdue)}
           </p>
           <div className="mt-3 flex items-center gap-2 text-xs font-mono text-[var(--muted)]">
@@ -576,10 +576,10 @@ export default function Sales() {
           transition={{ delay: 0.1 }}
           className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] shadow-sm relative overflow-hidden"
         >
-          <p className={cn('text-xs font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.dueSoon > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--muted)]')}>
+          <p className={cn('text-xs font-mono uppercase tracking-widest font-semibold mb-3', agingBuckets.dueSoon > 0 ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]')}>
             {salesText('summary.dueSoon', 'Due in the next 30 days')}
           </p>
-          <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.dueSoon > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--muted)]')}>
+          <p className={cn('text-2xl sm:text-3xl font-mono font-bold tracking-tight tabular-nums', agingBuckets.dueSoon > 0 ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]')}>
             {formatCurrency(agingBuckets.dueSoon)}
           </p>
           <div className="mt-3 flex items-center gap-2 text-xs font-mono text-[var(--muted)]">
@@ -609,7 +609,7 @@ export default function Sales() {
       )}
 
       {subTab === 'invoices' && (
-        <div className="ledger-card p-3 sm:p-4 rounded-[32px] overflow-hidden">
+        <div className="ledger-card p-3 sm:p-4 rounded-xl overflow-hidden">
           <TanStackDataGrid
             dir={language === 'he' ? 'rtl' : 'ltr'}
             caption={salesText('tab.invoices', 'Invoices')}
@@ -686,7 +686,7 @@ export default function Sales() {
       )}
 
       {subTab === 'customers' && (
-        <div className="ledger-card p-3 sm:p-4 rounded-[32px] overflow-hidden space-y-4">
+        <div className="ledger-card p-3 sm:p-4 rounded-xl overflow-hidden space-y-4">
           {customers.length > 0 && (
             <div className="space-y-2">
               <TagFilter tags={customerTags} value={customerTag} onChange={setCustomerTag} label="Show customers with the tag" />
@@ -757,7 +757,7 @@ export default function Sales() {
                         setNewInvoiceFor({ customerId: cust.id, customerName: cust.name });
                         setIsInvoiceModalOpen(true);
                       }}
-                      className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 rounded"
+                      className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-[var(--pos)] hover:bg-[var(--pos)]/10 rounded"
                       title="Enter Invoice"
                       aria-label={`Enter invoice for ${cust.name}`}
                     >

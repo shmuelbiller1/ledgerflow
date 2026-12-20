@@ -16,7 +16,7 @@ export default function TaxIdentifierHelp({ value }: { value: string }) {
     : usTaxIdWarning(checkUsTaxId(value, format));
   return <div className="space-y-2 min-w-0">
     <label className="block">Check number as
-      <select className="min-h-11 w-full rounded border bg-[var(--surface)] px-2"
+      <select className="input-field min-h-11 w-full rounded border bg-[var(--surface)] px-2"
         value={format} aria-describedby={helpId} onChange={event => setFormat(event.target.value as Format)}>
         <option value="">No format check</option>
         <option value="identity">Israeli identity number</option>

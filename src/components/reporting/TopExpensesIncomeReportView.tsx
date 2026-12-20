@@ -49,29 +49,29 @@ const LoadedReport: React.FC<Props> = ({
       <span className="bg-[var(--elevated)] px-2 py-0.5 rounded-sm border border-[var(--line)] text-xs"><bdi>{String(info.getValue())}</bdi></span>
     ) },
     { id: 'amount', accessorFn: row => row.amountCents, header: reportText('r.amount', 'Amount'), cell: info => (
-      <span className={`font-mono font-bold ${activeTab === 'expenses' ? 'text-rose-600' : 'text-emerald-600'}`}>{formatCurrency(Number(info.getValue()), bookCurrency)}</span>
+      <span className={`font-mono font-bold ${activeTab === 'expenses' ? 'text-[var(--neg)]' : 'text-[var(--pos)]'}`}>{formatCurrency(Number(info.getValue()), bookCurrency)}</span>
     ) },
   ];
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto p-4 sm:p-6" id="top-expenses-income-report">
-      <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
+      <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
         <div>
-          <h2 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-neutral-800" />
+          <h2 className="text-lg font-bold text-[var(--text)] flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-[var(--text)]" />
             {reportText('r.top-financial-line-items', 'Top Financial Line Items')}
           </h2>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+          <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-0.5">
             {reportText('r.identify-the-largest-individual-expenditure-and', 'Identify the largest individual expenditure and revenue transactions across the ledger.')}
           </p>
         </div>
-        <div className="flex bg-neutral-100 p-1 rounded-lg border border-neutral-200">
+        <div className="flex bg-[var(--surface)] p-1 rounded-lg border border-[var(--line)]">
           <button
             onClick={() => setActiveTab('expenses')}
             className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${
               activeTab === 'expenses'
-                ? 'bg-white text-rose-700 shadow-xs'
-                : 'text-neutral-600 hover:text-neutral-900'
+                ? 'bg-[var(--panel)] text-[var(--neg)] shadow-xs'
+                : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
             <TrendingDown className="w-3.5 h-3.5" />
@@ -81,8 +81,8 @@ const LoadedReport: React.FC<Props> = ({
             onClick={() => setActiveTab('income')}
             className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 ${
               activeTab === 'income'
-                ? 'bg-white text-emerald-700 shadow-xs'
-                : 'text-neutral-600 hover:text-neutral-900'
+                ? 'bg-[var(--panel)] text-[var(--pos)] shadow-xs'
+                : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
             <TrendingUp className="w-3.5 h-3.5" />

@@ -22,9 +22,9 @@ import type { WorkspaceGroup } from '../../lib/workspaceGroups';
 
 const STATE_TEXT: Record<MonthCloseState, { text: string; tone: string }> = {
   open: { text: 'Open', tone: 'text-[var(--muted)]' },
-  soft: { text: 'Soft-closed', tone: 'text-amber-600' },
+  soft: { text: 'Soft-closed', tone: 'text-[var(--warn)]' },
   hard: { text: 'Closed', tone: 'text-[var(--pos)]' },
-  'partly-open': { text: 'Closed, with dates unlocked', tone: 'text-amber-600' },
+  'partly-open': { text: 'Closed, with dates unlocked', tone: 'text-[var(--warn)]' },
 };
 
 export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: string; month: string }) {
@@ -80,7 +80,7 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
           These books hold {worldCount} values of “{world?.name || 'World / Entity'}”. The close is for the whole book: closing {month} closes it for every one of them at once, and none can be closed alone.
         </p>
       )}
-      {error && <p role="alert" className="text-xs text-rose-400">Your groups of books could not be read, so other companies are not shown: {error}</p>}
+      {error && <p role="alert" className="text-xs text-[var(--neg)]">Your groups of books could not be read, so other companies are not shown: {error}</p>}
       {mine.map(group => {
         const rows = groupCloseRows(group, month, workspaces);
         const closed = rows.filter(r => r.state === 'hard').length;

@@ -137,11 +137,21 @@ describe('theme background/foreground pairs (A-260)', () => {
     });
   });
 
-  test('#1333 P1 selected-state cue is non-color and follows ARIA state', () => {
-    assert.match(css, /\.option-state:where\(\[aria-pressed="true"\], \[aria-selected="true"\], \[aria-checked="true"\], \[aria-current\]:not\(\[aria-current="false"\]\)\)/);
-    assert.match(css, /\.option-state:where\([^}]*\)\s*\{[^}]*position:\s*relative/s);
-    assert.match(css, /\.option-state:[^{]*\{[^}]*text-decoration-line:\s*underline/);
-    assert.match(css, /\.option-state:[^{]*\{[^}]*font-weight:\s*700/);
+  test('#1333 P1 selected-state cue is balanced, non-color and follows ARIA state', () => {
+    // docs/DESIGN_SYSTEM.md selected-state contract: soft accent fill, ONE boundary,
+    // semibold text as the non-color cue, no underline, no inset border, no side rail.
+    const selectedRule = css.match(/\.option-state:where\(\[aria-pressed="true"\], \[aria-selected="true"\], \[aria-checked="true"\], \[aria-current\]:not\(\[aria-current="false"\]\)\)\s*\{([^}]*)\}/s);
+    assert.ok(selectedRule, 'the selected state follows ARIA state');
+    const rule = selectedRule[1];
+    assert.match(rule, /position:\s*relative/);
+    assert.match(rule, /background-color:\s*var\(--brass-soft\)/);
+    assert.match(rule, /border-color:\s*var\(--brass\)/);
+    assert.match(rule, /color:\s*var\(--text\)/);
+    assert.match(rule, /font-weight:\s*600/, 'semibold text is the non-color selection cue');
+    assert.match(rule, /text-decoration-line:\s*none/, 'selected controls are not heavily underlined');
+    assert.match(rule, /box-shadow:\s*none/, 'no inset border or second boundary');
+    assert.doesNotMatch(css, /\.option-state[^{]*\{[^}]*scale\(/, 'selection must not change control dimensions');
+    assert.doesNotMatch(css, /\.option-state[^{]*\{[^}]*inset\s+0\s+0\s+0\s+1px/, 'no inset second border');
     assert.match(css, /\[data-reorder-item\]\[data-reorder-drop\]::before/,
       'drag-and-drop drop indicators must be preserved');
   });

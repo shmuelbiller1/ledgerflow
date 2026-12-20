@@ -386,7 +386,7 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
             <label htmlFor={ids.vendor} className="text-sm font-medium">Vendor</label>
             {vendorId && !retryingDraft && <RelatedRecordEditButton target={{ kind: 'vendors', id: vendorId }} />}
           </div>
-          <select id={ids.vendor} value={vendorId} disabled={busy !== '' || retryingDraft} onChange={e => setVendorId(e.target.value)} className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
+          <select id={ids.vendor} value={vendorId} disabled={busy !== '' || retryingDraft} onChange={e => setVendorId(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
             <option value="">Choose a vendor</option>
             {vendors.filter(v => !isArchivedParty(v) && v.status !== 'blocked').map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>
@@ -394,11 +394,11 @@ export default function SnapReceiptDialog({ onClose, writes }: { onClose: () => 
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
             <label htmlFor={ids.amount} className="text-sm font-medium">Amount</label>
-            <input id={ids.amount} inputMode="decimal" value={amount} disabled={busy !== '' || retryingDraft} onChange={e => setAmount(e.target.value)} placeholder="0.00" className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+            <input id={ids.amount} inputMode="decimal" value={amount} disabled={busy !== '' || retryingDraft} onChange={e => setAmount(e.target.value)} placeholder="0.00" className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
           </div>
           <div className="space-y-1">
             <label htmlFor={ids.date} className="text-sm font-medium">Date</label>
-            <input id={ids.date} type="date" value={date} disabled={busy !== '' || retryingDraft} onChange={e => setDate(e.target.value)} className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+            <input id={ids.date} type="date" value={date} disabled={busy !== '' || retryingDraft} onChange={e => setDate(e.target.value)} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
           </div>
         </div>
         {photoLoading && <p role="status" className="text-xs text-[var(--muted)]">Loading receipt photo…</p>}

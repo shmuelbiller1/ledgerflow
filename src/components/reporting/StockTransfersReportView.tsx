@@ -92,7 +92,7 @@ function Transfers({ workspaceId, loader }: { workspaceId: string; loader?: Load
       {pairs.length > 0 && <div className="flex flex-wrap items-end gap-3" data-print-hide>
         <label className="flex flex-col gap-1 text-sm">{reportText('r.find-item-or-location', 'Find item or location')}
           <input aria-label={reportText('r.find-item-or-location', 'Find item or location')} dir="auto" value={search} onChange={e => setSearch(e.target.value)}
-            className="min-h-11 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]" />
+            className="input-field min-h-11 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]" />
         </label>
         <label className="flex items-center gap-2 min-h-11 text-sm text-[var(--text)]">
           <input type="checkbox" aria-label={reportText('r.only-moves-missing-their-pair', 'Only moves missing their pair')} checked={incompleteOnly}

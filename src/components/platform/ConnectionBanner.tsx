@@ -32,9 +32,9 @@ export const ConnectionBanner: React.FC = () => {
       <div 
         id="connection-banner-offline"
         role="alert" 
-        className="bg-amber-500/15 border-b border-amber-500/30 text-amber-300 px-4 py-1.5 flex items-center justify-center gap-2 text-xs font-medium tracking-wide animate-in fade-in duration-200"
+        className="bg-[var(--warn)]/15 border-b border-[var(--warn-line)]/30 text-[var(--warn)] px-4 py-1.5 flex items-center justify-center gap-2 text-xs font-medium tracking-wide animate-in fade-in duration-200"
       >
-        <WifiOff className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+        <WifiOff className="w-3.5 h-3.5 text-[var(--warn)] shrink-0" aria-hidden="true" />
         <span>Working offline — changes can't be saved until you reconnect</span>
         <a href="/status" className="underline font-semibold ml-1">
           System status
@@ -48,9 +48,9 @@ export const ConnectionBanner: React.FC = () => {
       <div 
         id="connection-banner-syncing"
         role="status" 
-        className="bg-sky-500/10 border-b border-sky-500/25 text-sky-300 px-4 py-1.5 flex items-center justify-center gap-2 text-xs font-medium tracking-wide animate-in fade-in duration-150"
+        className="bg-[var(--brass)]/10 border-b border-[var(--brass-line)]/25 text-[var(--brass)] px-4 py-1.5 flex items-center justify-center gap-2 text-xs font-medium tracking-wide animate-in fade-in duration-150"
       >
-        <Loader2 className="w-3.5 h-3.5 text-sky-400 animate-spin shrink-0" />
+        <Loader2 className="w-3.5 h-3.5 text-[var(--brass)] animate-spin shrink-0" />
         <span>Saving changes to cloud…</span>
       </div>
     );
@@ -61,9 +61,9 @@ export const ConnectionBanner: React.FC = () => {
       <div 
         id="connection-banner-reconnected"
         role="status" 
-        className="bg-emerald-500/15 border-b border-emerald-500/30 text-emerald-300 px-4 py-1.5 flex items-center justify-center gap-2 text-xs font-medium tracking-wide animate-in fade-in duration-200"
+        className="bg-[var(--pos)]/15 border-b border-[var(--pos)]/30/30 text-[var(--pos)] px-4 py-1.5 flex items-center justify-center gap-2 text-xs font-medium tracking-wide animate-in fade-in duration-200"
       >
-        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+        <CheckCircle2 className="w-3.5 h-3.5 text-[var(--pos)] shrink-0" />
         <span>All changes saved</span>
       </div>
     );

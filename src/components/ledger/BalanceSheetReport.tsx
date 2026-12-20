@@ -51,7 +51,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
   /** the accounts whose balances make the earnings on this date (the same rule as calculateNetIncome) */
   const earningsAccountIds = accounts.filter(isEarningsAccount).map(account => account.id);
   const cashReason = 'Cash basis totals include the server’s cash adjustments; switch to accrual to open the entries.';
-  const entriesLink = "min-h-11 px-1 text-xs font-bold uppercase tracking-wider text-[var(--muted)] underline decoration-dotted underline-offset-2 hover:text-indigo-500 focus-visible:text-indigo-500 disabled:no-underline disabled:opacity-60 self-end";
+  const entriesLink = "min-h-11 px-1 text-xs font-bold uppercase tracking-wider text-[var(--muted)] underline decoration-dotted underline-offset-2 hover:text-[var(--brass)] focus-visible:text-[var(--brass)] disabled:no-underline disabled:opacity-60 self-end";
   // Account groups (K-14): the same accounts, a group's children indented under their parent with a
   // subtotal under them. A group starts open, and the section totals below are the report's own.
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
@@ -122,21 +122,21 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
           />
           {(basis === 'cash' || (columnMode === 'total' && !showPercent && !isComparative)) && <button data-report-primary-action
             onClick={exportBalanceSheet}
-            className="flex min-h-11 items-center justify-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg font-bold uppercase text-xs tracking-wider transition-all shadow-sm active:scale-95 group/btn w-full sm:w-auto cursor-pointer"
+            className="flex min-h-11 items-center justify-center gap-2 px-4 py-2 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg font-bold uppercase text-xs tracking-wider transition-all shadow-sm active:scale-95 group/btn w-full sm:w-auto cursor-pointer"
            aria-label="Export to Excel">
-            <FileSpreadsheet aria-hidden="true" size={13} className="text-emerald-400 group-hover/btn:text-emerald-300 transition-colors shrink-0" />
+            <FileSpreadsheet aria-hidden="true" size={13} className="text-[var(--pos)] group-hover/btn:text-[var(--pos)] transition-colors shrink-0" />
             <span>Export to Excel</span>
           </button>}
         </div>
         <div data-testid="report-filter-grid" className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(130px,1fr)_minmax(146px,1.2fr)_minmax(128px,1fr)_minmax(210px,1.3fr)] gap-2 items-start", isComparative && "xl:grid-cols-[minmax(130px,1fr)_minmax(130px,1fr)_minmax(146px,1.2fr)_minmax(128px,1fr)_minmax(210px,1.3fr)]")}>
           <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]" htmlFor={`${formId}-as-of`}>As Of Reporting Date
-            <input id={`${formId}-as-of`} type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} className="bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal" />
+            <input id={`${formId}-as-of`} type="date" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal" />
           </label>
           {isComparative && <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]" htmlFor={`${formId}-prior-as-of`}>Prior As Of Reference
-            <input id={`${formId}-prior-as-of`} type="date" value={priorDate} onChange={(e) => setPriorDate(e.target.value)} className="bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal" />
+            <input id={`${formId}-prior-as-of`} type="date" value={priorDate} onChange={(e) => setPriorDate(e.target.value)} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal" />
           </label>}
           <label data-filter-group className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">Basis
-            <select aria-label="Basis" value={basis} onChange={e => chooseBasis(e.target.value === 'cash' ? 'cash' : 'accrual')} className="bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal">
+            <select aria-label="Basis" value={basis} onChange={e => chooseBasis(e.target.value === 'cash' ? 'cash' : 'accrual')} className="input-field bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal">
               <option value="accrual">Accrual (as posted)</option><option value="cash">Cash (when paid)</option>
             </select>
           </label>
@@ -144,7 +144,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
             <span>Comparison</span>
             <label htmlFor={`${formId}-comparative`} aria-label="Comparative Year-on-Year" className="flex min-h-11 items-center gap-2 cursor-pointer rounded focus-within:outline focus-within:outline-2 focus-within:outline-[var(--brass)]">
               <input id={`${formId}-comparative`} type="checkbox" className="sr-only" checked={isComparative} disabled={basis === 'cash'} onChange={(e) => setIsComparative(e.target.checked)} />
-              <span aria-hidden="true" className={cn("w-8 h-4 shrink-0 rounded-full flex items-center p-0.5", isComparative ? "bg-indigo-500" : "bg-slate-300")}>
+              <span aria-hidden="true" className={cn("w-8 h-4 shrink-0 rounded-full flex items-center p-0.5", isComparative ? "bg-[var(--brass)]" : "bg-[var(--elevated)]")}>
                 <span className={cn("w-3 h-3 bg-[var(--surface)] rounded-full shadow-sm", isComparative ? "translate-x-4 rtl:-translate-x-4" : "translate-x-0")} />
               </span>
               <span className="text-xs text-[var(--text)]">Previous year</span>
@@ -178,7 +178,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
       )}
 
       {/* Balance check Card */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between p-5 bg-slate-900 rounded-xl text-white shadow-sm relative overflow-hidden border border-slate-950 gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between p-5 bg-[var(--contrast-bg)] rounded-xl text-[var(--contrast-fg)] shadow-sm relative overflow-hidden border border-[var(--line)] gap-4">
         <div className="absolute technical-grid inset-0 opacity-[0.03] pointer-events-none" />
         <div className="flex flex-col relative z-10">
           <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-1">Balance check</span>
@@ -207,8 +207,8 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
             className={cn(
               "w-8 h-8 rounded-lg flex items-center justify-center border font-bold text-xs relative z-10 shadow-sm shrink-0",
               currentData.isBalanced 
-                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" 
-                : "bg-rose-500/10 border-rose-500/20 text-rose-400"
+                ? "bg-[var(--pos)]/10 border-[var(--pos)]/30/20 text-[var(--pos)]" 
+                : "bg-[var(--neg)]/10 border-[var(--neg)]/30/20 text-[var(--neg)]"
             )}
           >
             {currentData.isBalanced ? <ShieldCheck aria-hidden="true" size={16} /> : <AlertCircle aria-hidden="true" size={16} />}
@@ -238,18 +238,18 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
       )}
 
       {currentData.orphanedLines && currentData.orphanedLines.length > 0 && (
-        <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-3 text-amber-800 dark:text-amber-200">
-          <AlertCircle aria-hidden="true" className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+        <div className="p-4 bg-[var(--warn)]/10 border border-[var(--warn-line)]/30 rounded-xl flex items-start gap-3 text-[var(--warn)] dark:text-[var(--warn)]">
+          <AlertCircle aria-hidden="true" className="w-5 h-5 text-[var(--warn)] dark:text-[var(--warn)] shrink-0 mt-0.5" />
           <div className="flex-1 text-xs">
-            <p className="font-bold uppercase tracking-wider text-amber-900 dark:text-amber-100">
+            <p className="font-bold uppercase tracking-wider text-[var(--warn)] dark:text-[var(--warn)]">
               Orphaned Account References Detected ({currentData.orphanedLines.length} line{currentData.orphanedLines.length > 1 ? 's' : ''})
             </p>
-            <p className="mt-1 text-slate-600 dark:text-slate-300">
+            <p className="mt-1 text-[var(--muted)]">
               Transactions reference accounts not found in the current Chart of Accounts. This unbalances assets and claims.
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {Array.from(new Set(currentData.orphanedLines.map(l => l.accountId))).map(accId => (
-                <span key={accId} className="px-2 py-0.5 bg-amber-200/50 dark:bg-amber-900/40 rounded text-xs font-mono font-medium">
+                <span key={accId} className="px-2 py-0.5 bg-[var(--warn-soft)] rounded text-xs font-mono font-medium">
                   Missing ID: {accId}
                 </span>
               ))}
@@ -280,7 +280,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
         <motion.div 
           initial={{ y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/80 shadow-3xs overflow-hidden group hover:border-slate-300 transition-all flex flex-col"
+          className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/80 shadow-3xs overflow-hidden group hover:border-[var(--line)] transition-all flex flex-col"
         >
           <div className="p-4 border-b border-[var(--line)] bg-[var(--ink)]/50 flex justify-between items-center relative overflow-hidden shrink-0">
             <div className="absolute top-0 end-0 p-2 opacity-[0.015] pointer-events-none group-hover:rotate-6 transition-transform duration-700">
@@ -301,15 +301,15 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                 onToggleGroup={(accountId) => setCollapsedGroups(collapsed => toggleAccountGroup(collapsed, accountId))}
                 onDrillDown={setDrillDownTarget} transactions={transactions} asOfDate={asOfDate} />
             </div>
-            <div className="mt-6 pt-4 border-t border-slate-900 flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
+            <div className="mt-6 pt-4 border-t border-[var(--line)] flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
               <div className="flex items-center gap-1.5">
-                 <Activity aria-hidden="true" size={14} className="text-slate-600 shrink-0" />
+                 <Activity aria-hidden="true" size={14} className="text-[var(--muted)] shrink-0" />
                  <span className="text-[var(--text)] font-bold uppercase tracking-wider text-xs">Total {labels.assetsLabel}</span>
               </div>
               <div className="text-end">
                 <span className="text-lg font-mono font-bold text-[var(--text)] tracking-tight block tabular-nums whitespace-nowrap"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalAssets)}</bdi></span>
                 {isComparative && prevData.totalAssets !== 0 && (
-                  <span className={cn("text-xs font-bold block mt-1", currentData.totalAssets >= prevData.totalAssets ? "text-emerald-500" : "text-rose-500")}>
+                  <span className={cn("text-xs font-bold block mt-1", currentData.totalAssets >= prevData.totalAssets ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
                     {(((currentData.totalAssets - prevData.totalAssets) / Math.abs(prevData.totalAssets)) * 100).toFixed(1)}% vs Prior
                   </span>
                 )}
@@ -330,7 +330,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
         <motion.div 
           initial={{ y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/80 shadow-3xs overflow-hidden group hover:border-slate-300 transition-all flex flex-col"
+          className="bg-[var(--surface)] rounded-xl border border-[var(--line)]/80 shadow-3xs overflow-hidden group hover:border-[var(--line)] transition-all flex flex-col"
         >
           <div className="p-4 border-b border-[var(--line)] bg-[var(--ink)]/50 flex justify-between items-center relative overflow-hidden shrink-0">
             <div className="absolute top-0 end-0 p-2 opacity-[0.015] pointer-events-none group-hover:-rotate-6 transition-transform duration-700">
@@ -448,14 +448,14 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
             </div>
 
             {/* Combined Total Liabilities & Equity */}
-            <div className="mt-6 pt-4 border-t border-slate-900 flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
+            <div className="mt-6 pt-4 border-t border-[var(--line)] flex flex-wrap justify-between items-center gap-x-4 gap-y-2">
               <div className="space-y-0.5 min-w-0">
                 <span className="text-[var(--text)] font-bold uppercase tracking-wider text-xs block">{labels.totalClaimsLabel}</span>
                 {!currentData.isBalanced && (
                   <motion.span 
                     animate={{ opacity: [1, 0.4, 1] }}
                     transition={{ duration: 1.5, repeat: Infinity }}
-                    className="text-xs text-rose-600 font-bold uppercase tracking-wider flex items-center gap-1 truncate"
+                    className="text-xs text-[var(--neg)] font-bold uppercase tracking-wider flex items-center gap-1 truncate"
                   >
                     <AlertCircle aria-hidden="true" size={10} className="shrink-0" /> Balance Drift Detected
                   </motion.span>
@@ -466,7 +466,7 @@ export function BalanceSheetReport({ serverAsOf, columnMode, setColumnMode, show
                   <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(currentData.totalClaims)}</bdi>
                 </span>
                 {isComparative && prevData.totalClaims !== 0 && (
-                  <span className={cn("text-xs font-bold block mt-1", currentData.totalClaims >= prevData.totalClaims ? "text-emerald-500" : "text-rose-500")}>
+                  <span className={cn("text-xs font-bold block mt-1", currentData.totalClaims >= prevData.totalClaims ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
                     {(((currentData.totalClaims - prevData.totalClaims) / Math.abs(prevData.totalClaims)) * 100).toFixed(1)}% vs Prior
                   </span>
                 )}

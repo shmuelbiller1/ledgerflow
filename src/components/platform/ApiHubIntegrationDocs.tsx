@@ -6,11 +6,11 @@ export function ApiHubDocMathKpi({ model }: { model: ReturnType<typeof useApiHub
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Financial Health (KPIs & Ratios)
-                       <span className="text-xs bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
+                       <span className="text-xs bg-[var(--brass)] text-[var(--on-brass)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">Dynamic API for bulk calculating advanced enterprise ratios (ROI, NPV, Break-Even, Liquidity).</p>
                  </div>
-                 <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
+                 <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/kpi" \\
   -H "Authorization: Bearer <token>" \\
@@ -50,11 +50,11 @@ export function ApiHubDocMathTemporal({ model }: { model: ReturnType<typeof useA
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Temporal Validity Engine
-                       <span className="text-xs bg-purple-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
+                       <span className="text-xs bg-[var(--brass)] text-[var(--on-brass)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">Resolves time-bound financial configurations (Tax changes, Currency fluctuations) efficiently.</p>
                  </div>
-                 <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
+                 <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed tabular-nums">
 {docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/math/temporal" \\
   -H "Authorization: Bearer <token>" \\
@@ -98,15 +98,15 @@ export function ApiHubDocPostProject({ model }: { model: ReturnType<typeof useAp
                  <div>
                     <h2 className="text-2xl font-bold font-display mb-2 flex items-center gap-2">
                        Create Business Project
-                       <span className="text-xs bg-green-600 text-white px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
+                       <span className="text-xs bg-[var(--pos)] text-[var(--on-pos)] px-2 py-0.5 rounded-full tracking-widest uppercase">POST</span>
                     </h2>
                     <p className="text-[var(--muted)]">
                        Registers a new corporate project resource inside your workspace ledger to enable targeted activity tracking.
                     </p>
-                    <p role="note" className="mt-2 text-sm text-amber-700">Send an Idempotency-Key header with each create: a retry with the same key (for example after a lost response) returns the first project instead of making another. Without the header every request creates a project.</p>
+                    <p role="note" className="mt-2 text-sm text-[var(--warn)]">Send an Idempotency-Key header with each create: a retry with the same key (for example after a lost response) returns the first project instead of making another. Without the header every request creates a project.</p>
                  </div>
 
-                 <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-5 overflow-x-auto border border-[#292E42]">
+                 <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-5 overflow-x-auto border border-[var(--code-bg-hover)]">
 <pre className="font-mono text-[0.8125rem] leading-relaxed">
 {docLang === 'curl' ? `curl -X POST "https://api.ledgerflow.io/api/v1/projects" \\
   -H "Authorization: Bearer <YOUR_API_KEY>" \\

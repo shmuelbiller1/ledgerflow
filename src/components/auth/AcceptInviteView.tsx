@@ -109,7 +109,7 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
       <div className="w-full max-w-md bg-[var(--surface)] border border-[var(--line)] rounded-[28px] p-8 shadow-2xl space-y-6">
         {/* Header Branding */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 text-indigo-500 flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-[var(--brass)]/10 border border-[var(--brass)]/20 text-[var(--brass)] flex items-center justify-center mx-auto">
             <Building2 size={24} />
           </div>
           <h1 className="text-xl font-black text-[var(--text)] tracking-tight">
@@ -122,20 +122,20 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
 
         {loading ? (
           <div className="py-12 text-center space-y-3">
-            <RefreshCw size={24} className="animate-spin text-indigo-500 mx-auto" />
+            <RefreshCw size={24} className="animate-spin text-[var(--brass)] mx-auto" />
             <p className="text-xs font-mono text-[var(--muted)]">Verifying cryptographically signed invite token...</p>
           </div>
         ) : error ? (
-          <div className="p-5 bg-rose-500/10 border border-rose-500/20 rounded-2xl space-y-3 text-center">
-            <AlertTriangle size={28} className="text-rose-500 mx-auto" />
-            <h2 className="text-sm font-bold text-rose-400">Invitation Invalid or Expired</h2>
-            <p className="text-xs text-slate-300">{error}</p>
+          <div className="p-5 bg-[var(--neg)]/10 border border-[var(--neg)]/30/20 rounded-2xl space-y-3 text-center">
+            <AlertTriangle size={28} className="text-[var(--neg)] mx-auto" />
+            <h2 className="text-sm font-bold text-[var(--neg)]">Invitation Invalid or Expired</h2>
+            <p className="text-xs text-[var(--faint)]">{error}</p>
           </div>
         ) : accepted ? (
-          <div className="p-6 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl space-y-3 text-center">
-            <CheckCircle2 size={32} className="text-emerald-500 mx-auto animate-bounce" />
-            <h2 className="text-base font-bold text-emerald-400">Welcome to {inviteDetails?.workspaceName}!</h2>
-            <p className="text-xs text-slate-300">Your role ({inviteDetails?.role?.toUpperCase()}) is active. Redirecting to workspace dashboard...</p>
+          <div className="p-6 bg-[var(--pos)]/10 border border-[var(--pos)]/30/20 rounded-2xl space-y-3 text-center">
+            <CheckCircle2 size={32} className="text-[var(--pos)] mx-auto animate-bounce" />
+            <h2 className="text-base font-bold text-[var(--pos)]">Welcome to {inviteDetails?.workspaceName}!</h2>
+            <p className="text-xs text-[var(--faint)]">Your role ({inviteDetails?.role?.toUpperCase()}) is active. Redirecting to workspace dashboard...</p>
           </div>
         ) : (
           <div className="space-y-6">
@@ -147,11 +147,11 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
               </div>
               <div className="flex justify-between items-center border-b border-[var(--line)] pb-2">
                 <span className="text-[var(--muted)] font-medium">Invited Email:</span>
-                <span className="font-mono font-bold text-indigo-400">{inviteDetails?.email}</span>
+                <span className="font-mono font-bold text-[var(--brass)]">{inviteDetails?.email}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-[var(--muted)] font-medium">Assigned Role:</span>
-                <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-[var(--brass)]/10 text-[var(--brass)] border border-[var(--brass)]/20">
                   {inviteDetails?.role}
                 </span>
               </div>
@@ -159,35 +159,35 @@ export const AcceptInviteView: React.FC<AcceptInviteViewProps> = ({ token: initi
 
             {/* Auth State Handling */}
             {!user ? (
-              <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-2xl space-y-3 text-center text-xs">
-                <Lock size={20} className="text-amber-500 mx-auto" />
-                <p className="text-amber-300 font-semibold">
+              <div className="p-4 bg-[var(--warn)]/10 border border-[var(--warn-line)]/20 rounded-2xl space-y-3 text-center text-xs">
+                <Lock size={20} className="text-[var(--warn)] mx-auto" />
+                <p className="text-[var(--warn)] font-semibold">
                   You must be signed in as <span className="underline font-bold">{inviteDetails?.email}</span> to accept this invitation.
                 </p>
                 <button
                   onClick={() => {
                     if (setActiveTab) setActiveTab('auth' as unknown as string);
                   }}
-                  className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-black font-bold text-xs rounded-xl transition-all"
+                  className="w-full py-2.5 bg-[var(--warn)] hover:bg-[var(--warn)] text-black font-bold text-xs rounded-xl transition-all"
                 >
                   Sign In / Create Account
                 </button>
               </div>
             ) : emailMismatch ? (
-              <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl space-y-3 text-center text-xs">
-                <AlertTriangle size={20} className="text-rose-500 mx-auto" />
-                <p className="text-rose-300 font-semibold">
+              <div className="p-4 bg-[var(--neg)]/10 border border-[var(--neg)]/30/20 rounded-2xl space-y-3 text-center text-xs">
+                <AlertTriangle size={20} className="text-[var(--neg)] mx-auto" />
+                <p className="text-[var(--neg)] font-semibold">
                   Signed in as <span className="font-bold">{user.email}</span>. This invitation was sent to <span className="font-bold">{inviteDetails?.email}</span>.
                 </p>
                 <p className="text-[var(--muted)] text-xs">
-                  Please sign out and sign in with <span className="font-bold text-slate-200">{inviteDetails?.email}</span> to accept.
+                  Please sign out and sign in with <span className="font-bold text-[var(--faint)]">{inviteDetails?.email}</span> to accept.
                 </p>
               </div>
             ) : (
               <button
                 onClick={handleAcceptInvite}
                 disabled={accepting}
-                className="w-full py-3 btn-tonal hover:bg-indigo-700 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer"
+                className="w-full py-3 btn-tonal font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg disabled:opacity-50 cursor-pointer"
               >
                 {accepting ? (
                   <RefreshCw size={16} className="animate-spin" />

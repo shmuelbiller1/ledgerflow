@@ -51,16 +51,18 @@ export default function AsyncButton({
     // light theme's white --elevated: a nominal 1:1).
     primary: "bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] border-[var(--brass-line)] shadow-xs",
     secondary: "bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)]",
-    danger: "bg-red-500/10 text-red-500 border border-red-500/20 hover:bg-red-500/20",
+    danger: "bg-[var(--neg)]/10 text-[var(--neg)] border border-[var(--neg)]/30/20 hover:bg-[var(--neg)]/20",
     ghost: "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] border border-transparent",
     outline: "border-2 border-[var(--brass)] text-[var(--brass)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)]"
   };
 
+  // Sizes follow the shared control scale: 44px standard target, 8px radius, 14px text,
+  // 8px icon gap. `sm` is the approved compact desktop variant; phone controls still keep 44px.
   const sizes = {
-    sm: "px-3 py-1.5 text-xs",
-    md: "px-4 py-2 text-sm",
-    lg: "px-6 py-3 text-base",
-    icon: "p-2"
+    sm: "min-h-9 px-3 py-1.5 text-[0.8125rem]",
+    md: "min-h-11 px-4 py-2 text-sm",
+    lg: "min-h-12 px-5 py-2.5 text-base",
+    icon: "min-h-11 min-w-11 p-2"
   };
 
   return (
@@ -70,7 +72,7 @@ export default function AsyncButton({
       disabled={disabled || isPending}
       aria-busy={isPending || undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-all focus:outline-none focus:ring-2 focus:ring-[var(--brass)]/30 disabled:opacity-50 disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed",
         variants[variant],
         sizes[size],
         className

@@ -150,14 +150,14 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
         </div>
         <label className="block text-sm">
           <span className="text-xs font-bold">{side.accountLabel}</span>
-          <select value={accountId} onChange={e => setAccountId(e.target.value)} className={inputClass}>
+          <select value={accountId} onChange={e => setAccountId(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')}>
             <option value="">Choose…</option>
             {choices.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} – ` : ''}{a.name}</option>)}
           </select>
         </label>
         <label className="block text-sm">
           <span className="text-xs font-bold">{side.holdLabel}</span>
-          <select value={holdAccountId} onChange={e => setHoldAccountId(e.target.value)} className={inputClass}>
+          <select value={holdAccountId} onChange={e => setHoldAccountId(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')}>
             <option value="">Choose…</option>
             {holdChoices.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} – ` : ''}{a.name}</option>)}
           </select>
@@ -166,19 +166,19 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
         <div className="grid grid-cols-3 gap-3">
           <label className="block text-sm">
             <span className="text-xs font-bold">Amount ({currency})</span>
-            <input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`${inputClass} font-mono text-right`} />
+            <input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`input-field ${inputClass} font-mono text-right`} />
           </label>
           <label className="block text-sm">
             <span className="text-xs font-bold">Months</span>
-            <input type="number" min={2} max={60} value={months} onChange={e => setMonths(e.target.value)} className={inputClass} />
+            <input type="number" min={2} max={60} value={months} onChange={e => setMonths(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')} />
           </label>
           <label className="block text-sm">
             <span className="text-xs font-bold">First month</span>
-            <input type="month" value={startMonth} min={date.slice(0, 7) || undefined} onChange={e => setStartMonth(e.target.value)} className={inputClass} />
+            <input type="month" value={startMonth} min={date.slice(0, 7) || undefined} onChange={e => setStartMonth(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')} />
           </label>
         </div>
         {problem ? (
-          <p role="alert" className="text-xs text-rose-600">{problem}</p>
+          <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>
         ) : (
           <p className="text-sm" aria-live="polite">
             {formatCurrency(plan[0].amountCents, currency)} a month, {plan[0].date} to {plan[plan.length - 1].date}
@@ -187,7 +187,7 @@ export default function SpreadDialog({ kind, document: doc, onClose }: { kind: '
         )}
         <div className="flex justify-end gap-3">
           <button type="button" onClick={guardedClose} className="px-3 py-2 text-sm text-[var(--muted)] hover:underline">Cancel</button>
-          <button type="submit" disabled={Boolean(problem) || busy} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+          <button type="submit" disabled={Boolean(problem) || busy} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">
             {busy ? 'Spreading…' : 'Spread'}
           </button>
         </div>

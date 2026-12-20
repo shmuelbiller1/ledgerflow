@@ -62,7 +62,7 @@ export function PrintLayoutControl({
           setPaper(savePrintPaper(next));
           onPaperChange?.(next);
         }}
-        className="min-h-11 px-2.5 py-1 rounded-lg text-xs font-bold text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+        className="input-field min-h-11 px-2.5 py-1 rounded-lg text-xs font-bold text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
       >
         {PRINT_PAPER_SIZES.map(size => (
           <option key={size.value} value={size.value}>

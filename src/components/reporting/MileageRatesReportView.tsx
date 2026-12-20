@@ -36,7 +36,7 @@ export default function MileageRatesReportView() {
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">{reportText('r.check-a-date', 'Check a date')}
-          <input aria-label={reportText('r.check-date', 'Check date')} type="date" value={date} onChange={e => setDate(e.target.value)} className="min-h-11 border rounded px-3 bg-[var(--panel)]" />
+          <input aria-label={reportText('r.check-date', 'Check date')} type="date" value={date} onChange={e => setDate(e.target.value)} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)]" />
         </label>
         <p className="text-sm py-2">
           {reportText('r.in-force-on', 'In force on')} {date}: <b>{active ? centsPerMile(active.rateCentsPerMile) : reportText('r.no-row-covers-that-date', 'No row covers that date')}</b>

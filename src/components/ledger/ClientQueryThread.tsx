@@ -22,8 +22,8 @@ interface Props {
 }
 
 const STATUS_STYLE: Record<ClientQuery['status'], string> = {
-  open: 'bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200',
-  answered: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200',
+  open: 'bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)]',
+  answered: 'bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)]',
   closed: 'bg-[var(--ink)] text-[var(--muted)]',
 };
 
@@ -84,7 +84,7 @@ export default function ClientQueryThread({ query, workspaceId, uid, role, onOpe
 
       <ol className="space-y-2" aria-label="Conversation">
         {(query.messages || []).map(m => (
-          <li key={`${m.at}-${m.uid}`} className={cn('rounded-xl px-3 py-2 text-sm', m.uid === query.askedBy ? 'bg-[var(--ink)]' : 'bg-indigo-50 dark:bg-indigo-500/10')}>
+          <li key={`${m.at}-${m.uid}`} className={cn('rounded-xl px-3 py-2 text-sm', m.uid === query.askedBy ? 'bg-[var(--ink)]' : 'bg-[var(--brass-soft)]')}>
             <p className="text-xs text-[var(--muted)]">{who(m)} · {when(m.at)}</p>
             <p className="whitespace-pre-wrap break-words text-[var(--text)]"><bdi>{m.text}</bdi></p>
           </li>
@@ -101,11 +101,11 @@ export default function ClientQueryThread({ query, workspaceId, uid, role, onOpe
             maxLength={MAX_REPLY}
             rows={2}
             placeholder="Write @name (their email before the @) to tell someone"
-            className="w-full rounded-xl border border-[var(--line)] bg-[var(--ink)] px-3 py-2 text-sm text-[var(--text)]"
+            className="input-field w-full rounded-xl border border-[var(--line)] bg-[var(--ink)] px-3 py-2 text-sm text-[var(--text)]"
           />
           <div className="flex flex-wrap items-center justify-end gap-2">
             {onOpenEntry && (
-              <button type="button" onClick={() => onOpenEntry(query.transactionId)} className="mr-auto inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+              <button type="button" onClick={() => onOpenEntry(query.transactionId)} className="mr-auto inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
                 <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> Open the entry
               </button>
             )}
@@ -121,7 +121,7 @@ export default function ClientQueryThread({ query, workspaceId, uid, role, onOpe
         </div>
       )}
       {query.status === 'closed' && onOpenEntry && (
-        <button type="button" onClick={() => onOpenEntry(query.transactionId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+        <button type="button" onClick={() => onOpenEntry(query.transactionId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
           <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> Open the entry
         </button>
       )}

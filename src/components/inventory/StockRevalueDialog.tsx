@@ -89,7 +89,7 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
         <form onSubmit={submit} className="p-5 space-y-4">
           <div>
             <label htmlFor="stock-revalue-cost" className={stockLabelClass}>New cost per unit</label>
-            <input id="stock-revalue-cost" type="number" min="0" step="0.01" required value={cost} onChange={e => setCost(e.target.value)} className={stockFieldClass} />
+            <input id="stock-revalue-cost" type="number" min="0" step="0.01" required value={cost} onChange={e => setCost(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
           </div>
           <StockAccountFields
             inventoryChoices={inventoryChoices} offsetChoices={offsetChoices}
@@ -105,7 +105,7 @@ export default function StockRevalueDialog({ item, workspaceId, accounts, curren
           {problem && cost !== '' && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
-            <button type="submit" disabled={saving || !!problem} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-emerald-700 text-white disabled:opacity-50">
+            <button type="submit" disabled={saving || !!problem} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-50">
               {saving ? 'Saving…' : 'Save revaluation'}
             </button>
           </div>

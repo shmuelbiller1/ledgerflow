@@ -2,42 +2,51 @@
 
 This is a source inventory, not a rendered-instance count or an accessibility/contrast verdict. Regenerate with `npm run ui:inventory` (writes `artifacts/frontend-control-inventory.json` and `.md`; artifacts are generated and should not be committed). The AST scan traverses `src/**` TypeScript/JavaScript files and records native JSX buttons, anchors, inputs, selects, textareas, labels and summaries; common ARIA roles (button, tab, option, menu, checkbox, radio, toggle and related widgets); and elements with click, keyboard or pointer handlers. Line locations and candidate flags require human review. Conditional rendering, component composition, CSS-in-JS, computed props and runtime behavior mean source counts cannot establish what a user sees.
 
-## Baseline (source candidates, 15 Dec 2026)
+## Baseline (source candidates, 20 Dec 2026)
 
 | Candidate kind | Count |
 | --- | ---: |
-| Native buttons | 1,866 |
-| Labels | 990 |
-| Inputs | 958 |
-| Selects | 417 |
-| Textareas | 49 |
+| Native buttons | 1,848 |
+| Labels | 991 |
+| Inputs | 942 |
+| Selects | 420 |
+| Textareas | 48 |
 | Links | 69 |
-| Disclosure summaries | 48 |
-| Custom clickable candidates | 116 |
+| Disclosure summaries | 1 |
+| Custom clickable candidates | 113 |
 | Listboxes | 2 |
 | Options | 2 |
 | Tab lists | 5 |
 | Menus | 1 |
-| **Total** | **4,523** |
+| **Total** | **4,442** |
 
-Additional scan flags: 26 native file inputs; 104 nodes with explicit selected-state attributes (53 use shared `.option-state`, 51 remain to migrate); 457 nodes with hardcoded-color candidates; 751 candidates with visibility-gate attributes; 116 plain-text affordance candidates (0 plain-text anchors remain unclassified); 33 expanded-state candidates; 15 potential accessible-name gaps (dynamic expression children requiring rendered review) and zero required-state-semantic candidates under the scanner's source heuristic; and zero documented exceptions. The first same-line file-input count of 19 missed seven multiline JSX attributes; the parser-based baseline correction and reason are recorded in `docs/frontend-control-inventory-baseline.json`. The scanner reports 102 controls declared under shared UI files versus 4,421 elsewhere, not instances that consume those declarations. These are source candidates, not confirmed defects; confirmed rendered visual defects remain unmeasured. A test-enforced ratchet in `src/tests/frontend-control-inventory.test.ts` prevents the reviewed ceilings for custom-clickables, native file inputs, hardcoded-color candidates, likely unnamed actions, missing state semantics and classless text links from silently increasing. Baseline updates require explicit review. This is a narrow source-count guard, not a complete architectural CI guard; it cannot prove dynamic states, CSS theme bypasses outside JSX, or rendered contrast.
+Additional scan flags: 26 native file inputs; 108 nodes with explicit selected-state attributes (105 use shared `.option-state`; 0 undocumented controls remain; 3 documented switch-track exceptions are marked `ui-control-exception`); 0 nodes with hardcoded-color candidates; 772 candidates with visibility-gate attributes; 113 plain-text affordance candidates (0 plain-text anchors remain unclassified); 33 expanded-state candidates; 15 potential accessible-name gaps (dynamic expression children requiring rendered review) and zero required-state-semantic candidates under the scanner's source heuristic; and 3 documented exceptions. Text-like fields (inputs, selects, textareas, excluding documented exceptions) total 1,220: all 1,220 use `.input-field` in their JSX class attribute and none remain (4,442-candidate count includes fields whose class comes from a shared constant; the field count is a source migration metric, not a rendered verdict). The scanner reports 106 controls declared under shared UI files versus 4,336 elsewhere, not instances that consume those declarations. Direct-import adoption adds a source heuristic: 314 files outside `src/components/ui/` import a shared primitive (`ExpandableSection` 46, `RowTable` 146, `TanStackDataGrid` 33, `InlineEdit` 37, `LoadingState` 57, `ScreenDataNotice` 40, `EmptyState` 39 and others). Direct imports do not prove rendered instances. These are source candidates, not confirmed defects; confirmed rendered visual defects remain unmeasured. A test-enforced ratchet in `src/tests/frontend-control-inventory.test.ts` prevents the reviewed ceilings for custom-clickables, native file inputs, hardcoded-color candidates, likely unnamed actions, missing state semantics, selected controls without `.option-state`, fields without `.input-field` and classless text links from silently increasing. Baseline updates require explicit review. This is a narrow source-count guard, not a complete architectural CI guard; it cannot prove dynamic states, CSS theme bypasses outside JSX, or rendered contrast.
 
-The scanner's location grouping reports only whether a candidate is declared under `src/components/ui/`; it does not infer whether a custom component instance uses a shared primitive. Therefore it is not a defensible shared-vs-custom usage count. Rendered instances, approved exceptions, and confirmed visual defects remain unmeasured until a registry/browser audit is completed.
+The scanner's location grouping reports only whether a candidate is declared under `src/components/ui/`; it does not infer whether a custom component instance uses a shared primitive. Rendered instances, approved exceptions, and confirmed visual defects remain unmeasured until a registry/browser audit is completed.
 
-## Changes in this batch (source implementation)
+## Changes in the design-system consolidation batches (20 Dec 2026)
 
-- Selected `.option-state` rules now use an unlayered state rule so generated Tailwind utilities cannot silently override the selected foreground/background. Selected state has a double inline-start rail plus bold/underlined text; icon-only selections still get the rail. `aria-current="false"` remains unselected.
-- The shared `.link-affordance` adds a visible underline and theme-token foreground/hover pair without a filled button. It is applied to assistant Markdown links, assistant record links, and the two external reference links in GSA per-diem and Israeli bank-code reports.
-- Migrated selected-state affordance to chart-kind selection, All tools, sidebar/recommended tool navigation, phone bottom navigation, module sub-navigation, task filters, tags, inventory category filters, balance-sheet sorting, client-question filters, notification filters, inventory workflow tabs, Sales and Estimates filters/tabs, purchase-order tabs, Reports timeframe filters, Email Settings language/template tabs, accountant-queue tabs, Reconciliation/statement-import selection controls, project-type choices, workspace options, journal menu checkboxes, pinned-page controls, and the Help language picker. Module sub-navigation replaced its hard-coded black-on-fixed-gradient selected style with the theme-aware shared selected treatment. The scanner now reports 51 selected controls without the shared marker still needing review/migration.
-- Added component tests for selected navigation/chart control semantics and theme tests for selected-state AA text contrast, 3:1 non-text contrast, link states, focus ring, and reduced motion.
+- Authoritative specification added at `docs/DESIGN_SYSTEM.md`; tokens (`--lf-*` in `src/index.css`) define the 4px spacing scale, 44px control height, 8px control radius, 12px card radius, 14px button text, 16/18px icons, 1px border and 150ms transition. One button family (`.btn-primary`, `.btn-tonal`, `.btn-quiet`, `.btn-danger`, `.btn-icon`), `.input-field` and `.lf-expandable-summary` consume these values. Legacy undefined `btn-secondary` (30 uses, 16 files) became `.btn-tonal`.
+- Selected state (`.option-state`) uses a soft accent fill, one brass boundary, semibold text as a non-color cue and no heavy underline, inset border, side rail or scale. All 105 non-switch selected controls now use it; the 3 remaining `role="switch"` controls are documented exceptions and the undocumented gap is 0 (was 51 at the start of consolidation).
+- `ExpandableSection` now owns every section-level `<details>` in `src/components/` (46 direct-import consumers; 0 raw `<details>` outside the primitive), including dashboard, reports, settings, help, record details, maintenance, collaboration and Flo.
+- 365 legacy `rounded-[32px]` values became `rounded-xl`; light/dark, indigo/blue and the remaining legacy palette families plus hex colors were moved to semantic tokens (`--panel`, `--surface`, `--elevated`, `--line`, `--text`, `--muted`, `--pos`, `--neg`, `--warn`, `--on-*`, code/brand preview tokens). Hardcoded-color candidates fell from 460 to 0.
+- 1,216 remaining text-like fields across 360 files received the shared `.input-field` class while keeping their existing utilities; fieldsWithoutSharedClass is now 0.
+- Dashboard Refresh is one atomic snapshot shared by summary cards and widgets, keeping server opening balances, request sequencing, live-update invalidation and explicit failure/partial/incomplete messages. Regression tests: `src/tests/dashboard-refresh-snapshot.test.tsx`.
+- Dashboard KPI charts gained a visible `Details` opener; the details drawer uses logical RTL-safe edges and larger chart labels; widget rows keep natural heights.
+- Architectural contract tests in `src/tests/design-system-contract.test.ts` guard tokens, button family, selection balance, expandable adoption, retired conventions, dashboard snapshot, RTL drawer, phone quick-create and financial alignment. Component gallery covers buttons, expandable sections, selection states, links and money/table figures in both themes.
+- Remaining limitations: the full 320/768/1024/1920 matrix, zoom and every module screen were not visually inspected; run the full CI visual suite and review screenshot changes before treating visual verification as complete. Dashboard Refresh functional correctness lives in separate PR #1455.
 
 ## Canonical existing building blocks
 
-Reuse existing components; do not introduce a parallel design system:
+Reuse existing components; do not introduce a parallel design system. The full rules, token values,
+selected-state contract, permitted exceptions and new-component procedure are in
+[`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md).
 
-- `AsyncButton` for asynchronous primary/secondary/outline/destructive/quiet actions and pending feedback.
+- `AsyncButton` for asynchronous primary/secondary/outline/destructive/quiet actions and pending feedback; `.btn-primary`, `.btn-tonal`, `.btn-quiet`, `.btn-danger`, `.btn-icon` for native buttons share one 44px/8px-radius/14px/500-weight/150ms base.
 - `ConfirmButton` for actions requiring confirmation.
-- `.option-state` plus native `aria-pressed`, `aria-selected`, `aria-checked`, or `aria-current` for selected controls; the selected state must retain a non-color cue and readable foreground.
+- `.option-state` plus native `aria-pressed`, `aria-selected`, `aria-checked`, or `aria-current` for selected controls; balanced state = soft accent fill, one boundary, semibold text, no underline/inset border/side rail/scale.
+- `ExpandableSection` for section-level disclosures (visible boundary, shared padding, chevron, native `<details>`).
+- `.input-field` for 44px/8px-radius/14px inputs, with labels above fields.
 - `InlineEdit` / `RecordInlineField` for editable record values, keeping read-only values distinguishable.
 - Native semantic buttons, anchors, labels, inputs, selects and summaries for their respective semantics; icon-only actions require accessible names.
 - Existing theme semantic tokens in `src/index.css` (including foreground/background pairs such as `--on-brass`); avoid hardcoded theme-specific foregrounds.

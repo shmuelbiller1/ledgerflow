@@ -7,6 +7,7 @@
  * (src/server/services/payRunService.ts); this panel only asks.
  */
 import { runCommand } from '../../lib/runCommand';
+import ExpandableSection from '../ui/ExpandableSection';
 import React, { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -109,72 +110,71 @@ export default function PayRunApprovals() {
   };
 
   if (!isOwner && waiting.length === 0) {
-    if (twoPerson) return <p className="text-xs text-neutral-600">Pay runs wait for someone other than whoever prepared them (two-person rule).</p>;
-    return required ? <p className="text-xs text-neutral-600">Pay runs you prepare wait for an owner's approval before they are posted.</p> : null;
+    if (twoPerson) return <p className="text-xs text-[var(--muted)]">Pay runs wait for someone other than whoever prepared them (two-person rule).</p>;
+    return required ? <p className="text-xs text-[var(--muted)]">Pay runs you prepare wait for an owner's approval before they are posted.</p> : null;
   }
 
   return (
-    <section aria-labelledby={`${id}-title`} className="bg-white border border-neutral-200 rounded-lg p-4 space-y-3">
-      <h2 id={`${id}-title`} className="text-sm font-bold text-neutral-900">Approval</h2>
+    <section aria-labelledby={`${id}-title`} className="bg-[var(--panel)] border border-[var(--line)] rounded-lg p-4 space-y-3">
+      <h2 id={`${id}-title`} className="text-sm font-bold text-[var(--text)]">Approval</h2>
       {isOwner && (
-        <label className="flex items-start gap-2 text-xs text-neutral-800">
+        <label className="flex items-start gap-2 text-xs text-[var(--text)]">
           <input type="checkbox" className="mt-0.5" checked={posting} disabled={busy === 'setting'} onChange={e => void togglePosting(e.target.checked)} />
           <span>Post estimated pay runs to the ledger (off: payroll goes into the books through the payroll provider import; the figures here are estimates — state and local tax are flat rates)</span>
         </label>
       )}
       {isOwner && (
-        <label className="flex items-start gap-2 text-xs text-neutral-800">
+        <label className="flex items-start gap-2 text-xs text-[var(--text)]">
           <input type="checkbox" className="mt-0.5" checked={required} disabled={busy === 'setting'} onChange={e => void toggle(e.target.checked)} />
           <span>An owner approves pay runs that others prepare (an accountant's run is posted only after an owner approves it; owners' own runs post straight away)</span>
         </label>
       )}
       {waiting.length === 0 ? (
-        <p className="text-xs text-neutral-500">No pay run is waiting for approval.</p>
+        <p className="text-xs text-[var(--muted)]">No pay run is waiting for approval.</p>
       ) : (
         <ul className="space-y-2" aria-label="Pay runs waiting for approval">
           {waiting.map(run => {
             const mine = run.uid === uid;
             return (
-              <li key={run.id} className="border border-amber-200 bg-amber-50/60 rounded-lg p-3 text-xs space-y-2">
-                <p className="font-semibold text-neutral-900">
+              <li key={run.id} className="border border-[var(--warn-line)] bg-[var(--warn-soft)] rounded-lg p-3 text-xs space-y-2">
+                <p className="font-semibold text-[var(--text)]">
                   Pay run of {formatDate(run.date)}{run.schedule && run.schedule !== 'all' ? ` (${run.schedule.toLowerCase()})` : ''}: {run.employeeCount} {run.employeeCount === 1 ? 'person' : 'people'}
                 </p>
-                <p className="text-neutral-700">
+                <p className="text-[var(--text)]">
                   Gross {formatCurrency(run.grossCents || 0, currency)} · paid out {formatCurrency(run.netCents || 0, currency)} · costs {formatCurrency(run.totalAmountCents, currency)}
                   {run.submittedByEmail ? ` · prepared by ${run.submittedByEmail}` : ''}
                 </p>
-                <details>
-                  <summary className="cursor-pointer text-neutral-700">Who is paid</summary>
+                <ExpandableSection title="Who is paid" className="border-[var(--warn-line)] bg-[var(--warn-soft)]">
                   <ul className="mt-1 space-y-0.5">
                     {(run.employees || []).map(e => (
                       <li key={e.employeeId}>{e.name}: {formatCurrency(e.netCents, currency)} net of {formatCurrency(e.grossCents, currency)}</li>
                     ))}
                   </ul>
-                </details>
+                </ExpandableSection>
                 <div className="flex flex-wrap gap-2">
                   {canDecide && (
                     <>
                       {mayApprove(twoPerson, uid, run.uid) ? (
-                        <button type="button" disabled={busy === run.id} onClick={() => void approve(run)} className="min-h-9 px-3 rounded-lg bg-neutral-900 text-white font-semibold disabled:opacity-50">
+                        <button type="button" disabled={busy === run.id} onClick={() => void approve(run)} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">
                           Approve and post<span className="sr-only"> the pay run of {formatDate(run.date)}</span>
                         </button>
-                      ) : <span className="self-center text-neutral-600">Someone else approves it (two-person rule)</span>}
-                      <button type="button" disabled={busy === run.id} aria-expanded={sendingBack === run.id} onClick={() => { setSendingBack(sendingBack === run.id ? '' : run.id); setNote(''); }} className="min-h-9 px-3 rounded-lg border border-neutral-300 font-semibold disabled:opacity-50">
+                      ) : <span className="self-center text-[var(--muted)]">Someone else approves it (two-person rule)</span>}
+                      <button type="button" disabled={busy === run.id} aria-expanded={sendingBack === run.id} onClick={() => { setSendingBack(sendingBack === run.id ? '' : run.id); setNote(''); }} className="min-h-9 px-3 rounded-lg border border-[var(--line)] font-semibold disabled:opacity-50">
                         Send back<span className="sr-only"> the pay run of {formatDate(run.date)}</span>
                       </button>
                     </>
                   )}
                   {(mine || isOwner) && (
-                    <button type="button" disabled={busy === run.id} onClick={() => void withdraw(run)} className="min-h-9 px-3 rounded-lg text-neutral-600 hover:underline disabled:opacity-50">
+                    <button type="button" disabled={busy === run.id} onClick={() => void withdraw(run)} className="min-h-9 px-3 rounded-lg text-[var(--muted)] hover:underline disabled:opacity-50">
                       Withdraw<span className="sr-only"> the pay run of {formatDate(run.date)}</span>
                     </button>
                   )}
                 </div>
                 {sendingBack === run.id && (
                   <div className="space-y-2">
-                    <label className="block text-neutral-700" htmlFor={`${id}-note-${run.id}`}>Why (whoever prepared it is told)</label>
-                    <textarea id={`${id}-note-${run.id}`} maxLength={500} value={note} onChange={e => setNote(e.target.value)} className="w-full rounded-lg border border-neutral-300 p-2" rows={2} />
-                    <button type="button" disabled={busy === run.id} onClick={() => void sendBack(run)} className="min-h-9 px-3 rounded-lg border border-rose-300 text-rose-700 font-semibold disabled:opacity-50">
+                    <label className="block text-[var(--text)]" htmlFor={`${id}-note-${run.id}`}>Why (whoever prepared it is told)</label>
+                    <textarea id={`${id}-note-${run.id}`} maxLength={500} value={note} onChange={e => setNote(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] p-2" rows={2} />
+                    <button type="button" disabled={busy === run.id} onClick={() => void sendBack(run)} className="min-h-9 px-3 rounded-lg border border-[var(--neg)]/30 text-[var(--neg)] font-semibold disabled:opacity-50">
                       Send it back
                     </button>
                   </div>

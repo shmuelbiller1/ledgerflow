@@ -133,17 +133,17 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
             <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{mode === 'cost' ? `Add a cost to ${asset.name}` : `Place ${asset.name} in service`}</h2>
             <div>
               <label htmlFor={`cip-date-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">{mode === 'cost' ? 'Day' : 'Ready to use on'}</label>
-              <input id={`cip-date-${asset.id}`} type="date" value={date} max={today} onChange={e => setDate(e.target.value)} className={field} />
+              <input id={`cip-date-${asset.id}`} type="date" value={date} max={today} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </div>
             {mode === 'cost' ? (
               <>
                 <div>
                   <label htmlFor={`cip-amount-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">Amount</label>
-                  <input id={`cip-amount-${asset.id}`} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`${field} font-mono`} />
+                  <input id={`cip-amount-${asset.id}`} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`input-field ${field} font-mono`} />
                 </div>
                 <div>
                   <label htmlFor={`cip-note-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">What for (optional)</label>
-                  <input id={`cip-note-${asset.id}`} value={note} maxLength={120} onChange={e => setNote(e.target.value)} className={field} />
+                  <input id={`cip-note-${asset.id}`} value={note} maxLength={120} onChange={e => setNote(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
                 </div>
                 <p className="text-[var(--muted)]">Post the bill itself to the construction-in-progress account; this keeps the register's total.</p>
               </>
@@ -151,7 +151,7 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
               <>
                 <div>
                   <label htmlFor={`cip-account-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">Asset account it belongs in</label>
-                  <select id={`cip-account-${asset.id}`} value={accountId} onChange={e => setAccountId(e.target.value)} className={field}>
+                  <select id={`cip-account-${asset.id}`} value={accountId} onChange={e => setAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
                     <option value="">Choose…</option>
                     {assetAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} · ` : ''}{a.name}</option>)}
                   </select>
@@ -159,11 +159,11 @@ export function ConstructionActions({ asset, accounts, workspaceId, today, curre
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label htmlFor={`cip-years-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">Useful life (years)</label>
-                    <input id={`cip-years-${asset.id}`} type="number" min="0.5" step="0.5" value={years} onChange={e => setYears(e.target.value)} className={field} />
+                    <input id={`cip-years-${asset.id}`} type="number" min="0.5" step="0.5" value={years} onChange={e => setYears(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
                   </div>
                   <div>
                     <label htmlFor={`cip-salvage-${asset.id}`} className="block font-semibold text-[var(--text)] mb-1">Value at the end</label>
-                    <input id={`cip-salvage-${asset.id}`} inputMode="decimal" value={salvage} onChange={e => setSalvage(e.target.value)} className={`${field} font-mono`} />
+                    <input id={`cip-salvage-${asset.id}`} inputMode="decimal" value={salvage} onChange={e => setSalvage(e.target.value)} className={`input-field ${field} font-mono`} />
                   </div>
                 </div>
                 <p role="status" className="text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">

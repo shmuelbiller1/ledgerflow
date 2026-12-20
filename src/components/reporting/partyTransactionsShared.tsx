@@ -195,7 +195,7 @@ export function TransactionsByPartyView<P, D1, D2>({
       key: 'partyName',
       header: partyHeader,
       render: (item) => (
-        <span className="font-medium text-neutral-900 dark:text-white">
+        <span className="font-medium text-[var(--text)]">
           {item.partyName}
         </span>
       ),
@@ -207,7 +207,7 @@ export function TransactionsByPartyView<P, D1, D2>({
         <span
           className={`px-2 py-0.5 rounded text-xs font-semibold ${
             typeColors[item.type] ??
-            'bg-neutral-100 text-neutral-800 dark:bg-neutral-900/30 dark:text-neutral-300'
+            'bg-[var(--surface)] text-[var(--text)] dark:bg-[var(--surface)]/30 dark:text-[var(--faint)]'
           }`}
         >
           {item.type}
@@ -217,13 +217,13 @@ export function TransactionsByPartyView<P, D1, D2>({
     {
       key: 'reference',
       header: reportText('r.number-ref', 'Number / Ref'),
-      className: 'font-mono text-neutral-600 dark:text-neutral-400',
+      className: 'font-mono text-[var(--muted)]',
     },
     {
       key: 'status',
       header: reportText('r.status', 'Status'),
       render: (item) => (
-        <span className="capitalize text-xs text-neutral-500 dark:text-neutral-400">
+        <span className="capitalize text-xs text-[var(--muted)] dark:text-[var(--faint)]">
           {item.status}
         </span>
       ),
@@ -234,7 +234,7 @@ export function TransactionsByPartyView<P, D1, D2>({
       align: 'right',
       render: (item) => (
         <span className={`font-bold ${
-          item.amountCents < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-neutral-900 dark:text-white'
+          item.amountCents < 0 ? 'text-[var(--pos)]' : 'text-[var(--text)]'
         }`}>
           {formatCurrency(item.amountCents, currency)}
         </span>

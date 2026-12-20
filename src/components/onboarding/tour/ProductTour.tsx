@@ -46,7 +46,7 @@ export default function ProductTour() {
               <button type="button" onClick={() => goToPage(current.page!)} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)]">Show me</button>
             )}
             {step > 0 && <button type="button" onClick={() => setStep(step - 1)} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--text)]">Back</button>}
-            <button type="button" onClick={() => (last ? close() : setStep(step + 1))} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white">{last ? 'Done' : 'Next'}</button>
+            <button type="button" onClick={() => (last ? close() : setStep(step + 1))} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-sm font-semibold text-[var(--on-brass)]">{last ? 'Done' : 'Next'}</button>
           </div>
         </div>
       </div>

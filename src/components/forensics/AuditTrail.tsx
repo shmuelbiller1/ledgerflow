@@ -63,8 +63,8 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
       <div
         ref={cardRef}
         className={cn(
-          "w-full flex flex-col p-5 bg-[var(--surface)] rounded-[32px] border transition-all group overflow-hidden",
-          isExpanded ? "border-indigo-600 ring-1 ring-indigo-600/20" : "border-[var(--line)] hover:border-zinc-400"
+          "w-full flex flex-col p-5 bg-[var(--surface)] rounded-xl border transition-all group overflow-hidden",
+          isExpanded ? "border-[var(--brass)] ring-1 ring-[var(--brass-line)]/20" : "border-[var(--line)] hover:border-[var(--line)]"
         )}
       >
         <button
@@ -74,7 +74,7 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
           <div className="flex items-center gap-6 overflow-hidden">
             <div className={cn(
               "w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-[var(--line)] transition-colors",
-              log.action?.includes('ERROR') || log.action?.includes('DRIFT') ? "bg-rose-500/10 text-rose-500" : "bg-[var(--bg)] text-[var(--muted)]"
+              log.action?.includes('ERROR') || log.action?.includes('DRIFT') ? "bg-[var(--neg)]/10 text-[var(--neg)]" : "bg-[var(--bg)] text-[var(--muted)]"
             )}>
               <Activity aria-hidden="true" size={18} />
             </div>
@@ -82,10 +82,10 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
               <div className="flex items-center gap-3 mb-1">
                 <span className={cn(
                   "px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider",
-                  log.action?.toLowerCase() === 'create' ? "bg-emerald-500/20 text-emerald-500" :
-                  log.action?.toLowerCase() === 'update' ? "bg-indigo-600/20 text-indigo-600 dark:text-indigo-400" :
-                  log.action?.includes('DRIFT') ? "bg-rose-500/20 text-rose-500" :
-                  "bg-zinc-500/20 text-zinc-500 dark:text-zinc-400"
+                  log.action?.toLowerCase() === 'create' ? "bg-[var(--pos)]/20 text-[var(--pos)]" :
+                  log.action?.toLowerCase() === 'update' ? "bg-[var(--brass)]/20 text-[var(--brass)] dark:text-[var(--brass)]" :
+                  log.action?.includes('DRIFT') ? "bg-[var(--neg)]/20 text-[var(--neg)]" :
+                  "bg-[var(--muted)]/20 text-[var(--muted)] dark:text-[var(--faint)]"
                 )}>
                   {log.action}
                 </span>
@@ -102,12 +102,12 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
           <div className="flex items-center gap-4">
             <div className="hidden md:flex flex-col items-end gap-1">
               <div className="px-2 py-0.5 bg-[var(--bg)] rounded border border-[var(--line)]">
-                <p className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                <p className="text-xs font-mono font-bold text-[var(--brass)] dark:text-[var(--brass)]">
                   {HEX_PREFIX}{(log.id || 'xxxxxx').substring(0, 8).toUpperCase()}
                 </p>
               </div>
             </div>
-            <ChevronRight aria-hidden="true" size={18} className={cn("text-zinc-400 transition-transform", isExpanded && "rotate-90")} />
+            <ChevronRight aria-hidden="true" size={18} className={cn("text-[var(--faint)] transition-transform", isExpanded && "rotate-90")} />
           </div>
         </button>
 
@@ -115,30 +115,30 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
           <div className="mt-4 pt-4 border-t border-[var(--line)] animate-in fade-in slide-in-from-top-2 duration-300">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">{trailText('trail.payload', 'Payload Context')}</p>
+                <p className="text-xs font-bold text-[var(--muted)] dark:text-[var(--faint)] uppercase tracking-widest">{trailText('trail.payload', 'Payload Context')}</p>
                 <div className="bg-[var(--bg)] rounded-2xl p-4 border border-[var(--line)] overflow-auto max-h-64">
-                  <pre className="text-xs font-mono text-indigo-400 whitespace-pre-wrap">
+                  <pre className="text-xs font-mono text-[var(--brass)] whitespace-pre-wrap">
                     {JSON.stringify(log.details || {}, null, 2)}
                   </pre>
                 </div>
               </div>
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">{trailText('trail.fingerprint', 'Session Fingerprint')}</p>
+                  <p className="text-xs font-bold text-[var(--muted)] dark:text-[var(--faint)] uppercase tracking-widest">{trailText('trail.fingerprint', 'Session Fingerprint')}</p>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="bg-[var(--bg)] p-3 rounded-xl border border-[var(--line)]">
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase mb-1">{trailText('trail.entityId', 'Entity ID')}</p>
+                      <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] uppercase mb-1">{trailText('trail.entityId', 'Entity ID')}</p>
                       <p className="text-xs font-mono truncate">{log.entityId || trailText('trail.system', 'SYSTEM')}</p>
                     </div>
                     <div className="bg-[var(--bg)] p-3 rounded-xl border border-[var(--line)]">
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase mb-1">{trailText('trail.targetId', 'Target ID')}</p>
+                      <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] uppercase mb-1">{trailText('trail.targetId', 'Target ID')}</p>
                       <p className="text-xs font-mono truncate">{log.targetId || trailText('trail.na', 'N/A')}</p>
                     </div>
                   </div>
                 </div>
-                <div className="bg-indigo-500/5 p-4 rounded-2xl border border-indigo-500/10 flex items-start gap-3">
-                  <Shield aria-hidden="true" size={16} className="text-indigo-500 shrink-0 mt-0.5" />
-                  <p className="text-xs text-indigo-400 leading-relaxed italic">
+                <div className="bg-[var(--brass)]/5 p-4 rounded-2xl border border-[var(--brass)]/10 flex items-start gap-3">
+                  <Shield aria-hidden="true" size={16} className="text-[var(--brass)] shrink-0 mt-0.5" />
+                  <p className="text-xs text-[var(--brass)] leading-relaxed italic">
                     {chainText}
                   </p>
                 </div>
@@ -223,7 +223,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
       {/* A-276: the header stacks on a phone, so the search and Export stay on screen */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest truncate mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-[var(--brass)] dark:text-[var(--brass)] uppercase tracking-widest truncate mb-4">
             <Shield aria-hidden="true" size={14} />
             {trailText('trail.kicker', 'Audit stream')}
           </div>
@@ -232,18 +232,18 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto">
           <div className="relative group/search w-full sm:w-auto">
-            <Search aria-hidden="true" className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/search:text-indigo-600 transition-colors" size={18} />
+            <Search aria-hidden="true" className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--muted)] group-hover/search:text-[var(--brass)] transition-colors" size={18} />
             <input aria-label={trailText('trail.search', 'Search history')}
               type="text"
               placeholder={trailText('trail.searchPlaceholder', 'Search history...')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full sm:w-80 h-14 pl-14 pr-6 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] text-xs font-bold text-[var(--text)] focus:outline-none focus:border-indigo-600 transition-all shadow-sm"
+              className="input-field w-full sm:w-80 h-14 pl-14 pr-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:border-[var(--brass)] transition-all shadow-sm"
             />
           </div>
           <button 
             onClick={downloadAuditLog}
-            className="h-14 px-8 bg-zinc-900 text-white hover:bg-zinc-800 rounded-[32px] flex items-center justify-center gap-3 text-xs font-medium uppercase tracking-wider transition-all shadow-xl w-full sm:w-auto"
+            className="h-14 px-8 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] hover:brightness-95 rounded-xl flex items-center justify-center gap-3 text-xs font-medium uppercase tracking-wider transition-all shadow-xl w-full sm:w-auto"
            aria-label={trailText('trail.exportLabel', 'Export Core')}>
             <Download aria-hidden="true" size={18} />
             {trailText('trail.export', 'Export')}
@@ -251,7 +251,7 @@ const AuditTrail = React.memo(({ auditLogs: passedLogs }: AuditTrailProps) => {
         </div>
       </div>
 
-      <div className="flex-1 bg-[var(--surface)] rounded-[32px] border border-[var(--line)] overflow-hidden shadow-2xl relative min-h-[500px]">
+      <div className="flex-1 bg-[var(--surface)] rounded-xl border border-[var(--line)] overflow-hidden shadow-2xl relative min-h-[500px]">
         <div className="absolute inset-0 z-10">
           {filteredLogs.length > 0 ? (
             <AutoSizer>

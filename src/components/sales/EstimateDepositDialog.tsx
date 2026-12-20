@@ -86,7 +86,7 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
           </p>
           <div>
             <label htmlFor="deposit-amount" className="block text-xs font-semibold text-[var(--muted)] mb-1">Deposit ({currency})</label>
-            <input id="deposit-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`${field} font-mono text-right`} />
+            <input id="deposit-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`input-field ${field} font-mono text-right`} />
             <div className="mt-1 flex gap-2">
               {SHARES.map(share => (
                 <button key={share} type="button" onClick={() => setAmount(formatDecimal(percentOf(estimate.amountCents, share), currency))}
@@ -99,11 +99,11 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Received on</span>
-              <input type="date" value={date} onChange={e => setDate(e.target.value)} className={field} />
+              <input type="date" value={date} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </label>
             <label className="block">
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Method</span>
-              <select value={method} onChange={e => setMethod(e.target.value)} className={field}>
+              <select value={method} onChange={e => setMethod(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="bank_transfer">Bank transfer</option>
                 <option value="card">Card</option>
                 <option value="check">Check</option>
@@ -114,16 +114,16 @@ export default function EstimateDepositDialog({ estimate, onClose }: { estimate:
           </div>
           <label className="block">
             <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Into bank account</span>
-            <select value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className={field}>
+            <select value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
               {bankAccounts.length === 0 && <option value="">No bank account in the chart</option>}
               {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} – ` : ''}{a.name}</option>)}
             </select>
           </label>
-          {problem && <p role="alert" className="text-xs text-rose-600">{problem}</p>}
+          {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-2">
             <button type="button" onClick={requestClose} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
             <button type="button" onClick={() => void save()} disabled={Boolean(problem) || saving}
-              className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold disabled:opacity-50">
+              className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
               {saving ? 'Recording…' : `Record ${formatCurrency(cents > 0 ? cents : 0, currency)} deposit`}
             </button>
           </div>

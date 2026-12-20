@@ -88,31 +88,31 @@ export default function FreeInvoiceMaker() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
               <label htmlFor={ids.from} className="text-sm font-medium">From (your business)</label>
-              <textarea id={ids.from} rows={3} value={from} onChange={e => setFrom(e.target.value)} className="print:hidden w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2" />
+              <textarea id={ids.from} rows={3} value={from} onChange={e => setFrom(e.target.value)} className="input-field print:hidden w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2" />
               <span className="hidden print:block whitespace-pre-wrap break-words">{from}</span>
             </div>
             <div className="min-w-0 space-y-1">
               <label htmlFor={ids.to} className="text-sm font-medium">Bill to</label>
-              <textarea id={ids.to} rows={3} value={to} onChange={e => setTo(e.target.value)} className="print:hidden w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2" />
+              <textarea id={ids.to} rows={3} value={to} onChange={e => setTo(e.target.value)} className="input-field print:hidden w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2" />
               <span className="hidden print:block whitespace-pre-wrap break-words">{to}</span>
             </div>
           </div>
           <div className="grid gap-4 grid-cols-2 sm:grid-cols-4">
             <div className="min-w-0 space-y-1">
               <label htmlFor={ids.number} className="text-sm font-medium">Invoice number</label>
-              <input id={ids.number} value={number} onChange={e => setNumber(e.target.value)} className="w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+              <input id={ids.number} value={number} onChange={e => setNumber(e.target.value)} className="input-field w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
             </div>
             <div className="min-w-0 space-y-1">
               <label htmlFor={ids.date} className="text-sm font-medium">Date</label>
-              <input id={ids.date} type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+              <input id={ids.date} type="date" value={date} onChange={e => setDate(e.target.value)} className="input-field w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
             </div>
             <div className="min-w-0 space-y-1">
               <label htmlFor={ids.due} className="text-sm font-medium">Due</label>
-              <input id={ids.due} type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+              <input id={ids.due} type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="input-field w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
             </div>
             <div className="min-w-0 space-y-1">
               <label htmlFor={ids.currency} className="text-sm font-medium">Currency</label>
-              <select id={ids.currency} value={currency} onChange={e => setCurrency(e.target.value)} className="w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
+              <select id={ids.currency} value={currency} onChange={e => setCurrency(e.target.value)} className="input-field w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2">
                 {FREE_INVOICE_CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
@@ -126,11 +126,11 @@ export default function FreeInvoiceMaker() {
             {lines.map((l, i) => (
               <div key={l.id} role="group" aria-label={`Line ${i + 1}`} className="grid grid-cols-[minmax(0,1fr)_3rem_4.5rem_4.5rem_2.75rem] sm:grid-cols-[1fr_5rem_8rem_8rem_2.75rem] items-center gap-2 border-t border-[var(--line)] pt-2">
                 <span className="min-w-0">
-                  <input aria-label={`Line ${i + 1} description`} value={l.description} onChange={e => setLine(i, { description: e.target.value })} className="print:hidden w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+                  <input aria-label={`Line ${i + 1} description`} value={l.description} onChange={e => setLine(i, { description: e.target.value })} className="input-field print:hidden w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
                   <span className="hidden print:block whitespace-pre-wrap break-words">{l.description}</span>
                 </span>
-                <input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" value={l.quantity} onChange={e => setLine(i, { quantity: e.target.value })} className="min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
-                <input aria-label={`Line ${i + 1} price`} inputMode="decimal" placeholder="0.00" value={l.rate} onChange={e => setLine(i, { rate: e.target.value })} className="min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+                <input aria-label={`Line ${i + 1} quantity`} inputMode="decimal" value={l.quantity} onChange={e => setLine(i, { quantity: e.target.value })} className="input-field min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
+                <input aria-label={`Line ${i + 1} price`} inputMode="decimal" placeholder="0.00" value={l.rate} onChange={e => setLine(i, { rate: e.target.value })} className="input-field min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2" />
                 <span className="text-right font-mono tabular-nums break-all">{money(lineAmount(invoice.lines[i]))}</span>
                 <button type="button" data-print-hide aria-label={`Remove line ${i + 1}`} disabled={lines.length === 1} onClick={() => setLines(ls => ls.filter((_, j) => j !== i))} className="min-h-11 min-w-11 flex items-center justify-center disabled:opacity-30">
                   <Trash2 aria-hidden="true" size={16} />
@@ -146,7 +146,7 @@ export default function FreeInvoiceMaker() {
             <div className="flex justify-between"><span>Subtotal</span><span className="font-mono tabular-nums">{money(totals.subtotal)}</span></div>
             <div className="flex items-center justify-between gap-2">
               <label htmlFor={ids.tax}>Tax %</label>
-              <input id={ids.tax} inputMode="decimal" value={tax} onChange={e => setTax(e.target.value)} className="w-20 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-right" />
+              <input id={ids.tax} inputMode="decimal" value={tax} onChange={e => setTax(e.target.value)} className="input-field w-20 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-right" />
               <span className="font-mono tabular-nums">{money(totals.tax)}</span>
             </div>
             <div className="flex justify-between border-t border-[var(--line)] pt-1 font-semibold" data-testid="free-invoice-total"><span>Total</span><span className="font-mono tabular-nums">{money(totals.total)}</span></div>

@@ -21,10 +21,10 @@ interface ProjectPipelineProps {
 type PipelineStage = 'planning' | 'in_progress' | 'review' | 'completed' | 'archived';
 
 const STAGES: { id: PipelineStage; label: string; icon: React.ElementType; color: string; borderColor: string }[] = [
-  { id: 'planning', label: 'Planning', icon: Target, color: 'bg-slate-100 text-slate-700', borderColor: 'border-[var(--line)]' },
-  { id: 'in_progress', label: 'In Progress', icon: PlayCircle, color: 'bg-indigo-100 text-indigo-700', borderColor: 'border-indigo-200' },
-  { id: 'review', label: 'Review', icon: Clock, color: 'bg-amber-100 text-amber-700', borderColor: 'border-amber-200' },
-  { id: 'completed', label: 'Completed', icon: CheckCircle, color: 'bg-emerald-100 text-emerald-700', borderColor: 'border-emerald-200' },
+  { id: 'planning', label: 'Planning', icon: Target, color: 'bg-[var(--surface)] text-[var(--text)]', borderColor: 'border-[var(--line)]' },
+  { id: 'in_progress', label: 'In Progress', icon: PlayCircle, color: 'bg-[var(--brass-soft)] text-[var(--brass)]', borderColor: 'border-[var(--brass-line)]' },
+  { id: 'review', label: 'Review', icon: Clock, color: 'bg-[var(--warn-soft)] text-[var(--warn)]', borderColor: 'border-[var(--warn-line)]' },
+  { id: 'completed', label: 'Completed', icon: CheckCircle, color: 'bg-[var(--pos)]/10 text-[var(--pos)]', borderColor: 'border-[var(--pos)]/30' },
   { id: 'archived', label: 'Archived', icon: Archive, color: 'bg-stone-100 text-stone-700', borderColor: 'border-stone-200' }
 ];
 
@@ -131,8 +131,8 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
           <div 
             key={stage.id} 
             className={cn(
-              "flex-1 min-w-[340px] max-w-[380px] flex flex-col h-full rounded-[32px] border p-4 transition-all duration-300 relative",
-              dragOverStage === stage.id ? "bg-slate-100 border-indigo-300 ring-4 ring-indigo-50" : "bg-[var(--ink)]/50 border-[var(--line)]/60"
+              "flex-1 min-w-[340px] max-w-[380px] flex flex-col h-full rounded-xl border p-4 transition-all duration-300 relative",
+              dragOverStage === stage.id ? "bg-[var(--surface)] border-[var(--brass-line)] ring-4 ring-[var(--brass-line)]" : "bg-[var(--ink)]/50 border-[var(--line)]/60"
             )}
             onDragOver={(e) => handleDragOver(e, stage.id)}
             onDragLeave={handleDragLeave}
@@ -141,7 +141,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
             {/* Stage Header */}
             <div className="flex items-center justify-between mb-4 px-2">
               <div className="flex items-center gap-3">
-                <div className={cn("w-10 h-10 rounded-[32px] flex items-center justify-center border shadow-xs transition-transform hover:scale-105", stage.color, stage.borderColor)}>
+                <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border shadow-xs transition-transform hover:scale-105", stage.color, stage.borderColor)}>
                   <stage.icon size={18} className="opacity-90" />
                 </div>
                 <div>
@@ -176,8 +176,8 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.9 }}
                     className={cn(
-                      "bg-[var(--surface)] border rounded-[32px] p-5 cursor-grab active:cursor-grabbing hover:shadow-xl transition-all group relative overflow-hidden",
-                      draggedProjectId === project.id ? "opacity-50 border-slate-300 border-dashed" : "border-[var(--line)]/80 shadow-sm hover:border-slate-300"
+                      "bg-[var(--surface)] border rounded-xl p-5 cursor-grab active:cursor-grabbing hover:shadow-xl transition-all group relative overflow-hidden",
+                      draggedProjectId === project.id ? "opacity-50 border-[var(--line)] border-dashed" : "border-[var(--line)]/80 shadow-sm hover:border-[var(--line)]"
                     )}
                   >
                     <div className="flex items-start justify-between mb-4">
@@ -186,7 +186,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                         <h3 className="font-black text-[var(--text)] leading-tight"><RecordInlineField collection="projects" record={project} field="name" label={`Name of ${project.name}`} /></h3>
                         <ProjectInlineDetails project={project} />
                       </div>
-                      <GripVertical size={14} className="text-slate-300 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
+                      <GripVertical size={14} className="text-[var(--faint)] opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
                     </div>
 
                     <div className="pt-4 border-t border-[var(--line)] space-y-3">
@@ -199,18 +199,18 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
                         </div>
                         <div className="text-right">
                            <p className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Spent</p>
-                          <span className="text-xs font-black font-mono tracking-tighter text-slate-600 tabular-nums">
+                          <span className="text-xs font-black font-mono tracking-tighter text-[var(--muted)] tabular-nums">
                             {formatCurrency(stats.expenseCents)}
                           </span>
                         </div>
                       </div>
 
                       {/* Progress representation */}
-                      <div className="h-1 w-full bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-1 w-full bg-[var(--surface)] rounded-full overflow-hidden">
                         <div 
                           className={cn(
                             "h-full rounded-full transition-all",
-                            progress > 100 ? "bg-rose-500" : progress > 75 ? "bg-amber-500" : "bg-emerald-500"
+                            progress > 100 ? "bg-[var(--neg)]" : progress > 75 ? "bg-[var(--warn)]" : "bg-[var(--pos)]"
                           )}
                           style={percentWidthStyle(progress)}
                         />
@@ -227,7 +227,7 @@ export default function ProjectPipeline({ projects, onUpdateProject }: ProjectPi
               {/* Empty state for the column */}
               {stageProjects.length === 0 && (
                 <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center text-center opacity-40 w-full h-full pointer-events-none">
-                   <div className="w-12 h-12 bg-slate-100 rounded-[32px] border-2 border-[var(--line)] border-dashed flex items-center justify-center mb-3">
+                   <div className="w-12 h-12 bg-[var(--surface)] rounded-xl border-2 border-[var(--line)] border-dashed flex items-center justify-center mb-3">
                      <stage.icon size={20} className="text-[var(--muted)]" />
                    </div>
                    <p className="text-xs font-medium uppercase tracking-wider text-[var(--muted)]">Drop Here</p>

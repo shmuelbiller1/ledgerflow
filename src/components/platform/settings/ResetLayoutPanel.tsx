@@ -38,7 +38,7 @@ export default function ResetLayoutPanel({ reload = () => window.location.reload
       : <div role="alertdialog" aria-labelledby="reset-layout-confirm" className="space-y-3 rounded-lg border border-[var(--line)] p-4">
           <p id="reset-layout-confirm" className="text-sm">Put every button, pinned page, bookmark, dashboard widget and column back where it started? Your books and your text size and theme are not changed.</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={confirm} disabled={busy} className="min-h-11 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white disabled:opacity-50">{busy ? 'Resetting…' : 'Reset layout'}</button>
+            <button type="button" onClick={confirm} disabled={busy} className="min-h-11 rounded-lg bg-[var(--neg)] px-4 text-sm font-semibold text-[var(--on-neg)] disabled:opacity-50">{busy ? 'Resetting…' : 'Reset layout'}</button>
             <button type="button" onClick={() => setConfirming(false)} disabled={busy} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">Cancel</button>
           </div>
         </div>}

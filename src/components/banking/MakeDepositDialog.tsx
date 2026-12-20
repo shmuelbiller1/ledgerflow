@@ -93,14 +93,14 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="deposit-bank" className="text-xs font-bold">{bankText('deposit.bank', 'Bank account')}</label>
-                <select id="deposit-bank" value={bankAccountId} onChange={e => setBankAccountId(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
+                <select id="deposit-bank" value={bankAccountId} onChange={e => setBankAccountId(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
                   <option value="">{bankText('deposit.choose', 'Choose…')}</option>
                   {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
               </div>
               <div className="space-y-1">
                 <label htmlFor="deposit-date" className="text-xs font-bold">{bankText('deposit.date', 'Date')}</label>
-                <input id="deposit-date" type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm" />
+                <input id="deposit-date" type="date" value={date} onChange={e => setDate(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm" />
               </div>
             </div>
             <p className="text-sm font-bold">{bankText('deposit.total', 'Deposit total:')} <span className="font-mono">{formatCurrency(total)}</span></p>

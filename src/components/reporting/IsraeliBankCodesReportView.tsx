@@ -46,7 +46,7 @@ export default function IsraeliBankCodesReportView() {
       <fieldset className="border border-[var(--line)] rounded p-3 space-y-2">
         <legend className="px-1 text-sm font-medium">{reportText('r.check-an-israeli-iban', 'Check an Israeli IBAN')}</legend>
         <label className="flex flex-col gap-1 text-sm">{reportText('r.iban', 'IBAN')}
-          <input aria-label={reportText('r.israeli-iban-to-check', 'Israeli IBAN to check')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+          <input aria-label={reportText('r.israeli-iban-to-check', 'Israeli IBAN to check')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
             placeholder={reportText('r.il00-0000-0000-0000-0000-000', 'IL00 0000 0000 0000 0000 000')} value={iban} onChange={e => setIban(e.target.value)} />
         </label>
         {ibanParts && (ibanParts.problem
@@ -60,15 +60,15 @@ export default function IsraeliBankCodesReportView() {
         <legend className="px-1 text-sm font-medium">{reportText('r.check-bank-branch-and-account', 'Check bank, branch and account')}</legend>
         <div className="flex flex-wrap gap-3">
           <label className="flex flex-col gap-1 text-sm">{reportText('r.bank-code', 'Bank code')}
-            <input aria-label={reportText('r.bank-code', 'Bank code')} inputMode="numeric" className="min-h-11 w-24 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+            <input aria-label={reportText('r.bank-code', 'Bank code')} inputMode="numeric" className="input-field min-h-11 w-24 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
               placeholder="12" value={bankCode} onChange={e => setBankCode(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1 text-sm">{reportText('r.branch-code', 'Branch code')}
-            <input aria-label={reportText('r.branch-code', 'Branch code')} inputMode="numeric" className="min-h-11 w-24 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+            <input aria-label={reportText('r.branch-code', 'Branch code')} inputMode="numeric" className="input-field min-h-11 w-24 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
               placeholder="345" value={branchCode} onChange={e => setBranchCode(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1 text-sm">{reportText('r.account-number', 'Account number')}
-            <input aria-label={reportText('r.account-number', 'Account number')} inputMode="numeric" className="min-h-11 w-40 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+            <input aria-label={reportText('r.account-number', 'Account number')} inputMode="numeric" className="input-field min-h-11 w-40 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
               placeholder="123456" value={accountNumber} onChange={e => setAccountNumber(e.target.value)} />
           </label>
         </div>
@@ -82,11 +82,11 @@ export default function IsraeliBankCodesReportView() {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.search-by-code-or-name', 'Search by code or name')}
-        <input aria-label={reportText('r.search-banks', 'Search banks')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <input aria-label={reportText('r.search-banks', 'Search banks')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           placeholder={reportText('r.12-hapoalim', '12, Hapoalim, הפועלים…')} value={search} onChange={e => setSearch(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.kind', 'Kind')}
-        <select aria-label={reportText('r.kind-of-institution', 'Kind of institution')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <select aria-label={reportText('r.kind-of-institution', 'Kind of institution')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={kind} onChange={e => setKind(e.target.value as 'all' | IsraeliBankKind)}>
           {KINDS.map(k => <option key={k} value={k}>{k === 'all' ? reportText('r.all-kinds', 'All kinds') : k}</option>)}
         </select>

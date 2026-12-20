@@ -67,12 +67,12 @@ export default function QueryView() {
     {
       accessorKey: 'date',
       header: reportText('r.rov.col.date', 'Date'),
-      cell: (info) => <span className="font-mono text-slate-700">{info.getValue() as string}</span>
+      cell: (info) => <span className="font-mono text-[var(--text)]">{info.getValue() as string}</span>
     },
     {
       accessorKey: 'id',
       header: reportText('r.col-tx-id', 'Tx ID'),
-      cell: (info) => <span className="font-mono font-bold text-slate-900">{info.getValue() as string}</span>
+      cell: (info) => <span className="font-mono font-bold text-[var(--text)]">{info.getValue() as string}</span>
     },
     {
       accessorKey: 'payee',
@@ -97,7 +97,7 @@ export default function QueryView() {
         return (
           <div className="space-y-0.5">
             {displayedLines.map(({ line: l, key }) => (
-              <div key={key} className="text-xs text-slate-600">
+              <div key={key} className="text-xs text-[var(--muted)]">
                 <span className="font-semibold">{l.accountName}</span> ({formatCurrency(l.amountCents, info.row.original.currency)})
               </div>
             ))}
@@ -110,7 +110,7 @@ export default function QueryView() {
       id: 'total',
       header: reportText('r.amount', 'Amount'),
       cell: (info) => {
-        return <span className="font-mono font-bold text-slate-900">{formatCurrency(getAbsoluteTotal(info.row.original), info.row.original.currency)}</span>;
+        return <span className="font-mono font-bold text-[var(--text)]">{formatCurrency(getAbsoluteTotal(info.row.original), info.row.original.currency)}</span>;
       }
     }
   ], [reportText]);
@@ -149,13 +149,13 @@ export default function QueryView() {
   return (
     <div className="p-6 md:p-8 space-y-8 max-w-7xl mx-auto">
       <RangeReportSourceNote source={source} testId="query-source" what="these matches" />
-      {total > queryResults.length && <p className="text-xs text-neutral-600" data-testid="query-limited">Showing the first {queryResults.length} of {total} matching entries. Narrow the dates or the search to see the rest.</p>}
+      {total > queryResults.length && <p className="text-xs text-[var(--muted)]" data-testid="query-limited">Showing the first {queryResults.length} of {total} matching entries. Narrow the dates or the search to see the rest.</p>}
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[var(--line)]">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Ad-Hoc Deterministic Query Builder</h1>
-            <span className="px-2.5 py-0.5 bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold rounded-full uppercase">
+            <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight">Ad-Hoc Deterministic Query Builder</h1>
+            <span className="px-2.5 py-0.5 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass)] text-xs font-bold rounded-full uppercase">
               Fava BQL Spec
             </span>
           </div>
@@ -167,14 +167,14 @@ export default function QueryView() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => setShowSaveModal(true)}
-            className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+            className="px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
           >
-            <Bookmark aria-hidden="true" size={14} className="text-indigo-600" />
+            <Bookmark aria-hidden="true" size={14} className="text-[var(--brass)]" />
             <span>Save Query</span>
           </button>
           <button
             onClick={handleExportCSV}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
+            className="px-4 py-2 bg-[var(--brass)] hover:bg-[var(--brass)] text-[var(--on-brass)] font-bold text-xs rounded-xl transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
           >
             <Download aria-hidden="true" size={14} />
             <span>Export CSV</span>
@@ -183,15 +183,15 @@ export default function QueryView() {
       </div>
 
       {/* Query Filter Controls Box */}
-      <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-2xs space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h2 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-            <Filter aria-hidden="true" size={14} className="text-indigo-600" />
+      <div className="p-6 bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-2xs space-y-4">
+        <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
+          <h2 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-2">
+            <Filter aria-hidden="true" size={14} className="text-[var(--brass)]" />
             <span>Query Filters & Criteria</span>
           </h2>
           <button
             onClick={() => { setMinText(''); setQueryFilter({ searchTerm: '', startDate: '', endDate: '', minAmountCents: undefined, maxAmountCents: undefined, accountIds: [], status: 'all' }); }}
-            className="text-xs text-[var(--muted)] hover:text-slate-600 font-medium"
+            className="text-xs text-[var(--muted)] hover:text-[var(--muted)] font-medium"
           >
             Reset All
           </button>
@@ -199,7 +199,7 @@ export default function QueryView() {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <Labelled labelClassName="block text-xs font-semibold text-slate-700 mb-1" label="Text Search">
+            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="Text Search">
               <input
                 type="text"
                 value={queryFilter.searchTerm || ''}
@@ -207,37 +207,37 @@ export default function QueryView() {
                 aria-describedby="query-text-limit"
                 onChange={e => setQueryFilter({ ...queryFilter, searchTerm: e.target.value.slice(0, ENTRY_QUERY_TEXT_MAX) })}
                 placeholder="Search payee, memo, tx #..."
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
               />
             </Labelled>
             {/* the server takes at most this much search text (CodeRabbit on #516) */}
-            <p id="query-text-limit" className="mt-1 text-xs text-slate-600">Up to {ENTRY_QUERY_TEXT_MAX} characters.</p>
+            <p id="query-text-limit" className="mt-1 text-xs text-[var(--muted)]">Up to {ENTRY_QUERY_TEXT_MAX} characters.</p>
           </div>
 
           <div>
-            <Labelled labelClassName="block text-xs font-semibold text-slate-700 mb-1" label="Start Date">
+            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="Start Date">
               <input
                 type="date"
                 value={queryFilter.startDate || ''}
                 onChange={e => setQueryFilter({ ...queryFilter, startDate: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
               />
             </Labelled>
           </div>
 
           <div>
-            <Labelled labelClassName="block text-xs font-semibold text-slate-700 mb-1" label="End Date">
+            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="End Date">
               <input
                 type="date"
                 value={queryFilter.endDate || ''}
                 onChange={e => setQueryFilter({ ...queryFilter, endDate: e.target.value })}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
               />
             </Labelled>
           </div>
 
           <div>
-            <Labelled labelClassName="block text-xs font-semibold text-slate-700 mb-1" label={`Min Amount (${bookCurrency})`}>
+            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={`Min Amount (${bookCurrency})`}>
               <input
                 type="number"
                 value={minText}
@@ -251,11 +251,11 @@ export default function QueryView() {
                   if (cents !== undefined) setQueryFilter({ ...queryFilter, minAmountCents: cents });
                 }}
                 placeholder="0.00"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="input-field w-full px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
               />
             </Labelled>
             {minRefused && (
-              <p id="query-min-refused" role="alert" data-testid="query-min-refused" className="mt-1 text-xs text-rose-700">
+              <p id="query-min-refused" role="alert" data-testid="query-min-refused" className="mt-1 text-xs text-[var(--neg)]">
                 {queryFilter.minAmountCents === undefined
                   ? 'This amount cannot be used as a minimum; no minimum applies until a valid amount is entered.'
                   : 'This amount cannot be used as a minimum; the last valid minimum still applies.'}
@@ -276,27 +276,27 @@ export default function QueryView() {
 
       {/* Save Query Modal */}
       {showSaveModal && (
-        <div {...overlayDialogProps} className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 max-w-md w-full">
-            <h2 id={overlayTitleId} className="text-base font-bold text-slate-900 mb-2">Save Custom Ledger Query</h2>
+        <div {...overlayDialogProps} className="fixed inset-0 z-50 bg-[var(--surface)]/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[var(--panel)] rounded-2xl shadow-2xl border border-[var(--line)] p-6 max-w-md w-full">
+            <h2 id={overlayTitleId} className="text-base font-bold text-[var(--text)] mb-2">Save Custom Ledger Query</h2>
             <p className="text-xs text-[var(--muted)] mb-4">Saved queries can be executed instantly at any time from your Saved Views drawer.</p>
             <input aria-label="Saved query name"
               type="text"
               value={savedQueryName}
               onChange={e => setSavedQueryName(e.target.value)}
               placeholder="e.g. Transactions > $5k in Q3"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 mb-6 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="input-field w-full px-3.5 py-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] mb-6 focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
             />
             <div className="flex items-center justify-end gap-3">
               <button
                 onClick={closeSaveModal}
-                className="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl"
+                className="px-4 py-2 text-xs font-bold text-[var(--muted)] hover:bg-[var(--surface)] rounded-xl"
               >
                 Cancel
               </button>
               <button
                 onClick={handleSaveQuery}
-                className="px-4 py-2 text-xs font-bold btn-tonal hover:bg-indigo-500 rounded-xl shadow-xs"
+                className="px-4 py-2 text-xs font-bold btn-tonal hover:bg-[var(--brass)] rounded-xl shadow-xs"
               >
                 Save Preset
               </button>

@@ -24,6 +24,7 @@ import type { AccountantPack, AccountantPackSection } from '../../lib/accountant
 import { downloadCsv } from '../../lib/csvExport';
 import { formatCurrency, getLocalDateISO, workspaceYearMonth } from '../../lib/utils';
 import ReportTableScroll from './ReportTableScroll';
+import ExpandableSection from '../ui/ExpandableSection';
 import { useReportText, fill } from './useReportText';
 
 /** A ledger can hold tens of thousands of lines; the screen and the printed pack show this many, the CSV has every row. */
@@ -56,10 +57,12 @@ function SectionPreview({ section, currency }: { section: AccountantPackSection;
     cells: cells.map(cell => String(cell ?? '')),
   }));
   return (
-    <details open className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4" data-accountant-section={section.key}>
-      <summary className="cursor-pointer text-sm font-semibold">
-        {section.title} · {fill(section.rows.length === 1 ? reportText('r.n-row', '{n} row') : reportText('r.n-rows', '{n} rows'), { n: section.rows.length.toLocaleString('en-US') })} · {section.fileName}
-      </summary>
+    <ExpandableSection
+      defaultOpen
+      dataAttributes={{ 'data-accountant-section': section.key }}
+      className="bg-[var(--surface)]"
+      title={<>{section.title} · {fill(section.rows.length === 1 ? reportText('r.n-row', '{n} row') : reportText('r.n-rows', '{n} rows'), { n: section.rows.length.toLocaleString('en-US') })} · {section.fileName}</>}
+    >
       <ul className="mt-2 list-disc ps-5 text-xs text-[var(--muted)]">
         {section.notes.map(note => <li key={note}>{note}</li>)}
       </ul>
@@ -92,7 +95,7 @@ function SectionPreview({ section, currency }: { section: AccountantPackSection;
           {section.rows.length.toLocaleString('en-US')} {reportText('r.rows-for-the-period', 'rows for the period.')}
         </p>
       )}
-    </details>
+    </ExpandableSection>
   );
 }
 
@@ -206,12 +209,12 @@ export default function AccountantExportPackView({ startDate: pageStartDate, end
         <label className="text-xs font-semibold">
           <span className="mb-1 block">{reportText('r.from', 'From')}</span>
           <input aria-label={reportText('r.pack-start-date', 'Pack start date')} type="date" value={startDate} onChange={event => setStartDate(event.target.value)}
-            className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-sm" />
+            className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-sm" />
         </label>
         <label className="text-xs font-semibold">
           <span className="mb-1 block">{reportText('r.to', 'To')}</span>
           <input aria-label={reportText('r.pack-end-date', 'Pack end date')} type="date" value={endDate} onChange={event => setEndDate(event.target.value)}
-            className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-sm" />
+            className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-sm" />
         </label>
         <label className="flex min-h-11 items-center gap-2 text-xs">
           <input type="checkbox" checked={includeEmptyAccounts} onChange={event => setIncludeEmptyAccounts(event.target.checked)} />

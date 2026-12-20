@@ -286,7 +286,7 @@ export default function PettyCashView() {
               id="petty-cash-box"
               value={boxAccountId}
               onChange={e => remember({ boxAccountId: e.target.value || undefined })}
-              className={inputClass}
+              className={['input-field', inputClass].filter(Boolean).join(' ')}
             >
               <option value="">Choose the cash account that is the box…</option>
               {boxes.map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
@@ -318,33 +318,33 @@ export default function PettyCashView() {
                     <ReceiptText className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" /> Spend from petty cash
                   </h2>
                   {!categories.length && (
-                    <p role="alert" className="text-sm text-amber-700 flex items-start gap-2">
+                    <p role="alert" className="text-sm text-[var(--warn)] flex items-start gap-2">
                       <AlertTriangle className="w-4 h-4 mt-0.5" aria-hidden="true" />
                       <span>This workspace has no expense account to book the spending to. Add one in the chart of accounts — {BRAND_NAME} does not invent accounts.</span>
                     </p>
                   )}
                   <div>
                     <label htmlFor="petty-spend-amount" className={labelClass}>Amount</label>
-                    <input id="petty-spend-amount" inputMode="decimal" value={spend.amount} onChange={e => setSpend(c => ({ ...c, amount: e.target.value }))} placeholder="0.00" className={inputClass} />
+                    <input id="petty-spend-amount" inputMode="decimal" value={spend.amount} onChange={e => setSpend(c => ({ ...c, amount: e.target.value }))} placeholder="0.00" className={['input-field', inputClass].filter(Boolean).join(' ')} />
                   </div>
                   <div>
                     <label htmlFor="petty-spend-category" className={labelClass}>Category (expense account)</label>
-                    <select id="petty-spend-category" value={spend.categoryAccountId} onChange={e => setSpend(c => ({ ...c, categoryAccountId: e.target.value }))} className={inputClass}>
+                    <select id="petty-spend-category" value={spend.categoryAccountId} onChange={e => setSpend(c => ({ ...c, categoryAccountId: e.target.value }))} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                       <option value="">Choose an account…</option>
                       {categories.map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                     </select>
                   </div>
                   <div>
                     <label htmlFor="petty-spend-note" className={labelClass}>Note</label>
-                    <input id="petty-spend-note" value={spend.note} onChange={e => setSpend(c => ({ ...c, note: e.target.value }))} placeholder="e.g. stamps" className={inputClass} />
+                    <input id="petty-spend-note" value={spend.note} onChange={e => setSpend(c => ({ ...c, note: e.target.value }))} placeholder="e.g. stamps" className={['input-field', inputClass].filter(Boolean).join(' ')} />
                   </div>
                   <div>
                     <label htmlFor="petty-spend-receipt" className={labelClass}>Receipt number (optional)</label>
-                    <input id="petty-spend-receipt" value={spend.receipt} onChange={e => setSpend(c => ({ ...c, receipt: e.target.value }))} placeholder="e.g. PC-0042" className={inputClass} />
+                    <input id="petty-spend-receipt" value={spend.receipt} onChange={e => setSpend(c => ({ ...c, receipt: e.target.value }))} placeholder="e.g. PC-0042" className={['input-field', inputClass].filter(Boolean).join(' ')} />
                   </div>
                   <div>
                     <label htmlFor="petty-spend-date" className={labelClass}>Date</label>
-                    <input id="petty-spend-date" type="date" value={spend.date} onChange={e => setSpend(c => ({ ...c, date: e.target.value }))} className={inputClass} />
+                    <input id="petty-spend-date" type="date" value={spend.date} onChange={e => setSpend(c => ({ ...c, date: e.target.value }))} className={['input-field', inputClass].filter(Boolean).join(' ')} />
                   </div>
                   {refusals['spend'] && <p role="alert" className="text-sm text-[var(--neg)]">{refusals['spend']}</p>}
                   <button type="button" disabled={busy} onClick={recordSpend} className={buttonClass}>Record the spending</button>
@@ -356,18 +356,18 @@ export default function PettyCashView() {
                   </h2>
                   <div>
                     <label htmlFor="petty-topup-amount" className={labelClass}>Amount</label>
-                    <input id="petty-topup-amount" inputMode="decimal" value={topUp.amount} onChange={e => setTopUp(c => ({ ...c, amount: e.target.value }))} placeholder="0.00" className={inputClass} />
+                    <input id="petty-topup-amount" inputMode="decimal" value={topUp.amount} onChange={e => setTopUp(c => ({ ...c, amount: e.target.value }))} placeholder="0.00" className={['input-field', inputClass].filter(Boolean).join(' ')} />
                   </div>
                   <div>
                     <label htmlFor="petty-topup-bank" className={labelClass}>From bank account</label>
-                    <select id="petty-topup-bank" value={topUp.bankAccountId} onChange={e => setTopUp(c => ({ ...c, bankAccountId: e.target.value }))} className={inputClass}>
+                    <select id="petty-topup-bank" value={topUp.bankAccountId} onChange={e => setTopUp(c => ({ ...c, bankAccountId: e.target.value }))} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                       <option value="">Choose an account…</option>
                       {boxes.filter(a => a.id !== box.id).map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                     </select>
                   </div>
                   <div>
                     <label htmlFor="petty-topup-date" className={labelClass}>Date</label>
-                    <input id="petty-topup-date" type="date" value={topUp.date} onChange={e => setTopUp(c => ({ ...c, date: e.target.value }))} className={inputClass} />
+                    <input id="petty-topup-date" type="date" value={topUp.date} onChange={e => setTopUp(c => ({ ...c, date: e.target.value }))} className={['input-field', inputClass].filter(Boolean).join(' ')} />
                   </div>
                   {refusals['top-up'] && <p role="alert" className="text-sm text-[var(--neg)]">{refusals['top-up']}</p>}
                   <button type="button" disabled={busy} onClick={recordTopUp} className={buttonClass}>Record the top-up</button>
@@ -379,21 +379,21 @@ export default function PettyCashView() {
                   </h2>
                   <div>
                     <label htmlFor="petty-count-amount" className={labelClass}>Cash in the box (counted)</label>
-                    <input id="petty-count-amount" inputMode="decimal" value={count.counted} onChange={e => setCount(c => ({ ...c, counted: e.target.value }))} placeholder="0.00" className={inputClass} />
+                    <input id="petty-count-amount" inputMode="decimal" value={count.counted} onChange={e => setCount(c => ({ ...c, counted: e.target.value }))} placeholder="0.00" className={['input-field', inputClass].filter(Boolean).join(' ')} />
                   </div>
                   <div>
                     <label htmlFor="petty-count-overshort" className={labelClass}>Over/short account</label>
-                    <select id="petty-count-overshort" value={countDraft.overShortAccountId} onChange={e => remember({ overShortAccountId: e.target.value || undefined })} className={inputClass}>
+                    <select id="petty-count-overshort" value={countDraft.overShortAccountId} onChange={e => remember({ overShortAccountId: e.target.value || undefined })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                       <option value="">Choose an expense account…</option>
                       {overShortAccounts.map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                     </select>
                   </div>
                   <div>
                     <label htmlFor="petty-count-date" className={labelClass}>Date</label>
-                    <input id="petty-count-date" type="date" value={count.date} onChange={e => setCount(c => ({ ...c, date: e.target.value }))} className={inputClass} />
+                    <input id="petty-count-date" type="date" value={count.date} onChange={e => setCount(c => ({ ...c, date: e.target.value }))} className={['input-field', inputClass].filter(Boolean).join(' ')} />
                   </div>
                   {countDiff !== null && (
-                    <p className={cn('text-sm font-medium', countDiff === 0 ? 'text-[var(--pos)]' : 'text-amber-700')}>
+                    <p className={cn('text-sm font-medium', countDiff === 0 ? 'text-[var(--pos)]' : 'text-[var(--warn)]')}>
                       {countDiff === 0
                         ? 'The count agrees with the books — nothing to post.'
                         : `${money(Math.abs(countDiff))} ${countDiff < 0 ? 'short of' : 'over'} the ${money(balance)} the books say.`}

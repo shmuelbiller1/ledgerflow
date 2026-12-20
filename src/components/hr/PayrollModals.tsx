@@ -96,7 +96,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
               placeholder="e.g. Alex Morgan"
               value={empName}
               onChange={e => setEmpName(e.target.value)}
-              className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+              className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
             />
           </Labelled>
         </div>
@@ -109,7 +109,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                 placeholder="alex@company.com"
                 value={empEmail}
                 onChange={e => setEmpEmail(e.target.value)}
-                className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
               />
             </Labelled>
           </div>
@@ -120,7 +120,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                 placeholder="Senior Engineer"
                 value={empRole}
                 onChange={e => setEmpRole(e.target.value)}
-                className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
               />
             </Labelled>
           </div>
@@ -134,7 +134,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                 placeholder="95000"
                 value={empSalary}
                 onChange={e => setEmpSalary(e.target.value)}
-                className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden font-mono"
+                className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden font-mono"
               />
             </Labelled>
           </div>
@@ -143,7 +143,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
               <select
                 value={empFrequency}
                 onChange={e => setEmpFrequency(e.target.value as Employee['payFrequency'])}
-                className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
               >
                 <option value="Weekly">Weekly (52/yr)</option>
                 <option value="Bi-Weekly">Bi-Weekly (26/yr)</option>
@@ -156,7 +156,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
         <div>
           <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Worker type">
             <select value={empWorkerType} onChange={e => setEmpWorkerType(e.target.value === 'contractor' ? 'contractor' : 'employee')}
-              className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden">
+              className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden">
               <option value="employee">Employee on the payroll (taxes withheld)</option>
               <option value="contractor">Contractor (paid in full, nothing withheld; 1099-NEC)</option>
             </select>
@@ -169,7 +169,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
               <select
                 value={empStatus}
                 onChange={e => setEmpStatus(e.target.value as Employee['filingStatus'])}
-                className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
               >
                 <option value="Single">Single</option>
                 <option value="Married">Married Filing Jointly</option>
@@ -185,19 +185,19 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
                 placeholder="CA / NY / TX"
                 value={empState}
                 onChange={e => setEmpState(e.target.value.toUpperCase())}
-                className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden uppercase"
+                className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden uppercase"
               />
             </Labelled>
           </div>
           {localTaxCity && <div className="col-span-2"><Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Local income tax">
-            <select value={empLocalTax} onChange={e => setEmpLocalTax(e.target.value)} className="w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-neutral-500 focus:outline-hidden">
+            <select value={empLocalTax} onChange={e => setEmpLocalTax(e.target.value)} className="input-field w-full p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden">
               <option value="">None (does not live or work in a taxing city)</option>
               <option value={localTaxCity.cityCode}>{localTaxCity.cityName} (estimate)</option>
             </select>
           </Labelled></div>}
         </div>}
 
-        {employeeError && <p role="alert" className="text-sm text-red-700">{employeeError}</p>}
+        {employeeError && <p role="alert" className="text-sm text-[var(--neg)]">{employeeError}</p>}
         <div className="pt-2 flex items-center justify-end gap-2">
           <button
             type="button"
@@ -211,7 +211,7 @@ export const AddEmployeeModal: React.FC<AddEmployeeModalProps> = ({
             type="button"
             onClick={onSave}
             disabled={!empName || !empSalary || employeeSaving || !canWrite}
-            className="px-4 py-2 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Check aria-hidden="true" className="w-3.5 h-3.5" />
             {employeeSaving ? 'Saving employee…' : 'Save Employee'}
@@ -301,13 +301,13 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
                 type="date"
                 value={runPayDate}
                 onChange={e => setRunPayDate(e.target.value)}
-                className="w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg"
+                className="input-field w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg"
               />
             </Labelled>
           </div>
           <div>
             <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Who is paid">
-              <select value={runSchedule} onChange={e => setRunSchedule(e.target.value as typeof runSchedule)} className="w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
+              <select value={runSchedule} onChange={e => setRunSchedule(e.target.value as typeof runSchedule)} className="input-field w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
                 <option value="all">Everyone (each one period of their own schedule)</option>
                 <option value="Monthly">Monthly-paid people</option>
                 <option value="Bi-Weekly">People paid every two weeks</option>
@@ -323,7 +323,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
           ] as const).map(([label, value, set, options]) => (
             <div key={label}>
               <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label={label}>
-                <select value={value} onChange={e => set(e.target.value)} className="w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
+                <select value={value} onChange={e => set(e.target.value)} className="input-field w-full p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
                   <option value="">Choose…</option>
                   {options.map(acc => <option key={acc.id} value={acc.id}>{acc.code ? `${acc.code} · ` : ''}{acc.name}</option>)}
                 </select>
@@ -331,7 +331,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
             </div>
           ))}
         </div>
-        {postError && <p role="alert" className="text-rose-700">{postError}</p>}
+        {postError && <p role="alert" className="text-[var(--neg)]">{postError}</p>}
         <StaleTaxTablesNotice family="us-federal-payroll" date={runPayDate} />
 
         {/* Calculation Summary KPIs */}
@@ -342,11 +342,11 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
           </div>
           <div>
             <div className="text-xs text-[var(--muted)]">Employee Withholdings</div>
-            <div className="font-mono font-bold text-rose-600">{formatCurrency(calculatedPayRun.totalTaxWithheldCents)}</div>
+            <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalTaxWithheldCents)}</div>
           </div>
           <div>
             <div className="text-xs text-[var(--muted)]">Employer Taxes</div>
-            <div className="font-mono font-bold text-rose-600">{formatCurrency(calculatedPayRun.totalEmployerTaxesCents)}</div>
+            <div className="font-mono font-bold text-[var(--neg)]">{formatCurrency(calculatedPayRun.totalEmployerTaxesCents)}</div>
           </div>
           <div>
             <div className="text-xs text-[var(--muted)]">Net Distribution</div>
@@ -364,7 +364,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
             rowKey={item => item.employee.id}
             tableClassName="w-full text-left text-xs"
             headRowClassName="bg-[var(--panel)] border-b border-[var(--line)] text-[var(--muted)] font-semibold"
-            bodyClassName="divide-y divide-neutral-100"
+            bodyClassName="divide-y divide-[var(--line)]"
             columns={[
               { header: "Employee", className: "py-2 px-3 font-medium text-[var(--text)]", headClassName: "py-2 px-3", cell: (item) => <EmployeeInlineDetails employee={item.employee} /> },
               { header: "Gross", align: 'right', className: "py-2 px-3 font-mono", headClassName: "py-2 px-3", cell: (item) => formatCurrency(item.calc.grossPayCents) },
@@ -380,7 +380,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
       <div className="p-4 border-t border-[var(--line)] bg-[var(--panel)] flex items-center justify-between">
         <button
           onClick={onClose}
-          className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-neutral-200 rounded-lg transition-colors cursor-pointer"
+          className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors cursor-pointer"
         >
           Cancel
         </button>
@@ -389,7 +389,7 @@ export const ExecutePayRunModal: React.FC<ExecutePayRunModalProps> = ({
           onClick={onSubmit}
           disabled={posting || !canRunPayroll || !postingOn || staleTaxTable('us-federal-payroll', runPayDate) !== null}
           title={!canRunPayroll ? 'Owners and accountants post pay runs' : staleTaxTable('us-federal-payroll', runPayDate) ? 'The payroll tax tables need updating for this date' : postingOn ? undefined : 'Posting estimated pay runs is off'}
-          className="px-4 py-2 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+          className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer disabled:opacity-50"
         >
           <Check aria-hidden="true" className="w-3.5 h-3.5" />
           {posting ? (needsApproval ? 'Sending…' : 'Posting…') : needsApproval ? 'Send the pay run for approval' : 'Post the pay run to the ledger'}

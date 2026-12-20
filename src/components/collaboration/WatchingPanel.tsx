@@ -1,6 +1,7 @@
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import React, { useEffect, useState } from 'react';
+import ExpandableSection from '../ui/ExpandableSection';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -76,29 +77,28 @@ export default function WatchingPanel() {
   };
 
   return (
-    <details className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-sm">
-      <summary className="cursor-pointer font-semibold text-[var(--text)]">Records I watch ({watches ? watches.length : loadError ? 'unavailable' : '…'})</summary>
+    <ExpandableSection title={`Records I watch (${watches ? watches.length : loadError ? 'unavailable' : '…'})`} className="bg-[var(--surface)] text-sm">
       <p className="mt-2 text-xs text-[var(--muted)]">Once a day you are told about any of these that changed, or was deleted, since you were last told.</p>
       {loadError && <div role="alert" className="mt-2 text-xs text-[var(--neg)]">Could not load watched records: {loadError} <button type="button" className="min-h-11 underline" onClick={() => setVersion(v => v + 1)}>Retry loading watched records</button></div>}
       <ul className="mt-2 divide-y divide-[var(--line)]">
         {watches && watches.length === 0 && <li className="py-2 text-[var(--muted)]">You are not watching anything.</li>}
         {(watches || []).map(w => (
           <li key={w.id} className="py-2 flex items-center justify-between gap-2">
-            <button type="button" onClick={() => openRecord({ type: w.record.type, id: w.record.id })} className="text-indigo-600 dark:text-indigo-400 hover:underline"><bdi>{w.record.label}</bdi></button>
-            <button type="button" onClick={() => void stop(w)} className="text-xs text-rose-600 hover:underline">Stop watching<span className="sr-only"> {w.record.label}</span></button>
+            <button type="button" onClick={() => openRecord({ type: w.record.type, id: w.record.id })} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline"><bdi>{w.record.label}</bdi></button>
+            <button type="button" onClick={() => void stop(w)} className="text-xs text-[var(--neg)] hover:underline">Stop watching<span className="sr-only"> {w.record.label}</span></button>
           </li>
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-[var(--muted)]">Watch
-          <select value={type} onChange={e => { setType(e.target.value as RecordType | ''); setId(''); }} className={field}>
+          <select value={type} onChange={e => { setType(e.target.value as RecordType | ''); setId(''); }} className={['input-field', field].filter(Boolean).join(' ')}>
             <option value="">Choose a kind…</option>
             {TASK_RECORD_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
         </label>
         {type && (
           <label className="flex flex-col gap-1 text-[var(--muted)] flex-1 min-w-60">Which one
-            <select value={id} onChange={e => setId(e.target.value)} className={field}>
+            <select value={id} onChange={e => setId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
               <option value="">Choose…</option>
               {choices.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
@@ -106,6 +106,6 @@ export default function WatchingPanel() {
         )}
         <button type="button" disabled={!type || !id || !watches} onClick={() => void watch()} className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">Watch it</button>
       </div>
-    </details>
+    </ExpandableSection>
   );
 }

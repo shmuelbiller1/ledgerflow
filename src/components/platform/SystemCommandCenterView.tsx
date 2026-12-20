@@ -34,8 +34,8 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
         </div>
 
         <div className="flex items-center gap-4">
-          <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] flex items-center gap-3 shadow-3xs">
-            <div className={cn("w-3 h-3 rounded-full", telemetry ? "bg-emerald-500" : "bg-amber-500")} />
+          <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl flex items-center gap-3 shadow-3xs">
+            <div className={cn("w-3 h-3 rounded-full", telemetry ? "bg-[var(--pos)]" : "bg-[var(--warn)]")} />
             <div>
               <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest leading-none">Admin telemetry</p>
               <p className="text-xs font-bold text-[var(--muted)] uppercase mt-0.5 tracking-wider">{telemetry ? 'Telemetry loaded' : 'Telemetry unavailable'}</p>
@@ -92,10 +92,10 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
             <AuditLogViewer />
           ) : activeMainTab === 'lexicon' ? (
             <div className="space-y-8">
-              <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[32px] shadow-3xs overflow-hidden">
+              <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
                 <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]">
                   <div className="flex items-center gap-3">
-                    <BookA aria-hidden="true" size={16} className="text-[#0047AB]" />
+                    <BookA aria-hidden="true" size={16} className="text-[var(--brass)]" />
                     <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Global Lexicon Override</h2>
                   </div>
                 </div>
@@ -110,12 +110,12 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
                         const currentVal = lexiconOverrides[key]?.en || originalVal.en;
                         return (
                           <div key={key} className="space-y-2 p-4 bg-[var(--ink)] rounded-[20px] border border-[var(--line)]">
-                            <Labelled labelClassName="block text-xs font-bold text-slate-700 tracking-wide break-all" label={<>{key}</>}>
+                            <Labelled labelClassName="block text-xs font-bold text-[var(--text)] tracking-wide break-all" label={<>{key}</>}>
                               <input
                                 type="text"
                                 value={currentVal}
                                 onChange={e => setLexiconOverride(key, 'en', e.target.value)}
-                                className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-sm font-medium focus:border-[#0047AB] focus:ring-2 focus:ring-[#0047AB]/20 transition-all"
+                                className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-sm font-medium focus:border-[var(--brass)] focus:ring-2 focus:ring-[var(--brass)]/20 transition-all"
                               />
                             </Labelled>
                           </div>
@@ -136,8 +136,8 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
           <span className="text-xs font-medium uppercase tracking-wider text-[var(--muted)]">Hooking operational datastream...</span>
         </div>
           ) : !telemetry || !telemetry.tenants ? (
-        <div className="h-96 flex flex-col items-center justify-center gap-4 border border-dashed border-[var(--line)] rounded-[32px]">
-          <AlertOctagon aria-hidden="true" size={40} className="text-rose-500 opacity-60" />
+        <div className="h-96 flex flex-col items-center justify-center gap-4 border border-dashed border-[var(--line)] rounded-xl">
+          <AlertOctagon aria-hidden="true" size={40} className="text-[var(--neg)] opacity-60" />
           <div className="text-center">
             <h2 className="text-sm font-black text-[var(--text)] uppercase tracking-wider">Interface Refused</h2>
             <p role="alert" className="text-xs text-[var(--muted)] mt-1">{telemetryError || 'Unable to load backend metrics.'}</p>
@@ -168,14 +168,14 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
       {/* Bulk Synchronization Progress Success Modal */}
       <AnimatePresence>
         {showBulkSuccess && (
-          <div {...overlay2DialogProps} className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center z-[250] p-4">
+          <div {...overlay2DialogProps} className="fixed inset-0 bg-[var(--surface)]/60 backdrop-blur-xs flex items-center justify-center z-[250] p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-[var(--surface)] rounded-[32px] border border-[var(--line)] shadow-2xl p-4 md:p-8 max-w-sm w-full text-center relative"
+              className="bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-2xl p-4 md:p-8 max-w-sm w-full text-center relative"
             >
-              <div className="mx-auto w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4">
+              <div className="mx-auto w-12 h-12 bg-[var(--pos)]/10 text-[var(--pos)] rounded-full flex items-center justify-center mb-4">
                 <CheckCircle2 aria-hidden="true" size={24} />
               </div>
               <h2 id={overlay2TitleId} className="text-xl font-black text-[var(--text)] uppercase tracking-tight">Ledger Synchronized</h2>
@@ -185,7 +185,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
               <button
                 type="button"
                 onClick={() => setShowBulkSuccess(false)}
-                className="w-full mt-6 h-11 bg-slate-900 hover:bg-[#0047AB] text-white rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md cursor-pointer"
+                className="w-full mt-6 h-11 bg-[var(--surface)] hover:bg-[var(--brass)] text-[var(--on-brass)] rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-md cursor-pointer"
               >
                 Acknowledge alignment
               </button>

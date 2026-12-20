@@ -21,7 +21,7 @@ export function ConsigneeInvoiceWarning({ customerId, lines, customers }: Consig
   if (warnings.length === 0) return null;
 
   return (
-    <div role="status" className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-[var(--text)] space-y-1">
+    <div role="status" className="mt-2 rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/10 p-3 text-xs text-[var(--text)] space-y-1">
       {warnings.map(w => (
         <p key={w.locationId}>
           Line draws from consignee location <strong><bdi>{w.locationName}</bdi></strong> (assigned to{' '}

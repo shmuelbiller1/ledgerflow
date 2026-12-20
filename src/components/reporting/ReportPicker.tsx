@@ -5,6 +5,7 @@ import { starredReports } from '../../lib/starredReports';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useReportText } from './useReportText';
+import ExpandableSection from '../ui/ExpandableSection';
 
 type GroupId = 'Statements' | 'Sales' | 'Purchases' | 'Stock' | 'Tax' | 'Banking' | 'Analysis';
 const GROUP_ORDER: GroupId[] = ['Statements', 'Sales', 'Purchases', 'Stock', 'Tax', 'Banking', 'Analysis'];
@@ -166,16 +167,19 @@ export default function ReportPicker({ activeTab, onSelect }: { activeTab: strin
     recordRecent(id);
     onSelect(id);
   };
-  return <details className="rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] p-2">
-    <summary className="min-h-11 flex items-center gap-1 cursor-pointer text-sm focus-visible:outline-2"><span className="text-[var(--muted)]">{reportText('r.report-2', 'Report:')}</span> <span className="font-semibold">{label(activeTab)}</span>{reportQuestion(activeTab) && <span className="text-xs text-[var(--muted)]">· {reportQuestion(activeTab)}</span>}<span className="ml-auto text-xs text-[var(--muted)]">{reportText('r.change-2', 'Change')}</span></summary>
-    <div className="space-y-3 pt-2">
+  return <ExpandableSection
+    title={<span className="flex w-full flex-wrap items-center gap-1"><span className="text-[var(--muted)]">{reportText('r.report-2', 'Report:')}</span> <span>{label(activeTab)}</span>{reportQuestion(activeTab) && <span className="text-xs font-normal text-[var(--muted)]">· {reportQuestion(activeTab)}</span>}<span className="ms-auto text-xs font-normal text-[var(--muted)]">{reportText('r.change-2', 'Change')}</span></span>}
+    className="rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)]"
+    bodyClassName="p-2"
+  >
+    <div className="space-y-3">
       <div>
         <label htmlFor="report-picker-search" className="block">{reportText('r.search-reports', 'Search reports')}</label>
-        <input id="report-picker-search" value={query} onChange={e => setQuery(e.target.value)} type="search" className="block min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-3" />
+        <input id="report-picker-search" value={query} onChange={e => setQuery(e.target.value)} type="search" className="input-field block min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-3" />
       </div>
       <div>
         <label htmlFor="report-picker-select" className="block">{reportText('r.choose-report', 'Choose report')}</label>
-        <select id="report-picker-select" value={filtered.some(r => r.id === activeTab) ? activeTab : ''} onChange={e => select(e.target.value)} className="block min-h-11 w-full max-w-full rounded border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-2">
+        <select id="report-picker-select" value={filtered.some(r => r.id === activeTab) ? activeTab : ''} onChange={e => select(e.target.value)} className="input-field block min-h-11 w-full max-w-full rounded border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-2">
           <option value="" disabled>{reportText('r.select-a-report', 'Select a report')}</option>
           {GROUP_ORDER.map(group => <optgroup key={group} label={group}>
             {filtered.filter(r => (REPORT_GROUP[r.id] || 'Analysis') === group).map(r => <option key={r.id} value={r.id} title={reportQuestion(r.id) || undefined}>{r.label.en}</option>)}
@@ -203,5 +207,5 @@ export default function ReportPicker({ activeTab, onSelect }: { activeTab: strin
         {syncStatus === 'device' && reportText('r.recent-reports-and-pinned-pages-are-saved-on-thi', 'Recent reports and pinned pages are saved on this device for these books.')}
       </p>
     </div>
-  </details>;
+  </ExpandableSection>;
 }

@@ -21,6 +21,7 @@ import SavedViewsBar from './ui/SavedViewsBar';
 import { cn } from '../lib/utils';
 import DashboardWidgets from './dashboard/DashboardWidgets';
 import FirstWeekChecklist from './dashboard/FirstWeekChecklist';
+import ExpandableSection from './ui/ExpandableSection';
 
 import { useShallow } from 'zustand/react/shallow';
 import SinceLastVisitCard from './SinceLastVisitCard';
@@ -160,10 +161,9 @@ export default function Dashboard() {
         </section>
       )}
 
-      <details className="group border-t border-[var(--line)] pt-2 open:pb-2">
-        <summary className="min-h-11 flex items-center gap-2 cursor-pointer text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--brass)]">{dashText('dashboard.guide.title', 'First-hour bookkeeping guide')}<span className="ms-auto text-xs font-normal text-[var(--muted)] group-open:hidden">{dashText('dashboard.guide.show', 'Show')}</span><span className="ms-auto text-xs font-normal text-[var(--muted)] hidden group-open:inline">{dashText('dashboard.guide.hide', 'Hide')}</span></summary>
+      <ExpandableSection title={dashText('dashboard.guide.title', 'First-hour bookkeeping guide')}>
         <FirstHourGuide />
-      </details>
+      </ExpandableSection>
       <DashboardWidgets afterTopBar={<FirstWeekChecklist key={`${currentUserId || 'guest'}:${currentWorkspaceId || 'none'}`} />}>
         <SinceLastVisitCard />
         <NeedsAttentionCard />
@@ -198,11 +198,11 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setTemplateSelectorOpen(true)}
-              className="flex items-center gap-3 p-3 rounded-lg text-start transition-colors min-h-11 hover:bg-[var(--elevated)]"
+              className="btn-tonal flex items-center gap-3 p-3 text-start min-h-11"
             >
               <div className={cn(
                 "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
-                hasAccounts ? "bg-emerald-500/10 text-emerald-500" : "bg-[var(--brass)]/10 text-[var(--brass)]"
+                hasAccounts ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass)]"
               )}>
                 {hasAccounts ? <CheckCircle2 size={16} aria-hidden="true" /> : <Layers size={16} aria-hidden="true" />}
               </div>
@@ -217,11 +217,11 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => setActiveTab('banking')}
-              className="flex items-center gap-3 p-3 rounded-lg text-start transition-colors min-h-11 hover:bg-[var(--elevated)]"
+              className="btn-tonal flex items-center gap-3 p-3 text-start min-h-11"
             >
               <div className={cn(
                 "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
-                hasTransactions ? "bg-emerald-500/10 text-emerald-500" : "bg-indigo-500/10 text-indigo-500"
+                hasTransactions ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass)]"
               )}>
                 {hasTransactions ? <CheckCircle2 size={16} aria-hidden="true" /> : <UploadCloud size={16} aria-hidden="true" />}
               </div>
@@ -236,11 +236,11 @@ export default function Dashboard() {
             <button
               type="button"
               onClick={() => hasTransactions ? setActiveTab('reconciliation') : setQuickEntryOpen(true)}
-              className="flex items-center gap-3 p-3 rounded-lg text-start transition-colors min-h-11 hover:bg-[var(--elevated)]"
+              className="btn-tonal flex items-center gap-3 p-3 text-start min-h-11"
             >
               <div className={cn(
                 "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
-                hasTransactions ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"
+                hasTransactions ? "bg-[var(--pos)]/10 text-[var(--pos)]" : "bg-[var(--brass-soft)] text-[var(--brass)]"
               )}>
                 {hasTransactions ? <CheckCircle2 size={16} aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
               </div>
@@ -259,7 +259,10 @@ export default function Dashboard() {
       <SavedViewsBar />
 
       </DashboardWidgets>
-      <details className="border-t border-[var(--line)] pt-2"><summary className="min-h-11 flex items-center cursor-pointer font-semibold">{dashText('dashboard.planner.title', 'Live tax and spending planning')}</summary><p className="text-sm text-[var(--muted)] mb-3">{dashText('dashboard.planner.help', 'This planner uses current cash and future assumptions independently of the dashboard reporting dates.')}</p><TaxReserveWidget /></details>
+      <ExpandableSection title={dashText('dashboard.planner.title', 'Live tax and spending planning')}>
+        <p className="text-sm text-[var(--muted)] mb-3">{dashText('dashboard.planner.help', 'This planner uses current cash and future assumptions independently of the dashboard reporting dates.')}</p>
+        <TaxReserveWidget />
+      </ExpandableSection>
     </div>
   );
 }

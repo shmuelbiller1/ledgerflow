@@ -105,7 +105,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
         <div className="p-5 space-y-3 text-sm">
           <p className="text-xs text-[var(--muted)]">{item.quantityAtHand} on hand now. Every change below was recorded with the entry it belongs to.</p>
           {error && <p role="alert" className="text-xs text-[var(--neg)]">The history could not be loaded: {error}</p>}
-          {problem && <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">{problem}. Count the stock to set it right.</p>}
+          {problem && <p role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}. Count the stock to set it right.</p>}
           {trail && <p className="text-xs text-[var(--muted)]" data-testid="stock-trail-summary">Where it came from: {stockTrailSummary(trail)}</p>}
           {(at.size > 1 || [...at.keys()].some(k => k !== NO_LOCATION)) && (
             <ul aria-label="By location" className="flex flex-wrap gap-2 text-xs">
@@ -118,22 +118,22 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
             <fieldset disabled={moving} className="flex flex-wrap items-end gap-2 text-xs rounded-lg border border-[var(--line)] p-3">
               <legend className="px-1 font-semibold text-[var(--muted)]">Move stock between locations</legend>
               <label className="flex flex-col gap-0.5">From
-                <select value={move.from} onChange={e => setMove(m => ({ ...m, from: e.target.value }))} className="rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1">
+                <select value={move.from} onChange={e => setMove(m => ({ ...m, from: e.target.value }))} className="input-field rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1">
                   {[...at.keys()].map(where => <option key={where || 'none'} value={where}>{locationName(where)} ({at.get(where)})</option>)}
                 </select>
               </label>
               <label className="flex flex-col gap-0.5">To
-                <input list="stock-locations" value={move.to} onChange={e => setMove(m => ({ ...m, to: e.target.value }))} placeholder="Location" className="w-32 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1" />
+                <input list="stock-locations" value={move.to} onChange={e => setMove(m => ({ ...m, to: e.target.value }))} placeholder="Location" className="input-field w-32 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1" />
               </label>
               <datalist id="stock-locations">{nodes.filter(n => n.dimensionId === 'location').map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
               <label className="flex flex-col gap-0.5">How many
-                <input inputMode="decimal" value={move.quantity} onChange={e => setMove(m => ({ ...m, quantity: e.target.value }))} className="w-20 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-right font-mono" />
+                <input inputMode="decimal" value={move.quantity} onChange={e => setMove(m => ({ ...m, quantity: e.target.value }))} className="input-field w-20 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-right font-mono" />
               </label>
               <label className="flex flex-col gap-0.5">Date
-                <input type="date" value={move.date} onChange={e => setMove(m => ({ ...m, date: e.target.value }))} className="rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1" />
+                <input type="date" value={move.date} onChange={e => setMove(m => ({ ...m, date: e.target.value }))} className="input-field rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1" />
               </label>
-              <button type="button" onClick={() => void doMove()} disabled={!move.quantity || Boolean(moveProblem)} className="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Move</button>
-              {moveProblem && <p role="status" className="w-full text-amber-700 dark:text-amber-400">{moveProblem}</p>}
+              <button type="button" onClick={() => void doMove()} disabled={!move.quantity || Boolean(moveProblem)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Move</button>
+              {moveProblem && <p role="status" className="w-full text-[var(--warn)] dark:text-[var(--warn)]">{moveProblem}</p>}
             </fieldset>
           )}
           {moves === null ? <p className="text-xs text-[var(--muted)]">Loading…</p> : moves.length === 0 ? (
@@ -169,7 +169,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
                 {
                   header: 'Change',
                   headClassName: 'text-right font-semibold py-1',
-                  cellProps: (m) => ({ className: `py-1 text-right font-mono ${m.quantity < 0 ? 'text-[var(--neg)]' : 'text-emerald-700 dark:text-emerald-400'}` }),
+                  cellProps: (m) => ({ className: `py-1 text-right font-mono ${m.quantity < 0 ? 'text-[var(--neg)]' : 'text-[var(--pos)] dark:text-[var(--pos)]'}` }),
                   cell: (m) => signed(m.quantity),
                 },
                 { header: 'On hand after', headClassName: 'text-right font-semibold py-1', className: 'py-1 text-right font-mono', cell: (m) => m.quantityAfter },
@@ -190,7 +190,7 @@ export default function StockHistoryDialog({ item, workspaceId, currency, onClos
                           onClose();
                           openRecord({ type: 'transaction', id: String(m.transactionId) });
                         }}
-                        className="text-indigo-600 dark:text-indigo-400 hover:underline"
+                        className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
                       >
                         Entry<span className="sr-only"> of {formatDate(m.date)}</span>
                       </button>
@@ -217,7 +217,7 @@ function TrailCell({ step, labelName }: { step?: TrailStep; labelName: (dimensio
       {step.sourceLine && <span className="text-[var(--muted)]">{step.document?.type === 'vendor-credit' ? ' · ' : ', '}{step.sourceLine}</span>}
       {step.purchaseOrder && <span className="text-[var(--muted)]"> · {step.purchaseOrder.label}{step.purchaseOrder.receipts.length ? ` (received ${step.purchaseOrder.receipts.join(', ')})` : ''}</span>}
       {step.labels && <span className="block text-[var(--muted)]">{Object.entries(step.labels).map(([dim, id]) => <bdi key={dim}>{labelName(dim, id)}</bdi>).reduce<React.ReactNode[]>((all, el, i) => (i ? [...all, ' · ', el] : [el]), [])}</span>}
-      {step.missing.map(m => <span key={m} className="block text-amber-700 dark:text-amber-400">{m}</span>)}
+      {step.missing.map(m => <span key={m} className="block text-[var(--warn)] dark:text-[var(--warn)]">{m}</span>)}
     </span>
   );
 }

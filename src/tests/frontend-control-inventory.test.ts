@@ -11,14 +11,14 @@ test('frontend control inventory emits stable source-candidate data and readable
     const run = spawnSync(process.execPath, ['scripts/frontend-control-inventory.mjs', output], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr || run.stdout);
     const result = JSON.parse(readFileSync(output, 'utf8')) as {
-      scope: string; summary: { total: number; byType: Record<string, number>; nativeFileInputs: number; customClickable: number; byArea: Record<string, number>; nodesWithHardcodedColorCandidates: number; accessibleNameCandidates: number; missingStateSemanticsCandidates: number; plainTextLinkCandidates: number; selectedWithoutSharedState: number };
+      scope: string; summary: { total: number; byType: Record<string, number>; nativeFileInputs: number; customClickable: number; byArea: Record<string, number>; nodesWithHardcodedColorCandidates: number; accessibleNameCandidates: number; missingStateSemanticsCandidates: number; plainTextLinkCandidates: number; selectedWithoutSharedState: number; fieldsWithoutSharedClass: number };
       controls: Array<{ file: string; line: number; type: string; candidatePlainTextAffordance: boolean }>;
     };
     assert.match(result.scope, /Static JSX source candidates/);
     assert.ok(result.summary.total > 1000);
     assert.ok(result.summary.byType.button > 0);
     assert.ok(result.summary.nativeFileInputs > 0);
-    const baseline = JSON.parse(readFileSync('docs/frontend-control-inventory-baseline.json', 'utf8')) as { limits: { customClickable: number; nativeFileInputs: number; hardcodedColorNodes: number; accessibleNameCandidates: number; missingStateSemanticsCandidates: number; plainTextLinkCandidates: number; selectedWithoutSharedState: number } };
+    const baseline = JSON.parse(readFileSync('docs/frontend-control-inventory-baseline.json', 'utf8')) as { limits: { customClickable: number; nativeFileInputs: number; hardcodedColorNodes: number; accessibleNameCandidates: number; missingStateSemanticsCandidates: number; plainTextLinkCandidates: number; selectedWithoutSharedState: number; fieldsWithoutSharedClass: number } };
     assert.ok(result.summary.customClickable <= baseline.limits.customClickable,
       `custom-clickable candidates grew from reviewed ceiling ${baseline.limits.customClickable}`);
     assert.ok(result.summary.nativeFileInputs <= baseline.limits.nativeFileInputs,
@@ -33,6 +33,8 @@ test('frontend control inventory emits stable source-candidate data and readable
       'unclassified selected-state controls must not grow beyond the reviewed source baseline');
     assert.ok(result.summary.plainTextLinkCandidates <= baseline.limits.plainTextLinkCandidates,
       'text-link affordance candidates need a visible resting-state cue');
+    assert.ok(result.summary.fieldsWithoutSharedClass <= baseline.limits.fieldsWithoutSharedClass,
+      'fields outside the shared .input-field class must not grow beyond the reviewed migration baseline');
     assert.ok(result.controls.some((row) => row.file === 'src/components/ui/AsyncButton.tsx' && row.type === 'button' && row.line > 0));
     assert.equal(result.controls.some((row) => row.file.startsWith('src/tests/')), false,
       'test-only JSX fixtures must not contribute to production candidate counts');

@@ -88,12 +88,12 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
         <fieldset className="space-y-2">
           <legend className="font-semibold text-[var(--text)]">Your bank (kept in this browser only)</legend>
           <div className="flex flex-wrap gap-2">
-            <label className="flex flex-col gap-1">Company name<input value={company.companyName} onChange={e => setCo({ companyName: e.target.value })} className={field} /></label>
-            <label className="flex flex-col gap-1">Company ID from your bank<input value={company.companyId} maxLength={10} onChange={e => setCo({ companyId: e.target.value })} className={field} /></label>
-            <label className="flex flex-col gap-1">Your bank's routing number<input inputMode="numeric" value={company.routing} maxLength={9} onChange={e => setCo({ routing: e.target.value.replace(/\D/g, '') })} className={field} /></label>
-            <label className="flex flex-col gap-1">Your bank's name<input value={company.bankName || ''} onChange={e => setCo({ bankName: e.target.value })} className={field} /></label>
+            <label className="flex flex-col gap-1">Company name<input value={company.companyName} onChange={e => setCo({ companyName: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1">Company ID from your bank<input value={company.companyId} maxLength={10} onChange={e => setCo({ companyId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1">Your bank's routing number<input inputMode="numeric" value={company.routing} maxLength={9} onChange={e => setCo({ routing: e.target.value.replace(/\D/g, '') })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1">Your bank's name<input value={company.bankName || ''} onChange={e => setCo({ bankName: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
           </div>
-          {companyIssue && <p role="status" className="text-amber-800 dark:text-amber-300">{companyIssue}</p>}
+          {companyIssue && <p role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{companyIssue}</p>}
         </fieldset>
         <ReportSchedule
           caption={
@@ -119,7 +119,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                       maxLength={9}
                       value={editing.bank.bankRouting || ''}
                       onChange={(e) => setEditing({ ...editing, bank: { ...editing.bank, bankRouting: e.target.value.replace(/\D/g, '') } })}
-                      className={field}
+                      className={['input-field', field].filter(Boolean).join(' ')}
                     />
                   </label>
                   <label className="flex flex-col gap-1">
@@ -129,7 +129,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                       maxLength={17}
                       value={editing.bank.bankAccount || ''}
                       onChange={(e) => setEditing({ ...editing, bank: { ...editing.bank, bankAccount: e.target.value.replace(/\D/g, '') } })}
-                      className={field}
+                      className={['input-field', field].filter(Boolean).join(' ')}
                     />
                   </label>
                   <label className="flex flex-col gap-1">
@@ -137,7 +137,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                     <select
                       value={editing.bank.bankAccountType || 'checking'}
                       onChange={(e) => setEditing({ ...editing, bank: { ...editing.bank, bankAccountType: e.target.value as BankAccountType } })}
-                      className={field}
+                      className={['input-field', field].filter(Boolean).join(' ')}
                     >
                       <option value="checking">Checking</option>
                       <option value="savings">Savings</option>
@@ -147,7 +147,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
                     type="button"
                     disabled={busy}
                     onClick={() => void saveBank()}
-                    className="px-2.5 py-1 rounded-md bg-neutral-900 text-white font-semibold disabled:opacity-50"
+                    className="px-2.5 py-1 rounded-md bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50"
                   >
                     Save account
                   </button>
@@ -165,7 +165,7 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
               headClassName: 'text-left py-1', className: 'py-1',
               cell: (l) =>
                 bankProblem(l.bank) ? (
-                  <span className="text-amber-800 dark:text-amber-300">No bank account yet</span>
+                  <span className="text-[var(--warn)] dark:text-[var(--warn)]">No bank account yet</span>
                 ) : (
                   `${l.bank.bankAccountType} ${masked(l.bank.bankAccount)} at ${l.bank.bankRouting}`
                 ),
@@ -191,8 +191,8 @@ export function DirectDepositDialog({ run, workspace, onClose }: { run: PayRun; 
             },
           ]}
         />
-        {ready.length < lines.length && <p className="text-amber-800 dark:text-amber-300">People without a bank account are left out of the file; pay them another way.</p>}
-        <button type="button" disabled={Boolean(companyIssue) || ready.length === 0} onClick={download} className="px-3 py-1.5 rounded-lg bg-neutral-900 text-white font-semibold disabled:opacity-50">Download the file</button>
+        {ready.length < lines.length && <p className="text-[var(--warn)] dark:text-[var(--warn)]">People without a bank account are left out of the file; pay them another way.</p>}
+        <button type="button" disabled={Boolean(companyIssue) || ready.length === 0} onClick={download} className="px-3 py-1.5 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">Download the file</button>
       </div>
     </div>
   );

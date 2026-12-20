@@ -16,6 +16,7 @@ import PaymentFlowsByMethodPanel from './PaymentFlowsByMethodPanel';
 import { paymentMethodLabel } from './paymentMethodLabel';
 import { useReportDates } from './useReportDates';
 import { useReportText } from './useReportText';
+import ExpandableSection from '../ui/ExpandableSection';
 
 interface Props { startDate?: string; endDate?: string; compareStartDate?: string; compareEndDate?: string }
 type MethodRows = ReturnType<typeof paymentMethodSummary>;
@@ -102,9 +103,9 @@ export default function PaymentMethodSummaryView({ startDate = '', endDate = '',
         <bdi>{dates.periodText(startDate, endDate)}</bdi>
         {compared && <span>{reportText('r.period-previous', 'Previous')}: <bdi>{dates.periodText(compareStartDate, compareEndDate)}</bdi></span>}
       </p>}
-      <details className="text-sm text-[var(--muted)]"><summary className="min-h-11 py-3 cursor-pointer">{reportText('r.receipt-scope', 'Received payments in the workspace currency')}</summary>
+      <ExpandableSection title={reportText('r.receipt-scope', 'Received payments in the workspace currency')} className="text-sm text-[var(--muted)]">
         <p>{reportText('r.receipt-method-help', 'Received customer payments, including unapplied receipts, are grouped by their recorded method. Drafts, voids and outgoing payments are excluded. Undated receipts are counted separately and included in both periods. These are receipts, not invoice revenue.')}</p>
-      </details>
+      </ExpandableSection>
       {loading && !server && !incomplete && <p role="status">{reportText('r.loading-payments', 'Loading payments…')}</p>}
       {!valid && <p role="alert">{reportText('r.choose-a-valid-report-period', 'Choose a valid report period.')}</p>}
       {incomplete && !server && <p role="alert">{reportText('r.receipt-preview', 'Receipt history is incomplete. These figures are provisional; displayed-row CSV is unavailable.')}</p>}

@@ -257,7 +257,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
         <input 
           aria-label="Describe the transaction"
           ref={focusOnMount}
-          className="w-full text-lg py-6 pl-12 pr-32 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--brass)] focus:border-[var(--brass)] placeholder:text-[var(--faint)]"
+          className="input-field w-full text-lg py-6 pl-12 pr-32 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--brass)] focus:border-[var(--brass)] placeholder:text-[var(--faint)]"
           placeholder="e.g., paid $40 gas cash yesterday"
           value={text}
           onChange={(e) => handleParse(e.target.value)}
@@ -282,7 +282,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                   aria-label="Amount"
                   type="number" 
                   step={amountStep(booksCurrency)}
-                  className="w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
+                  className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
                   value={parsed.amount ? formatDecimal(parsed.amount, booksCurrency) : ''}
                   onChange={(e) => setParsed({...parsed, amount: readAmountCents(e.target.value, { currency: booksCurrency }) ?? 0})}
                 />
@@ -291,7 +291,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                 <p className="text-xs text-[var(--faint)] mb-1">Action</p>
                 <select 
                   aria-label="Action"
-                  className="w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
+                  className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
                   value={parsed.action}
                   onChange={(e) => { setParsed({...parsed, action: e.target.value}); setChosenAccountId(''); }}
                 >
@@ -305,7 +305,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                   aria-label="Method"
                   list={`${formId}-methods`}
                   type="text" 
-                  className="w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
+                  className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
                   value={parsed.method}
                   onChange={(e) => setParsed({...parsed, method: e.target.value})}
                 />
@@ -316,7 +316,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                 <input 
                   aria-label="Date"
                   type="date" 
-                  className="w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
+                  className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
                   value={parsed.dateStr}
                   onChange={(e) => setParsed({...parsed, dateStr: e.target.value})}
                 />
@@ -327,7 +327,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
                   aria-label="Description / Category"
                   list={`${formId}-descriptions`}
                   type="text" 
-                  className="w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
+                  className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm focus:outline-none focus:border-[var(--brass)] text-[var(--text)]"
                   value={parsed.description}
                   onChange={(e) => setParsed({...parsed, description: e.target.value})}
                 />
@@ -361,7 +361,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
               <p className="text-xs text-[var(--faint)]">Posts to</p>
               <p className="text-base font-semibold text-[var(--text)]" data-testid="magic-entry-preview">{plan.preview}</p>
               {(plan.question || plan.because || plan.unknownLabels.length > 0) && (
-                <p className={`text-xs ${plan.question ? 'text-amber-600' : 'text-[var(--muted)]'}`} role={plan.question ? 'status' : undefined}>
+                <p className={`text-xs ${plan.question ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`} role={plan.question ? 'status' : undefined}>
                   {plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}`}
                   {plan.unknownLabels.length > 0 ? ` · no label value "${plan.unknownLabels.join('", "')}"` : ''}
                 </p>
@@ -369,7 +369,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
               {plan.amountCents > 0 && (!plan.accountId || chosenAccountId) && (
                 <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">Account
                   <select aria-label="Account for the entry" value={chosenAccountId} onChange={e => setChosenAccountId(e.target.value)}
-                    className="min-h-11 bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm text-[var(--text)]">
+                    className="input-field min-h-11 bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm text-[var(--text)]">
                     <option value="">Choose…</option>
                     {typedAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                   </select>
@@ -378,7 +378,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
               {plan.amountCents > 0 && (plan.moneyAccounts.length > 1 || (!plan.cashAccountId && plan.moneyAccounts.length > 0)) && (
                 <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">{plan.isExpense ? 'Paid from' : 'Paid into'}
                   <select aria-label="Bank, cash or card account for the entry" value={chosenMoneyAccountId || plan.cashAccountId || ''} onChange={e => setChosenMoneyAccountId(e.target.value)}
-                    className="min-h-11 bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm text-[var(--text)]">
+                    className="input-field min-h-11 bg-[var(--surface)] border border-[var(--line)] rounded p-2 text-sm text-[var(--text)]">
                     {!plan.cashAccountId && <option value="">Choose…</option>}
                     {plan.moneyAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                   </select>
@@ -427,7 +427,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
   if (isModal) {
     return (
       <div {...overlayDialogProps} className="fixed inset-0 z-[300] flex items-center justify-center p-4">
-        <div role="presentation" aria-hidden="true" className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={requestClose} />
+        <div role="presentation" aria-hidden="true" className="absolute inset-0 bg-[var(--surface)]/60 backdrop-blur-sm" onClick={requestClose} />
         <div className="relative w-full max-w-2xl bg-[var(--surface)] rounded-2xl shadow-2xl border border-[var(--line)] overflow-hidden">
           <div className="flex items-center justify-between p-6 border-b border-[var(--line)]">
             <div>
@@ -435,7 +435,7 @@ export default function MagicEntry({ isOpen, onClose }: { isOpen?: boolean; onCl
               <p className="text-[var(--muted)]">Just type what happened. No debit/credit knowledge required.</p>
             </div>
             {onClose && (
-              <button aria-label="Close" onClick={requestClose} className="p-2 hover:bg-slate-100 rounded-full text-[var(--muted)]"><X aria-hidden="true" className="w-5 h-5" /></button>
+              <button aria-label="Close" onClick={requestClose} className="p-2 hover:bg-[var(--surface)] rounded-full text-[var(--muted)]"><X aria-hidden="true" className="w-5 h-5" /></button>
             )}
           </div>
           {content}

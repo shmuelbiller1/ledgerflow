@@ -41,11 +41,11 @@ const STATE_LABEL: Record<StepState, AssistantString> = {
   pending: 'Ready to accept', accepted: 'Accepted', rejected: 'Rejected', 'needs-recheck': 'Books changed: recheck', failed: 'Could not be rebuilt', undone: 'Undone',
 };
 const STATE_CLASS: Record<StepState, string> = {
-  pending: 'text-[var(--text)]', accepted: 'text-emerald-700 dark:text-emerald-400', rejected: 'text-[var(--muted)]',
-  'needs-recheck': 'text-amber-700 dark:text-amber-400', failed: 'text-rose-700 dark:text-rose-400', undone: 'text-[var(--muted)]',
+  pending: 'text-[var(--text)]', accepted: 'text-[var(--pos)] dark:text-[var(--pos)]', rejected: 'text-[var(--muted)]',
+  'needs-recheck': 'text-[var(--warn)] dark:text-[var(--warn)]', failed: 'text-[var(--neg)] dark:text-[var(--neg)]', undone: 'text-[var(--muted)]',
 };
 const button = 'rounded-lg border border-[var(--line)] px-2.5 py-1 text-xs font-semibold text-[var(--text)] hover:bg-[var(--panel)] disabled:opacity-50';
-const primary = 'rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50';
+const primary = 'rounded-lg bg-[var(--brass)] px-3 py-1.5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50';
 
 function parseReview(raw: unknown): Review {
   const body = raw as Review;
@@ -210,7 +210,7 @@ export default function SandboxReviewView() {
           {open && open.length > 1 && (
             <>
               <label className="sr-only" htmlFor="sandbox-pick">{t('Sandbox')}</label>
-              <select id="sandbox-pick" className="px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" value={sandboxId} onChange={e => setSandboxId(e.target.value)}>
+              <select id="sandbox-pick" className="input-field px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" value={sandboxId} onChange={e => setSandboxId(e.target.value)}>
                 {open.map(s => <option key={s.id} value={s.id}>{t('{opened} · {count} pending · {id}', { opened: when(s.createdAt), count: s.pendingSteps, id: s.id })}</option>)}
               </select>
             </>
@@ -220,7 +220,7 @@ export default function SandboxReviewView() {
         </div>
       </div>
       {!workspaceId && <p className="text-sm text-[var(--muted)]">{t("Sign in to a workspace to see the assistant's drafts.")}</p>}
-      {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
       {open && open.length === 0 && !error && <p className="text-sm text-[var(--muted)]">{t('No open draft. The assistant opens one when it proposes work, or open one yourself.')}</p>}
       {current && <p className="text-xs text-[var(--muted)]">{t('This draft expires {when}. Unaccepted steps are deleted then.', { when: when(current.expiresAt) })}</p>}
 
@@ -261,7 +261,7 @@ export default function SandboxReviewView() {
                           {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{formatCurrency(line.amountCents, currency)}</span></li>)}
                         </ul>
                       )}
-                      {step.failureReason && <p className="text-xs text-rose-700 dark:text-rose-400"><AlertTriangle className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{step.failureReason}</p>}
+                      {step.failureReason && <p className="text-xs text-[var(--neg)] dark:text-[var(--neg)]"><AlertTriangle className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{step.failureReason}</p>}
                     </div>
                     <div className="flex flex-col gap-1 items-end">
                       <button type="button" className={button} aria-haspopup="dialog" aria-describedby={ids.title} onClick={() => { rememberFocus(); setPreviewing(step); }}>{t('Preview')}</button>
@@ -277,8 +277,8 @@ export default function SandboxReviewView() {
           </div>
 
           {conflicts.length > 0 && (
-            <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-[var(--surface)] p-4 space-y-2" aria-labelledby="sandbox-conflicts-title">
-              <h3 id="sandbox-conflicts-title" className="font-semibold text-amber-800 dark:text-amber-300">{t('Changed since review')}</h3>
+            <div className="rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--surface)] p-4 space-y-2" aria-labelledby="sandbox-conflicts-title">
+              <h3 id="sandbox-conflicts-title" className="font-semibold text-[var(--warn)] dark:text-[var(--warn)]">{t('Changed since review')}</h3>
               <p className="text-xs text-[var(--muted)]">{t("The books moved under these steps, or the step could not be rebuilt on today's books. Each was re-run on the current books; accept it only after reading it again.")}</p>
               <ul className="text-sm space-y-1">
                 {conflicts.map(step => <li key={step.id}><span className="font-medium text-[var(--text)]">{step.position}. {step.preview.title}</span>{step.failureReason ? <span className="text-[var(--muted)]"> — {step.failureReason}</span> : <span className="text-[var(--muted)]"> — {t('rebuilt; the figures above are the current ones')}</span>}</li>)}
@@ -290,7 +290,7 @@ export default function SandboxReviewView() {
             <h3 className="font-semibold text-[var(--text)]">{t('The books with this applied')}</h3>
             <p className="text-xs text-[var(--muted)]">{t("The trial balance as of today, calculated by the same report as the Reports tab, with the draft's steps included. Nothing here is recorded until you accept.")}</p>
             {!shownBooks ? <p className="text-sm text-[var(--muted)]">{t('Calculating…')}</p>
-              : shownBooks.error ? <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{shownBooks.error}</p>
+              : shownBooks.error ? <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{shownBooks.error}</p>
                 : (
                   <RowTable<BalanceRow>
                     caption={t('Trial balance with the draft applied')}
@@ -337,7 +337,7 @@ function StepPreviewDialog({ step, currency, language, onClose }: { step: Step; 
             {step.preview.accounts.map(line => <li key={`${line.accountId}:${line.amountCents}:${line.description ?? ''}`} className="flex justify-between gap-2"><bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{formatCurrency(line.amountCents, currency)}</span></li>)}
           </ul>
         )}
-        {step.failureReason && <p className="text-xs text-rose-700 dark:text-rose-400">{step.failureReason}</p>}
+        {step.failureReason && <p className="text-xs text-[var(--neg)] dark:text-[var(--neg)]">{step.failureReason}</p>}
         <div className="flex justify-end">
           <button type="button" className={button} onClick={onClose}>{t('Close')}</button>
         </div>
@@ -353,7 +353,7 @@ function HighRiskDialog({ preview, busy, onKeep, onApply }: { preview: StepPrevi
   return (
     <div {...dialogProps} role="alertdialog" aria-describedby="sandbox-confirm-body" className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="max-w-lg w-full max-h-[85vh] overflow-y-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3">
-        <h3 id={titleId} className="font-semibold text-[var(--text)] flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-amber-600" aria-hidden="true" />{t('This step is high-risk')}</h3>
+        <h3 id={titleId} className="font-semibold text-[var(--text)] flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-[var(--warn)]" aria-hidden="true" />{t('This step is high-risk')}</h3>
         <div id="sandbox-confirm-body" className="text-sm text-[var(--text)] space-y-1">
           <p className="font-medium">{preview.title}</p>
           <ul className="list-disc ps-5">{preview.lines.map(line => <li key={line}>{line}</li>)}</ul>

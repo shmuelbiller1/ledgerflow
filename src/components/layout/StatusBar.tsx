@@ -48,9 +48,9 @@ export default function StatusBar() {
         <span>Base Currency: {currentWorkspace?.currency || '—'}</span>
         <span className="text-[var(--brass)]">·</span>
         {isBalanced ? (
-          <span className="text-emerald-700 dark:text-emerald-300 font-medium">Double-Entry Balanced</span>
+          <span className="text-[var(--pos)] font-medium">Double-Entry Balanced</span>
         ) : (
-          <span className="text-amber-600 dark:text-amber-400 font-semibold">Out of balance</span>
+          <span className="text-[var(--warn)] dark:text-[var(--warn)] font-semibold">Out of balance</span>
         )}
       </div>
     </div>

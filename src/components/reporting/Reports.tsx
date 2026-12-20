@@ -407,7 +407,7 @@ const Reports = React.memo(() => {
               value={selectedYear}
               onChange={(e) => { setCustomPeriod(undefined); setSelectedYear(Number(e.target.value)); }}
               aria-label={reportText('r.select-year', 'Select Year')}
-              className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+              className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
             >
               {availableYears.map(year => (
                 <option key={year} value={year}>{year}</option>
@@ -421,7 +421,7 @@ const Reports = React.memo(() => {
                 value={selectedMonth}
                 onChange={(e) => { setCustomPeriod(undefined); setSelectedMonth(Number(e.target.value)); }}
                 aria-label={reportText('r.select-month', 'Select Month')}
-                className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer animate-fade-in"
+                className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer animate-fade-in"
               >
                 {monthNames.map((name, idx) => (
                   <option key={name} value={idx}>{name}</option>
@@ -434,7 +434,7 @@ const Reports = React.memo(() => {
                 value={selectedQuarter}
                 onChange={(e) => { setCustomPeriod(undefined); setSelectedQuarter(Number(e.target.value)); }}
                 aria-label={reportText('r.select-quarter', 'Select Quarter')}
-                className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer animate-fade-in"
+                className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer animate-fade-in"
               >
                 {quarterNames.map((name, idx) => (
                   <option key={name} value={idx}>{name}</option>
@@ -446,7 +446,7 @@ const Reports = React.memo(() => {
               value={compareMode}
               onChange={(e) => setCompareMode(e.target.value as CompareMode)}
               aria-label={reportText('r.compare-to', 'Compare to')}
-              className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+              className="input-field px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs font-bold text-[var(--text)] hover:border-[var(--brass-line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
             >
               <option value="none">{reportText('r.no-comparison', 'No comparison')}</option>
               <option value="previous">{reportText('r.vs-previous-period', 'vs previous period')}</option>
@@ -559,7 +559,7 @@ const Reports = React.memo(() => {
       <div data-print-hide className="flex justify-center pt-12">
         <button 
           onClick={() => onAction('export')}
-          className="flex items-center gap-3 px-10 py-5 bg-[var(--surface)] border-2 border-zinc-900 rounded-full text-[var(--text)] font-medium uppercase tracking-wider text-xs hover:bg-zinc-900 hover:text-white transition-all group"
+          className="flex items-center gap-3 px-10 py-5 bg-[var(--contrast-bg)] border-2 border-[var(--line)] rounded-full text-[var(--text)] font-medium uppercase tracking-wider text-xs hover:brightness-95 hover:text-[var(--contrast-fg)] transition-all group"
         >
           <Download size={16} className="group-hover:translate-y-0.5 transition-transform" />
           {reportText('r.workspace-exports', 'Workspace exports')}

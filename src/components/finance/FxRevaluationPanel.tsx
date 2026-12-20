@@ -1,4 +1,5 @@
 import { runCommand } from '../../lib/runCommand';
+import ExpandableSection from '../ui/ExpandableSection';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
@@ -198,7 +199,7 @@ function ScopedFxRevaluationPanel() {
         <label htmlFor={`${id}-date`} className="block text-xs font-semibold text-[var(--text)]">Date to value balances at</label>
         <input id={`${id}-date`} type="date" value={valuationDate} max={today} aria-describedby={`${id}-date-help`}
           disabled={busy || Boolean(plan?.posted)} onChange={event => chooseDate(event.target.value)}
-          className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)] disabled:opacity-50" />
+          className="input-field rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)] disabled:opacity-50" />
         <p id={`${id}-date-help`} className="text-xs text-[var(--muted)]">
           Today uses the live exchange rate. For an earlier date, choose a month-end; you will type that day’s rates after checking which currencies are open.
         </p>
@@ -214,7 +215,7 @@ function ScopedFxRevaluationPanel() {
                 <label htmlFor={`${id}-rate-${currency}`} className="mb-1 block text-xs text-[var(--muted)]">1 {currency} in {base} on {valuationDate}</label>
                 <input id={`${id}-rate-${currency}`} type="number" min="0.00000001" step="any" inputMode="decimal"
                   value={manualRates[currency] || ''} onChange={event => setRate(currency, event.target.value)}
-                  className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)]" />
+                  className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text)]" />
               </div>
             ))}
           </div>
@@ -261,12 +262,11 @@ function ScopedFxRevaluationPanel() {
             </ul>
           )}
           {plan.skipped.length > 0 && (
-            <details className="text-[var(--muted)]">
-              <summary>{plan.skipped.length} {plan.skipped.length === 1 ? 'document' : 'documents'} left out, and why</summary>
+            <ExpandableSection className="text-[var(--muted)]" title={<>{plan.skipped.length} {plan.skipped.length === 1 ? 'document' : 'documents'} left out, and why</>}>
               <ul className="mt-1 space-y-1">
                 {plan.skipped.map(s => <li key={`${s.id}:${s.reason}`}>{s.number || s.id}: {s.reason}</li>)}
               </ul>
-            </details>
+            </ExpandableSection>
           )}
         </div>
       )}

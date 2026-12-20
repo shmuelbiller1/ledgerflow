@@ -21,15 +21,15 @@ export default function ReturnedGoodsFields({ lines, value, onChange, currency, 
   if (lines.length === 0) return null;
   const priceCents = lines.reduce((s, l) => s + Math.round((Number(value[l.invoiceLineId]) || 0) * l.unitPriceCents), 0);
   return (
-    <fieldset className="space-y-2 rounded-lg border border-gray-200 dark:border-gray-700 p-3">
-      <legend className="px-1 text-sm font-medium text-gray-700 dark:text-gray-300">Goods returned</legend>
-      <p className="text-xs text-gray-500">What came back goes back into stock at the cost it left at. Leave 0 for a credit without goods (a discount or a price correction).</p>
+    <fieldset className="space-y-2 rounded-lg border border-[var(--line)] dark:border-[var(--line)] p-3">
+      <legend className="px-1 text-sm font-medium text-[var(--text)]">Goods returned</legend>
+      <p className="text-xs text-[var(--muted)]">What came back goes back into stock at the cost it left at. Leave 0 for a credit without goods (a discount or a price correction).</p>
       <RowTable
         rowHeaderColumn={false}
         caption={(<>Stock lines of the credited invoice</>)}
         rows={lines}
         rowKey={line => line.invoiceLineId}
-        headRowClassName="text-gray-500"
+        headRowClassName="text-[var(--muted)]"
         bodyClassName=""
         columns={[
           { header: "Item", className: "py-1", headClassName: "text-left font-semibold py-1", cell: (line) => <bdi>{line.description}</bdi> },
@@ -38,11 +38,11 @@ export default function ReturnedGoodsFields({ lines, value, onChange, currency, 
           { header: "Came back now", className: "py-1 pl-2", headClassName: "text-right font-semibold py-1 w-24", cell: (line) => <input aria-label={`How many of ${line.description} came back`} inputMode="decimal" value={value[line.invoiceLineId] ?? ''} placeholder="0"
                   disabled={line.returnable <= 0}
                   onChange={e => onChange({ ...value, [line.invoiceLineId]: e.target.value })}
-                  className="w-full p-1.5 text-right font-mono bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg" /> },
+                  className="input-field w-full p-1.5 text-right font-mono bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg" /> },
         ]}
       />
       {priceCents > 0 && (
-        <button type="button" onClick={() => onUsePrice(priceCents)} className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+        <button type="button" onClick={() => onUsePrice(priceCents)} className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
           Credit their price: {formatCurrency(priceCents, currency)}
         </button>
       )}

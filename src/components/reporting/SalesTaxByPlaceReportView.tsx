@@ -183,7 +183,7 @@ export default function SalesTaxByPlaceReportView({
         aria-label={reportText('r.stp.country-filter', 'Country')}
         value={activeCountry}
         onChange={e => setCountryFilter(e.target.value)}
-        className="min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
+        className="input-field min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
       >
         <option value="ALL">{reportText('r.all', 'All')}</option>
         {countries.map(c => (
@@ -229,7 +229,7 @@ export default function SalesTaxByPlaceReportView({
       ) : (
         <>
           {result && result.unplaced.documentCount > 0 && (
-            <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
+            <div role="status" className="rounded-xl border border-[var(--warn-line)]/35 bg-[var(--warn)]/10 px-4 py-3 text-xs text-[var(--text)]">
               {fill(
                 reportText(
                   'r.stp.unplaced',
@@ -245,7 +245,7 @@ export default function SalesTaxByPlaceReportView({
           )}
 
           {result && result.unconvertedForeign.documentCount > 0 && (
-            <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
+            <div role="status" className="rounded-xl border border-[var(--warn-line)]/35 bg-[var(--warn)]/10 px-4 py-3 text-xs text-[var(--text)]">
               {fill(
                 reportText(
                   'r.stp.unconverted',

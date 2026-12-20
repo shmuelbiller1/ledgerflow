@@ -58,13 +58,13 @@ export function TransactionGridView(model: TransactionGridModel) {
       className={cn(
         "ledger-card flex flex-col min-h-full transition-all bg-[var(--surface)] border border-[var(--line)] shadow-sm relative",
         isCompactMode && "rounded-none border-none",
-        dragActive && "ring-4 ring-indigo-600 ring-inset"
+        dragActive && "ring-4 ring-[var(--brass-line)] ring-inset"
       )}
     >
       {dragActive && (
-        <div className="absolute inset-0 z-[100] bg-indigo-600/10 backdrop-blur-sm flex items-center justify-center pointer-events-none">
-          <div className="p-4 md:p-8 bg-[var(--surface)] rounded-[32px] shadow-2xl border-2 border-indigo-600 flex flex-col items-center gap-4 animate-in fade-in zoom-in slide-in-from-bottom-4">
-             <div className="w-16 h-16 rounded-full bg-indigo-600/10 flex items-center justify-center text-indigo-600">
+        <div className="absolute inset-0 z-[100] bg-[var(--brass)]/10 backdrop-blur-sm flex items-center justify-center pointer-events-none">
+          <div className="p-4 md:p-8 bg-[var(--surface)] rounded-xl shadow-2xl border-2 border-[var(--brass)] flex flex-col items-center gap-4 animate-in fade-in zoom-in slide-in-from-bottom-4">
+             <div className="w-16 h-16 rounded-full bg-[var(--brass)]/10 flex items-center justify-center text-[var(--brass)]">
                 <Plus aria-hidden="true" size={32} />
              </div>
              <div className="text-center">
@@ -85,15 +85,15 @@ export function TransactionGridView(model: TransactionGridModel) {
                 initial={{ x: 300, opacity: 0 }}
                 animate={{ x: 0, opacity: 1 }}
                 exit={{ x: 300, opacity: 0 }}
-                className="p-3 bg-slate-900 rounded-xl shadow-2xl border border-white/10 flex items-center gap-3 pointer-events-auto"
+                className="p-3 bg-[var(--surface)] rounded-xl shadow-2xl border border-white/10 flex items-center gap-3 pointer-events-auto"
               >
                 <div className="w-8 h-8 rounded-lg bg-[var(--surface)]/5 flex items-center justify-center">
                   {item.status === 'done' ? (
-                    <ShieldCheck aria-hidden="true" size={16} className="text-emerald-500" />
+                    <ShieldCheck aria-hidden="true" size={16} className="text-[var(--pos)]" />
                   ) : item.status === 'error' ? (
-                    <AlertCircle aria-hidden="true" size={16} className="text-rose-500" />
+                    <AlertCircle aria-hidden="true" size={16} className="text-[var(--neg)]" />
                   ) : (
-                    <Loader2 aria-hidden="true" size={16} className="text-indigo-600 animate-spin" />
+                    <Loader2 aria-hidden="true" size={16} className="text-[var(--brass)] animate-spin" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">

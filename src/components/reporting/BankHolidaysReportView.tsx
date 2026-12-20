@@ -43,19 +43,19 @@ export default function BankHolidaysReportView() {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.calendar', 'Calendar')}
-        <select aria-label={reportText('r.bank-calendar', 'Bank calendar')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <select aria-label={reportText('r.bank-calendar', 'Bank calendar')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={calendar} onChange={e => setCalendar(e.target.value as BankCalendarId)}>
           {BANK_CALENDAR_IDS.map(id => <option key={id} value={id}>{BANK_CALENDARS[id].name}</option>)}
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.year', 'Year')}
-        <select aria-label={reportText('r.year', 'Year')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <select aria-label={reportText('r.year', 'Year')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={year} onChange={e => setYear(Number(e.target.value))}>
           {[thisYear - 1, thisYear, thisYear + 1, thisYear + 2].map(y => <option key={y} value={y}>{y}</option>)}
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.due-date-to-check', 'Due date to check')}
-        <input type="date" aria-label={reportText('r.due-date-to-check', 'Due date to check')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <input type="date" aria-label={reportText('r.due-date-to-check', 'Due date to check')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={dueDate} onChange={e => setDueDate(e.target.value)} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}

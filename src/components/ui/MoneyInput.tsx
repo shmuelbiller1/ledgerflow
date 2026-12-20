@@ -128,7 +128,7 @@ export function MoneyInput({
       data-currency={currency}
       value={text}
       step={amountStep(currency)}
-      className={className || 'w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]'}
+      className={['input-field', className || 'w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]'].filter(Boolean).join(' ')}
       onChange={event => {
         const next = event.target.value;
         setBadText(false);

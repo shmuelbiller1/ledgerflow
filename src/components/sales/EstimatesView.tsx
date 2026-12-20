@@ -58,12 +58,12 @@ const FILTERS: Array<{ id: 'all' | 'quotes' | 'orders' | 'done'; label: string; 
   { id: 'done', label: 'Invoiced or closed', stages: ['invoiced', 'declined', 'expired'] },
 ];
 const STAGE_STYLE: Record<OrderStage, string> = {
-  quote: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  order: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-  'partly invoiced': 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-  invoiced: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  declined: 'bg-slate-500/10 text-[var(--muted)]',
-  expired: 'bg-slate-500/10 text-[var(--muted)]' };
+  quote: 'bg-[var(--warn)]/10 text-[var(--warn)] dark:text-[var(--warn)]',
+  order: 'bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)]',
+  'partly invoiced': 'bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)]',
+  invoiced: 'bg-[var(--pos)]/10 text-[var(--pos)]',
+  declined: 'bg-[var(--muted)]/10 text-[var(--muted)]',
+  expired: 'bg-[var(--muted)]/10 text-[var(--muted)]' };
 
 function EstimatesView() {
   const user = useAuthStore(workspaceActor);
@@ -338,14 +338,14 @@ function EstimatesView() {
   return (
     <div className="w-full min-w-0 p-6 space-y-6 max-w-7xl mx-auto">
       <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="this screen" />
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="shrink-0 p-2.5 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
+          <div className="shrink-0 p-2.5 rounded-xl bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)]">
             <FileText className="w-6 h-6" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-slate-900 dark:text-white">Estimates & Quotes</h1>
-            <p className="text-xs text-[var(--muted)] dark:text-slate-400">
+            <h1 className="text-xl font-bold text-[var(--text)]">Estimates & Quotes</h1>
+            <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
               Create proposals, track client approvals, and convert quotes directly into invoices
             </p>
           </div>
@@ -353,7 +353,7 @@ function EstimatesView() {
 
         <button
           onClick={() => setIsCreating(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg transition-colors"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg transition-colors"
         >
           <Plus className="w-4 h-4" />
           New Estimate
@@ -362,16 +362,16 @@ function EstimatesView() {
 
       {/* New Estimate Modal / Form */}
       {isCreating && (
-        <form onSubmit={handleCreateEstimate} className="p-6 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl space-y-4">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Create New Quote / Estimate</h2>
+        <form onSubmit={handleCreateEstimate} className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-4">
+          <h2 className="text-sm font-bold text-[var(--text)]">Create New Quote / Estimate</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <Labelled labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" label="Customer *">
+              <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="Customer *">
                 <select
                   value={customerId}
                   onChange={e => setCustomerId(e.target.value)}
                   required
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                  className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
                 >
                   <option value="">Select Customer...</option>
                   {customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -380,7 +380,7 @@ function EstimatesView() {
             </div>
             <div>
               {lines.length === 0 ? (
-                <Labelled labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" label={`Amount (${workspaceCurrency === 'USD' ? '$' : workspaceCurrency}) *`}>
+                <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label={`Amount (${workspaceCurrency === 'USD' ? '$' : workspaceCurrency}) *`}>
                   <input
                     type="number"
                     step={amountStep(workspaceCurrency)}
@@ -389,33 +389,33 @@ function EstimatesView() {
                     value={amountDollars}
                     onChange={e => setAmountDollars(e.target.value)}
                     required
-                    className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white font-mono"
+                    className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono"
                   />
                 </Labelled>
               ) : (
-                <p className="text-xs"><span className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Amount</span>
+                <p className="text-xs"><span className="block font-semibold text-[var(--text)] mb-1">Amount</span>
                   <span className="font-mono font-bold">{formatCurrency(lines.reduce((sum, l) => sum + l.amountCents, 0), workspaceCurrency)}</span> from the lines</p>
               )}
             </div>
             <div>
-              <Labelled labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" label="Expiration Date">
+              <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="Expiration Date">
                 <input
                   type="date"
                   value={expiryDate}
                   onChange={e => setExpiryDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                  className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
                 />
               </Labelled>
             </div>
           </div>
           <div>
-            <Labelled labelClassName="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" label="Description / Project Scope">
+            <Labelled labelClassName="block text-xs font-semibold text-[var(--text)] mb-1" label="Description / Project Scope">
               <input
                 type="text"
                 placeholder="e.g. Website Design & Custom ERP Development"
                 value={description}
                 onChange={e => setDescription(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               />
             </Labelled>
           </div>
@@ -423,7 +423,7 @@ function EstimatesView() {
             <EstimateLinesEditor lines={lines} onChange={setLines} currency={workspaceCurrency} customerId={customerId} />
           ) : (
             <button type="button" onClick={() => setLines([blankEstimateLine(description, amountDollars, workspaceCurrency)])}
-              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+              className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline">
               Add lines (items, quantities, prices)
             </button>
           )}
@@ -431,14 +431,14 @@ function EstimatesView() {
             <button
               type="button"
               onClick={closeCreateEstimate}
-              className="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg"
+              className="px-3 py-1.5 text-xs text-[var(--muted)] hover:bg-[var(--elevated)] dark:hover:bg-[var(--surface)] rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-4 py-1.5 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg"
+              className="px-4 py-1.5 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg"
             >
               Save Estimate
             </button>
@@ -461,7 +461,7 @@ function EstimatesView() {
       )}
 
       {/* Estimates Table */}
-      <div role="region" aria-label="Estimates table" tabIndex={0} className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto bg-white dark:bg-slate-900 shadow-2xs">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+      <div role="region" aria-label="Estimates table" tabIndex={0} className="border border-[var(--line)] rounded-xl overflow-x-auto bg-[var(--panel)] shadow-2xs">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
         {loading ? <LoadingState what="estimates" /> : estimates.length === 0 ? (
           <EmptyState
             title="No estimates yet"
@@ -482,7 +482,7 @@ rowHeaderColumn="estimate"
 hidePaginationOnSinglePage
 enableGlobalFilter={false}
 emptyState={<div className="p-4 text-center">Nothing here.</div>}
-getRowProps={() => ({ className: "hover:bg-slate-50 dark:hover:bg-slate-800/30" })}
+getRowProps={() => ({ className: "hover:bg-[var(--elevated)]/30" })}
 renderDetail={({ est, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'estimates', id: est.id, label }} workspaceId={est.workspaceId} />))}
 columns={[
 { id: 'estimate', header: "Estimate #", accessorFn: ({ est }) => est.number, cell: ({ row: { original: { est, label: _label } } }) => (<><RecordInlineField collection="estimates" record={est} field="number" label={`Reference of estimate ${est.number}`} display={`#${est.number}`} canEdit={est.status === 'draft'} /><div><RecordInlineField collection="estimates" record={est} field="notes" kind="textarea" label={`Notes of estimate ${est.number}`} canEdit={est.status === 'draft'} placeholder="Add notes" /></div></>) },
@@ -506,30 +506,30 @@ columns={[
                     {(() => {
                       const deposit = estimateDeposits(payments || [], est.id);
                       return deposit.receivedCents > 0 ? (
-                        <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                        <div className="text-xs font-semibold text-[var(--pos)]">
                           Deposit received {formatCurrency(deposit.receivedCents, est.currency)}{deposit.unappliedCents > 0 && est.status === 'converted' ? ' · apply it on the invoice' : ''}
                         </div>
                       ) : null;
                     })()}</>}</div>) },
 { id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: { est, progress, stage, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<><div className="flex items-center justify-end gap-1.5">
                       <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for estimate ${est.number || est.id}`}
-                        onClick={() => toggleFiles(attachmentKey)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-slate-500 hover:text-indigo-600 focus-visible:outline focus-visible:outline-2" title="Files">
+                        onClick={() => toggleFiles(attachmentKey)} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass)] focus-visible:outline focus-visible:outline-2" title="Files">
                         <Paperclip className="w-4 h-4" aria-hidden="true" />
                       </button>
                       <button type="button" onClick={() => setPreviewEstimate(est)} aria-label={`Preview PDF for estimate ${est.number || est.id}`}
-                        className="inline-flex min-h-11 items-center justify-center gap-1 px-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Preview PDF">
+                        className="inline-flex min-h-11 items-center justify-center gap-1 px-2 text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--elevated)] rounded-md transition-colors" title="Preview PDF">
                         <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                         {/* WCAG AA: slate-500 on the dark row's panel is 3.36:1; slate-300 reaches
                             ~10:1 and keeps the label readable in both themes. */}
-                        <span className="text-xs font-semibold dark:text-slate-300">Preview</span>
+                        <span className="text-xs font-semibold dark:text-[var(--faint)]">Preview</span>
                       </button>
                       <button type="button" onClick={() => downloadDocumentPdf('estimate', est.id, currentWorkspaceId || 'default', `estimate_${est.number || est.id}.pdf`)} aria-label={`Download PDF for estimate ${est.number || est.id}`}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors" title="Download PDF">
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--muted)] hover:text-[var(--brass)] hover:bg-[var(--elevated)] rounded-md transition-colors" title="Download PDF">
                         <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                       {canTakeDeposit && !['converted', 'declined', 'expired'].includes(est.status) && (
                         <button type="button" disabled={isGuest} title={isGuest ? 'Deposits need a signed-in workspace.' : undefined} onClick={() => { if (!isGuest) setDepositFor(est); }}
-                          className="px-2.5 py-1 text-xs font-semibold border border-[var(--line)] text-[var(--text)] rounded-md hover:bg-slate-100 dark:hover:bg-slate-800"
+                          className="px-2.5 py-1 text-xs font-semibold border border-[var(--line)] text-[var(--text)] rounded-md hover:bg-[var(--elevated)]"
                           aria-label={`Take a deposit for estimate ${est.number || ''}`.trim()}>
                           Deposit
                         </button>
@@ -537,7 +537,7 @@ columns={[
                       {canWrite && stage === 'quote' && (
                         <>
                           <button type="button" onClick={() => { setOrdering(est.id); setCustomerReference(''); }}
-                            className="px-2.5 py-1 text-xs font-semibold border border-indigo-500/40 text-indigo-600 dark:text-indigo-400 rounded-md hover:bg-indigo-500/10"
+                            className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass)] dark:text-[var(--brass)] rounded-md hover:bg-[var(--brass)]/10"
                             aria-label={`Make estimate ${est.number || est.id} an order`} title="The customer said yes: invoice it in one go or in parts">
                             Order
                           </button>
@@ -551,14 +551,14 @@ columns={[
                       )}
                       {deliveriesShip && isOrder(est) && hasItemLines(est) && stage !== 'declined' && (
                         <button type="button" onClick={() => setDelivering(est)}
-                          className="px-2.5 py-1 text-xs font-semibold border border-indigo-500/40 text-indigo-600 dark:text-indigo-400 rounded-md hover:bg-indigo-500/10 ms-1"
+                          className="px-2.5 py-1 text-xs font-semibold border border-[var(--brass)]/40 text-[var(--brass)] dark:text-[var(--brass)] rounded-md hover:bg-[var(--brass)]/10 ms-1"
                           aria-label={`Deliver order ${est.number || ''}`.trim()} title="Goods leaving: stock goes down and their cost is booked">
                           Deliver
                         </button>
                       )}
                       {canWrite && isOrder(est) && progress.leftCents > 0 && stage !== 'declined' && (
                         <button type="button" onClick={() => setInvoicing(est)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors ms-1"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-md transition-colors ms-1"
                           aria-label={`Invoice order ${est.number || ''}`.trim()}>
                           <span>Invoice</span>
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
@@ -566,7 +566,7 @@ columns={[
                       )}
                       {est.status !== 'converted' && !isOrder(est) && stage !== 'declined' && (
                         <button type="button" onClick={() => void handleConvertToInvoice(est)} disabled={convertingId !== null}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-md transition-colors ms-1 disabled:opacity-60 disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-md transition-colors ms-1 disabled:opacity-60 disabled:cursor-not-allowed"
                           title="Create a draft invoice from this estimate — nothing is sent or posted until you review it">
                           <span>{convertingId === est.id ? 'Converting…' : 'Convert to invoice'}</span>
                           <ArrowRight className="w-3 h-3 rtl:rotate-180" aria-hidden="true" />
@@ -574,7 +574,7 @@ columns={[
                       )}
                       {est.status === 'converted' && est.convertedInvoiceId && (
                         <button type="button" onClick={() => openRecord({ type: 'invoice', id: est.convertedInvoiceId! })}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border border-emerald-600/40 text-emerald-700 dark:text-emerald-300 rounded-md hover:bg-emerald-500/10 ms-1"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border border-[var(--pos)]/30/40 text-[var(--pos)] rounded-md hover:bg-[var(--pos)]/10 ms-1"
                           aria-label={`Open the draft invoice for estimate ${est.number || est.id}`}
                           title="The draft invoice this estimate became: open it to review, edit and send">
                           <FileText className="w-3 h-3" aria-hidden="true" />
@@ -583,14 +583,14 @@ columns={[
                       )}
                     </div>
                     <EstimateSignedNote signature={est.signature} />
-                    {dueMilestones(est.milestones, getLocalDateISO()).slice(0, 1).map(m => <p key={m.id} className="mt-1 text-right text-xs font-semibold text-amber-700 dark:text-amber-400">Milestone due: <bdi>{m.label}</bdi> ({m.percent}%), {formatDate(m.due!)}</p>)}
+                    {dueMilestones(est.milestones, getLocalDateISO()).slice(0, 1).map(m => <p key={m.id} className="mt-1 text-right text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">Milestone due: <bdi>{m.label}</bdi> ({m.percent}%), {formatDate(m.due!)}</p>)}
                     {ordering === est.id && (
                       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
                         <label className="flex items-center gap-1 text-[var(--muted)]">Customer&apos;s reference
                           <input value={customerReference} onChange={e => setCustomerReference(e.target.value)} placeholder="Their PO number (optional)"
-                            className="px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
+                            className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
                         </label>
-                        <button type="button" onClick={() => void confirmOrder(est)} className="px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Make it an order</button>
+                        <button type="button" onClick={() => void confirmOrder(est)} className="px-2.5 py-1 rounded-md bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] font-semibold">Make it an order</button>
                         <button type="button" onClick={() => setOrdering(null)} className="text-[var(--muted)] hover:underline">Cancel</button>
                       </div>
                     )}</>}</div>) }

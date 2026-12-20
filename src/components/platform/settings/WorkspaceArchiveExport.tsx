@@ -52,7 +52,7 @@ function WorkspaceArchiveExportBody() {
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
       <div className="mb-4 flex items-center gap-3">
-        <Archive aria-hidden="true" className="text-indigo-500" size={24} />
+        <Archive aria-hidden="true" className="text-[var(--brass)]" size={24} />
         <h3 className="font-bold text-[var(--text)]">Workspace archive (ZIP)</h3>
       </div>
       <p className="mb-3 text-sm text-[var(--muted)]">
@@ -70,7 +70,7 @@ function WorkspaceArchiveExportBody() {
         The ZIP download started, but the reminder could not be updated. Check that you saved the file.
       </p>}
       <button type="button" onClick={() => void start()} disabled={!allowed || busy}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-600 disabled:opacity-40">
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-40">
         <Download size={16} aria-hidden="true" />
         {busy ? 'Preparing verified archive…' : 'Download workspace ZIP archive'}
       </button>

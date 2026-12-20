@@ -63,10 +63,10 @@ export default function CategoryManagerDialog({ items, onClose }: CategoryManage
             const plan = renameCategoryPlan(items, name, draft);
             return (
               <li key={name} className="flex flex-wrap items-center gap-2">
-                <input aria-label={`New name for ${name}`} value={draft} onChange={e => setDrafts(d => ({ ...d, [name]: e.target.value }))} className={`${stockFieldClass} flex-1 min-w-[10rem]`} />
+                <input aria-label={`New name for ${name}`} value={draft} onChange={e => setDrafts(d => ({ ...d, [name]: e.target.value }))} className={`input-field ${stockFieldClass} flex-1 min-w-[10rem]`} />
                 <span className="text-xs text-[var(--muted)] tabular-nums w-16">{count} item{count === 1 ? '' : 's'}</span>
                 <button type="button" disabled={saving !== null || plan.ids.length === 0} onClick={() => apply(name, draft)}
-                  className="px-3 py-2 text-xs font-semibold rounded-lg bg-emerald-700 text-white disabled:opacity-40">
+                  className="px-3 py-2 text-xs font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-40">
                   {!plan.to ? 'Remove' : plan.merges ? `Merge into ${plan.to}` : 'Rename'}
                 </button>
               </li>

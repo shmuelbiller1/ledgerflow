@@ -107,7 +107,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
         </div>
         <div className="space-y-1">
           <label htmlFor="bank-line-account" className="text-xs font-bold">Bank account</label>
-          <select id="bank-line-account" value={bankAccountId} onChange={e => setBankAccountId(e.target.value)} className={inputClass}>
+          <select id="bank-line-account" value={bankAccountId} onChange={e => setBankAccountId(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')}>
             <option value="">Choose…</option>
             {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
@@ -122,7 +122,7 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
                 <input id={`bl-doc-${d.id}`} type="checkbox" checked={amounts[d.id] !== undefined} onChange={() => toggle(d.id, d.due)} />
                 <label htmlFor={`bl-doc-${d.id}`} className="flex-1 truncate">{d.number || d.id} · {d.partyName || d.party} · {formatCurrency(d.due)} due</label>
                 {amounts[d.id] !== undefined && (
-                  <input aria-label={`Amount for ${d.number || d.id}`} inputMode="decimal" value={amounts[d.id]} onChange={e => setAmounts(p => ({ ...p, [d.id]: e.target.value }))} className="w-28 rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-right font-mono" />
+                  <input aria-label={`Amount for ${d.number || d.id}`} inputMode="decimal" value={amounts[d.id]} onChange={e => setAmounts(p => ({ ...p, [d.id]: e.target.value }))} className="input-field w-28 rounded border border-[var(--line)] bg-[var(--surface)] px-2 py-1 text-right font-mono" />
                 )}
               </div>
             ))}
@@ -132,12 +132,12 @@ export default function BankLineActionDialog({ target, onClose }: { target: Bank
             <legend className="text-xs font-bold">Lines</legend>
             {splits.map((x, i) => (
               <div key={x.key} className="grid grid-cols-[1fr_7rem] gap-2">
-                <select aria-label={`Account for line ${i + 1}`} value={x.accountId} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, accountId: e.target.value } : y)))} className={inputClass}>
+                <select aria-label={`Account for line ${i + 1}`} value={x.accountId} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, accountId: e.target.value } : y)))} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                   <option value="">Account…</option>
                   {categoryAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                 </select>
-                <input aria-label={`Amount for line ${i + 1}`} inputMode="decimal" value={x.amount} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, amount: e.target.value } : y)))} className={`${inputClass} text-right font-mono`} />
-                <input aria-label={`Memo for line ${i + 1}`} placeholder="Memo (optional)" value={x.description} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, description: e.target.value } : y)))} className={`${inputClass} col-span-2`} />
+                <input aria-label={`Amount for line ${i + 1}`} inputMode="decimal" value={x.amount} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, amount: e.target.value } : y)))} className={`input-field ${inputClass} text-right font-mono`} />
+                <input aria-label={`Memo for line ${i + 1}`} placeholder="Memo (optional)" value={x.description} onChange={e => setSplits(s => s.map((y, j) => (j === i ? { ...y, description: e.target.value } : y)))} className={`input-field ${inputClass} col-span-2`} />
               </div>
             ))}
             <button type="button" onClick={() => setSplits(s => [...s, newSplit()])} className="text-xs font-bold underline">Add a line</button>

@@ -92,9 +92,9 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
   };
 
   return (
-    <section aria-labelledby={`unapplied-${partyId}`} className="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-3">
+    <section aria-labelledby={`unapplied-${partyId}`} className="rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] p-4 space-y-3">
       <h2 id={`unapplied-${partyId}`} className="font-bold text-sm flex items-center gap-2 text-[var(--text)]">
-        <Wallet className="w-4 h-4 text-amber-600" aria-hidden="true" />
+        <Wallet className="w-4 h-4 text-[var(--warn)]" aria-hidden="true" />
         {received ? 'Paid in advance, not applied to an invoice yet' : 'Paid in advance, not applied to a bill yet'}
       </h2>
       <ul className="space-y-2">
@@ -104,7 +104,7 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
               <span className="text-[var(--muted)]">{p.date?.slice(0, 10)} · {p.number || 'Payment'}</span>
               <span className="font-mono font-bold">Unapplied: {formatCurrency(p.unappliedCents, p.currency || baseCurrency)}</span>
               {canApply && openId !== p.id && (
-                <button type="button" onClick={() => start(p)} className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">
+                <button type="button" onClick={() => start(p)} className="text-[var(--brass)] dark:text-[var(--brass)] font-semibold hover:underline">
                   Apply to {docWord}s
                 </button>
               )}
@@ -124,19 +124,19 @@ export default function UnappliedPayments({ side, partyId, scopedWorkspaceId }: 
                       value={amounts[doc.id] || ''}
                       onChange={e => setAmounts(prev => ({ ...prev, [doc.id]: e.target.value }))}
                       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void apply(); } }}
-                      className="w-28 p-1 text-right font-mono bg-[var(--panel)] border border-[var(--line)] rounded"
+                      className="input-field w-28 p-1 text-right font-mono bg-[var(--panel)] border border-[var(--line)] rounded"
                       placeholder="0.00"
                     />
                   </div>
                 ))}
-                {tooMuch && <p role="alert" className="text-xs text-rose-600">That is more than the {formatCurrency(p.unappliedCents, currency)} left on this payment.</p>}
-                {overDue && <p role="alert" className="text-xs text-rose-600">More than is open on that {docWord}.</p>}
+                {tooMuch && <p role="alert" className="text-xs text-[var(--neg)]">That is more than the {formatCurrency(p.unappliedCents, currency)} left on this payment.</p>}
+                {overDue && <p role="alert" className="text-xs text-[var(--neg)]">More than is open on that {docWord}.</p>}
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => void apply()}
                     disabled={busy || documents.length === 0 || tooMuch || Boolean(overDue) || total === 0}
-                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                    className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-xs font-bold text-[var(--on-brass)] disabled:opacity-50"
                   >
                     {busy ? 'Applying…' : `Apply ${formatCurrency(total, currency)}`}
                   </button>

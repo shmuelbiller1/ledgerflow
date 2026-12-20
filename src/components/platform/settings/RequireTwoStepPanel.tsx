@@ -47,7 +47,7 @@ export default function RequireTwoStepPanel() {
         <span>Everyone in {workspace.name || 'this workspace'} must use two-step login. Anyone without an authenticator app is asked to set one up before they can open the books.</span>
       </label>
       <p className="text-xs text-[var(--muted)]">Turn on two-step login for your own account first (Two-step login, below) and sign in again with a code.</p>
-      {error && <p role="alert" className="text-sm text-rose-500">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
     </section>
   );
 }

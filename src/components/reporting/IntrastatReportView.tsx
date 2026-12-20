@@ -56,19 +56,19 @@ export default function IntrastatReportView() {
     <h2 className="text-lg font-semibold">{reportText('r.intrastat', 'Intrastat')}</h2>
     <p className="text-sm text-[var(--muted)]">{reportText('r.intrastat-intro', 'Goods sent to or bought from businesses in other EU countries in one month, from posted invoices and bills, per commodity code and partner country. The value is each line’s share of the document’s net in the books’ currency; the net mass is the quantity times the item’s net mass (set both on the item). Nothing is filed from this screen.')}</p>
     <label className="flex flex-col gap-1 w-fit" data-print-hide>{reportText('r.month', 'Month')}
-      <input aria-label={reportText('r.intrastat-month', 'Intrastat month')} type="month" className={field} value={month} onChange={event => setMonth(event.target.value)} />
+      <input aria-label={reportText('r.intrastat-month', 'Intrastat month')} type="month" className={['input-field', field].filter(Boolean).join(' ')} value={month} onChange={event => setMonth(event.target.value)} />
     </label>
     {!workspaceId && <p className="text-sm text-[var(--muted)]">{reportText('r.eu-needs-workspace', 'This report is made on the server from a signed-in workspace’s saved records.')}</p>}
     {workspaceId && valid && !current && <p className="text-sm text-[var(--muted)]">{reportText('r.loading', 'Loading…')}</p>}
-    {current?.error && <p role="alert" className="text-sm text-amber-600">{current.error}</p>}
-    {report?.status === 'refused' && <p role="alert" className="text-sm text-amber-600">{report.problem === 'no-books-country'
+    {current?.error && <p role="alert" className="text-sm text-[var(--warn)]">{current.error}</p>}
+    {report?.status === 'refused' && <p role="alert" className="text-sm text-[var(--warn)]">{report.problem === 'no-books-country'
       ? reportText('r.eu-books-no-country', 'Set the books’ country in Settings → Taxes first: the list is only for books in an EU country.')
       : reportText('r.eu-books-not-eu', 'The books’ country (Settings → Taxes) is not an EU country, so there is no EC Sales List or Intrastat to make.')}</p>}
     {report?.status === 'ok' && <>
       {report.rows.length > 0 && <button type="button" data-print-hide disabled={report.missingExchangeRate.length > 0}
         className="min-h-11 px-4 rounded border border-[var(--line)] text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
         onClick={() => { if (report.missingExchangeRate.length > 0) return; downloadCsv(`intrastat-${month}`, INTRASTAT_CSV_HEADERS, intrastatCsvRows(report)); }}>{reportText('r.export-csv', 'Export CSV')}</button>}
-      {report.missingExchangeRate.length > 0 && <p role="alert" className="text-sm text-amber-600">{reportText('r.eu-export-disabled-missing-rate', 'CSV export is disabled until every foreign-currency document listed below has an exchange rate.')}</p>}
+      {report.missingExchangeRate.length > 0 && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.eu-export-disabled-missing-rate', 'CSV export is disabled until every foreign-currency document listed below has an exchange rate.')}</p>}
       <ReportTableScroll><RowTable
         rowClassName="border-t border-[var(--line)] align-top"
         caption={fill(reportText('r.intrastat-caption', 'Intrastat, {start} to {end}'), { start: report.startDate, end: report.endDate })}

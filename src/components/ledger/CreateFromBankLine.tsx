@@ -55,17 +55,17 @@ export function CreateFromBankLine({ line, accounts, onCreate }: {
   const field = 'w-full min-h-11 rounded-lg bg-white/10 border border-white/15 px-2 text-xs text-white';
   return (
     <div className="flex flex-col gap-2 w-full" aria-label="Create an entry from this bank line" role="group">
-      {suggested && <p className="text-xs text-emerald-300">Suggested by your bank rules. Check it, change anything, then create the entry.</p>}
+      {suggested && <p className="text-xs text-[var(--pos)]">Suggested by your bank rules. Check it, change anything, then create the entry.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <label className="text-xs text-zinc-400 flex flex-col gap-1">Account
-          <select className={field} value={accountId} onChange={e => setAccountId(e.target.value)}>
+        <label className="text-xs text-[var(--faint)] flex flex-col gap-1">Account
+          <select className={['input-field', field].filter(Boolean).join(' ')} value={accountId} onChange={e => setAccountId(e.target.value)}>
             {choices.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
             {accountId && !choices.some(a => a.id === accountId) && <option value={accountId}>{accounts.find(a => a.id === accountId)?.name || accountId}</option>}
           </select>
         </label>
         <div className="flex flex-col gap-1">
-        <label className="text-xs text-zinc-400 flex flex-col gap-1">Contact
-          <select className={field} value={contact} onChange={e => setContact(e.target.value)}
+        <label className="text-xs text-[var(--faint)] flex flex-col gap-1">Contact
+          <select className={['input-field', field].filter(Boolean).join(' ')} value={contact} onChange={e => setContact(e.target.value)}
             data-record-kind={contactKind ? `${contactKind}s` : undefined} data-record-id={contactKind ? contactRef : undefined}>
             <option value="">No contact</option>
             {contacts.map(c => <option key={c.key} value={c.key}>{c.name} ({c.kind})</option>)}
@@ -75,8 +75,8 @@ export function CreateFromBankLine({ line, accounts, onCreate }: {
         {/* the record-details drawer opens over this form: the selected line and the fields stay as they are */}
         {contactKind && contactRef && <RelatedRecordEditButton target={{ kind: contactKind === 'customer' ? 'customers' : 'vendors', id: contactRef }} />}
         </div>
-        <label className="text-xs text-zinc-400 flex flex-col gap-1">Labels
-          <input className={field} value={labels} onChange={e => setLabels(e.target.value)} placeholder="comma separated" />
+        <label className="text-xs text-[var(--faint)] flex flex-col gap-1">Labels
+          <input className={['input-field', field].filter(Boolean).join(' ')} value={labels} onChange={e => setLabels(e.target.value)} placeholder="comma separated" />
         </label>
       </div>
       <button type="button" disabled={busy || !accountId} onClick={submit}

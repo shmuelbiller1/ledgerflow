@@ -16,6 +16,7 @@ import {
 import { fillOnboarding } from '../../lib/i18n/onboardingTranslations';
 import { firstWeekStepText, overviewText } from '../../lib/i18n/overviewTranslations';
 import { directionOf, useUiLanguage } from '../../lib/i18n/useUiLanguage';
+import ExpandableSection from '../ui/ExpandableSection';
 
 /**
  * The Overview's data-backed first-week guide; this is guidance, not a bookkeeping control.
@@ -77,14 +78,10 @@ export default function FirstWeekChecklist() {
   };
 
   return (
-    <section lang={language} dir={directionOf(language)} aria-labelledby="first-week-heading" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+    <section lang={language} dir={directionOf(language)} aria-labelledby="first-week-heading" className="min-w-0">
       <h2 id="first-week-heading" className="sr-only">{t('firstWeek.heading')}</h2>
-      <details className="group">
-        <summary className="flex min-h-11 cursor-pointer items-center px-4 py-2 text-sm font-semibold text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)] sm:px-5">
-          <span className="group-open:hidden">{fillOnboarding(t('firstWeek.summaryShow'), { done: completed, total: steps.length })}</span>
-          <span className="hidden group-open:inline">{fillOnboarding(t('firstWeek.summaryHide'), { done: completed, total: steps.length })}</span>
-        </summary>
-        <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+      <ExpandableSection title={<><span className="group-open:hidden">{fillOnboarding(t('firstWeek.summaryShow'), { done: completed, total: steps.length })}</span><span className="hidden group-open:inline">{fillOnboarding(t('firstWeek.summaryHide'), { done: completed, total: steps.length })}</span></>} bodyClassName="px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
+        <div>
           <div className="flex items-start justify-between gap-3">
             <div>
               {/* The count is filled into the translated sentence, so it keeps the sentence's own reading order. */}
@@ -112,7 +109,7 @@ export default function FirstWeekChecklist() {
             ))}
           </ol>
         </div>
-      </details>
+      </ExpandableSection>
     </section>
   );
 }

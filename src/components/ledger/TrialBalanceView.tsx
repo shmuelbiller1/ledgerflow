@@ -352,7 +352,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
 
   const renderSortIcon = (field: SortField) => {
     if (sortField !== field) return <ArrowUpDown aria-hidden="true" size={11} className="opacity-40" />;
-    return sortDir === 'asc' ? <ArrowUp aria-hidden="true" size={11} className="text-emerald-400" /> : <ArrowDown aria-hidden="true" size={11} className="text-emerald-400" />;
+    return sortDir === 'asc' ? <ArrowUp aria-hidden="true" size={11} className="text-[var(--pos)]" /> : <ArrowDown aria-hidden="true" size={11} className="text-[var(--pos)]" />;
   };
 
   return (
@@ -398,7 +398,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                   type="date"
                   value={asOfDate}
                   onChange={(e) => setAsOfDate(e.target.value)}
-                  className="min-h-11 bg-transparent text-xs font-mono font-bold text-[var(--text)] focus:outline-none cursor-pointer"
+                  className="input-field min-h-11 bg-transparent text-xs font-mono font-bold text-[var(--text)] focus:outline-none cursor-pointer"
                 />
               </div>
             
@@ -446,11 +446,11 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
             className={cn(
               "px-3 py-1.5 rounded-lg flex items-center gap-2 font-bold text-xs uppercase tracking-wider border shadow-3xs transition-all w-full sm:w-auto",
               trialBalance.isBalanced 
-                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30" 
-                : "bg-rose-700 text-white border-rose-400"
+                ? "bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)] border-[var(--pos)]/30/30" 
+                : "bg-[var(--neg)] text-[var(--on-neg)] border-[var(--neg)]/30"
             )}
           >
-            {trialBalance.isBalanced ? <CheckCircle2 aria-hidden="true" size={12} className="shrink-0 text-emerald-500" /> : <AlertCircle aria-hidden="true" size={12} className="shrink-0" />}
+            {trialBalance.isBalanced ? <CheckCircle2 aria-hidden="true" size={12} className="shrink-0 text-[var(--pos)]" /> : <AlertCircle aria-hidden="true" size={12} className="shrink-0" />}
             {trialBalance.isBalanced ? reportText('r.balanced-double-entry', 'Balanced Double-Entry') : reportText('r.system-imbalance', 'System Imbalance')}
           </motion.div>
         </div>
@@ -479,7 +479,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
           </button>
           <button 
             onClick={handleExportExcel}
-            className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-emerald-600/20 transition-all cursor-pointer"
+            className="min-h-11 flex items-center gap-1.5 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)] border border-[var(--pos)]/30/30 rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-[var(--pos)]/20 transition-all cursor-pointer"
            aria-label={reportText('r.excel', 'Excel')}>
             <FileSpreadsheet aria-hidden="true" size={11} /> {reportText('r.excel', 'Excel')}
           </button>
@@ -491,8 +491,8 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
         <RowTable
           caption={reportText('r.trial-balance', 'Trial Balance')}
           tableClassName="w-full text-start min-w-[700px] text-xs"
-          headerRowClassName="bg-slate-900 text-white whitespace-nowrap select-none"
-          bodyClassName="divide-y divide-slate-100"
+          headerRowClassName="bg-[var(--contrast-bg)] text-[var(--contrast-fg)] whitespace-nowrap select-none"
+          bodyClassName="divide-y divide-[var(--line)]"
           rows={groupedLines.rows}
           rowKey={row => row.key}
           rowHeaderClassName=""
@@ -503,7 +503,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                   <ReportEmptyState title={reportText('r.no-accounts-found', 'No accounts found')} description={reportText('r.set-up-the-chart-of-accounts-then-add-an-entry-o', 'Set up the chart of accounts, then add an entry or choose another date.')} />
                 </td>
               </tr>}
-          footerClassName="border-t border-slate-250"
+          footerClassName="border-t border-[var(--line)]"
           footer={<tr className="bg-[var(--ink)]/50 whitespace-nowrap">
               <td colSpan={2} className="px-5 py-3.5">
                 <div className="flex items-center gap-2">
@@ -523,7 +523,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                     label: fill(reportText('r.total-debit-column-at', 'Total debit column at {date} · every posted line. This column totals the period’s gross debits; the lines net to zero because each entry balances.'), { date: asOfDate }),
                   })}
                   title={reportText('r.open-every-posted-line-behind-the-total-debit-co', 'Open every posted line behind the total debit column')}
-                  className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-indigo-600 focus-visible:text-indigo-600"
+                  className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass)] focus-visible:text-[var(--brass)]"
                 >{formatCurrency(trialBalance.totalDebits)}<span className="sr-only"> {reportText('r.see-the-posted-lines-behind-the-total-debit-colu', '— see the posted lines behind the total debit column')}</span></button>
                 {/* Codex #600 P2: the print stylesheet hides buttons, so the paper carries the total as text */}
                 <span data-testid="tb-total-debits-print" className="hidden print:inline">{formatCurrency(trialBalance.totalDebits)}</span>
@@ -537,7 +537,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                     label: fill(reportText('r.total-credit-column-at', 'Total credit column at {date} · every posted line. This column totals the period’s gross credits; the lines net to zero because each entry balances.'), { date: asOfDate }),
                   })}
                   title={reportText('r.open-every-posted-line-behind-the-total-credit-c', 'Open every posted line behind the total credit column')}
-                  className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-indigo-600 focus-visible:text-indigo-600"
+                  className="min-h-11 underline decoration-dotted underline-offset-2 hover:text-[var(--brass)] focus-visible:text-[var(--brass)]"
                 >{formatCurrency(trialBalance.totalCredits)}<span className="sr-only"> {reportText('r.see-the-posted-lines-behind-the-total-credit-col', '— see the posted lines behind the total credit column')}</span></button>
                 {/* Codex #600 P2: the print stylesheet hides buttons, so the paper carries the total as text */}
                 <span data-testid="tb-total-credits-print" className="hidden print:inline">{formatCurrency(trialBalance.totalCredits)}</span>
@@ -546,14 +546,14 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
           columns={[
             {
               header: <><button type="button" className="min-h-11" onClick={() => handleSort('code')}><div className="flex items-center gap-2"><span>{reportText('r.account-code', 'Account Code')}</span>{renderSortIcon('code')}</div></button>{' '}<span className="hidden print:inline">{reportText('r.account-code', 'Account Code')}</span></>,
-              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition-colors",
+              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider cursor-pointer hover:bg-[var(--surface)] transition-colors",
               cellProps: row => ({ className: row.kind === 'subtotal' ? 'px-5 py-2' : 'px-5 py-3 font-mono' }),
               cell: row => row.kind === 'subtotal' ? '' : <span className="font-mono text-xs font-bold text-[var(--muted)] bg-[var(--ink)] px-2 py-0.5 rounded border border-[var(--line)]">{row.member.code || '—'}</span>,
             },
             {
               rowHeader: true,
               header: <><button type="button" className="min-h-11" onClick={() => handleSort('name')}><div className="flex items-center gap-2"><span>{reportText('r.account-name-classification', 'Account Name & Classification')}</span>{renderSortIcon('name')}</div></button>{' '}<span className="hidden print:inline">{reportText('r.account-name-classification', 'Account Name & Classification')}</span></>,
-              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider cursor-pointer hover:bg-slate-800 transition-colors",
+              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider cursor-pointer hover:bg-[var(--surface)] transition-colors",
               cellProps: row => ({ className: row.kind === 'subtotal' ? 'px-5 py-2 text-start text-xs font-bold uppercase tracking-wider text-[var(--muted)]' : 'px-5 py-3 text-start' }),
               cell: row => {
                 if (row.kind === 'subtotal') return <span style={{ paddingInlineStart: `${row.depth * ACCOUNT_GROUP_INDENT_PX}px` }}>{row.label}</span>;
@@ -567,7 +567,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
                         }} />
                     )}
                     <div>
-                      <p className="text-xs font-bold text-[var(--text)] group-hover/row:text-indigo-600 transition-colors uppercase">
+                      <p className="text-xs font-bold text-[var(--text)] group-hover/row:text-[var(--brass)] transition-colors uppercase">
                         {row.member.name}
                       </p>
                       <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">
@@ -580,7 +580,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
             },
             {
               header: <><button type="button" className="min-h-11" onClick={() => handleSort('debit')}><div className="flex items-center justify-end gap-2"><span>{reportText('r.debit-balance', 'Debit Balance')}</span>{renderSortIcon('debit')}</div></button>{' '}<span className="hidden print:inline">{reportText('r.debit-balance', 'Debit Balance')}</span></>,
-              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider text-right cursor-pointer hover:bg-slate-800 transition-colors",
+              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider text-right cursor-pointer hover:bg-[var(--surface)] transition-colors",
               cellProps: row => ({ className: row.kind === 'subtotal' ? 'px-5 py-2 text-right font-mono text-xs font-bold text-[var(--text)] tabular-nums' : 'px-5 py-3 text-right font-mono text-[var(--text)] font-bold tabular-nums' }),
               cell: row => {
                 const debit = row.kind === 'subtotal' ? groupedLines.subtotals.get(row.member.id)?.debit || 0 : row.member.debit;
@@ -591,7 +591,7 @@ export default function TrialBalanceView({ accounts, formatCurrency, onDrillDown
             },
             {
               header: <><button type="button" className="min-h-11" onClick={() => handleSort('credit')}><div className="flex items-center justify-end gap-2"><span>{reportText('r.credit-balance', 'Credit Balance')}</span>{renderSortIcon('credit')}</div></button>{' '}<span className="hidden print:inline">{reportText('r.credit-balance', 'Credit Balance')}</span></>,
-              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider text-right cursor-pointer hover:bg-slate-800 transition-colors",
+              headClassName: "px-5 py-3 text-xs font-bold uppercase tracking-wider text-right cursor-pointer hover:bg-[var(--surface)] transition-colors",
               cellProps: row => ({ className: row.kind === 'subtotal' ? 'px-5 py-2 text-right font-mono text-xs font-bold text-[var(--text)] tabular-nums' : 'px-5 py-3 text-right font-mono text-[var(--text)] font-bold tabular-nums' }),
               cell: row => {
                 const credit = row.kind === 'subtotal' ? groupedLines.subtotals.get(row.member.id)?.credit || 0 : row.member.credit;

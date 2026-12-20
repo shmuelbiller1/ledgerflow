@@ -65,7 +65,7 @@ columns={[
 { header: "Account", headClassName: "p-3 text-left", className: "p-3 text-left", cell: row => (<><span className="block">{row.label}</span>
                 {row.code && <span className="block text-xs font-normal text-[var(--muted)]">{row.code}</span>}
                 {(row.bigMove || row.bigMoveYear) && (
-                  <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-amber-500/60 px-2 py-0.5 text-xs font-semibold text-amber-600">
+                  <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-[var(--warn-line)]/60 px-2 py-0.5 text-xs font-semibold text-[var(--warn)]">
                     <AlertTriangle className="w-3 h-3" aria-hidden="true" /> Big move
                   </span>
                 )}</>) },
@@ -149,7 +149,7 @@ export default function CloseComparisonPanel({ month, currency }: { month: strin
             value={thresholdInput}
             onChange={e => setThresholdInput(e.target.value)}
             inputMode="decimal"
-            className="w-40 px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]"
+            className="input-field w-40 px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]"
             aria-describedby="close-comparison-threshold-hint"
           />
           <p id="close-comparison-threshold-hint" className={thresholdCents === null ? 'text-xs text-[var(--neg)] mt-1' : 'text-xs text-[var(--muted)] mt-1'}>

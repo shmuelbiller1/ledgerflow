@@ -45,12 +45,12 @@ export default function MoneyDisplayPanel() {
       <span id={`${id}-title`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)]">Money display (whole workspace)</span>
       <div className="flex flex-wrap gap-3 text-sm">
         <label className="flex flex-col gap-1 text-[var(--muted)]">Number style
-          <select value={current.locale || ''} disabled={!canChange || busy} onChange={e => void save({ locale: e.target.value || undefined })} className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--surface)] text-[var(--text)]">
+          <select value={current.locale || ''} disabled={!canChange || busy} onChange={e => void save({ locale: e.target.value || undefined })} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--surface)] text-[var(--text)]">
             {locales.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[var(--muted)]">Negative amounts
-          <select value={current.negativeStyle === 'accounting' ? 'accounting' : 'minus'} disabled={!canChange || busy} onChange={e => void save({ negativeStyle: e.target.value as 'minus' | 'accounting' })} className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--surface)] text-[var(--text)]">
+          <select value={current.negativeStyle === 'accounting' ? 'accounting' : 'minus'} disabled={!canChange || busy} onChange={e => void save({ negativeStyle: e.target.value as 'minus' | 'accounting' })} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--surface)] text-[var(--text)]">
             <option value="minus">With a minus sign</option>
             <option value="accounting">In brackets (accounting)</option>
           </select>

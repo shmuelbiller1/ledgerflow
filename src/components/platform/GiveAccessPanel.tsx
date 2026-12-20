@@ -168,10 +168,10 @@ export function GiveAccessPanel() {
         <h2 id={`${ids.email}-title`} className="text-sm font-bold text-[var(--text)]">Give access</h2>
         <div className="flex flex-wrap gap-3 items-end">
           <label htmlFor={ids.email} className="text-xs text-[var(--muted)] flex flex-col gap-1">Email
-            <input id={ids.email} type="email" required value={email} onChange={e => setEmail(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+            <input id={ids.email} type="email" required value={email} onChange={e => setEmail(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
           </label>
           <label htmlFor={ids.level} className="text-xs text-[var(--muted)] flex flex-col gap-1">Access
-            <select id={ids.level} value={level} onChange={e => setLevel(e.target.value as typeof level)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+            <select id={ids.level} value={level} onChange={e => setLevel(e.target.value as typeof level)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
               {LEVELS.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
             </select>
           </label>
@@ -183,7 +183,7 @@ export function GiveAccessPanel() {
             type="button"
             disabled={actionPending || !email.trim()}
             onClick={() => void revokeAdminByEmail(email)}
-            className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold text-rose-600 hover:bg-[var(--elevated)] disabled:opacity-50"
+            className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--neg)] hover:bg-[var(--elevated)] disabled:opacity-50"
           >
             {removingEmail === email.trim() ? 'Removing…' : 'Remove admin'}
           </button>
@@ -213,7 +213,7 @@ export function GiveAccessPanel() {
                       type="button"
                       disabled={actionPending}
                       onClick={() => void revokeAdminByEmail(admin.email)}
-                      className="text-rose-600 hover:underline disabled:opacity-50"
+                      className="text-[var(--neg)] hover:underline disabled:opacity-50"
                     >
                       Remove<span className="sr-only"> {admin.email}</span>
                     </button>

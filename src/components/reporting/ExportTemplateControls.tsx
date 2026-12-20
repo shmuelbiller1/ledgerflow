@@ -4,6 +4,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { exportTemplateKey, MAX_EXPORT_TEMPLATES, parseExportTemplates, templateMatches } from '../../lib/exportTemplates';
 import type { ExportTemplate } from '../../lib/exportTemplates';
 import { validPeriodLayout, type ReportPeriodLayout } from '../../lib/reportPeriodLayout';
+import ExpandableSection from '../ui/ExpandableSection';
 
 export default function ExportTemplateControls(props: { report: string; columns: string[]; layout: ReportPeriodLayout; onUse: (layout: ReportPeriodLayout) => void }) {
   const user = useAuthStore(state => state.user?.uid || 'guest');
@@ -31,12 +32,11 @@ function ScopedTemplates({ report, columns, layout, onUse, storageKey, user, wor
     persist([...templates, { name: label, columns: [...columns], layout: validPeriodLayout(layout, columns.map((_, index) => String(index))) }]);
     setNotice(fill(reportText('r.template-saved', 'Saved {name}'), { name: label })); setName('');
   }
-  return <details data-print-hide className="min-w-0 rounded border p-2">
-    <summary className="min-h-11 cursor-pointer">{reportText('r.export-templates', 'Export templates')}</summary>
+  return <ExpandableSection printHide title={reportText('r.export-templates', 'Export templates')} className="min-w-0">
     <p className="text-xs">{fill(reportText('r.template-help', 'Named column choices for {report}, saved for you in this workspace on this device. Use a template, then export CSV. Dates, filters and report data are not stored.'), { report })}</p>
-    <div className="flex flex-wrap gap-2 mt-2"><label className="min-w-0 text-sm">{reportText('r.template-name', 'Template name')}<input value={name} onChange={event => setName(event.target.value)} maxLength={80} className="block min-h-11 max-w-full border rounded px-2" /></label><button type="button" onClick={save} className="min-h-11 border rounded px-3">{reportText('r.save-template', 'Save these columns as…')}</button></div>
+    <div className="flex flex-wrap gap-2 mt-2"><label className="min-w-0 text-sm">{reportText('r.template-name', 'Template name')}<input value={name} onChange={event => setName(event.target.value)} maxLength={80} className="input-field block min-h-11 max-w-full border rounded px-2" /></label><button type="button" onClick={save} className="min-h-11 border rounded px-3">{reportText('r.save-template', 'Save these columns as…')}</button></div>
     {templates.length === 0 && <p className="text-xs">{reportText('r.no-templates', 'No saved templates yet.')}</p>}
     <ul>{templates.map(template => { const compatible = templateMatches(template, columns); return <li key={template.name} className="flex flex-wrap items-center gap-2 mt-2"><bdi dir="auto" className="break-words">{template.name}</bdi><button type="button" disabled={!compatible} onClick={() => { if (current() && compatible) { onUse(template.layout); setNotice(fill(reportText('r.template-used', 'Using {name}'), { name: template.name })); } }} aria-label={fill(reportText('r.use-template', 'Use template {name}'), { name: template.name })} className="min-h-11 border rounded px-3">{reportText('r.template-use', 'Use')}</button><button type="button" onClick={() => persist(templates.filter(item => item.name !== template.name))} aria-label={fill(reportText('r.remove-template', 'Remove template {name}'), { name: template.name })} className="min-h-11 border rounded px-3">{reportText('r.template-remove', 'Remove')}</button>{!compatible && <span className="text-xs">{reportText('r.template-changed', 'Columns have changed; this template cannot be applied here.')}</span>}</li>; })}</ul>
     {error && <p role="alert" className="text-sm">{error}</p>}<p role="status" className="sr-only">{notice}</p>
-  </details>;
+  </ExpandableSection>;
 }

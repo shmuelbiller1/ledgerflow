@@ -99,23 +99,23 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="absolute inset-0 bg-slate-900/60 backdrop-blur-2xl"
+        className="absolute inset-0 bg-[var(--surface)]/60 backdrop-blur-2xl"
       />
       
       <motion.div
         initial={{ opacity: 0, y: -40, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -20, scale: 0.98 }}
-        className="relative w-full max-w-4xl bg-[var(--surface)] rounded-[32px] shadow-2xl border border-[var(--line)] overflow-hidden p-2"
+        className="relative w-full max-w-4xl bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden p-2"
       >
-        <div className="bg-slate-900 rounded-[32px] p-4 md:p-10 text-white relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/20 blur-[100px] pointer-events-none" />
+        <div className="bg-[var(--contrast-bg)] rounded-xl p-4 md:p-10 text-[var(--contrast-fg)] relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--brass)]/20 blur-[100px] pointer-events-none" />
           
           <form onSubmit={handleSubmit} className="mb-10 relative z-10">
             <div className="flex items-center gap-6 border-b border-white/5 pb-8 mb-8">
                <div className={cn(
-                 "p-4 bg-[var(--surface)]/5 rounded-[32px] transition-all",
-                 isProcessing ? "text-indigo-500 animate-spin" : "text-indigo-400 shadow-[0_0_20px_rgba(79,70,229,0.3)]"
+                 "p-4 bg-[var(--surface)]/5 rounded-xl transition-all",
+                 isProcessing ? "text-[var(--brass)] animate-spin" : "text-[var(--brass)] shadow-[0_0_20px_rgba(79,70,229,0.3)]"
                )}>
                  <Sparkles aria-hidden="true" size={32} />
                </div>
@@ -126,10 +126,10 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                    value={query}
                    onChange={(e) => setQuery(e.target.value)}
                    placeholder="Enter Natural Language Query..."
-                   className="w-full bg-transparent border-none text-2xl md:text-4xl font-black tracking-tighter focus:outline-none placeholder:text-white/20 font-display text-white"
+                   className="input-field w-full bg-transparent border-none text-2xl md:text-4xl font-black tracking-tighter focus:outline-none placeholder:text-white/20 font-display text-white"
                  />
                  <div className="flex items-center gap-3 mt-3">
-                   <div className="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse shadow-[0_0_8px_rgba(79,70,229,0.8)]" />
+                   <div className="w-1.5 h-1.5 rounded-full bg-[var(--brass)] animate-pulse shadow-[0_0_8px_rgba(79,70,229,0.8)]" />
                    <span className="text-xs font-black text-white/40 uppercase tracking-widest truncate">Analytical Engine Active</span>
                  </div>
                </div>
@@ -139,7 +139,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
               <button 
                 type="submit"
                 disabled={!query.trim() || isProcessing}
-                className="px-8 h-14 bg-indigo-600 text-white rounded-[32px] text-xs font-black uppercase tracking-widest hover:bg-indigo-500 transition-all active:scale-95 disabled:opacity-20 flex items-center gap-3 shadow-[0_15px_30px_-10px_rgba(79,70,229,0.4)]"
+                className="px-8 h-14 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[var(--brass)] transition-all active:scale-95 disabled:opacity-20 flex items-center gap-3 shadow-[0_15px_30px_-10px_rgba(79,70,229,0.4)]"
                aria-label="Zap action">
                 {isProcessing ? "Processing..." : "Run Analysis"}
                 <Zap aria-hidden="true" size={14} />
@@ -149,7 +149,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                  <button 
                    type="button" 
                    onClick={() => runQuery("Compare current period vs prior period")}
-                   className="text-xs font-black text-white/40 hover:text-indigo-400 uppercase tracking-widest transition-colors cursor-pointer" 
+                   className="text-xs font-black text-white/40 hover:text-[var(--brass)] uppercase tracking-widest transition-colors cursor-pointer" 
                    aria-label="Compare Period"
                  >
                    Compare Period
@@ -157,7 +157,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                  <button 
                    type="button" 
                    onClick={() => runQuery("Scan transactions for anomalies and outliers")}
-                   className="text-xs font-black text-white/40 hover:text-indigo-400 uppercase tracking-widest transition-colors cursor-pointer" 
+                   className="text-xs font-black text-white/40 hover:text-[var(--brass)] uppercase tracking-widest transition-colors cursor-pointer" 
                    aria-label="Anomaly Sweep"
                  >
                    Anomaly Sweep
@@ -174,7 +174,7 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                   <button 
                     key={h}
                     onClick={() => runQuery(h)}
-                    className="w-full text-left p-4 rounded-[32px] bg-[var(--surface)]/5 border border-white/5 hover:bg-[var(--surface)]/10 transition-all flex items-center justify-between group cursor-pointer"
+                    className="w-full text-left p-4 rounded-xl bg-[var(--surface)]/5 border border-white/5 hover:bg-[var(--surface)]/10 transition-all flex items-center justify-between group cursor-pointer"
                   >
                     <span className="text-xs font-bold text-white/60 group-hover:text-white transition-colors">{h}</span>
                     <History aria-hidden="true" size={14} className="text-white/20" />
@@ -189,21 +189,21 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
                <h2 className="text-xs font-black text-white/20 uppercase tracking-widest truncate">System Shortcuts</h2>
                <div className="grid grid-cols-1 gap-3">
                  {[
-                   { label: "Analyze High-Value Outflow", icon: AlertCircle, color: 'text-rose-400' },
-                   { label: "Reconcile Missing Metadata", icon: Filter, color: 'text-amber-400' },
-                   { label: "Predict Q3 Growth Matrix", icon: BarChart3, color: 'text-emerald-400' }
+                   { label: "Analyze High-Value Outflow", icon: AlertCircle, color: 'text-[var(--neg)]' },
+                   { label: "Reconcile Missing Metadata", icon: Filter, color: 'text-[var(--warn)]' },
+                   { label: "Predict Q3 Growth Matrix", icon: BarChart3, color: 'text-[var(--pos)]' }
                  ].map(item => (
                    <button 
                      key={item.label}
                      onClick={() => runQuery(item.label)}
-                     className="flex items-center justify-between p-4 bg-[var(--surface)]/5 rounded-[32px] border border-white/5 hover:border-indigo-500/30 hover:bg-[var(--surface)]/10 transition-all group active:scale-95 cursor-pointer" 
+                     className="flex items-center justify-between p-4 bg-[var(--surface)]/5 rounded-xl border border-white/5 hover:border-[var(--brass)]/30 hover:bg-[var(--surface)]/10 transition-all group active:scale-95 cursor-pointer" 
                      aria-label={item.label}
                    >
                      <div className="flex items-center gap-4">
                        <item.icon size={16} className={item.color} />
                        <span className="text-xs font-black text-white/80 uppercase tracking-widest">{item.label}</span>
                      </div>
-                     <ArrowRight aria-hidden="true" size={14} className="text-white/20 group-hover:text-indigo-400 transition-colors" />
+                     <ArrowRight aria-hidden="true" size={14} className="text-white/20 group-hover:text-[var(--brass)] transition-colors" />
                    </button>
                  ))}
                </div>

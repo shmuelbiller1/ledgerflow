@@ -236,27 +236,27 @@ export default function TimeView() {
           <legend className="px-1 font-semibold text-[var(--text)]">Log time</legend>
           <TimeTimer workspaceId={workspaceId} description={draft.description} onStop={(m, d) => setDraft(x => ({ ...x, date: getLocalDateISO(), duration: formatDuration(m), description: x.description || d }))} />
           <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Day<input type="date" value={draft.date} onChange={e => setDraft(d => ({ ...d, date: e.target.value }))} className={field} /></label>
-            <label className="flex flex-col gap-1 text-[var(--muted)]">How long<input value={draft.duration} placeholder="1:30" onChange={e => setDraft(d => ({ ...d, duration: e.target.value }))} className={`${field} w-24`} /></label>
-            <label className="flex flex-col gap-1 text-[var(--muted)] flex-1 min-w-60">What was done<input value={draft.description} maxLength={MAX_DESCRIPTION} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} className={field} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">Day<input type="date" value={draft.date} onChange={e => setDraft(d => ({ ...d, date: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">How long<input value={draft.duration} placeholder="1:30" onChange={e => setDraft(d => ({ ...d, duration: e.target.value }))} className={`input-field ${field} w-24`} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)] flex-1 min-w-60">What was done<input value={draft.description} maxLength={MAX_DESCRIPTION} onChange={e => setDraft(d => ({ ...d, description: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')} /></label>
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-[var(--muted)]">Customer
-              <select value={draft.customerId} onChange={e => setDraft(d => ({ ...d, customerId: e.target.value }))} className={field}>
+              <select value={draft.customerId} onChange={e => setDraft(d => ({ ...d, customerId: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="">None</option>
                 {[...(customers || [])].sort((a, b) => a.name.localeCompare(b.name)).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1 text-[var(--muted)]">Project
-              <select value={draft.projectId} onChange={e => setDraft(d => ({ ...d, projectId: e.target.value }))} className={field}>
+              <select value={draft.projectId} onChange={e => setDraft(d => ({ ...d, projectId: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="">None</option>
                 {(projects || []).filter(p => p.status !== 'archived').map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             </label>
             <label className="flex items-center gap-2 text-[var(--text)]"><input type="checkbox" checked={draft.billable} onChange={e => setDraft(d => ({ ...d, billable: e.target.checked }))} />Billable</label>
-            <button type="button" disabled={Boolean(problem)} onClick={() => void log()} className="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Log it</button>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void log()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Log it</button>
           </div>
-          {(draft.duration || draft.description) && problem && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{problem}</p>}
+          {(draft.duration || draft.description) && problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
         </fieldset>
 
         {failed && <p role="alert" className="text-sm text-[var(--neg)]">{failed}</p>}
@@ -270,20 +270,20 @@ export default function TimeView() {
         )}
 
         {canApprove && waiting.length > 0 && (
-          <section aria-label="Waiting for approval" className="rounded-xl border border-amber-300 bg-amber-50/40 p-4 space-y-2 text-sm">
+          <section aria-label="Waiting for approval" className="rounded-xl border border-[var(--warn-line)] bg-[var(--warn-soft)] p-4 space-y-2 text-sm">
             <h2 className="font-semibold text-[var(--text)]">Waiting for approval ({waiting.length})</h2>
             <ul className="space-y-1">
               {waiting.map(e => (
                 <li key={e.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span><bdi>{personName(e.person)}</bdi> · {formatDate(e.date)} · {formatDuration(e.minutes)} h · <bdi>{e.description}</bdi>{e.customerId ? ` · ${customerName(e.customerId)}` : ''}</span>
                   <span className="flex gap-2 text-xs">
-                    <button type="button" onClick={() => void move([e], 'approved', 'Approved')} className="text-emerald-700 hover:underline">Approve<span className="sr-only"> {e.description}</span></button>
+                    <button type="button" onClick={() => void move([e], 'approved', 'Approved')} className="text-[var(--pos)] hover:underline">Approve<span className="sr-only"> {e.description}</span></button>
                     <button type="button" onClick={() => { const note = window.prompt('What should change? (optional)'); if (note !== null) void move([e], 'open', 'Sent back', note); }} className="text-[var(--neg)] hover:underline">Send back<span className="sr-only"> {e.description}</span></button>
                   </span>
                 </li>
               ))}
             </ul>
-            <button type="button" onClick={() => void move(waiting, 'approved', `${waiting.length} approved`)} className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white">Approve all</button>
+            <button type="button" onClick={() => void move(waiting, 'approved', `${waiting.length} approved`)} className="rounded-lg bg-[var(--pos)] px-3 py-1.5 font-semibold text-[var(--on-pos)]">Approve all</button>
           </section>
         )}
 
@@ -370,13 +370,13 @@ export default function TimeView() {
           <section aria-label="Bill approved time" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2 text-sm">
             <h2 className="font-semibold text-[var(--text)]">Bill approved time</h2>
             <label className="flex items-center gap-2 text-[var(--muted)]">Customer
-              <select value={billFor} onChange={e => setBillFor(e.target.value)} className={field}>
+              <select value={billFor} onChange={e => setBillFor(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="">Choose…</option>
                 {billCustomers.map(id => <option key={id} value={id}>{customerName(id) || id}</option>)}
               </select>
             </label>
             {billFor && <p className="text-[var(--text)]">{lines.length} {lines.length === 1 ? 'entry' : 'entries'}, {formatCurrency(billTotal, currency)}{rates && lines.some(l => l.rateCents === 0) ? ' (some have no rate yet: set the rates first)' : ''}</p>}
-            <button type="button" disabled={!billFor || lines.length === 0 || busy} onClick={() => void makeInvoice()} className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Make a draft invoice</button>
+            <button type="button" disabled={!billFor || lines.length === 0 || busy} onClick={() => void makeInvoice()} className="rounded-lg bg-[var(--pos)] px-3 py-1.5 font-semibold text-[var(--on-pos)] disabled:opacity-50">Make a draft invoice</button>
           </section>
         )}
 

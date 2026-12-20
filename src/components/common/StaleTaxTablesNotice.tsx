@@ -20,7 +20,7 @@ export function StaleTaxTablesNotice({ family, date }: { family: TaxTableFamily;
   const stale = staleTaxTable(family, date);
   if (!stale) return null;
   return (
-    <p role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm" data-testid="stale-tax-tables">
+    <p role="status" className="rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/5 px-4 py-3 text-sm" data-testid="stale-tax-tables">
       {fill(reportText('r.tax-tables-need-updating', STALE_TAX_TABLES_TEXT), { name: reportText(`r.table-${family}`, NAMES[family]), lastDay: stale.lastDay, date })}
     </p>
   );

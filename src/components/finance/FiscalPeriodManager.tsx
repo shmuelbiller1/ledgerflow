@@ -133,8 +133,8 @@ function FiscalPeriodManager() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[var(--panel)] p-6 rounded-3xl border border-[var(--color-ledger-line)] shadow-xs">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-            <Lock className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          <h1 className="text-xl font-bold text-[var(--text)] flex items-center gap-2.5">
+            <Lock className="w-5 h-5 text-[var(--brass)] dark:text-[var(--brass)]" />
             Fiscal Periods & Hard Close
           </h1>
           <p className="text-xs text-[var(--muted)] mt-1">
@@ -143,16 +143,16 @@ function FiscalPeriodManager() {
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 dark:bg-[var(--elevated)] rounded-xl border border-slate-200">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--surface)] dark:bg-[var(--elevated)] rounded-xl border border-[var(--line)]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[var(--pos)]" />
             <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-tight">Active Lock Date:</span>
-            <span className="text-xs font-mono font-bold text-slate-900 dark:text-slate-100">{lockDate || 'NONE'}</span>
+            <span className="text-xs font-mono font-bold text-[var(--text)]">{lockDate || 'NONE'}</span>
           </div>
           {lockDate && (
             <button 
               onClick={() => setActiveTab('month-end-close')}
               disabled={isProcessing}
-              className="p-2 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 rounded-xl transition-colors cursor-pointer"
+              className="p-2 bg-[var(--neg)]/10 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-xl transition-colors cursor-pointer"
               title="Reopen a period (Month-End Close, with a reason)"
               aria-label="Reopen a period in Month-End Close"
             >
@@ -165,7 +165,7 @@ function FiscalPeriodManager() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Period List */}
         <div className="lg:col-span-2 space-y-3">
-          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 px-1">Accounting Cycles</h2>
+          <h2 className="text-sm font-bold text-[var(--text)] px-1">Accounting Cycles</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {periods.map(p => (
               <div 
@@ -174,21 +174,20 @@ function FiscalPeriodManager() {
                 className={cn(
                   "p-4 rounded-2xl border transition-all cursor-pointer group relative overflow-hidden",
                   p.isLocked 
-                    ? "bg-slate-50 dark:bg-[var(--elevated)] border-slate-200 opacity-80" 
-                    : "bg-[var(--panel)] border-slate-200 hover:border-indigo-400 hover:shadow-md",
-                  selectedPeriod === p.id && "ring-2 ring-indigo-500 border-transparent shadow-lg"
+                    ? "bg-[var(--surface)] dark:bg-[var(--elevated)] border-[var(--line)] opacity-80" 
+                    : "bg-[var(--panel)] border-[var(--line)] hover:border-[var(--brass-line)] hover:shadow-md"
                 )}
               >
-                <button type="button" aria-pressed={selectedPeriod === p.id} className="w-full text-left flex items-center justify-between mb-3">
+                <button type="button" aria-pressed={selectedPeriod === p.id} className="option-state w-full text-start flex items-center justify-between mb-3 rounded-lg border border-transparent p-2 font-medium">
                   <div className="flex items-center gap-2.5">
                     <div className={cn(
                       "p-2 rounded-lg",
-                      p.isLocked ? "bg-slate-200 text-[var(--muted)]" : "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400"
+                      p.isLocked ? "bg-[var(--elevated)] text-[var(--muted)]" : "bg-[var(--brass-soft)] text-[var(--brass)] dark:text-[var(--brass)]"
                     )}>
                       <Calendar className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100">{p.label}</p>
+                      <p className="text-sm text-[var(--text)]">{p.label}</p>
                       <p className="text-xs text-[var(--muted)] font-medium uppercase tracking-wider">
                         {p.startDate} — {p.endDate}
                       </p>
@@ -197,20 +196,20 @@ function FiscalPeriodManager() {
                   {p.isLocked ? (
                     <Lock className="w-3.5 h-3.5 text-[var(--muted)]" />
                   ) : (
-                    <div className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
+                    <div className="w-2 h-2 rounded-full bg-[var(--brass)] animate-pulse" />
                   )}
                 </button>
 
-                <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                <div className="flex items-center justify-between pt-3 border-t border-[var(--line)]">
                   <span className={cn(
                     "text-xs font-bold px-2 py-0.5 rounded-full uppercase",
-                    p.isLocked ? "bg-slate-200 text-slate-600 dark:text-slate-300" : "bg-emerald-100 text-emerald-700"
+                    p.isLocked ? "bg-[var(--elevated)] text-[var(--muted)]" : "bg-[var(--pos)]/10 text-[var(--pos)]"
                   )}>
                     {p.isLocked ? 'Closed' : 'Open Cycle'}
                   </span>
                   
                   {!p.isLocked && (
-                    <button type="button" onClick={() => setSelectedPeriod(p.id)} className="min-h-11 text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                    <button type="button" onClick={() => setSelectedPeriod(p.id)} className="min-h-11 text-xs font-bold text-[var(--brass)] dark:text-[var(--brass)] flex items-center gap-1">
                       Review period <ArrowRight className="w-3 h-3" />
                     </button>
                   )}
@@ -223,39 +222,39 @@ function FiscalPeriodManager() {
         {/* Audit & Action Sidebar */}
         <div className="space-y-4">
           <div className="bg-[var(--panel)] p-6 rounded-3xl border border-[var(--color-ledger-line)] shadow-xs sticky top-6">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-4 flex items-center gap-2">
+            <h2 className="text-sm font-bold text-[var(--text)] mb-4 flex items-center gap-2">
               <History className="w-4 h-4 text-[var(--muted)]" />
               Period Closing Audit
             </h2>
 
             {selectedPeriod ? (
               <div className="space-y-6">
-                <div className="p-4 bg-slate-50 dark:bg-[var(--elevated)] rounded-2xl border border-slate-200 space-y-3">
+                <div className="p-4 bg-[var(--surface)] dark:bg-[var(--elevated)] rounded-2xl border border-[var(--line)] space-y-3">
                   <p className="text-xs font-bold text-[var(--muted)] uppercase">Target: {periods.find(p => p.id === selectedPeriod)?.label}</p>
                   
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-slate-600 dark:text-slate-300">Total Transactions</span>
+                      <span className="text-xs text-[var(--muted)]">Total Transactions</span>
                       <span className="text-xs font-mono font-bold">{runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).txCount}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-slate-600 dark:text-slate-300">Net Period Impact</span>
+                      <span className="text-xs text-[var(--muted)]">Net Period Impact</span>
                       <span className={cn(
                         "text-xs font-mono font-bold",
-                        runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).netImpact >= 0 ? "text-emerald-600" : "text-rose-600"
+                        runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).netImpact >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
                       )}>
                         {formatCurrency(runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).netImpact)}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-200">
-                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100">Integrity Check</span>
+                    <div className="flex items-center justify-between pt-2 border-t border-[var(--line)]">
+                      <span className="text-xs font-bold text-[var(--text)]">Integrity Check</span>
                       {runPeriodAudit(periods.find(p => p.id === selectedPeriod)!).isBalanced ? (
-                        <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                        <div className="flex items-center gap-1 text-[var(--pos)]">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span className="text-xs font-bold uppercase">Balanced</span>
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1 text-rose-600 dark:text-rose-400">
+                        <div className="flex items-center gap-1 text-[var(--neg)]">
                           <AlertTriangle className="w-3.5 h-3.5" />
                           <span className="text-xs font-bold uppercase">Unbalanced</span>
                         </div>
@@ -268,7 +267,7 @@ function FiscalPeriodManager() {
                   <button 
                     disabled={isProcessing || periods.find(p => p.id === selectedPeriod)?.isLocked}
                     onClick={() => handleClosePeriod(periods.find(p => p.id === selectedPeriod)!)}
-                    className="w-full py-3 bg-slate-900 hover:bg-black disabled:bg-slate-300 text-white text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-3 bg-[var(--contrast-bg)] hover:brightness-95 disabled:bg-[var(--muted)] text-[var(--contrast-fg)] text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Lock className="w-3.5 h-3.5" />
                     Hard Close Period
@@ -286,15 +285,15 @@ function FiscalPeriodManager() {
             )}
           </div>
 
-          <div className="bg-indigo-600 p-6 rounded-3xl text-white shadow-lg relative overflow-hidden group">
+          <div className="bg-[var(--brass)] p-6 rounded-3xl text-[var(--on-brass)] shadow-lg relative overflow-hidden group">
             <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:scale-110 transition-transform">
               <FileText className="w-24 h-24 rotate-12" />
             </div>
-            <h3 className="text-sm font-bold mb-2 relative z-10">Year-End Close</h3>
-            <p className="text-xs text-indigo-100 mb-4 relative z-10 leading-relaxed">
+            <h3 className="text-sm font-bold text-[var(--on-brass)] mb-2 relative z-10">Year-End Close</h3>
+            <p className="text-xs text-[var(--on-brass)]/85 mb-4 relative z-10 leading-relaxed">
               Review closing checks in the closing workspace. This button does not close a year or post an entry.
             </p>
-            <button type="button" onClick={() => setActiveTab('month-end-close')} className="w-full min-h-11 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-lg border border-white/20 transition-all cursor-pointer relative z-10">
+            <button type="button" onClick={() => setActiveTab('month-end-close')} className="w-full min-h-11 py-2 bg-[var(--on-brass)]/15 hover:bg-[var(--on-brass)]/25 text-[var(--on-brass)] text-xs font-bold rounded-lg border border-[var(--on-brass)]/30 transition-all cursor-pointer relative z-10">
               Open closing workspace
             </button>
           </div>

@@ -23,12 +23,12 @@ export function ReportProvenanceNote({ provenance, onRefresh, busy = false, id }
   return (
     <div id={id} role="note" aria-label={reportText('r.where-these-figures-come-from', 'Where these figures come from')} data-provenance={words.complete ? 'complete' : 'incomplete'}
       className={words.complete
-        ? 'px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-800 dark:text-emerald-400 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3 text-xs font-semibold'
-        : 'p-3 bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3 text-xs sm:text-sm font-medium'}>
+        ? 'px-3 py-1.5 bg-[var(--pos)]/10 border border-[var(--pos)]/30/20 text-[var(--pos)] dark:text-[var(--pos)] rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3 text-xs font-semibold'
+        : 'p-3 bg-[var(--warn)]/10 border border-[var(--warn-line)]/30 text-[var(--warn)] dark:text-[var(--warn)] rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3 text-xs sm:text-sm font-medium'}>
       <p className="flex items-center gap-2 min-w-0">
         {words.complete
           ? <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
-          : <AlertCircle aria-hidden="true" className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />}
+          : <AlertCircle aria-hidden="true" className="w-4 h-4 text-[var(--warn)] dark:text-[var(--warn)] shrink-0" />}
         <span><strong>{words.headline}</strong> — {words.detail}</span>
       </p>
       {onRefresh && (

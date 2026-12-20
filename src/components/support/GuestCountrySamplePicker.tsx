@@ -149,7 +149,7 @@ export default function GuestCountrySamplePicker() {
             type="button"
             onClick={() => setLanguage('en')}
             aria-pressed={language === 'en'}
-            className={`min-h-11 px-3 text-xs font-medium ${language === 'en' ? 'bg-[var(--text)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
+            className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
           >
             English
           </button>
@@ -157,7 +157,7 @@ export default function GuestCountrySamplePicker() {
             type="button"
             onClick={() => setLanguage('he')}
             aria-pressed={language === 'he'}
-            className={`min-h-11 px-3 text-xs font-medium ${language === 'he' ? 'bg-[var(--text)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
+            className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
           >
             עברית
           </button>
@@ -211,7 +211,7 @@ export default function GuestCountrySamplePicker() {
                   <button
                     type="button"
                     onClick={() => handleLoadCountry(country)}
-                    className="btn-secondary min-h-11 w-full px-3 rounded-lg text-xs font-semibold"
+                    className="btn-tonal min-h-11 w-full px-3 rounded-lg text-xs font-semibold"
                   >
                     {language === 'he'
                       ? `טעינת חברת דמו (${info.currency})`
@@ -230,7 +230,7 @@ export default function GuestCountrySamplePicker() {
               <button
                 type="button"
                 onClick={() => handleReset('starter')}
-                className="btn-secondary min-h-11 px-3 rounded-lg text-xs inline-flex items-center gap-1.5"
+                className="btn-tonal min-h-11 px-3 rounded-lg text-xs inline-flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 {language === 'he' ? 'איפוס לדמו התחלתי' : 'Reset to starter demo'}
@@ -238,7 +238,7 @@ export default function GuestCountrySamplePicker() {
               <button
                 type="button"
                 onClick={() => handleReset('empty')}
-                className="btn-secondary min-h-11 px-3 rounded-lg text-xs inline-flex items-center gap-1.5"
+                className="btn-tonal min-h-11 px-3 rounded-lg text-xs inline-flex items-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 {language === 'he' ? 'ניקוי לספרים ריקים' : 'Clear to empty books'}

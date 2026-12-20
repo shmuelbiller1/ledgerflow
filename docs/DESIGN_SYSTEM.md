@@ -1,0 +1,288 @@
+# LedgerFlow design system
+
+This is the authoritative visual specification for LedgerFlow. It consolidates the existing
+brass-and-teal theme, Tailwind utilities and shared React components into one system. Every screen
+and every new feature follows it. `docs/UI_GUIDE.md` gives the short screen checklist;
+`docs/frontend-control-inventory.md` records source-candidate metrics and the migration list.
+
+The implementation lives in `src/index.css` (tokens, button/input/expandable/selected-state classes)
+and `src/components/ui/` (React primitives). Do not create a parallel design system or a second
+selected-state style. Extend the existing owner.
+
+## 1. Six foundational principles
+
+Every design decision applies all six together.
+
+| Principle | Practical rule |
+| --- | --- |
+| Proportion | Controls relate to their text and icons (44px standard target, 16–18px icons). Type follows one scale. Cards relate to their content; charts fill their card. |
+| Rhythm | Spacing comes from the 4px scale. Related controls sit 8px apart; sections 16–24px apart. No arbitrary margins or gaps. |
+| Alignment | Headings, labels, controls, icons and figures align to the content grid. Financial figures align right with tabular numerals. |
+| Unity | Equivalent controls share one component or one CSS class. Colors, borders, radii and icons come from the theme tokens. |
+| Hierarchy | One primary action per screen. Important figures stand out by size and position, not by heavy borders, boldness or underlines. Secondary actions stay visible without competing. |
+| Balance | Distribute weight naturally. Avoid forced equal-height cards, decorative clutter and unusable symmetry. Use professional accounting density. |
+
+Preserve the brass-and-teal identity and its light/dark token pairs.
+
+## 2. Authoritative sources
+
+| Responsibility | Authoritative owner |
+| --- | --- |
+| Theme colors, contrast pairs, focus ring | `src/index.css` (`:root` dark, `.light`, print palette) |
+| Design tokens | `src/index.css` `@theme` (`--lf-*`) |
+| Button / input / expandable / selected classes | `src/index.css` `@layer components` and `.option-state` |
+| Shared controls | `src/components/ui/` |
+| Charts palette and axis ticks | `src/lib/chartPalette.ts`, `ChartFrame` |
+| Money formatting | `formatCurrency` and `src/components/ui/Money.tsx` (always pass the currency) |
+| Tables | `TanStackDataGrid` (interactive lists), `RowTable` / `GroupedRowTable` (report tables) |
+| Navigation | `src/components/layout/` and the registry in `src/config/registry.tsx` |
+
+## 3. Tokens
+
+Defined in `@theme` in `src/index.css`:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--lf-space-1` … `--lf-space-12` | 4, 8, 12, 16, 24, 32, 48 px | Spacing scale |
+| `--lf-control-height` | 44px | Standard control (`min-h-11`) |
+| `--lf-control-height-compact` | 36px | Approved compact desktop variant (`sm` buttons, compact toolbars) |
+| `--lf-control-radius` | 8px | Buttons, inputs, chips (`rounded-lg`) |
+| `--lf-card-radius` | 12px | Cards, panels, dialogs, expandable sections (`rounded-xl`) |
+| `--lf-button-text` | 14px | Button and control labels |
+| `--lf-body-text` | 14–16px | Body text (`text-sm` / `text-base`) |
+| `--lf-icon-sm`, `--lf-icon-md` | 16px, 18px | Standard icon sizes; 8px gap to text (`gap-2`) |
+| `--lf-border-width` | 1px | Standard border |
+| `--lf-transition-fast` | 150ms | Hover, focus and disclosure transitions |
+
+Selected text uses weight 600 (`font-semibold`); normal control text uses weight 500
+(`font-medium`). Headings use 600. Phone controls keep the 44px rule from the global mobile block.
+
+## 4. Typography and financial presentation
+
+- Page title (`PageHeader`): 24px, semibold, one line where possible, one plain description.
+- Card/section titles: 14px semibold; micro-labels: 12px medium, muted.
+- Body: 14–16px; descriptions use `--muted`; never rely on faint text for essential figures.
+- Financial figures: `Money` or `formatCurrency` with an explicit currency, `tabular-nums`,
+  right-aligned or end-aligned. Negative values keep the shared sign/color treatment and a textual
+  sign where meaning matters. Never truncate amounts. Use `bdi` / LTR isolation for amounts in RTL.
+- Status and completeness (posted, pending, estimated, incomplete, forecast) use text or icons in
+  addition to color. Keep existing warnings, incomplete-data notices and period context visible.
+- Tables: shared `data-grid-header` / `RowTable` alignment; first column is the row header; row
+  heights follow the density preference; dense tables scroll horizontally inside their region.
+
+## 5. Button and interaction system
+
+One family, declared once:
+
+| Variant | Class | Use |
+| --- | --- | --- |
+| Primary | `.btn-primary` | The main action of a region/screen |
+| Secondary / tonal | `.btn-tonal` | Ordinary actions, filters, secondary buttons |
+| Quiet | `.btn-quiet` | Low-emphasis actions such as a chart Details opener |
+| Destructive | `.btn-danger` | Destructive actions; wrap consequential ones with `ConfirmButton` |
+| Icon-only | `.btn-icon` (with `.btn-*`) | Compact icon action; always has `aria-label` and tooltip |
+
+`AsyncButton` and `ConfirmButton` are the React owners for actions. Standard sizes: `md` = 44px,
+`sm` = approved compact desktop variant (36px), `lg` = 48px, `icon` = 44px square. Every button has
+8px radius, 14px text, weight 500, 8px icon gap, 1px border and a 150ms color transition.
+
+Required states: resting, hover, pressed, selected, keyboard focus (global 2px brass outline),
+disabled, loading (`AsyncButton` `aria-busy` + spinner + loading text), expanded/collapsed
+(disclosure chevron rotated when open), error (message under the control, never color alone).
+Do not use `scale` or dimension changes for selection.
+
+## 6. Selected states
+
+The single selected treatment is `.option-state` with native `aria-pressed`, `aria-selected`,
+`aria-checked` or `aria-current` (not `aria-current="false"`):
+
+- Soft accent fill: `var(--brass-soft)`.
+- One visible boundary: `border-color: var(--brass)`.
+- Semibold text (weight 600) and the filled surface as non-color cues.
+- No heavy underline, no inset second border, no vertical side rail, no scale change.
+- Hover keeps the same selected fill/boundary so hover and selection remain distinguishable.
+
+```tsx
+// Correct
+<button type="button" aria-pressed={active} className="option-state btn-tonal">Monthly</button>
+
+// Wrong: second selection system, heavy underline, size shift or side rail
+<button className={active ? "font-bold underline ring-2 scale-105 bg-blue-600 text-white" : ""}>Monthly</button>
+```
+
+Text links use `.link-affordance` (underline, brass foreground, stronger underline on hover). Do not
+put `.option-state` on a link or on a role="switch" track; switches keep their own on/off geometry
+and `aria-checked`.
+
+## 7. Expandable sections
+
+Use `src/components/ui/ExpandableSection.tsx` for every disclosure that is a section (dashboard
+guide, More, planner, checklists, chart monthly values, settings groups, report scope/help,
+record details, asset maintenance, collaboration panels, Flo memory/help, release notes, manual).
+It renders native `<details>/<summary>` with `.lf-expandable-summary`: 12px radius panel, 1px
+border, 44px minimum header, 14px semibold title, hover wash, focus ring and a rotating 18px
+chevron. Pass `open` and `onOpenChange` when the state must persist (dashboard More, chart
+points, asset maintenance); use `onInvalidCapture` for forms inside a closed section, and
+`printHide`, `id`, `detailsRef`, `dataTestId` or `dataAttributes` where existing print/test hooks
+need them. Leave it uncontrolled when the disclosure keeps its own state.
+
+All section-level `<details>` in `src/components/` now go through `ExpandableSection`; the only
+raw `<details>` is inside the primitive itself. Do not add bare `<details>` sections with only a
+top divider or no chevron.
+
+## 8. Forms and data entry
+
+- Labels above fields; errors under the field that caused them; required fields marked in text and
+  `aria-required`/native `required`.
+- Inputs use `.input-field` or the same 44px height, 8px radius, 14px text, 1px border and brass
+  focus.
+- Editable values use `InlineEdit` / `RecordInlineField`; read-only values are plain text with a
+  clear visual difference. Preserve drafts, validation, keyboard save/cancel and error recovery.
+- Native selects, checkboxes, radios and file inputs keep their semantics. File inputs keep the
+  shared `::file-selector-button` style.
+- Never replace a financial editor with a generic JSON or free-text amount field.
+
+## 9. Navigation and shell
+
+- Equivalent navigation controls share height, padding, icon alignment, radius, typography, hover
+  and selected treatment. The active parent module and active subsection both use `.option-state`
+  with `aria-current="page"` (or `aria-pressed` for filters).
+- Preserve user ordering, drag-and-drop (`[data-reorder-item]`), pinned pages, bookmarks,
+  shortcuts and workspace switches.
+- Desktop `+ New` and the phone quick-create button use the brass fill with `--on-brass`.
+- Search, command palette, notifications, account/help/feedback menus keep accessible names,
+  expanded state and Escape/focus behaviour.
+
+## 10. Dashboard contract
+
+- Summary cards and widgets read one effective data version: the last successful atomic Refresh
+  snapshot, or the live store when no snapshot is active.
+- Refresh fetches every summary collection once (plus scenarios when the scenario widget is shown).
+  Any failed collection aborts the whole apply and keeps the previous consistent figures. The
+  error is stated; nothing is silently mixed.
+- Opening balances are folded into the refreshed effective transactions when the server's `asOf`
+  matches their oldest loaded day. A mismatch is disclosed.
+- A live store update invalidates the snapshot, and a live update during a refresh discards the
+  older response. Concurrent clicks run one request set.
+- Reporting-period changes recompute summary and widgets from the same snapshot.
+- Incomplete or capped refreshed data is disclosed; the summary shows `Unavailable` rather than a
+  misleading total.
+- Cards size to their content; rows align at the top (no forced equal heights). KPI chart details
+  have a visible `Details` opener with accessible name `Open <Widget> details`. The details drawer
+  uses logical RTL-safe edges and readable 10–11px chart labels.
+
+## 11. Responsive, RTL and accessibility
+
+Verify light/dark, English/Hebrew, LTR/RTL, 320, 390, 768, 1024, 1280, 1440 and 1920px, browser
+zoom, user font size and reduced motion. Use logical utilities (`ms-*`, `me-*`, `ps-*`, `pe-*`,
+`start-*`, `end-*`, `border-s`, `text-start/end`). Keep touch targets at least 44px, focus visible,
+dialogs focus-trapped and Escape-closable, overlays restored to their opener, and no document-level
+horizontal overflow. Target WCAG 2.2 AA; theme pairs are guarded by
+`src/tests/theme-contrast-pairs.test.ts`.
+
+## 12. Permitted exceptions
+
+1. `role="switch"` controls keep their own on/off track; they are not styled with `.option-state`.
+   The three current switches (high contrast, reduced motion, developer mode) are marked with
+   `ui-control-exception: switch track keeps its own on/off geometry` and are excluded from the
+   selected-state migration gap while remaining in the candidate count.
+2. Chart series use `src/lib/chartPalette.ts`, not raw colors.
+3. User-chosen saved-view badge colors are data, not theme decisions; they use the semantic
+   `--on-brass` foreground where the fill is the brass token. Likewise the seven user-selectable
+   accent palettes in `src/App.tsx` (and their swatches in `AppearanceSettings.tsx`) are preference
+   data: the selected pair writes `--brass`, `--brass-soft` and `--brass-line` on the root, so
+   every component still consumes the semantic tokens and no component hardcodes an accent.
+4. Print styles and white paper surfaces in `src/index.css` / printable sheets force the light
+   print palette; do not replace intentional white paper with `--panel`.
+5. Status tints (amber/red/green backgrounds for warnings and errors) may keep tinted utility
+   backgrounds while their text uses semantic tokens; they always include text/icon meaning.
+6. Fields: all 1,220 text-like fields carry `.input-field`; there is no field exception. New
+   text-like fields must use `.input-field`.
+
+New exceptions must be narrow, documented here, and marked in source with
+`ui-control-exception: <reason>` where the inventory scanner can see it.
+
+## 13. Adding or changing a component
+
+1. Reuse an existing primitive; if it lacks a capability, extend it rather than forking it.
+2. Use tokens and shared classes; no new arbitrary colors, radii, control heights or transitions.
+3. Add the component and its states (resting, hover, selected, focus, disabled, loading, error,
+   expanded/collapsed as applicable) to `src/components/dev/ComponentGallery.tsx` in both themes.
+4. Add or update a focused behavioural test and a contract assertion where the rule is
+   architectural.
+5. Run `npm run ui:inventory` and keep every ratchet at or below its reviewed ceiling. Lower a
+   ceiling when a migration reduces the count; never raise one to pass CI.
+6. Update `docs/frontend-control-inventory.md` and this document if a rule or exception changes.
+
+## 14. Enforcement
+
+- `src/tests/frontend-control-inventory.test.ts` — source ceilings for custom clickables, file
+  inputs, hardcoded colors, unnamed actions, state semantics, selected controls without
+  `.option-state`, fields without `.input-field`, and plain-text links.
+- `src/tests/interface-ratchets.test.ts` + `scripts/quality-metrics.ts` — raw tables, hand-typed
+  API calls, direct DB writes, many primary buttons per screen.
+- `src/tests/theme-contrast-pairs.test.ts` — theme contrast floors and selected/link/focus/motion
+  contracts.
+- `src/tests/design-system-contract.test.ts` — tokens, button family, selection balance,
+  expandable primitive, dashboard atomic snapshot, RTL drawer, phone quick-create, retired
+  conventions (`btn-secondary`, `rounded-[32px]`, raw section `<details>`), semantic danger
+  buttons and financial table alignment.
+- `src/tests/dashboard-refresh-snapshot.test.tsx` — atomic Refresh success/failure/partial,
+  concurrency, live invalidation, workspace switch, period change, opening balances, incomplete
+  data and live updates.
+- `src/tests/d25-component-gallery.test.tsx` — gallery coverage in both themes.
+- `e2e/` Playwright suites — rendered behaviour and visual baselines (run in CI with Chromium).
+
+## 15. Migration status (20 Dec 2026)
+
+Source-level consolidation and focused unit verification in this batch:
+
+- **Tokens and buttons**: one button family (primary/tonal/quiet/danger/icon), `.input-field`,
+  `.lf-expandable-summary` and balanced `.option-state` live in `src/index.css`. `.btn-danger`
+  uses the semantic `--neg` token. The undefined legacy `btn-secondary` class appeared 30 times
+  in 16 files and is now `btn-tonal` (0 remain).
+- **Selected states**: all 108 selected-state controls use `.option-state` except 3 documented
+  `role=\"switch\"` exceptions. Undocumented controls without `.option-state` fell from 51 → 0
+  across Saved views, sidebar/bottom/module navigation, settings tabs, import kinds, project
+  status, finance periods, intelligence channels, inbox guesses, stock adjustments, rules,
+  receipts, reports, customer portal/activity, support/onboarding pickers, release notes, data
+  health and others.
+- **Expandable sections**: every section-level `<details>` in `src/components/` now uses
+  `ExpandableSection` (46 files directly import it); no raw `<details>` remain outside the
+  primitive. Helpers preserve open state, refs, print hiding, test ids and invalid-field reveal.
+- **Radii and colors**: 365 legacy `rounded-[32px]` values became 12px `rounded-xl`; 862
+  light/dark and indigo/blue utility classes across 178 files moved to theme tokens
+  (`--panel`, `--surface`, `--elevated`, `--line`, `--text`, `--muted`, `--pos`, `--neg`,
+  `--brass`, `--on-brass`). Further passes migrated the remaining legacy palette families
+  (`indigo`, `emerald`, `rose`, `zinc`, `neutral`, `cyan`, `teal`, `violet`, `fuchsia`, `sky`)
+  and hex colors to semantic tokens, including `--warn`, `--on-pos`, `--on-neg`, `--on-warn`,
+  `--contrast-bg`/`--contrast-fg` (an always-dark inverse pair) and code/brand preview tokens.
+  Legacy `--color-ledger-*` aliases now resolve to the live theme tokens so remaining ledger
+  classes follow the active theme. Dark status foregrounds were tuned to keep 4.5:1 on their
+  10% tinted backgrounds. Hardcoded-color candidates fell from 460 → 0.
+- **Fields**: 1,216 remaining text-like inputs, selects and textareas across 360 files now
+  carry `.input-field`, preserving their existing utility classes. Shared `InlineEdit` merges the
+  class without overriding its field styling.
+- **Dashboard Refresh**: one atomic snapshot feeds summary cards and widgets, with effective
+  opening balances, live invalidation, workspace/period guards, single-flight refresh, explicit
+  failure/partial/incomplete messages, RTL-safe drawer edges, readable chart labels, visible
+  detail openers and natural card heights. The functional fix and its 9 regression tests are in
+  their own branch/PR (`fix/dashboard-refresh-snapshot`, PR #1455), separate from visual work.
+- **Inventory (source candidates)**: 4,442 total; 108 selected-state candidates (0 undocumented
+  gap); 0 hardcoded-color nodes; 1,220 text-like fields (1,220 use `.input-field`, 0 remain);
+  314 files outside `src/components/ui/` directly import a shared primitive.
+
+Remaining work and limits (do not start a parallel system):
+
+- `fieldsWithoutSharedClass` and `hardcodedColorNodes` are at 0; keep both ceilings at 0. New
+  text-like fields use `.input-field` (or a reviewed, documented exception) and new colors use
+  semantic tokens from `src/index.css`.
+- Per-module layout polish beyond the source migration (component gallery coverage for every new
+  variant, module-by-module visual review) remains incremental work; automated enforcement now
+  blocks new hardcoded colors, fields without the shared class, competing selected states and
+  retired conventions.
+- Rendered verification was run with Chromium/Playwright for representative screens and specs;
+  the full 320–1920px matrix, zoom and every module screen still need review in CI before visual
+  baselines are refreshed. Review every screenshot difference individually.
+- Keep PRs independently reviewable: Dashboard Refresh functional correctness is PR #1455;
+  the design-system consolidation stays separate.

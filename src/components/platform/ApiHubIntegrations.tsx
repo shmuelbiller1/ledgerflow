@@ -52,13 +52,13 @@ export interface ClientSyncRun {
 }
 
 const REASON_BADGE_TONE: Record<string, string> = {
-  UNMAPPED_ACCOUNT: 'bg-amber-50 text-amber-800 border-amber-200',
-  UNMAPPED_TAX_RATE: 'bg-amber-50 text-amber-800 border-amber-200',
-  MISSING_COUNTERPARTY: 'bg-orange-50 text-orange-800 border-orange-200',
-  PERIOD_LOCKED: 'bg-rose-50 text-rose-800 border-rose-200',
-  CURRENCY_MISMATCH: 'bg-purple-50 text-purple-800 border-purple-200',
-  UNBALANCED_DOCUMENT: 'bg-rose-50 text-rose-800 border-rose-200',
-  VALIDATION_REFUSED: 'bg-slate-100 text-slate-800 border-slate-300',
+  UNMAPPED_ACCOUNT: 'bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]',
+  UNMAPPED_TAX_RATE: 'bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]',
+  MISSING_COUNTERPARTY: 'bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]',
+  PERIOD_LOCKED: 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30',
+  CURRENCY_MISMATCH: 'bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)]',
+  UNBALANCED_DOCUMENT: 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30',
+  VALIDATION_REFUSED: 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)]',
 };
 
 export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null }) {
@@ -307,7 +307,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
-              <PlugZap size={16} className="text-emerald-600" aria-hidden="true" />
+              <PlugZap size={16} className="text-[var(--pos)]" aria-hidden="true" />
               Connected Integration Accounts
             </h2>
             <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -358,10 +358,10 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                         className={cn(
                           'text-xs font-bold px-2 py-0.5 rounded border',
                           conn.status === 'connected'
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            ? 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30'
                             : conn.status === 'reauth_required'
-                              ? 'bg-amber-50 text-amber-800 border-amber-200'
-                              : 'bg-rose-50 text-rose-700 border-rose-200',
+                              ? 'bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]'
+                              : 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30',
                         )}
                       >
                         {conn.status}
@@ -375,7 +375,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                       {conn.lastSyncedAt && <span>Last synced: {conn.lastSyncedAt.slice(0, 19).replace('T', ' ')} UTC</span>}
                     </div>
                     {conn.lastError && (
-                      <p className="text-xs text-rose-600 font-medium">{conn.lastError}</p>
+                      <p className="text-xs text-[var(--neg)] font-medium">{conn.lastError}</p>
                     )}
                   </div>
                   {canManage && conn.provider === 'gmail' && conn.status !== 'disconnected' && (
@@ -395,7 +395,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                       type="button"
                       disabled={syncing}
                       onClick={() => { void handleSyncConnection(conn.id); }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 disabled:opacity-50 cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[var(--contrast-bg)] text-[var(--contrast-fg)] text-xs font-bold hover:brightness-95 disabled:opacity-50 cursor-pointer shrink-0"
                     >
                       <RefreshCw size={12} className={cn(syncing && 'animate-spin')} aria-hidden="true" />
                       {syncing ? 'Syncing…' : 'Sync Now'}
@@ -413,7 +413,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
         <div className="flex items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
-              <ShieldAlert size={16} className="text-amber-600" aria-hidden="true" />
+              <ShieldAlert size={16} className="text-[var(--warn)]" aria-hidden="true" />
               Sync Exceptions &amp; Quarantine Queue ({exceptions.length})
             </h3>
             <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -423,7 +423,7 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
         </div>
 
         {exceptions.length === 0 ? (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 flex items-center gap-2 text-xs text-emerald-800">
+          <div className="rounded-lg border border-[var(--pos)]/30 bg-[var(--pos)]/10 p-4 flex items-center gap-2 text-xs text-[var(--pos)]">
             <CheckCircle2 size={15} aria-hidden="true" />
             All clear — zero quarantined external records waiting for review.
           </div>
@@ -468,14 +468,14 @@ export function ApiHubIntegrations({ workspaceId }: { workspaceId: string | null
                         placeholder="Optional resolution note (e.g. mapped account 4100)"
                         value={notesByException[exc.id] ?? ''}
                         onChange={(e) => setNotesByException(prev => ({ ...prev, [exc.id]: e.target.value }))}
-                        className="flex-1 rounded-md border border-[var(--line)] bg-[var(--ink)] px-2.5 py-1.5 text-xs text-[var(--text)]"
+                        className="input-field flex-1 rounded-md border border-[var(--line)] bg-[var(--ink)] px-2.5 py-1.5 text-xs text-[var(--text)]"
                       />
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           disabled={rowBusy}
                           onClick={() => { void handleResolveQuarantine(exc.id, 'retry'); }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[var(--pos)] text-[var(--on-pos)] text-xs font-bold hover:bg-[var(--pos)] disabled:opacity-50 cursor-pointer"
                         >
                           <RotateCcw size={12} aria-hidden="true" />
                           {retrying ? 'Retrying…' : 'Retry & Resolve'}

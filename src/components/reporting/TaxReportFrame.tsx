@@ -103,7 +103,7 @@ export default function TaxReportFrame({
       <ScreenDataNotice failedKeys={failedKeys} message={failureMessage} onRetry={onRetry} />
 
       {capped && (
-        <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-[var(--muted)]">
+        <div role="status" className="rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/5 px-4 py-3 text-xs text-[var(--muted)]">
           {cappedMessage}
         </div>
       )}
@@ -118,7 +118,7 @@ export default function TaxReportFrame({
             aria-label={reportText('r.reporting-period-start-date', 'Reporting period start date')}
             value={startDate}
             onChange={e => onStartDateChange(e.target.value)}
-            className="min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
+            className="input-field min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
           />
         </label>
         <label className="text-xs font-semibold text-[var(--muted)] flex flex-col gap-1">
@@ -128,7 +128,7 @@ export default function TaxReportFrame({
             aria-label={reportText('r.reporting-period-end-date', 'Reporting period end date')}
             value={endDate}
             onChange={e => onEndDateChange(e.target.value)}
-            className="min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
+            className="input-field min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
           />
         </label>
         {extraControls}

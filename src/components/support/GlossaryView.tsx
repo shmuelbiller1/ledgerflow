@@ -42,7 +42,7 @@ export default function GlossaryView() {
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-5 w-5 text-[var(--muted)]" />
           <input id="glossary-search" type="search" value={query} onChange={event => setQuery(event.target.value)}
             placeholder="Try “accrual”, “מלאי” or “tax”"
-            className="min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] py-2 pl-10 pr-3 text-sm" />
+            className="input-field min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] py-2 pl-10 pr-3 text-sm" />
         </div>
         <p role="status" className="mt-2 text-xs text-[var(--muted)]">
           {matches.length} of {GLOSSARY_TERMS.length} terms shown

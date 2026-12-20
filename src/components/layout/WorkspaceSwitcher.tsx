@@ -61,12 +61,12 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
           <input ref={el => el?.focus()} aria-label="Find a workspace" value={query} placeholder="Type a name…"
             onChange={e => { setQuery(e.target.value); setActive(0); }} onKeyDown={onKey}
             aria-controls="workspace-switcher-list" aria-activedescendant={rows[active] ? `ws-opt-${rows[active].id}` : undefined}
-            className="w-full px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
+            className="input-field w-full px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
           <ul id="workspace-switcher-list" role="listbox" aria-label="Workspaces" className="max-h-72 overflow-y-auto">
             {rows.map((w, i) => (
               <li key={w.id} id={`ws-opt-${w.id}`} role="option" aria-selected={i === active}
                 onMouseDown={e => { e.preventDefault(); choose(w.id); }} onMouseEnter={() => setActive(i)}
-                className={cn('option-state min-h-11 flex items-center justify-between gap-2 px-2 py-1.5 rounded text-[0.8125rem] cursor-pointer', i === active ? '' : 'text-[var(--text)]', w.current ? 'font-semibold' : '')}>
+                className={cn('option-state min-h-11 flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-transparent text-[0.8125rem] cursor-pointer')}>
                 <bdi className="truncate">{w.name}</bdi>
                 <span className="shrink-0 text-xs text-[var(--muted)]">{w.current && <span className="me-1 font-semibold text-[var(--brass)]">Current ·</span>}{w.role}{w.currency ? ` · ${w.currency}` : ''}</span>
               </li>

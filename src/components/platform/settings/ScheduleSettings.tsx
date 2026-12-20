@@ -37,14 +37,14 @@ function JobRow({ job }: { job: ScheduledJobView }) {
   const Icon = OUTCOME_ICON[job.outcome];
   return (
     <li className="flex items-start gap-3 py-2 border-t border-[var(--line)] first:border-t-0">
-      <Icon aria-hidden="true" className={`mt-0.5 h-4 w-4 shrink-0 ${job.outcome === 'ok' ? 'text-emerald-600' : job.outcome === 'failed' ? 'text-rose-600' : 'text-[var(--muted)]'}`} />
+      <Icon aria-hidden="true" className={`mt-0.5 h-4 w-4 shrink-0 ${job.outcome === 'ok' ? 'text-[var(--pos)]' : job.outcome === 'failed' ? 'text-[var(--neg)]' : 'text-[var(--muted)]'}`} />
       <div className="min-w-0">
         <p className="text-sm font-bold text-[var(--text)]">
           {job.name}
           <span className="ml-2 text-xs font-black uppercase tracking-widest text-[var(--muted)]">{OUTCOME_WORD[job.outcome]}</span>
         </p>
         <p className="text-xs text-[var(--muted)]">{job.what}</p>
-        {job.detail && <p className={`text-xs ${job.outcome === 'failed' ? 'text-rose-700' : 'text-[var(--muted)]'}`}>{job.detail}</p>}
+        {job.detail && <p className={`text-xs ${job.outcome === 'failed' ? 'text-[var(--neg)]' : 'text-[var(--muted)]'}`}>{job.detail}</p>}
       </div>
     </li>
   );
@@ -76,10 +76,10 @@ export default function ScheduleSettings() {
   }, []);
 
   const stateClass = schedule?.state === 'ok'
-    ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+    ? 'border-[var(--pos)]/30 bg-[var(--pos)]/10 text-[var(--pos)]'
     : schedule?.state === 'not_configured' || schedule?.state === 'never'
-      ? 'border-neutral-300 bg-neutral-50 text-neutral-800'
-      : 'border-rose-300 bg-rose-50 text-rose-900';
+      ? 'border-[var(--line)] bg-[var(--surface)] text-[var(--text)]'
+      : 'border-[var(--neg)]/30 bg-[var(--neg)]/10 text-[var(--neg)]';
 
   return (
     <section aria-labelledby="schedule-title" className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-4">
@@ -95,7 +95,7 @@ export default function ScheduleSettings() {
 
       {loading && <p role="status" className="text-xs text-[var(--muted)]">Reading the last run…</p>}
       {!loading && error && (
-        <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900">{error}</p>
+        <p role="alert" className="rounded-lg border border-[var(--neg)]/30 bg-[var(--neg)]/10 p-3 text-xs text-[var(--neg)]">{error}</p>
       )}
       {!loading && !error && schedule && (
         <>

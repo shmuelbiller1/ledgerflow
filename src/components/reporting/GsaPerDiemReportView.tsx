@@ -65,7 +65,7 @@ export default function GsaPerDiemReportView() {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.fiscal-year-only-when-the-file-does-not-state-it', 'Fiscal year (only when the file does not state it)')}
-        <input aria-label={reportText('r.fiscal-year', 'Fiscal year')} inputMode="numeric" className="min-h-11 w-28 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <input aria-label={reportText('r.fiscal-year', 'Fiscal year')} inputMode="numeric" className="input-field min-h-11 w-28 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           placeholder="2026" value={fiscalChoice} onChange={e => setFiscalChoice(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.gsa-per-diem-rates-csv', 'GSA per diem rates CSV')}
@@ -74,7 +74,7 @@ export default function GsaPerDiemReportView() {
           onChange={e => void onFile(e.target.files?.[0])} />
       </label>
       {read && <label className="flex flex-col gap-1 text-sm">{reportText('r.search-localities', 'Search localities')}
-        <input aria-label={reportText('r.search-localities', 'Search localities')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <input aria-label={reportText('r.search-localities', 'Search localities')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           placeholder={CODE_NAMES.c0} value={search} onChange={e => setSearch(e.target.value)} />
       </label>}
       {read && <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}

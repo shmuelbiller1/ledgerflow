@@ -241,7 +241,7 @@ export default function UniformStructureReportView({
         <div className="flex items-end gap-2">
           <label htmlFor="uniform-structure-year" className="text-xs font-semibold text-[var(--muted)]">{reportText('r.year', 'Year')}</label>
           <select id="uniform-structure-year" value={year} onChange={e => setYear(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm">
+            className="input-field px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm">
             {years.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>

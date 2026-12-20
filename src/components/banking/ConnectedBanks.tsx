@@ -1,4 +1,5 @@
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
+import ExpandableSection from '../ui/ExpandableSection';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useUIStore } from '../../stores/useUIStore';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
@@ -10,7 +11,7 @@ import { bankHealth, readBankStatuses, type BankStatus, type SyncLogEntry } from
 import PlaidConnectButton from '../finance/PlaidConnectButton';
 import { LoadingState } from '../ui/LoadingState';
 
-const tone = { ok: 'text-[var(--muted)]', behind: 'text-amber-700 dark:text-amber-400', action: 'text-rose-600' } as const;
+const tone = { ok: 'text-[var(--muted)]', behind: 'text-[var(--warn)] dark:text-[var(--warn)]', action: 'text-[var(--neg)]' } as const;
 
 /**
  * The workspace's bank connections on Bank Connections: each with its health (Z-28: connected, behind,
@@ -102,20 +103,22 @@ export default function ConnectedBanks() {
                 {bankHealth(bank, now).words} · {bankText('connected.lastSync', 'last good sync:')} {bank.lastSyncedAt ? new Date(bank.lastSyncedAt).toLocaleString() : bankText('connected.never', 'never')}
               </span>
               {bank.syncLog && bank.syncLog.length > 0 && (
-                <details className="text-xs text-[var(--muted)]">
-                  <summary className="cursor-pointer">{bankText('connected.history', 'Sync history')}<span className="sr-only"> {bankText('connected.of', 'of')} {bank.institutionName}</span></summary>
+                <ExpandableSection
+                  className="text-xs text-[var(--muted)]"
+                  title={<>{bankText('connected.history', 'Sync history')}<span className="sr-only"> {bankText('connected.of', 'of')} {bank.institutionName}</span></>}
+                >
                   <ol className="mt-1 space-y-0.5">
                     {bank.syncLog.map(e => (
                       <li key={e.at}><time dateTime={e.at}>{new Date(e.at).toLocaleString()}</time>: {resultText(e.result)}{e.result === 'ok' ? `, ${e.lines ?? 0} ${e.lines === 1 ? bankText('connected.line', 'bank line') : bankText('connected.lines', 'bank lines')}` : ''}{e.error ? ` (${e.error})` : ''}</li>
                     ))}
                   </ol>
-                </details>
+                </ExpandableSection>
               )}
             </span>
             <span className="flex items-center gap-2">
               {bank.status === 'login_required' && role !== 'viewer' && <PlaidConnectButton bankId={bank.id} label={bankText('connected.reconnect', 'Reconnect')} onSuccessSync={() => setReload(n => n + 1)} />}
               {(role === 'owner' || role === 'accountant') && (
-                <button type="button" disabled={busy !== ''} onClick={() => void disconnect(bank)} className="text-xs text-rose-600 hover:underline disabled:opacity-50">
+                <button type="button" disabled={busy !== ''} onClick={() => void disconnect(bank)} className="text-xs text-[var(--neg)] hover:underline disabled:opacity-50">
                   {bankText('connected.disconnect', 'Disconnect')}<span className="sr-only"> {bank.institutionName}</span>
                 </button>
               )}

@@ -28,15 +28,15 @@ const AVAILABLE_ICONS = [
 ];
 
 const PRESET_COLORS = [
-  '#10b981',
-  '#3b82f6',
-  '#ef4444',
-  '#8b5cf6',
-  '#f59e0b',
-  '#ec4899',
-  '#06b6d4',
-  '#6366f1',
-  '#64748b'
+  'var(--muted)',
+  'var(--muted)',
+  'var(--muted)',
+  'var(--muted)',
+  'var(--muted)',
+  'var(--muted)',
+  'var(--muted)',
+  'var(--muted)',
+  'var(--muted)'
 ];
 
 interface SavedViewsManagerModalProps {
@@ -82,7 +82,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
     name: '',
     description: '',
     icon: 'Wallet',
-    color: '#3b82f6',
+    color: 'var(--muted)',
     isDefault: false,
     isPinned: true,
     targetTab: 'all',
@@ -112,7 +112,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
       name: 'New Custom View',
       description: 'Filter rule set tracking specific cash or ledger criteria',
       icon: 'Filter',
-      color: '#10b981',
+      color: 'var(--muted)',
       isDefault: false,
       isPinned: true,
       targetTab: 'all' as const,
@@ -133,7 +133,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
       name: view.name,
       description: view.description || '',
       icon: view.icon || 'Filter',
-      color: view.color || '#3b82f6',
+      color: view.color || 'var(--muted)',
       isDefault: !!view.isDefault,
       isPinned: !!view.isPinned,
       targetTab: view.targetTab || 'all',
@@ -241,7 +241,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                   placeholder="Search saved views..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)] focus:outline-none focus:border-[var(--brass)]"
+                  className="input-field w-full pl-9 pr-4 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)] focus:outline-none focus:border-[var(--brass)]"
                 />
               </div>
 
@@ -289,7 +289,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                         value={formData.name}
                         onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                         placeholder="e.g. Operating Liquidity"
-                        className="w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] focus:border-[var(--brass)] outline-none"
+                        className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] focus:border-[var(--brass)] outline-none"
                       />
                     </Labelled>
                   </div>
@@ -301,7 +301,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                         value={formData.description}
                         onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                         placeholder="Short summary of this filter lens"
-                        className="w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] focus:border-[var(--brass)] outline-none"
+                        className="input-field w-full px-3 py-2 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] focus:border-[var(--brass)] outline-none"
                       />
                     </Labelled>
                   </div>
@@ -323,10 +323,8 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             aria-label={item.label}
                             aria-pressed={isSelected}
                             className={cn(
-                              "p-2 rounded-lg border transition-all cursor-pointer",
-                              isSelected 
-                                ? "bg-[var(--brass)]/20 border-[var(--brass)] text-[var(--brass)] scale-105" 
-                                : "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
+                              "option-state min-h-11 min-w-11 flex items-center justify-center rounded-lg border transition-colors cursor-pointer",
+                              "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                             )}
                           >
                             <IconComp size={16} />
@@ -343,10 +341,10 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                           onClick={() => setFormData(prev => ({ ...prev, color: c }))}
                           aria-label={`Colour ${c}`}
                           aria-pressed={formData.color === c}
-                          className={cn(
-                            "w-6 h-6 rounded-full border-2 transition-transform cursor-pointer",
-                            formData.color === c ? "border-white scale-110 shadow-xs" : "border-transparent opacity-80 hover:opacity-100"
-                          )}
+                                                      className={cn(
+                              "option-state h-11 w-11 rounded-full border-2 transition-colors cursor-pointer",
+                              formData.color === c ? "" : "border-transparent opacity-80 hover:opacity-100"
+                            )}
                           style={{ backgroundColor: c }}
                         />
                       ))}
@@ -394,7 +392,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                           filter: { ...prev.filter, searchTerm: e.target.value }
                         }))}
                         placeholder="e.g. cash, Apple, tax, payroll..."
-                        className="w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
+                        className="input-field w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
                       />
                     </Labelled>
                   </div>
@@ -413,7 +411,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             }
                           }))}
                           placeholder="0.00"
-                          className="w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
+                          className="input-field w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
                         />
                       </Labelled>
                     </div>
@@ -431,7 +429,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             }
                           }))}
                           placeholder="Unlimited"
-                          className="w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
+                          className="input-field w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
                         />
                       </Labelled>
                     </div>
@@ -446,7 +444,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             ...prev,
                             filter: { ...prev.filter, type: e.target.value }
                           }))}
-                          className="w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
+                          className="input-field w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
                         >
                           <option value="all">All Types</option>
                           <option value="income">Income / Revenue (+)</option>
@@ -463,7 +461,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             ...prev,
                             filter: { ...prev.filter, status: e.target.value }
                           }))}
-                          className="w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
+                          className="input-field w-full px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)] outline-none"
                         >
                           <option value="all">All Statuses</option>
                           <option value="posted">Posted</option>
@@ -542,7 +540,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                       <div className="flex items-start gap-3.5 flex-1 min-w-0">
                         <div
                           className="p-2.5 rounded-xl text-white flex items-center justify-center shrink-0 shadow-xs"
-                          style={{ backgroundColor: view.color || '#3b82f6' }}
+                          style={{ backgroundColor: view.color || 'var(--muted)' }}
                         >
                           <IconComp size={18} />
                         </div>
@@ -558,8 +556,8 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             )}
 
                             {view.isPinned && (
-                              <span className="text-xs px-1.5 py-0.5 bg-amber-400/20 text-amber-400 rounded font-semibold uppercase tracking-wider flex items-center gap-0.5">
-                                <Star aria-hidden="true" size={9} className="fill-amber-400" />
+                              <span className="text-xs px-1.5 py-0.5 bg-[var(--warn-soft)] text-[var(--warn)] rounded font-semibold uppercase tracking-wider flex items-center gap-0.5">
+                                <Star aria-hidden="true" size={9} className="border-[var(--warn-line)]" />
                                 Pinned
                               </span>
                             )}
@@ -591,7 +589,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                           <div className="text-xs text-[var(--muted)] flex items-center justify-end gap-2 mt-0.5">
                             <span>{metrics.matchingCount} entries</span>
                             <span>•</span>
-                            <span className="text-emerald-500 font-medium tabular-nums">+{formatCurrency(metrics.moneyInCents)}</span>
+                            <span className="text-[var(--pos)] font-medium tabular-nums">+{formatCurrency(metrics.moneyInCents)}</span>
                           </div>
                         </div>
 
@@ -601,11 +599,10 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                               setActiveView(view.id);
                               onClose();
                             }}
+                            aria-pressed={isActive}
                             className={cn(
-                              "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1",
-                              isActive
-                                ? "bg-[var(--brass)] text-[var(--ink)]"
-                                : "bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] hover:bg-[var(--line)]/50"
+                              "option-state min-h-11 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-1 border",
+                              "bg-[var(--surface)] border-[var(--line)] text-[var(--text)] hover:bg-[var(--line)]/50"
                             )}
                           >
                             <Eye aria-hidden="true" size={12} />
@@ -618,10 +615,8 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             aria-pressed={view.isDefault}
                             title={view.isDefault ? "Unset as Default" : "Set as Default View"}
                             className={cn(
-                              "p-1.5 rounded-lg border text-xs transition-colors cursor-pointer",
-                              view.isDefault 
-                                ? "bg-[var(--brass)]/20 border-[var(--brass)] text-[var(--brass)]" 
-                                : "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
+                              "option-state min-h-11 min-w-11 flex items-center justify-center rounded-lg border text-xs transition-colors cursor-pointer",
+                              "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                             )}
                           >
                             <Check aria-hidden="true" size={14} />
@@ -633,13 +628,11 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             aria-pressed={view.isPinned}
                             title={view.isPinned ? "Unpin from header bar" : "Pin to header bar"}
                             className={cn(
-                              "p-1.5 rounded-lg border text-xs transition-colors cursor-pointer",
-                              view.isPinned 
-                                ? "bg-amber-400/20 border-amber-400/40 text-amber-400" 
-                                : "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
+                              "option-state min-h-11 min-w-11 flex items-center justify-center rounded-lg border text-xs transition-colors cursor-pointer",
+                              "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                             )}
                           >
-                            <Star aria-hidden="true" size={14} className={cn(view.isPinned && "fill-amber-400")} />
+                            <Star aria-hidden="true" size={14} className={cn(view.isPinned && "border-[var(--warn-line)]")} />
                           </button>
 
                           <button
@@ -668,7 +661,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
                             }}
                             title="Delete view"
                             aria-label={`Delete view ${view.name}`}
-                            className="p-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-red-400 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--neg)] transition-colors cursor-pointer"
                           >
                             <Trash2 aria-hidden="true" size={14} />
                           </button>
@@ -686,7 +679,7 @@ export default function SavedViewsManagerModal({ isOpen, onClose }: SavedViewsMa
 
         <div className="p-4 border-t border-[var(--line)] bg-[var(--elevated)]/50 flex items-center justify-between text-xs text-[var(--muted)]">
           <div className="flex items-center gap-2">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="inline-block w-2 h-2 rounded-full bg-[var(--pos)] animate-pulse" />
             <span>Multiple Default Views Enabled</span>
           </div>
 

@@ -261,7 +261,7 @@ export function PCN874ValidationView({ preview }: { preview: ReturnType<typeof i
       {fill(reportText('r.historical-appendix-draft-checked', 'The historical Appendix A draft for {period}, checked record by record. It is'), { period: preview.startMonth === preview.endMonth ? preview.startMonth : fill(reportText('r.month-range', '{from} to {to}'), { from: preview.startMonth, to: preview.endMonth }) })}
       {' '}<b>{reportText('r.not-ready-for-filing', 'not ready for filing')}</b>{reportText('r.historical-not-filed-caution', ': the layout dates to 2010 and current validation must be verified independently. Nothing is submitted from this screen.')}
     </p>
-    {preview.problem && <p className="text-sm text-amber-700 dark:text-amber-400">{preview.problem}</p>}
+    {preview.problem && <p className="text-sm text-[var(--warn)] dark:text-[var(--warn)]">{preview.problem}</p>}
     <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50"
@@ -340,10 +340,10 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.month', 'Month')}
-        <input aria-label={reportText('r.month', 'Month')} className={field} value={monthText} onChange={event => onMonthChange(event.target.value)} placeholder="2026-09" />
+        <input aria-label={reportText('r.month', 'Month')} className={['input-field', field].filter(Boolean).join(' ')} value={monthText} onChange={event => onMonthChange(event.target.value)} placeholder="2026-09" />
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.dealer-number-9-digits', 'Dealer number (9 digits)')}
-        <input aria-label={reportText('r.dealer-number-9-digits', 'Dealer number (9 digits)')} inputMode="numeric" maxLength={9} className={field} value={dealerId}
+        <input aria-label={reportText('r.dealer-number-9-digits', 'Dealer number (9 digits)')} inputMode="numeric" maxLength={9} className={['input-field', field].filter(Boolean).join(' ')} value={dealerId}
           onChange={event => onDealerIdChange(event.target.value.replace(/\D/g, '').slice(0, 9))} placeholder="514000000" />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!journey || loading}
@@ -377,7 +377,7 @@ export function IsraelMonthJourneyPanel({ journey, preview, currency = 'ILS', mo
       <p className="text-sm text-[var(--muted)]">
         {reportText('r.the-fixed-width-appendix-a-layout-built-from-the', 'The fixed-width Appendix A layout, built from the documents of')} {preview.startMonth === preview.endMonth ? preview.startMonth : fill(reportText('r.bimonthly-report-range', 'the bimonthly report {from} to {to} (the header carries its first month, not verified for the current layout)'), { from: preview.startMonth, to: preview.endMonth })} {reportText('r.in-shekels', 'in shekels:')} {preview.rows.length} {reportText('r.row-s-it-is', 'row(s). It is')} <b>{reportText('r.not-filing-ready', 'not filing-ready')}</b>{reportText('r.the-layout-dates-to-2010-and-current-validation', ': the layout dates to 2010, and current validation, document classification, allocation-number rules and Tax Authority acceptance must be verified independently. Nothing is submitted from this screen.')}
       </p>
-      {preview.problem && <p role="status" className="text-sm text-amber-700 dark:text-amber-400">{preview.problem}</p>}
+      {preview.problem && <p role="status" className="text-sm text-[var(--warn)] dark:text-[var(--warn)]">{preview.problem}</p>}
       {preview.unmapped.length > 0 && <ReportTableScroll>
         <RowTable
           rowClassName="border-b border-[var(--line)]/50"

@@ -40,7 +40,7 @@ export default function TimeTimer({ workspaceId, description, onStop }: { worksp
     <div className="flex items-center gap-2 text-sm">
       <span role="timer" aria-label="Timer" className="font-mono text-[var(--text)]">{formatDuration(Math.floor(seconds / 60))}:{String(seconds % 60).padStart(2, '0')}</span>
       {running.description && <span className="text-xs text-[var(--muted)]"><bdi>{running.description}</bdi></span>}
-      <button type="button" onClick={stop} className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white">Stop the timer</button>
+      <button type="button" onClick={stop} className="rounded-lg bg-[var(--neg)] px-3 py-1.5 text-xs font-semibold text-[var(--on-neg)]">Stop the timer</button>
     </div>
   ) : (
     <button type="button" onClick={start} className="rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-semibold text-[var(--text)]">Start a timer</button>

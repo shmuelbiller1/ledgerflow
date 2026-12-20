@@ -48,7 +48,7 @@ function PartyPeriodSummaryView({kind,startDate='',endDate='',compareStartDate='
     {loading&&<p role="status">{reportText('r.loading-report-records', 'Loading report records…')}</p>}
     {partial&&<p role="alert">{reportText('r.loaded-history-is-incomplete-or-failed-these-fig-2', 'Loaded history is incomplete or failed. These figures are provisional; CSV export is disabled.')}</p>}
     {!valid&&<p role="alert">{reportText('r.choose-a-valid-period-in-the-report-controls', 'Choose a valid period in the report controls.')}</p>}
-    <div data-print-hide className="flex flex-wrap gap-3"><label>{reportText('r.search-party', 'Search party')} <input value={search} onChange={event=>setSearch(event.target.value)} className="min-h-11 border rounded px-3 bg-[var(--panel)]" /></label><button type="button" disabled={partial||loading||!valid} onClick={exportRows} className="min-h-11 border rounded px-3">{reportText('r.export-csv', 'Export CSV')}</button></div>
+    <div data-print-hide className="flex flex-wrap gap-3"><label>{reportText('r.search-party', 'Search party')} <input value={search} onChange={event=>setSearch(event.target.value)} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)]" /></label><button type="button" disabled={partial||loading||!valid} onClick={exportRows} className="min-h-11 border rounded px-3">{reportText('r.export-csv', 'Export CSV')}</button></div>
     {valid&&!loading&&<ReportTableScroll><RowTable
 caption={<>{title}: {startDate} – {endDate}</>}
 captionClassName={''}

@@ -63,7 +63,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
           onFocus={() => setIsFocused(true)}
           onBlur={() => setSafeTimeout(() => setIsFocused(false), 200)}
           placeholder={placeholder}
-          className="w-full text-xs font-medium bg-transparent text-[var(--text)] placeholder-[var(--muted)] outline-none"
+          className="input-field w-full text-xs font-medium bg-transparent text-[var(--text)] placeholder-[var(--muted)] outline-none"
         />
 
         {value && (
@@ -160,7 +160,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
 
             <button
               onClick={() => onChange('error')}
-              className="text-xs px-2.5 py-1 bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--brass)] rounded-lg font-mono text-[var(--text-secondary)] cursor-pointer text-rose-500 hover:text-rose-400"
+              className="text-xs px-2.5 py-1 bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--brass)] rounded-lg font-mono text-[var(--text-secondary)] cursor-pointer text-[var(--neg)] hover:text-[var(--neg)]"
             >
               error
             </button>

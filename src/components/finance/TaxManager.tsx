@@ -101,11 +101,11 @@ function TaxRateForm({ initial, onSave, onCancel, onDirtyChange }: { initial: Ta
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label htmlFor="tax-name" className="block text-xs font-semibold mb-1">Name</label>
-          <input id="tax-name" required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. VAT 20% or GST + PST" className={fieldClass} />
+          <input id="tax-name" required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. VAT 20% or GST + PST" className={['input-field', fieldClass].filter(Boolean).join(' ')} />
         </div>
         <div>
           <label htmlFor="tax-type" className="block text-xs font-semibold mb-1">Kind</label>
-          <select id="tax-type" value={type} onChange={e => setType(e.target.value as TaxRate['type'])} className={fieldClass}>
+          <select id="tax-type" value={type} onChange={e => setType(e.target.value as TaxRate['type'])} className={['input-field', fieldClass].filter(Boolean).join(' ')}>
             <option value="Sales">Sales tax / VAT / GST (on invoices and bills)</option>
             <option value="Income">Income tax (estimate only)</option>
             <option value="Payroll">Payroll tax</option>
@@ -116,13 +116,13 @@ function TaxRateForm({ initial, onSave, onCancel, onDirtyChange }: { initial: Ta
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label htmlFor="tax-treatment" className="block text-xs font-semibold mb-1">How it is reported</label>
-            <select id="tax-treatment" value={treatment} onChange={e => setTreatment(e.target.value as TaxTreatment)} className={fieldClass}>
+            <select id="tax-treatment" value={treatment} onChange={e => setTreatment(e.target.value as TaxTreatment)} className={['input-field', fieldClass].filter(Boolean).join(' ')}>
               {(Object.keys(TAX_TREATMENTS) as TaxTreatment[]).map(t => <option key={t} value={t}>{TAX_TREATMENTS[t]}</option>)}
             </select>
           </div>
           <div>
             <label htmlFor="tax-applies" className="block text-xs font-semibold mb-1">Used on</label>
-            <select id="tax-applies" value={appliesTo} onChange={e => setAppliesTo(e.target.value as NonNullable<TaxRate['appliesTo']>)} className={fieldClass}>
+            <select id="tax-applies" value={appliesTo} onChange={e => setAppliesTo(e.target.value as NonNullable<TaxRate['appliesTo']>)} className={['input-field', fieldClass].filter(Boolean).join(' ')}>
               <option value="both">Sales and purchases</option>
               <option value="sales">Sales only</option>
               <option value="purchases">Purchases only</option>
@@ -134,8 +134,8 @@ function TaxRateForm({ initial, onSave, onCancel, onDirtyChange }: { initial: Ta
         <legend className="text-xs font-semibold">{type === 'Sales' ? 'Parts (a single tax has one part)' : 'Rate'}</legend>
         {parts.slice(0, type === 'Sales' ? parts.length : 1).map((p, n) => (
           <div key={p.key} className="flex items-center gap-2">
-            {type === 'Sales' && <input aria-label={`Part ${n + 1} name`} value={p.name} onChange={e => setPart(p.key, { name: e.target.value })} className={`${fieldClass} flex-1`} />}
-            <input aria-label={`Part ${n + 1} rate (%)`} type="number" step="0.001" min="0" max="100" value={p.rate} onChange={e => setPart(p.key, { rate: Number.parseFloat(e.target.value || '0') })} className={`${fieldClass} w-28 text-right font-mono`} />
+            {type === 'Sales' && <input aria-label={`Part ${n + 1} name`} value={p.name} onChange={e => setPart(p.key, { name: e.target.value })} className={`input-field ${fieldClass} flex-1`} />}
+            <input aria-label={`Part ${n + 1} rate (%)`} type="number" step="0.001" min="0" max="100" value={p.rate} onChange={e => setPart(p.key, { rate: Number.parseFloat(e.target.value || '0') })} className={`input-field ${fieldClass} w-28 text-right font-mono`} />
             <span aria-hidden="true">%</span>
             {type === 'Sales' && n > 0 && (
               <label className="flex items-center gap-1 text-xs whitespace-nowrap">
@@ -293,7 +293,7 @@ function TaxManager({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 border-b border-[var(--line)] pb-8">
         <div>
           <div className="flex items-center gap-2 text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate mb-2">
-            <Receipt size={24} className="text-slate-600" />
+            <Receipt size={24} className="text-[var(--muted)]" />
             Fiscal Compliance Protocol
           </div>
           <h1 className="text-3xl font-black text-[var(--text)] tracking-tight uppercase font-display">Tax Reserve Estimator</h1>
@@ -306,14 +306,14 @@ function TaxManager({
                aria-label="Tax reserve fiscal year"
                value={selectedYear}
                onChange={(e) => setSelectedYear(Number.parseInt(e.target.value, 10))}
-               className="px-6 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] text-xs font-black uppercase tracking-widest text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-slate-900 transition-all appearance-none cursor-pointer pe-10 shadow-sm"
+               className="input-field px-6 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-black uppercase tracking-widest text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all appearance-none cursor-pointer pe-10 shadow-sm"
              >
                {[2023, 2024, 2025, 2026].map(year => (
                  <option key={year} value={year}>{year} Fiscal Domain</option>
                ))}
              </select>
           </div>
-          <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 flex items-center gap-2 px-6 py-3.5 bg-[var(--brass)] text-[var(--ink)] rounded-[32px] text-xs font-black uppercase tracking-widest hover:opacity-90 transition-all active:scale-95 shadow-md cursor-pointer" type="button" disabled aria-describedby="fiscal-export-help" title="Fiscal export is not available. Review the tax reports before preparing a filing." aria-label="Fiscal Export">
+          <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 flex items-center gap-2 px-6 py-3.5 bg-[var(--brass)] text-[var(--ink)] rounded-xl text-xs font-black uppercase tracking-widest hover:opacity-90 transition-all active:scale-95 shadow-md cursor-pointer" type="button" disabled aria-describedby="fiscal-export-help" title="Fiscal export is not available. Review the tax reports before preparing a filing." aria-label="Fiscal Export">
             <Download size={16} />
             Fiscal Export
           </button>
@@ -322,11 +322,11 @@ function TaxManager({
       </div>
 
       {/* Tab Selector */}
-      <div className="flex flex-wrap items-center gap-2 p-2 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] w-fit shadow-sm">
+      <div className="flex flex-wrap items-center gap-2 p-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl w-fit shadow-sm">
         <button
           onClick={() => setActiveTab('rates')}
           className={cn(
-            "px-6 py-3 rounded-[32px] text-xs font-black uppercase tracking-widest transition-all cursor-pointer active:scale-95",
+            "px-6 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer active:scale-95",
             activeTab === 'rates' ? "bg-[var(--brass)] text-[var(--ink)] font-bold shadow-md" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
@@ -340,7 +340,7 @@ function TaxManager({
         <>
           {/* Deterministic Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div className="p-6 md:p-8 bg-[var(--surface)] rounded-[32px] border border-[var(--line)] shadow-sm relative overflow-hidden group">
+        <div className="p-6 md:p-8 bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-sm relative overflow-hidden group">
           <div className="absolute technical-grid inset-0 opacity-[0.02] pointer-events-none" />
           <div className="flex justify-between items-start relative z-10 mb-4">
             <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">Estimated Liability</p>
@@ -365,7 +365,7 @@ function TaxManager({
           )}
         </div>
 
-        <div className="p-6 md:p-8 bg-[var(--surface)] rounded-[32px] border border-[var(--line)] shadow-sm relative overflow-hidden group">
+        <div className="p-6 md:p-8 bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-sm relative overflow-hidden group">
           <div className="absolute technical-grid inset-0 opacity-[0.02] pointer-events-none" />
           <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-4 relative z-10">Indirect Provisioning</p>
           <p className="text-3xl md:text-4xl font-black text-[var(--text)] font-mono tracking-tighter relative z-10 tabular-nums">
@@ -377,7 +377,7 @@ function TaxManager({
           </div>
         </div>
 
-        <div className="p-6 md:p-8 bg-[var(--surface)] rounded-[32px] border border-[var(--line)] shadow-sm relative overflow-hidden group">
+        <div className="p-6 md:p-8 bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-sm relative overflow-hidden group">
           <div className="absolute technical-grid inset-0 opacity-[0.02] pointer-events-none" />
           <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-4 relative z-10">Fiscal Period Yield</p>
           <p className="text-3xl md:text-4xl font-black text-[var(--text)] font-mono tracking-tighter relative z-10 tabular-nums">
@@ -389,11 +389,11 @@ function TaxManager({
           </div>
         </div>
 
-        <div className="p-6 md:p-8 bg-slate-900 text-white rounded-[32px] shadow-xl relative overflow-hidden group border border-slate-800">
+        <div className="p-6 md:p-8 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl shadow-xl relative overflow-hidden group border border-[var(--line)]">
           <div className="absolute technical-grid inset-0 opacity-[0.03] pointer-events-none" />
           <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-4 relative z-10">Audit Deadline</p>
-          <p className="text-3xl md:text-4xl font-black text-amber-400 tracking-tighter font-display relative z-10">April 15</p>
-          <div className="mt-4 flex items-center gap-2 text-xs font-black text-amber-400 uppercase tracking-widest bg-amber-500/10 p-2 rounded-lg border border-amber-500/20 w-fit">
+          <p className="text-3xl md:text-4xl font-black text-[var(--warn)] tracking-tighter font-display relative z-10">April 15</p>
+          <div className="mt-4 flex items-center gap-2 text-xs font-black text-[var(--warn)] uppercase tracking-widest bg-[var(--warn)]/10 p-2 rounded-lg border border-[var(--warn-line)]/20 w-fit">
              <Zap size={12} />
              T-Minus 84d Critical
           </div>
@@ -410,7 +410,7 @@ function TaxManager({
                 setEditingRate(null);
                 setIsModalOpen(true);
               }}
-              className="w-10 h-10 bg-slate-900 text-white rounded-[32px] flex items-center justify-center hover:bg-slate-800 transition-all shadow-md active:scale-95"
+              className="w-10 h-10 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-center hover:brightness-95 transition-all shadow-md active:scale-95"
             >
               <Plus aria-hidden="true" size={18} />
             </button>}
@@ -429,7 +429,7 @@ function TaxManager({
               <motion.div 
                 key={rate.id}
                 whileHover={{ x: 4 }}
-                className="p-6 bg-[var(--surface)] rounded-[32px] border border-[var(--line)] shadow-sm relative overflow-hidden group hover:border-slate-300 transition-all"
+                className="p-6 bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-sm relative overflow-hidden group hover:border-[var(--line)] transition-all"
               >
                 <div className="absolute technical-grid inset-0 opacity-[0.02] pointer-events-none" />
                 <div className="flex items-center justify-between relative z-10">
@@ -451,7 +451,7 @@ function TaxManager({
                     {rate.treatment && rate.treatment !== 'standard' && <p className="text-xs text-[var(--muted)]">{TAX_TREATMENTS[rate.treatment]}</p>}
                     <div className="flex items-center justify-end gap-3 mt-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
                       {canEdit && <button type="button" aria-label={`Edit tax ${rate.name}`} onClick={() => { setEditingRate(rate); setIsModalOpen(true); }} className="text-[var(--muted)] hover:text-[var(--text)] transition-colors"><Edit2 aria-hidden="true" size={14} /></button>}
-                      {canEdit && <button type="button" aria-label={`Delete tax ${rate.name}`} onClick={() => { void onDeleteTaxRate(rate.id); }} className="text-[var(--muted)] hover:text-rose-500 transition-colors"><Trash2 aria-hidden="true" size={14} /></button>}
+                      {canEdit && <button type="button" aria-label={`Delete tax ${rate.name}`} onClick={() => { void onDeleteTaxRate(rate.id); }} className="text-[var(--muted)] hover:text-[var(--neg)] transition-colors"><Trash2 aria-hidden="true" size={14} /></button>}
                     </div>
                   </div>
                 </div>
@@ -470,7 +470,7 @@ function TaxManager({
             </div>
           </div>
 
-          <div className="bg-[var(--surface)] rounded-[32px] border border-[var(--line)] overflow-hidden shadow-sm relative group">
+          <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)] overflow-hidden shadow-sm relative group">
             <div className="absolute technical-grid inset-0 opacity-[0.01] pointer-events-none" />
             <div className="overflow-x-auto" role="region" aria-label="Tax liability accounts" tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
               <GroupedRowTable
@@ -482,7 +482,7 @@ function TaxManager({
                  { scope: 'col', className: "px-6 py-5 text-xs font-black text-[var(--muted)] uppercase tracking-widest text-center", content: 'Metric' },
                  { scope: 'col', className: "px-6 py-5 text-xs font-black text-[var(--text)] uppercase tracking-widest text-right bg-[var(--ink)]", content: 'Apportionment' },
                ] }]}
-               groups={[{ className: "divide-y divide-slate-100", rows: [
+               groups={[{ className: "divide-y divide-[var(--line)]", rows: [
                  { key: 'federal', className: "hover:bg-[var(--ink)]/50 transition-all group/row", cells: [
                    { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">Federal Corporate Levy</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">IRC SEC 11 COMPLIANT</p></> },
                    { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.netProfit) },
@@ -499,7 +499,7 @@ function TaxManager({
                    { className: "px-6 py-6", content: <><p className="text-sm font-black text-[var(--text)] tracking-tight uppercase">Indirect Consumption Flow</p><p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1 font-mono">SALES & USE PASS-THROUGH</p></> },
                    { className: "px-6 py-6 text-right font-mono text-sm font-black text-[var(--text)] tabular-nums", content: formatCurrency(taxMetrics.salesTaxCollected) },
                    { className: "px-6 py-6 text-center", content: <div className="inline-flex h-7 items-center px-3 bg-[var(--ink)] rounded-lg text-xs font-black text-[var(--muted)] uppercase tracking-widest border border-[var(--line)]">GROSS_FLOW</div> },
-                   { className: "px-6 py-6 text-right font-mono text-base font-black text-emerald-700 dark:text-emerald-400 bg-emerald-50/50 dark:bg-emerald-950/30 group-hover/row:bg-emerald-50 dark:group-hover/row:bg-emerald-950/50 tabular-nums", content: formatCurrency(taxMetrics.salesTaxCollected) },
+                   { className: "px-6 py-6 text-right font-mono text-base font-black text-[var(--pos)] dark:text-[var(--pos)] bg-[var(--pos)]/10 group-hover/row:bg-[var(--pos)]/10 dark:group-hover/row:bg-[var(--pos)]/50 tabular-nums", content: formatCurrency(taxMetrics.salesTaxCollected) },
                  ] },
                ] }]}
              />
@@ -519,13 +519,13 @@ function TaxManager({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={requestCloseTaxModal}
-              className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
+              className="absolute inset-0 bg-[var(--surface)]/40 backdrop-blur-sm"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-xl bg-[var(--surface)] rounded-[32px] shadow-2xl border border-[var(--line)] overflow-hidden p-8 md:p-12"
+              className="relative w-full max-w-xl bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden p-8 md:p-12"
             >
               <div className="flex items-center justify-between mb-6">
                  <h2 id="tax-rate-form-title" className="text-xl font-bold text-[var(--text)]">{editingRate ? 'Edit tax' : 'New tax'}</h2>

@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import type { HowToArticle, ScreenHelpDoc } from '../../lib/helpCenterArticles';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
+import ExpandableSection from '../ui/ExpandableSection';
 
 function Disclosure({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <details className="rounded-lg border border-[var(--line)] bg-[var(--surface)] text-start">
-      <summary className="min-h-11 cursor-pointer px-3 py-3 text-sm font-semibold">{title}</summary>
-      <div className="space-y-3 px-3 pb-3 text-sm">{children}</div>
-    </details>
+    <ExpandableSection title={title} className="rounded-lg bg-[var(--surface)] text-start">
+      <div className="space-y-3 text-sm">{children}</div>
+    </ExpandableSection>
   );
 }
 

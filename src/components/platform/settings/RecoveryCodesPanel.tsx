@@ -59,7 +59,7 @@ export default function RecoveryCodesPanel() {
       <h4 id={`${id}-title`} className="text-sm font-bold text-[var(--text)]">Recovery codes</h4>
       <p className="text-xs text-[var(--muted)]">If you lose the phone with your authenticator, a recovery code lets you sign in once and set two-step login up again.</p>
       <p role="status" className="text-sm text-[var(--text)]">{left === null ? 'Recovery code status is unavailable.' : left ? `${left} unused recovery code${left === 1 ? '' : 's'} left.` : 'No recovery codes yet.'}</p>
-      {error && <p role="alert" className="text-sm text-rose-400 break-words">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)] break-words">{error}</p>}
       {codes ? (
         <div className="space-y-2">
           <p className="text-sm font-semibold text-[var(--text)]">Save these now: they are not shown again.</p>

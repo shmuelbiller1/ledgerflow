@@ -270,13 +270,13 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="text-xs font-semibold text-[var(--muted)]">Document type
-          <select aria-label="Xero document type" value={kind} onChange={e => { setKind(e.target.value as XeroDocumentKind); setParsed(null); setError(''); setSavedCount(null); }} disabled={saving} className="mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
+          <select aria-label="Xero document type" value={kind} onChange={e => { setKind(e.target.value as XeroDocumentKind); setParsed(null); setError(''); setSavedCount(null); }} disabled={saving} className="input-field mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
             <option value="invoices">Sales invoices</option>
             <option value="bills">Bills</option>
           </select>
         </label>
         <label className="text-xs font-semibold text-[var(--muted)]">Date order in the file
-          <select aria-label="Xero date order" value={dateOrder} onChange={e => { setDateOrder(e.target.value as XeroDateOrder | ''); setParsed(null); setError(''); }} disabled={saving} className="mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
+          <select aria-label="Xero date order" value={dateOrder} onChange={e => { setDateOrder(e.target.value as XeroDateOrder | ''); setParsed(null); setError(''); }} disabled={saving} className="input-field mt-1 w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]">
             <option value="">Choose before uploading…</option>
             <option value="dmy">Day / month / year (31/12/2024)</option>
             <option value="mdy">Month / day / year (12/31/2024)</option>
@@ -294,15 +294,15 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
           disabled={saving || !canImport}
           onChange={e => { const file = e.target.files?.[0]; if (file) void read(file); e.target.value = ''; }}
         />
-        <button type="button" onClick={() => inputRef.current?.click()} disabled={saving || !canImport || loading} className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-100 text-zinc-700 rounded-xl text-xs font-semibold uppercase tracking-wider hover:bg-zinc-200 disabled:opacity-50">
+        <button type="button" onClick={() => inputRef.current?.click()} disabled={saving || !canImport || loading} className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--surface)] text-[var(--text)] rounded-xl text-xs font-semibold uppercase tracking-wider hover:bg-[var(--elevated)] disabled:opacity-50">
           <Upload size={14} aria-hidden="true" /> Upload Xero CSV
         </button>
         {loading && <span className="text-xs text-[var(--muted)] inline-flex items-center gap-1"><Loader2 size={12} className="animate-spin" aria-hidden="true" /> Loading your lists…</span>}
-        {!canImport && <span className="text-xs text-rose-600">A viewer cannot import documents.</span>}
+        {!canImport && <span className="text-xs text-[var(--neg)]">A viewer cannot import documents.</span>}
         {fileName && <span className="text-xs text-[var(--muted)]">{fileName}</span>}
       </div>
 
-      {error && <p role="alert" className="text-sm text-rose-600 inline-flex items-start gap-2"><AlertCircle size={15} aria-hidden="true" className="mt-0.5" />{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)] inline-flex items-start gap-2"><AlertCircle size={15} aria-hidden="true" className="mt-0.5" />{error}</p>}
 
       {parsed && (
         <div className="space-y-3">
@@ -348,7 +348,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
           {(preview.blocked.length > 0 || parsed.skipped.length > 0) && (
             <ul className="text-xs space-y-1" aria-label="Documents that will not be imported">
               {preview.blocked.map(entry => (
-                <li key={`blocked-${entry.number}`} className="text-rose-600"><strong>{entry.number}</strong>: {entry.reason}</li>
+                <li key={`blocked-${entry.number}`} className="text-[var(--neg)]"><strong>{entry.number}</strong>: {entry.reason}</li>
               ))}
               {parsed.skipped.map(entry => (
                 <li key={`skipped-${entry.number}-${entry.row}`} className="text-[var(--muted)]"><strong>{entry.number}</strong> (row {entry.row}): {entry.reason}</li>
@@ -361,7 +361,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
             onClick={() => void save()}
             disabled={saving || !canImport || preview.ready.length === 0}
             className={cn('inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold uppercase tracking-wider',
-              'bg-[var(--brass)] text-white hover:opacity-90 disabled:opacity-50')}
+              'bg-[var(--brass)] text-[var(--on-brass)] hover:opacity-90 disabled:opacity-50')}
           >
             {saving ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <CheckCircle2 size={14} aria-hidden="true" />}
             Save {preview.ready.length} draft {preview.ready.length === 1 ? 'document' : 'documents'}
@@ -370,7 +370,7 @@ export default function XeroDocumentsImport({ onSave, labelsIo }: XeroDocumentsI
       )}
 
       {savedCount !== null && (
-        <p role="status" className="text-sm text-emerald-700">
+        <p role="status" className="text-sm text-[var(--pos)]">
           {savedCount} draft {savedCount === 1 ? 'document' : 'documents'} saved.{labelsAdded ? ` Labels added: ${labelsAdded}.` : ''} Review {kind === 'invoices' ? 'them in Sales' : 'them in Bills'}, then send or approve — that step posts the ledger.
         </p>
       )}

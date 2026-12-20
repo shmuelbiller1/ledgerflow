@@ -71,7 +71,7 @@ function EditableNodeAliases({
         }
       }}
       placeholder="e.g. Alias 1, Alias 2"
-      className="w-full bg-[var(--surface)] border border-[var(--line)] focus:border-indigo-500 rounded-lg px-2.5 py-1 text-xs text-[var(--muted)] outline-none"
+      className="input-field w-full bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--brass)] rounded-lg px-2.5 py-1 text-xs text-[var(--muted)] outline-none"
     />
   );
 }
@@ -426,9 +426,9 @@ function DimensionsSettingsContent() {
   return (
     <div className="space-y-10">
       {/* Overview Banner */}
-      <div className="p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] space-y-4 shadow-sm">
+      <div className="p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-4 shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="p-3 bg-indigo-500/10 text-indigo-500 rounded-2xl">
+          <div className="p-3 bg-[var(--brass)]/10 text-[var(--brass)] rounded-2xl">
             <Layers aria-hidden="true" size={22} />
           </div>
           <div>
@@ -443,27 +443,27 @@ function DimensionsSettingsContent() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
           <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-xs space-y-1">
             <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-xs">
-              <Lock aria-hidden="true" size={12} className="text-indigo-500" /> Stable label ID
+              <Lock aria-hidden="true" size={12} className="text-[var(--brass)]" /> Stable label ID
             </div>
-            <p className="text-slate-600 font-medium leading-relaxed">
-              Label keys (e.g., <code className="text-indigo-600 font-bold">category</code>, <code className="text-indigo-600 font-bold">project</code>) cannot be renamed to prevent orphaned querying history.
+            <p className="text-[var(--muted)] font-medium leading-relaxed">
+              Label keys (e.g., <code className="text-[var(--brass)] font-bold">category</code>, <code className="text-[var(--brass)] font-bold">project</code>) cannot be renamed to prevent orphaned querying history.
             </p>
           </div>
 
           <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-xs space-y-1">
             <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-xs">
-              <ShieldCheck aria-hidden="true" size={12} className="text-emerald-500" /> Stable value Identity
+              <ShieldCheck aria-hidden="true" size={12} className="text-[var(--pos)]" /> Stable value Identity
             </div>
-            <p className="text-slate-600 font-medium leading-relaxed">
-              Transactions store short stable codes (e.g. <code className="text-emerald-800 dark:text-emerald-300 font-bold">P1</code>). Changing the description instantly updates all past transactions.
+            <p className="text-[var(--muted)] font-medium leading-relaxed">
+              Transactions store short stable codes (e.g. <code className="text-[var(--pos)] dark:text-[var(--pos)] font-bold">P1</code>). Changing the description instantly updates all past transactions.
             </p>
           </div>
 
           <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-xs space-y-1">
             <div className="flex items-center gap-2 text-[var(--muted)] font-bold uppercase tracking-wider text-xs">
-              <Archive aria-hidden="true" size={12} className="text-amber-500" /> Append-Only Archiving
+              <Archive aria-hidden="true" size={12} className="text-[var(--warn)]" /> Append-Only Archiving
             </div>
-            <p className="text-slate-600 font-medium leading-relaxed">
+            <p className="text-[var(--muted)] font-medium leading-relaxed">
               Values are archived rather than deleted, keeping existing transaction lines valid while hiding old categories from new entries.
             </p>
           </div>
@@ -472,9 +472,9 @@ function DimensionsSettingsContent() {
 
       {/* Migration Card */}
       {canWrite && (
-      <div className="p-6 bg-gradient-to-r from-indigo-950/20 via-purple-950/10 to-transparent border border-indigo-500/20 rounded-[28px] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div className="p-6 bg-gradient-to-r from-[var(--brass)]/20 border-[var(--brass-line)]/10 to-transparent border border-[var(--brass)]/20 rounded-[28px] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-1 max-w-xl">
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 rounded-full text-xs font-bold uppercase tracking-widest">
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)] rounded-full text-xs font-bold uppercase tracking-widest">
             <Database aria-hidden="true" size={12} /> Auto-Migration Engine
           </div>
           <h3 className="text-base font-bold text-[var(--text)]">Migrate Free-Text Labels to Values</h3>
@@ -488,7 +488,7 @@ function DimensionsSettingsContent() {
             type="button"
             loading={isMigrating}
             onClick={handleRunBackfillOnly}
-            className="px-4 py-3 bg-[var(--surface)] border border-indigo-500/40 hover:bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap"
+            className="px-4 py-3 bg-[var(--surface)] border border-[var(--brass)]/40 hover:bg-[var(--brass)]/10 text-[var(--brass)] dark:text-[var(--brass)] font-bold text-xs rounded-xl shadow-sm transition-all flex items-center justify-center gap-2 whitespace-nowrap"
           >
             <Database aria-hidden="true" size={14} />
             One-Time Value backfill
@@ -498,7 +498,7 @@ function DimensionsSettingsContent() {
             type="button"
             loading={isMigrating}
             onClick={handleRunMigration}
-            className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 whitespace-nowrap"
+            className="px-6 py-3 bg-[var(--brass)] hover:bg-[var(--brass)] text-[var(--on-brass)] font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 whitespace-nowrap"
           >
             <RefreshCw aria-hidden="true" size={14} className={isMigrating ? "animate-spin" : ""} />
             Run Full Migration Sweep
@@ -515,7 +515,7 @@ function DimensionsSettingsContent() {
             <button
               type="button"
               onClick={() => setShowAddAxis(!showAddAxis)}
-              className="px-4 py-2 bg-[var(--surface)] border border-[var(--line)] hover:border-indigo-500/50 text-[var(--text)] text-xs font-bold rounded-xl transition-all flex items-center gap-2"
+              className="px-4 py-2 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)]/50 text-[var(--text)] text-xs font-bold rounded-xl transition-all flex items-center gap-2"
             >
               <Plus aria-hidden="true" size={14} /> Add label
             </button>
@@ -523,8 +523,8 @@ function DimensionsSettingsContent() {
         </div>
 
         {canAdmin && showAddAxis && (
-          <div className="p-6 bg-[var(--surface)] border border-indigo-500/30 rounded-2xl space-y-4 animate-fadeIn">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-indigo-400">Add label</h3>
+          <div className="p-6 bg-[var(--surface)] border border-[var(--brass)]/30 rounded-2xl space-y-4 animate-fadeIn">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--brass)]">Add label</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <Labelled labelClassName="text-xs font-bold text-[var(--muted)] uppercase" label="Label key / ID (Optional — auto-generated if blank)">
@@ -534,7 +534,7 @@ function DimensionsSettingsContent() {
                     value={newAxisId}
                     onChange={e => setNewAxisId(e.target.value)}
                     placeholder="e.g. cost_center or property"
-                    className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-indigo-500 font-mono disabled:opacity-50"
+                    className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--brass)] font-mono disabled:opacity-50"
                   />
                 </Labelled>
               </div>
@@ -552,7 +552,7 @@ function DimensionsSettingsContent() {
                       }
                     }}
                     placeholder="e.g. Cost Center or Property"
-                    className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-indigo-500 disabled:opacity-50"
+                    className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--brass)] disabled:opacity-50"
                   />
                 </Labelled>
               </div>
@@ -562,7 +562,7 @@ function DimensionsSettingsContent() {
                 type="button"
                 disabled={isAddingAxis}
                 onClick={() => setShowAddAxis(false)}
-                className="px-4 py-2 text-xs font-bold text-[var(--muted)] hover:text-slate-200 disabled:opacity-50"
+                className="px-4 py-2 text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -570,7 +570,7 @@ function DimensionsSettingsContent() {
                 type="button"
                 disabled={isAddingAxis}
                 onClick={() => { void handleAddAxis(); }}
-                className="px-5 py-2 btn-tonal hover:bg-indigo-500 font-bold text-xs rounded-xl disabled:opacity-50"
+                className="px-5 py-2 btn-tonal hover:bg-[var(--brass)] font-bold text-xs rounded-xl disabled:opacity-50"
               >
                 Create label
               </button>
@@ -591,16 +591,16 @@ function DimensionsSettingsContent() {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <WorkspaceDimensionName axis={dim} onSaved={value => handleUpdateAxisName(dim.id, value)} />
-                    <span className="px-2 py-0.5 bg-slate-800 text-indigo-300 font-mono text-xs rounded-lg font-bold">
+                    <span className="px-2 py-0.5 bg-[var(--surface)] text-[var(--brass)] font-mono text-xs rounded-lg font-bold">
                       {dim.id}
                     </span>
                     {dim.systemDefault && (
-                      <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs font-bold uppercase rounded-full">
+                      <span className="px-2 py-0.5 bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)] text-xs font-bold uppercase rounded-full">
                         System Default
                       </span>
                     )}
                     {dim.isWorld && (
-                      <span className="px-2 py-0.5 bg-purple-500/10 text-purple-400 text-xs font-bold uppercase rounded-full">
+                      <span className="px-2 py-0.5 bg-[var(--brass)]/10 text-[var(--brass)] text-xs font-bold uppercase rounded-full">
                         Company
                       </span>
                     )}
@@ -625,20 +625,20 @@ bodyClassName={"divide-y divide-[var(--line)]"}
 rows={axisTree}
 rowKey={({ node }) => node.id}
 rowHeaderClassName={'font-normal text-start'}
-rowClassName={({ node }) => node.status === 'archived' ? 'opacity-50 bg-slate-900/30' : ''}
+rowClassName={({ node }) => node.status === 'archived' ? 'opacity-50 bg-[var(--surface)]/30' : ''}
 columns={[
-{ header: "Value ID", headClassName: "py-2 px-3 w-24", className: "py-2.5 px-3 font-mono font-bold text-indigo-400 text-xs", cell: ({ node }) => (node.id) },
+{ header: "Value ID", headClassName: "py-2 px-3 w-24", className: "py-2.5 px-3 font-mono font-bold text-[var(--brass)] text-xs", cell: ({ node }) => (node.id) },
 { header: "Display Description", headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node, depth }) => (<div style={{ paddingInlineStart: `${depth * 1.25}rem` }}>
                               <RecordInlineField collection="dimensionNodes" record={node} documentId={`${currentWorkspaceId}_${dim.id}_${node.id}`} field="description" label={`Label ${dim.id} ${node.id}`} canEdit={canWrite} />
                             </div>) },
 { header: "Parent", headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (<LabelParentSelect dimensionId={dim.id} node={node} nodes={dimensionNodes} canWrite={canWrite} onChanged={() => setDimensionNodes(useLedgerStore.getState().dimensionNodes)} />) },
 { header: "Aliases (CSV)", headClassName: "py-2 px-3", className: "py-2.5 px-3", cell: ({ node }) => (canWrite ? <EditableNodeAliases initialValue={(node.aliases || []).join(', ')} onCommit={newVal => { void handleUpdateNodeAliases(node.id, dim.id, newVal); }} /> : <span>{(node.aliases || []).join(', ')}</span>) },
 { header: "Status", headClassName: "py-2 px-3 w-28", className: "py-2.5 px-3", cell: ({ node }) => (node.status === 'archived' ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-500/10 text-amber-400 text-xs font-bold rounded-full">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--warn)]/10 text-[var(--warn)] text-xs font-bold rounded-full">
                                 <Archive aria-hidden="true" size={10} /> Archived
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-500/10 text-emerald-400 text-xs font-bold rounded-full">
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--pos)]/10 text-[var(--pos)] text-xs font-bold rounded-full">
                                 <Check aria-hidden="true" size={10} /> Active
                               </span>
                             )) },
@@ -648,8 +648,8 @@ columns={[
                                 onClick={() => { void handleToggleArchiveNode(node.id, dim.id); }}
                                 className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
                                   node.status === 'archived'
-                                    ? 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20'
-                                    : 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20'
+                                    ? 'bg-[var(--pos)]/10 text-[var(--pos)] hover:bg-[var(--pos)]/20'
+                                    : 'bg-[var(--warn)]/10 text-[var(--warn)] hover:bg-[var(--warn)]/20'
                                 }`}
                               >
                                 {node.status === 'archived' ? 'Unarchive' : 'Archive'}
@@ -670,12 +670,12 @@ columns={[
               {/* Add New Node Row */}
               {canWrite && (
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center justify-between">
+                <div className="text-xs font-bold uppercase tracking-wider text-[var(--brass)] flex items-center justify-between">
                   <span>Add a value</span>
-                  <span className="font-mono text-[var(--muted)]">Next ID: <strong className="text-indigo-400">{nextSuggestedId}</strong></span>
+                  <span className="font-mono text-[var(--muted)]">Next ID: <strong className="text-[var(--brass)]">{nextSuggestedId}</strong></span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                  <div className="sm:col-span-2 font-mono text-xs font-bold text-indigo-400 px-3 py-2 bg-slate-900 border border-[var(--line)] rounded-xl text-center">
+                  <div className="sm:col-span-2 font-mono text-xs font-bold text-[var(--brass)] px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-center">
                     {nextSuggestedId}
                   </div>
                   <div className="sm:col-span-5">
@@ -692,7 +692,7 @@ columns={[
                         }
                       }}
                       placeholder="Display Description (e.g. Food & Beverage)"
-                      className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-indigo-500 disabled:opacity-50"
+                      className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--brass)] disabled:opacity-50"
                     />
                   </div>
                   <div className="sm:col-span-3">
@@ -709,7 +709,7 @@ columns={[
                         }
                       }}
                       placeholder="Aliases (comma-separated)"
-                      className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-indigo-500 disabled:opacity-50"
+                      className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--brass)] disabled:opacity-50"
                     />
                   </div>
                   <div className="sm:col-span-2">
@@ -717,7 +717,7 @@ columns={[
                       type="button"
                       disabled={addingNodeAxis === dim.id}
                       onClick={() => { void handleAddNode(dim.id); }}
-                      className="w-full px-3 py-2 btn-tonal hover:bg-indigo-500 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+                      className="w-full px-3 py-2 btn-tonal hover:bg-[var(--brass)] text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
                     >
                       <Plus aria-hidden="true" size={14} /> Add value<span className="sr-only"> to {displayDimensionName(dim)}</span>
                     </button>
@@ -746,7 +746,7 @@ columns={[
           type="button"
           loading={isSaving}
           onClick={handleSaveChanges}
-          className="px-8 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all flex items-center gap-2"
+          className="px-8 py-3 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-black text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all flex items-center gap-2"
         >
           <Check aria-hidden="true" size={16} /> Save labels
         </AsyncButton>

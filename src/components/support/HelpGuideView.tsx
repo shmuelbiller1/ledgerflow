@@ -226,7 +226,7 @@ export default function HelpGuideView() {
               placeholder={helpText('helpView.searchPlaceholder', 'Search guide & workflows (EN / עברית)...')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-[var(--panel)] border border-[var(--line)] rounded-xl text-sm font-medium outline-none focus:border-[var(--brass)] transition-colors placeholder:text-[var(--faint)]"
+              className="input-field w-full pl-10 pr-4 py-2.5 bg-[var(--panel)] border border-[var(--line)] rounded-xl text-sm font-medium outline-none focus:border-[var(--brass)] transition-colors placeholder:text-[var(--faint)]"
             />
           </div>
         </div>
@@ -302,7 +302,7 @@ export default function HelpGuideView() {
                   <button
                     type="button"
                     onClick={() => goToPage({ tab: article.target.tab, ...(article.target.sub ? { sub: article.target.sub } : {}) })}
-                    className="btn-secondary min-h-11 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                    className="btn-tonal min-h-11 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                   >
                     <span>{helpText('helpView.library.open', 'Open screen', undefined, howToLang)}</span>
                     <ArrowRight size={14} aria-hidden="true" />

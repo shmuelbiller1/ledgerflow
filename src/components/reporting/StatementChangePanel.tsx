@@ -193,7 +193,7 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
       {loading ? <p className="mt-1 text-xs text-[var(--muted)]" role="status">{reportText('r.loading-the-entries', 'Loading the entries…')}</p> : null}
       {failed ? (
         <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center">
-          <p role="alert" className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+          <p role="alert" className="flex items-center gap-1.5 text-xs text-[var(--warn)] dark:text-[var(--warn)]">
             <AlertCircle size={14} aria-hidden="true" />
             {reportText('r.the-entries-could-not-be-loaded', 'The entries behind this figure could not be loaded (offline, or the full history is unavailable). The account totals above are still the report’s own.')}
           </p>
@@ -235,7 +235,7 @@ function ExplainedSide({ title, workspaceId, request, sign, formatCurrency }: {
                       {line.document ? (
                         <button
                           type="button"
-                          className="text-left text-indigo-600 dark:text-indigo-400 hover:underline"
+                          className="text-left text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
                           onClick={() => openRecord({ type: line.document!.type, id: line.document!.id })}
                         >
                           <bdi>{line.description || line.payee || reportText('r.entry-lower', 'entry')}</bdi>

@@ -12,7 +12,7 @@ export function RangeReportSourceNote({ source, testId, what = 'these totals', r
   const reportText = useReportText();
   if (source === 'loaded') return null;
   return (
-    <p className="text-xs text-neutral-600" data-testid={testId}>
+    <p className="text-xs text-[var(--muted)]" data-testid={testId}>
       {source === 'server'
         ? fill(reportText('r.not-every-entry-is-loaded-in-this-browser-0-are', 'Not every entry is loaded in this browser: {0} are read from {1} on the server.'), { 0: what, 1: reads })
         : fill(reportText('r.some-of-the-records-behind-0-entries-documents-o', 'Some of the records behind {0} (entries, documents or the lists they use) are not fully loaded in this browser, and the server could not be asked: {1} cover only what is loaded, so they may be incomplete.'), { 0: what, 1: what })}

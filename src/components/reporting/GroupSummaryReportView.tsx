@@ -171,7 +171,7 @@ export default function GroupSummaryReportView() {
   const rateInput = (currency: string, key: keyof TranslationRates, label: string) => (
     <label className="flex flex-col gap-0.5 text-[var(--muted)]">{label}
       <input inputMode="decimal" value={entered[currency]?.[key] ?? ''} onChange={e => setEntered(x => ({ ...x, [currency]: { ...x[currency], [key]: e.target.value } }))}
-        className="w-28 px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)] text-right font-mono" />
+        className="input-field w-28 px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)] text-right font-mono" />
     </label>
   );
 
@@ -190,7 +190,7 @@ export default function GroupSummaryReportView() {
           <button
             type="button"
             onClick={() => exportGroupSummaryCsv(summary, startDate, endDate)}
-            className="btn-secondary min-h-11 px-4 rounded-xl text-sm font-semibold"
+            className="btn-tonal min-h-11 px-4 rounded-xl text-sm font-semibold"
           >
             {reportText('r.export-csv', 'Export CSV')}
           </button>
@@ -207,23 +207,23 @@ export default function GroupSummaryReportView() {
       {groups !== null && (
         <div className="flex flex-wrap items-end gap-3 text-sm">
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.group', 'Group')}
-            <select value={groupId} onChange={e => setGroupId(e.target.value)} className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
+            <select value={groupId} onChange={e => setGroupId(e.target.value)} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
               {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
               {current && <option value={selfId}>{reportText('r.this-workspace-only', 'This workspace only (')}{current.name})</option>}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}
-            <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
+            <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
           </label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}
-            <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
+            <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
           </label>
           <label className="flex items-center gap-2 text-[var(--muted)] pb-1.5">
             <input type="checkbox" checked={byAccount} onChange={e => setByAccount(e.target.checked)} /> {reportText('r.account-by-account', 'Account by account')}
           </label>
           {memberCurrencies.length > 0 && (
             <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.in-one-currency', 'In one currency')}
-              <select value={reportCurrency} onChange={e => setReportCurrency(e.target.value)} className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
+              <select value={reportCurrency} onChange={e => setReportCurrency(e.target.value)} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
                 <option value="">{reportText('r.each-in-its-own', 'Each in its own')}</option>
                 {memberCurrencies.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
@@ -242,8 +242,8 @@ export default function GroupSummaryReportView() {
           </button>
         </fieldset>
       ))}
-      {'problem' in parsed && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{parsed.problem} {reportText('r.to-see-the-group-in', 'to see the group in')} {reportCurrency}.</p>}
-      {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+      {'problem' in parsed && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{parsed.problem} {reportText('r.to-see-the-group-in', 'to see the group in')} {reportCurrency}.</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       {summary && (
         <>
           {summary.parent && (
@@ -251,12 +251,12 @@ export default function GroupSummaryReportView() {
               {reportText('r.parent', 'Parent:')} <bdi>{summary.parent.name}</bdi>{reportText('r.each-company-it-owns-is-added-in-full-the-part-t', '. Each company it owns is added in full; the part that belongs to its other owners is shown under the total.')}
             </p>
           )}
-          {summary.notIncluded > 0 && <p className="text-xs text-amber-700 dark:text-amber-400">{summary.notIncluded === 1 ? reportText('r.one-workspace-not-included', '1 workspace in this group is no longer open to you and is not included.') : fillText(reportText('r.n-workspaces-not-included', '{n} workspaces in this group are no longer open to you and are not included.'), { n: summary.notIncluded })}</p>}
+          {summary.notIncluded > 0 && <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{summary.notIncluded === 1 ? reportText('r.one-workspace-not-included', '1 workspace in this group is no longer open to you and is not included.') : fillText(reportText('r.n-workspaces-not-included', '{n} workspaces in this group are no longer open to you and are not included.'), { n: summary.notIncluded })}</p>}
           {!summary.total && summary.members.length > 1 && currencies.size > 1 && (
             <p className="text-xs text-[var(--muted)]">{reportText('r.no-group-total-these-books-are-in', 'No group total: these books are in')} {[...currencies].join(', ')}{reportText('r.choose-one-currency-to-add-them-up', '. Choose one currency to add them up.')}</p>
           )}
           {summary.members.filter(m => !m.isBalanced).map(m => (
-            <p key={m.workspaceId} role="alert" className="text-xs text-amber-700 dark:text-amber-400">{reportText('r.the-balance-sheet-of', 'The balance sheet of')} {m.name} {reportText('r.does-not-balance-check-it-in-its-own-books', 'does not balance: check it in its own books.')}</p>
+            <p key={m.workspaceId} role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.the-balance-sheet-of', 'The balance sheet of')} {m.name} {reportText('r.does-not-balance-check-it-in-its-own-books', 'does not balance: check it in its own books.')}</p>
           ))}
           <div className="overflow-x-auto">
             <GroupedRowTable
@@ -320,13 +320,13 @@ export default function GroupSummaryReportView() {
                           {l.alsoNamed && <span className="block text-xs text-[var(--muted)]">{reportText('r.also-called', 'also called')} {l.alsoNamed.join(', ')}</span>}
                           {summary.lineMerges?.canCombine && (
                             <span className="flex flex-wrap gap-2 text-xs">
-                              <select aria-label={fillText(reportText('r.combine-0-with', 'Combine {0} with'), { 0: l.name })} value="" className="max-w-[12rem] border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]"
+                              <select aria-label={fillText(reportText('r.combine-0-with', 'Combine {0} with'), { 0: l.name })} value="" className="input-field max-w-[12rem] border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]"
                                 onChange={e => { if (e.target.value) void combine({ ...summary.lineMerges!.merges, [l.key]: e.target.value }); }}>
                                 <option value="">{reportText('r.combine-with', 'Combine with…')}</option>
                                 {summary.accountLines!.filter(o => o.section === l.section && o.key !== l.key).map(o => <option key={o.key} value={o.key}>{o.code ? `${o.code} ` : ''}{o.name}</option>)}
                               </select>
                               {(l.combined || []).map(from => (
-                                <button key={from} type="button" className="text-indigo-600 dark:text-indigo-400 hover:underline"
+                                <button key={from} type="button" className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
                                   onClick={() => { const next = { ...summary.lineMerges!.merges }; delete next[from]; void combine(next); }}>
                                   {reportText('r.undo', 'Undo')} {from.split('|')[1]?.replace(/^(code|name):/, '')}
                                 </button>
@@ -354,7 +354,7 @@ export default function GroupSummaryReportView() {
             </p>
           )}
           {summary.total?.eliminated && Boolean(summary.total.eliminated.profitDifference) && (
-            <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+            <p role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">
               {reportText('r.the-two-sides-of-the-sales-between-the-companies', 'The two sides of the sales between the companies differ by')} {formatCurrency(summary.total.eliminated.profitDifference || 0, summary.total.currency)} {reportText('r.kept-in-net-income-so-it-stays-each-company-s-ow', '(kept in net income, so it stays each company\'s own): see the dealings below.')}
             </p>
           )}
@@ -367,7 +367,7 @@ export default function GroupSummaryReportView() {
             </p>
           ) : null}
           {summary.total?.eliminated && summary.total.eliminated.difference !== 0 && (
-            <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+            <p role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">
               {reportText('r.what-the-companies-say-they-owe-each-other-diffe', 'What the companies say they owe each other differs by')} {formatCurrency(summary.total.eliminated.difference, summary.total.currency)} {reportText('r.kept-in-equity-so-the-total-balances-see-the-dea', '(kept in equity so the total balances): see the dealings below.')}
             </p>
           )}
@@ -392,7 +392,7 @@ rowHeaderClassName={'font-normal text-start'}
 rowClassName={"border-b border-[var(--line)]/50"}
 columns={[
 { header: reportText('r.company', 'Company'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i, member }) => (<bdi>{member?.name || i.workspaceId}</bdi>) },
-{ header: reportText('r.entry', 'Entry'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i }) => (<button type="button" className="text-indigo-600 dark:text-indigo-400 hover:underline"
+{ header: reportText('r.entry', 'Entry'), headClassName: "text-left font-semibold py-1", className: "py-1", cell: ({ i }) => (<button type="button" className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
                               onClick={() => { setCurrentWorkspaceId(i.workspaceId); openRecord({ type: 'transaction', id: i.transactionId }); }}>
                               {i.date}: <bdi>{i.description || reportText('r.entry-2', 'entry')}</bdi>
                             </button>) },

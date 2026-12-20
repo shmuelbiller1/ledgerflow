@@ -45,16 +45,16 @@ export default function TagInput({ tags, onChange, disabled, placeholder = "Add 
   };
 
   return (
-    <div className={cn("flex flex-wrap items-center gap-1.5 p-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus-within:border-zinc-400 transition-colors", className, disabled && "opacity-50 bg-[var(--ink)] cursor-not-allowed")}>
+    <div className={cn("flex flex-wrap items-center gap-1.5 p-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus-within:border-[var(--line)] transition-colors", className, disabled && "opacity-50 bg-[var(--ink)] cursor-not-allowed")}>
       {withOccurrenceKeys(tags, tag => tag).map(({ item: tag, key }, index) => (
-        <span key={key} className="flex items-center gap-1 px-2 py-0.5 bg-zinc-100 text-zinc-700 text-xs rounded-md">
+        <span key={key} className="flex items-center gap-1 px-2 py-0.5 bg-[var(--surface)] text-[var(--text)] text-xs rounded-md">
           {tag}
           {!disabled && (
             <button
               aria-label={`Remove tag ${tag}`}
               type="button"
               onClick={() => removeTag(index)}
-              className="text-zinc-400 hover:text-zinc-600 focus:outline-none"
+              className="text-[var(--faint)] hover:text-[var(--muted)] focus:outline-none"
             >
               <X aria-hidden="true" size={12} />
             </button>
@@ -69,7 +69,7 @@ export default function TagInput({ tags, onChange, disabled, placeholder = "Add 
         onKeyDown={handleKeyDown}
         disabled={disabled}
         placeholder={tags.length === 0 ? placeholder : ""}
-        className="flex-1 min-w-[60px] bg-transparent text-xs text-zinc-700 outline-none px-1 py-0.5 placeholder:text-zinc-400"
+        className="input-field flex-1 min-w-[60px] bg-transparent text-xs text-[var(--text)] outline-none px-1 py-0.5 placeholder:text-[var(--faint)]"
       />
     </div>
   );

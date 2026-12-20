@@ -56,7 +56,7 @@ export default function ShortcutSettings() {
                 maxLength={1}
                 value={newKey}
                 onChange={(e) => setNewKey(e.target.value)}
-                className="w-full px-4 py-2 border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-slate-900 outline-none bg-[var(--surface)]"
+                className="input-field w-full px-4 py-2 border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none bg-[var(--surface)]"
                 placeholder="Key"
               />
             </Labelled>
@@ -66,7 +66,7 @@ export default function ShortcutSettings() {
               <select 
                 value={selectedTab}
                 onChange={(e) => setSelectedTab(e.target.value)}
-                className="w-full px-4 py-2 border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-slate-900 outline-none bg-[var(--surface)]"
+                className="input-field w-full px-4 py-2 border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none bg-[var(--surface)]"
               >
                 <option value="">Select a tool...</option>
                 {ALL_TOOLS.map(tab => (
@@ -80,7 +80,7 @@ export default function ShortcutSettings() {
           <button 
             onClick={handleAdd}
             disabled={!newKey || !selectedTab}
-            className="h-10 px-6 bg-slate-900 text-white rounded-xl font-medium hover:bg-slate-800 disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+            className="h-10 px-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-medium hover:brightness-95 disabled:opacity-50 flex items-center gap-2 cursor-pointer"
            aria-label="Add">
             <Plus aria-hidden="true" size={16} />
             Add
@@ -101,7 +101,7 @@ export default function ShortcutSettings() {
               return (
                 <div key={key} className="flex items-center justify-between p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl shadow-sm">
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 bg-slate-100 text-[var(--text)] rounded-xl flex items-center justify-center font-mono font-bold">
+                    <div className="w-10 h-10 bg-[var(--surface)] text-[var(--text)] rounded-xl flex items-center justify-center font-mono font-bold">
                       ⌥ {key.toUpperCase()}
                     </div>
                     <div>
@@ -113,7 +113,7 @@ export default function ShortcutSettings() {
                   </div>
                   <button aria-label="Remove speed dial shortcut"
                     onClick={() => removeSpeedDial(key)}
-                    className="p-2 text-[var(--muted)] hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                    className="p-2 text-[var(--muted)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-colors cursor-pointer"
                   >
                     <Trash2 aria-hidden="true" size={16} />
                   </button>

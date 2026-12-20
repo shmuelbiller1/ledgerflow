@@ -147,11 +147,11 @@ export default function ScheduledReportsSettings() {
               {canChange && (
                 <>
                   <button type="button" disabled={Boolean(busy)} onClick={() => void sendNow(s)} aria-label={`Send ${SCHEDULED_REPORTS[s.report]} now`}
-                    className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 disabled:opacity-50">
+                    className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline inline-flex items-center gap-1 disabled:opacity-50">
                     <Send className="w-3.5 h-3.5" aria-hidden="true" /> {busy === s.id ? 'Sending…' : 'Send now'}
                   </button>
                   <button type="button" disabled={Boolean(busy)} onClick={() => void save(schedules.filter(x => x.id !== s.id), `${SCHEDULED_REPORTS[s.report]} is no longer emailed`)}
-                    aria-label={`Stop ${SCHEDULED_REPORTS[s.report]} ${s.frequency}`} className="text-[var(--muted)] hover:text-rose-600 disabled:opacity-50">
+                    aria-label={`Stop ${SCHEDULED_REPORTS[s.report]} ${s.frequency}`} className="text-[var(--muted)] hover:text-[var(--neg)] disabled:opacity-50">
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>
                 </>
@@ -167,20 +167,20 @@ export default function ScheduledReportsSettings() {
           <div className="flex flex-wrap items-end gap-3 text-sm">
             <label className="flex flex-col gap-1">
               <span className="text-xs text-[var(--muted)]">Report</span>
-              <select value={report} onChange={e => { dropPreview(); setReport(e.target.value as ScheduledReportKind); }} className={field}>
+              <select value={report} onChange={e => { dropPreview(); setReport(e.target.value as ScheduledReportKind); }} className={['input-field', field].filter(Boolean).join(' ')}>
                 {(Object.keys(SCHEDULED_REPORTS) as ScheduledReportKind[]).map(k => <option key={k} value={k}>{SCHEDULED_REPORTS[k]}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-[var(--muted)]">How often</span>
-              <select value={frequency} onChange={e => { dropPreview(); setFrequency(e.target.value === 'weekly' ? 'weekly' : 'monthly'); setSendDay(1); }} className={field}>
+              <select value={frequency} onChange={e => { dropPreview(); setFrequency(e.target.value === 'weekly' ? 'weekly' : 'monthly'); setSendDay(1); }} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="monthly">Monthly (for the month before)</option>
                 <option value="weekly">Weekly (for the week before, Monday to Sunday)</option>
               </select>
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-[var(--muted)]">Send on</span>
-              <select value={sendDay} onChange={e => setSendDay(Number(e.target.value))} className={field}>
+              <select value={sendDay} onChange={e => setSendDay(Number(e.target.value))} className={['input-field', field].filter(Boolean).join(' ')}>
                 {frequency === 'weekly'
                   ? WEEKDAYS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)
                   : Array.from({ length: 28 }, (_, i) => <option key={i + 1} value={i + 1}>{sendDayLabel({ frequency: 'monthly', sendDay: i + 1 }).replace(' of each month', '').replace('on the ', 'the ')}</option>)}
@@ -188,17 +188,17 @@ export default function ScheduledReportsSettings() {
             </label>
             <label className="flex flex-col gap-1 flex-1 min-w-[14rem]">
               <span className="text-xs text-[var(--muted)]">Email to (commas between addresses)</span>
-              <input value={recipients} onChange={e => setRecipients(e.target.value)} className={field} dir="ltr" placeholder="you@example.com, accountant@example.com" />
+              <input value={recipients} onChange={e => setRecipients(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} dir="ltr" placeholder="you@example.com, accountant@example.com" />
             </label>
             <button type="button" disabled={Boolean(busy)} onClick={() => void showPreview()} className="px-3 py-1.5 rounded border border-[var(--line)] font-semibold disabled:opacity-50">{busy === 'preview' ? 'Making the preview…' : 'Preview'}</button>
-            <button type="button" disabled={Boolean(busy)} onClick={() => void add()} className="px-3 py-1.5 rounded bg-indigo-600 text-white font-semibold disabled:opacity-50">Add</button>
+            <button type="button" disabled={Boolean(busy)} onClick={() => void add()} className="px-3 py-1.5 rounded bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">Add</button>
           </div>
           {preview && (
             <div className="space-y-2" data-testid="schedule-preview">
               <p className="text-sm"><span className="text-[var(--muted)]">Subject:</span> <bdi>{preview.subject}</bdi></p>
               {preview.attachments.length > 0 && <p className="text-xs text-[var(--muted)]">Attached: {preview.attachments.join(', ')}</p>}
               {/* the email body exactly as sent, in a sandbox that runs no script */}
-              <iframe title="Email preview" sandbox="" srcDoc={preview.html} className="w-full h-96 rounded border border-[var(--line)] bg-white" />
+              <iframe title="Email preview" sandbox="" srcDoc={preview.html} className="w-full h-96 rounded border border-[var(--line)] bg-[var(--panel)]" />
             </div>
           )}
         </div>

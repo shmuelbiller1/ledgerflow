@@ -49,12 +49,12 @@ export function RequiredLabelRules({ dimensions, onSaved }: { dimensions: Dimens
   };
 
   return (
-    <section aria-labelledby="required-labels-title" className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] space-y-3">
+    <section aria-labelledby="required-labels-title" className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-3">
       <h3 id="required-labels-title" className="text-sm font-bold text-[var(--text)]">Required labels</h3>
       <p className="text-xs text-[var(--muted)]">
         Choose the accounts whose entries must carry a label, e.g. Property on Utilities. Entries from the date chosen on that are missing it are listed in Data Health, and the forms warn before saving. Choose "Refuse" to stop such entries being saved at all (entries {BRAND_NAME} makes itself, such as cost of goods sold, are only listed). Nothing is required until you add an account.
       </p>
-      {error && <p role="alert" className="text-xs text-rose-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
       <ul className="space-y-3">
         {axes.map(axis => {
           const rule = axis.requiredOn;
@@ -85,7 +85,7 @@ export function RequiredLabelRules({ dimensions, onSaved }: { dimensions: Dimens
                       const id = e.target.value;
                       if (id) void save(axis, { ...rule, accountIds: [...ids, id], since: rule?.since || getLocalDateISO() }, `${displayDimensionName(axis)} is now required on ${accountName(id)}`);
                     }}
-                    className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-1">
+                    className="input-field rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-1">
                     <option value="">Add an account…</option>
                     {choices.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
                   </select>
@@ -93,7 +93,7 @@ export function RequiredLabelRules({ dimensions, onSaved }: { dimensions: Dimens
                     <label className="inline-flex items-center gap-1 text-[var(--muted)]">from
                       <input type="date" aria-label={`${displayDimensionName(axis)} required from`} value={rule.since} disabled={busy === axis.id}
                         onChange={e => { if (e.target.value) void save(axis, { ...rule, since: e.target.value }, `${displayDimensionName(axis)} is required from ${e.target.value}`); }}
-                        className="rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-1" />
+                        className="input-field rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 py-1" />
                     </label>
                   )}
                   {rule && (

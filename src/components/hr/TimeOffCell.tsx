@@ -117,40 +117,40 @@ export function TimeOffCell({ employee, runs, canWrite }: { employee: Employee; 
             <p role="status" className="text-sm text-[var(--text)]">
               {pto.balanceHours} hours available (worth {formatCurrency(pto.valueCents)}): {employee.ptoOpeningHours || 0} brought in + {pto.earnedHours} earned by {pto.runs} pay run{pto.runs === 1 ? '' : 's'} − {pto.takenHours} taken.
             </p>
-            {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+            {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
 
             <fieldset disabled={!canWrite || busy} className="space-y-2">
               <legend className="font-semibold text-[var(--text)]">Allowance</legend>
               <div className="grid grid-cols-2 gap-2">
                 <label className="block">Hours earned a year
-                  <input type="number" min="0" step="0.25" value={perYear} onChange={e => setPerYear(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
+                  <input type="number" min="0" step="0.25" value={perYear} onChange={e => setPerYear(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
                 <label className="block">Hours brought in
-                  <input type="number" min="0" step="0.25" value={opening} onChange={e => setOpening(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
+                  <input type="number" min="0" step="0.25" value={opening} onChange={e => setOpening(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
               </div>
               <p className="text-[var(--muted)]">Spread over the pay runs: {employee.payFrequency === 'Weekly' ? '52' : employee.payFrequency === 'Bi-Weekly' ? '26' : '12'} a year for {employee.payFrequency.toLowerCase()} pay.</p>
-              <button type="button" disabled={!canWrite || busy} onClick={saveAllowance} className="min-h-9 px-3 rounded-lg bg-neutral-900 text-white font-semibold disabled:opacity-50">Save allowance</button>
+              <button type="button" disabled={!canWrite || busy} onClick={saveAllowance} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">Save allowance</button>
             </fieldset>
 
             <fieldset disabled={!canWrite || busy} className="space-y-2">
               <legend className="font-semibold text-[var(--text)]">Record time off</legend>
               <div className="grid grid-cols-3 gap-2">
                 <label className="block">Day
-                  <input type="date" value={day} onChange={e => setDay(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
+                  <input type="date" value={day} onChange={e => setDay(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
                 <label className="block">Hours taken
-                  <input type="number" min="0" step="0.25" value={taken} onChange={e => setTaken(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
+                  <input type="number" min="0" step="0.25" value={taken} onChange={e => setTaken(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
                 <label className="block">Note
-                  <input type="text" maxLength={200} value={note} onChange={e => setNote(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
+                  <input type="text" maxLength={200} value={note} onChange={e => setNote(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                 </label>
               </div>
               <button type="button" disabled={!canWrite || busy} onClick={record} className="min-h-9 px-3 rounded-lg border border-[var(--line)] font-semibold disabled:opacity-50">Record</button>
             </fieldset>
 
             {(employee.ptoTaken || []).length > 0 && (
-              <ul aria-label={`Time off taken by ${employee.name}`} className="divide-y divide-neutral-100 border-t border-[var(--line)]">
+              <ul aria-label={`Time off taken by ${employee.name}`} className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
                 {keyed(employee.ptoTaken || []).map(({ t, i, key }) => (
                   <li key={key} className="flex items-center justify-between py-1.5">
                     <span>{formatDate(t.date)}: {t.hours} h{t.note ? ` · ${t.note}` : ''}</span>

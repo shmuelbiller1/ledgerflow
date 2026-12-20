@@ -30,9 +30,9 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
               <span className={cn(
                 "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider",
                 log.action?.toLowerCase().includes('create') ? "bg-[var(--pos)]/10 text-[var(--pos)]" :
-                log.action?.toLowerCase().includes('update') || log.action?.includes('ROLE') ? "bg-amber-500/10 text-amber-500" :
-                log.action?.includes('INVITE') ? "bg-indigo-500/10 text-indigo-400" :
-                "bg-rose-500/10 text-rose-500"
+                log.action?.toLowerCase().includes('update') || log.action?.includes('ROLE') ? "bg-[var(--warn)]/10 text-[var(--warn)]" :
+                log.action?.includes('INVITE') ? "bg-[var(--brass)]/10 text-[var(--brass)]" :
+                "bg-[var(--neg)]/10 text-[var(--neg)]"
               )}>
                 {log.action}
               </span>
@@ -118,7 +118,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           <h2 className="text-lg font-black text-[var(--text)] uppercase tracking-tight">Audit Trail Matrix</h2>
           <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">Hash-chained record of system actions: an edit or gap shows when the chain is checked</p>
           {auditTruncated && (
-            <p role="status" className="text-xs font-semibold text-amber-400 mt-1">
+            <p role="status" className="text-xs font-semibold text-[var(--warn)] mt-1">
               Loaded audit trail is capped in the browser; CSV export includes only loaded entries. Download an Audit Evidence Pack in Settings for the full server archive.
             </p>
           )}
@@ -126,7 +126,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
         <div className="flex items-center gap-2">
           <button
             onClick={handleExportCSV}
-            className="px-3 py-1.5 bg-[var(--surface)] hover:bg-[var(--elevated)] border border-[var(--line)] text-slate-300 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
+            className="px-3 py-1.5 bg-[var(--surface)] hover:bg-[var(--elevated)] border border-[var(--line)] text-[var(--faint)] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
           >
             <Download aria-hidden="true" size={14} /> Export CSV
           </button>
@@ -146,7 +146,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search audit trail by description, entity, or ID..."
-            className="w-full pl-9 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field w-full pl-9 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)]"
           />
         </div>
 
@@ -155,7 +155,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           <select aria-label="Filter audit trail by user"
             value={userFilter}
             onChange={(e) => setUserFilter(e.target.value)}
-            className="w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)]"
           >
             <option value="ALL">All Users / Service Accounts</option>
             {uniqueUsers.map(u => (
@@ -168,7 +168,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           <select aria-label="Filter audit trail by action"
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)]"
           >
             <option value="ALL">All Action Directives</option>
             {uniqueActions.map(a => (

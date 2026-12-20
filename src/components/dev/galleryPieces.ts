@@ -2,6 +2,7 @@
 export const GALLERY_PIECES = [
   'PageHeader', 'Buttons', 'AsyncButton', 'ConfirmButton', 'Labelled', 'Money', 'MonthNavigator',
   'RowTable', 'EmptyState', 'LoadingState', 'ScreenDataNotice', 'Chart palette',
+  'ExpandableSection', 'Selection states',
 ] as const;
 
 export type GalleryPiece = typeof GALLERY_PIECES[number];

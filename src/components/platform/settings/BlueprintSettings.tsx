@@ -187,7 +187,7 @@ export default function BlueprintSettings() {
       {/* 1. Global Accounting Controls */}
       <div className="ledger-card p-4 md:p-10 bg-[var(--surface)] border border-[var(--line)] shadow-sm space-y-10">
         <div className="flex items-center gap-4 mb-6">
-          <div className="w-12 h-12 bg-zinc-950 text-white rounded-[32px] flex items-center justify-center">
+          <div className="w-12 h-12 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-center">
             <SlidersHorizontal aria-hidden="true" size={22} />
           </div>
           <div>
@@ -200,24 +200,20 @@ export default function BlueprintSettings() {
           {/* Base Currency Selector */}
           <div role="group" aria-labelledby={`${settingsId}-base-currency`} className="space-y-4">
             <span id={`${settingsId}-base-currency`} className="text-xs font-black uppercase text-[var(--text)] tracking-widest flex items-center gap-2">
-              <Globe aria-hidden="true" size={13} className="text-zinc-500" />
+              <Globe aria-hidden="true" size={13} className="text-[var(--muted)]" />
               Institutional Base Currency
             </span>
             <p className="text-xs text-[var(--muted)] leading-relaxed">
               Standardize ledger currency codes across operational, forensic, and projection matrix layers.
             </p>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 bg-[var(--surface)] p-1.5 rounded-[32px] border border-[var(--line)]">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 bg-[var(--surface)] p-1.5 rounded-xl border border-[var(--line)]">
               {['USD', 'EUR', 'GBP', 'ILS', 'JPY', 'CAD'].map(curr => (
                 <button
                   key={curr}
                   aria-pressed={baseCurrency === curr}
                   type="button"
                   onClick={() => handleSaveCurrency(curr)}
-                  className={`py-3 text-xs font-bold rounded-xl transition-all ${
-                    baseCurrency === curr 
-                      ? 'bg-zinc-950 text-white shadow-xs' 
-                      : 'hover:bg-zinc-100 text-[var(--muted)] hover:text-[var(--text)]'
-                  }`}
+                  className="option-state min-h-11 py-2 text-xs font-medium rounded-lg border border-transparent text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]"
                 >
                   {curr}
                 </button>
@@ -228,7 +224,7 @@ export default function BlueprintSettings() {
           {/* Ledger Hard Period Lock */}
           <div className="space-y-4">
             <label htmlFor={`${settingsId}-closing-date`} className="text-xs font-black uppercase text-[var(--text)] tracking-widest flex items-center gap-2">
-              <FolderLock aria-hidden="true" size={13} className="text-zinc-500" />
+              <FolderLock aria-hidden="true" size={13} className="text-[var(--muted)]" />
               Accounting closing date
             </label>
             <p className="text-xs text-[var(--muted)] leading-relaxed">
@@ -241,7 +237,7 @@ export default function BlueprintSettings() {
                   type="date"
                   value={selectedLockDate}
                   onChange={(e) => setSelectedLockDate(e.target.value)}
-                  className="w-full bg-[var(--surface)] hover:bg-[var(--ink)] border border-[var(--line)] focus:border-zinc-400 focus:outline-none p-3 ps-10 rounded-[32px] text-xs font-bold tracking-wider"
+                  className="input-field w-full bg-[var(--surface)] hover:bg-[var(--ink)] border border-[var(--line)] focus:border-[var(--line)] focus:outline-none p-3 ps-10 rounded-xl text-xs font-bold tracking-wider"
                 />
                 <Calendar aria-hidden="true" size={13} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
               </div>
@@ -249,7 +245,7 @@ export default function BlueprintSettings() {
                 type="button"
                 onClick={handleSaveLockDate}
                 loadingText="Applying..."
-                className="px-6 bg-zinc-950 hover:bg-zinc-850 text-white rounded-[32px] text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all self-stretch"
+                className="px-6 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all self-stretch"
               >
                 <Check aria-hidden="true" size={13} />
                 Apply
@@ -263,8 +259,8 @@ export default function BlueprintSettings() {
       <div className="ledger-card p-4 md:p-10 bg-[var(--surface)] border border-[var(--line)] shadow-sm space-y-10 animate-fade-in">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-6">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-zinc-900 text-white rounded-[32px] flex items-center justify-center shadow-lg shadow-zinc-900/10">
-              <Zap aria-hidden="true" size={20} className="text-amber-400" />
+            <div className="w-12 h-12 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-center shadow-lg shadow-zinc-900/10">
+              <Zap aria-hidden="true" size={20} className="text-[var(--warn)]" />
             </div>
             <div>
               <h2 className="text-xl font-bold text-[var(--text)] tracking-tight uppercase tracking-widest font-display">Rule Ingestion Architecture</h2>
@@ -276,7 +272,7 @@ export default function BlueprintSettings() {
             type="button"
             onClick={handleSaveMappings}
             loadingText="Syncing..."
-            className="px-6 py-3 bg-zinc-950 hover:bg-zinc-850 disabled:bg-zinc-300 text-white rounded-[32px] text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all self-stretch sm:self-auto justify-center"
+            className="px-6 py-3 bg-[var(--contrast-bg)] hover:brightness-95 disabled:bg-[var(--muted)] text-[var(--contrast-fg)] rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all self-stretch sm:self-auto justify-center"
           >
             <Save aria-hidden="true" size={12} />
             Save Mappings
@@ -285,11 +281,11 @@ export default function BlueprintSettings() {
 
         {/* Global Warnings if fallbacks are missing */}
         {(!mappings['expense'] || !mappings['asset']) && (
-          <div className="p-5 bg-amber-50 rounded-[32px] border border-amber-200 flex items-start gap-3.5">
-            <AlertTriangle aria-hidden="true" className="text-amber-600 shrink-0 mt-0.5" size={16} />
+          <div className="p-5 bg-[var(--warn-soft)] rounded-xl border border-[var(--warn-line)] flex items-start gap-3.5">
+            <AlertTriangle aria-hidden="true" className="text-[var(--warn)] shrink-0 mt-0.5" size={16} />
             <div className="space-y-1">
-              <h3 className="text-xs font-bold text-amber-900 uppercase tracking-wider">Unmapped Fallback Warnings</h3>
-              <p className="text-xs text-amber-700 leading-relaxed font-semibold uppercase tracking-wide">
+              <h3 className="text-xs font-bold text-[var(--warn)] uppercase tracking-wider">Unmapped Fallback Warnings</h3>
+              <p className="text-xs text-[var(--warn)] leading-relaxed font-semibold uppercase tracking-wide">
                 Transactions uploaded via API or scanned via OCR cannot be saved without default fallbacks. Configure Debit Fallback (expense) and Credit Fallback (asset) immediately.
               </p>
             </div>
@@ -299,9 +295,9 @@ export default function BlueprintSettings() {
         {/* Fallback Inputs */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {/* Debit Fallback (Expense) */}
-          <div className="space-y-3 p-6 bg-[var(--ink)]/50 rounded-[32px] border border-[var(--line)]">
+          <div className="space-y-3 p-6 bg-[var(--ink)]/50 rounded-xl border border-[var(--line)]">
             <label htmlFor={`${settingsId}-debit-fallback`} className="text-xs font-black uppercase text-[var(--text)] tracking-widest flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[var(--neg)] animate-pulse" />
               Debit Fallback Account (expense)
             </label>
             <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wide">
@@ -311,16 +307,16 @@ export default function BlueprintSettings() {
               id={`${settingsId}-debit-fallback`}
               value={mappings['expense'] || ''}
               onChange={(e) => handleUpdateMappingField('expense', e.target.value)}
-              className="w-full bg-[var(--surface)] border border-[var(--line)] focus:border-zinc-400 focus:outline-none p-3.5 rounded-[32px] text-xs font-bold tracking-wider cursor-pointer"
+              className="input-field w-full bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--line)] focus:outline-none p-3.5 rounded-xl text-xs font-bold tracking-wider cursor-pointer"
             >
               {renderAccountOptions()}
             </select>
           </div>
 
           {/* Credit Fallback (Asset) */}
-          <div className="space-y-3 p-6 bg-[var(--ink)]/50 rounded-[32px] border border-[var(--line)]">
+          <div className="space-y-3 p-6 bg-[var(--ink)]/50 rounded-xl border border-[var(--line)]">
             <label htmlFor={`${settingsId}-credit-fallback`} className="text-xs font-black uppercase text-[var(--text)] tracking-widest flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-[var(--pos)] animate-pulse" />
               Credit Fallback Account (asset)
             </label>
             <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-wide">
@@ -330,7 +326,7 @@ export default function BlueprintSettings() {
               id={`${settingsId}-credit-fallback`}
               value={mappings['asset'] || ''}
               onChange={(e) => handleUpdateMappingField('asset', e.target.value)}
-              className="w-full bg-[var(--surface)] border border-[var(--line)] focus:border-zinc-400 focus:outline-none p-3.5 rounded-[32px] text-xs font-bold tracking-wider cursor-pointer"
+              className="input-field w-full bg-[var(--surface)] border border-[var(--line)] focus:border-[var(--line)] focus:outline-none p-3.5 rounded-xl text-xs font-bold tracking-wider cursor-pointer"
             >
               {renderAccountOptions()}
             </select>
@@ -353,9 +349,9 @@ export default function BlueprintSettings() {
                 const mappedAccountId = mappings[categoryKey];
                 const matchingAccount = accounts.find(a => a.id === mappedAccountId);
                 return (
-                  <div key={categoryKey} className="flex items-center justify-between gap-4 p-4 hover:bg-[var(--ink)] border border-[var(--line)] rounded-[32px] transition-all">
+                  <div key={categoryKey} className="flex items-center justify-between gap-4 p-4 hover:bg-[var(--ink)] border border-[var(--line)] rounded-xl transition-all">
                     <div className="flex items-center gap-3">
-                      <div className="px-3 py-1.5 bg-zinc-100 text-[var(--text)] rounded-xl text-xs font-bold uppercase tracking-wider font-mono">
+                      <div className="px-3 py-1.5 bg-[var(--surface)] text-[var(--text)] rounded-xl text-xs font-bold uppercase tracking-wider font-mono">
                         {categoryKey}
                       </div>
                       <div className="flex items-center gap-2 text-xs font-bold text-[var(--muted)]">
@@ -370,7 +366,7 @@ export default function BlueprintSettings() {
                       type="button"
                       aria-label={`Delete category mapping rule for ${categoryKey}`}
                       onClick={() => handleRemoveCategoryMapping(categoryKey)}
-                      className="p-2 text-[var(--muted)] hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-all cursor-pointer"
+                      className="p-2 text-[var(--muted)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-xl transition-all cursor-pointer"
                       title="Delete category mapping rule"
                     >
                       <Trash2 aria-hidden="true" size={14} />
@@ -395,7 +391,7 @@ export default function BlueprintSettings() {
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
                   placeholder="e.g. software, rent, utilities"
-                  className="w-full bg-[var(--surface)] hover:bg-[var(--ink)] border border-[var(--line)] focus:border-zinc-400 focus:outline-none p-3 rounded-[32px] text-xs font-bold tracking-wider"
+                  className="input-field w-full bg-[var(--surface)] hover:bg-[var(--ink)] border border-[var(--line)] focus:border-[var(--line)] focus:outline-none p-3 rounded-xl text-xs font-bold tracking-wider"
                 />
               </Labelled>
             </div>
@@ -404,7 +400,7 @@ export default function BlueprintSettings() {
                 <select
                   value={newCatAccountId}
                   onChange={(e) => setNewCatAccountId(e.target.value)}
-                  className="w-full bg-[var(--surface)] hover:bg-[var(--ink)] border border-[var(--line)] focus:border-zinc-400 focus:outline-none p-3 rounded-[32px] text-xs font-bold tracking-wider cursor-pointer"
+                  className="input-field w-full bg-[var(--surface)] hover:bg-[var(--ink)] border border-[var(--line)] focus:border-[var(--line)] focus:outline-none p-3 rounded-xl text-xs font-bold tracking-wider cursor-pointer"
                 >
                   {renderAccountOptions()}
                 </select>
@@ -413,7 +409,7 @@ export default function BlueprintSettings() {
             <button
               type="button"
               onClick={handleAddCategoryMapping}
-              className="py-3 bg-zinc-900 hover:bg-zinc-800 text-white rounded-[32px] text-xs font-medium uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md"
+              className="py-3 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-xl text-xs font-medium uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md"
              aria-label="Add Override Rule">
               <Plus aria-hidden="true" size={14} strokeWidth={3} />
               Add Override Rule
@@ -425,7 +421,7 @@ export default function BlueprintSettings() {
       {/* 2. Visual Tab Visibility Controller */}
       <div className="ledger-card p-4 md:p-10 bg-[var(--surface)] border border-[var(--line)] shadow-sm space-y-8">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 bg-indigo-600 text-white rounded-[32px] flex items-center justify-center shadow-lg shadow-indigo-600/15">
+          <div className="w-12 h-12 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl flex items-center justify-center shadow-lg shadow-indigo-600/15">
             <Eye aria-hidden="true" size={22} />
           </div>
           <div>
@@ -446,35 +442,31 @@ export default function BlueprintSettings() {
                 key={tab.id}
                 aria-pressed={!isHidden}
                 onClick={() => toggleTabVisibility(tab.id)}
-                className={`w-full text-start p-5 rounded-[32px] border transition-all flex items-center justify-between cursor-pointer group ${
-                  isHidden 
-                    ? 'border-gray-200 bg-gray-50/50 text-[var(--muted)] hover:border-gray-300' 
-                    : 'border-[var(--line)] hover:border-indigo-200 bg-[var(--surface)] text-[var(--text)] shadow-xs'
-                }`}
+                className="option-state w-full text-start p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--brass-line)] transition-all flex items-center justify-between cursor-pointer group"
               >
                 <div className="flex items-center gap-3.5">
                   <div className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors ${
                     isHidden 
-                      ? 'bg-gray-100 text-gray-400' 
-                      : 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-100'
+                      ? 'bg-[var(--surface)] text-[var(--faint)]' 
+                      : 'bg-[var(--brass-soft)] text-[var(--brass)] group-hover:bg-[var(--brass-soft)]'
                   }`}>
                     {React.createElement(tab.icon, { size: 16, 'aria-hidden': true })}
                   </div>
                   <div className="text-start">
-                    <p className={`text-xs font-black uppercase tracking-wider ${isHidden ? 'line-through text-gray-400' : 'text-[var(--text)]'}`}>
+                    <p className={`text-xs font-black uppercase tracking-wider ${isHidden ? 'line-through text-[var(--faint)]' : 'text-[var(--text)]'}`}>
                       {((tab as typeof tab & { name?: string }).label?.[language] || (tab as typeof tab & { name?: string }).label?.['en']) || (tab as typeof tab & { name?: string }).name || tab.id}
                     </p>
-                    <p className="text-xs text-gray-400 font-mono tracking-tight capitalize mt-0.5">{tab.groupId} module</p>
+                    <p className="text-xs text-[var(--faint)] font-mono tracking-tight capitalize mt-0.5">{tab.groupId} module</p>
                   </div>
                 </div>
 
                 <div className="flex items-center">
                   {isHidden ? (
-                    <div className="p-1.5 rounded-lg bg-gray-100 text-gray-400" title="Hidden Tab">
+                    <div className="p-1.5 rounded-lg bg-[var(--surface)] text-[var(--faint)]" title="Hidden Tab">
                       <EyeOff aria-hidden="true" size={13} />
                     </div>
                   ) : (
-                    <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600" title="Active Tab">
+                    <div className="p-1.5 rounded-lg bg-[var(--pos)]/10 text-[var(--pos)]" title="Active Tab">
                       <Eye aria-hidden="true" size={13} />
                     </div>
                   )}
@@ -489,7 +481,7 @@ export default function BlueprintSettings() {
       <div className="ledger-card p-4 md:p-10 bg-[var(--surface)] border border-[var(--line)] shadow-sm space-y-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-amber-600 text-white rounded-[32px] flex items-center justify-center shadow-lg shadow-amber-600/15">
+            <div className="w-12 h-12 bg-[var(--warn)] text-[var(--on-warn)] rounded-xl flex items-center justify-center shadow-lg shadow-amber-600/15">
               <Sliders aria-hidden="true" size={22} />
             </div>
             <div>
@@ -505,7 +497,7 @@ export default function BlueprintSettings() {
               placeholder="Search labels..."
               value={lexiconSearch}
               onChange={(e) => setLexiconSearch(e.target.value)}
-              className="bg-[var(--surface)] p-2.5 ps-9 pe-4 text-xs font-bold hover:bg-[var(--ink)] border border-[var(--line)] focus:border-zinc-400 focus:outline-none rounded-xl w-60 tracking-wider"
+              className="input-field bg-[var(--surface)] p-2.5 ps-9 pe-4 text-xs font-bold hover:bg-[var(--ink)] border border-[var(--line)] focus:border-[var(--line)] focus:outline-none rounded-xl w-60 tracking-wider"
             />
             <Search aria-hidden="true" size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
           </div>
@@ -515,7 +507,7 @@ export default function BlueprintSettings() {
           Quickly edit titles and descriptive terminology throughout the interface. To override labels permanently, modify words directly in the registry fields below.
         </p>
 
-        <div className="max-h-96 overflow-y-auto custom-scrollbar border border-[var(--line)] rounded-[32px] bg-[var(--surface)] divide-y divide-ledger-line">
+        <div className="max-h-96 overflow-y-auto custom-scrollbar border border-[var(--line)] rounded-xl bg-[var(--surface)] divide-y divide-ledger-line">
           {filteredGlossary.map(key => {
             const hasOverride = !!lexiconOverrides[key];
             const isEditing = editingKey === key;
@@ -525,16 +517,16 @@ export default function BlueprintSettings() {
               <div key={key} className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:bg-[var(--ink)]/50 transition-colors">
                 <div className="space-y-1.5 md:max-w-md">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-indigo-600 tracking-tight">{key}</span>
+                    <span className="font-mono text-xs font-bold text-[var(--brass)] tracking-tight">{key}</span>
                     {hasOverride && (
-                      <span className="text-xs bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">Overridden</span>
+                      <span className="text-xs bg-[var(--brass-soft)] text-[var(--brass)] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider">Overridden</span>
                     )}
                   </div>
                   {!isEditing && (
-                    <div className="text-xs space-y-1 text-gray-700">
-                      <p><span className="text-gray-400 font-bold me-1">[EN]</span> {lexiconOverrides[key]?.en || originalVal.en}</p>
+                    <div className="text-xs space-y-1 text-[var(--text)]">
+                      <p><span className="text-[var(--faint)] font-bold me-1">[EN]</span> {lexiconOverrides[key]?.en || originalVal.en}</p>
                       {originalVal.he && (
-                        <p><span className="text-gray-400 font-bold me-1">[HE]</span> {lexiconOverrides[key]?.he || originalVal.he}</p>
+                        <p><span className="text-[var(--faint)] font-bold me-1">[HE]</span> {lexiconOverrides[key]?.he || originalVal.he}</p>
                       )}
                     </div>
                   )}
@@ -549,7 +541,7 @@ export default function BlueprintSettings() {
                         value={editValEn}
                         onChange={(e) => setEditValEn(e.target.value)}
                         placeholder="English Override..."
-                        className="p-2 border border-zinc-300 rounded-xl text-xs font-bold bg-[var(--surface)] focus:outline-none min-w-[150px]"
+                        className="input-field p-2 border border-[var(--line)] rounded-xl text-xs font-bold bg-[var(--surface)] focus:outline-none min-w-[150px]"
                       />
                       {originalVal.he && (
                         <input
@@ -558,18 +550,18 @@ export default function BlueprintSettings() {
                           value={editValHe}
                           onChange={(e) => setEditValHe(e.target.value)}
                           placeholder="Hebrew Override..."
-                          className="p-2 border border-zinc-300 rounded-xl text-xs font-bold bg-[var(--surface)] focus:outline-none min-w-[150px]"
+                          className="input-field p-2 border border-[var(--line)] rounded-xl text-xs font-bold bg-[var(--surface)] focus:outline-none min-w-[150px]"
                         />
                       )}
                       <button
                         onClick={() => saveGlossaryOverride(key)}
-                        className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium uppercase tracking-wider rounded-xl transition-all"
+                        className="px-3 py-1.5 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] text-xs font-medium uppercase tracking-wider rounded-xl transition-all"
                       >
                         Save
                       </button>
                       <button
                         onClick={() => setEditingKey(null)}
-                        className="px-3 py-1.5 border border-gray-300 hover:bg-gray-100 text-gray-600 text-xs font-medium uppercase tracking-wider rounded-xl transition-all"
+                        className="px-3 py-1.5 border border-[var(--line)] hover:bg-[var(--surface)] text-[var(--muted)] text-xs font-medium uppercase tracking-wider rounded-xl transition-all"
                       >
                         Cancel
                       </button>
@@ -577,7 +569,7 @@ export default function BlueprintSettings() {
                   ) : (
                     <button
                       onClick={() => startEditingGlossary(key)}
-                      className="px-4 py-2 border border-[var(--line)] hover:border-zinc-400 bg-[var(--surface)] rounded-xl text-xs font-medium uppercase tracking-wider text-[#3d3d3d] transition-all"
+                      className="px-4 py-2 border border-[var(--line)] hover:border-[var(--line)] bg-[var(--surface)] rounded-xl text-xs font-medium uppercase tracking-wider text-[var(--muted)] transition-all"
                     >
                       Customize Override
                     </button>

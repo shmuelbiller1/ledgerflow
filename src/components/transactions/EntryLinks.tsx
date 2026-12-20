@@ -115,25 +115,25 @@ function EntryLinksForScope({ workspaceId, uid, transactionId }: { workspaceId: 
           return (
             <li key={l.id} className="flex flex-wrap items-center justify-between gap-2">
               <span>
-                <button type="button" onClick={() => openRecord({ type: 'transaction', id })} className="text-indigo-600 dark:text-indigo-400 hover:underline"><bdi>{describe(id)}</bdi></button>
+                <button type="button" onClick={() => openRecord({ type: 'transaction', id })} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline"><bdi>{describe(id)}</bdi></button>
                 {l.note && <span className="text-xs text-[var(--muted)]"> · <bdi>{l.note}</bdi></span>}
               </span>
-              {canLink && <button type="button" disabled={busy} onClick={() => void unlink(l)} className="text-xs text-rose-600 hover:underline disabled:opacity-50">Unlink<span className="sr-only"> {describe(id)}</span></button>}
+              {canLink && <button type="button" disabled={busy} onClick={() => void unlink(l)} className="text-xs text-[var(--neg)] hover:underline disabled:opacity-50">Unlink<span className="sr-only"> {describe(id)}</span></button>}
             </li>
           );
         })}
       </ul>
-      {canLink && !adding && <button type="button" disabled={busy || !currentRead?.links} onClick={() => setAdding(true)} className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-50">Link another entry</button>}
+      {canLink && !adding && <button type="button" disabled={busy || !currentRead?.links} onClick={() => setAdding(true)} className="text-xs font-semibold text-[var(--brass)] dark:text-[var(--brass)] hover:underline disabled:opacity-50">Link another entry</button>}
       {canLink && adding && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-xs text-[var(--muted)] flex-1 min-w-60">Entry
-            <select value={other} onChange={e => setOther(e.target.value)} className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
+            <select value={other} onChange={e => setOther(e.target.value)} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
               <option value="">Choose…</option>
               {choices.map(t => <option key={t.id} value={t.id}>{describe(t.id)}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">Why (optional)<input value={note} maxLength={MAX_LINK_NOTE} onChange={e => setNote(e.target.value)} placeholder="Refund of the sale" className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" /></label>
-          <button type="button" disabled={busy || !currentRead?.links || !choices.some(choice => choice.id === other)} onClick={() => void link()} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50">Link</button>
+          <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">Why (optional)<input value={note} maxLength={MAX_LINK_NOTE} onChange={e => setNote(e.target.value)} placeholder="Refund of the sale" className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" /></label>
+          <button type="button" disabled={busy || !currentRead?.links || !choices.some(choice => choice.id === other)} onClick={() => void link()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-xs font-semibold text-[var(--on-brass)] disabled:opacity-50">Link</button>
           <button type="button" onClick={() => setAdding(false)} className="text-xs text-[var(--muted)] hover:underline">Cancel</button>
         </div>
       )}

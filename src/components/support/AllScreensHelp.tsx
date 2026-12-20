@@ -17,7 +17,7 @@ export default function AllScreensHelp() {
       <label className="block">
         Search screen help{" "}
         <input
-          className="block min-h-11 w-full border rounded px-3 bg-[var(--panel)]"
+          className="input-field block min-h-11 w-full border rounded px-3 bg-[var(--panel)]"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Name or help text, including Hebrew"

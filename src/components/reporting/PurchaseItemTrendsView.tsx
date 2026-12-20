@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import ExpandableSection from '../ui/ExpandableSection';
 import { currentIdentity, useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -91,11 +92,10 @@ function ScopedPurchaseItemTrendsView({ endDate = '', compareEndDate = '', ident
       <h2 className="text-lg font-semibold">{title}</h2>
       {emptyBooks ? <ReportEmptyState title={reportText('r.no-bills-in-books', 'No bills recorded in these books yet.')} actionLabel={reportText('r.open-purchases', 'Open Purchases')} onAction={() => setActiveTab('purchases')} /> : <>
         <p>{reportText('r.twelve-calendar-months-ending', 'Twelve calendar months ending')} <bdi className="whitespace-nowrap">{dates.dateText(endDate)}</bdi>{compared && <> · {reportText('r.previous-window-ending', 'Previous window ending')} <bdi className="whitespace-nowrap">{dates.dateText(compareEndDate)}</bdi></>}</p>
-        <details className="text-sm text-[var(--muted)]">
-          <summary className="min-h-11 py-3 cursor-pointer">{reportText('r.item-lines-scope', 'Bill lines, with each currency kept separate')}</summary>
+        <ExpandableSection className="text-sm text-[var(--muted)]" title={reportText('r.item-lines-scope', 'Bill lines, with each currency kept separate')}>
           <p>{reportText('r.gross-purchases-from-the-item-wise-bill-register', 'Gross purchases from the item-wise bill register: units and stored line amounts, with each currency kept separate. Drafts, voids, rejected and cancelled bills, opening documents, undated bills and freight-only lines are excluded. Vendor returns and document-level tax/discount allocation are not included; these amounts are not net inventory cost and will not necessarily match the vendor totals.')}</p>
           <p>{reportText('r.item-window-scope', 'The last month stops on the selected end date. The start-date control does not shorten the twelve months. Months without item lines are omitted.')}</p>
-        </details>
+        </ExpandableSection>
         <div className="flex flex-wrap gap-2" data-print-hide>
           {!guest && <button type="button" className="btn-tonal min-h-11 px-3" disabled={busy || !workspaceId || !identity} onClick={() => void load()}>{busy ? reportText('r.loading', 'Loading…') : reportText('r.load-refresh-full-history', 'Load / refresh full history')}</button>}
           {(rows.length > 0 || !valid) && <button type="button" className="btn-tonal min-h-11 px-3" disabled={!canExport} onClick={exportItems}>{reportText('r.export-item-trends-csv', 'Export item trends CSV')}</button>}

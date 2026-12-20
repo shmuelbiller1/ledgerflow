@@ -78,7 +78,7 @@ export default function ModulesSettings() {
                   <span className="font-semibold">{m.name}</span>
                   <span className="block text-xs text-[var(--muted)]">{m.about}</span>
                   {!on && (records[m.id] || 0) > 0 && (
-                    <span className="block text-xs text-amber-700 dark:text-amber-400">Off, but it still holds {records[m.id]} record{records[m.id] === 1 ? '' : 's'}: turn it on to see them.</span>
+                    <span className="block text-xs text-[var(--warn)] dark:text-[var(--warn)]">Off, but it still holds {records[m.id]} record{records[m.id] === 1 ? '' : 's'}: turn it on to see them.</span>
                   )}
                 </span>
               </label>

@@ -41,8 +41,8 @@ export default function CommissionReportView() {
         <p className="text-sm text-[var(--muted)]">{reportText('r.what-each-sales-rep-s-customers-paid-in-the-peri', 'What each sales rep\'s customers paid in the period, before tax, and the rep\'s commission on it.')}</p>
       </div>
       <div className="flex flex-wrap gap-3 text-sm">
-        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={from} onChange={e => setFrom(e.target.value)} className={field} /></label>
-        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={field} /></label>
+        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={from} onChange={e => setFrom(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
       </div>
       {loading && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
       {reps.length === 0 && <p className="text-sm text-[var(--muted)]">{reportText('r.no-sales-reps-yet-add-them-with-their-commission', 'No sales reps yet: add them, with their commission and customers, in Settings → Sales reps.')}</p>}

@@ -91,7 +91,7 @@ export default function StandardCostReportView() {
 
       {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-items', 'Loading items…')}</p>}
       {partial && (
-        <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">
+        <p role="alert" className="text-sm text-[var(--warn)] dark:text-[var(--warn)]">
           {reportText('r.items-are-only-partly-loaded-items-outside-the-l', 'Items are only partly loaded; items outside the loaded list are not shown.')}
         </p>
       )}
@@ -142,7 +142,7 @@ export default function StandardCostReportView() {
                       {reportText('r.total-variance-on-hand', 'Total variance on hand')}
                     </th>
                     <td className="py-2.5 text-right font-mono">
-                      <span className={report.totalVarianceCents > 0 ? 'text-[var(--neg,#ef4444)]' : report.totalVarianceCents < 0 ? 'text-[var(--pos,#22c55e)]' : ''}>
+                      <span className={report.totalVarianceCents > 0 ? 'text-[var(--neg,var(--muted))]' : report.totalVarianceCents < 0 ? 'text-[var(--pos,var(--muted))]' : ''}>
                         {formatCurrency(report.totalVarianceCents, currency)}
                       </span>
                     </td>
@@ -153,13 +153,13 @@ export default function StandardCostReportView() {
                 { header: reportText('r.on-hand', 'On hand'), align: 'right', className: 'font-mono', cell: r => r.quantity },
                 { header: reportText('r.standard-cost', 'Standard cost'), align: 'right', className: 'font-mono', cell: r => formatCurrency(r.standardCostCents, currency) },
                 { header: reportText('r.actual-cost', 'Actual cost'), align: 'right', className: 'font-mono', cell: r => formatCurrency(r.actualUnitCostCents, currency) },
-                { header: reportText('r.variance-unit', 'Variance / unit'), align: 'right', className: 'font-mono', cell: r => <span className={r.varianceUnitCents > 0 ? 'text-[var(--neg,#ef4444)]' : r.varianceUnitCents < 0 ? 'text-[var(--pos,#22c55e)]' : ''}>
+                { header: reportText('r.variance-unit', 'Variance / unit'), align: 'right', className: 'font-mono', cell: r => <span className={r.varianceUnitCents > 0 ? 'text-[var(--neg,var(--muted))]' : r.varianceUnitCents < 0 ? 'text-[var(--pos,var(--muted))]' : ''}>
                             {formatCurrency(r.varianceUnitCents, currency)}
                           </span> },
-                { header: reportText('r.variance-3', 'Variance %'), align: 'right', className: 'font-mono', cell: r => <span className={r.variancePct !== null && r.variancePct > 0 ? 'text-[var(--neg,#ef4444)]' : r.variancePct !== null && r.variancePct < 0 ? 'text-[var(--pos,#22c55e)]' : ''}>
+                { header: reportText('r.variance-3', 'Variance %'), align: 'right', className: 'font-mono', cell: r => <span className={r.variancePct !== null && r.variancePct > 0 ? 'text-[var(--neg,var(--muted))]' : r.variancePct !== null && r.variancePct < 0 ? 'text-[var(--pos,var(--muted))]' : ''}>
                             {formatVariancePct(r.variancePct)}
                           </span> },
-                { header: reportText('r.variance-on-hand', 'Variance on hand'), align: 'right', className: 'font-mono font-medium', cell: r => <span className={r.varianceValueCents > 0 ? 'text-[var(--neg,#ef4444)]' : r.varianceValueCents < 0 ? 'text-[var(--pos,#22c55e)]' : ''}>
+                { header: reportText('r.variance-on-hand', 'Variance on hand'), align: 'right', className: 'font-mono font-medium', cell: r => <span className={r.varianceValueCents > 0 ? 'text-[var(--neg,var(--muted))]' : r.varianceValueCents < 0 ? 'text-[var(--pos,var(--muted))]' : ''}>
                             {formatCurrency(r.varianceValueCents, currency)}
                           </span> },
               ]} />

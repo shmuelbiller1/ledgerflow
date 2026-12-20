@@ -32,14 +32,14 @@ export default function BooksSafeCard() {
   return (
     <section aria-labelledby="books-safe-title" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4">
       <h2 id="books-safe-title" className="flex items-center gap-2 text-sm font-bold text-[var(--text)]">
-        {allOk ? <ShieldCheck aria-hidden="true" size={16} className="text-[var(--pos)]" /> : <AlertTriangle aria-hidden="true" size={16} className="text-amber-600" />}
+        {allOk ? <ShieldCheck aria-hidden="true" size={16} className="text-[var(--pos)]" /> : <AlertTriangle aria-hidden="true" size={16} className="text-[var(--warn)]" />}
         {allOk ? 'Your books are safe' : 'Keeping your books safe'}
       </h2>
       <ul className="mt-2 divide-y divide-[var(--line)]">
         {rows.map(row => (
           <li key={row.id}>
             <button type="button" onClick={() => goToPage(row.page)} className="w-full flex items-center justify-between gap-3 min-h-11 py-2 text-start hover:bg-[var(--elevated)] rounded">
-              <span className={`text-sm ${row.ok ? 'text-[var(--text)]' : 'font-semibold text-amber-700'}`}>{row.text}</span>
+              <span className={`text-sm ${row.ok ? 'text-[var(--text)]' : 'font-semibold text-[var(--warn)]'}`}>{row.text}</span>
               <ChevronRight aria-hidden="true" size={16} className="shrink-0 text-[var(--muted)] rtl:rotate-180" />
             </button>
           </li>

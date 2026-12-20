@@ -130,15 +130,15 @@ rowKey={({ def }) => def.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={"border-b border-[var(--line)]/50"}
 columns={[
-{ header: 'Name', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={`Name of field ${index + 1}`} className={`${field} w-40`} dir="auto" disabled={!canChange}
+{ header: 'Name', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={`Name of field ${index + 1}`} className={`input-field ${field} w-40`} dir="auto" disabled={!canChange}
                     value={def.label} onChange={e => change(defs.map(d => (d.id === def.id ? { ...d, label: e.target.value } : d)))} />) },
-{ header: 'Key', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={`Key of field ${index + 1}`} className={`${field} w-32`} disabled={!canChange}
+{ header: 'Key', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={`Key of field ${index + 1}`} className={`input-field ${field} w-32`} disabled={!canChange}
                     value={def.key} onChange={e => change(defs.map(d => (d.id === def.id ? { ...d, key: e.target.value } : d)))} />) },
-{ header: 'Kind', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<select aria-label={`Kind of field ${index + 1}`} className={field} disabled={!canChange} value={def.type}
+{ header: 'Kind', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<select aria-label={`Kind of field ${index + 1}`} className={['input-field', field].filter(Boolean).join(' ')} disabled={!canChange} value={def.type}
                     onChange={e => change(defs.map(d => (d.id === def.id ? { ...d, type: e.target.value as CustomFieldType } : d)))}>
                     {(Object.keys(TYPE_LABELS) as CustomFieldType[]).map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
                   </select>) },
-{ header: 'Options (a choice field)', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={`Options of field ${index + 1}`} className={`${field} w-48`} dir="auto" disabled={!canChange || def.type !== 'choice'}
+{ header: 'Options (a choice field)', headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<input aria-label={`Options of field ${index + 1}`} className={`input-field ${field} w-48`} dir="auto" disabled={!canChange || def.type !== 'choice'}
                     placeholder={def.type === 'choice' ? 'A, B, C' : 'Only for a choice field'}
                     value={(def.choices || []).join(', ')}
                     onChange={e => change(defs.map(d => (d.id === def.id
@@ -147,7 +147,7 @@ columns={[
                     checked={Boolean(def.required)}
                     onChange={e => change(defs.map(d => (d.id === def.id ? { ...d, required: e.target.checked } : d)))} />) },
 { header: <span className="sr-only">Actions</span>, headClassName: "text-left py-1 px-2", className: "py-1 px-2", cell: ({ def, index }) => (<button type="button" aria-label={`Remove field ${index + 1}`} disabled={!canChange}
-                    onClick={() => change(defs.filter(d => d.id !== def.id))} className="text-rose-600 hover:underline">
+                    onClick={() => change(defs.filter(d => d.id !== def.id))} className="text-[var(--neg)] hover:underline">
                     <Trash2 size={16} aria-hidden="true" /> Remove
                   </button>) }
 ]}
@@ -183,7 +183,7 @@ columns={[
       <h3 className="text-sm font-semibold text-[var(--text)]">Values</h3>
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
         <label className="flex flex-col gap-1 text-sm">Records
-          <select aria-label="Which records" className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+          <select aria-label="Which records" className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
             value={valuesType} onChange={e => setValuesType(e.target.value as CustomFieldEntity)}>
             {(Object.keys(ENTITY_LABELS) as CustomFieldEntity[]).map(t =>
               <option key={t} value={t}>{ENTITY_LABELS[t]}</option>)}

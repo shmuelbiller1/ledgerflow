@@ -71,9 +71,9 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
   const error = view.id === selectedId ? view.error : null;
 
   return (
-    <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[32px] shadow-3xs overflow-hidden">
+    <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
       <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center gap-3">
-        <Building aria-hidden="true" size={16} className="text-[#0047AB]" />
+        <Building aria-hidden="true" size={16} className="text-[var(--brass)]" />
         <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Workspace detail</h2>
         <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">Read-only — edit policies in the workspace dialog</span>
       </div>
@@ -101,7 +101,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
 
         {loading && <div className="flex items-center gap-2 text-sm text-[var(--muted)]"><Loader2 aria-hidden="true" size={14} className="animate-spin" /> Loading workspace…</div>}
         {error && (
-          <div className="flex items-center gap-2 text-sm text-rose-600"><AlertOctagon aria-hidden="true" size={14} /> {error}</div>
+          <div className="flex items-center gap-2 text-sm text-[var(--neg)]"><AlertOctagon aria-hidden="true" size={14} /> {error}</div>
         )}
 
         {detail && !loading && (
@@ -113,7 +113,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {POLICY_FIELDS.map(f => (
                 <div key={f.key} className="p-3 bg-[var(--ink)] rounded-xl border border-[var(--line)]">
-                  <p className="text-xs font-bold text-slate-700 tracking-wide uppercase">{f.label}</p>
+                  <p className="text-xs font-bold text-[var(--text)] tracking-wide uppercase">{f.label}</p>
                   <p className="text-sm font-mono text-[var(--text)] mt-1 break-all">
                     {String(detail[f.key] ?? '—')}
                   </p>
@@ -123,7 +123,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
 
             <div>
               <div className="flex items-center gap-2 mb-3">
-                <ShieldCheck aria-hidden="true" size={14} className="text-[#0047AB]" />
+                <ShieldCheck aria-hidden="true" size={14} className="text-[var(--brass)]" />
                 <h3 className="text-sm font-black uppercase tracking-wider text-[var(--text)]">
                   Grants covering this workspace ({detail.grants.length})
                 </h3>
@@ -153,7 +153,7 @@ export function WorkspaceDetailPanel({ tenants }: { tenants: Tenant[] }) {
                       header: 'Status',
                       cell: g => (
                         <span className={`text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${
-                          g.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'
+                          g.status === 'active' ? 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30' : 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]'
                         }`}>{g.status}</span>
                       ),
                     },

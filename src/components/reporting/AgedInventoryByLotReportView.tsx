@@ -25,7 +25,7 @@ import { EmptyState } from '../ui/EmptyState';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useReportText, fill } from './useReportText';
 
-const field = 'w-full px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white';
+const field = 'w-full px-3 py-2 text-sm bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]';
 
 export default function AgedInventoryByLotReportView({
   purchaseOrders: purchaseOrdersProp,
@@ -63,7 +63,7 @@ export default function AgedInventoryByLotReportView({
    */
   const columns: ColumnDef<AgedLotRow, unknown>[] = [
     { id: 'item', accessorFn: row => row.itemName, header: reportText('r.item', 'Item'), cell: info => <span className="font-medium"><bdi>{String(info.getValue())}</bdi></span> },
-    { id: 'lot', accessorFn: row => row.lotNumber, header: reportText('r.lot-number', 'Lot number'), cell: info => <span className="font-mono font-semibold text-indigo-700 dark:text-indigo-300"><bdi>{String(info.getValue())}</bdi></span> },
+    { id: 'lot', accessorFn: row => row.lotNumber, header: reportText('r.lot-number', 'Lot number'), cell: info => <span className="font-mono font-semibold text-[var(--brass)] dark:text-[var(--brass)]"><bdi>{String(info.getValue())}</bdi></span> },
     { id: 'received', accessorFn: row => row.firstReceivedDate, header: reportText('r.received-date', 'Received date'), cell: info => <span className="tabular-nums">{String(info.getValue())}</span> },
     { id: 'age', accessorFn: row => row.ageDays, header: reportText('r.age-days', 'Age (days)'), cell: info => <span className="tabular-nums font-semibold">{String(info.getValue())}</span> },
     { id: 'bucket', accessorFn: row => LOT_AGE_BUCKETS.find(b => b.key === row.bucket)?.label || row.bucket, header: reportText('r.bucket', 'Bucket') },
@@ -71,7 +71,7 @@ export default function AgedInventoryByLotReportView({
     { id: 'value', accessorFn: row => row.receivedValueCents, header: reportText('r.receipt-value', 'Receipt value'), cell: info => <span className="tabular-nums font-semibold">{formatCurrency(Number(info.getValue()), (info.row.original as AgedLotRow).currency)}</span> },
     { id: 'expiry', accessorFn: row => row.expiryDate || '', header: reportText('r.expiry', 'Expiry'), cell: info => {
       const row = info.row.original as AgedLotRow;
-      return <span className="tabular-nums">{row.expiryDate || '—'}{row.expired && <span className="ms-2 inline-block px-2 py-0.5 text-xs font-bold rounded bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300">{reportText('r.expired', 'Expired')}</span>}</span>;
+      return <span className="tabular-nums">{row.expiryDate || '—'}{row.expired && <span className="ms-2 inline-block px-2 py-0.5 text-xs font-bold rounded bg-[var(--neg)]/10 text-[var(--neg)] dark:text-[var(--neg)]">{reportText('r.expired', 'Expired')}</span>}</span>;
     } },
     { id: 'sold', accessorFn: row => row.recordedSoldQty, header: reportText('r.sold-refs', 'Sold refs'), cell: info => <span className="tabular-nums text-[var(--muted)]">{Number(info.getValue()) > 0 ? String(info.getValue()) : '—'}</span> },
   ];
@@ -98,35 +98,35 @@ export default function AgedInventoryByLotReportView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <Clock className="w-6 h-6 text-indigo-600" aria-hidden="true" />
+          <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
+            <Clock className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
             {reportText('r.aged-inventory-by-lot', 'Aged Inventory by Lot')}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          <p className="text-sm text-[var(--muted)] mt-1">
             {reportText('r.ages-each-received-lot-number-from-its-goods-rec', 'Ages each received lot number from its goods-receipt date through the selected date. Because stock moves do not deplete individual lot buckets, received quantities and PO receipt cost are shown faithfully alongside any lot numbers referenced on issued sales invoices.')}
           </p>
         </div>
         <button
           type="button"
           onClick={() => downloadCsv(`aged-inventory-by-lot-${asOfDate}.csv`, AGED_INVENTORY_BY_LOT_CSV_HEADERS, agedInventoryByLotCsvRows(visible))}
-          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-2"
+          className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)] inline-flex items-center gap-2"
         >
           <Download className="w-4 h-4" aria-hidden="true" /> {reportText('r.export-csv', 'Export CSV')}
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[var(--panel)] border border-[var(--line)] rounded-xl p-4">
         <div>
-          <label htmlFor="lot-age-asof" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+          <label htmlFor="lot-age-asof" className="block text-xs font-semibold text-[var(--text)] mb-1">
             {reportText('r.as-of-date', 'As of date')}
           </label>
-          <input id="lot-age-asof" type="date" value={asOfDate} onChange={e => setAsOfDate(e.target.value)} className={field} />
+          <input id="lot-age-asof" type="date" value={asOfDate} onChange={e => setAsOfDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
         </div>
         <div>
-          <label htmlFor="lot-age-bucket" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+          <label htmlFor="lot-age-bucket" className="block text-xs font-semibold text-[var(--text)] mb-1">
             {reportText('r.age-bucket', 'Age bucket')}
           </label>
-          <select id="lot-age-bucket" value={bucketFilter} onChange={e => setBucketFilter(e.target.value as 'ALL' | LotAgeBucketKey)} className={field}>
+          <select id="lot-age-bucket" value={bucketFilter} onChange={e => setBucketFilter(e.target.value as 'ALL' | LotAgeBucketKey)} className={['input-field', field].filter(Boolean).join(' ')}>
             <option value="ALL">{reportText('r.all-age-buckets', 'All age buckets (')}{rows.length} {reportText('r.lots', 'lots)')}</option>
             {LOT_AGE_BUCKETS.map(b => (
               <option key={b.key} value={b.key}>{b.label} ({countByBucket[b.key] || 0} {reportText('r.received-units-2', 'received units)')}</option>

@@ -111,7 +111,7 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
   return (
     <div className={cn(
       "bg-[var(--surface)] relative overflow-hidden group",
-      isEmbedded ? "p-0" : "p-12 border border-[var(--line)] rounded-[32px]"
+      isEmbedded ? "p-0" : "p-12 border border-[var(--line)] rounded-xl"
     )}>
       <LoadedEntriesOnlyNote testId="forensic-auditor-loaded-only" what={reportText('r.these-scans', 'these scans')} />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_100%_100%,rgba(249,115,22,0.03),transparent_70%)] pointer-events-none" />
@@ -119,7 +119,7 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
       <div className="relative z-10">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-10">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-rose-500/10 rounded-xl flex items-center justify-center border border-rose-500/20 text-rose-600 shrink-0">
+            <div className="w-12 h-12 bg-[var(--neg)]/10 rounded-xl flex items-center justify-center border border-[var(--neg)]/30/20 text-[var(--neg)] shrink-0">
               <ShieldAlert size={24} />
             </div>
             <div>
@@ -130,9 +130,9 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
           
           <div className={cn(
             "px-4 py-2 rounded-full border text-xs font-bold uppercase tracking-widest flex items-center gap-2 self-start sm:self-auto",
-            riskLevel === 'CRITICAL' ? "bg-rose-50 border-rose-100 text-rose-600" :
-            riskLevel === 'STOCHASTIC' ? "bg-amber-50 border-amber-100 text-amber-600" :
-            "bg-emerald-50 border-emerald-100 text-emerald-600"
+            riskLevel === 'CRITICAL' ? "bg-[var(--neg)]/10 border-[var(--neg)]/30 text-[var(--neg)]" :
+            riskLevel === 'STOCHASTIC' ? "bg-[var(--warn-soft)] border-[var(--warn-line)] text-[var(--warn)]" :
+            "bg-[var(--pos)]/10 border-[var(--pos)]/30 text-[var(--pos)]"
           )}>
             {riskLevel === 'CRITICAL' ? <AlertTriangle size={12} /> : <CheckCircle2 size={12} />}
             {riskLevel} {reportText('r.distance', 'DISTANCE:')} {(forensicData.score * 100).toFixed(1)}%
@@ -141,7 +141,7 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           <div className="space-y-6">
-            <div className="p-6 bg-[var(--ink)] border border-[var(--line)]/80 rounded-[32px] relative overflow-hidden">
+            <div className="p-6 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl relative overflow-hidden">
                <div className="absolute top-4 right-4 p-4 opacity-[0.03] pointer-events-none">
                   <Fingerprint size={48} />
                </div>
@@ -160,14 +160,14 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
                             <div 
                               className={cn(
                                 "w-2 rounded-t-xs transition-colors relative z-10",
-                                diff > 5 ? "bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.4)]" : "bg-slate-800"
+                                diff > 5 ? "bg-[var(--neg)] shadow-[0_0_10px_rgba(244,63,94,0.4)]" : "bg-[var(--surface)]"
                               )}
                               style={{ height: `${Math.max(4, actualPercent * 4)}%` }}
                               title={fill(reportText('r.actual-0', 'Actual: {0}%'), { 0: actualPercent.toFixed(1) })}
                             />
                             {/* Expected Outline */}
                             <div 
-                              className="absolute w-2 border-t border-indigo-500 border-dashed opacity-40 z-20 group-hover/bar:opacity-100 transition-opacity"
+                              className="absolute w-2 border-t border-[var(--brass)] border-dashed opacity-40 z-20 group-hover/bar:opacity-100 transition-opacity"
                               style={{ bottom: `${expectedPercent * 4}%` }}
                               title={fill(reportText('r.expected-0', 'Expected: {0}%'), { 0: expectedPercent.toFixed(1) })}
                             />
@@ -179,18 +179,18 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
                </div>
                <div className="mt-5 pt-4 border-t border-[var(--line)] flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                     <div className="w-2 h-2 bg-slate-800 rounded-full" />
+                     <div className="w-2 h-2 bg-[var(--surface)] rounded-full" />
                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{reportText('r.ledger', 'Ledger')}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                     <div className="w-2 h-2 border-t border-indigo-550 border-dashed rounded-full" />
+                     <div className="w-2 h-2 border-t border-[var(--brass-line)] border-dashed rounded-full" />
                      <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">{reportText('r.logarithmic-expected', 'Logarithmic Expected')}</span>
                   </div>
                </div>
             </div>
             
-            <div className="flex items-start gap-3 p-4 bg-slate-900 border border-slate-850 rounded-xl">
-               <Fingerprint className="text-indigo-400 shrink-0 mt-0.5" size={16} />
+            <div className="flex items-start gap-3 p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl">
+               <Fingerprint className="text-[var(--brass)] shrink-0 mt-0.5" size={16} />
                <p className="text-xs text-[var(--muted)] leading-relaxed font-medium">
                   {reportText('r.the-statistical-distribution-aligns', 'The statistical distribution aligns')} <span className="text-white font-bold">{riskLevel === 'NOMINAL' ? reportText('r.nominally', 'nominally') : reportText('r.irregularly', 'irregularly')}</span> {reportText('r.with-logarithmic-scales', 'with logarithmic scales.')} {riskLevel !== 'NOMINAL' && reportText('r.a-deviation-in-digit-frequency-marks-potential-a', 'A deviation in digit frequency marks potential administrative processing issues.')}
                </p>
@@ -216,7 +216,7 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
 
             <div className="p-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl space-y-4">
                <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-widest flex items-center gap-2">
-                  <Zap size={12} className="text-indigo-600" />
+                  <Zap size={12} className="text-[var(--brass)]" />
                   {reportText('r.target-audit-recommendations', 'Target Audit Recommendations')}
                </h3>
                <div className="space-y-3">
@@ -230,10 +230,10 @@ export default function ForensicAuditor({ isEmbedded = false }: { isEmbedded?: b
                     "Autonomous scanning loops active"
                   ]).map((rec, i) => (
                     <div key={rec} className="flex items-center gap-3">
-                       <div className="w-5 h-5 bg-[var(--surface)] border border-slate-250/50 rounded-md flex items-center justify-center text-xs font-bold text-slate-700 font-mono">
+                       <div className="w-5 h-5 bg-[var(--surface)] border border-[var(--line)]/50 rounded-md flex items-center justify-center text-xs font-bold text-[var(--text)] font-mono">
                           {i + 1}
                        </div>
-                       <span className="text-xs font-semibold text-slate-700">{rec}</span>
+                       <span className="text-xs font-semibold text-[var(--text)]">{rec}</span>
                     </div>
                   ))}
                </div>

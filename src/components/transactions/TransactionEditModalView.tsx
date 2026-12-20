@@ -44,7 +44,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="absolute inset-0 bg-zinc-950/70 backdrop-blur-sm"
+          className="absolute inset-0 bg-[var(--surface)]/70 backdrop-blur-sm"
         />
 
         {/* Modal Sheet panel */}
@@ -52,22 +52,22 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
           initial={{ opacity: 0, scale: 0.98, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.98, y: 15 }}
-          className="relative w-full max-w-4xl bg-[var(--surface)] rounded-[32px] shadow-2xl border border-[var(--line)] overflow-hidden flex flex-col max-h-[90dvh]"
+          className="relative w-full max-w-4xl bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden flex flex-col max-h-[90dvh]"
         >
           {/* Header with audit indicators */}
           <div className="px-6 py-5 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/50">
             <div className="flex items-center gap-3">
               <div className={cn(
                 "w-10 h-10 rounded-xl flex items-center justify-center shadow-md",
-                isReverseMode ? "bg-indigo-600 text-white shadow-indigo-600/20" : "bg-zinc-900 text-white shadow-zinc-800/10"
+                isReverseMode ? "bg-[var(--brass)] text-[var(--on-brass)] shadow-indigo-600/20" : "bg-[var(--contrast-bg)] text-[var(--contrast-fg)] shadow-zinc-800/10"
               )}>
-                {isReverseMode ? <RefreshCcw aria-hidden="true" size={18} className="text-white" /> : <Sliders aria-hidden="true" size={18} className="text-zinc-100" />}
+                {isReverseMode ? <RefreshCcw aria-hidden="true" size={18} className="text-white" /> : <Sliders aria-hidden="true" size={18} className="text-[var(--faint)]" />}
               </div>
               <div>
                 <h2 id={titleId} className="text-lg font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
                   {isReverseMode ? 'Reverse & Correct Entry' : 'Edit Ledger Entry details'}
                 </h2>
-                <p className="text-xs text-zinc-400 font-mono uppercase tracking-widest mt-0.5">
+                <p className="text-xs text-[var(--faint)] font-mono uppercase tracking-widest mt-0.5">
                   ID: {transaction.id.slice(0, 12)}... • {isReverseMode ? 'Atomic Reversal & Correction' : 'SHA-255 Audit Sealed'}
                 </p>
               </div>
@@ -75,7 +75,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
 
             <button aria-label="Close" 
               onClick={onClose} 
-              className="p-2 hover:bg-zinc-100 rounded-full transition-all text-zinc-400 hover:text-[var(--text)]"
+              className="p-2 hover:bg-[var(--surface)] rounded-full transition-all text-[var(--faint)] hover:text-[var(--text)]"
             ><X aria-hidden="true" size={18} /></button>
           </div>
 
@@ -86,12 +86,12 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             
             {/* Reverse & Correct Workflow Alert banner */}
             {isReverseMode && (
-              <div className="flex items-start gap-3 p-4 bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 rounded-2xl text-indigo-900 dark:text-indigo-200">
-                <RefreshCcw aria-hidden="true" className="shrink-0 mt-0.5 text-indigo-600 dark:text-indigo-400" size={18} />
+              <div className="flex items-start gap-3 p-4 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-2xl text-[var(--brass)] dark:text-[var(--brass)]">
+                <RefreshCcw aria-hidden="true" className="shrink-0 mt-0.5 text-[var(--brass)] dark:text-[var(--brass)]" size={18} />
                 <div className="text-xs space-y-1">
                   <p className="font-bold">Sanctioned Closed-Period Correction</p>
-                  <p className="text-indigo-700/90 dark:text-indigo-300 leading-relaxed">
-                    This action atomically posts a reversal to zero out the original locked entry, sets <code className="font-mono bg-indigo-100 dark:bg-indigo-900/50 px-1 py-0.5 rounded">reversalEventId</code> on the original, and posts this corrected entry into the open period.
+                  <p className="text-[var(--brass)]/90 dark:text-[var(--brass)] leading-relaxed">
+                    This action atomically posts a reversal to zero out the original locked entry, sets <code className="font-mono bg-[var(--brass-soft)] px-1 py-0.5 rounded">reversalEventId</code> on the original, and posts this corrected entry into the open period.
                   </p>
                 </div>
               </div>
@@ -99,11 +99,11 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
 
             {/* Document-backed entry guard banner (#652) */}
             {isDocBacked && !isReverseMode && (
-              <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-800">
-                <ShieldAlert aria-hidden="true" className="shrink-0 mt-0.5 text-amber-600" size={18} />
+              <div className="flex items-start gap-3 p-4 bg-[var(--warn-soft)] border border-[var(--warn-line)] rounded-2xl text-[var(--warn)]">
+                <ShieldAlert aria-hidden="true" className="shrink-0 mt-0.5 text-[var(--warn)]" size={18} />
                 <div className="text-xs space-y-1">
                   <p className="font-bold">This entry belongs to a document</p>
-                  <p className="text-amber-700/90 leading-relaxed">
+                  <p className="text-[var(--warn)]/90 leading-relaxed">
                     Void or credit the invoice, bill, or payment it came from so the source document and general ledger stay synchronized.
                   </p>
                 </div>
@@ -112,12 +112,12 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
 
             {/* Sealed Alert banner if transaction is period locked (and not yet in reverse mode) */}
             {isLocked && !isDocBacked && !isReverseMode && (
-              <div className="flex items-start justify-between gap-3 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-800">
+              <div className="flex items-start justify-between gap-3 p-4 bg-[var(--warn-soft)] border border-[var(--warn-line)] rounded-2xl text-[var(--warn)]">
                 <div className="flex items-start gap-3">
-                  <ShieldAlert aria-hidden="true" className="shrink-0 mt-0.5 text-amber-600" size={18} />
+                  <ShieldAlert aria-hidden="true" className="shrink-0 mt-0.5 text-[var(--warn)]" size={18} />
                   <div className="text-xs space-y-1">
                     <p className="font-bold">Period Locked (Absolute Integrity Principle)</p>
-                    <p className="text-amber-700/90 leading-relaxed">
+                    <p className="text-[var(--warn)]/90 leading-relaxed">
                       This transaction Date ({date}) is prior to the lock date ({lockDate}). Direct edits are prohibited, but you can Reverse & Correct.
                     </p>
                   </div>
@@ -126,7 +126,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   <button
                     type="button"
                     onClick={() => setIsReverseMode(true)}
-                    className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold shrink-0 transition-colors shadow-sm"
+                    className="px-3 py-1.5 bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] rounded-lg text-xs font-bold shrink-0 transition-colors shadow-sm"
                   >
                     Reverse & Correct
                   </button>
@@ -136,9 +136,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
 
             {/* Reversal Parameters if in Reverse Mode */}
             {isReverseMode && (
-              <div className="p-4 bg-zinc-50 dark:bg-zinc-900/50 rounded-2xl border border-[var(--line)] grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-4 bg-[var(--surface)] dark:bg-[var(--surface)]/50 rounded-2xl border border-[var(--line)] grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor={`${formId}-tx-reversal-date`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                  <label htmlFor={`${formId}-tx-reversal-date`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
                     <Calendar aria-hidden="true" size={12} /> Reversal Date (Open Period)
                   </label>
                   <input
@@ -146,11 +146,11 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     type="date"
                     value={reversalDate}
                     onChange={(e) => setReversalDate(e.target.value)}
-                    className="w-full mt-1.5 bg-white dark:bg-zinc-800 border border-[var(--line)] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="input-field w-full mt-1.5 bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
                   />
                 </div>
                 <div>
-                  <label htmlFor={`${formId}-tx-correction-reason`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                  <label htmlFor={`${formId}-tx-correction-reason`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
                     <FileText aria-hidden="true" size={12} /> Reason for Correction / Audit Note
                   </label>
                   <input
@@ -159,7 +159,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     value={correctionReason}
                     onChange={(e) => setCorrectionReason(e.target.value)}
                     placeholder="e.g. Reclassified to correct department"
-                    className="w-full mt-1.5 bg-white dark:bg-zinc-800 border border-[var(--line)] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="input-field w-full mt-1.5 bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[var(--brass)]"
                   />
                 </div>
               </div>
@@ -169,7 +169,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               
               <div className="space-y-1.5Col">
-                <label htmlFor={`${formId}-tx-date`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor={`${formId}-tx-date`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
                   <Calendar aria-hidden="true" size={11} /> Transaction Date
                 </label>
                 <input
@@ -178,12 +178,12 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   disabled={isLocked}
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-950 focus:bg-[var(--surface)] outline-none transition-all text-sm font-medium text-[var(--text)] disabled:opacity-50"
+                  className="input-field w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-[var(--line)]/10 focus:border-[var(--line)] focus:bg-[var(--surface)] outline-none transition-all text-sm font-medium text-[var(--text)] disabled:opacity-50"
                 />
               </div>
 
               <div className="md:col-span-2 space-y-1.5">
-                <label htmlFor={`${formId}-tx-description`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor={`${formId}-tx-description`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
                   <FileText aria-hidden="true" size={11} /> Description
                 </label>
                 <input
@@ -193,7 +193,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="e.g. AWS Production Virtual Servers"
-                  className="w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-950 focus:bg-[var(--surface)] outline-none transition-all text-sm font-semibold text-[var(--text)] placeholder:text-zinc-300 disabled:opacity-50"
+                  className="input-field w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-[var(--line)]/10 focus:border-[var(--line)] focus:bg-[var(--surface)] outline-none transition-all text-sm font-semibold text-[var(--text)] placeholder:text-[var(--faint)] disabled:opacity-50"
                 />
               </div>
 
@@ -203,7 +203,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-tx-payee`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor={`${formId}-tx-payee`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
                   <Building2 aria-hidden="true" size={11} /> Payee / counterparty
                 </label>
                 <input
@@ -214,13 +214,13 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   list={`${formId}-payee-list`}
                   onChange={(e) => setPayee(e.target.value)}
                   placeholder="e.g. Amazon Web Services"
-                  className="w-full px-4 py-2 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-950 focus:bg-[var(--surface)] outline-none transition-all text-xs font-semibold text-[var(--text)]"
+                  className="input-field w-full px-4 py-2 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-[var(--line)]/10 focus:border-[var(--line)] focus:bg-[var(--surface)] outline-none transition-all text-xs font-semibold text-[var(--text)]"
                 />
                 <datalist id={`${formId}-payee-list`}>{payeeChoices.map(p => <option key={p} value={p} />)}</datalist>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-tx-project`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest flex items-center gap-1">
+                <label htmlFor={`${formId}-tx-project`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest flex items-center gap-1">
                   Custom Project Code
                 </label>
                 <input
@@ -231,13 +231,13 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   list={`${formId}-project-list`}
                   onChange={(e) => setProject(e.target.value)}
                   placeholder="e.g. PRJ-METRICS"
-                  className="w-full px-4 py-2 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-950 focus:bg-[var(--surface)] outline-none transition-all text-xs font-semibold text-[var(--text)] uppercase"
+                  className="input-field w-full px-4 py-2 bg-[var(--ink)] border border-[var(--line)]/80 rounded-xl focus:ring-2 focus:ring-[var(--line)]/10 focus:border-[var(--line)] focus:bg-[var(--surface)] outline-none transition-all text-xs font-semibold text-[var(--text)] uppercase"
                 />
                 <datalist id={`${formId}-project-list`}>{projectChoices.map(p => <option key={p} value={p} />)}</datalist>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-tx-type`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest">
+                <label htmlFor={`${formId}-tx-type`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">
                   Vector Type
                 </label>
                 <select
@@ -245,7 +245,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   disabled={isLocked}
                   value={type}
                   onChange={(e) => setType(e.target.value as unknown as React.SetStateAction<"actual" | "forecast" | "adjustment" | "reversal" | "journal" | "expense" | "income" | "bank_import">)}
-                  className="w-full px-3 py-2 bg-[var(--ink)] border border-[var(--line)] hover:border-zinc-300 rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:bg-[var(--surface)]"
+                  className="input-field w-full px-3 py-2 bg-[var(--ink)] border border-[var(--line)] hover:border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:bg-[var(--surface)]"
                 >
                   <option value="actual">Actual Ledger Node</option>
                   <option value="forecast">Forecast projection</option>
@@ -255,7 +255,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-tx-status`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest">
+                <label htmlFor={`${formId}-tx-status`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">
                   Process Status
                 </label>
                 <select
@@ -263,7 +263,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                   disabled={isLocked}
                   value={status}
                   onChange={(e) => setStatus(e.target.value as unknown as React.SetStateAction<"draft" | "pending" | "certified" | "completed" | "failed" | "flagged" | "reconciled" | "reviewed" | "overdue" | "approved" | "void">)}
-                  className="w-full px-3 py-2 bg-[var(--ink)] border border-[var(--line)] hover:border-zinc-300 rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:bg-[var(--surface)]"
+                  className="input-field w-full px-3 py-2 bg-[var(--ink)] border border-[var(--line)] hover:border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:bg-[var(--surface)]"
                 >
                   <option value="completed">Completed / Signed</option>
                   <option value="pending">Pending Validation</option>
@@ -275,7 +275,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor={`${formId}-tx-original-currency`} className="text-xs font-bold text-zinc-400 uppercase tracking-widest">
+                <label htmlFor={`${formId}-tx-original-currency`} className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">
                   Currency Context
                 </label>
                 <select
@@ -287,7 +287,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     setOriginalCurrency(nextCurrency);
                     if (nextCurrency === baseCurrency) setExchangeRate(1.0);
                   }}
-                  className="w-full px-3 py-2 bg-[var(--ink)] border border-[var(--line)] hover:border-zinc-300 rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:bg-[var(--surface)]"
+                  className="input-field w-full px-3 py-2 bg-[var(--ink)] border border-[var(--line)] hover:border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] outline-none focus:bg-[var(--surface)]"
                 >
                   {currencyOptions.map(cur => (
                     <option key={cur} value={cur}>{cur}</option>
@@ -298,7 +298,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               {(originalCurrency !== baseCurrency) && (
                 <div className="space-y-1.5 md:col-span-3">
                   <div className="flex items-center justify-between">
-                    <label htmlFor={`${formId}-exchange-rate`} className="text-xs font-bold text-emerald-600 uppercase tracking-widest">
+                    <label htmlFor={`${formId}-exchange-rate`} className="text-xs font-bold text-[var(--pos)] uppercase tracking-widest">
                       Historical Exchange Rate Offset (1 {originalCurrency} = {baseCurrency})
                     </label>
                     <button
@@ -330,7 +330,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                           setIsFetchingRate(false);
                         }
                       }}
-                      className="text-xs font-bold text-emerald-600 hover:text-emerald-700 disabled:opacity-50 flex items-center gap-1"
+                      className="text-xs font-bold text-[var(--pos)] hover:text-[var(--pos)] disabled:opacity-50 flex items-center gap-1"
                     >
                       <RefreshCcw aria-hidden="true" size={12} className={isFetchingRate ? 'animate-spin' : ''} />
                       Sync from Market
@@ -344,7 +344,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     value={exchangeRate}
                     onChange={(e) => setExchangeRate(Number.parseFloat(e.target.value) || 1.0)}
                     placeholder="e.g. 1.08"
-                    className="w-full px-4 py-2 bg-emerald-50 border border-emerald-200 rounded-xl focus:ring-2 focus:ring-emerald-900/10 focus:border-emerald-500 outline-none transition-all text-xs font-mono font-bold text-emerald-900"
+                    className="input-field w-full px-4 py-2 bg-[var(--pos)]/10 border border-[var(--pos)]/30 rounded-xl focus:ring-2 focus:ring-[var(--pos)]/30/10 focus:border-[var(--pos)]/30 outline-none transition-all text-xs font-mono font-bold text-[var(--pos)]"
                   />
                 </div>
               )}
@@ -358,9 +358,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               <div className="flex items-center justify-between border-b border-[var(--line)] pb-2">
                 <div>
                   <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
-                    <Hash aria-hidden="true" size={13} className="text-zinc-500" /> Ledger Line Distribution Coordinates
+                    <Hash aria-hidden="true" size={13} className="text-[var(--muted)]" /> Ledger Line Distribution Coordinates
                   </h3>
-                  <p className="text-xs text-zinc-400">Specify precise split mappings to enforce trial balance zero-sum equivalence</p>
+                  <p className="text-xs text-[var(--faint)]">Specify precise split mappings to enforce trial balance zero-sum equivalence</p>
                 </div>
 
                 {!isLocked && (
@@ -380,14 +380,14 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                            }
                         }
                       }}
-                      className="flex items-center gap-1 px-3 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs uppercase tracking-widest font-black rounded-lg transition-all"
+                      className="flex items-center gap-1 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] hover:bg-[var(--pos)]/10 border border-[var(--pos)]/30 text-xs uppercase tracking-widest font-black rounded-lg transition-all"
                     >
                       Convert to Transfer
                     </button>
                     <button
                       type="button"
                       onClick={handleAddLine}
-                      className="flex items-center gap-1 px-3 py-1 bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold rounded-lg transition-all"
+                      className="flex items-center gap-1 px-3 py-1 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] text-xs font-bold rounded-lg transition-all"
                      aria-label="Add Split Vector">
                       <Plus aria-hidden="true" size={12} />
                       <span>Add Split Vector</span>
@@ -400,12 +400,12 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                 {lines.map((line, idx) => (
                   <div 
                     key={lineKeys[idx]}
-                    className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 rounded-[32px] border border-[var(--line)] bg-[var(--ink)]/20 hover:bg-[var(--ink)]/50 transition-colors"
+                    className="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 rounded-xl border border-[var(--line)] bg-[var(--ink)]/20 hover:bg-[var(--ink)]/50 transition-colors"
                   >
                     {/* Top Row: Account & Amount & Delete */}
                     <div className="md:col-span-6 space-y-1">
                       <div className="flex items-center justify-between">
-                        <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Chart of Account</div>
+                        <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">Chart of Account</div>
                         <CategoryWhyPopover 
                           description={description} 
                           accountName={line.accountName} 
@@ -422,7 +422,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                             accountName: acc ? acc.name : '' 
                           });
                         }}
-                        className="w-full bg-[var(--surface)] border border-[var(--line)] hover:border-zinc-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--text)] outline-none"
+                        className="input-field w-full bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line)] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--text)] outline-none"
                       >
                         <option value="uncategorized">Select Account</option>
                         {rankedAccounts.map(acc => (
@@ -434,9 +434,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     </div>
 
                     <div className="md:col-span-5 space-y-1">
-                      <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider text-right">Amount</div>
+                      <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider text-right">Amount</div>
                       <div className="relative">
-                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 font-mono">$</span>
+                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--faint)] font-mono">$</span>
                         <input
                           aria-label={`Amount for line ${idx + 1}`}
                           type="number"
@@ -448,7 +448,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                             // MU-01: the line's own currency decides the minor units (¥ whole, KWD three decimals)
                             handleLineChange(idx, { amountCents: parseAmountToCents(e.target.value, { currency: displayCurrency }) });
                           }}
-                          className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl pl-6 pr-2.5 py-1.5 text-xs text-right text-[var(--text)] font-mono font-bold outline-none"
+                          className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl pl-6 pr-2.5 py-1.5 text-xs text-right text-[var(--text)] font-mono font-bold outline-none"
                         />
                       </div>
                     </div>
@@ -459,7 +459,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                           aria-label={`Remove distribution line ${idx + 1}`}
                           type="button"
                           onClick={() => handleRemoveLine(idx)}
-                          className="p-1 px-2.5 text-red-500 hover:bg-red-50 hover:text-red-700 rounded-lg transition-all"
+                          className="p-1 px-2.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 hover:text-[var(--neg)] rounded-lg transition-all"
                           title="Remove distribution vector"
                         >
                           <Trash2 aria-hidden="true" size={14} />
@@ -484,7 +484,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                       ]));
                       return (
                         <div key={dim.id} className="md:col-span-2 space-y-1">
-                          <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">{dim.name}</div>
+                          <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">{dim.name}</div>
                           <div className="relative">
                             <input
                               aria-label={`${dim.name} for line ${idx + 1}`}
@@ -506,7 +506,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                                 );
                               }}
                               placeholder={`Type or select ${dim.name.toLowerCase()}`}
-                              className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-2.5 py-1.5 text-xs text-[var(--text)] outline-none focus:border-zinc-400"
+                              className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-2.5 py-1.5 text-xs text-[var(--text)] outline-none focus:border-[var(--line)]"
                             />
                             <datalist id={`${formId}-dim-list-${idx}-${dim.id}`}>
                               {pathOptions.map(p => <option key={p} value={p}>{p}</option>)}
@@ -552,7 +552,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     })}
 
                     <div className="md:col-span-3 space-y-1">
-                      <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Tags</div>
+                      <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">Tags</div>
                       <TagInput
                         aria-label={`Tags for line ${idx + 1}`}
                         tags={line.tags || []}
@@ -563,7 +563,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                     </div>
 
                     <div className="md:col-span-3 space-y-1">
-                      <div className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Line Notes</div>
+                      <div className="text-xs font-bold text-[var(--faint)] uppercase tracking-wider">Line Notes</div>
                       <input
                         aria-label={`Line Notes for line ${idx + 1}`}
                         type="text"
@@ -571,7 +571,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                         disabled={isLocked}
                         value={line.description || ''}
                         onChange={(e) => handleLineChange(idx, { description: e.target.value })}
-                        className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-2.5 py-1.5 text-xs text-zinc-700 outline-none focus:border-zinc-400"
+                        className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-2.5 py-1.5 text-xs text-[var(--text)] outline-none focus:border-[var(--line)]"
                       />
                     </div>
                   </div>
@@ -580,9 +580,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             </div>
 
             {/* Reconciliation and Balance audit strip */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[var(--ink)] p-4 rounded-[32px] border border-zinc-150">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-[var(--ink)] p-4 rounded-xl border border-[var(--line)]">
               <div className="space-y-1">
-                <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Reconciliation Checklist</span>
+                <span className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Reconciliation Checklist</span>
                 <div className="flex gap-4 items-center">
                   <label htmlFor={`${formId}-cleared`} className="flex items-center gap-1.5 cursor-pointer select-none">
                     <input 
@@ -591,9 +591,9 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                       disabled={isLocked}
                       checked={isCleared}
                       onChange={(e) => setIsCleared(e.target.checked)}
-                      className="rounded text-[var(--text)] focus:ring-zinc-900/10 cursor-pointer accent-zinc-900"
+                      className="rounded text-[var(--text)] focus:ring-[var(--line)]/10 cursor-pointer accent-zinc-900"
                     />
-                    <span className="text-xs text-zinc-600 font-medium">Cleared and Verified</span>
+                    <span className="text-xs text-[var(--muted)] font-medium">Cleared and Verified</span>
                   </label>
                   
                   <label htmlFor={`${formId}-flagged`} className="flex items-center gap-1.5 cursor-pointer select-none">
@@ -603,20 +603,20 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                       disabled={isLocked}
                       checked={isFlagged}
                       onChange={(e) => setIsFlagged(e.target.checked)}
-                      className="rounded text-[var(--text)] focus:ring-zinc-900/10 cursor-pointer accent-zinc-900"
+                      className="rounded text-[var(--text)] focus:ring-[var(--line)]/10 cursor-pointer accent-zinc-900"
                     />
-                    <span className="text-xs text-amber-600 font-medium">Flag for deep auditing</span>
+                    <span className="text-xs text-[var(--warn)] font-medium">Flag for deep auditing</span>
                   </label>
                 </div>
               </div>
 
               <div className="text-right flex flex-col justify-center space-y-0.5">
-                <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Total Transaction Sum</span>
+                <span className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Total Transaction Sum</span>
                 <div className="text-sm font-mono font-black text-[var(--text)]">
                   {formatCurrency(totalAmountCents, displayCurrency)}
                 </div>
                 {sumLines !== 0 && (
-                  <p className="text-xs text-amber-600 font-medium tabular-nums">
+                  <p className="text-xs text-[var(--warn)] font-medium tabular-nums">
                     Trial balance variance offset: {formatCurrency(sumLines, displayCurrency)}
                   </p>
                 )}
@@ -624,15 +624,15 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             </div>
 
             {/* Document Management Section */}
-            <div className="bg-[var(--ink)]/50 p-4 rounded-[32px] border border-zinc-150 space-y-3">
+            <div className="bg-[var(--ink)]/50 p-4 rounded-xl border border-[var(--line)] space-y-3">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider flex items-center gap-1.5">
-                    <FileText aria-hidden="true" size={13} className="text-zinc-500" /> Source Documents & Receipts
+                    <FileText aria-hidden="true" size={13} className="text-[var(--muted)]" /> Source Documents & Receipts
                   </h3>
-                  <p className="text-xs text-zinc-400">Attach underlying evidence for this specific vector node.</p>
+                  <p className="text-xs text-[var(--faint)]">Attach underlying evidence for this specific vector node.</p>
                 </div>
-                <label htmlFor={`${formId}-documents`} className="flex items-center gap-1 px-3 py-1 bg-[var(--surface)] hover:bg-zinc-100 text-[var(--text)] border border-[var(--line)] text-xs font-bold rounded-lg transition-all cursor-pointer">
+                <label htmlFor={`${formId}-documents`} className="flex items-center gap-1 px-3 py-1 bg-[var(--surface)] hover:bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] text-xs font-bold rounded-lg transition-all cursor-pointer">
                   <Plus aria-hidden="true" size={12} />
                   <span>Attach Document</span>
                   <input
@@ -668,7 +668,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                       {safeImageSrc ? (
                         <img src={safeImageSrc} alt="Attached receipt" className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-opacity" />
                       ) : (
-                        <div className="flex flex-col items-center gap-1 text-zinc-400">
+                        <div className="flex flex-col items-center gap-1 text-[var(--faint)]">
                           <FileText aria-hidden="true" size={24} />
                           <span className="text-xs uppercase font-bold tracking-widest">Document</span>
                         </div>
@@ -677,7 +677,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
                       {!isLocked && (
                         <button aria-label="Remove attached document"
                           onClick={() => setFileUrls(prev => prev.filter((_, index) => index !== i))}
-                          className="absolute top-1 right-1 p-1 bg-red-500/80 hover:bg-red-500 text-white rounded-md opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
+                          className="absolute top-1 right-1 p-1 bg-[var(--neg)]/80 hover:bg-[var(--neg)] text-[var(--on-neg)] rounded-md opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity"
                         >
                           <Trash2 aria-hidden="true" size={12} />
                         </button>
@@ -712,7 +712,7 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
             <button
               onClick={onClose}
               type="button"
-              className="px-4 py-2 hover:bg-zinc-100 rounded-xl text-xs font-semibold text-zinc-500 hover:text-[var(--text)] transition-colors"
+              className="px-4 py-2 hover:bg-[var(--surface)] rounded-xl text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors"
              aria-label="Cancel">
               Cancel
             </button>
@@ -723,8 +723,8 @@ export function TransactionEditModalView({ refreshError, onRetryRefresh, fxPrevi
               className={cn(
                 "px-5 py-2 text-white rounded-xl text-xs font-bold transition-all shadow-md disabled:opacity-50",
                 isReverseMode 
-                  ? "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/20" 
-                  : "bg-zinc-900 hover:bg-zinc-800 shadow-zinc-800/15"
+                  ? "bg-[var(--brass)] hover:bg-[var(--brass-hover)] shadow-indigo-600/20" 
+                  : "bg-[var(--surface)] hover:bg-[var(--surface)] shadow-zinc-800/15"
               )}
             >
               {isReverseMode ? 'Post Reversal & Correction' : 'Record synchronized changes'}
@@ -743,7 +743,7 @@ function RatesUsed({ metadata }: { metadata?: Record<string, unknown> | null }) 
     .filter(r => r && typeof r.rate === 'number' && typeof r.currency === 'string');
   if (rates.length === 0) return null;
   return <section aria-label="Exchange rates used" className="text-xs text-[var(--text)] space-y-1">
-    <h3 className="font-bold uppercase tracking-wider text-xs text-zinc-500">Exchange rates used</h3>
+    <h3 className="font-bold uppercase tracking-wider text-xs text-[var(--muted)]">Exchange rates used</h3>
     <ul className="list-disc ps-5">{rates.map(r => <li key={rateUsedId(r)}>{rateUsedText(r)}</li>)}</ul>
   </section>;
 }

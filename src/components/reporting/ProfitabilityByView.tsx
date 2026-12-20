@@ -90,20 +90,20 @@ export const ProfitabilityByView: React.FC<{ selectedYear?: number }> = ({ selec
       {!loading && validPeriod && <RangeReportSourceNote source={server.source} testId="profitability-source" what={reportText('r.these-figures', 'these figures')} />}
       <div className="flex flex-wrap gap-4 items-end">
         <label className="flex flex-col gap-1 text-sm text-[var(--muted)] w-fit">{reportText('r.by', 'By')}
-          <select value={by} onChange={e => setBy(e.target.value as By)} className={field}>
+          <select value={by} onChange={e => setBy(e.target.value as By)} className={['input-field', field].filter(Boolean).join(' ')}>
             <option value="customer">{reportText('r.customer', 'Customer')}</option>
             <option value="item">{reportText('r.item', 'Item')}</option>
             <option value="project">{reportText('r.project', 'Project')}</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm text-[var(--muted)] w-fit">{reportText('r.from', 'From')}<input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={field} /></label>
-        <label className="flex flex-col gap-1 text-sm text-[var(--muted)] w-fit">{reportText('r.to', 'To')}<input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={field} /></label>
+        <label className="flex flex-col gap-1 text-sm text-[var(--muted)] w-fit">{reportText('r.from', 'From')}<input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+        <label className="flex flex-col gap-1 text-sm text-[var(--muted)] w-fit">{reportText('r.to', 'To')}<input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
         <button type="button" onClick={exportCsv} disabled={lines.length === 0} className="min-h-[44px] px-4 py-2 rounded border border-[var(--line)] text-sm text-[var(--text)] disabled:opacity-50">{reportText('r.export-csv', 'Export CSV')}</button>
       </div>
       <p className="text-xs text-[var(--muted)]">
         {reportText('r.revenue-is-the-issued-invoice-lines-in-the-perio', 'Revenue is the issued invoice lines in the period, in the base currency. Cost is the cost of goods sold posted for each line (or quantity × unit cost while none is posted; marked as an estimate)')}{by === 'project' ? reportText('r.plus-the-expense-lines-carrying-the-project-labe', ', plus the expense lines carrying the project label, set against each project\'s allocated cost budget when one is configured') : ''}{reportText('r.margin-margin-revenue', '. Margin % = margin ÷ revenue.')}
       </p>
-      {!validPeriod && <p role="alert" className="text-sm text-rose-600">{reportText('r.the-start-date-is-after-the-end-date', 'The start date is after the end date.')}</p>}
+      {!validPeriod && <p role="alert" className="text-sm text-[var(--neg)]">{reportText('r.the-start-date-is-after-the-end-date', 'The start date is after the end date.')}</p>}
       {loading && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
       {!loading && validPeriod && lines.length === 0 && <ReportEmptyState
         title={reportText('r.nothing-sold-or-spent-in-this-period', 'Nothing sold or spent in this period.')}
@@ -129,7 +129,7 @@ footer={<><tr className="font-semibold">
                 {by === 'project' && (
                   <>
                     <td className="text-right font-mono py-1 px-2">{total.hasBudget ? money(total.budget) : '—'}</td>
-                    <td className={`text-right font-mono py-1 px-2 ${total.hasBudget && total.budgetRemaining < 0 ? 'text-rose-600' : ''}`}>
+                    <td className={`text-right font-mono py-1 px-2 ${total.hasBudget && total.budgetRemaining < 0 ? 'text-[var(--neg)]' : ''}`}>
                       {total.hasBudget ? money(total.budgetRemaining) : '—'}
                     </td>
                     <td className="text-right font-mono py-1 px-2">{total.budgetUsedPct == null ? '—' : `${total.budgetUsedPct}%`}</td>
@@ -143,7 +143,7 @@ columns={[
 { header: reportText('r.revenue', 'Revenue'), headClassName: "text-right font-semibold py-1 px-2", className: "text-right font-mono py-1 px-2", cell: l => (money(l.revenueCents)) },
 { header: reportText('r.cost', 'Cost'), headClassName: "text-right font-semibold py-1 px-2", className: "text-right font-mono py-1 px-2", cell: l => (money(l.costCents)) },
 by === 'project' && { header: reportText('r.cost-budget', 'Cost budget'), headClassName: "text-right font-semibold py-1 px-2", className: "text-right font-mono py-1 px-2", cell: l => (l.budgetCents == null ? '—' : money(l.budgetCents)) },
-by === 'project' && { header: reportText('r.budget-left', 'Budget left'), headClassName: "text-right font-semibold py-1 px-2", cellProps: l => ({ "className": `text-right font-mono py-1 px-2 ${typeof l.budgetRemainingCents === 'number' && l.budgetRemainingCents < 0 ? 'text-rose-600' : ''}` }), cell: l => (l.budgetRemainingCents == null ? '—' : money(l.budgetRemainingCents)) },
+by === 'project' && { header: reportText('r.budget-left', 'Budget left'), headClassName: "text-right font-semibold py-1 px-2", cellProps: l => ({ "className": `text-right font-mono py-1 px-2 ${typeof l.budgetRemainingCents === 'number' && l.budgetRemainingCents < 0 ? 'text-[var(--neg)]' : ''}` }), cell: l => (l.budgetRemainingCents == null ? '—' : money(l.budgetRemainingCents)) },
 by === 'project' && { header: reportText('r.used-3', 'Used %'), headClassName: "text-right font-semibold py-1 px-2", className: "text-right font-mono py-1 px-2", cell: l => (l.budgetUsedPct == null ? '—' : `${l.budgetUsedPct}%`) },
 { header: reportText('r.margin-2', 'Margin'), headClassName: "text-right font-semibold py-1 px-2", className: "text-right font-mono py-1 px-2", cell: l => (money(l.marginCents)) },
 { header: reportText('r.margin', 'Margin %'), headClassName: "text-right font-semibold py-1 px-2", className: "text-right font-mono py-1 px-2", cell: l => (l.marginPct === null ? '—' : `${l.marginPct}%`) }

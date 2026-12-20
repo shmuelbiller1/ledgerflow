@@ -45,10 +45,10 @@ export default function UsFilingCalendarReportView() {
 
     <div className="flex flex-wrap gap-3 items-end p-3 rounded-lg border border-[var(--line)] bg-[var(--surface)]" data-print-hide>
       <label className="block text-sm">{reportText('r.state-code-or-name', 'State (code or name)')}
-        <input className={field + ' w-full mt-1'} value={stateFilter} onChange={e => setStateFilter(e.target.value)} placeholder={CODE_NAMES.c2} />
+        <input className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={stateFilter} onChange={e => setStateFilter(e.target.value)} placeholder={CODE_NAMES.c2} />
       </label>
       <label className="block text-sm">{reportText('r.frequency', 'Frequency')}
-        <select className={field + ' mt-1'} value={freqFilter} onChange={e => setFreqFilter(e.target.value as FilingFrequency | '')}>
+        <select className={['input-field', field + ' mt-1'].filter(Boolean).join(' ')} value={freqFilter} onChange={e => setFreqFilter(e.target.value as FilingFrequency | '')}>
           <option value="">{reportText('r.any', 'Any')}</option>
           <option value="monthly">{reportText('r.monthly-3', 'monthly')}</option>
           <option value="quarterly">{reportText('r.quarterly', 'quarterly')}</option>
@@ -57,7 +57,7 @@ export default function UsFilingCalendarReportView() {
         </select>
       </label>
       <label className="block text-sm">{reportText('r.period-end-for-due-date-preview', 'Period end (for due-date preview)')}
-        <input type="date" className={field + ' mt-1'} value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} />
+        <input type="date" className={['input-field', field + ' mt-1'].filter(Boolean).join(' ')} value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('us-filing-calendar', [...CSV_HEADERS, 'Capability'], csvRows.map(row => [...row, taxCapabilityCsvValue('us-filing-calendar')]))}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>

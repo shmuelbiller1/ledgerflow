@@ -31,7 +31,9 @@ describe('D-25 component gallery', () => {
       for (const figure of ['$1,234.56', '¥98,765', '12.345']) assert.ok(money.includes(figure), figure);
       assert.equal(within(half).getByRole('region', { name: 'Chart palette' }).querySelectorAll('span').length, 10);
     }
-    assert.equal(GALLERY_PIECES.length, 12);
+    assert.equal(GALLERY_PIECES.length, 14);
+    assert.ok((GALLERY_PIECES as readonly string[]).includes('ExpandableSection'));
+    assert.ok((GALLERY_PIECES as readonly string[]).includes('Selection states'));
   });
 
   // CodeRabbit on #1170: the app owns <html>'s theme class; the gallery scopes each half's colours itself

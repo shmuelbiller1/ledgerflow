@@ -40,9 +40,6 @@ const SERIES_COLORS = [
 
 /** The product's own order of the tools Pro mode can recommend; each person may rearrange them. */
 const ADVANCED_TOOL_IDS = APP_TABS.filter(tab => tab.isAdvanced).map(tab => tab.id);
-/** The look of the button for the page that is open, shared by every list in the sidebar. */
-const CURRENT_PAGE = "text-[var(--text)] bg-[var(--brass-soft)] border-[var(--brass-line)]";
-
 /** "cost_of_goods" reads as "Cost of goods" in the sidebar (D-92: names people recognise). */
 function accountTypeName(type: string): string {
   const plain = type.replace(/_/g, ' ').toLowerCase();
@@ -194,7 +191,7 @@ const Sidebar = React.memo(({
              return <button type="button" key={tab.id} aria-label={label} title={label} data-testid={`nav-${tab.id}`} aria-current={isActive ? 'page' : undefined}
                {...dailyReorder.itemProps(tab.id)}
                onClick={() => setActiveTab(tab.id)}
-               className={cn("option-state w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-lg text-[0.8125rem] font-medium border", isActive ? CURRENT_PAGE : "text-[var(--muted)] border-transparent hover:bg-[var(--elevated)]")}>
+                                className={cn("option-state w-full min-h-11 flex items-center gap-3 px-3 py-2 rounded-lg text-[0.8125rem] font-medium border", isActive ? "" : "text-[var(--muted)] border-transparent hover:bg-[var(--elevated)]")}>
                <Icon aria-hidden="true" size={16} className="shrink-0" />
                {uiStore.isSidebarOpen && <span>{label}</span>}
              </button>;
@@ -208,7 +205,7 @@ const Sidebar = React.memo(({
              {recommendations.map(tab => {
                const isActive = activeTab === tab.id;
                return <button key={tab.id} type="button" {...recommendedReorder.itemProps(tab.id)}
-                 className={cn("option-state w-full min-h-11 rounded-lg border px-3 text-start text-sm", isActive ? cn(CURRENT_PAGE, "font-semibold") : "border-transparent hover:bg-[var(--elevated)]")}
+                                   className={cn("option-state w-full min-h-11 rounded-lg border px-3 text-start text-sm", isActive ? "" : "border-transparent hover:bg-[var(--elevated)]")}
                  onClick={() => setActiveTab(tab.id)} aria-current={isActive ? 'page' : undefined}>{toolLabel(tab.id)}</button>;
              })}
            </nav>}
@@ -293,18 +290,18 @@ const Sidebar = React.memo(({
            <button
              onClick={() => setActiveTab('system-command-center' as unknown as string)}
              className={cn(
-               "flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 rounded-lg transition-all w-full group mb-1 shadow-sm cursor-pointer",
+               "flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[var(--warn)] bg-[var(--warn)]/10 hover:bg-[var(--warn)]/20 border border-[var(--warn-line)]/30 rounded-lg transition-all w-full group mb-1 shadow-sm cursor-pointer",
                uiStore.isSidebarOpen ? "justify-between" : "justify-center",
-               activeTab === 'system-command-center' && "bg-amber-500/25 border-amber-400 text-amber-200"
+               activeTab === 'system-command-center' && "bg-[var(--warn)]/25 border-[var(--warn-line)] text-[var(--warn)]"
              )}
              title={uiStore.isSidebarOpen ? undefined : "Admin Control Panel"}
            >
              <div className="flex items-center gap-2.5">
-               <ShieldCheck aria-hidden="true" size={16} className="shrink-0 text-amber-400 group-hover:scale-110 transition-transform" />
+               <ShieldCheck aria-hidden="true" size={16} className="shrink-0 text-[var(--warn)] group-hover:scale-110 transition-transform" />
                {uiStore.isSidebarOpen && <span>Admin Panel</span>}
              </div>
              {uiStore.isSidebarOpen && (
-               <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold uppercase tracking-wider">
+               <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--warn)]/20 text-[var(--warn)] font-bold uppercase tracking-wider">
                  Admin
                </span>
              )}
@@ -315,17 +312,17 @@ const Sidebar = React.memo(({
            <button
              onClick={promptInstall}
              className={cn(
-               "flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 rounded-lg transition-all w-full group mb-1 shadow-sm",
+               "flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[var(--pos)] bg-[var(--pos)]/10 hover:bg-[var(--pos)]/20 border border-[var(--pos)]/30/25 rounded-lg transition-all w-full group mb-1 shadow-sm",
                uiStore.isSidebarOpen ? "justify-between" : "justify-center"
              )}
              title={uiStore.isSidebarOpen ? undefined : "Install App"}
             aria-label="Install App">
              <div className="flex items-center gap-2.5">
-               <Download aria-hidden="true" size={16} className="shrink-0 text-emerald-400 group-hover:scale-110 transition-transform" />
+               <Download aria-hidden="true" size={16} className="shrink-0 text-[var(--pos)] group-hover:scale-110 transition-transform" />
                {uiStore.isSidebarOpen && <span>Install App</span>}
              </div>
              {uiStore.isSidebarOpen && (
-               <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium">
+               <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--pos)]/20 text-[var(--pos)] font-medium">
                  App
                </span>
              )}
@@ -334,12 +331,12 @@ const Sidebar = React.memo(({
          <button
            onClick={user ? onLogout : (onLoginPrompt || onLogout)}
            className={cn(
-             "flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--muted)] hover:text-red-400 rounded-lg hover:bg-rose-500/10 transition-all w-full group",
+             "flex min-h-11 items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--neg)] rounded-lg hover:bg-[var(--neg)]/10 transition-all w-full group",
              !uiStore.isSidebarOpen && "justify-center"
            )}
            title={uiStore.isSidebarOpen ? undefined : (user ? "Log Out" : "Exit Guest / Sign In")}
           aria-label={user ? "Log Out" : "Exit Guest / Sign In"}>
-           <LogOut aria-hidden="true" size={16} className="shrink-0 text-[var(--faint)] group-hover:text-red-400 transition-colors" />
+           <LogOut aria-hidden="true" size={16} className="shrink-0 text-[var(--faint)] group-hover:text-[var(--neg)] transition-colors" />
            {uiStore.isSidebarOpen && <span>{user ? "Log Out" : "Exit Guest / Sign In"}</span>}
          </button>
       </div>

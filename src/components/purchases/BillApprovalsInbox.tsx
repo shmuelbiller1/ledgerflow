@@ -25,7 +25,7 @@ export function BillApprovalsInbox({ rows, purchasesText, actorUid, actorEmail, 
   const heading = purchasesText('inbox.heading', 'Bills waiting for your approval');
   return (
     <section aria-label={heading} data-testid="bill-approvals-inbox"
-      className="p-3 sm:p-4 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/60 dark:bg-amber-950/20 space-y-2">
+      className="p-3 sm:p-4 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] space-y-2">
       <h2 className="text-sm font-bold text-[var(--text)]">{heading} ({rows.length})</h2>
       {rows.length === 0
         ? <p className="text-xs text-[var(--muted)]">{purchasesText('inbox.empty', 'Nothing is waiting for approval. Bills over the approval limit appear here until someone decides them.')}</p>
@@ -54,7 +54,7 @@ function InboxRows({ rows, purchasesText, actorUid, actorEmail, onOpen }: BillAp
     return people.get(uid) || uid;
   };
   return (
-    <ul className="divide-y divide-amber-200 dark:divide-amber-900">
+    <ul className="divide-y border-[var(--warn-line)] dark:border-[var(--warn-line)]">
       {rows.map(row => {
         const label = row.number || row.id.slice(0, 8).toUpperCase();
         const amount = formatCurrency(row.amountCents, row.currency);
@@ -62,7 +62,7 @@ function InboxRows({ rows, purchasesText, actorUid, actorEmail, onOpen }: BillAp
           <li key={row.id}>
             <button type="button" onClick={() => onOpen(row.id)}
               aria-label={purchasesText('inbox.open', 'Open bill {n} to decide it').replace('{n}', label)}
-              className="w-full min-h-11 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-start rounded-lg hover:bg-amber-100/60 dark:hover:bg-amber-900/30">
+              className="w-full min-h-11 py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-start rounded-lg hover:bg-[var(--warn-soft)] dark:hover:bg-[var(--warn)]/30">
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold text-[var(--text)]"><bdi>{row.vendorName || purchasesText('fallback.unknownVendor', 'Unknown Vendor')}</bdi> · <bdi>{label}</bdi></span>
                 <span className="block text-xs text-[var(--muted)]">

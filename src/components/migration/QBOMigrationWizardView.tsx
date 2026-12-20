@@ -26,7 +26,7 @@ export function QBOMigrationWizardView({ onClose, withOccurrenceKeys, overlayDia
         <div className="p-6 md:p-8 border-b border-[var(--line)] bg-[var(--panel)]">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/10 text-emerald-600 rounded-full text-xs font-bold uppercase tracking-widest mb-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--pos)]/10 text-[var(--pos)] rounded-full text-xs font-bold uppercase tracking-widest mb-2">
                 <RefreshCw aria-hidden="true" size={14} className={isProcessing ? 'animate-spin' : ''} />
                 QuickBooks Migration Engine
               </div>
@@ -37,10 +37,10 @@ export function QBOMigrationWizardView({ onClose, withOccurrenceKeys, overlayDia
             <div className="flex items-center gap-2 self-end sm:self-center">
               {[1, 2, 3].map(n => (
                 <div key={n} className="flex items-center gap-2">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all ${step >= n ? 'bg-emerald-600 text-white shadow-md' : 'bg-slate-200 text-slate-500'}`}>
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all ${step >= n ? 'bg-[var(--pos)] text-[var(--on-pos)] shadow-md' : 'bg-[var(--elevated)] text-[var(--muted)]'}`}>
                     {step > n ? <CheckCircle2 aria-hidden="true" size={16} /> : n}
                   </div>
-                  {n < 3 && <div className={`w-6 h-0.5 ${step > n ? 'bg-emerald-500' : 'bg-slate-200'}`} />}
+                  {n < 3 && <div className={`w-6 h-0.5 ${step > n ? 'bg-[var(--pos)]' : 'bg-[var(--elevated)]'}`} />}
                 </div>
               ))}
             </div>
@@ -58,8 +58,8 @@ export function QBOMigrationWizardView({ onClose, withOccurrenceKeys, overlayDia
                 exit={{ opacity: 0, y: -15 }}
                 className="space-y-6"
               >
-                <div className="bg-indigo-500/5 border border-indigo-500/20 rounded-xl p-5 flex gap-4 items-start">
-                  <div className="w-10 h-10 rounded-full bg-indigo-500/10 text-indigo-600 flex items-center justify-center shrink-0">
+                <div className="bg-[var(--brass)]/5 border border-[var(--brass)]/20 rounded-xl p-5 flex gap-4 items-start">
+                  <div className="w-10 h-10 rounded-full bg-[var(--brass)]/10 text-[var(--brass)] flex items-center justify-center shrink-0">
                     <Download aria-hidden="true" size={20} />
                   </div>
                   <div className="flex-1">
@@ -71,7 +71,7 @@ export function QBOMigrationWizardView({ onClose, withOccurrenceKeys, overlayDia
                   <button
                     type="button"
                     onClick={handleLoadSampleQBO}
-                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer"
+                    className="px-3 py-1.5 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs shrink-0 cursor-pointer"
                    aria-label="Try with Sample Export">
                     <Sparkles aria-hidden="true" size={14} /> Try with Sample Export
                   </button>
@@ -80,11 +80,11 @@ export function QBOMigrationWizardView({ onClose, withOccurrenceKeys, overlayDia
                 <div 
                   {...getRootProps()} 
                   className={`border-2 border-dashed rounded-2xl p-10 text-center transition-all cursor-pointer ${
-                    isDragActive ? 'border-emerald-500 bg-emerald-50/10' : 'border-[var(--line)] hover:border-indigo-400 hover:bg-slate-50/50'
+                    isDragActive ? 'border-[var(--pos)]/30 bg-[var(--pos)]/10' : 'border-[var(--line)] hover:border-[var(--brass-line)] hover:bg-[var(--surface)]/50'
                   }`}
                 >
-                  <input {...getInputProps()} aria-label="Upload QuickBooks export" />
-                  <div className="w-16 h-16 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4 text-slate-400">
+                  <input className="input-field" {...getInputProps()} aria-label="Upload QuickBooks export" />
+                  <div className="w-16 h-16 bg-[var(--elevated)] rounded-full flex items-center justify-center mx-auto mb-4 text-[var(--faint)]">
                     <FileUp aria-hidden="true" size={32} />
                   </div>
                   <h3 className="text-base font-bold text-[var(--text)] mb-1">
@@ -93,7 +93,7 @@ export function QBOMigrationWizardView({ onClose, withOccurrenceKeys, overlayDia
                   <p className="text-xs text-[var(--muted)]">Supports .csv and .xlsx exports. An older .xls export must be saved as .xlsx first.</p>
                   
                   {file && !readError && (
-                    <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 bg-emerald-500/10 text-emerald-600 rounded-full text-xs font-bold border border-emerald-500/20">
+                    <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 bg-[var(--pos)]/10 text-[var(--pos)] rounded-full text-xs font-bold border border-[var(--pos)]/30/20">
                       {isReading ? (
                         <>
                           <Loader2 aria-hidden="true" size={14} className="animate-spin" />
@@ -110,7 +110,7 @@ export function QBOMigrationWizardView({ onClose, withOccurrenceKeys, overlayDia
                   {/* J-11 (#903): a refused file is refused in words, in the dialog — with what to do
                       next — and nothing read from an earlier file is left actionable. */}
                   {readError && (
-                    <div role="alert" className="mt-4 mx-auto max-w-xl text-left px-4 py-3 bg-red-500/10 border border-red-500/30 rounded-xl">
+                    <div role="alert" className="mt-4 mx-auto max-w-xl text-left px-4 py-3 bg-[var(--neg)]/10 border border-[var(--neg)]/30/30 rounded-xl">
                       <p className="text-xs font-bold text-[var(--neg)]">{readError}</p>
                       <p className="text-xs text-[var(--muted)] mt-1">
                         Nothing from an earlier file is being used. Choose the export file again — or use <strong>Try with Sample Export</strong> to see a file that works.
@@ -123,7 +123,7 @@ export function QBOMigrationWizardView({ onClose, withOccurrenceKeys, overlayDia
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
                     <div className="flex items-center justify-between mb-3">
                       <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Preview of Parsed Data (First 3 Records)</span>
-                      <span className="text-xs font-mono font-bold text-indigo-600">{parsedRows.length} Total Rows</span>
+                      <span className="text-xs font-mono font-bold text-[var(--brass)]">{parsedRows.length} Total Rows</span>
                     </div>
                     <div className="overflow-x-auto">
                       <RowTable
@@ -180,7 +180,7 @@ rowHeaderClassName={'font-normal text-start'}
 rowClassName={"hover:bg-[var(--surface)] transition-colors"}
 columns={[
 { header: "QuickBooks Account", headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3 font-bold text-[var(--text)]", cell: ({ m }) => (m.qbAccount) },
-{ header: "Category Type", headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3", cell: ({ m }) => (<span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+{ header: "Category Type", headClassName: "p-3 font-bold uppercase tracking-wider", className: "p-3", cell: ({ m }) => (<span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-[var(--elevated)] text-[var(--muted)]">
                               {m.detectedType}
                             </span>) },
 { header: "Tx Count", headClassName: "p-3 font-bold uppercase tracking-wider text-center", className: "p-3 text-center font-mono text-[var(--muted)]", cell: ({ m }) => (m.txCount) },
@@ -191,7 +191,7 @@ columns={[
                                 newMappings[idx].targetAccountId = e.target.value;
                                 setAccountMappings(newMappings);
                               }}
-                              className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--text)] focus:outline-none focus:border-indigo-500 font-medium"
+                              className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--brass)] font-medium"
                             >
                               <option value="__create_new__">+ Create New Account ({m.qbAccount})</option>
                               <optgroup label="Existing Accounts">
@@ -216,7 +216,7 @@ columns={[
                 exit={{ opacity: 0, y: -15 }}
                 className="space-y-6 text-center py-4"
               >
-                <div className="w-16 h-16 bg-emerald-500/10 text-emerald-600 rounded-full flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/10">
+                <div className="w-16 h-16 bg-[var(--pos)]/10 text-[var(--pos)] rounded-full flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/10">
                   <Activity aria-hidden="true" size={32} />
                 </div>
                 <div>
@@ -241,14 +241,14 @@ columns={[
                   </div>
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
                     <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Trial Balance Net</div>
-                    <div className={`text-lg font-mono font-bold ${metrics.isBalanced ? 'text-emerald-600' : 'text-amber-500'} tabular-nums`}>
+                    <div className={`text-lg font-mono font-bold ${metrics.isBalanced ? 'text-[var(--pos)]' : 'text-[var(--warn)]'} tabular-nums`}>
                       {formatCurrency(metrics.netCents)}
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 bg-emerald-500/5 border border-emerald-500/20 rounded-xl max-w-lg mx-auto text-left flex items-center gap-3">
-                  <CheckCircle2 aria-hidden="true" className="w-5 h-5 text-emerald-600 shrink-0" />
+                <div className="p-4 bg-[var(--pos)]/5 border border-[var(--pos)]/30/20 rounded-xl max-w-lg mx-auto text-left flex items-center gap-3">
+                  <CheckCircle2 aria-hidden="true" className="w-5 h-5 text-[var(--pos)] shrink-0" />
                   <span className="text-xs text-[var(--text)] font-medium">
                     Ready to commit transactions into the double-entry matrix. Historical balances will synchronize automatically.
                   </span>
@@ -272,7 +272,7 @@ columns={[
             type="button"
             onClick={handleNext}
             disabled={isProcessing || (step === 1 && parsedRows.length === 0)}
-            className="px-6 py-2.5 btn-tonal hover:bg-indigo-700 disabled:opacity-50 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer"
+            className="px-6 py-2.5 btn-tonal disabled:opacity-50 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-2 cursor-pointer"
            aria-label="Loader2 action">
             {isProcessing ? (
               <><Loader2 aria-hidden="true" size={16} className="animate-spin" /> Importing Transactions...</>

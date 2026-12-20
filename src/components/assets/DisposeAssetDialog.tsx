@@ -108,17 +108,17 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="dispose-date" className="block font-semibold text-[var(--text)] mb-1">Date sold or scrapped</label>
-              <input id="dispose-date" type="date" value={date} max={today} onChange={e => setDate(e.target.value)} className={field} />
+              <input id="dispose-date" type="date" value={date} max={today} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </div>
             <div>
               <label htmlFor="dispose-received" className="block font-semibold text-[var(--text)] mb-1">Amount received (0 if scrapped)</label>
-              <input id="dispose-received" inputMode="decimal" value={received} onChange={e => setReceived(e.target.value)} className={`${field} font-mono`} />
+              <input id="dispose-received" inputMode="decimal" value={received} onChange={e => setReceived(e.target.value)} className={`input-field ${field} font-mono`} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="dispose-how-much" className="block font-semibold text-[var(--text)] mb-1">How much</label>
-              <select id="dispose-how-much" value={howMuch} onChange={e => setHowMuch(e.target.value as 'all' | 'part')} className={field}>
+              <select id="dispose-how-much" value={howMuch} onChange={e => setHowMuch(e.target.value as 'all' | 'part')} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="all">All of it</option>
                 <option value="part">Part of it</option>
               </select>
@@ -126,15 +126,15 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
             {howMuch === 'part' && (
               <div>
                 <label htmlFor="dispose-percent" className="block font-semibold text-[var(--text)] mb-1">Share sold or scrapped (%)</label>
-                <input id="dispose-percent" inputMode="decimal" value={percentText} onChange={e => setPercentText(e.target.value)} className={`${field} font-mono`} />
+                <input id="dispose-percent" inputMode="decimal" value={percentText} onChange={e => setPercentText(e.target.value)} className={`input-field ${field} font-mono`} />
               </div>
             )}
           </div>
-          {partProblem && percentText.trim() !== '' && <p role="alert" className="text-rose-600">{partProblem}</p>}
+          {partProblem && percentText.trim() !== '' && <p role="alert" className="text-[var(--neg)]">{partProblem}</p>}
           {proceedsCents > 0 && (
             <div>
               <label htmlFor="dispose-proceeds" className="block font-semibold text-[var(--text)] mb-1">The money went to</label>
-              <select id="dispose-proceeds" value={proceedsAccountId} onChange={e => setProceedsAccountId(e.target.value)} className={field}>
+              <select id="dispose-proceeds" value={proceedsAccountId} onChange={e => setProceedsAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="">Choose…</option>
                 {moneyAccounts.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
               </select>
@@ -143,7 +143,7 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
           {!asset.assetAccountId && (
             <div>
               <label htmlFor="dispose-asset-account" className="block font-semibold text-[var(--text)] mb-1">Account the asset is in</label>
-              <select id="dispose-asset-account" value={assetAccountId} onChange={e => setAssetAccountId(e.target.value)} className={field}>
+              <select id="dispose-asset-account" value={assetAccountId} onChange={e => setAssetAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="">Choose…</option>
                 {assetSide.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
               </select>
@@ -152,7 +152,7 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
           {gainLoss !== 0 && (
             <div>
               <label htmlFor="dispose-gain-loss" className="block font-semibold text-[var(--text)] mb-1">Account for the {gainLoss > 0 ? 'gain' : 'loss'}</label>
-              <select id="dispose-gain-loss" value={gainLossAccountId} onChange={e => setGainLossAccountId(e.target.value)} className={field}>
+              <select id="dispose-gain-loss" value={gainLossAccountId} onChange={e => setGainLossAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="">Choose…</option>
                 {gainLossAccounts.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
               </select>
@@ -166,7 +166,7 @@ export default function DisposeAssetDialog({ asset, accounts, workspaceId, today
           </p>
           <div className="flex justify-end gap-3 pt-1">
             <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
-            <button type="button" disabled={saving || !validDate || Boolean(partProblem) || receivedProblem} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-rose-700 text-white disabled:opacity-50">
+            <button type="button" disabled={saving || !validDate || Boolean(partProblem) || receivedProblem} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-50">
               {saving ? 'Posting…' : proceedsCents > 0 ? 'Record the sale' : 'Record as scrapped'}
             </button>
           </div>

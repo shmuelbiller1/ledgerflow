@@ -115,32 +115,32 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
   const passwordRule = onboardingText('auth.passwordRule', language);
 
   return (
-    <main lang={language} dir={directionOf(language)} className="min-h-screen grid lg:grid-cols-2 bg-[#F9F9F7]" aria-label={t('auth.page')}>
+    <main lang={language} dir={directionOf(language)} className="min-h-screen grid lg:grid-cols-2 bg-[var(--muted)]" aria-label={t('auth.page')}>
       {/* Left visual: 100% offline-first self-contained architectural ledger backdrop */}
-      <section className="relative hidden w-full h-full lg:flex flex-col justify-between p-12 bg-[#090D16] text-white overflow-hidden" aria-hidden="true">
+      <section className="relative hidden w-full h-full lg:flex flex-col justify-between p-12 bg-[var(--muted)] text-white overflow-hidden" aria-hidden="true">
         {/* Subtle decorative geometric coordinate grid */}
         <div className="absolute inset-0 opacity-[0.07] pointer-events-none" style={{
-          backgroundImage: `linear-gradient(#4B6BFB 1px, transparent 1px), linear-gradient(90deg, #4B6BFB 1px, transparent 1px)`,
+          backgroundImage: `linear-gradient(var(--muted) 1px, transparent 1px), linear-gradient(90deg, var(--muted) 1px, transparent 1px)`,
           backgroundSize: '48px 48px'
         }} />
-        <div className="absolute -top-32 -left-32 w-96 h-96 bg-[#0047AB]/20 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-[#3B82F6]/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -top-32 -left-32 w-96 h-96 bg-[var(--brass)]/20 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-[var(--muted)]/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex items-center gap-2.5">
-          <div className="w-10 h-10 bg-white flex items-center justify-center rounded-xl shadow-lg">
-            <ShieldCheck size={20} className="text-[#090D16]" />
+          <div className="w-10 h-10 bg-[var(--panel)] flex items-center justify-center rounded-xl shadow-lg">
+            <ShieldCheck size={20} className="text-[var(--muted)]" />
           </div>
           <span className="font-display font-extrabold text-xl tracking-tight text-white">{BRAND_NAME}</span>
         </div>
 
         <div className="relative z-10 max-w-md my-auto py-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold tracking-wide mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--brass)]/10 border border-[var(--brass-line)]/20 text-[var(--brass)] text-xs font-semibold tracking-wide mb-6">
             {t('auth.badge')}
           </div>
           <h1 className="font-display font-black text-4xl leading-[1.15] tracking-tight mb-6 text-white">
             {t('auth.hero.title')}
           </h1>
-          <p className="text-slate-300 text-sm leading-relaxed font-normal">
+          <p className="text-[var(--faint)] text-sm leading-relaxed font-normal">
             {t('auth.hero.body')}
           </p>
         </div>
@@ -151,7 +151,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
       </section>
 
       {/* Right Form */}
-      <section className="flex items-center justify-center p-8 xs:p-12 relative overflow-hidden bg-white lg:bg-[#F9F9F7]" aria-label={isRegistering ? t('auth.section.register') : t('auth.section.signin')}>
+      <section className="flex items-center justify-center p-8 xs:p-12 relative overflow-hidden bg-[var(--panel)] lg:bg-[var(--muted)]" aria-label={isRegistering ? t('auth.section.register') : t('auth.section.signin')}>
         <div className="absolute inset-0 technical-grid opacity-[0.03] lg:hidden" />
         
         <div className="w-full max-w-sm relative z-10">
@@ -163,23 +163,23 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
               exit={{ opacity: 0, x: isRegistering ? -10 : 10 }}
             >
               <header className="lg:hidden flex items-center gap-2.5 mb-8">
-                <div className="w-10 h-10 bg-[#0A0A0A] flex items-center justify-center rounded-xl shadow-lg">
+                <div className="w-10 h-10 bg-[var(--text)] flex items-center justify-center rounded-xl shadow-lg">
                   <ShieldCheck size={20} className="text-white" />
                 </div>
-                <span className="font-display font-extrabold text-xl text-[#0A0A0A] tracking-tight">{BRAND_NAME}</span>
+                <span className="font-display font-extrabold text-xl text-[var(--text)] tracking-tight">{BRAND_NAME}</span>
               </header>
               
-              <h2 className="font-display font-extrabold text-4xl tracking-tight text-[#0A0A0A] mb-2">
+              <h2 className="font-display font-extrabold text-4xl tracking-tight text-[var(--text)] mb-2">
                 {isRegistering ? t('auth.title.register') : t('auth.title.signin')}
               </h2>
-              <p className="text-[#525252] text-sm font-medium mb-8">
+              <p className="text-[var(--muted)] text-sm font-medium mb-8">
                 {isRegistering ? t('auth.subtitle.register') : t('auth.subtitle.signin')}
               </p>
 
               <form onSubmit={handleEmailAction} className="flex flex-col gap-4" aria-label={isRegistering ? t('auth.form.register') : t('auth.form.signin')}>
                 {isRegistering && !registrationAllowed && (
-                  <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs font-semibold leading-relaxed mb-2 shadow-sm">
-                    <p className="font-bold flex items-center gap-1.5 uppercase text-xs tracking-wider text-amber-950">{t('auth.limit.title')}</p>
+                  <div className="p-4 bg-[var(--warn-soft)] border border-[var(--warn-line)] rounded-xl text-[var(--warn)] text-xs font-semibold leading-relaxed mb-2 shadow-sm">
+                    <p className="font-bold flex items-center gap-1.5 uppercase text-xs tracking-wider text-[var(--warn)]">{t('auth.limit.title')}</p>
                     <p className="mt-1">{fillOnboarding(
                       t('auth.limit.body'),
                       { limit: maxRegistrationLimit, total: totalSystemUsers })}</p>
@@ -187,14 +187,14 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                 )}
 
                 <div>
-                  <label htmlFor="auth-email-input" className="block text-xs font-bold text-[#525252] uppercase tracking-wider mb-2">{t('auth.label.email')}</label>
+                  <label htmlFor="auth-email-input" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-2">{t('auth.label.email')}</label>
                   <input
                     id="auth-email-input"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     disabled={isRegistering && !registrationAllowed}
-                    className="w-full h-12 px-4 rounded-xl border border-[#E5E5E5] focus:border-[#0A0A0A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] focus-visible:ring-offset-2 transition-all disabled:opacity-40"
+                    className="input-field w-full h-12 px-4 rounded-xl border border-[var(--line)] focus:border-[var(--text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2 transition-all disabled:opacity-40"
                     placeholder={EXAMPLE_EMAIL}
                     dir="ltr"
                     required
@@ -202,14 +202,14 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   />
                 </div>
                 <div>
-                  <label htmlFor="auth-password-input" className="block text-xs font-bold text-[#525252] uppercase tracking-wider mb-2">{t('auth.label.password')}</label>
+                  <label htmlFor="auth-password-input" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-2">{t('auth.label.password')}</label>
                   <input
                     id="auth-password-input"
                     type="password"
                     value={password}
                     onChange={(e) => { setPassword(e.target.value); setPasswordError(''); }}
                     disabled={isRegistering && !registrationAllowed}
-                    className="w-full h-12 px-4 rounded-xl border border-[#E5E5E5] focus:border-[#0A0A0A] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] focus-visible:ring-offset-2 transition-all disabled:opacity-40"
+                    className="input-field w-full h-12 px-4 rounded-xl border border-[var(--line)] focus:border-[var(--text)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2 transition-all disabled:opacity-40"
                     placeholder="••••••••"
                     dir="ltr"
                     required
@@ -218,8 +218,8 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                     aria-invalid={passwordError ? true : undefined}
                     aria-describedby={passwordError ? 'auth-password-error' : isRegistering ? 'auth-password-rule' : undefined}
                   />
-                  {isRegistering && !passwordError && <p id="auth-password-rule" className="mt-1 text-xs text-[#737373]">{fillOnboarding(passwordRule, { min: MIN_PASSWORD_LENGTH })}</p>}
-                  {passwordError && <p id="auth-password-error" role="alert" className="mt-1 text-xs text-red-700">{passwordError}</p>}
+                  {isRegistering && !passwordError && <p id="auth-password-rule" className="mt-1 text-xs text-[var(--muted)]">{fillOnboarding(passwordRule, { min: MIN_PASSWORD_LENGTH })}</p>}
+                  {passwordError && <p id="auth-password-error" role="alert" className="mt-1 text-xs text-[var(--neg)]">{passwordError}</p>}
                 </div>
                 
                 <AsyncButton 
@@ -227,7 +227,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   disabled={isSubmitting || (isRegistering && !registrationAllowed)}
                   loading={isSubmitting}
                   loadingText={isRegistering ? t('auth.loading.register') : t('auth.loading.signin')}
-                  className="w-full h-12 mt-2 bg-[#0A0A0A] hover:bg-[#1A1A1A] text-white rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] focus-visible:ring-offset-2"
+                  className="w-full h-12 mt-2 bg-[var(--text)] hover:bg-[var(--muted)] text-white rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
                   aria-label={isRegistering ? t('auth.aria.submitRegister') : t('auth.aria.submitLogin')}
                 >
                   {isRegistering ? <UserPlus size={18} aria-hidden="true" /> : <Mail size={18} aria-hidden="true" />}
@@ -239,7 +239,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                     type="button"
                     onClick={handlePasswordReset}
                     disabled={isSubmitting}
-                    className="mt-4 text-xs font-semibold text-[#737373] hover:text-[#0A0A0A] transition-colors focus:outline-none"
+                    className="mt-4 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors focus:outline-none"
                   >
                     {t('auth.forgot')}
                   </button>
@@ -247,8 +247,8 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
               </form>
 
               <div className="relative my-6 text-center" aria-hidden="true">
-                <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-[#E5E5E5]"></div></div>
-                <div className="relative"><span className="bg-white lg:bg-[#F9F9F7] px-4 text-xs font-bold text-[#A3A3A3] uppercase tracking-widest">{t('auth.or')}</span></div>
+                <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-[var(--line)]"></div></div>
+                <div className="relative"><span className="bg-[var(--panel)] lg:bg-[var(--muted)] px-4 text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{t('auth.or')}</span></div>
               </div>
 
               <div className="flex flex-col gap-3">
@@ -256,10 +256,10 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   onClick={handleGoogleLogin}
                   type="button"
                   loadingText={t('auth.connecting')}
-                  className="h-12 bg-white hover:bg-white border border-[#E5E5E5] hover:border-[#0047AB] text-[#0A0A0A] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0047AB] focus-visible:ring-offset-2"
+                  className="h-12 bg-[var(--panel)] hover:bg-white border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brass)] focus-visible:ring-offset-2"
                   aria-label={t('auth.aria.google')}
                 >
-                  <LogIn size={18} className="text-[#0047AB]" aria-hidden="true" />
+                  <LogIn size={18} className="text-[var(--brass)]" aria-hidden="true" />
                   {t('auth.google')}
                 </AsyncButton>
 
@@ -268,9 +268,9 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                     onClick={handleMicrosoftLogin}
                     type="button"
                     loadingText={t('auth.connecting')}
-                    className="h-12 bg-white hover:bg-white border border-[#E5E5E5] hover:border-[#0047AB] text-[#0A0A0A] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0047AB] focus-visible:ring-offset-2"
+                    className="h-12 bg-[var(--panel)] hover:bg-white border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brass)] focus-visible:ring-offset-2"
                   >
-                    <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#F25022" /><rect x="11" y="1" width="9" height="9" fill="#7FBA00" /><rect x="1" y="11" width="9" height="9" fill="#00A4EF" /><rect x="11" y="11" width="9" height="9" fill="#FFB900" /></svg>
+                    <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="var(--muted)" /><rect x="11" y="1" width="9" height="9" fill="var(--muted)" /><rect x="1" y="11" width="9" height="9" fill="var(--muted)" /><rect x="11" y="11" width="9" height="9" fill="var(--muted)" /></svg>
                     {t('auth.microsoft')}
                   </AsyncButton>
                 )}
@@ -280,9 +280,9 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                     onClick={onPasskeyLogin}
                     type="button"
                     loadingText={t('auth.passkey.waiting')}
-                    className="h-12 bg-white hover:bg-white border border-[#E5E5E5] hover:border-[#0047AB] text-[#0A0A0A] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0047AB] focus-visible:ring-offset-2"
+                    className="h-12 bg-[var(--panel)] hover:bg-white border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brass)] focus-visible:ring-offset-2"
                   >
-                    <KeyRound size={18} className="text-[#0047AB]" aria-hidden="true" />
+                    <KeyRound size={18} className="text-[var(--brass)]" aria-hidden="true" />
                     {t('auth.passkey')}
                   </AsyncButton>
                 )}
@@ -291,34 +291,34 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   onClick={onGuest}
                   type="button"
                   disabled={isSubmitting}
-                  className="h-12 bg-transparent text-[#525252] hover:text-[#0A0A0A] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] focus-visible:ring-offset-2"
+                  className="h-12 bg-transparent text-[var(--muted)] hover:text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
                   aria-label={t('auth.aria.guest')}
                 >
                   {t('auth.guest')}
                 </button>
                 {/* EU-I3: write one invoice without an account */}
-                <a href="/make-invoice" className="h-11 text-[#525252] hover:text-[#0A0A0A] rounded-xl font-semibold text-sm flex items-center justify-center underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] focus-visible:ring-offset-2">
+                <a href="/make-invoice" className="h-11 text-[var(--muted)] hover:text-[var(--text)] rounded-xl font-semibold text-sm flex items-center justify-center underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2">
                   {t('auth.freeInvoice')}
                 </a>
               </div>
 
-              <p className="mt-8 text-center text-sm font-medium text-[#525252]">
+              <p className="mt-8 text-center text-sm font-medium text-[var(--muted)]">
                 {isRegistering ? t('auth.haveAccount') : t('auth.noAccount')}{' '}
                 <button 
                   type="button"
                   onClick={() => setIsRegistering(!isRegistering)} 
-                  className="text-[#0A0A0A] font-bold hover:text-[#0047AB] transition-colors underline decoration-2 underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0A0A0A] focus-visible:ring-offset-2 rounded-sm"
+                  className="text-[var(--text)] font-bold hover:text-[var(--brass)] transition-colors underline decoration-2 underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2 rounded-sm"
                   aria-label={isRegistering ? t('auth.aria.switchSignin') : t('auth.aria.switchSignup')}
                 >
                   {isRegistering ? t('auth.switch.signin') : t('auth.switch.signup')}
                 </button>
               </p>
 
-              <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-center gap-4 text-xs text-[#737373]">
+              <div className="mt-8 pt-4 border-t border-[var(--line)] flex items-center justify-center gap-4 text-xs text-[var(--muted)]">
                 <button
                   type="button"
                   onClick={() => { setLegalTab('terms'); setLegalModalOpen(true); }}
-                  className="hover:text-[#0A0A0A] underline underline-offset-2 transition-colors"
+                  className="hover:text-[var(--text)] underline underline-offset-2 transition-colors"
                 >
                   {t('auth.terms')}
                 </button>
@@ -326,7 +326,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                 <button
                   type="button"
                   onClick={() => { setLegalTab('privacy'); setLegalModalOpen(true); }}
-                  className="hover:text-[#0A0A0A] underline underline-offset-2 transition-colors"
+                  className="hover:text-[var(--text)] underline underline-offset-2 transition-colors"
                 >
                   {t('auth.privacy')}
                 </button>

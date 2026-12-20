@@ -117,7 +117,7 @@ export default function Banking() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="min-w-0 sm:flex-1">
             <h1 className="text-2xl font-semibold text-[var(--color-ledger-ink)] font-display tracking-tight flex items-center gap-3">
-              <Landmark className="w-6 h-6 text-indigo-600" />
+              <Landmark className="w-6 h-6 text-[var(--brass)]" />
               {bankText('heading', 'Bank & Institution Connections')}
             </h1>
             <p className="text-sm text-[var(--color-ledger-muted)] mt-1">
@@ -125,30 +125,30 @@ export default function Banking() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:w-3/5 sm:shrink-0">
-            <button type="button" disabled={!canImport} aria-describedby={!canImport ? 'bank-import-permission' : undefined} onClick={() => { if (canImport) useUIStore.getState().setImporterOpen(true); }} className="min-h-11 px-4 py-2 bg-white text-neutral-800 text-xs font-bold rounded-xl border border-neutral-200 disabled:opacity-50">
+            <button type="button" disabled={!canImport} aria-describedby={!canImport ? 'bank-import-permission' : undefined} onClick={() => { if (canImport) useUIStore.getState().setImporterOpen(true); }} className="min-h-11 px-4 py-2 bg-[var(--panel)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] disabled:opacity-50">
               {bankText('action.importStatementButton', 'Import statement')}
             </button>
-            {!canImport && <p id="bank-import-permission" className="w-full text-sm text-slate-600">{bankText('note.importPermission', 'Importing a statement requires a signed-in workspace owner, accountant or bookkeeper. Guest and viewer sessions cannot import bank data.')}</p>}
+            {!canImport && <p id="bank-import-permission" className="w-full text-sm text-[var(--muted)]">{bankText('note.importPermission', 'Importing a statement requires a signed-in workspace owner, accountant or bookkeeper. Guest and viewer sessions cannot import bank data.')}</p>}
             {/* money that arrives or leaves with no document behind it (BA-17) */}
             <button
               onClick={() => setCashMovement('in')}
-              className="min-h-11 px-4 py-2 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-bold rounded-xl border border-neutral-200 transition-all flex items-center gap-2 shadow-xs cursor-pointer"
+              className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer"
             >
-              <ArrowDownToLine className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              <ArrowDownToLine className="h-4 w-4 text-[var(--pos)]" aria-hidden="true" />
               <span>{bankText('action.moneyIn', 'Money in')}</span>
             </button>
             <button
               onClick={() => setCashMovement('out')}
-              className="min-h-11 px-4 py-2 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-bold rounded-xl border border-neutral-200 transition-all flex items-center gap-2 shadow-xs cursor-pointer"
+              className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer"
             >
-              <ArrowUpFromLine className="h-4 w-4 text-rose-600" aria-hidden="true" />
+              <ArrowUpFromLine className="h-4 w-4 text-[var(--neg)]" aria-hidden="true" />
               <span>{bankText('action.moneyOut', 'Money out')}</span>
             </button>
             <button
               onClick={() => setIsTransferModalOpen(true)}
-              className="min-h-11 px-4 py-2 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-bold rounded-xl border border-neutral-200 transition-all flex items-center gap-2 shadow-xs cursor-pointer"
+              className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer"
             >
-              <ArrowRightLeft className="w-4 h-4 text-indigo-600" />
+              <ArrowRightLeft className="w-4 h-4 text-[var(--brass)]" />
               <span>{bankText('action.transfer', 'Transfer Funds')}</span>
             </button>
             <button type="button" onClick={() => setIsDepositOpen(true)} className="h-12 px-6 bg-[var(--surface)] hover:border-[var(--brass-line)] border border-[var(--line)] text-[var(--text)] font-black text-xs uppercase tracking-widest rounded-xl shadow-sm">
@@ -199,33 +199,33 @@ export default function Banking() {
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {accounts.map(account => (
-              <div key={account.id} className="bg-white border border-[var(--color-ledger-line)] rounded-2xl p-5 shadow-xs flex flex-col">
+              <div key={account.id} className="bg-[var(--panel)] border border-[var(--color-ledger-line)] rounded-2xl p-5 shadow-xs flex flex-col">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-indigo-50 border border-indigo-100 rounded-xl flex items-center justify-center text-indigo-600">
+                    <div className="w-10 h-10 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex items-center justify-center text-[var(--brass)]">
                       <Building className="w-5 h-5" />
                     </div>
                     <div>
-                      <h2 className="font-semibold text-slate-900 text-sm leading-tight">{account.name}</h2>
-                      <p className="text-xs text-slate-600 font-mono mt-0.5">{account.code ? bankText('label.acct', 'Acct {code}').replace('{code}', account.code) : bankText('label.bankAccount', 'Bank Account')}</p>
+                      <h2 className="font-semibold text-[var(--text)] text-sm leading-tight">{account.name}</h2>
+                      <p className="text-xs text-[var(--muted)] font-mono mt-0.5">{account.code ? bankText('label.acct', 'Acct {code}').replace('{code}', account.code) : bankText('label.bankAccount', 'Bank Account')}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200/60 px-2 py-0.5 rounded-full">
+                  <div className="flex items-center gap-1 text-xs font-bold text-[var(--pos)] bg-[var(--pos)]/10 border border-[var(--pos)]/30/60 px-2 py-0.5 rounded-full">
                     <CheckCircle2 className="w-3 h-3" /> {bankText('status.ready', 'Ready')}
                   </div>
                 </div>
 
-                <div className="mt-auto pt-4 border-t border-slate-100 space-y-4">
+                <div className="mt-auto pt-4 border-t border-[var(--line)] space-y-4">
                   <div className="flex justify-between items-center text-xs">
-                    <span className="text-slate-600 font-medium">{bankText('label.type', 'Type')}</span>
-                    <span className="text-slate-800 font-mono font-bold uppercase">{accountTypeLabel(account.subtype || account.type, bankText)}</span>
+                    <span className="text-[var(--muted)] font-medium">{bankText('label.type', 'Type')}</span>
+                    <span className="text-[var(--text)] font-mono font-bold uppercase">{accountTypeLabel(account.subtype || account.type, bankText)}</span>
                   </div>
                   <div className="flex gap-2">
                     <button
                       onClick={() => handleSyncNow(account.name, account.id)}
                       disabled={syncingAccountId === account.id}
-                      className="flex-1 min-h-11 px-3 py-2 bg-slate-900 hover:bg-black text-white text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
+                      className="flex-1 min-h-11 px-3 py-2 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
                     >
                       <RefreshCw className={cn("w-3.5 h-3.5", syncingAccountId === account.id && "animate-spin")} />
                       <span>{syncingAccountId === account.id ? bankText('status.syncing', 'Syncing...') : bankText('action.syncFeed', 'Sync Feed')}</span>

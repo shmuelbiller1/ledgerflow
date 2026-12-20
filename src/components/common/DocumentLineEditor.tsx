@@ -104,7 +104,7 @@ interface DocumentLineEditorProps<T extends DocumentEditorLine> {
 
 function EditorFieldError({ id, errors }: { id: string; errors: Record<string, string> }) {
   return errors[id]
-    ? <p id={`${id}-error`} role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{errors[id]}</p>
+    ? <p id={`${id}-error`} role="alert" className="text-xs text-[var(--neg)] mt-1">{errors[id]}</p>
     : null;
 }
 
@@ -229,7 +229,7 @@ columns={[
                             }) as T);
                           }}
                           placeholder="Select Account..."
-                          className="w-full min-h-11 px-3 py-2 bg-transparent border-none focus:ring-0 font-bold text-[var(--text)] min-w-[150px]"
+                          className="input-field w-full min-h-11 px-3 py-2 bg-transparent border-none focus:ring-0 font-bold text-[var(--text)] min-w-[150px]"
                         />
                         <datalist id={`je-account-${idx}`}>
                           {(() => { const best = accountRanking.rankedFor(line.description); return best.accounts.map(acc => (
@@ -278,7 +278,7 @@ return (<div className="relative">
                               value={dimValue}
                               onChange={e => setJournalDim(e.target.value)}
                               placeholder={`Select ${displayDimensionName(dim)}...`}
-                              className="w-full min-h-11 px-3 py-2 bg-[var(--ink)]/50 border border-transparent rounded-lg focus:bg-[var(--surface)] focus:border-[var(--line)] font-bold min-w-[120px] text-[var(--text)]"
+                              className="input-field w-full min-h-11 px-3 py-2 bg-[var(--ink)]/50 border border-transparent rounded-lg focus:bg-[var(--surface)] focus:border-[var(--line)] font-bold min-w-[120px] text-[var(--text)]"
                             />
                             <datalist id={listId}>
                               {knownNodes.map(n => (
@@ -325,7 +325,7 @@ return (<MoneyInput
                         onClick={() => {
                           onChange(prev => (prev.length <= 2 ? prev : prev.filter((_, i) => i !== idx)));
                         }}
-                        className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-[var(--muted)] hover:text-rose-600 transition-colors cursor-pointer"
+                        className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--neg)] transition-colors cursor-pointer"
                       >
                         <Trash2 size={16} />
                       </button>) }
@@ -345,7 +345,7 @@ return (<MoneyInput
           type="button"
           aria-label={invoice ? undefined : 'Add Split Expense'}
           onClick={() => onChange(prev => [...prev, createLine()])}
-          className={`flex items-center gap-2 min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all ${invoice ? 'hover:bg-zinc-200' : 'hover:bg-[var(--elevated)]'}`}
+          className={`flex items-center gap-2 min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl text-xs font-medium uppercase tracking-wider transition-all ${invoice ? 'hover:bg-[var(--elevated)]' : 'hover:bg-[var(--elevated)]'}`}
         >
           <Plus size={14} />
           {invoice ? 'Add Item' : 'Add Split'}
@@ -357,11 +357,11 @@ return (<MoneyInput
           <div
             key={line.id}
             className={invoice
-              ? 'grid grid-cols-12 gap-3 items-end bg-[var(--ink)] p-4 rounded-[32px] border border-[var(--line)]'
-              : 'grid grid-cols-12 gap-3 md:gap-4 items-end bg-[var(--ink)] p-3 sm:p-4 rounded-2xl sm:rounded-[32px] border border-[var(--line)]'}
+              ? 'grid grid-cols-12 gap-3 items-end bg-[var(--ink)] p-4 rounded-xl border border-[var(--line)]'
+              : 'grid grid-cols-12 gap-3 md:gap-4 items-end bg-[var(--ink)] p-3 sm:p-4 rounded-2xl sm:rounded-xl border border-[var(--line)]'}
           >
             <div className={`${invoice ? 'col-span-12 md:col-span-4' : 'col-span-12 md:col-span-5'} min-w-0 space-y-1`}>
-              <label htmlFor={`${invoice ? 'inv-item' : 'bill-split'}-desc-${idx}`} className={`text-xs font-bold ${invoice ? 'text-zinc-400' : 'text-[var(--muted)]'} uppercase`}>
+              <label htmlFor={`${invoice ? 'inv-item' : 'bill-split'}-desc-${idx}`} className={`text-xs font-bold ${invoice ? 'text-[var(--faint)]' : 'text-[var(--muted)]'} uppercase`}>
                 {invoice ? 'Item / Description' : 'Description'}
               </label>
               {invoice ? (
@@ -416,7 +416,7 @@ return (<MoneyInput
                       if (fillCode) onTaxCodeFill?.(fillCode);
                     }}
                     placeholder="Service or Product"
-                    className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900"
+                    className="input-field w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)]"
                   />
                   <EditorFieldError id={`inv-item-desc-${idx}`} errors={fieldErrors} />
                   <datalist id={`invoice-inventory-list-${idx}`}>
@@ -434,7 +434,7 @@ return (<MoneyInput
                   value={line.description}
                   onChange={event => updateAt(idx, current => ({ ...current, description: event.target.value }) as T)}
                   placeholder="What was this for?"
-                  className="w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900"
+                  className="input-field w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)]"
                 />
               )}
               {!invoice && <EditorFieldError id={`bill-split-desc-${idx}`} errors={fieldErrors} />}
@@ -446,7 +446,7 @@ return (<MoneyInput
             {invoice && isInvoiceLine(line) && (
               <>
                 <div className="col-span-6 md:col-span-2 min-w-0 space-y-1">
-                  <label htmlFor={`inv-item-qty-${idx}`} className="text-xs font-bold text-zinc-400 uppercase">Qty</label>
+                  <label htmlFor={`inv-item-qty-${idx}`} className="text-xs font-bold text-[var(--faint)] uppercase">Qty</label>
                   <input
                     id={`inv-item-qty-${idx}`}
                     aria-invalid={Boolean(fieldErrors[`inv-item-qty-${idx}`])}
@@ -459,13 +459,13 @@ return (<MoneyInput
                       const quantity = Number.parseFloat(event.target.value || '0');
                       updateAt(idx, current => ({ ...current, quantity, amountCents: lineAmountCents(quantity, isInvoiceLine(current) ? current.rateCents : 0) }) as T);
                     }}
-                    className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900 font-mono"
+                    className="input-field w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)] font-mono"
                   />
                   <EditorFieldError id={`inv-item-qty-${idx}`} errors={fieldErrors} />
                   <LineUnitNote quantity={line.quantity} itemId={line.itemId} description={line.description} items={inventoryItems} />
                 </div>
                 <div className="col-span-6 md:col-span-2 min-w-0 space-y-1">
-                  <label htmlFor={`inv-item-rate-${idx}`} className="text-xs font-bold text-zinc-400 uppercase">Rate ({currency})</label>
+                  <label htmlFor={`inv-item-rate-${idx}`} className="text-xs font-bold text-[var(--faint)] uppercase">Rate ({currency})</label>
                   <MoneyInput
                     id={`inv-item-rate-${idx}`}
                     currency={currency}
@@ -473,7 +473,7 @@ return (<MoneyInput
                     min={0}
                     invalid={Boolean(fieldErrors[`inv-item-rate-${idx}`])}
                     ariaDescribedBy={fieldErrors[`inv-item-rate-${idx}`] ? `inv-item-rate-${idx}-error` : undefined}
-                    className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900 font-mono"
+                    className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)] font-mono"
                     onChange={rateCents => updateAt(idx, current => ({ ...current, rateCents, amountCents: lineAmountCents(current.quantity || 0, rateCents) }) as T)}
                   />
                   <EditorFieldError id={`inv-item-rate-${idx}`} errors={fieldErrors} />
@@ -482,7 +482,7 @@ return (<MoneyInput
             )}
 
             <div className={`${invoice ? 'col-span-12 md:col-span-2' : 'col-span-12 md:col-span-3'} min-w-0 space-y-1`}>
-              <label htmlFor={`${invoice ? 'inv-item' : 'bill-split'}-acc-${idx}`} className={`text-xs font-bold ${invoice ? 'text-zinc-400' : 'text-[var(--muted)]'} uppercase`}>
+              <label htmlFor={`${invoice ? 'inv-item' : 'bill-split'}-acc-${idx}`} className={`text-xs font-bold ${invoice ? 'text-[var(--faint)]' : 'text-[var(--muted)]'} uppercase`}>
                 {invoice ? 'Income Account' : 'Expense Account'}
               </label>
               {invoice ? (
@@ -499,7 +499,7 @@ return (<MoneyInput
                       updateAt(idx, current => ({ ...current, accountId: account ? account.id : event.target.value }) as T);
                     }}
                     placeholder="Type or select account"
-                    className="w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900"
+                    className="input-field w-full min-h-11 px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)]"
                   />
                   <EditorFieldError id={`inv-item-acc-${idx}`} errors={fieldErrors} />
                   <datalist id={`invoice-account-${idx}`}>
@@ -514,7 +514,7 @@ return (<MoneyInput
                     aria-describedby={fieldErrors[`bill-split-acc-${idx}`] ? `bill-split-acc-${idx}-error` : undefined}
                     value={line.accountId}
                     onChange={event => { onFieldEdit?.(line.id, 'account'); updateAt(idx, current => ({ ...current, accountId: event.target.value }) as T); }}
-                    className="w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900"
+                    className="input-field w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)]"
                   >
                     <option value="">Select Account</option>
                     {accounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
@@ -546,7 +546,7 @@ return (<MoneyInput
                   value={line.amountCents}
                   invalid={Boolean(fieldErrors[`bill-split-amount-${idx}`])}
                   ariaDescribedBy={fieldErrors[`bill-split-amount-${idx}`] ? `bill-split-amount-${idx}-error` : undefined}
-                  className="w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-zinc-900 font-mono tabular-nums"
+                  className="w-full min-h-11 px-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl outline-none focus:ring-2 focus:ring-[var(--line)] font-mono tabular-nums"
                   onChange={amountCents => updateAt(idx, current => ({ ...current, amountCents }) as T)}
                 />
                 <EditorFieldError id={`bill-split-amount-${idx}`} errors={fieldErrors} />
@@ -559,7 +559,7 @@ return (<MoneyInput
                 aria-label={invoice ? `Remove line ${idx + 1}` : `Remove split line ${idx + 1}`}
                 title={invoice ? `Remove line ${idx + 1}` : `Remove split line ${idx + 1}`}
                 onClick={() => onChange(prev => prev.filter((_, i) => i !== idx))}
-                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-rose-500 transition-colors"
+                className="min-h-11 min-w-11 flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--neg)] transition-colors"
               >
                 <Trash2 size={18} />
               </button>
@@ -588,7 +588,7 @@ return (<MoneyInput
                       updateAt(idx, current => fillDefaults({ ...current, itemId: itemId || undefined, ...(itemId ? {} : { quantity: undefined }) } as T, defaults));
                       if (itemId !== line.itemId && defaults.taxCodeId && taxCodeIds.includes(defaults.taxCodeId)) onTaxCodeFill?.(defaults.taxCodeId);
                     }}
-                    className="w-full sm:w-auto min-h-11 px-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl"
+                    className="input-field w-full sm:w-auto min-h-11 px-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl"
                   >
                     <option value="">None</option>
                     {inventoryItems.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -610,7 +610,7 @@ return (<MoneyInput
                         ...current,
                         quantity: event.target.value === '' ? undefined : Number(event.target.value),
                       }) as T)}
-                      className="w-full sm:w-24 min-h-11 px-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-mono"
+                      className="input-field w-full sm:w-24 min-h-11 px-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-mono"
                     />
                     <EditorFieldError id={`bill-split-units-${idx}`} errors={fieldErrors} />
                     <LineUnitNote quantity={line.quantity} itemId={line.itemId} items={inventoryItems} />

@@ -85,14 +85,14 @@ function AuditLogViewerForUser() {
         <h3 className="text-xs font-black uppercase tracking-widest text-[var(--muted)] mb-2">Field Diffs</h3>
         <div className="grid grid-cols-1 gap-2">
           {changedKeys.map(key => (
-            <div key={key} className="flex flex-col p-2 bg-slate-50 rounded-lg border border-slate-100">
+            <div key={key} className="flex flex-col p-2 bg-[var(--surface)] rounded-lg border border-[var(--line)]">
               <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-tight">{key}</span>
               <div className="flex items-center gap-2 mt-1">
-                <span className="text-xs font-mono line-through text-rose-500 bg-rose-50 px-1 rounded truncate max-w-[200px]">
+                <span className="text-xs font-mono line-through text-[var(--neg)] bg-[var(--neg)]/10 px-1 rounded truncate max-w-[200px]">
                   {JSON.stringify(before[key])}
                 </span>
-                <ArrowRight aria-hidden="true" size={12} className="text-slate-300 flex-shrink-0" />
-                <span className="text-xs font-mono text-emerald-600 bg-emerald-50 px-1 rounded truncate max-w-[200px]">
+                <ArrowRight aria-hidden="true" size={12} className="text-[var(--faint)] flex-shrink-0" />
+                <span className="text-xs font-mono text-[var(--pos)] bg-[var(--pos)]/10 px-1 rounded truncate max-w-[200px]">
                   {JSON.stringify(after[key])}
                 </span>
               </div>
@@ -106,7 +106,7 @@ function AuditLogViewerForUser() {
   return (
     <div className="space-y-6">
       {/* Filters Header */}
-      <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[32px] p-6 shadow-3xs">
+      <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-6 shadow-3xs">
         <div className="flex items-center gap-3 mb-6">
           <Filter aria-hidden="true" size={18} className="text-[var(--muted)]" />
           <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Audit checks filter</h2>
@@ -123,7 +123,7 @@ function AuditLogViewerForUser() {
                 value={filters.userId}
                 onChange={handleFilterChange}
                 placeholder="Filter by Actor..."
-                className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[#0047AB]"
+                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[var(--brass)]"
               />
             </div>
           </div>
@@ -137,7 +137,7 @@ function AuditLogViewerForUser() {
                 value={filters.workspaceId}
                 onChange={handleFilterChange}
                 placeholder="Filter by Workspace..."
-                className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[#0047AB]"
+                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[var(--brass)]"
               />
             </div>
           </div>
@@ -147,7 +147,7 @@ function AuditLogViewerForUser() {
                 name="action"
                 value={filters.action}
                 onChange={handleFilterChange}
-                className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 py-2 text-xs font-medium outline-none focus:border-[#0047AB]"
+                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 py-2 text-xs font-medium outline-none focus:border-[var(--brass)]"
               >
                 <option value="">All Actions</option>
                 <option value="ADMIN_WORKSPACE_UPDATED">Workspace Update</option>
@@ -166,14 +166,14 @@ function AuditLogViewerForUser() {
                 name="startDate"
                 value={filters.startDate}
                 onChange={handleFilterChange}
-                className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[#0047AB]"
+                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl pl-9 pr-4 py-2 text-xs font-medium outline-none focus:border-[var(--brass)]"
               />
             </div>
           </div>
           <div className="flex items-end">
             <button 
               onClick={handleApplyFilter}
-              className="w-full bg-slate-900 text-white rounded-xl py-2 text-xs font-black uppercase tracking-widest hover:bg-black transition-all flex items-center justify-center gap-2"
+              className="w-full bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl py-2 text-xs font-black uppercase tracking-widest hover:brightness-95 transition-all flex items-center justify-center gap-2"
             >
               <Search aria-hidden="true" size={14} />
               Apply Filter
@@ -183,7 +183,7 @@ function AuditLogViewerForUser() {
       </div>
 
       {/* Log List */}
-      <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[32px] shadow-3xs overflow-hidden">
+      <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
         <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]">
           <div className="flex items-center gap-3">
             <History aria-hidden="true" size={16} className="text-[var(--muted)]" />
@@ -195,11 +195,11 @@ function AuditLogViewerForUser() {
         <div className="divide-y divide-[var(--line)]">
           {loading ? (
             <div className="p-20 flex flex-col items-center justify-center gap-3">
-              <div className="w-8 h-8 border-2 border-slate-200 border-t-slate-900 rounded-full animate-spin" />
+              <div className="w-8 h-8 border-2 border-[var(--line)] border-t-slate-900 rounded-full animate-spin" />
               <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Retrieving logs...</span>
             </div>
           ) : error ? (
-            <div role="alert" className="p-6 text-rose-700">Could not load audit records: {error}. Apply the filter to retry.</div>
+            <div role="alert" className="p-6 text-[var(--neg)]">Could not load audit records: {error}. Apply the filter to retry.</div>
           ) : logs.length === 0 ? (
             <div className="p-20 text-center text-[var(--muted)]">
               <p className="text-sm font-medium">No audit records match your current criteria.</p>
@@ -208,7 +208,7 @@ function AuditLogViewerForUser() {
             logs.map((log) => (
               <div key={log.id} className={cn(
                 "transition-all",
-                expandedId === log.id ? "bg-slate-50/50" : "hover:bg-slate-50/30"
+                expandedId === log.id ? "bg-[var(--surface)]/50" : "hover:bg-[var(--surface)]/30"
               )}>
                 <button
                   type="button" onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}
@@ -216,18 +216,18 @@ function AuditLogViewerForUser() {
                 >
                   <div className={cn(
                     "w-10 h-10 rounded-xl flex items-center justify-center border",
-                    log.action.includes('UPDATED') ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-blue-50 text-blue-600 border-blue-100"
+                    log.action.includes('UPDATED') ? "bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]" : "bg-[var(--brass-soft)] text-[var(--brass)] border-[var(--brass-line)]"
                   )}>
                     <History aria-hidden="true" size={18} />
                   </div>
                   
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs font-black uppercase tracking-widest text-slate-900">{log.action}</span>
+                      <span className="text-xs font-black uppercase tracking-widest text-[var(--text)]">{log.action}</span>
                       <span className="text-xs font-bold text-[var(--muted)]">•</span>
                       <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{auditTime(log)?.toLocaleString() || ''}</span>
                     </div>
-                    <p className="text-sm font-medium text-slate-600 truncate">{auditDescription(log)}</p>
+                    <p className="text-sm font-medium text-[var(--muted)] truncate">{auditDescription(log)}</p>
                     <div className="flex items-center gap-3 mt-1.5">
                       <div className="flex items-center gap-1">
                         <User aria-hidden="true" size={10} className="text-[var(--muted)]" />
@@ -243,7 +243,7 @@ function AuditLogViewerForUser() {
                   <div className="flex items-center gap-2">
                     <div className={cn(
                       "p-2 rounded-lg transition-all",
-                      expandedId === log.id ? "bg-slate-200" : "bg-slate-100"
+                      expandedId === log.id ? "bg-[var(--elevated)]" : "bg-[var(--surface)]"
                     )}>
                       {expandedId === log.id ? <ChevronUp aria-hidden="true" size={14} /> : <ChevronDown aria-hidden="true" size={14} />}
                     </div>
@@ -258,18 +258,18 @@ function AuditLogViewerForUser() {
                       exit={{ height: 0, opacity: 0 }}
                       className="overflow-hidden"
                     >
-                      <div className="px-6 pb-6 pt-2 border-t border-slate-100">
+                      <div className="px-6 pb-6 pt-2 border-t border-[var(--line)]">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           <div className="space-y-4">
                             <h3 className="text-xs font-black uppercase tracking-widest text-[var(--muted)]">Operation Metadata</h3>
                             <div className="space-y-2">
-                              <div className="flex justify-between py-1.5 border-b border-dashed border-slate-100">
+                              <div className="flex justify-between py-1.5 border-b border-dashed border-[var(--line)]">
                                 <span className="text-xs font-bold text-[var(--muted)] uppercase">Audit ID</span>
-                                <span className="text-xs font-mono text-slate-600">{log.id}</span>
+                                <span className="text-xs font-mono text-[var(--muted)]">{log.id}</span>
                               </div>
-                              <div className="flex justify-between py-1.5 border-b border-dashed border-slate-100">
+                              <div className="flex justify-between py-1.5 border-b border-dashed border-[var(--line)]">
                                 <span className="text-xs font-bold text-[var(--muted)] uppercase">Actor UID</span>
-                                <span className="text-xs font-mono text-slate-600">{log.userId}</span>
+                                <span className="text-xs font-mono text-[var(--muted)]">{log.userId}</span>
                               </div>
                             </div>
                           </div>

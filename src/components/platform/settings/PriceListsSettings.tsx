@@ -150,8 +150,8 @@ export default function PriceListsSettings() {
               </div>
               {canChange && (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(l, currency) })} className="text-indigo-600 dark:text-indigo-400 hover:underline">Change<span className="sr-only"> {l.name}</span></button>
-                  <button type="button" disabled={busy} onClick={() => void save(lists.filter((_, i) => i !== index), `Price list ${l.name} removed`)} className="text-rose-600 hover:underline">Remove<span className="sr-only"> {l.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(l, currency) })} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Change<span className="sr-only"> {l.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => void save(lists.filter((_, i) => i !== index), `Price list ${l.name} removed`)} className="text-[var(--neg)] hover:underline">Remove<span className="sr-only"> {l.name}</span></button>
                 </div>
               )}
             </li>
@@ -162,27 +162,27 @@ export default function PriceListsSettings() {
         <fieldset disabled={busy} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
           <legend className="px-1 font-semibold text-[var(--text)]">{editing?.index === null ? 'New price list' : 'Change the price list'}</legend>
           <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Name<input value={draft.name} onChange={e => set({ name: e.target.value })} className={field} /></label>
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Currency<input aria-label="Currency" list={currencyListId} value={draft.currency} onChange={e => set({ currency: e.target.value.toUpperCase() })} placeholder={currency} maxLength={3} className={`${field} w-24 uppercase`} /><datalist id={currencyListId}>{currencyChoices.map(c => <option key={c} value={c} data-suggested={c === bookCode ? 'true' : undefined} />)}</datalist></label>
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Discount on every item, %<input inputMode="decimal" value={draft.discount} onChange={e => set({ discount: e.target.value })} placeholder="none" className={`${field} w-28`} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">Name<input value={draft.name} onChange={e => set({ name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">Currency<input aria-label="Currency" list={currencyListId} value={draft.currency} onChange={e => set({ currency: e.target.value.toUpperCase() })} placeholder={currency} maxLength={3} className={`input-field ${field} w-24 uppercase`} /><datalist id={currencyListId}>{currencyChoices.map(c => <option key={c} value={c} data-suggested={c === bookCode ? 'true' : undefined} />)}</datalist></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">Discount on every item, %<input inputMode="decimal" value={draft.discount} onChange={e => set({ discount: e.target.value })} placeholder="none" className={`input-field ${field} w-28`} /></label>
           </div>
           <div role="group" aria-label="Prices of their own" className="space-y-2">
             <p className="text-xs text-[var(--muted)]">Items with a price of their own on this list (the discount does not apply to them):</p>
             {draft.prices.map((p, i) => (
               <div key={p.key} className="flex flex-wrap items-center gap-2">
-                <select aria-label={`Item ${i + 1}`} value={p.itemId} onChange={e => setPrice(i, { itemId: e.target.value })} className={field}>
+                <select aria-label={`Item ${i + 1}`} value={p.itemId} onChange={e => setPrice(i, { itemId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
                   <option value="">Choose an item</option>
                   {liveItems.map(it => <option key={it.id} value={it.id}>{it.name} ({formatCurrency(it.unitPriceCents, currency)})</option>)}
                 </select>
-                <input inputMode="decimal" aria-label={`Item ${i + 1} price`} value={p.price} onChange={e => setPrice(i, { price: e.target.value })} className={`${field} w-28 text-right`} />
-                <button type="button" onClick={() => set({ prices: draft.prices.filter((_, j) => j !== i) })} className="text-xs text-rose-600 hover:underline">Remove item {i + 1}</button>
+                <input inputMode="decimal" aria-label={`Item ${i + 1} price`} value={p.price} onChange={e => setPrice(i, { price: e.target.value })} className={`input-field ${field} w-28 text-right`} />
+                <button type="button" onClick={() => set({ prices: draft.prices.filter((_, j) => j !== i) })} className="text-xs text-[var(--neg)] hover:underline">Remove item {i + 1}</button>
               </div>
             ))}
-            <button type="button" onClick={() => set({ prices: [...draft.prices, { key: newKey(), itemId: '', price: '' }] })} className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline">Add an item's price</button>
+            <button type="button" onClick={() => set({ prices: [...draft.prices, { key: newKey(), itemId: '', price: '' }] })} className="text-xs text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Add an item's price</button>
           </div>
           <div role="group" aria-label="Customers on this list" className="space-y-1">
             <p className="text-xs text-[var(--muted)]">Customers on this list ({draft.customerIds.length}); a customer is on one list at most:</p>
-            <input aria-label="Find a customer" value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a customer" className={field} />
+            <input aria-label="Find a customer" value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a customer" className={['input-field', field].filter(Boolean).join(' ')} />
             <div className="max-h-48 overflow-y-auto space-y-0.5">
               {shownCustomers.map(c => (
                 <label key={c.id} className="flex items-center gap-2 text-[var(--text)]">
@@ -192,9 +192,9 @@ export default function PriceListsSettings() {
               ))}
             </div>
           </div>
-          {problem && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{problem}</p>}
+          {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextLists(draft), `Price list ${draft.name.trim()} saved`)} className="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Save price list</button>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextLists(draft), `Price list ${draft.name.trim()} saved`)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Save price list</button>
             <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">Cancel</button>
           </div>
         </fieldset>

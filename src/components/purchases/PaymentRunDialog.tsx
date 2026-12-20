@@ -161,15 +161,15 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="block">
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Bills due by</span>
-              <input type="date" value={dueBy} onChange={e => { setDueBy(e.target.value); setLeft(new Set()); }} className={field} />
+              <input type="date" value={dueBy} onChange={e => { setDueBy(e.target.value); setLeft(new Set()); }} className={['input-field', field].filter(Boolean).join(' ')} />
             </label>
             <label className="block">
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Pay on</span>
-              <input type="date" value={payDate} onChange={e => setPayDate(e.target.value)} className={field} />
+              <input type="date" value={payDate} onChange={e => setPayDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </label>
             <label className="block">
               <span className="block text-xs font-semibold text-[var(--muted)] mb-1">From bank account</span>
-              <select value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className={field}>
+              <select value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
                 {bankAccounts.length === 0 && <option value="">No bank account in the chart</option>}
                 {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} – ` : ''}{a.name}</option>)}
               </select>
@@ -192,12 +192,12 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
           )}
 
           {skipped.length > 0 && (
-            <ul className="text-xs text-amber-700 dark:text-amber-400 space-y-0.5">
+            <ul className="text-xs text-[var(--warn)] dark:text-[var(--warn)] space-y-0.5">
               {skipped.map(s => <li key={s.id}>{s.label}: {s.reason}</li>)}
             </ul>
           )}
           {missing.length > 0 && (
-            <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">
+            <p role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">
               No bank details for {missing.map(p => p.partyName).join(', ')}: add them on the vendor’s page, or their line in the bank file has no account to pay into.
             </p>
           )}
@@ -218,11 +218,11 @@ export default function PaymentRunDialog({ bills, vendors, onClose }: { bills: B
             </button>
             <button type="button" onClick={() => void sendProcessorPayouts()}
               disabled={payments.length === 0 || !cashAccountId || saving || missing.length > 0 || missingConnect.length > 0}
-              className="px-3 py-2 rounded-lg border border-emerald-600 text-emerald-700 dark:text-emerald-400 font-semibold disabled:opacity-50">
+              className="px-3 py-2 rounded-lg border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] font-semibold disabled:opacity-50">
               {saving ? 'Sending…' : 'Send bank payouts'}
             </button>
             <button type="button" onClick={() => void pay(true)} disabled={payments.length === 0 || !cashAccountId || saving}
-              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold disabled:opacity-50">
+              className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
               {saving ? 'Recording…' : 'Pay and download bank file'}
             </button>
           </div>

@@ -150,11 +150,11 @@ function BrandingSettingsContent() {
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label htmlFor={`${formId}-address`} className="block text-xs font-semibold mb-1 text-[var(--text)]">Address under the company name</label>
-            <textarea id={`${formId}-address`} rows={3} maxLength={300} value={draft.address || ''} onChange={e => set({ address: e.target.value })} className={inputClass} placeholder={'12 High Street\nLondon EC1A 1BB\nVAT GB123456789'} />
+            <textarea id={`${formId}-address`} rows={3} maxLength={300} value={draft.address || ''} onChange={e => set({ address: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} placeholder={'12 High Street\nLondon EC1A 1BB\nVAT GB123456789'} />
           </div>
           <div>
             <label htmlFor={`${formId}-footer`} className="block text-xs font-semibold mb-1 text-[var(--text)]">Footer on every page</label>
-            <textarea id={`${formId}-footer`} rows={3} maxLength={300} value={draft.footer || ''} onChange={e => set({ footer: e.target.value })} className={inputClass} placeholder="Bank details, registration number, thank-you note" />
+            <textarea id={`${formId}-footer`} rows={3} maxLength={300} value={draft.footer || ''} onChange={e => set({ footer: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} placeholder="Bank details, registration number, thank-you note" />
           </div>
         </div>
 
@@ -163,7 +163,7 @@ function BrandingSettingsContent() {
           {BRANDED_DOCUMENTS.map(type => (
             <div key={type}>
               <label htmlFor={`${formId}-terms-${type}`} className="block text-xs font-semibold mb-1 text-[var(--text)]">{BRANDED_DOCUMENT_LABELS[type]}</label>
-              <textarea id={`${formId}-terms-${type}`} rows={2} maxLength={2000} value={draft.terms?.[type] || ''} onChange={e => setTerms(type, e.target.value)} className={inputClass} />
+              <textarea id={`${formId}-terms-${type}`} rows={2} maxLength={2000} value={draft.terms?.[type] || ''} onChange={e => setTerms(type, e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')} />
             </div>
           ))}
         </div>
@@ -174,7 +174,7 @@ function BrandingSettingsContent() {
         </label>
         <div>
           <label htmlFor={`${formId}-style`} className="block text-xs font-semibold mb-1 text-[var(--text)]">Page style</label>
-          <select id={`${formId}-style`} value={draft.style || 'classic'} onChange={e => set({ style: e.target.value as WorkspaceBranding['style'] })} className={inputClass}>
+          <select id={`${formId}-style`} value={draft.style || 'classic'} onChange={e => set({ style: e.target.value as WorkspaceBranding['style'] })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
             {DOCUMENT_STYLES.map(st => <option key={st.value} value={st.value}>{st.label}</option>)}
           </select>
         </div>
@@ -188,7 +188,7 @@ function BrandingSettingsContent() {
         </label>
         <div>
           <label htmlFor={`${formId}-language`} className="block text-xs font-semibold mb-1 text-[var(--text)]">Language of the printed words (titles, labels, totals)</label>
-          <select id={`${formId}-language`} value={draft.language || 'en'} onChange={e => set({ language: e.target.value as WorkspaceBranding['language'] })} className={inputClass}>
+          <select id={`${formId}-language`} value={draft.language || 'en'} onChange={e => set({ language: e.target.value as WorkspaceBranding['language'] })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
             {DOCUMENT_LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
           </select>
           <p className="mt-1 text-xs text-[var(--muted)]">A customer can have their own language (in the customer's details). What you type prints as typed.</p>

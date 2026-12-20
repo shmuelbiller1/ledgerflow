@@ -73,7 +73,7 @@ export function InvoiceMoreOptionsSection({
             required
             value={invoice.number}
             onChange={(e) => setInvoice({ ...invoice, number: e.target.value })}
-            className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-mono font-bold"
+            className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono font-bold"
           />{fieldError('inv-number')}
         </div>
         <div className="space-y-2">
@@ -82,7 +82,7 @@ export function InvoiceMoreOptionsSection({
             value={invoice.status}
             disabled={invoice.status === 'paid'}
             onChange={(e) => setInvoice({ ...invoice, status: e.target.value as Invoice['status'] })}
-            className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+            className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
           >
             <option value="pending">Pending</option>
             <option value="sent">Sent</option>
@@ -99,7 +99,7 @@ export function InvoiceMoreOptionsSection({
           <select id="inv-type" aria-invalid={Boolean(fieldErrors['inv-type'])} aria-describedby={fieldErrors['inv-type'] ? 'inv-type-error' : undefined}
             value={invoice.type || 'standard'}
             onChange={(e) => setInvoice({ ...invoice, type: e.target.value as NonNullable<Invoice['type']> })}
-            className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+            className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
           >
             <option value="standard">Standard</option>
             <option value="recurring">Recurring</option>
@@ -112,7 +112,7 @@ export function InvoiceMoreOptionsSection({
           <select id="inv-payment-terms" aria-invalid={Boolean(fieldErrors['inv-payment-terms'])} aria-describedby={fieldErrors['inv-payment-terms'] ? 'inv-payment-terms-error' : undefined}
             value={invoice.paymentTerms || 'due_on_receipt'}
             onChange={(e) => { setTermsInherited(false); if (isFixedTerm(e.target.value)) setDueDateEdited(false); setInvoice({ ...invoice, paymentTerms: e.target.value, ...(isFixedTerm(e.target.value) ? { dueDate: calculateDueDate(invoice.date || '', e.target.value) } : {}) }); }}
-            className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+            className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
           >
             {termOptions(paymentTermDays, invoice.paymentTerms).map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>{fieldError('inv-payment-terms')}
@@ -124,7 +124,7 @@ export function InvoiceMoreOptionsSection({
             <select id="inv-recurring-interval" aria-invalid={Boolean(fieldErrors['inv-recurring-interval'])} aria-describedby={fieldErrors['inv-recurring-interval'] ? 'inv-recurring-interval-error' : undefined}
               value={invoice.recurringInterval || 'monthly'}
               onChange={(e) => setInvoice({ ...invoice, recurringInterval: e.target.value as NonNullable<Invoice['recurringInterval']> })}
-              className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+              className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
             >
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
@@ -142,7 +142,7 @@ export function InvoiceMoreOptionsSection({
               max="100"
               value={invoice.progressPercentage || 0}
               onChange={(e) => setInvoice({ ...invoice, progressPercentage: Number.parseInt(e.target.value, 10) })}
-              className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+              className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
             />{fieldError('inv-progress-pct')}
           </div>
         )}
@@ -154,7 +154,7 @@ export function InvoiceMoreOptionsSection({
           <input id="inv-discount" aria-invalid={Boolean(fieldErrors['inv-discount'])} aria-describedby={fieldErrors['inv-discount'] ? 'inv-discount-error' : undefined}
             type="number" step={amountStep(currency)} min="0" value={minorToMajor(invoice.discountCents || 0, currency)}
             onChange={(e) => setInvoice({ ...invoice, discountCents: TruthEngine.parseAmountToCents(e.target.value || '0', currency) })}
-            className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none font-mono"
+            className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono"
           />{fieldError('inv-discount')}
         </div>
         <div className="space-y-2">
@@ -162,7 +162,7 @@ export function InvoiceMoreOptionsSection({
           <input id="inv-deposit" aria-invalid={Boolean(fieldErrors['inv-deposit'])} aria-describedby={fieldErrors['inv-deposit'] ? 'inv-deposit-help inv-deposit-error' : 'inv-deposit-help'}
             type="number" step={amountStep(currency)} min="0" value={minorToMajor(invoice.depositCents || 0, currency)}
             onChange={(e) => setInvoice({ ...invoice, depositCents: TruthEngine.parseAmountToCents(e.target.value || '0', currency) })}
-            className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none font-mono"
+            className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono"
           />{fieldError('inv-deposit')}
           <p id="inv-deposit-help" className="text-xs text-[var(--muted)]">Paid in advance (booked to Customer Deposits). Tax stays on the full total; the deposit lowers the amount due.</p>
         </div>
@@ -171,7 +171,7 @@ export function InvoiceMoreOptionsSection({
           <input id="inv-retainage" aria-invalid={Boolean(fieldErrors['inv-retainage'])} aria-describedby={fieldErrors['inv-retainage'] ? 'inv-retainage-error' : undefined}
             type="number" step={amountStep(currency)} min="0" value={minorToMajor(invoice.retainageCents || 0, currency)}
             onChange={(e) => setInvoice({ ...invoice, retainageCents: TruthEngine.parseAmountToCents(e.target.value || '0', currency) })}
-            className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none font-mono"
+            className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono"
           />{fieldError('inv-retainage')}
         </div>
         <div className="space-y-2">
@@ -179,7 +179,7 @@ export function InvoiceMoreOptionsSection({
           <input id="inv-milestone" aria-invalid={Boolean(fieldErrors['inv-milestone'])} aria-describedby={fieldErrors['inv-milestone'] ? 'inv-milestone-error' : undefined}
             type="text" value={invoice.milestone || ''}
             onChange={(e) => setInvoice({ ...invoice, milestone: e.target.value })}
-            className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+            className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
           />{fieldError('inv-milestone')}
         </div>
       </div>
@@ -190,7 +190,7 @@ export function InvoiceMoreOptionsSection({
           <select id="inv-currency" aria-invalid={Boolean(fieldErrors['inv-currency'])} aria-describedby={fieldErrors['inv-currency'] ? 'inv-currency-error' : undefined}
             value={currency}
             onChange={(e) => setInvoice({ ...invoice, currency: e.target.value, exchangeRate: e.target.value === workspaceCurrency ? 1 : invoice.exchangeRate })}
-            className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+            className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
           >
             {currencyChoices.map(c => <option key={c} value={c}>{c}</option>)}
           </select>{fieldError('inv-currency')}
@@ -200,7 +200,7 @@ export function InvoiceMoreOptionsSection({
           <input id="inv-exchange-rate" aria-invalid={Boolean(fieldErrors['inv-exchange-rate'])} aria-describedby={fieldErrors['inv-exchange-rate'] ? 'inv-exchange-rate-error' : undefined}
             type="number" step="any" min="0.0000000001" value={invoice.exchangeRate || 1}
             onChange={(e) => { setRateTyped(true); const rate = Number.parseFloat(e.target.value || '1'); setInvoice({ ...invoice, exchangeRate: rate, metadata: { ...invoice.metadata, rateUsed: { rate, date: invoice.date || getLocalDateISO(), source: 'typed' } } }); }}
-            className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none font-mono"
+            className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono"
           />{fieldError('inv-exchange-rate')}
           {rateNote && <p role="status" className="text-xs text-[var(--muted)] px-2">{rateNote}</p>}
         </div>
@@ -215,7 +215,7 @@ export function InvoiceMoreOptionsSection({
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               placeholder="Message to customer..."
-              className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none resize-none h-24"
+              className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none resize-none h-24"
             />
           </div>
           <div className="space-y-2">
@@ -225,7 +225,7 @@ export function InvoiceMoreOptionsSection({
               value={terms}
               onChange={(e) => setTerms(e.target.value)}
               placeholder="Standard terms..."
-              className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none resize-none h-24 text-xs"
+              className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none resize-none h-24 text-xs"
             />
           </div>
         </div>
@@ -237,7 +237,7 @@ export function InvoiceMoreOptionsSection({
               value={emailSubject}
               onChange={(e) => setEmailSubject(e.target.value)}
               placeholder="Invoice from us"
-              className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none"
+              className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none"
             />{fieldError('inv-email-subject')}
           </div>
           {isGuest ? <p className="text-sm text-[var(--muted)]">Files are not saved in the sample company. Sign in to attach files.</p> : invoice.id ? (
@@ -320,7 +320,7 @@ export function InvoiceModalFooter({
         </dl>
         {/* D-71: one line on a phone (label and amount side by side), stacked from sm up */}
         <div className="flex items-baseline justify-between gap-2 sm:flex-col sm:items-start sm:gap-0">
-          <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest">{depositCents > 0 ? 'Amount due' : 'Total'}</span>
+          <span className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">{depositCents > 0 ? 'Amount due' : 'Total'}</span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums text-[var(--text)] font-mono">
             {money(totals.amountCents - depositCents)}
           </span>
@@ -332,7 +332,7 @@ export function InvoiceModalFooter({
             <button
               type="button"
               onClick={() => setShowPdfPreview(true)}
-              className="px-4 py-3 bg-[var(--surface)] border border-[var(--line)] text-zinc-700 dark:text-zinc-300 rounded-[32px] font-medium text-xs hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all flex items-center gap-1.5"
+              className="px-4 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] dark:text-[var(--faint)] rounded-xl font-medium text-xs hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] transition-all flex items-center gap-1.5"
             >
               <Eye size={14} />
               Preview PDF
@@ -340,7 +340,7 @@ export function InvoiceModalFooter({
             <button
               type="button"
               onClick={() => downloadDocumentPdf('invoice', invoice.id!, currentWorkspaceId || 'default', `invoice_${invoice.number || invoice.id}.pdf`)}
-              className="px-4 py-3 bg-[var(--surface)] border border-[var(--line)] text-indigo-600 dark:text-indigo-400 rounded-[32px] font-medium text-xs hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-all flex items-center gap-1.5"
+              className="px-4 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--brass)] dark:text-[var(--brass)] rounded-xl font-medium text-xs hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/40 transition-all flex items-center gap-1.5"
             >
               <Download size={14} />
               Download PDF
@@ -350,7 +350,7 @@ export function InvoiceModalFooter({
         <button
           type="button"
           onClick={requestClose}
-          className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] font-medium text-xs hover:bg-[var(--ink)] transition-all"
+          className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium text-xs hover:bg-[var(--ink)] transition-all"
           aria-label="Cancel"
         >
           Cancel
@@ -360,7 +360,7 @@ export function InvoiceModalFooter({
             <label className="flex flex-col items-start gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
               Paid into
               <select id="inv-paid-into" aria-invalid={Boolean(fieldErrors['inv-paid-into'])} aria-describedby={fieldErrors['inv-paid-into'] ? 'inv-paid-into-error' : undefined} aria-label="Paid into" value={paidIntoId} onChange={e => setReceiptAccountId(e.target.value)}
-                className="px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium normal-case text-[var(--text)]">
+                className="input-field px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium normal-case text-[var(--text)]">
                 {paidIntoChoices.length === 0 && <option value="">No bank account in the chart</option>}
                 {paidIntoChoices.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} – ` : ''}{a.name}</option>)}
               </select>
@@ -369,7 +369,7 @@ export function InvoiceModalFooter({
             <label className="flex flex-col items-start gap-2 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
               Method
               <select aria-label="Payment method" value={receiptMethod} onChange={e => setReceiptMethod(e.target.value)}
-                className="px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium normal-case text-[var(--text)]">
+                className="input-field px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium normal-case text-[var(--text)]">
                 <option value="card">Card</option>
                 <option value="cash">Cash</option>
                 <option value="bank_transfer">Bank transfer</option>
@@ -382,7 +382,7 @@ export function InvoiceModalFooter({
               onClick={(e) => handleAction(e, 'sent')}
               loadingText="Saving..."
               icon={<Save size={16} />}
-              className="px-6 py-3 bg-emerald-600 text-white rounded-[32px] font-medium text-xs hover:bg-emerald-700 transition-all shadow-lg flex items-center gap-2"
+              className="px-6 py-3 bg-[var(--pos)] text-[var(--on-pos)] rounded-xl font-medium text-xs hover:bg-[var(--pos)] transition-all shadow-lg flex items-center gap-2"
             >
               Save receipt
             </AsyncButton>
@@ -393,7 +393,7 @@ export function InvoiceModalFooter({
               type="button"
               onClick={(e) => handleAction(e, 'draft')}
               loadingText="Saving..."
-              className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] font-medium text-xs hover:bg-zinc-200 transition-all flex items-center gap-2"
+              className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium text-xs hover:bg-[var(--elevated)] transition-all flex items-center gap-2"
             >
               Save Draft
             </AsyncButton>
@@ -402,7 +402,7 @@ export function InvoiceModalFooter({
               onClick={(e) => handleAction(e, 'pending')}
               loadingText="Saving..."
               icon={<Save size={16} />}
-              className="px-6 py-3 bg-zinc-900 text-white rounded-[32px] font-medium text-xs hover:bg-zinc-800 transition-all shadow-lg flex items-center gap-2"
+              className="px-6 py-3 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-medium text-xs hover:brightness-95 transition-all shadow-lg flex items-center gap-2"
             >
               Save & Close
             </AsyncButton>
@@ -410,7 +410,7 @@ export function InvoiceModalFooter({
               type="button"
               onClick={(e) => handleAction(e, 'sent')}
               loadingText="Sending..."
-              className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] font-medium text-xs hover:bg-blue-600 transition-all flex items-center gap-2"
+              className="px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium text-xs hover:bg-[var(--brass)] transition-all flex items-center gap-2"
             >
               Send Invoice
             </AsyncButton>

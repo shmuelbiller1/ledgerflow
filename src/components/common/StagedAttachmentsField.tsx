@@ -146,11 +146,11 @@ export default function StagedAttachmentsField({
           }}
           className={`cursor-pointer flex flex-col items-center justify-center gap-1 w-full px-4 py-3 bg-[var(--ink)] border-2 border-dashed rounded-xl transition-colors ${
             dragActive
-              ? 'border-indigo-500 bg-indigo-50/40 dark:bg-indigo-950/20'
-              : 'border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800/40'
+              ? 'border-[var(--brass)] bg-[var(--brass-soft)]'
+              : 'border-[var(--line)] dark:border-[var(--line)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)]/40'
           }`}
         >
-          <span className="text-xs font-bold text-zinc-600 dark:text-zinc-300 uppercase tracking-widest">
+          <span className="text-xs font-bold text-[var(--muted)] dark:text-[var(--faint)] uppercase tracking-widest">
             Drop files here or select files
           </span>
           <span className="text-xs text-[var(--muted)]">
@@ -176,7 +176,7 @@ export default function StagedAttachmentsField({
             {files.map((f, idx) => (
               <li
                 key={stagedFileKey(f)}
-                className="flex items-center justify-between gap-2 px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200 text-xs rounded-lg"
+                className="flex items-center justify-between gap-2 px-3 py-1.5 bg-[var(--surface)] dark:bg-[var(--surface)]/70 text-[var(--text)] dark:text-[var(--faint)] text-xs rounded-lg"
               >
                 <div className="min-w-0 flex items-center gap-2 truncate">
                   <bdi className="font-medium truncate">{f.name}</bdi>
@@ -188,7 +188,7 @@ export default function StagedAttachmentsField({
                       type="button"
                       onClick={() => { void openPreview(f); }}
                       aria-label={`Preview ${f.name}`}
-                      className="p-1 text-zinc-500 hover:text-indigo-600 rounded"
+                      className="p-1 text-[var(--muted)] hover:text-[var(--brass)] rounded"
                       title={`Preview ${f.name}`}
                     >
                       <Eye size={13} aria-hidden="true" />
@@ -198,7 +198,7 @@ export default function StagedAttachmentsField({
                     type="button"
                     onClick={() => { closePreview(); setFiles(prev => prev.filter((_, i) => i !== idx)); }}
                     aria-label={`Don't attach ${f.name}`}
-                    className="p-1 text-zinc-400 hover:text-rose-600 rounded"
+                    className="p-1 text-[var(--faint)] hover:text-[var(--neg)] rounded"
                   >
                     <X size={13} aria-hidden="true" />
                   </button>
@@ -233,7 +233,7 @@ export default function StagedAttachmentsField({
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
-            <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-zinc-950/5">
+            <div className="p-4 overflow-auto flex-1 flex items-center justify-center bg-[var(--surface)]/5">
               {previewKind === 'image' ? (
                 <img src={previewSrc} alt={preview.name} className="max-h-[70vh] max-w-full object-contain rounded" />
               ) : (

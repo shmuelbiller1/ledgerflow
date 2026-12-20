@@ -86,12 +86,12 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1">{reportText('r.from', 'From')}
-        <input aria-label={reportText('r.policy-check-from-date', 'Policy check from date')} type="date" className={field} value={from} onChange={event => setChosenFrom(event.target.value)} />
+        <input aria-label={reportText('r.policy-check-from-date', 'Policy check from date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={from} onChange={event => setChosenFrom(event.target.value)} />
       </label>
       <label className="flex flex-col gap-1">{reportText('r.to', 'To')}
-        <input aria-label={reportText('r.policy-check-to-date', 'Policy check to date')} type="date" className={field} value={to} readOnly />
+        <input aria-label={reportText('r.policy-check-to-date', 'Policy check to date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={to} readOnly />
       </label>
-      <button type="button" className="btn-secondary min-h-11 px-3" disabled={!rows.length} onClick={() => downloadCsv(
+      <button type="button" className="btn-tonal min-h-11 px-3" disabled={!rows.length} onClick={() => downloadCsv(
         `expense-policy-${from}-${to}.csv`, CSV_HEADERS,
         rows.map(row => [row.bill.date || '', row.claim?.submittedByName || row.bill.vendorName || '', row.claim?.state || '', row.account, row.bill.number || row.bill.id, csvMoneyForBook(currency)(row.amountCents), row.finding, row.rule, row.ask]),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>

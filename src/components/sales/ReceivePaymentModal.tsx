@@ -321,17 +321,17 @@ export default function ReceivePaymentModal({
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl max-w-3xl w-full border border-slate-200 dark:border-slate-800 overflow-hidden my-8">
-        <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+      <div className="bg-[var(--panel)] rounded-xl shadow-xl max-w-3xl w-full border border-[var(--line)] overflow-hidden my-8">
+        <div className="flex items-center justify-between p-6 border-b border-[var(--line)] bg-[var(--surface)]/50">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="p-2 rounded-lg bg-[var(--pos)]/10 text-[var(--pos)]">
               <DollarSign className="w-5 h-5" />
             </div>
             <div>
-              <h2 id={titleId} className="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">
                 {direction === 'received' ? 'Receive Customer Payment' : 'Pay Vendor Bill'}
               </h2>
-              <p className="text-xs text-[var(--muted)] dark:text-slate-400">
+              <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
                 Record payment and apply to open balances across documents
               </p>
             </div>
@@ -340,7 +340,7 @@ export default function ReceivePaymentModal({
             type="button"
             aria-label="Close"
             onClick={requestClose}
-            className="text-[var(--muted)] hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
+            className="text-[var(--muted)] hover:text-[var(--muted)] dark:hover:text-[var(--faint)] p-1 rounded-lg"
           >
             <X className="w-5 h-5" />
           </button>
@@ -349,7 +349,7 @@ export default function ReceivePaymentModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {requestedDocumentUnavailable && <div role="status">{directDocument.status === 'error' ? <>Could not load the selected document. <button type="button" onClick={directDocument.retry}>Try again</button></> : directDocument.status === 'loading' ? 'Loading the selected document…' : 'The selected document is not available for payment.'}</div>}
           {/* Direction toggle */}
-          <div className="grid grid-cols-2 gap-3 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+          <div className="grid grid-cols-2 gap-3 p-1 bg-[var(--elevated)] rounded-lg">
             {(['received', 'made'] as const).map(mode => (
               <button
                 key={mode}
@@ -359,9 +359,9 @@ export default function ReceivePaymentModal({
                   'py-2 text-sm font-semibold rounded-md transition-colors',
                   direction === mode
                     ? mode === 'received'
-                      ? 'bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                      : 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                      ? 'bg-[var(--panel)] text-[var(--pos)] shadow-xs'
+                      : 'bg-[var(--panel)] text-[var(--brass)] dark:text-[var(--brass)] shadow-xs'
+                    : 'text-[var(--muted)] hover:text-[var(--text)]'
                 )}
               >
                 {mode === 'received' ? 'Receive Customer Payment' : 'Pay Vendor Bill'}
@@ -372,7 +372,7 @@ export default function ReceivePaymentModal({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Contact selection */}
             <div>
-              <label htmlFor="pay-contact" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="pay-contact" className="block text-xs font-semibold text-[var(--text)] mb-1">
                 {direction === 'received' ? 'Customer' : 'Vendor'} *
               </label>
               <select
@@ -384,7 +384,7 @@ export default function ReceivePaymentModal({
                   patchDraft({ allocationsMap: {} });
                 }}
                 required
-                className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               >
                 <option value="">Select {direction === 'received' ? 'Customer' : 'Vendor'}...</option>
                 {(direction === 'received' ? customers : vendors).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -393,7 +393,7 @@ export default function ReceivePaymentModal({
 
             {/* Total Payment Amount */}
             <div>
-              <label htmlFor="pay-amount" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="pay-amount" className="block text-xs font-semibold text-[var(--text)] mb-1">
                 Payment Amount ({payCurrency}) *
               </label>
               <input
@@ -405,18 +405,18 @@ export default function ReceivePaymentModal({
                 value={amountDollars}
                 onChange={e => { setDirty(true); patchDraft({ amountDollars: e.target.value }); }}
                 required
-                className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white font-mono"
+                className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono"
               />
             </div>
 
             {isForeign && (
               <div>
-                <label htmlFor="pay-day-rate" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                <label htmlFor="pay-day-rate" className="block text-xs font-semibold text-[var(--text)] mb-1">
                   {homeCurrency} for 1 {payCurrency} on the payment day
                 </label>
                 <input id="pay-day-rate" type="number" step="0.000001" min="0" placeholder={String(payDoc?.rate || '')}
                   value={dayRate ?? ''} onChange={e => { setDirty(true); const n = Number.parseFloat(e.target.value); patchDraft({ rateTyped: true, dayRateSource: 'typed', dayRate: Number.isFinite(n) && n > 0 ? n : null }); }}
-                  className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white font-mono" />
+                  className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] font-mono" />
                 <p className="mt-1 text-xs text-[var(--muted)]" role="status">
                   {dayRate
                     ? `${direction === 'received' ? 'Arrives as' : 'Leaves as'} ${formatCurrency(arrivedCents, homeCurrency)}; ${fxCents === 0 ? 'no exchange difference' : `exchange ${fxCents > 0 ? 'gain' : 'loss'} ${formatCurrency(Math.abs(fxCents), homeCurrency)}`} against the document's rate (${payDoc?.rate})`
@@ -428,7 +428,7 @@ export default function ReceivePaymentModal({
 
             {/* Date */}
             <div>
-              <label htmlFor="pay-date" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="pay-date" className="block text-xs font-semibold text-[var(--text)] mb-1">
                 Payment Date *
               </label>
               <input
@@ -437,13 +437,13 @@ export default function ReceivePaymentModal({
                 value={date}
                 onChange={e => { setDirty(true); patchDraft({ date: e.target.value }); }}
                 required
-                className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               />
             </div>
 
             {/* Deposit Account */}
             <div>
-              <label htmlFor="pay-deposit-acc" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="pay-deposit-acc" className="block text-xs font-semibold text-[var(--text)] mb-1">
                 {direction === 'received' ? 'Deposit to Account' : 'Paid from Account'} *
               </label>
               <select
@@ -451,7 +451,7 @@ export default function ReceivePaymentModal({
                 value={selectedDepositAccountId}
                 onChange={e => { setDirty(true); patchDraft({ depositAccountId: e.target.value }); }}
                 required
-                className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               >
                 {cashAccounts.map(a => (
                   <option key={a.id} value={a.id}>{a.code ? `${a.code} - ${a.name}` : a.name}</option>
@@ -461,7 +461,7 @@ export default function ReceivePaymentModal({
 
             {/* Payment Method */}
             <div>
-              <label htmlFor="pay-method" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="pay-method" className="block text-xs font-semibold text-[var(--text)] mb-1">
                 Payment Method
               </label>
               <select
@@ -476,7 +476,7 @@ export default function ReceivePaymentModal({
                     method: type ? type.method : value as 'cash' | 'check' | 'bank_transfer' | 'card' | 'other',
                   });
                 }}
-                className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               >
                 <option value="bank_transfer">Bank Transfer / Wire</option>
                 <option value="check">Check</option>
@@ -493,7 +493,7 @@ export default function ReceivePaymentModal({
 
             {/* Reference */}
             <div>
-              <label htmlFor="pay-reference" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              <label htmlFor="pay-reference" className="block text-xs font-semibold text-[var(--text)] mb-1">
                 Reference / Check #
               </label>
               <input
@@ -502,22 +502,22 @@ export default function ReceivePaymentModal({
                 placeholder="e.g. CHK-90412"
                 value={reference}
                 onChange={e => { setDirty(true); patchDraft({ reference: e.target.value }); }}
-                className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               />
             </div>
           </div>
 
           {/* Document Allocation Table */}
-          <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
-            <div className="flex items-center justify-between p-3 bg-slate-100 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800">
-              <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+          <div className="border border-[var(--line)] rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between p-3 bg-[var(--elevated)]/60 border-b border-[var(--line)]">
+              <span className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">
                 Apply to Open {direction === 'received' ? 'Invoices' : 'Bills'} ({openDocs.length})
               </span>
               <button
                 type="button"
                 onClick={handleAutoAllocate}
                 disabled={paymentAmountCents <= 0 || openDocs.length === 0}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50 transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-50 transition-colors"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 Apply to oldest first
@@ -525,20 +525,20 @@ export default function ReceivePaymentModal({
             </div>
 
             {openDocs.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[var(--muted)] dark:text-slate-400">
+              <div className="p-6 text-center text-xs text-[var(--muted)] dark:text-[var(--faint)]">
                 {contactId ? `No open ${direction === 'received' ? 'invoices' : 'bills'} found for this contact.` : `Select a ${direction === 'received' ? 'customer' : 'vendor'} to view open documents.`}
               </div>
             ) : (
-              <div className="max-h-60 overflow-y-auto divide-y divide-slate-200 dark:divide-slate-800">
+              <div className="max-h-60 overflow-y-auto divide-y divide-[var(--line)]">
                 {openDocs.map(docItem => (
-                  <div key={docItem.id} className="grid grid-cols-12 gap-2 p-3 items-center text-xs hover:bg-slate-50 dark:hover:bg-slate-800/30">
-                    <div className="col-span-3 font-medium text-slate-900 dark:text-white">
+                  <div key={docItem.id} className="grid grid-cols-12 gap-2 p-3 items-center text-xs hover:bg-[var(--elevated)]/30">
+                    <div className="col-span-3 font-medium text-[var(--text)]">
                       #{docItem.number}
                     </div>
                     <div className="col-span-3 text-[var(--muted)]">
                       {docItem.date}
                     </div>
-                    <div className="col-span-3 font-mono text-slate-700 dark:text-slate-300">
+                    <div className="col-span-3 font-mono text-[var(--text)]">
                       Remaining: {formatCurrency(docItem.remainingCents, docItem.currency)}
                     </div>
                     <div className="col-span-3">
@@ -556,7 +556,7 @@ export default function ReceivePaymentModal({
                           setDirty(true);
                           patchDraft({ allocationsMap: { ...allocationsMap, [docItem.id]: val } });
                         }}
-                        className="w-full px-2 py-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md font-mono text-right text-slate-900 dark:text-white"
+                        className="input-field w-full px-2 py-1 bg-[var(--panel)] border border-[var(--line)] rounded-md font-mono text-right text-[var(--text)]"
                       />
                     </div>
                   </div>
@@ -572,18 +572,18 @@ export default function ReceivePaymentModal({
           )}
 
           {/* Payment Summary Footer */}
-          <div className="flex flex-wrap items-center justify-between p-3 bg-slate-50 dark:bg-slate-800/40 rounded-lg border border-slate-200 dark:border-slate-800 text-xs gap-4">
+          <div className="flex flex-wrap items-center justify-between p-3 bg-[var(--surface)]/40 rounded-lg border border-[var(--line)] text-xs gap-4">
             <div>
               <span className="text-[var(--muted)]">Total Payment:</span>{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">{formatCurrency(paymentAmountCents, payCurrency)}</strong>
+              <strong className="font-mono text-[var(--text)]">{formatCurrency(paymentAmountCents, payCurrency)}</strong>
             </div>
             <div>
               <span className="text-[var(--muted)]">Total Applied:</span>{' '}
-              <strong className="font-mono text-slate-900 dark:text-white">{formatCurrency(totalAllocatedCents, payCurrency)}</strong>
+              <strong className="font-mono text-[var(--text)]">{formatCurrency(totalAllocatedCents, payCurrency)}</strong>
             </div>
             <div>
               <span className="text-[var(--muted)]">Unapplied Balance:</span>{' '}
-              <strong className={cn("font-mono", unappliedCents > 0 ? "text-amber-600 dark:text-amber-400 font-bold" : "text-slate-900 dark:text-white")}>
+              <strong className={cn("font-mono", unappliedCents > 0 ? "text-[var(--warn)] dark:text-[var(--warn)] font-bold" : "text-[var(--text)]")}>
                 {formatCurrency(unappliedCents, payCurrency)}
               </strong>
             </div>
@@ -593,14 +593,14 @@ export default function ReceivePaymentModal({
             <button
               type="button"
               onClick={requestClose}
-              className="px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+              className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || requestedDocumentUnavailable}
-              className="px-5 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors disabled:opacity-50 inline-flex items-center gap-2"
+              className="px-5 py-2 text-sm font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg transition-colors disabled:opacity-50 inline-flex items-center gap-2"
             >
               {isSubmitting ? 'Posting Payment...' : 'Record & Post Payment'}
             </button>

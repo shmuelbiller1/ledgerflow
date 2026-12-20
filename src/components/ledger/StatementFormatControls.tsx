@@ -29,14 +29,14 @@ export default function StatementFormatControls({
   return (
     <>
       <Labelled label="QIF date order">
-        <select aria-label="QIF date order" value={qifDateOrder} onChange={e => onQifDateOrder(e.target.value as QIFDateOrder | '')} disabled={disabled} className={selectClass}>
+        <select aria-label="QIF date order" value={qifDateOrder} onChange={e => onQifDateOrder(e.target.value as QIFDateOrder | '')} disabled={disabled} className={['input-field', selectClass].filter(Boolean).join(' ')}>
           <option value="">Choose for QIF files…</option>
           <option value="mdy">Month / day / year</option>
           <option value="dmy">Day / month / year</option>
         </select>
       </Labelled>
       <Labelled label="US bank CSV layout">
-        <select aria-label="US bank CSV layout" value={usBankCsvFormat} onChange={e => onUsBankCsvFormat(e.target.value as UsBankCsvFormat | '')} disabled={disabled} className={selectClass}>
+        <select aria-label="US bank CSV layout" value={usBankCsvFormat} onChange={e => onUsBankCsvFormat(e.target.value as UsBankCsvFormat | '')} disabled={disabled} className={['input-field', selectClass].filter(Boolean).join(' ')}>
           <option value="">Other CSV: review column mapping</option>
           <option value="chase-checking">Chase checking / savings</option>
           <option value="chase-card">Chase credit card</option>
@@ -46,14 +46,14 @@ export default function StatementFormatControls({
         </select>
       </Labelled>
       <Labelled label="Israeli bank CSV">
-        <select aria-label="Israeli bank CSV" value={israeliBankCsv ? 'israeli' : ''} onChange={e => onIsraeliBankCsv(e.target.value === 'israeli')} disabled={disabled} className={selectClass}>
+        <select aria-label="Israeli bank CSV" value={israeliBankCsv ? 'israeli' : ''} onChange={e => onIsraeliBankCsv(e.target.value === 'israeli')} disabled={disabled} className={['input-field', selectClass].filter(Boolean).join(' ')}>
           <option value="">Not an Israeli bank file</option>
           <option value="israeli">Israeli bank activity CSV (Hebrew or English headers)</option>
         </select>
       </Labelled>
       {israeliBankCsv && (
         <Labelled label="Statement date order">
-          <select aria-label="Statement date order" value={israeliDateOrder} onChange={e => onIsraeliDateOrder(e.target.value as IsraeliBankDateOrder | '')} disabled={disabled} className={selectClass}>
+          <select aria-label="Statement date order" value={israeliDateOrder} onChange={e => onIsraeliDateOrder(e.target.value as IsraeliBankDateOrder | '')} disabled={disabled} className={['input-field', selectClass].filter(Boolean).join(' ')}>
             <option value="">Choose before uploading…</option>
             <option value="dmy">Day / month / year (31/12/2024)</option>
             <option value="mdy">Month / day / year (12/31/2024)</option>

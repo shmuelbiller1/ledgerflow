@@ -85,14 +85,14 @@ export function DuplicateContactReviewPanel({ report, loading = false, partial =
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.match-evidence', 'Match evidence')}
-        <select aria-label={reportText('r.match-evidence', 'Match evidence')} className={field} value={filter} onChange={event => setFilter(event.target.value as typeof filter)}>
+        <select aria-label={reportText('r.match-evidence', 'Match evidence')} className={['input-field', field].filter(Boolean).join(' ')} value={filter} onChange={event => setFilter(event.target.value as typeof filter)}>
           <option value="all">{reportText('r.all-suggestions', 'All suggestions')}</option>
           <option value="identifier-match">{reportText('r.identifier-match', 'Identifier match')}</option>
           <option value="name-only">{reportText('r.name-only-weak', 'Name only (weak)')}</option>
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.find-a-contact', 'Find a contact')}
-        <input aria-label={reportText('r.find-a-contact', 'Find a contact')} className={field} value={search} onChange={event => setSearch(event.target.value)} placeholder={reportText('r.name-or-record-id', 'Name or record ID')} />
+        <input aria-label={reportText('r.find-a-contact', 'Find a contact')} className={['input-field', field].filter(Boolean).join(' ')} value={search} onChange={event => setSearch(event.target.value)} placeholder={reportText('r.name-or-record-id', 'Name or record ID')} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!visible.length || loading || partial || report.truncated}
         onClick={() => downloadCsv('duplicate-contact-review', DUPLICATE_CONTACT_CSV_HEADERS, duplicateContactCsvRows(visible))}>{reportText('r.export-csv', 'Export CSV')}</button>

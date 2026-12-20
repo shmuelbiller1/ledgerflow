@@ -157,8 +157,8 @@ export default function SalesRepsSettings() {
               </div>
               {canChange && (
                 <div className="flex gap-2 text-xs">
-                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-indigo-600 dark:text-indigo-400 hover:underline">Change<span className="sr-only"> {r.name}</span></button>
-                  <button type="button" disabled={busy} onClick={() => void save(reps.filter((_, i) => i !== index), `Sales rep ${r.name} removed`)} className="text-rose-600 hover:underline">Remove<span className="sr-only"> {r.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-[var(--brass)] dark:text-[var(--brass)] hover:underline">Change<span className="sr-only"> {r.name}</span></button>
+                  <button type="button" disabled={busy} onClick={() => void save(reps.filter((_, i) => i !== index), `Sales rep ${r.name} removed`)} className="text-[var(--neg)] hover:underline">Remove<span className="sr-only"> {r.name}</span></button>
                 </div>
               )}
             </li>
@@ -169,8 +169,8 @@ export default function SalesRepsSettings() {
         <fieldset disabled={busy} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
           <legend className="px-1 font-semibold text-[var(--text)]">{editing?.index === null ? 'New sales rep' : 'Change the sales rep'}</legend>
           <div className="flex flex-wrap gap-3">
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Name<input value={draft.name} onChange={e => set({ name: e.target.value })} className={field} /></label>
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Commission, %<input inputMode="decimal" value={draft.percent} onChange={e => set({ percent: e.target.value })} className={`${field} w-28`} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">Name<input value={draft.name} onChange={e => set({ name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">Commission, %<input inputMode="decimal" value={draft.percent} onChange={e => set({ percent: e.target.value })} className={`input-field ${field} w-28`} /></label>
           </div>
           <div role="group" aria-label="Item-group rates" className="space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -178,7 +178,7 @@ export default function SalesRepsSettings() {
               <button
                 type="button"
                 onClick={() => set({ groupRows: [...draft.groupRows, { rowId: makeGroupRowId(), group: '', percent: '' }] })}
-                className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+                className="text-xs text-[var(--brass)] dark:text-[var(--brass)] hover:underline"
               >
                 Add item-group rate
               </button>
@@ -191,7 +191,7 @@ export default function SalesRepsSettings() {
                     value={row.group}
                     placeholder="e.g. Hardware"
                     onChange={e => set({ groupRows: draft.groupRows.map(r => r.rowId === row.rowId ? { ...r, group: e.target.value } : r) })}
-                    className={field}
+                    className={['input-field', field].filter(Boolean).join(' ')}
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-[var(--muted)]">
@@ -200,13 +200,13 @@ export default function SalesRepsSettings() {
                     inputMode="decimal"
                     value={row.percent}
                     onChange={e => set({ groupRows: draft.groupRows.map(r => r.rowId === row.rowId ? { ...r, percent: e.target.value } : r) })}
-                    className={`${field} w-28`}
+                    className={`input-field ${field} w-28`}
                   />
                 </label>
                 <button
                   type="button"
                   onClick={() => set({ groupRows: draft.groupRows.filter(r => r.rowId !== row.rowId) })}
-                  className="text-xs text-rose-600 hover:underline py-1.5"
+                  className="text-xs text-[var(--neg)] hover:underline py-1.5"
                 >
                   Remove group rate
                 </button>
@@ -215,7 +215,7 @@ export default function SalesRepsSettings() {
           </div>
           <div role="group" aria-label="Their customers" className="space-y-1">
             <p className="text-xs text-[var(--muted)]">Their customers ({draft.customerIds.length}); a customer has one rep at most:</p>
-            <input aria-label="Find a customer" value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a customer" className={field} />
+            <input aria-label="Find a customer" value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a customer" className={['input-field', field].filter(Boolean).join(' ')} />
             <div className="max-h-48 overflow-y-auto space-y-0.5">
               {shownCustomers.map(c => {
                 const other = otherRep(c.id);
@@ -228,9 +228,9 @@ export default function SalesRepsSettings() {
               })}
             </div>
           </div>
-          {problem && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{problem}</p>}
+          {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextReps(draft), `Sales rep ${draft.name.trim()} saved`)} className="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Save sales rep</button>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextReps(draft), `Sales rep ${draft.name.trim()} saved`)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Save sales rep</button>
             <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">Cancel</button>
           </div>
         </fieldset>

@@ -54,7 +54,7 @@ export function GoldenTaxFixturesPanel({ invoices, bills, failures }: {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="text-sm">{reportText('r.country', 'Country')}
-        <select aria-label={reportText('r.country', 'Country')} className="block min-h-11 px-2 rounded border border-[var(--line)]" value={country}
+        <select aria-label={reportText('r.country', 'Country')} className="input-field block min-h-11 px-2 rounded border border-[var(--line)]" value={country}
           onChange={event => setCountry(event.target.value as typeof country)}>
           <option value="all">{reportText('r.israel-and-united-states', 'Israel and United States')}</option>
           <option value="IL">{reportText('r.israel-only', 'Israel only')}</option>

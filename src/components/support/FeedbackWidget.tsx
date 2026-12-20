@@ -83,7 +83,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
         <h2 id={titleId} className="text-xl font-bold">Send feedback</h2>
         <p className="text-sm">Screen: {origin} · App version: {FEEDBACK_APP_VERSION}</p>
         <label htmlFor={inputId} className="block">{kind === 'missing' ? 'What tool or feature do you need, and what would you use it for?' : kind === 'question' ? 'Your question' : 'What happened?'}</label>
-        <textarea id={inputId} required maxLength={5000} rows={6} className="w-full border rounded p-3" value={body} onChange={event => setBody(event.target.value)} readOnly={busy || Boolean(savedTicket)} />
+        <textarea id={inputId} required maxLength={5000} rows={6} className="input-field w-full border rounded p-3" value={body} onChange={event => setBody(event.target.value)} readOnly={busy || Boolean(savedTicket)} />
         <fieldset className="space-y-1" disabled={busy || Boolean(savedTicket)}>
           <legend>What is this about?</legend>
           {FEEDBACK_KINDS.map(k => <label key={k.value} className="flex items-center gap-2 min-h-11"><input type="radio" name={`${inputId}-kind`} value={k.value} checked={kind === k.value} onChange={() => setKind(k.value)} />{k.label}</label>)}
@@ -99,8 +99,8 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
             {/* #1333 P0.7: choose, see, replace and remove without guessing which control does what;
                 the native input (and its themed ::file-selector-button above) stays the real picker. */}
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-secondary min-h-11" disabled={busy || !uid || !workspaceId} onClick={() => fileInput.current?.click()}>Replace screenshot</button>
-              <button type="button" className="btn-secondary min-h-11" disabled={busy} onClick={() => { setScreenshot(null); setPreview(null); setError(''); if (fileInput.current) fileInput.current.value = ''; }}>Remove screenshot</button>
+              <button type="button" className="btn-tonal min-h-11" disabled={busy || !uid || !workspaceId} onClick={() => fileInput.current?.click()}>Replace screenshot</button>
+              <button type="button" className="btn-tonal min-h-11" disabled={busy} onClick={() => { setScreenshot(null); setPreview(null); setError(''); if (fileInput.current) fileInput.current.value = ''; }}>Remove screenshot</button>
             </div>
             {feedbackScreenshotProblem(screenshot) ? <p role="alert">{feedbackScreenshotProblem(screenshot)}</p> : preview?.file === screenshot ? <img src={preview.url} alt="Selected screenshot preview" className="max-h-32 max-w-full object-contain" /> : previewFailed ? null : <p role="status" className="text-sm">Preparing the preview…</p>}
           </>}
@@ -108,8 +108,8 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
         {savedTicket && <p role="status">Feedback saved. The screenshot is not attached yet; retry or finish without it.</p>}
         {!uid && <p role="status">Sign in to a workspace to send feedback. Guest feedback cannot be saved.</p>}
         {error && <p role="alert">{error}</p>}
-        <div className="flex flex-wrap gap-3"><button type="button" className="btn-secondary min-h-11" onClick={close} disabled={busy}>{savedTicket ? 'Close' : 'Cancel'}</button>
-          {savedTicket && <button type="button" className="btn-secondary min-h-11" disabled={busy} onClick={() => finish(`Feedback saved without a screenshot. Reference: ${feedbackReference(savedTicket)}`)}>Finish without screenshot</button>}
+        <div className="flex flex-wrap gap-3"><button type="button" className="btn-tonal min-h-11" onClick={close} disabled={busy}>{savedTicket ? 'Close' : 'Cancel'}</button>
+          {savedTicket && <button type="button" className="btn-tonal min-h-11" disabled={busy} onClick={() => finish(`Feedback saved without a screenshot. Reference: ${feedbackReference(savedTicket)}`)}>Finish without screenshot</button>}
           <button type="submit" className="btn-primary min-h-11" disabled={busy || !uid || !workspaceId || !body.trim() || Boolean(screenshot && feedbackScreenshotProblem(screenshot)) || Boolean(savedTicket && !screenshot)}>{busy ? (savedTicket ? 'Attaching…' : 'Sending…') : savedTicket ? 'Retry screenshot' : 'Send'}</button></div>
       </form>
     </div>}

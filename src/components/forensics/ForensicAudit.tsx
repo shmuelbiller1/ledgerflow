@@ -160,7 +160,7 @@ const ForensicAudit = React.memo(() => {
       {/* Header */}
       <div className="flex items-end justify-between">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-rose-50/10 text-rose-600 dark:text-rose-400 rounded-lg text-xs font-black uppercase tracking-[0.2em] border border-rose-200/20">
+          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[var(--neg)]/10 text-[var(--neg)] rounded-lg text-xs font-black uppercase tracking-[0.2em] border border-[var(--neg)]/30/20">
             <ShieldAlert size={12} />
             {auditText('audit.kicker', 'Forensic Integrity Suite')}
           </div>
@@ -171,18 +171,18 @@ const ForensicAudit = React.memo(() => {
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
         {/* Benford's Law Analysis */}
-        <div className="xl:col-span-12 google-card p-4 md:p-10 bg-slate-900 text-white overflow-hidden relative">
+        <div className="xl:col-span-12 google-card p-4 md:p-10 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] overflow-hidden relative">
            <div className="relative z-10 flex flex-col lg:flex-row gap-12">
               <div className="lg:w-1/3 space-y-6">
-                 <div className="flex items-center gap-3 text-indigo-400">
+                 <div className="flex items-center gap-3 text-[var(--brass)]">
                     <Fingerprint size={28} />
                     <h2 className="text-xl font-medium uppercase tracking-wider text-white">{auditText('audit.benford.title', 'Benford Patterns')}</h2>
                  </div>
-                 <p className="text-sm text-zinc-400 leading-relaxed">
+                 <p className="text-sm text-[var(--faint)] leading-relaxed">
                     {auditText('audit.benford.help', 'Analyzing the distribution of first digits. In a natural dataset, the digit \'1\' should appear roughly 30% of the time, while \'9\' appears less than 5%. Deviations here indicate potential artificial entry or systematic errors.')}
                  </p>
                  <div className="pt-6">
-                    <div className="p-4 bg-[var(--surface)]/5 rounded-[32px] border border-white/10 italic text-xs text-zinc-500 dark:text-zinc-400">
+                    <div className="p-4 bg-[var(--surface)]/5 rounded-xl border border-white/10 italic text-xs text-[var(--muted)] dark:text-[var(--faint)]">
                        "{benfordConfidence}"
                     </div>
                  </div>
@@ -213,7 +213,7 @@ const ForensicAudit = React.memo(() => {
                  </ChartFrame>
               </div>
            </div>
-           <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-600/10 blur-[100px] rounded-full" />
+           <div className="absolute top-0 right-0 w-64 h-64 bg-[var(--brass)]/10 blur-[100px] rounded-full" />
         </div>
 
         {/* Z-Score Anomalies */}
@@ -221,7 +221,7 @@ const ForensicAudit = React.memo(() => {
            <div className="flex items-center justify-between">
               <div>
                  <h2 className="text-xl font-black text-[var(--text)] uppercase tracking-widest flex items-center gap-3">
-                    <Brain className="text-indigo-600" size={24} />
+                    <Brain className="text-[var(--brass)]" size={24} />
                     {auditText('audit.outliers.title', 'Statistical Outliers')}
                  </h2>
                  <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-1">{scan?.state === 'ready' && scan.info?.currency
@@ -232,7 +232,7 @@ const ForensicAudit = React.memo(() => {
                    : auditText('audit.outliers.atMost', 'Server sample: at most 200 entries; not a complete audit.')}</p>
               </div>
               {(scan?.state !== 'ready' || scan.info?.sampleCapped !== false) && (
-                <div className="flex items-center gap-2 px-3 py-1 bg-amber-500/10 text-amber-500 rounded-lg text-xs font-medium uppercase tracking-wider border border-amber-500/20">
+                <div className="flex items-center gap-2 px-3 py-1 bg-[var(--warn)]/10 text-[var(--warn)] rounded-lg text-xs font-medium uppercase tracking-wider border border-[var(--warn-line)]/20">
                    {auditText('audit.outliers.limited', 'Limited sample')}
                 </div>
               )}
@@ -245,7 +245,7 @@ const ForensicAudit = React.memo(() => {
                 : scan.info?.skipped === 'too_few_entries' ? <p role="status">{auditText('audit.outliers.tooFew', 'Not enough posted entries to judge (at least five are needed). This is not a clean result.')}</p>
                 : scan.info?.skipped === 'no_variation' ? <p role="status">{auditText('audit.outliers.same', 'Every scanned amount is the same, so there is nothing to compare. This is not a clean result.')}</p>
                 : scan.anomalies.length > 0 ? scan.anomalies.map(t => (
-                 <div key={t.id} className="p-6 bg-[var(--ink)] rounded-[32px] border border-[var(--line)] flex items-center justify-between gap-4">
+                 <div key={t.id} className="p-6 bg-[var(--ink)] rounded-xl border border-[var(--line)] flex items-center justify-between gap-4">
                     <div>
                       <p className="text-sm font-black text-[var(--text)] tracking-tight">{t.description}</p>
                       <p className="text-xs text-[var(--muted)]">{t.reason}</p>
@@ -258,29 +258,29 @@ const ForensicAudit = React.memo(() => {
 
         {/* Audit Shortcuts */}
         <div className="xl:col-span-4 space-y-8">
-           <div className="google-card p-4 md:p-8 border-[var(--line)] bg-slate-900/5">
+           <div className="google-card p-4 md:p-8 border-[var(--line)] bg-[var(--surface)]/5">
               <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--text)] mb-6 flex items-center gap-2">
                  <AlertCircle size={16} />
                  {auditText('audit.radar', 'Compliance Radar')}
               </h3>
               <div className="space-y-4">
                  {complianceStats.map(item => (
-                    <div key={item.label} className="flex items-center justify-between p-4 bg-[var(--surface)] rounded-[32px] border border-[var(--line)] shadow-sm">
+                    <div key={item.label} className="flex items-center justify-between p-4 bg-[var(--surface)] rounded-xl border border-[var(--line)] shadow-sm">
                        <span className="text-xs font-bold text-[var(--text)] uppercase tracking-widest">{item.label}</span>
                        <div className="flex items-center gap-2">
-                          <span className={cn("text-xs font-black", item.status === 'pass' ? 'text-emerald-600' : 'text-amber-500')}>{item.count}</span>
-                          {item.status === 'pass' ? <CheckCircle2 size={14} className="text-emerald-600" /> : <AlertCircle size={14} className="text-amber-500" />}
+                          <span className={cn("text-xs font-black", item.status === 'pass' ? 'text-[var(--pos)]' : 'text-[var(--warn)]')}>{item.count}</span>
+                          {item.status === 'pass' ? <CheckCircle2 size={14} className="text-[var(--pos)]" /> : <AlertCircle size={14} className="text-[var(--warn)]" />}
                        </div>
                     </div>
                  ))}
               </div>
            </div>
 
-           <div className="google-card p-4 md:p-8 border-[var(--line)] bg-slate-900 text-white">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-indigo-400 mb-6">
+           <div className="google-card p-4 md:p-8 border-[var(--line)] bg-[var(--contrast-bg)] text-[var(--contrast-fg)]">
+              <h3 className="text-xs font-medium uppercase tracking-wider text-[var(--brass)] mb-6">
                  {auditText('audit.protocol', 'Audit Protocol')}
               </h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">
+              <p className="text-xs text-[var(--faint)] leading-relaxed">
                  {auditText('audit.protocolHelp', 'All transactions are passed through a series of deterministic and heuristic filters. The integrity suite continuously monitors for data drift and classification mismatches to ensure audit-ready ledger states.')}
               </p>
               <button className="min-h-11 w-full mt-6 py-3 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-white rounded-xl text-xs font-medium uppercase tracking-wider transition-all" type="button" onClick={() => useUIStore.getState().setActiveTab('audit-trail')} aria-label={auditText('audit.openTrail', 'Open audit trail')}>

@@ -95,7 +95,7 @@ export default function AccountantQueueView({
       <button
         type="button"
         onClick={() => handleOpen(info.row.original as AccountantQueueItem)}
-        className="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-300 inline-flex items-center gap-1"
+        className="min-h-10 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--brass-soft)] text-[var(--brass)] hover:bg-[var(--brass-soft)] dark:text-[var(--brass)] inline-flex items-center gap-1"
       >
         Review <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
@@ -122,11 +122,11 @@ export default function AccountantQueueView({
   return (
     <div className="space-y-6 p-4 sm:p-6 max-w-6xl mx-auto">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-          <ClipboardCheck className="w-6 h-6 text-indigo-600" aria-hidden="true" />
+        <h1 className="text-2xl font-bold text-[var(--text)] tracking-tight flex items-center gap-2">
+          <ClipboardCheck className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
           Accountant Queue
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
+        <p className="text-sm text-[var(--muted)] mt-1">
           Questions on entries, held approvals across invoices, purchase orders, and expense claims, unposted manual journal adjustments, and open lock-date exceptions in one review list.
         </p>
       </div>
