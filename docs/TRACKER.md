@@ -463,7 +463,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CG-12 Stock location
 - [ ] CG-13 Workflow engine
 - [ ] CG-14 Locking module
-- [ ] CG-15 Translation module
+- [ ] CG-15 Translation module — *(corrected 21 Dec, AI #1)* not done: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language — [`docs/design/I18N-ONE-TABLE.md`](design/I18N-ONE-TABLE.md); work items I18N-1…I18N-9 in `docs/coordination/AI-3.md` and `AI-17.md`.
 
 # SECTION DA — CONNECTED WORKFLOWS (owner's roadmap, 7 Oct; `docs/ROADMAP.md`)
 
