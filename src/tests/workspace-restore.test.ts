@@ -54,7 +54,7 @@ describe('Workspace restore', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, 
 
   test('CR6: an unsigned backup cannot raise the cap override fields', async () => {
     await db.collection('workspaces').doc(ws).update({
-      plan: 'free', maxStorageMb: 1, maxFirmClients: 2, extraFirmClients: 0, extraEntities: 0, maxMonthlyPaymentVolumeCents: 500_000,
+      maxStorageMb: 1, maxFirmClients: 2, extraFirmClients: 0, extraEntities: 0, maxMonthlyPaymentVolumeCents: 500_000,
     });
     try {
       await restoreWorkspaceBackup(db, ws, {
