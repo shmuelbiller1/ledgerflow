@@ -630,12 +630,15 @@ export async function logFloAccess(db: Firestore, input: AccessLogInput & { id?:
 export async function readFloContent(db: Firestore, input: {
   actorUid: string; actorEmail: string; executionId: string; mode: 'emergency' | 'shared_case';
   grantId?: string; feedbackId?: string; purpose: string;
-}): Promise<{ execution: FloExecutionRecord; diagnostics: FloDiagnostics | null; shared?: Record<string, unknown> }> {
+}): Promise<{ execution: FloExecutionRecord | null; diagnostics: FloDiagnostics | null; shared?: Record<string, unknown> }> {
   const snap = await db.collection(FLO_COLLECTIONS.executions).doc(input.executionId).get();
   const execution = snap.exists ? (snap.data() as unknown as FloExecutionRecord) : null;
-  if (!execution) throw Object.assign(new Error('Execution not found'), { status: 404, code: 'EXECUTION_NOT_FOUND' });
+  // An emergency read needs the record's own metadata: without it there is nothing to reveal.
+  if (!execution && input.mode === 'emergency') {
+    throw Object.assign(new Error('Execution not found'), { status: 404, code: 'EXECUTION_NOT_FOUND' });
+  }
 
-  if (input.mode === 'emergency') {
+  if (execution && input.mode === 'emergency') {
     if (!input.grantId) throw Object.assign(new Error('An emergency grant is required'), { status: 403, code: 'GRANT_REQUIRED' });
     const snap = await db.collection(FLO_COLLECTIONS.emergencyAccess).doc(input.grantId).get();
     const grant = snap.data() as unknown as EmergencyGrant | undefined;
@@ -672,19 +675,23 @@ export async function readFloContent(db: Firestore, input: {
   }
 
   // shared_case: only the content this customer chose to share with support, on this execution's case.
-  let shared: Record<string, unknown> = {};
-  if (input.feedbackId) {
-    const feedback = await db.collection(FLO_COLLECTIONS.feedback).doc(input.feedbackId).get();
-    const row = feedback.data() as Record<string, unknown> | undefined;
-    if (!feedback.exists || !row || row.workspaceId !== execution.workspaceId || row.executionId !== input.executionId) {
-      throw Object.assign(new Error('This case is not for that answer'), { status: 404, code: 'FEEDBACK_NOT_FOUND' });
-    }
-    shared = (row.shared ?? {}) as Record<string, unknown>;
+  // The case is the record of what was shared, and it outlives the answer's metadata: the 90-day sweep can
+  // delete the execution while the feedback row and its open case are still within their own window, so a
+  // missing execution must not turn a retained case into a 404.
+  if (!input.feedbackId) {
+    throw Object.assign(new Error('Choose the case this answer was reported on'), { status: 400, code: 'FEEDBACK_REQUIRED' });
   }
+  const feedback = await db.collection(FLO_COLLECTIONS.feedback).doc(input.feedbackId).get();
+  const row = feedback.data() as Record<string, unknown> | undefined;
+  if (!feedback.exists || !row || row.executionId !== input.executionId
+    || (execution !== null && row.workspaceId !== execution.workspaceId)) {
+    throw Object.assign(new Error('This case is not for that answer'), { status: 404, code: 'FEEDBACK_NOT_FOUND' });
+  }
+  const workspaceId = String(row.workspaceId ?? execution?.workspaceId ?? '');
+  const shared = (row.shared ?? {}) as Record<string, unknown>;
   await logFloAccess(db, {
     actorUid: input.actorUid, actorEmail: input.actorEmail, mode: 'shared_case', action: 'view_feedback',
-    workspaceId: execution.workspaceId, executionId: input.executionId, purpose: input.purpose,
-    ...(input.feedbackId ? { resource: input.feedbackId } : {}),
+    workspaceId, executionId: input.executionId, purpose: input.purpose, resource: input.feedbackId,
   });
   return { execution, diagnostics: null, shared };
 }

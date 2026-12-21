@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FloDataSettings } from '../components/intelligence/FloDataSettings';
+import { RETENTION_NOTICE } from '../lib/floQuality/retention';
 import { FloQualityPanel } from '../components/platform/FloQualityPanel';
 import { accountingQuality, floOverview, promptModelComparison } from '../lib/floQuality/metrics';
 
@@ -18,10 +19,8 @@ afterEach(() => { cleanup(); });
 const options = {
   categories: [{ id: 'wrong_calculation', label: 'Wrong calculation', he: 'חישוב שגוי' }],
   decision: { allowed: true, reason: 'allowed', policy: 'members' },
-  retention: {
-    en: { training: 'Your content is never used to train a model.', retention: 'Support content is kept 30 days after the case closes.' },
-    he: { training: 'התוכן שלכם אינו משמש לאימון מודל.', retention: 'תוכן התמיכה נשמר 30 יום אחרי סגירת הפנייה.' },
-  },
+  // The notice the route really sends: a field rename must fail here, not silently render nothing.
+  retention: RETENTION_NOTICE,
   plan: 'free',
   diagnosticsPreference: 'default',
   role: 'viewer',
@@ -43,7 +42,9 @@ test('Flo settings saves the diagnostics choice and explains who may set the pol
 
   render(<FloDataSettings workspaceId="w" />);
   // The settings only appear once the workspace's own answer has arrived.
-  assert.ok(await screen.findByText(/Support content is kept 30 days/));
+  const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  assert.ok(await screen.findByText(new RegExp(escape(RETENTION_NOTICE.en.metadata.slice(0, 40)))));
+  assert.ok(screen.getByText(new RegExp(escape(RETENTION_NOTICE.en.never.slice(0, 30)))));
 
   // A viewer may not change who shares book content, and the screen says so.
   assert.equal((screen.getByLabelText('Who may share book content with support') as HTMLSelectElement).disabled, true);

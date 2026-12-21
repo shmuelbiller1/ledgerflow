@@ -14,12 +14,17 @@ import { useAssistantText } from './assistantText';
 type Preference = 'on' | 'off' | 'default';
 type Policy = 'members' | 'managers' | 'off';
 
+/** The five sentences the server sends in both languages (RETENTION_NOTICE in lib/floQuality/retention). */
+interface RetentionNotice {
+  metadata: string; cleaned: string; support: string; never: string; training: string;
+}
+
 interface Options {
   plan: 'free' | 'paid';
   diagnosticsPreference: Preference;
   role: 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
   policy: Policy;
-  retention: { en: { training: string; retention: string }; he: { training: string; retention: string } };
+  retention: { en: RetentionNotice; he: RetentionNotice };
   explanation: { en: string; he: string };
 }
 
@@ -91,7 +96,7 @@ export function FloDataSettings({ workspaceId }: { workspaceId: string }) {
         </select>
       </label>
       {!canSetPolicy && <p>{t('Only an owner or accountant can change this.')}</p>}
-      {options && <p className="text-xs">{options.retention[language].retention} {options.retention[language].training}</p>}
+      {options && <p className="text-xs">{options.retention[language].metadata} {options.retention[language].training} {options.retention[language].never}</p>}
     </div>
   </ExpandableSection>;
 }

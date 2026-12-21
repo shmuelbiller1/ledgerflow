@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AssistantMessage } from '../components/intelligence/AssistantMessage';
+import { RETENTION_NOTICE } from '../lib/floQuality/retention';
 
 afterEach(() => cleanup());
 
@@ -13,10 +14,9 @@ const options = {
     { id: 'wrong_period', label: 'Wrong period', he: 'תקופה שגויה' },
   ],
   decision: { allowed: true, reason: 'allowed', policy: 'members' },
-  retention: {
-    en: { training: 'Your content is never used to train a model.', retention: 'Support content is kept 30 days after the case closes.' },
-    he: { training: 'התוכן שלכם אינו משמש לאימון מודל.', retention: 'תוכן התמיכה נשמר 30 יום אחרי סגירת הפנייה.' },
-  },
+  // The real notice the route sends, not a hand-written copy: a shape change must fail here rather than
+  // leave the dialog rendering `undefined` for every reader.
+  retention: RETENTION_NOTICE,
   plan: 'free',
   diagnosticsPreference: 'default',
   explanation: { en: 'Anyone in this workspace with a writing role may share content.', he: 'כל מי שיש לו תפקיד כתיבה יכול לשתף תוכן.' },
@@ -42,6 +42,11 @@ test('an answer with an execution id can be rated; the dialog sends only what wa
   fireEvent.click(screen.getByRole('button', { name: 'Not helpful' }));
   assert.ok(await screen.findByRole('dialog'));
   await waitFor(() => assert.ok(screen.getByText('Wrong calculation')));
+  // The notice the server sends is on screen before anything is shared: the dialog reads the same field
+  // names the route sends (`support`, `cleaned`, `training`), so a rename shows up as a missing sentence.
+  assert.ok(screen.getByText(RETENTION_NOTICE.en.support), 'the sentence about what is shared is shown');
+  assert.ok(screen.getByText(RETENTION_NOTICE.en.cleaned));
+  assert.ok(screen.getByText(RETENTION_NOTICE.en.training));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Wrong calculation' }));
   fireEvent.click(screen.getByRole('checkbox', { name: /Your question and Flo’s answer/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));

@@ -17,10 +17,14 @@ import type { FloContentSharingPolicy } from '../../lib/floQuality/feedback';
  */
 interface FeedbackCategory { id: string; label: string; he: string }
 
+interface RetentionNotice {
+  metadata: string; cleaned: string; support: string; never: string; training: string;
+}
+
 interface OptionsResponse {
   categories: FeedbackCategory[];
   decision: { allowed: boolean; reason: string; policy: FloContentSharingPolicy };
-  retention: { en: { training: string; retention: string }; he: { training: string; retention: string } };
+  retention: { en: RetentionNotice; he: RetentionNotice };
   plan: 'free' | 'paid';
   diagnosticsPreference: 'on' | 'off' | 'default';
   explanation: { en: string; he: string };
@@ -177,8 +181,9 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
           </div>}
         </fieldset>
 
-        {options && <p className="mt-3 text-xs text-[var(--muted)]">{language === 'he' ? options.retention.he.retention : options.retention.en.retention}</p>}
-        <p className="mt-1 text-xs text-[var(--muted)]">{language === 'he' ? options?.retention.he.training : options?.retention.en.training}</p>
+        {options && <p className="mt-3 text-xs text-[var(--muted)]">{language === 'he' ? options.retention.he.support : options.retention.en.support}</p>}
+        {options && <p className="mt-1 text-xs text-[var(--muted)]">{language === 'he' ? options.retention.he.cleaned : options.retention.en.cleaned}</p>}
+        {options && <p className="mt-1 text-xs text-[var(--muted)]">{language === 'he' ? options.retention.he.training : options.retention.en.training}</p>}
 
         {error && <p role="alert" className="mt-3 text-sm text-[var(--neg)]">{error}</p>}
         <div className="mt-4 flex items-center justify-end gap-2">

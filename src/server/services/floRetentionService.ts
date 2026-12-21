@@ -30,6 +30,8 @@ export interface RetentionSweepResult {
   proposalsExpired: number;
   /** Shared content whose case was still open, so its window was pushed to 30 days after the close. */
   contentExtended: number;
+  /** A ticket whose messages could not be redacted in this pass; its row keeps its due date for the next one. */
+  failures: number;
 }
 
 /** One page of work per query; a row that has been dealt with leaves the query, so the next page is new. */
@@ -52,7 +54,7 @@ const SWEEP_MAX_PAGES = 50;
  */
 export async function sweepFloRetention(db: Firestore, now: Date = new Date()): Promise<RetentionSweepResult> {
   const result: RetentionSweepResult = {
-    diagnosticsCleared: 0, executionsDeleted: 0, feedbackRedacted: 0, ticketsRedacted: 0, proposalsExpired: 0, contentExtended: 0,
+    diagnosticsCleared: 0, executionsDeleted: 0, feedbackRedacted: 0, ticketsRedacted: 0, proposalsExpired: 0, contentExtended: 0, failures: 0,
   };
   const nowIso = now.toISOString();
   const executions = () => db.collection(FLO_COLLECTIONS.executions);
@@ -122,6 +124,17 @@ export async function sweepFloRetention(db: Firestore, now: Date = new Date()): 
         result.contentExtended += 1;
         continue;
       }
+      // The ticket's messages go first: the expiry marker is what makes this row due again, so clearing it
+      // before the messages are emptied would leave the conversation in place and never retry it. If the
+      // message read or write fails, the marker stays and the next sweep tries again.
+      if (ticketId) {
+        try {
+          if (await redactTicketMessages(db, ticketId)) result.ticketsRedacted += 1;
+        } catch {
+          result.failures += 1;
+          continue;
+        }
+      }
       // `shared: {}` replaces the branch in an `update()` (a deep merge would keep every key inside it, so
       // the customer's words would survive the very write that claims to remove them).
       await doc.ref.update({
@@ -130,7 +143,6 @@ export async function sweepFloRetention(db: Firestore, now: Date = new Date()): 
         ...(closedAt ? { closedAt } : {}),
       }).catch(skipMissing);
       result.feedbackRedacted += 1;
-      if (ticketId && await redactTicketMessages(db, ticketId)) result.ticketsRedacted += 1;
     }
     if (due.docs.length < SWEEP_PAGE) break;
   }

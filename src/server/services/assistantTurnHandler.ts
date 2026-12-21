@@ -380,14 +380,18 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         }
         try {
           const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, parsed.data.steps, execution);
-          const steps = review.steps.slice(-parsed.data.steps.length).map(step => ({ id: step.id, command: step.command, state: step.state }));
+          const drafted = review.steps.slice(-parsed.data.steps.length);
+          const steps = drafted.map(step => ({ id: step.id, command: step.command, state: step.state }));
           const linksToCommands: Array<{ stepId: string; command: string; risk: 'low' | 'normal' | 'high'; inputHash: string }> = [];
           steps.forEach((step, index) => {
             const requested = parsed.data.steps[index];
             countProposal(step.command, requested?.input, step.id);
             linksToCommands.push({
               stepId: step.id, command: step.command, risk: stepRisk(step.command),
-              inputHash: proposalInputFingerprint(requested?.input ?? null),
+              // The *stored* input, which the command's schema may have normalised (a default like
+              // `allocations: []`): acceptance is classified against this fingerprint, so hashing the raw
+              // tool arguments would call an untouched draft an edit.
+              inputHash: proposalInputFingerprint(drafted[index]?.input ?? requested?.input ?? null),
             });
           });
           void recordProposalDrafted(live, { workspaceId, executionId, proposalId: review.id, steps: linksToCommands });
@@ -410,7 +414,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
               workspaceId, executionId, proposalId: review.id,
               steps: [{
                 stepId: step.id, command: step.command, risk: stepRisk(step.command),
-                inputHash: proposalInputFingerprint(args),
+                // The stored input, not the raw arguments: the command's schema fills defaults before the
+                // step is saved, and `recordStepOutcomes` fingerprints that stored input.
+                inputHash: proposalInputFingerprint(step.input ?? args),
               }],
             });
           }

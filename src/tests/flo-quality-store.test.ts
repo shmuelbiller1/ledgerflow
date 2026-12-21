@@ -360,6 +360,77 @@ test('a case with more than one page of messages is redacted completely', async 
   }
 });
 
+test('a failed message redaction keeps the case due, so the next sweep finishes it', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-retry', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+    versions: floVersions({}), consent: { level: 'cleaned', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  const result = await recordFloFeedback(db, user, {
+    workspaceId: 'w', executionId: 'flo-exec-retry', rating: 'down', categories: ['wrong_calculation'],
+    share: { diagnostics: true, questionAndAnswer: true, previousMessages: false, selectedAccountingDetails: false },
+    sharedText: { questionAndAnswer: { question: 'q', answer: 'a' } },
+  });
+  const ticketId = result.ticketId!;
+  await db.collection('supportMessages').doc(`${ticketId}-m1`).set({ ticketId, body: 'the customer words' });
+  const created = new Date(String(rows('floFeedback').get(result.feedbackId)!.createdAt));
+  await db.collection('supportTickets').doc(ticketId).set({ status: 'closed', updatedAt: created.toISOString() }, { merge: true });
+  const due = new Date(created.getTime() + 40 * 24 * 60 * 60 * 1000);
+  // The message read fails: the row must keep its due date, or the conversation would never be retried.
+  const failing = Object.create(db) as Firestore;
+  Object.defineProperty(failing, 'collection', {
+    value: (name: string) => {
+      const collection = db.collection(name);
+      if (name !== 'supportMessages') return collection;
+      return { where: () => ({ orderBy: () => ({ offset: () => ({ limit: () => ({ get: async () => { throw new Error('read failed'); } }) }) }) }) };
+    },
+  });
+  const first = await sweepFloRetention(failing, due);
+  assert.equal(first.ticketsRedacted, 0);
+  assert.equal(first.feedbackRedacted, 0, 'the row is not marked redacted while its conversation is still there');
+  assert.equal(first.failures, 1);
+  assert.ok(rows('floFeedback').get(result.feedbackId)!.contentExpiresAt, 'the due date survives the failure');
+  assert.equal(rows('supportMessages').get(`${ticketId}-m1`)!.body, 'the customer words', 'nothing was half-removed');
+
+  const second = await sweepFloRetention(db, due);
+  assert.equal(second.ticketsRedacted, 1, 'the next pass redacts it');
+  assert.equal(second.feedbackRedacted, 1);
+  assert.equal(rows('supportMessages').get(`${ticketId}-m1`)!.body, '[removed after the 30-day support retention]');
+});
+
+test('a shared case is still readable after the answer’s metadata has been swept', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-swept', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+    versions: floVersions({}), consent: { level: 'cleaned', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  const result = await recordFloFeedback(db, user, {
+    workspaceId: 'w', executionId: 'flo-exec-swept', rating: 'down', categories: ['wrong_calculation'],
+    share: { diagnostics: true, questionAndAnswer: true, previousMessages: false, selectedAccountingDetails: false },
+    sharedText: { questionAndAnswer: { question: 'How much is outstanding?', answer: 'INV-1003 is unpaid.' } },
+  });
+  // The case closes 70 days after the answer, which puts its content window at day 100 while the answer's
+  // own metadata window is day 90: a sweep on day 95 deletes the record and keeps the case.
+  const sharedAt = new Date(String(rows('floFeedback').get(result.feedbackId)!.createdAt));
+  const closedAt = new Date(sharedAt.getTime() + 70 * 24 * 60 * 60 * 1000).toISOString();
+  await db.collection('supportTickets').doc(result.ticketId!).set({ status: 'closed', updatedAt: closedAt }, { merge: true });
+  await db.collection('floFeedback').doc(result.feedbackId).set({ closedAt, contentExpiresAt: new Date(new Date(closedAt).getTime() + 30 * 24 * 60 * 60 * 1000).toISOString() }, { merge: true });
+  await sweepFloRetention(db, new Date(sharedAt.getTime() + 95 * 24 * 60 * 60 * 1000));
+  assert.equal(rows('floExecutions').size, 0, 'the answer metadata is gone');
+  assert.ok((rows('floFeedback').get(result.feedbackId)!.shared as Row).questionAndAnswer, 'and what was shared is still there');
+  const read = await readFloContent(db, {
+    actorUid: 'admin1', actorEmail: 'a@ledgerflow.test', executionId: 'flo-exec-swept', mode: 'shared_case',
+    feedbackId: result.feedbackId, purpose: 'SUP-44',
+  });
+  assert.equal(read.execution, null, 'the record is gone, and the case says so instead of 404');
+  assert.match(String((read.shared as Row).questionAndAnswer), /\[INVOICE_1\]/);
+  const log = [...rows('floAccessLog').values()].at(-1)!;
+  assert.equal(log.action, 'view_feedback');
+  assert.equal(log.workspaceId, 'w', 'the workspace comes from the case when the record is gone');
+});
+
 test('a proposal outcome is counted once: repeats, retries and a late acceptance after expiry', async () => {
   const { db, rows } = memoryDb();
   await seedWorkspace(db);
