@@ -114,6 +114,13 @@ export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
       + 'session alone (auth/assistantToken.ts). It reads the binding and the live role; it writes nothing.',
   },
   {
+    file: 'src/server/routes/sandboxRoutes.ts',
+    route: '/:sandboxId/plan',
+    why: 'The SBX-1 selection plan: POST carries the selected step ids and review revision. It reads the '
+      + 'sandbox overlay and the workspace records, runs the same pure planner as acceptance, and answers '
+      + 'counts, eligibility, exclusions and amounts without writing, auditing or accepting anything.',
+  },
+  {
     file: 'src/server/routes/transactions/reconcileRoutes.ts',
     route: '/reconciliation/match',
     why: 'Suggests which uncleared entry an outside bank line matches, by amount, date and text. It '

@@ -553,7 +553,10 @@ export default function SandboxReviewView() {
                     <div><dt className="text-xs text-[var(--muted)]">{t('Cash effect')}</dt><dd className="font-semibold tabular-nums"><bdi>{moneyList(receipt.amounts, 'cashCents') || formatCurrency(0, currency)}</bdi></dd></div>
                   </dl>
                   <ul className="text-sm text-[var(--text)] list-disc ps-5">
-                    {receipt.outcomes.map((title, index) => <li key={`${receipt.accepted[index] ?? index}`}>{title}</li>)}
+                    {receipt.outcomes.map((title, position) => {
+                      const acceptedId = receipt.accepted[position];
+                      return <li key={acceptedId ?? `${title}-${position}`}>{title}</li>;
+                    })}
                   </ul>
                   <p className="text-xs text-[var(--muted)]">
                     {receipt.accepted.map(id => {

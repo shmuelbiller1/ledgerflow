@@ -3,6 +3,7 @@ import AsyncButton from '../ui/AsyncButton';
 import { MoneyInput } from '../ui/MoneyInput';
 import ExpandableSection from '../ui/ExpandableSection';
 import { useAssistantText } from '../intelligence/assistantText';
+import { useReportDates } from '../reporting/useReportDates';
 import {
   billFieldsOf, editableKind, invoiceFieldsOf, journalFieldsOf, withBillFields, withInvoiceFields, withJournalFields,
   type BillProposalFields, type InvoiceProposalFields, type JournalProposalFields, type ReviewStep,
@@ -29,12 +30,14 @@ export interface SandboxStepEditorProps {
  */
 export default function SandboxStepEditor({ step, currency, projects, accounts, busy, onDirtyChange, onSave, onCancel }: SandboxStepEditorProps) {
   const t = useAssistantText();
+  const reportDates = useReportDates();
   const baseId = useId();
   const kind = editableKind(step.command);
   const billInitial = useMemo(() => billFieldsOf(step.input), [step.input]);
   const invoiceInitial = useMemo(() => invoiceFieldsOf(step.input), [step.input]);
   const journalInitial = useMemo(() => journalFieldsOf(step.input), [step.input]);
   const originalBill = useMemo(() => billFieldsOf(step.preview.originalInput), [step.preview.originalInput]);
+  const lineKeys = useMemo(() => (journalInitial?.lines ?? []).map((_, position) => `${baseId}-journal-line-${position}`), [baseId, journalInitial]);
   const [bill, setBill] = useState<BillProposalFields>(() => billInitial ?? { vendorName: '', number: '', date: '', dueDate: '', amountCents: 0, currency, projectId: '', accountId: '' });
   const [invoice, setInvoice] = useState<InvoiceProposalFields>(() => invoiceInitial ?? { customerName: '', number: '', date: '', dueDate: '', amountCents: 0, currency });
   const [journal, setJournal] = useState<JournalProposalFields>(() => journalInitial ?? { date: '', description: '', lines: [] });
@@ -49,6 +52,16 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
   useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
   useEffect(() => { firstField.current?.focus(); }, [step.id]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      onCancel();
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [onCancel]);
 
   if (!kind) {
     return (
@@ -75,19 +88,10 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
     }
   };
 
-  const keyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      onCancel();
-    }
-  };
-
   const fieldLabel = (id: string, label: string) => <label htmlFor={id} className="block text-xs font-medium text-[var(--muted)] mb-1">{label}</label>;
 
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape closes the inline editor from any field
-    <form onSubmit={e => void submit(e)} onKeyDown={keyDown} className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-3" aria-label={t('Edit {title}', { title: step.preview.title })}>
+    <form onSubmit={e => void submit(e)} className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-3" aria-label={t('Edit {title}', { title: step.preview.title })}>
       <fieldset className="border-0 p-0 m-0 space-y-3">
         <legend className="sr-only">{t('Edit {title}', { title: step.preview.title })}</legend>
       {kind === 'bill' && (
@@ -183,13 +187,12 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
             </div>
           </div>
           <div className="space-y-2">
-            {journal.lines.map((line, index) => (
-              // eslint-disable-next-line react/no-array-index-key -- journal lines have no id and may repeat
-              <div key={`${line.accountId}:${line.amountCents}:${line.description}:${index}`} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+            {journal.lines.map((line, position) => (
+              <div key={lineKeys[position]} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <div>
-                  {fieldLabel(`${baseId}-line-${index}-account`, t('Line {number}', { number: index + 1 }))}
-                  <select id={`${baseId}-line-${index}-account`} className="input-field w-full" value={line.accountId} onChange={e => {
-                    const lines = journal.lines.map((row, i) => i === index ? { ...row, accountId: e.target.value } : row);
+                  {fieldLabel(`${baseId}-line-${position}-account`, t('Line {number}', { number: position + 1 }))}
+                  <select id={`${baseId}-line-${position}-account`} className="input-field w-full" value={line.accountId} onChange={e => {
+                    const lines = journal.lines.map((row, i) => i === position ? { ...row, accountId: e.target.value } : row);
                     setJournal({ ...journal, lines });
                   }}>
                     <option value="">—</option>
@@ -197,16 +200,16 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
                   </select>
                 </div>
                 <div>
-                  {fieldLabel(`${baseId}-line-${index}-amount`, t('Debit or credit amount'))}
-                  <MoneyInput id={`${baseId}-line-${index}-amount`} value={line.amountCents} currency={currency} onChange={amountCents => {
-                    const lines = journal.lines.map((row, i) => i === index ? { ...row, amountCents } : row);
+                  {fieldLabel(`${baseId}-line-${position}-amount`, t('Debit or credit amount'))}
+                  <MoneyInput id={`${baseId}-line-${position}-amount`} value={line.amountCents} currency={currency} onChange={amountCents => {
+                    const lines = journal.lines.map((row, i) => i === position ? { ...row, amountCents } : row);
                     setJournal({ ...journal, lines });
                   }} />
                 </div>
                 <div>
-                  {fieldLabel(`${baseId}-line-${index}-description`, t('Description'))}
-                  <input id={`${baseId}-line-${index}-description`} className="input-field w-full" value={line.description} onChange={e => {
-                    const lines = journal.lines.map((row, i) => i === index ? { ...row, description: e.target.value } : row);
+                  {fieldLabel(`${baseId}-line-${position}-description`, t('Description'))}
+                  <input id={`${baseId}-line-${position}-description`} className="input-field w-full" value={line.description} onChange={e => {
+                    const lines = journal.lines.map((row, i) => i === position ? { ...row, description: e.target.value } : row);
                     setJournal({ ...journal, lines });
                   }} />
                 </div>
@@ -223,8 +226,8 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
           <div><dt className="font-medium">{t('Vendor')}</dt><dd>{originalBill.vendorName}</dd></div>
           <div><dt className="font-medium">{t('Bill number')}</dt><dd>{originalBill.number}</dd></div>
-          <div><dt className="font-medium">{t('Bill date')}</dt><dd>{originalBill.date}</dd></div>
-          <div><dt className="font-medium">{t('Due date')}</dt><dd>{originalBill.dueDate}</dd></div>
+          <div><dt className="font-medium">{t('Bill date')}</dt><dd>{reportDates.dateText(originalBill.date)}</dd></div>
+          <div><dt className="font-medium">{t('Due date')}</dt><dd>{reportDates.dateText(originalBill.dueDate)}</dd></div>
           <div><dt className="font-medium">{t('Amount')}</dt><dd className="tabular-nums"><bdi>{formatCurrency(originalBill.amountCents, originalBill.currency || currency)}</bdi></dd></div>
           <div><dt className="font-medium">{t('Property')}</dt><dd>{projects.find(project => project.id === originalBill.projectId)?.name || originalBill.projectId || t('Unassigned')}</dd></div>
         </dl>

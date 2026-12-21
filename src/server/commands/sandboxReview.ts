@@ -300,7 +300,7 @@ function assertEditableInput(step: StoredStep, next: unknown): void {
   if (requestPayloadHash(sourceBefore) !== requestPayloadHash(sourceAfter)) refuse('the source identity');
 }
 
-async function editDraft(batch: SandboxBatch, actor: ReviewActor, all: StoredStep[], active: StoredStep[],
+async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor, all: StoredStep[], active: StoredStep[],
   intent: Extract<SandboxReviewIntent, { kind: 'edit' | 'edit-many' | 'reorder' | 'reject' }>, byAssistant = false): Promise<SandboxReview> {
   const id = actor.sandboxId;
   if (intent.kind === 'reject' && intent.stepIds === undefined) {
@@ -327,11 +327,11 @@ async function editDraft(batch: SandboxBatch, actor: ReviewActor, all: StoredSte
       throw new CommandRefusal('Choose a property or category to change', 400, 'SANDBOX_EDIT_FIELDS', { allowed });
     }
     if (patch.projectId && patch.projectId.trim()) {
-      const found = await batch.runner.query('select id from public."projects" where workspace_id = $1 and id = $2', [actor.workspaceId, patch.projectId.trim()]);
+      const found = await batch.runner.query(`select id from ${db.tableSource('projects')} where workspace_id = $1 and id = $2`, [actor.workspaceId, patch.projectId.trim()]);
       if (found.rowCount !== 1) throw new CommandRefusal('Choose a property in these books', 409, 'SANDBOX_LINK_NOT_FOUND', { field: 'projectId' });
     }
     if (patch.accountId && patch.accountId.trim()) {
-      const found = await batch.runner.query('select id from public."chartAccounts" where workspace_id = $1 and id = $2', [actor.workspaceId, patch.accountId.trim()]);
+      const found = await batch.runner.query(`select id from ${db.tableSource('chartAccounts')} where workspace_id = $1 and id = $2`, [actor.workspaceId, patch.accountId.trim()]);
       if (found.rowCount !== 1) throw new CommandRefusal('Choose an account in these books', 409, 'SANDBOX_LINK_NOT_FOUND', { field: 'accountId' });
     }
     const edited = active.map(step => {
@@ -423,7 +423,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     } else if (intent.kind === 'accept') {
       result = await applySelection(batch, actor, active, intent, callbacks);
     } else {
-      result = await editDraft(batch, actor, all, active, intent, issuedRole !== undefined || assistantClaims(req) !== undefined);
+      result = await editDraft(batch, db, actor, all, active, intent, issuedRole !== undefined || assistantClaims(req) !== undefined);
     }
     const closed = result.outcome === 'closed';
     const bytes = closed ? 0 : await batch.draft(id, async phase => draftBytes(phase.runner, await overlayTables(phase.runner)));
