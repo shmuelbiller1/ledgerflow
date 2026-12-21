@@ -32,6 +32,23 @@ Applied `supabase/migrations/20261218120000_custom_fields_document_types_and_sco
 (Also needed before merge, for the author: location stock counts skip the budget check, and a pay run's
 check uses the preview's amounts. Details in the PR review.)
 
+## 19 Dec — two things for you: a migration to apply, and one GitHub secret (needs you)
+
+1. **Migration to apply:** `supabase/migrations/20261218120000_custom_fields_document_types_and_scopes.sql`
+   (merged in #1444 on 18 Dec). It lets custom fields be used on invoices, bills and journals, and
+   allows 3 new field names (`portalWorldId` on customers; `aiAnswers` and `assistantWorldScope` on
+   workspaces). It only widens the allowed lists and is safe to run twice. Until it runs, saving a
+   customer or workspace that carries one of those new fields is refused. Claude did not call the
+   Supabase tool on an unattended restart, because its approval prompt blocks the session. To apply
+   it, approve the prompt when Claude asks while you are here, or run the file in the Supabase SQL
+   editor (project ledgerflow).
+2. **GitHub secret `SUPABASE_ACCESS_TOKEN` is not set.** The new daily migration drift check (#1419)
+   and the nightly backup check (S-19) both stop with "SUPABASE_ACCESS_TOKEN … is not set". So the
+   backup check has been failing since at least 16 Dec without checking anything. To fix it, create a
+   personal access token at supabase.com → Account → Access Tokens, then add it in GitHub → the
+   repository's Settings → Secrets and variables → Actions → New repository secret, named
+   `SUPABASE_ACCESS_TOKEN`. Never paste the token into a chat. Default until then: both checks stay red.
+
 ## 17 Dec — #1394 sandbox content hash migration: applied (done)
 
 Applied live on 17 Dec with your approval. The 4 Nov sandbox migrations are now also in the live history (issue #1371), so live and repo match: 104 = 104.

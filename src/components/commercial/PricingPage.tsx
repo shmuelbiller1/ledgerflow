@@ -16,7 +16,7 @@ export const PricingPage: React.FC = () => {
           Pricing
         </h1>
         <p className="mt-3 text-base sm:text-lg text-[var(--muted)]">
-          One price per workspace a month. The same plans and prices as Settings → Billing & Plan.
+          One price per workspace, billed monthly in US dollars. Start free and change plans any time in Settings → Billing &amp; Plan.
         </p>
 
       </div>
@@ -81,6 +81,13 @@ export const PricingPage: React.FC = () => {
             </div>
           );
         })}
+      </div>
+
+      <div className="mt-10 max-w-3xl mx-auto text-sm text-slate-600 dark:text-slate-400 space-y-2">
+        <p><strong className="text-slate-900 dark:text-white">Prices</strong> are per workspace, per month, in US dollars. There is no annual plan yet. Payments go through Stripe.</p>
+        <p><strong className="text-slate-900 dark:text-white">AI credits</strong> are used when Flo answers questions or reads receipts. Your balance is shown in Billing.</p>
+        <p><strong className="text-slate-900 dark:text-white">Free plan:</strong> to help improve Flo, cleaned diagnostics are on by default once that feature launches. Names, amounts and account numbers are removed first, copies are kept for 30 days, and you can turn this off in Settings. Paid plans share diagnostics only when you report a problem.</p>
+        <p><strong className="text-slate-900 dark:text-white">Private beta:</strong> features are still changing. Keep your original records and check important figures.</p>
       </div>
     </div>
   );

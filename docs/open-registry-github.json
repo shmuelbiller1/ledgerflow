@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-18T08:06:08.914Z",
+  "generatedAt": "2026-12-20T20:35:34.919Z",
   "issues": [
     {
       "number": 150,
@@ -2308,8 +2308,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Add a CI or deploy check that compares `supabase/migrations` with the hosted history, so drift is caught at merge time."
+          "checked": true,
+          "text": "Add a CI or deploy check that compares `supabase/migrations` with the hosted history, so drift is caught at merge time. — fixed in #1419 (daily check on main with 24h grace after merge; needs the `SUPABASE_ACCESS_TOKEN` secret to run)."
         }
       ]
     },
@@ -2504,6 +2504,169 @@
           "text": "CR11 (P3) · Evidence-based per-plan cost and pricing model (before final price decisions). Use the owner's `LedgerFlow_AI_Testing_Complete_Archive.md` and saved repo evaluation evidence: latest Luna-only 104 questions, 103 correct, ~$0.175 total (~$0.00168/turn); historical routed 104, 99 correct, $0.476 (~$0.00458/turn); earlier Luna 208, $0.2651; OCR 20 images $0.0062, 12 entirely correct. These are measured fixture-run endpoint costs, not current production invoices or a guaranteed quality/sp"
         }
       ]
+    },
+    {
+      "number": 1456,
+      "title": "Flo quality: feedback, automatic quality detectors, cleaned diagnostics and failure-to-test loop",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "D1",
+          "checked": false,
+          "text": "D1 Retention: technical metadata 90 days; cleaned diagnostics 30 days; customer-shared support content 30 days after the case closes; synthetic tests and prompt versions kept while useful; the accounting audit follows statutory retention. Deleting a chat never deletes ledger or accounting-audit records. These rules also cover backups, error monitoring and AI providers."
+        },
+        {
+          "id": "D2",
+          "checked": false,
+          "text": "D2 Who gets cleaned diagnostics (Level 2): on by default for Free plan users; on paid plans only when the customer presses 👎 / Report or opts in. Paid plans can turn it off in Settings. *Condition before shipping:* the privacy policy and sign-up terms must say this plainly (what is collected, cleaned, for how long, and why), and Free users must also be able to see and turn it off. If cleaning fails for a turn, store metadata only."
+        },
+        {
+          "id": "D3",
+          "checked": false,
+          "text": "D3 Shared full conversations: stored only when the user ticks \"include my question and Flo's answer\", and deleted 30 days after the case closes."
+        },
+        {
+          "id": "D4",
+          "checked": false,
+          "text": "D4 Training: customer content (even cleaned) is not used to train or fine-tune models. Improvement comes from tests, prompts, tools and routing. A separate owner decision is needed before changing this."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "An execution ID on every turn, linking model attempts, tool calls, verification, proposal outcome and feedback."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Record: app version / git commit, prompt version + hash of the static template (never the assembled prompt), tool-schema version, routing version, verifier version, policy version, requested vs resolved model (and provider model revision where available)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "👍 / 👎 on each Flo answer; a bare rating with no content is always allowed."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "👎 / \"Report a problem\" dialog with accounting categories: incorrect financial info, misunderstood question, wrong customer/document, wrong period, missing info, wrong calculation, inappropriate action, too slow, unhelpful, language/translation, other. Plus an optional text box."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Respect workspace policy: a role that can't disclose books externally (e.g. at an accounting firm) can't tick the content boxes."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Reuse the existing support/feedback system and link each report to its execution ID. Add a developer feedback inbox."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "EN/HE, 390px phone, keyboard, light/dark."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Quality-signal framework. Detectors are signals for investigation, not proof:"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Separate verification results (percentage PASS, numerator FAIL…) so one overall score can't hide a wrong figure."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "One shared collection boundary: structured event → metadata allowlist → sensitive-field removal → content cleaning → sharing authorization → retention class → storage. Tools never log their own arguments or results."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Consistent placeholders within one trace (`[CUSTOMER_1]`, `[AMOUNT_1]`, `[INVOICE_1]`, `[DATE_1]`…) so relationships stay visible, e.g. `[AMOUNT_3] - [AMOUNT_2] = [AMOUNT_1]`. The mapping lives only for that trace and is never stored."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Use the books' own records first (customers, vendors, employees, accounts, projects, document numbers), then patterns: email, phone, address, IBAN, bank account, card, tax and government IDs, payment references, file names. Remove credentials and tokens entirely."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Tests in English, Hebrew and mixed text. On cleaner failure, store metadata only. Cleaned text is still treated as confidential personal data."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Overview: questions, completion %, average latency, provider cost, positive %, fallbacks, warnings, reports, and routing share (deterministic code / Luna / Terra)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period attempts, duplicate-proposal prevention, unnecessary clarification rate, receipt field correction rate, and the share of answers handled by code without AI."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Prompt/model comparison table across versions (with sample sizes)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Run the suite before any change to the prompt, model, routing, tool descriptions, report logic, verifier or proposal validation. Track recurrence of fixed problems."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Three modes: standard diagnostics (metadata), shared support case (only what the customer shared), and emergency access (exceptional)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record. It may only reveal data that already exists; it never switches on recording. Reuse the admin-grant infrastructure."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Log every admin view of customer data (not only grants). Add an access-history view."
+        }
+      ]
     }
   ],
   "refs": {
@@ -2636,6 +2799,10 @@
       "state": "merged"
     },
     "1394": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1444": {
       "type": "pr",
       "state": "merged"
     }
