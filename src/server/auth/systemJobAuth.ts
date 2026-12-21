@@ -61,11 +61,11 @@ export async function requireSystemJobOrAdmin(
   }
 
   (req as express.Request & { user?: DecodedIdToken }).user = decodedToken;
-  requireAdmin(req, res, (err?: unknown) => {
+  void requireAdmin(req, res, (err?: unknown) => {
     if (err) {
       next(err);
       return;
     }
     void requireAdminStepUp(req, res, next);
-  });
+  }).catch((err: unknown) => next(err));
 }
