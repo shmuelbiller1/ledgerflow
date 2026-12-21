@@ -60,7 +60,7 @@ const batchBody = z.object({
 }).strict();
 const editBody = z.object({ input: z.unknown(), revision }).strict();
 const editManyBody = z.object({ stepIds, patch: z.object({ projectId: z.string().max(200).optional(), accountId: z.string().max(200).optional() }).strict(), revision }).strict();
-const planBody = z.object({ stepIds: stepIds.optional(), revision: revision.optional() }).strict();
+const planBody = z.object({ stepIds: stepIds.optional(), confirmRechecked: z.array(z.string().uuid()).max(200).optional(), revision: revision.optional() }).strict();
 const orderBody = z.object({ stepIds, revision }).strict();
 const rejectBody = z.object({ stepIds: stepIds.optional(), revision }).strict();
 const removeBody = z.object({ revision }).strict();

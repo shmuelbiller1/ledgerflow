@@ -71,6 +71,13 @@ export function duplicateReasons(steps: readonly StoredStep[], workspaceCurrency
   const firstStrong = new Map<string, string>();
   const firstProbable = new Map<string, string>();
   const duplicates = new Map<string, { firstId: string; kind: 'same-evidence' | 'probable' }>();
+  // Accepted steps stay evidence anchors: accepting the original must not make its duplicate ready.
+  for (const step of steps) {
+    if (step.state !== 'accepted') continue;
+    const keys = identityKeys(step, workspaceCurrency);
+    for (const key of keys.strong) if (!firstStrong.has(key)) firstStrong.set(key, step.id);
+    for (const key of keys.probable) if (!firstProbable.has(key)) firstProbable.set(key, step.id);
+  }
   for (const step of steps) {
     if (!isUnresolved(step)) continue;
     const keys = identityKeys(step, workspaceCurrency);
@@ -114,8 +121,6 @@ export function classifySteps(steps: readonly StoredStep[], options: PlanOptions
       classes.set(step.id, { category: 'completed' });
     } else if (step.state === 'failed') {
       classes.set(step.id, { category: 'failed', reason: 'failed', message: step.failureReason || 'Could not be rebuilt' });
-    } else if (step.state === 'needs-recheck') {
-      classes.set(step.id, { category: 'needsRecheck', reason: 'needs-recheck', message: 'Books changed: recheck' });
     } else if (missingBillProperty(step)) {
       classes.set(step.id, { category: 'needsInput', reason: 'property-required', message: 'Choose property' });
     } else if (duplicates.has(step.id)) {
@@ -129,6 +134,8 @@ export function classifySteps(steps: readonly StoredStep[], options: PlanOptions
       });
     } else if (options.riskOf(step.command) === 'high') {
       classes.set(step.id, { category: 'separateConfirmation', reason: 'high-risk', message: 'High-risk: confirm separately' });
+    } else if (step.state === 'needs-recheck') {
+      classes.set(step.id, { category: 'needsRecheck', reason: 'needs-recheck', message: 'Books changed: recheck' });
     } else {
       classes.set(step.id, { category: 'ready' });
     }
@@ -150,6 +157,12 @@ function amountsOf(step: StoredStep, workspaceCurrency: string): { currency: str
       return { currency, acceptedCents: amount, payableCents: posts ? Math.max(0, amount - paid) : 0, paidCents: paid, cashCents: 0 };
     }
     return { currency, acceptedCents: amount, payableCents: 0, paidCents: paid, cashCents: 0 };
+  }
+  if (step.command === 'payment.receive') {
+    const amount = typeof wrapper?.amountCents === 'number' ? Math.max(0, Math.round(wrapper.amountCents)) : 0;
+    const outgoing = typeof wrapper?.vendorId === 'string' && wrapper.vendorId.trim() !== '';
+    const currency = asText(wrapper?.currency) || workspaceCurrency;
+    return { currency, acceptedCents: amount, payableCents: 0, paidCents: amount, cashCents: outgoing ? -amount : amount };
   }
   return { currency: workspaceCurrency, acceptedCents: 0, payableCents: 0, paidCents: 0, cashCents: 0 };
 }

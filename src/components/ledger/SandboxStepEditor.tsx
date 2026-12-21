@@ -44,6 +44,8 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const firstField = useRef<HTMLInputElement | HTMLSelectElement | null>(null);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const locked = saving || busy;
 
   const initial = JSON.stringify(kind === 'bill' ? billInitial : kind === 'invoice' ? invoiceInitial : journalInitial);
   const current = JSON.stringify(kind === 'bill' ? bill : kind === 'invoice' ? invoice : journal);
@@ -54,14 +56,15 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
   useEffect(() => { firstField.current?.focus(); }, [step.id]);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || locked) return;
+      if (!formRef.current || !(event.target instanceof Node) || !formRef.current.contains(event.target)) return;
       event.preventDefault();
       event.stopPropagation();
       onCancel();
     };
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [onCancel]);
+  }, [onCancel, locked]);
 
   if (!kind) {
     return (
@@ -91,55 +94,55 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
   const fieldLabel = (id: string, label: string) => <label htmlFor={id} className="block text-xs font-medium text-[var(--muted)] mb-1">{label}</label>;
 
   return (
-    <form onSubmit={e => void submit(e)} className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-3" aria-label={t('Edit {title}', { title: step.preview.title })}>
+    <form ref={formRef} onSubmit={e => void submit(e)} className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-3" aria-label={t('Edit {title}', { title: step.preview.title })}>
       <fieldset className="border-0 p-0 m-0 space-y-3">
         <legend className="sr-only">{t('Edit {title}', { title: step.preview.title })}</legend>
       {kind === 'bill' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             {fieldLabel(`${baseId}-vendor`, t('Vendor'))}
-            <input ref={el => { if (el) firstField.current = el; }} id={`${baseId}-vendor`} className="input-field w-full" value={bill.vendorName} onChange={e => setBill({ ...bill, vendorName: e.target.value })} />
+            <input ref={el => { if (el) firstField.current = el; }} id={`${baseId}-vendor`} className="input-field w-full" readOnly={locked} value={bill.vendorName} onChange={e => setBill({ ...bill, vendorName: e.target.value })} />
           </div>
           <div>
             {fieldLabel(`${baseId}-number`, t('Bill number'))}
-            <input id={`${baseId}-number`} className="input-field w-full" value={bill.number} onChange={e => setBill({ ...bill, number: e.target.value })} />
+            <input id={`${baseId}-number`} className="input-field w-full" readOnly={locked} value={bill.number} onChange={e => setBill({ ...bill, number: e.target.value })} />
           </div>
           <div>
             {fieldLabel(`${baseId}-date`, t('Bill date'))}
-            <input id={`${baseId}-date`} type="date" className="input-field w-full" value={bill.date.slice(0, 10)} onChange={e => setBill({ ...bill, date: e.target.value })} />
+            <input id={`${baseId}-date`} type="date" className="input-field w-full" readOnly={locked} value={bill.date.slice(0, 10)} onChange={e => setBill({ ...bill, date: e.target.value })} />
           </div>
           <div>
             {fieldLabel(`${baseId}-due`, t('Due date'))}
-            <input id={`${baseId}-due`} type="date" className="input-field w-full" value={bill.dueDate.slice(0, 10)} onChange={e => setBill({ ...bill, dueDate: e.target.value })} />
+            <input id={`${baseId}-due`} type="date" className="input-field w-full" readOnly={locked} value={bill.dueDate.slice(0, 10)} onChange={e => setBill({ ...bill, dueDate: e.target.value })} />
           </div>
           <div>
             {fieldLabel(`${baseId}-amount`, t('Amount'))}
-            <MoneyInput id={`${baseId}-amount`} value={bill.amountCents} currency={bill.currency || currency} onChange={amountCents => setBill({ ...bill, amountCents })} />
+            <MoneyInput id={`${baseId}-amount`} value={bill.amountCents} currency={bill.currency || currency} disabled={locked} onChange={amountCents => setBill({ ...bill, amountCents })} />
           </div>
           <div>
             {fieldLabel(`${baseId}-currency`, t('Currency'))}
-            <input id={`${baseId}-currency`} className="input-field w-full" maxLength={10} value={bill.currency} onChange={e => setBill({ ...bill, currency: e.target.value.toUpperCase() })} />
+            <input id={`${baseId}-currency`} className="input-field w-full" maxLength={10} readOnly={locked} value={bill.currency} onChange={e => setBill({ ...bill, currency: e.target.value.toUpperCase() })} />
           </div>
           <div>
             {fieldLabel(`${baseId}-project`, t('Property'))}
             {projects.length > 0 ? (
-              <select id={`${baseId}-project`} className="input-field w-full" value={bill.projectId} onChange={e => setBill({ ...bill, projectId: e.target.value })}>
+              <select id={`${baseId}-project`} className="input-field w-full" disabled={locked} value={bill.projectId} onChange={e => setBill({ ...bill, projectId: e.target.value })}>
                 <option value="">{t('Choose property')}</option>
                 {projects.map(project => <option key={project.id} value={project.id}>{project.name || project.id}</option>)}
               </select>
             ) : (
-              <input id={`${baseId}-project`} className="input-field w-full" value={bill.projectId} onChange={e => setBill({ ...bill, projectId: e.target.value })} />
+              <input id={`${baseId}-project`} className="input-field w-full" readOnly={locked} value={bill.projectId} onChange={e => setBill({ ...bill, projectId: e.target.value })} />
             )}
           </div>
           <div>
             {fieldLabel(`${baseId}-account`, t('Category'))}
             {accounts.length > 0 ? (
-              <select id={`${baseId}-account`} className="input-field w-full" value={bill.accountId} onChange={e => setBill({ ...bill, accountId: e.target.value })}>
+              <select id={`${baseId}-account`} className="input-field w-full" disabled={locked} value={bill.accountId} onChange={e => setBill({ ...bill, accountId: e.target.value })}>
                 <option value="">—</option>
                 {accounts.map(account => <option key={account.id} value={account.id}>{[account.code, account.name || account.id].filter(Boolean).join(' ')}</option>)}
               </select>
             ) : (
-              <input id={`${baseId}-account`} className="input-field w-full" value={bill.accountId} onChange={e => setBill({ ...bill, accountId: e.target.value })} />
+              <input id={`${baseId}-account`} className="input-field w-full" readOnly={locked} value={bill.accountId} onChange={e => setBill({ ...bill, accountId: e.target.value })} />
             )}
           </div>
         </div>
@@ -149,27 +152,27 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             {fieldLabel(`${baseId}-customer`, t('Customer'))}
-            <input ref={el => { if (el) firstField.current = el; }} id={`${baseId}-customer`} className="input-field w-full" value={invoice.customerName} onChange={e => setInvoice({ ...invoice, customerName: e.target.value })} />
+            <input ref={el => { if (el) firstField.current = el; }} id={`${baseId}-customer`} className="input-field w-full" readOnly={locked} value={invoice.customerName} onChange={e => setInvoice({ ...invoice, customerName: e.target.value })} />
           </div>
           <div>
             {fieldLabel(`${baseId}-number`, t('Invoice number'))}
-            <input id={`${baseId}-number`} className="input-field w-full" value={invoice.number} onChange={e => setInvoice({ ...invoice, number: e.target.value })} />
+            <input id={`${baseId}-number`} className="input-field w-full" readOnly={locked} value={invoice.number} onChange={e => setInvoice({ ...invoice, number: e.target.value })} />
           </div>
           <div>
             {fieldLabel(`${baseId}-date`, t('Bill date'))}
-            <input id={`${baseId}-date`} type="date" className="input-field w-full" value={invoice.date.slice(0, 10)} onChange={e => setInvoice({ ...invoice, date: e.target.value })} />
+            <input id={`${baseId}-date`} type="date" className="input-field w-full" readOnly={locked} value={invoice.date.slice(0, 10)} onChange={e => setInvoice({ ...invoice, date: e.target.value })} />
           </div>
           <div>
             {fieldLabel(`${baseId}-due`, t('Due date'))}
-            <input id={`${baseId}-due`} type="date" className="input-field w-full" value={invoice.dueDate.slice(0, 10)} onChange={e => setInvoice({ ...invoice, dueDate: e.target.value })} />
+            <input id={`${baseId}-due`} type="date" className="input-field w-full" readOnly={locked} value={invoice.dueDate.slice(0, 10)} onChange={e => setInvoice({ ...invoice, dueDate: e.target.value })} />
           </div>
           <div>
             {fieldLabel(`${baseId}-amount`, t('Amount'))}
-            <MoneyInput id={`${baseId}-amount`} value={invoice.amountCents} currency={invoice.currency || currency} onChange={amountCents => setInvoice({ ...invoice, amountCents })} />
+            <MoneyInput id={`${baseId}-amount`} value={invoice.amountCents} currency={invoice.currency || currency} disabled={locked} onChange={amountCents => setInvoice({ ...invoice, amountCents })} />
           </div>
           <div>
             {fieldLabel(`${baseId}-currency`, t('Currency'))}
-            <input id={`${baseId}-currency`} className="input-field w-full" maxLength={10} value={invoice.currency} onChange={e => setInvoice({ ...invoice, currency: e.target.value.toUpperCase() })} />
+            <input id={`${baseId}-currency`} className="input-field w-full" maxLength={10} readOnly={locked} value={invoice.currency} onChange={e => setInvoice({ ...invoice, currency: e.target.value.toUpperCase() })} />
           </div>
         </div>
       )}
@@ -179,11 +182,11 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               {fieldLabel(`${baseId}-date`, t('Journal date'))}
-              <input ref={el => { if (el) firstField.current = el; }} id={`${baseId}-date`} type="date" className="input-field w-full" value={journal.date.slice(0, 10)} onChange={e => setJournal({ ...journal, date: e.target.value })} />
+              <input ref={el => { if (el) firstField.current = el; }} id={`${baseId}-date`} type="date" className="input-field w-full" readOnly={locked} value={journal.date.slice(0, 10)} onChange={e => setJournal({ ...journal, date: e.target.value })} />
             </div>
             <div>
               {fieldLabel(`${baseId}-description`, t('Description'))}
-              <input id={`${baseId}-description`} className="input-field w-full" value={journal.description} onChange={e => setJournal({ ...journal, description: e.target.value })} />
+              <input id={`${baseId}-description`} className="input-field w-full" readOnly={locked} value={journal.description} onChange={e => setJournal({ ...journal, description: e.target.value })} />
             </div>
           </div>
           <div className="space-y-2">
@@ -191,7 +194,7 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
               <div key={lineKeys[position]} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <div>
                   {fieldLabel(`${baseId}-line-${position}-account`, t('Line {number}', { number: position + 1 }))}
-                  <select id={`${baseId}-line-${position}-account`} className="input-field w-full" value={line.accountId} onChange={e => {
+                  <select id={`${baseId}-line-${position}-account`} className="input-field w-full" disabled={locked} value={line.accountId} onChange={e => {
                     const lines = journal.lines.map((row, i) => i === position ? { ...row, accountId: e.target.value } : row);
                     setJournal({ ...journal, lines });
                   }}>
@@ -201,14 +204,14 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
                 </div>
                 <div>
                   {fieldLabel(`${baseId}-line-${position}-amount`, t('Debit or credit amount'))}
-                  <MoneyInput id={`${baseId}-line-${position}-amount`} value={line.amountCents} currency={currency} onChange={amountCents => {
+                  <MoneyInput id={`${baseId}-line-${position}-amount`} value={line.amountCents} currency={currency} disabled={locked} onChange={amountCents => {
                     const lines = journal.lines.map((row, i) => i === position ? { ...row, amountCents } : row);
                     setJournal({ ...journal, lines });
                   }} />
                 </div>
                 <div>
                   {fieldLabel(`${baseId}-line-${position}-description`, t('Description'))}
-                  <input id={`${baseId}-line-${position}-description`} className="input-field w-full" value={line.description} onChange={e => {
+                  <input id={`${baseId}-line-${position}-description`} className="input-field w-full" readOnly={locked} value={line.description} onChange={e => {
                     const lines = journal.lines.map((row, i) => i === position ? { ...row, description: e.target.value } : row);
                     setJournal({ ...journal, lines });
                   }} />
@@ -234,7 +237,7 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
       </ExpandableSection>}
 
       <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" className="btn-tonal" onClick={onCancel} disabled={saving}>{t('Cancel')}</button>
+        <button type="button" className="btn-tonal" onClick={onCancel} disabled={locked}>{t('Cancel')}</button>
         <AsyncButton type="submit" variant="primary" size="sm" loading={saving || busy} loadingText={t('Saving…')}>{t('Save changes')}</AsyncButton>
       </div>
       </fieldset>

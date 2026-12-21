@@ -100,6 +100,8 @@ export interface ReviewReceipt {
   acceptedSteps: number;
   amounts: MoneySummary[];
   outcomes: string[];
+  /** Authoritative at commit time: whether any accepted step queued an external effect or callback. */
+  delivery: 'none' | 'pending' | 'unknown';
   /** True when the books were not changed because nothing was eligible. */
   empty: boolean;
 }
@@ -215,18 +217,34 @@ export function withBillFields(input: unknown, fields: Partial<BillProposalField
   if (fields.number !== undefined) next.number = fields.number;
   if (fields.date !== undefined) next.date = fields.date;
   if (fields.dueDate !== undefined) next.dueDate = fields.dueDate;
-  if (fields.amountCents !== undefined) next.amountCents = fields.amountCents;
   if (fields.currency !== undefined && fields.currency.trim()) next.currency = fields.currency.trim();
   if (fields.projectId !== undefined) {
     if (fields.projectId.trim()) next.projectId = fields.projectId.trim();
     else delete next.projectId;
   }
-  if (fields.accountId !== undefined && fields.accountId.trim()) {
-    const splits = Array.isArray(bill.splits) ? bill.splits.map(asObject).filter((row): row is Json => row !== null) : [];
-    next.splits = splits.length > 0
-      ? splits.map(row => ({ ...row, accountId: fields.accountId!.trim() }))
-      : [{ accountId: fields.accountId.trim(), amountCents: cents(bill.amountCents), description: text(bill.vendorName) || text(bill.number) }];
+  const rawSplits = Array.isArray(bill.splits) ? bill.splits.map(asObject).filter((row): row is Json => row !== null) : [];
+  let splits = rawSplits.map(row => ({ ...row }));
+  let splitsChanged = false;
+  const newAccount = fields.accountId?.trim();
+  if (newAccount && (splits.length === 0 || text(splits[0]?.accountId) !== newAccount)) {
+    splits = splits.length > 0
+      ? splits.map(row => ({ ...row, accountId: newAccount }))
+      : [{ accountId: newAccount, amountCents: cents(bill.amountCents), description: text(bill.vendorName) || text(bill.number) }];
+    splitsChanged = true;
   }
+  if (fields.amountCents !== undefined) {
+    next.amountCents = fields.amountCents;
+    if (fields.amountCents !== cents(bill.amountCents)) {
+      if (splits.length > 1) {
+        throw new Error('This bill has split lines. Change the split amounts before changing the total.');
+      }
+      if (splits.length === 1) {
+        splits = [{ ...splits[0], amountCents: fields.amountCents }];
+        splitsChanged = true;
+      }
+    }
+  }
+  if (splitsChanged) next.splits = splits;
   return { ...wrapper, bill: next };
 }
 
@@ -252,7 +270,13 @@ export function withInvoiceFields(input: unknown, fields: Partial<InvoiceProposa
   if (fields.number !== undefined) next.number = fields.number;
   if (fields.date !== undefined) next.date = fields.date;
   if (fields.dueDate !== undefined) next.dueDate = fields.dueDate;
-  if (fields.amountCents !== undefined) next.amountCents = fields.amountCents;
+  if (fields.amountCents !== undefined) {
+    const items = Array.isArray(invoice.items) ? invoice.items : [];
+    if (fields.amountCents !== cents(invoice.amountCents) && items.length > 0) {
+      throw new Error('This invoice has line items. Change the line amounts before changing the total.');
+    }
+    next.amountCents = fields.amountCents;
+  }
   if (fields.currency !== undefined && fields.currency.trim()) next.currency = fields.currency.trim();
   return { ...wrapper, invoice: next };
 }

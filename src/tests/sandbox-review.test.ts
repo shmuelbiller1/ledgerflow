@@ -135,6 +135,7 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     t.after(() => cold.terminate());
     const accepted = await reviewSandbox(request(f.owner), f.scope, acceptReceipt, cold);
     assert.deepEqual(accepted.accepted, [customer.id, invoice.id, receipt.id]);
+    assert.equal(accepted.receipt?.delivery, 'pending', 'the receipt names the queued external delivery');
     assert.deepEqual(accepted.steps.map(step => step.state), ['accepted', 'accepted', 'accepted', 'pending']);
     assert.equal((await live.doc(`invoices/${invoiceId}`).get()).data()?.amountPaidCents, 3000);
     assert.equal((await live.doc(`payments/${paymentId}`).get()).data()?.number, 'PAY-0019');
@@ -563,6 +564,7 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     assert.equal(accepted.receipt?.outcomes.length, 5);
     assert.equal(accepted.receipt?.empty, false);
     assert.equal(accepted.receipt?.decidedBy, f.owner.uid);
+    assert.equal(accepted.receipt?.delivery, 'none', 'accepting bills queues no external delivery');
     assert.equal(accepted.receipt?.skipped.find(row => row.stepId === dup.id)?.reason, 'duplicate');
     assert.equal(accepted.steps.find(step => step.id === dup.id)?.state, 'pending', 'the duplicate stays in the draft, never accepted');
     assert.equal(await f.count('bills'), 5);
@@ -620,6 +622,12 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     const afterFailures = await f.change({ kind: 'review' });
     assert.deepEqual(afterFailures.steps.map(step => step.input), patched.steps.map(step => step.input));
     assert.equal(await f.count('bills'), 0);
+
+    const baseInput = billStep(f, 'B-201', 2, 5_000, 'E-201').input;
+    const recategorized = await f.change({ kind: 'edit', revision: afterFailures.revision, stepId: first.id,
+      input: { bill: { ...baseInput.bill, splits: [{ ...baseInput.bill.splits[0], accountId: f.id('cogs') }] } } });
+    assert.equal(recategorized.steps.find(step => step.id === first.id)?.state, 'needs-recheck',
+      'a category edit is compared with the input it replaces, not with its own replay');
   });
 
   test('#1345: ledger-health refresh keeps a pending bill review valid; a genuine workspace currency change invalidates it', { timeout: 10_000 }, async t => {

@@ -77,9 +77,9 @@ async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: Store
   }
 }
 
-/** True when an edit changes only the bill's property, leaving every other proposed field alone. */
-function propertyOnlyEdit(step: StoredStep, fresh: StoredStep): boolean {
-  if (step.command !== 'bill.create' || fresh.command !== 'bill.create') return false;
+/** True when an edit changes only the bill's property, compared with the input it replaces. */
+function propertyOnlyEdit(command: string, previousInput: unknown, currentInput: unknown): boolean {
+  if (command !== 'bill.create') return false;
   const withoutProject = (input: unknown) => {
     const wrapper = input && typeof input === 'object' && !Array.isArray(input) ? { ...(input as Record<string, unknown>) } : undefined;
     const bill = wrapper && wrapper.bill && typeof wrapper.bill === 'object' && !Array.isArray(wrapper.bill) ? { ...(wrapper.bill as Record<string, unknown>) } : undefined;
@@ -87,11 +87,12 @@ function propertyOnlyEdit(step: StoredStep, fresh: StoredStep): boolean {
     delete bill.projectId;
     return { ...wrapper, bill };
   };
-  return requestPayloadHash(withoutProject(step.input)) === requestPayloadHash(withoutProject(fresh.input));
+  return requestPayloadHash(previousInput) !== requestPayloadHash(currentInput)
+    && requestPayloadHash(withoutProject(previousInput)) === requestPayloadHash(withoutProject(currentInput));
 }
 
 /** Re-run commands, never copy overlay rows, even for a human edit or a version recheck. */
-export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps: readonly StoredStep[], strict: boolean, edited = new Set<string>()) {
+export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps: readonly StoredStep[], strict: boolean, edited: ReadonlyMap<string, unknown> = new Map()) {
   await clearDraft(phase.runner, await overlayTables(phase.runner));
   const changed = new Set<string>();
   const failed = new Set<string>();
@@ -105,9 +106,10 @@ export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps:
     if (!editedHere && liveChanged) changed.add(step.id);
     if (fresh.state !== 'failed') {
       if (editedHere) {
-        // A person already saw the new preview for this edit. A property-only change keeps every
-        // recorded figure, so the step is ready; any other edit asks for a fresh explicit decision.
-        fresh.state = propertyOnlyEdit(step, fresh) || step.state === 'failed' ? 'pending' : 'needs-recheck';
+        // A person already saw the new preview for this edit. A property-only change compared with
+        // the input it replaces keeps every recorded figure, so the step is ready; any other edit
+        // asks for a fresh explicit decision.
+        fresh.state = propertyOnlyEdit(step.command, edited.get(step.id), step.input) || step.state === 'failed' ? 'pending' : 'needs-recheck';
       } else if (liveChanged || step.state === 'needs-recheck') {
         fresh.state = 'needs-recheck';
       }

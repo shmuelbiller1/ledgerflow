@@ -176,9 +176,9 @@ function stepIds(ids: readonly string[], steps: readonly StoredStep[]): Set<stri
   return found;
 }
 
-function acceptanceList(active: StoredStep[], intent: Extract<SandboxReviewIntent, { kind: 'accept' }>, workspace: Record<string, unknown>) {
+function acceptanceList(steps: StoredStep[], intent: Extract<SandboxReviewIntent, { kind: 'accept' }>, workspace: Record<string, unknown>) {
   try {
-    return planAcceptance(active, intent, planOptions(workspace), planGate);
+    return planAcceptance(steps, intent, planOptions(workspace), planGate);
   } catch (err) {
     return refusalOf(err);
   }
@@ -186,7 +186,7 @@ function acceptanceList(active: StoredStep[], intent: Extract<SandboxReviewInten
 
 /** The person-safe editable view and server-calculated selection plan; never changes a draft or a book. */
 export async function previewSandboxSelection(req: Request, scope: Scope,
-  intent: { stepIds?: string[]; revision?: string } = {}, db: Firestore = getDb()): Promise<SandboxReview> {
+  intent: { stepIds?: string[]; confirmRechecked?: string[]; revision?: string } = {}, db: Firestore = getDb()): Promise<SandboxReview> {
   const user = person(req);
   if (user.assistantSandboxId) throw new CommandRefusal('Only the person can plan a selection', 403, 'ASSISTANT_CANNOT_COMMIT');
   let id: string;
@@ -207,7 +207,9 @@ export async function previewSandboxSelection(req: Request, scope: Scope,
   if (intent.revision && intent.revision !== current.revision) return { ...current, outcome: 'review-changed' };
   if (intent.stepIds) {
     try {
-      const selected: ReviewSelectionPlan = planSelection(all, { stepIds: intent.stepIds }, planOptions(workspace, current.revision), planGate);
+      const selected: ReviewSelectionPlan = planSelection(all,
+        { stepIds: intent.stepIds, ...(intent.confirmRechecked ? { confirmRechecked: intent.confirmRechecked } : {}) },
+        planOptions(workspace, current.revision), planGate);
       current.plan = { ...current.plan!, selected };
     } catch (err) { refusalOf(err); }
   }
@@ -218,10 +220,10 @@ async function rebuild(batch: SandboxBatch, actor: ReviewActor, steps: StoredSte
   return batch.draft(actor.sandboxId, phase => rebuildDraft(phase, actor, steps, strict));
 }
 
-async function applySelection(batch: SandboxBatch, actor: ReviewActor, active: StoredStep[],
+async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: StoredStep[], active: StoredStep[],
   intent: Extract<SandboxReviewIntent, { kind: 'accept' }>, callbacks: CommandAfterCommit[]): Promise<SandboxReview> {
   const id = actor.sandboxId;
-  const planned = acceptanceList(active, intent, actor.workspace);
+  const planned = acceptanceList(all, intent, actor.workspace);
   const selected = planned.selected;
   const { rows, changed } = await rebuild(batch, actor, active, false);
   if (selected.some(step => changed.has(step.id))) {
@@ -259,6 +261,8 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, active: S
   const skipped = intent.stepIds ? [] : rows.filter(row => !accepted.has(row.id)).map(row => row.id);
   const final = await stepsOf(batch.runner, id);
   const acceptedRows = rows.filter(row => accepted.has(row.id));
+  const delivery = acceptedRows.some(row => Array.isArray(row.preview.effects) && row.preview.effects.length > 0)
+    ? 'pending' : 'none';
   const receipt: Omit<ReviewReceipt, 'revision'> = {
     sandboxId: id,
     decidedBy: actor.user.uid,
@@ -269,6 +273,7 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, active: S
     acceptedSteps: accepted.size,
     amounts: planned.amounts,
     outcomes: acceptedRows.map(row => row.preview.title),
+    delivery,
     empty: accepted.size === 0,
   };
   return response(id, final, accepted.size ? 'accepted' : 'review', [...accepted], skipped, { workspace: actor.workspace, personId: actor.user.uid, receipt });
@@ -314,10 +319,11 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
     stepIds([intent.stepId], active);
     const target = active.find(step => step.id === intent.stepId)!;
     assertEditableInput(target, intent.input);
+    const previous = new Map<string, unknown>([[intent.stepId, target.input]]);
     const edited = active.map(step => step.id === intent.stepId
       ? { ...step, input: intent.input, preview: { ...step.preview, originalInput: step.preview.originalInput ?? step.input } }
       : step);
-    await batch.draft(id, phase => rebuildDraft(phase, actor, edited, true, new Set([intent.stepId])));
+    await batch.draft(id, phase => rebuildDraft(phase, actor, edited, true, previous));
   } else if (intent.kind === 'edit-many') {
     const ids = stepIds(intent.stepIds, active);
     const patch = intent.patch;
@@ -334,14 +340,16 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
       const found = await batch.runner.query(`select id from ${db.tableSource('chartAccounts')} where workspace_id = $1 and id = $2`, [actor.workspaceId, patch.accountId.trim()]);
       if (found.rowCount !== 1) throw new CommandRefusal('Choose an account in these books', 409, 'SANDBOX_LINK_NOT_FOUND', { field: 'accountId' });
     }
+    const previous = new Map<string, unknown>();
     const edited = active.map(step => {
       if (!ids.has(step.id)) return step;
       if (step.command !== 'bill.create') throw new CommandRefusal('Bulk property and category edits apply to proposed bills only', 409, 'SANDBOX_EDIT_UNSUPPORTED', { stepId: step.id });
       const next = withBillFields(step.input, patch);
       assertEditableInput(step, next);
+      previous.set(step.id, step.input);
       return { ...step, input: next, preview: { ...step.preview, originalInput: step.preview.originalInput ?? step.input } };
     });
-    await batch.draft(id, phase => rebuildDraft(phase, actor, edited, true, ids));
+    await batch.draft(id, phase => rebuildDraft(phase, actor, edited, true, previous));
   } else {
     const ids = stepIds(intent.stepIds ?? [], active);
     const removed = intent.kind === 'reject' ? active.filter(row => ids.has(row.id)) : [];
@@ -421,7 +429,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       await rebuild(batch, actor, active, false);
       result = response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
     } else if (intent.kind === 'accept') {
-      result = await applySelection(batch, actor, active, intent, callbacks);
+      result = await applySelection(batch, actor, all, active, intent, callbacks);
     } else {
       result = await editDraft(batch, db, actor, all, active, intent, issuedRole !== undefined || assistantClaims(req) !== undefined);
     }

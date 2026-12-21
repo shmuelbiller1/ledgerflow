@@ -109,7 +109,7 @@ protected source evidence. `E-105` starts without a property.
 
 - Before the fix, the plan shows 4 ready bills and `$540.00`; the duplicate is excluded and `E-105`
   is in Needs your input (`property-required`, "Choose property").
-- The property-only edit gives `E-105` the correct property in the fixture ("North Yard"); the plan
+- The property-only edit gives `E-105` the correct property in the fixture ("House 5"); the plan
   then shows **5 ready bills** and **`$720.00` payable**.
 - Accept all five writes **5 live bills**, **5 transactions**, **AP `-$720.00`** and **cash `$0.00`**.
   The receipt returns **`$720.00` payable**, **`$0.00` paid**, accepted records/steps and the skipped

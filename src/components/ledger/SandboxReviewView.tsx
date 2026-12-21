@@ -182,11 +182,12 @@ export default function SandboxReviewView() {
     if (!base || !plan || selected.size === 0) { setSelectionPlan(null); setSelectionError(null); return; }
     if (!revision) return;
     let on = true;
-    runCommand({ path: `${base}/plan`, method: 'POST', body: { stepIds: [...selected], revision }, parse: parseReview })
+    const confirmRechecked = [...selected].filter(id => shownReview?.steps.find(step => step.id === id)?.state === 'needs-recheck');
+    runCommand({ path: `${base}/plan`, method: 'POST', body: { stepIds: [...selected], ...(confirmRechecked.length ? { confirmRechecked } : {}), revision }, parse: parseReview })
       .then(next => { if (on) { setSelectionPlan(next.plan?.selected ?? null); setSelectionError(null); } })
       .catch(err => { if (on) { setSelectionPlan(null); setSelectionError(message(err)); } });
     return () => { on = false; };
-  }, [base, plan, revision, selected]);
+  }, [base, plan, revision, selected, shownReview]);
 
   // the same trial balance route as the Reports tab, run through the sandbox handle (SBX-1 read tool)
   useEffect(() => {
@@ -205,8 +206,10 @@ export default function SandboxReviewView() {
     try {
       const next = await work();
       if (next) { setReview(next); refreshList(); } else refresh();
-      if (done) toast.success(t(done));
-      setSelected(new Set());
+      const changed = next?.outcome === 'review-changed';
+      if (changed) toast.warning(t('The books changed since review. Look at the marked steps, then accept again.'));
+      else if (done) toast.success(t(done));
+      if (!changed) setSelected(new Set());
     } catch (err) {
       const body = err instanceof ServerCommandError ? err.body as { code?: string; details?: { stepId?: string; preview?: StepPreview } } : undefined;
       if (body?.code === 'SANDBOX_HIGH_RISK_CONFIRM' && body.details?.stepId && body.details.preview) {
@@ -223,7 +226,6 @@ export default function SandboxReviewView() {
     const next = await runCommand({ path: `${base}/accept`, method: 'POST', parse: parseReview,
       body: { revision: review.revision, ...(stepIds ? { stepIds } : {}), ...(rechecked.length ? { confirmRechecked: rechecked } : {}), ...(confirmHighRisk ? { confirmHighRisk } : {}) } });
     if (confirmHighRisk) closeDialog();
-    if (next.outcome === 'review-changed') toast.warning(t('The books changed since review. Look at the marked steps, then accept again.'));
     return next;
   }, undefined);
   const reject = (stepIds?: string[]) => review && act(() => runCommand({ path: `${base}/reject`, method: 'POST', parse: parseReview, body: { revision: review.revision, ...(stepIds ? { stepIds } : {}) } }),
@@ -241,6 +243,10 @@ export default function SandboxReviewView() {
     setBusy(true);
     try {
       const next = await runCommand({ path: `${base}/steps/${stepId}`, method: 'PUT', body: { input, revision: shownReview.revision }, parse: parseReview });
+      if (next.outcome === 'review-changed') {
+        setReview(next); refreshList();
+        throw new Error(t('The books changed since review. Review the changes, then try again.'));
+      }
       setReview(next); refreshList(); setEditing(null); setEditorDirty(false); toast.success(t('Changes saved to the draft'));
     } catch (err) {
       throw new Error(message(err), { cause: err });
@@ -258,13 +264,13 @@ export default function SandboxReviewView() {
   };
 
   const applyBulk = () => {
-    if (!shownReview || selected.size === 0) return;
+    if (!shownReview || bulkEligible.length === 0) return;
     const patch = { ...(bulkProjectId ? { projectId: bulkProjectId } : {}), ...(bulkAccountId ? { accountId: bulkAccountId } : {}) };
     if (!patch.projectId && !patch.accountId) return;
     void act(async () => {
       const next = await runCommand({ path: `${base}/steps/edit-many`, method: 'POST', parse: parseReview,
-        body: { revision: shownReview.revision, stepIds: [...selected], patch } });
-      setBulkProjectId(''); setBulkAccountId('');
+        body: { revision: shownReview.revision, stepIds: bulkEligible.map(step => step.id), patch } });
+      if (next.outcome !== 'review-changed') { setBulkProjectId(''); setBulkAccountId(''); }
       return next;
     }, 'Changes saved to the draft');
   };
@@ -307,7 +313,7 @@ export default function SandboxReviewView() {
     const category = categoryOf(step.id);
     const editable = editableKind(step.command) !== null && step.state !== 'accepted' && step.state !== 'rejected' && step.state !== 'undone';
     const selectable = plan ? (category === 'ready' || category === 'needsRecheck') : (step.state === 'pending' || step.state === 'needs-recheck');
-    const acceptable = plan ? (category === 'ready' || category === 'needsRecheck') : (step.state === 'pending' || step.state === 'needs-recheck');
+    const acceptable = plan ? (category === 'ready' || category === 'needsRecheck' || category === 'separateConfirmation') : (step.state === 'pending' || step.state === 'needs-recheck');
     const reason = statusOf(step);
     const sourceRef = sourceReferenceOf(step);
     const property = propertyOf(step, projects);
@@ -351,7 +357,7 @@ export default function SandboxReviewView() {
         <div className="flex flex-wrap gap-1 items-start justify-end">
           <button type="button" className={button} aria-haspopup="dialog" aria-describedby={ids.title} onClick={() => { rememberFocus(); setPreviewing(step); }}>{t('Preview')}</button>
           {acceptable && <button type="button" className={button} aria-describedby={ids.title} disabled={approvalBlocked} onClick={() => void accept([step.id])}>{t('Accept')}</button>}
-          {editable && <button type="button" className={button} aria-label={t('Edit {title}', { title: step.preview.title })} aria-describedby={ids.title} disabled={approvalBlocked && !busy} onClick={() => { setEditing(step.id); setEditorDirty(false); }}><Pencil className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Edit')}</button>}
+          {editable && <button type="button" className={button} aria-label={t('Edit {title}', { title: step.preview.title })} aria-describedby={ids.title} disabled={approvalBlocked} onClick={() => { setEditing(step.id); setEditorDirty(false); }}><Pencil className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Edit')}</button>}
           {step.state !== 'accepted' && step.state !== 'rejected' && step.state !== 'undone' && <button type="button" className={button} aria-describedby={ids.title} disabled={approvalBlocked} onClick={() => void reject([step.id])}>{t('Remove')}</button>}
           {isActive && plan && (
             <>
@@ -367,7 +373,7 @@ export default function SandboxReviewView() {
               step={step}
               currency={currency}
               projects={projects}
-              accounts={accounts}
+              accounts={editableKind(step.command) === 'journal' ? allAccounts : accounts}
               busy={busy}
               onDirtyChange={setEditorDirty}
               onSave={input => saveEdit(step.id, input)}
@@ -457,7 +463,7 @@ export default function SandboxReviewView() {
                     <div><dt className="text-xs text-[var(--muted)]">{t('Cash effect')}</dt><dd className="font-semibold tabular-nums"><bdi>{moneyList(plan.amounts, 'cashCents') || formatCurrency(0, currency)}</bdi></dd></div>
                   </dl>
                 )}
-                <p className="text-xs text-[var(--muted)]">{t('No payment is made by accepting these bills.')}</p>
+                <p className="text-xs text-[var(--muted)]">{t('Amounts are from the proposed steps, not totals from the posted ledger.')}</p>
                 {plan.skipped.length > 0 && (
                   <ul className="text-xs text-[var(--muted)] space-y-1">
                     {plan.skipped.map(entry => {
@@ -565,7 +571,8 @@ export default function SandboxReviewView() {
                       return record ? `${t('Record {id}', { id: record })}` : '';
                     }).filter(Boolean).join(' · ')}
                   </p>
-                  <p className="text-xs text-[var(--muted)]">{t('Delivery state')}: {t('No external delivery')}</p>
+                  <p className="text-xs text-[var(--muted)]">{t('Delivery state')}: {t(receipt.delivery === 'pending' ? 'Delivery pending; check notifications' : receipt.delivery === 'unknown' ? 'Delivery state not available' : 'No external delivery')}</p>
+                  <p className="text-xs text-[var(--muted)]">{t('Amounts are from the accepted proposals, not totals from the posted ledger.')}</p>
                 </>
               )}
               {receipt.skipped.length > 0 && (

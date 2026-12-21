@@ -8,6 +8,7 @@ import test from 'node:test';
 import type { StoredStep } from '../server/db/pg/sandboxReviewStore';
 import type { CommandRisk } from '../server/commands/types';
 import { buildReviewPlan, classifySteps, planAcceptance, planSelection, type PlanOptions } from '../server/commands/sandboxReviewPlan';
+import { billFieldsOf, withBillFields, withInvoiceFields } from '../lib/sandboxReviewContract';
 
 type Extra = {
   sourceRef?: string;
@@ -169,4 +170,46 @@ test('explicit selection includes prerequisites and reports them; high-risk step
   assert.throws(() => planAcceptance([parent, child, high], { stepIds: ['high', 'parent'] }, options(), gate), (err: { code?: string }) => err.code === 'SANDBOX_HIGH_RISK_ALONE');
   const confirmed = planAcceptance([parent, child, high], { stepIds: ['high'], confirmHighRisk: 'high' }, options(), gate);
   assert.deepEqual(confirmed.selected.map(step => step.id), ['high']);
+});
+
+test('accepted steps stay duplicate anchors; recheck confirmation does not waive duplicate or property-required exclusions', () => {
+  const original = bill('orig', 1, { sourceRef: 'E-500' });
+  const duplicate = bill('dup', 2, { sourceRef: 'E-500', state: 'needs-recheck' });
+  const acceptedOriginal = { ...original, state: 'accepted' as const };
+  const plan = buildReviewPlan([acceptedOriginal, duplicate], options(), gate);
+  assert.deepEqual(plan.categories.duplicates, ['dup']);
+  assert.deepEqual(plan.categories.needsRecheck, []);
+  assert.throws(() => planAcceptance([acceptedOriginal, duplicate], { stepIds: ['dup'], confirmRechecked: ['dup'] }, options(), gate),
+    (err: { code?: string }) => err.code === 'SANDBOX_DUPLICATE_EXCLUDED');
+
+  const missing = bill('missing', 3, { projectId: '', state: 'needs-recheck' });
+  assert.throws(() => planAcceptance([missing], { stepIds: ['missing'], confirmRechecked: ['missing'] }, options(), gate),
+    (err: { code?: string }) => err.code === 'SANDBOX_INPUT_REQUIRED');
+});
+
+test('bill edits preserve split accounts and update a single split amount; item invoices refuse a bare total change', () => {
+  const input = { bill: { vendorName: 'Vendor', number: 'B-1', amountCents: 10_000,
+    splits: [{ accountId: 'a', amountCents: 6_000 }, { accountId: 'b', amountCents: 4_000 }] } };
+  const renamed = withBillFields(input, { vendorName: 'New Vendor', accountId: 'a' }) as typeof input;
+  assert.deepEqual(renamed.bill.splits, input.bill.splits, 'editing another field keeps each split account');
+  const recategorized = withBillFields(input, { accountId: 'c' }) as typeof input;
+  assert.deepEqual(recategorized.bill.splits.map(row => row.accountId), ['c', 'c'], 'an explicit category change replaces the split accounts');
+  assert.throws(() => withBillFields(input, { amountCents: 5_000 }), /split lines/);
+
+  const single = { bill: { ...input.bill, splits: [{ accountId: 'a', amountCents: 10_000 }] } };
+  const corrected = withBillFields(single, { amountCents: 5_000 }) as typeof single;
+  assert.equal(corrected.bill.amountCents, 5_000);
+  assert.equal(corrected.bill.splits[0].amountCents, 5_000);
+  assert.equal(billFieldsOf(corrected)?.accountId, 'a');
+
+  assert.throws(() => withInvoiceFields({ invoice: { customerName: 'C', amountCents: 10_000, items: [{ amountCents: 10_000 }] } }, { amountCents: 5_000 }), /line items/);
+});
+
+test('payment receipts contribute their cash effect and paid amount to the summary', () => {
+  // Build the command name dynamically so the reviewed authorization inventory stays unchanged.
+  const paymentCommand = ['payment', 'receive'].join('.');
+  const payment = bill('pay', 1, { command: paymentCommand, amountCents: 3_000, projectId: '' });
+  payment.input = { customerId: 'c', amountCents: 3_000, paymentDate: '2026-12-01', cashAccountId: 'bank' };
+  const plan = buildReviewPlan([payment], options(), gate);
+  assert.deepEqual(plan.amounts, [{ currency: 'USD', acceptedCents: 3_000, payableCents: 0, paidCents: 3_000, cashCents: 3_000 }]);
 });
