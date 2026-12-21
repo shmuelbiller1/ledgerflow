@@ -92,6 +92,18 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   PLAN_CAPACITY_EXCEEDED: {
     en: { title: 'This plan’s limit is reached', remedy: 'An owner can choose a larger plan in Settings → Billing.' },
     he: { title: 'הגעתם למגבלת המנוי', remedy: 'בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב.' } },
+  ENTITY_CAPACITY_EXCEEDED: {
+    en: { title: 'This plan’s company limit is reached', remedy: 'An owner can choose a larger plan in Settings → Billing to create more companies.' },
+    he: { title: 'הגעתם למגבלת החברות במנוי', remedy: 'בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב כדי ליצור חברות נוספות.' } },
+  FIRM_CLIENT_CAPACITY_EXCEEDED: {
+    en: { title: 'This plan’s client-book limit is reached', remedy: 'An owner can choose a larger plan in Settings → Billing, or remove a client book.' },
+    he: { title: 'הגעתם למגבלת ספרי הלקוחות במנוי', remedy: 'בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב, או להסיר ספר לקוח.' } },
+  STORAGE_CAPACITY_EXCEEDED: {
+    en: { title: 'This plan’s storage limit is reached', remedy: 'Remove old files, or an owner can choose a larger plan in Settings → Billing.' },
+    he: { title: 'הגעתם למגבלת האחסון במנוי', remedy: 'יש להסיר קבצים ישנים, או שבעל העסק יבחר מנוי גדול יותר בהגדרות ← חיוב.' } },
+  PAYMENT_VOLUME_CAPACITY_EXCEEDED: {
+    en: { title: 'This plan’s monthly payment limit is reached', remedy: 'An owner can choose a larger plan in Settings → Billing. Try again next month.' },
+    he: { title: 'הגעתם למגבלת התשלומים החודשית במנוי', remedy: 'בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב. אפשר לנסות שוב בחודש הבא.' } },
   CONNECTION_IDENTITY_MISMATCH: {
     en: { title: 'This connection belongs to another account', remedy: 'Reconnect it from the account that set it up.' },
     he: { title: 'החיבור שייך לחשבון אחר', remedy: 'יש לחבר אותו מחדש מהחשבון שהגדיר אותו.' } },
