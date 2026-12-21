@@ -93,6 +93,7 @@ test('E12: export and deletion confirmations are checked before any database wor
 test('E9/E10: timeline validates its target; overview reports null (not zero) when queries fail', async () => {
   const failing = {
     pool: { query: async () => { throw new Error('database unavailable'); } },
+    tableSource: (name: string) => `public."${name}"`,
     collection: () => ({ doc: () => ({ get: async () => { throw new Error('database unavailable'); } }) }),
   } as unknown as Firestore;
   await assert.rejects(buildSupportTimeline(failing, {}), (err: unknown) => (err as { status?: number }).status === 400);
