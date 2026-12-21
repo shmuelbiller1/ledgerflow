@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T17:12:44.744Z",
+  "generatedAt": "2026-12-21T18:56:23.182Z",
   "issues": [
     {
       "number": 150,
@@ -3048,6 +3048,54 @@
           "id": "H09",
           "checked": false,
           "text": "H09 Link merged PRs, test evidence, release status, remaining exclusions and independent review before closing the tracker."
+        }
+      ]
+    },
+    {
+      "number": 1477,
+      "title": "QuickBooks real-data import tests and IIF import",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "Q1",
+          "checked": false,
+          "text": "Q1 QuickBooks Online sample company (Craig's Design and Landscaping, Intuit's free test drive): export chart of accounts, customers, vendors, items, invoices, bills, journal entries and the trial balance (Excel/CSV). Add them under `src/tests/fixtures/quickbooks/craigs/` (sample company data only, never a real customer's file)."
+        },
+        {
+          "id": "Q2",
+          "checked": false,
+          "text": "Q2 Intuit's official IIF sample files (iif1.zip sales tax on, iif2.zip sales tax off) and the Import Kit header spec. Check Intuit's terms before committing; otherwise keep them out of the repo and describe them in the test."
+        },
+        {
+          "id": "Q3",
+          "checked": false,
+          "text": "Q3 A large messy transaction CSV (e.g. Kaggle \"Accounting Data for Financial Management\"). Check the dataset license; commit only a small licensed sample, or generate a synthetic file with the same shape for volume."
+        },
+        {
+          "id": "Q4",
+          "checked": false,
+          "text": "Q4 Import the Craig's exports through the QBO migration wizard and prove the imported trial balance equals the exported QuickBooks trial balance, account by account (in its currency; no money rounding outside the currency rules)."
+        },
+        {
+          "id": "Q5",
+          "checked": false,
+          "text": "Q5 Our IIF export (`src/lib/iifExport.ts`) produces headers and rows that match Intuit's sample format (!ACCNT, !CUST, !VEND, !INVITEM, !TRNS/!SPL/!ENDTRNS)."
+        },
+        {
+          "id": "Q6",
+          "checked": false,
+          "text": "Q6 Volume: 10,000+ rows import within the request limits, with missing fields reported per row, not a silent skip."
+        },
+        {
+          "id": "Q7",
+          "checked": false,
+          "text": "Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; an unbalanced group is refused with its line numbers. Duplicate re-import is detected by source id."
+        },
+        {
+          "id": "Q8",
+          "checked": false,
+          "text": "Q8 Format references for later: OFX/QFX bank files and multi-currency invoice/bill CSV layouts."
         }
       ]
     }
