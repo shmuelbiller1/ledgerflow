@@ -127,6 +127,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 # SECTION H — TEST COVERAGE (122 of 150 components untested)
 
 - [ ] H-30 **Unstable two-step login browser test** (AI #1, 21 Dec) — `e2e/mfa-management.spec.ts` failed 3 attempts in a row on #1489 (run 50898410175, shard 4) then passed on re-run with identical code. Cause (suspected from the spec): `beforeEach` patches `getSupabase().auth.mfa.*` after Settings has loaded, so the security panel can list factors before the patch and never shows "Two-step login is on (1 authenticator)". Fix: install the stubs before page load (`addInitScript`) or reload factors after patching; prove with `--repeat-each=20`. Never skip or quarantine it.
+- [ ] H-31 **Unit test shard hung until timeout** (AI #1, 21 Dec) — "Unit tests in Pacific/Auckland (3/3)" on #1489 (run 50905218063, job 157135770319) printed nothing from 21:41:10 to 22:05:17 and was cancelled at the 25-min limit; the same shard took ~5 min on the previous commit and passed on one re-run with identical code (only PNGs changed). Last test reported before the silence: "full-history load replaces capped cache; failed refresh retains figures and explains refusal". Cause unknown: likely an open handle or a promise that never settles in the next test file. Fix: find the next file in that shard, run it with `--test-timeout` in a loop until it hangs, and close the handle. Never skip it or raise the timeout to hide it.
 
 
 # SECTION I — UX COMPLETENESS
