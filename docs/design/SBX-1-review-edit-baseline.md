@@ -4,20 +4,20 @@ This file records the Section A baseline and the Section B proof for the bluepri
 "LedgerFlow as the accounting system for AI agents" (tracking issue #1470). It is documentation of
 local evidence only: no production database, hosted deployment, Stripe, price or permission change.
 
-Validated code revision: `bc1af246b20e1be15c5056605eeccb17ea4f399c` (21 Dec 2026, before the final
-rebase onto the newer `main`). GitHub CI run
-[`50866886645`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50866886645) completed
+Validated code revision: `3b526114f50b0884259711f03c6013d048710be5` (21 Dec 2026, after the final
+rebase onto `main` at `35fd026ee4d715965d297fd341e179a3abf79638`). GitHub CI run
+[`50881939247`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50881939247) completed
 successfully: 27 CI jobs passed, 4 skipped, 0 failed; all 37 PR check runs: 32 passed, 5 skipped,
-0 failed. The first CI run on `87ecc5a75` exposed an array-index key, two lint suppressions, two raw
-document SQL queries, one unreviewed read-only POST route and raw stored dates in the editor; commit
-`bc1af246b` fixes those causes. After that green run, `main` moved to
-`608f04b91397954932f218e9ea1406133438954c`; the branch was rebased onto it with no conflicts and CI
-runs again on the rebased PR head.
+0 failed. Earlier run [`50878998801`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50878998801)
+was green on commit `4407c01a1` before that rebase. The first CI run on `87ecc5a75` exposed an
+array-index key, two lint suppressions, two raw document SQL queries, one unreviewed read-only POST
+route and raw stored dates in the editor; commit `bc1af246b` fixed those causes. The 14 CodeRabbit
+findings were fixed in `3b526114f` and each comment was answered on PR #1476.
 
 ## A01 — baseline and branch coordination
 
-- Base `main` at the start of this branch: `67b27a2900f537a2c879000009f894156a904763`; first rebased onto `main` at `ed16351c0f7f2f790fc03573b5a1d2e4c8834cb6` (CI run `50866886645` green at code head `bc1af246b20e1be15c5056605eeccb17ea4f399c`). Later `main` moved to `608f04b91397954932f218e9ea1406133438954c` (PR #1475 and #1474); the branch was rebased onto it with no conflicts.
-- Validated tests/CI code revision: `bc1af246b20e1be15c5056605eeccb17ea4f399c` (CI run `50866886645`), then rebased onto `608f04b9` with identical sandbox code. No PR #1466 or #1467 branch was touched.
+- Base `main` at the start of this branch: `67b27a2900f537a2c879000009f894156a904763`; rebased onto `ed16351c0f7f2f790fc03573b5a1d2e4c8834cb6`, then `608f04b91397954932f218e9ea1406133438954c` (PR #1475 and #1474), and finally `35fd026ee4d715965d297fd341e179a3abf79638` (PR #1478, docs/OPEN refresh) with no conflicts.
+- Validated tests/CI code revision: `3b526114f50b0884259711f03c6013d048710be5` (CI run `50881939247` green). No PR #1466 or #1467 branch was touched.
 - PR #1466 (`arena/0a2c8194-ledgerflow`, Flo quality) belongs to an external agent and was not
   messaged, pushed to, or conflict-resolved. Its fetched head is
   `40223657fc2fa9f97bf4d6bcd70c8f1a5293e418` (the blueprint/issue text names `8ea37313`; this
@@ -40,18 +40,18 @@ Baseline before edits (disposable embedded PostgreSQL 19 at `127.0.0.1:55432`, m
 with `npm run db:test-setup`): 43 executed, 43 passed, 0 failed, 0 skipped across the focused
 sandbox review/DB/route/admission/FLO-15/screen files.
 
-Final focused unit/DB suite at `bc1af246b` (including the new pure planner tests, the five-house DB
-proof, the edit-many/rollback proof, the #1345 regression and the new review-screen editor tests):
-**89 executed, 89 passed, 0 failed, 0 skipped**.
+Final focused unit/DB suite at `3b526114f` (including the new pure planner/contract tests, the
+five-house DB proof, the edit-many/rollback proof, the #1345 regression and the new review-screen
+editor tests): **92 executed, 92 passed, 0 failed, 0 skipped**.
 
-Final browser suite at `bc1af246b` (Chromium headless shell, Vite dev server, fictional data):
+Final browser suite at `3b526114f` (Chromium headless shell, Vite dev server, fictional data):
 `e2e/sandbox-review-five-houses.spec.ts` (9 tests, including the five-house scenario and the 8-cell
 baseline matrix), `e2e/sandbox-review-flo15.spec.ts` (4 tests) and
 `e2e/sandbox-review-keyboard.spec.ts` (2 tests): **15 executed, 15 passed, 0 failed, 0 skipped**.
 
-The five-house-only browser spec was also 9/9 in isolation. Verify/ratchet set at `bc1af246b`
-(quality, commands baseline, sandbox SQL baseline, H-8 date display guard and editor): **17 passed**.
-Authz/inventory/ratchet/frontend-inventory suite: **44 executed, 44 passed, 0 failed, 0 skipped**.
+Verify/ratchet set at `3b526114f` (quality, commands baseline, sandbox SQL baseline, H-8 date display
+guard and editor): **17 passed**. Authz/inventory/ratchet/frontend-inventory suite, run together with
+the planner test: **52 passed total** (44 authz/inventory plus 8 planner), 0 failed, 0 skipped.
 `npm run lint:types` passed and focused ESLint reported 0 errors and 0 warnings.
 
 ## A03 — #1371 and #1345 checks (status: partial)
@@ -119,7 +119,7 @@ protected source evidence. `E-105` starts without a property.
   test (`src/tests/sandbox-review.test.ts`: "five-house proof: duplicate stays excluded, fixing one
   property makes 5 ready, accepting all records $720 payable and $0 paid with a receipt") and browser
   test (`e2e/sandbox-review-five-houses.spec.ts`: "five-house case: correct one property, accept all
-  five, $720 payable / $0 paid receipt, no live write before acceptance"). All passed at `bc1af246b`.
+  five, $720 payable / $0 paid receipt, no live write before acceptance"). All passed at `3b526114f`.
 
 ## B01–B15 — five-house proof and implementation map
 
@@ -132,17 +132,19 @@ protected source evidence. `E-105` starts without a property.
   revision only to `PUT /api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId`; protected
   source identity, workspace and record IDs are refused, and the original proposal is kept in
   `preview.originalInput`.
-- **Fresh decisions:** a property-only bill edit keeps the recorded figures and becomes ready;
-  other edits that can change effects stay `needs-recheck`, matching existing tests. Live changes
-  still require explicit confirmation.
+- **Fresh decisions:** a property-only bill edit (compared with the input it replaces) keeps the
+  recorded figures and becomes ready; other edits that can change effects stay `needs-recheck`.
+  Live changes still require explicit confirmation.
 - **Bulk edit and reorder:** `POST .../steps/edit-many` edits only proposed bills' `projectId` /
   `accountId` in one draft transaction and refuses atomically; `PUT .../steps/order` uses the
   existing draft order route. The screen's bulk bar states which selected rows change and which are
   excluded.
 - **Selection preview:** `POST .../plan` is read-only and returns prerequisite count, records,
-  internal steps, amounts and refusals for the exact selection. Approval buttons are disabled while
-  busy, dirty or the editor is open.
+  internal steps, amounts and refusals for the exact selection, including `confirmRechecked` for
+  selected `needs-recheck` steps. Approval buttons are disabled while busy, dirty or the editor is
+  open; fields lock while a save is pending.
 - **Receipt:** an acceptance response carries accepted IDs, skipped reasons, record/step counts,
-  amounts, outcomes, `decidedBy`/`decidedAt`, and `empty`; the screen shows it with skipped reasons
-  and delivery state. No live write occurs before acceptance; a repeated accept with the old
-  revision returns `review-changed` and writes nothing twice.
+  amounts, outcomes, delivery state (`none`/`pending`/`unknown` from recorded effects),
+  `decidedBy`/`decidedAt`, and `empty`; the screen labels proposal amounts as not posted totals.
+  No live write occurs before acceptance; a repeated accept with the old revision returns
+  `review-changed` and writes nothing twice.
