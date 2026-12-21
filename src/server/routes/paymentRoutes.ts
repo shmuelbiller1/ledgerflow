@@ -15,6 +15,7 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import { VENDOR_PAYOUT_FEE_CENTS, summarizePaymentVolume } from '../../lib/paymentVolumeFee';
 import { planFor } from '../../lib/plans';
 import { getStripe, type Stripe } from '../services/stripeService';
+import { assertPaymentVolumeCapacity, PlanLimitError } from '../services/planLimitEnforcement';
 import { executeCommand } from '../utils/commandExecutor';
 import {
   paymentApplyCommand, paymentCreditApplyCommand, paymentCreditRefundCommand, paymentCreditsAutoApplyCommand,
@@ -227,6 +228,17 @@ export async function handlePayoutRun(
     const parsed = payoutRunSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ status: 'error', message: 'Invalid payout run payload', details: parsed.error.issues });
     const { workspaceId, cashAccountId, paymentDate, payouts } = parsed.data;
+
+    // CR6: vendor payouts use the same monthly plan payment-volume allowance as online checkout.
+    try {
+      const payoutTotalCents = payouts.reduce((sum, item) => sum + item.amountCents, 0);
+      await assertPaymentVolumeCapacity(db, workspaceId, wsData || {}, payoutTotalCents);
+    } catch (err) {
+      if (err instanceof PlanLimitError) {
+        return res.status(402).json({ status: 'error', code: err.code, message: err.message, cap: err.cap, current: err.current });
+      }
+      throw err;
+    }
 
     let stripe: Stripe;
     try {

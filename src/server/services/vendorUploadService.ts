@@ -4,6 +4,7 @@ import type { Firestore } from '../db/firestore';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from './storedFileCheck';
 import { writeServerAuditLog } from './auditLogService';
 import { VENDOR_UPLOADS, type VendorPortalLink } from './vendorPortalService';
+import { assertStorageCapacity, PlanLimitError } from './planLimitEnforcement';
 
 /**
  * G-17 (#1207) step 2: what a vendor sends through their link (`docs/design/G-17-vendor-portal-upload.md` §2–§4).
@@ -127,6 +128,15 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
     const heldBytes = rows.reduce((sum, row) => sum + (Number.isSafeInteger(row.size) ? row.size! : 0), 0);
     if (heldBytes + bytes.length > VENDOR_UPLOAD_LIMITS.pendingBytesPerWorkspace) {
       throw new VendorUploadError('This link has too many files waiting to be looked at. Try again once the earlier ones are handled.', 429, 'INBOX_FULL');
+    }
+
+    // CR6: the workspace plan storage cap applies to vendor portal uploads as it does to Vault uploads.
+    const vendorWs = await tx.get(db.collection('workspaces').doc(link.workspaceId));
+    try {
+      await assertStorageCapacity(tx, db, link.workspaceId, (vendorWs.data() || {}) as Record<string, unknown>, bytes.length, 0, now);
+    } catch (err) {
+      if (err instanceof PlanLimitError) throw new VendorUploadError(err.message, err.status, err.code);
+      throw err;
     }
 
     const reference = newReference();

@@ -1,7 +1,10 @@
 # Quota and limit gate inventory (#1335 A6)
 
 Status: documentation inventory of every quota/limit gate found on main at this branch. It does
-not add, raise or enforce any limit. Plan definitions live in `src/lib/plans.ts`; the one
+not add, raise or change any limit. Follow-up branch `feat/commercial-pricing-enforcement` (CR6)
+wires enforcement for the existing entity, firm-client, storage and payment-volume limits in
+`src/server/services/planLimitEnforcement.ts`, using the existing plan values and the one
+effective-entitlement resolver. Plan definitions live in `src/lib/plans.ts`; the one
 effective-entitlement policy is `src/lib/entitlements.ts` (`resolveEffectiveEntitlement`). Where a
 grant waives an ordinary workspace gate, `workspaceGrantState` / `workspaceBillingBypassed`
 (`src/server/services/platformGrantService.ts`) is the single bypass answer. Tester grants waive
@@ -15,12 +18,12 @@ gates as they exist today so enforcement and display can be reconciled without a
 | Gate / resource | Storage and writer | Reader / enforcement | Plan basis | Waived by complimentary grant? | Waived by tester grant? | Notes / safety ceiling |
 |---|---|---|---|---|---|---|
 | Seats (workspace members) | `workspaces.members`/`roles`; `workspace.addmember` and invites (`workspaceAdmin.ts`, `invites.ts`), admin workspace PUT (`maxSeats`) | `workspaceAdmin.ts` invite/addmember; `billingRoutes.ts` status seat limit; `planCapacity.ts` `seats` middleware | `seatLimitFor(plan, maxSeats)`; explicit `maxSeats` wins | Yes (bypass) | Yes (bypass) | Plan table lists 1/5/25/1000; the shared helper floors at 5 unless `maxSeats` is set — see #1423 CR5 for owner seat policy. |
-| Companies / entities | `workspaceGroups.workspaceIds`, `workspace.entityCount`/`maxEntities` | `planCapacity.ts` `entities` middleware (when wired); `workspaceUsage` display | `limits.entities + extraEntities` or `maxEntities` | Yes | Yes | Approved commercial policy pending (#1423 CR-D4/CR9). Do not enable new caps blindly. |
-| Accounting-firm client books | `workspace.firmClientCount`/`maxFirmClients` | `planCapacity.ts` `firmClients`; `workspaceUsage` display | `limits.firmClients + extraFirmClients` or `maxFirmClients` | Yes | Yes | No production writer found for `firmClientCount`; treated as legacy/display until approved. |
+| Companies / entities | Owned `workspaces` rows (`uid` actor, not seller-provisioned, not deleted); `workspaceGroups.workspaceIds` | `assertEntityCapacity` in `workspace.create` and `workspace.apicreate` (`planLimitEnforcement.ts`); `planCapacity.ts` entities middleware; `workspaceUsage` display | `limits.entities + extraEntities` or `maxEntities` | Yes (covering grant, including `all_owned_workspaces`) | Yes | CR6 enforces the existing plan values; first owned workspace always allowed. Approved commercial policy/allowances still pending (#1423 CR-D4/CR9). |
+| Accounting-firm client books | Durable `workspaces.provisionedBySeller.sellerWorkspaceId` markers | `assertFirmClientCapacity` in `seller.provisionclient` (`planLimitEnforcement.ts`); `planCapacity.ts` firmClients; `workspaceUsage` display | `limits.firmClients + extraFirmClients` or `maxFirmClients` | Yes | Yes | CR6 counts provisioned client books directly; `firmClientCount` is display-only/legacy. Plan values unchanged. |
 | Rental units / generic dimension values | Legacy `projects`/`workspace.rentalUnits`; dimensions live in `dimensionNodes` | `workspaceUsage` informational only; `planCapacity.ts` `rentalUnits` passes through (`next()`) | `plans.ts` `rentalUnits: null` | n/a (not a gate) | n/a | CR-D4 decision: not a billing unit; no new per-label or rental cap. |
-| Monthly online payment volume | `payments` rows (completed, current UTC month) | `planCapacity.ts` `paymentVolume` only when explicit `maxMonthlyPaymentVolumeCents` set; `platformFeeBps` applies to card fees | plan fee bps + explicit cap | Yes | Yes | Volume fee is revenue share, not a hard cap by default; CR-D1 payment exposure is separate. |
+| Monthly online payment volume | `payments` rows (status not void/failed, current UTC month) | `assertPaymentVolumeCapacity` on public invoice checkout and vendor payout runs (`planLimitEnforcement.ts`, CR6); `planCapacity.ts` paymentVolume middleware; `workspaceUsage` display | `limits.paymentVolumeCents` or `maxMonthlyPaymentVolumeCents` | Yes | Yes | CR6 enforces the existing monthly plan allowance; fee bps and CR-D1 payment exposure remain separate. Plan values unchanged. |
 | Ledger transactions / API monthly quota | `quotaMeters` (per workspace + UTC month), `apiQuotaMonthlyLimitCents` | `requirePlanCapacity('transactions')` only when an explicit monthly quota is configured; slot taken in the save transaction (`commandExecutor.ts`, `monthlyEntryQuota`) | explicit tenant quota; standard plans unlimited | Yes | Yes | QT1 (#1337): atomic slot inside save transaction; friendly pre-check is advisory only. |
-| Document storage | `workspace.currentStorageMb`, `maxStorageMb`, `documents` rows (inline base64 JSONB path) | `planCapacity.ts` `storage`; `workspaceUsage` display | `limits.storageMb` or `maxStorageMb` | Yes | Yes | No approved production meter/writer found yet; CR6 defines real measurement before charging or blocking. |
+| Document storage | `documents` rows (`sizeBytes` or base64 data URI bytes), `workspace.maxStorageMb` | `assertStorageCapacity` inside the save transaction of `document.save`, email-receipt bill create and vendor portal upload (`planLimitEnforcement.ts`, CR6); `planCapacity.ts` storage middleware uses `currentStorageMb`; `workspaceUsage` display | `limits.storageMb` or `maxStorageMb` | Yes | Yes | CR6 measures stored file bytes at write time against the existing plan allowance. Plan values unchanged. |
 | Compute / API cents (`computeCreditBalance`, `apiQuotaTotalCentsUsed`) | `billingCompute.ts`, `usageBilling.ts` (sharded counters), `billingRoutes.ts` (grant/reset) | `apiAuthenticate.ts`, `usageBilling.ts` charge path, telemetry display | workspace counter + global config multipliers | Yes (charge zeroed) | Yes (charge zeroed) | Counter is durable usage evidence; global config bypass is deployment-wide only. |
 | API requests per day / developer usage quota | `scripts`/counter in `developerUsageQuota.ts` and route limits | `developerUsageQuota.ts` / rate limiter middleware; documented in `docs/runbooks/quota-units.md` | plan + workspace overrides | Yes if gate checks the shared bypass answer | Yes | Owned by #1337 (W11/QT1); not modified here. |
 | Assistant model turns | `billingLedgerTraces` `ASSISTANT_TURN` rows current UTC month | `planCapacity.ts` `assistantUsage` / `assistantLimitRefusal` / `reserveAssistantModelTurn` | `assistantModelTurnsPerMonth` or `maxAssistantModelTurns` | Yes, unless tester | **No** (`aiSpendBypassed` false for tester) | Safety ceiling: reservation row under advisory lock prevents concurrent overspend; code/cache answers free. |
@@ -43,7 +46,8 @@ gates as they exist today so enforcement and display can be reconciled without a
 ## Open owner decisions (not guessed here)
 
 1. Approved per-plan allowances for seats, independent books, storage, AI turns/cost, bank
-   connections, email/API and heavy reports (#1423 CR-D4/CR6/CR11).
+   connections, email/API and heavy reports (#1423 CR-D4/CR6/CR11). Today CR6 enforces the values
+   already in `plans.ts` without changing them.
 2. Whether any separate legal-entity limit is sold, and its price.
 3. Whether tester grants keep a plan-derived AI ceiling at the workspace's stored plan or a fixed
    tester cohort ceiling (current code keeps the plan-derived ceiling and does not raise the plan).

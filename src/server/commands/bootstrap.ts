@@ -2,6 +2,7 @@ import { OWNERS } from './types';
 import { signInRequired } from './sharedRefusals';
 import { trimmedText, optionalBool, z } from '../../lib/validation';
 import { activeCoveringGrants, mirrorForOutcome } from '../services/platformGrantService';
+import { assertEntityCapacity } from '../services/planLimitEnforcement';
 import type { CommandDefinition } from './types';
 
 /**
@@ -129,6 +130,8 @@ export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInp
       ownerName: String((ctx.user as { name?: string }).name || ''),
     };
     const { id: _rowId, ...row } = workspace;
+    // CR6: owned workspaces count against the person's effective plan entity allowance (first book always allowed).
+    await assertEntityCapacity(tx, ctx.db, ctx.actor, ref.id, new Date());
     // A covering grant follows the person into their new workspace (review P2): live enforcement
     // already honours it, and the stored mirror is what the seat gate reads — without this the
     // future-workspace grant could never deliver unlimited access through the UI. All reads come
@@ -171,6 +174,7 @@ export const workspaceCreateCommand: CommandDefinition<typeof workspaceCreateInp
     example: { name: 'Personal Workspace', businessType: 'personal', currency: 'USD', personal: true },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The currency is not three letters, or the input carries unexpected fields.', next: 'Send a name, a business type and a three-letter currency: the workspace’s amounts are kept in it, so there is no default.' },
+      { code: 'ENTITY_CAPACITY_EXCEEDED', when: 'The person already owns the number of workspaces their plan allows.', next: 'Upgrade the workspace plan in Settings → Billing & Plan to create more workspaces.' },
       signInRequired,
     ],
     next: [{ command: 'workspace.modules', label: 'Choose which screens this workspace shows' }],

@@ -5,6 +5,7 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
+import { assertStorageCapacity, storedFileBytes } from '../services/planLimitEnforcement';
 
 /**
  * A file kept with the books: the Vault's uploads, the receipt a person snapped, the invoice a record was attached to.
@@ -99,6 +100,9 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       }
     }
     if (!id) {
+      // CR6: the plan storage cap is checked inside this transaction before the file row is kept.
+      const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
+      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, storedFileBytes(fields), 0);
       const ref = ctx.db.collection('documents').doc();
       const rowId = (ref as unknown as { id: string }).id;
       tx.set(ref, {
@@ -145,6 +149,10 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     const sentLinks = fields as Record<string, unknown>;
     const linksIt = EVIDENCE_LINK_FIELDS.some(key => typeof sentLinks[key] === 'string' && sentLinks[key] !== '');
     const keepPatch = linksIt && existing.deleteAfter != null ? { deleteAfter: null } : {};
+    if (typeof fields.fileUrl === 'string' && fields.fileUrl !== existing.fileUrl) {
+      const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
+      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, storedFileBytes(fields), storedFileBytes(existing));
+    }
     tx.update(ref, { ...fields, ...metadataPatch, ...keepPatch, updatedAt: now });
     return { id, created: false };
   },
@@ -174,6 +182,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       { code: 'INVALID_INPUT', when: 'A new document has no name or no file, or a link names only half of what it points at.', next: 'Send the name and the file for a new document, and both the collection and the record for a link.' },
       { code: 'NOT_FOUND', when: 'The document being changed is not in the selected workspace.', next: 'Reload the documents and choose one in this workspace.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to keep the file.' },
+      { code: 'STORAGE_CAPACITY_EXCEEDED', when: 'The file would exceed the workspace plan storage allowance.', next: 'Remove old files or upgrade the workspace plan in Settings → Billing & Plan.' },
     ],
     next: [{ command: 'bill.create', label: 'Record the bill it supports' }],
   },

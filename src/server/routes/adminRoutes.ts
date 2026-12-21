@@ -620,7 +620,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     }
   });
 
-  app.post("/api/v1/admin/integrity/orphan-scan", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+  app.post("/api/v1/admin/integrity/orphan-scan", authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
     try {
       const authReq = req as AuthenticatedRequest;
       const workspaceId = (req.body.workspaceId as string) || (authReq.query?.workspaceId as string) || authReq.user?.developerWorkspaceId;

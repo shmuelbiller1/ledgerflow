@@ -8,6 +8,7 @@ import { checkoutIdempotencyKey, checkoutParamsFingerprint, getStripe, isIdempot
 import { publicPortalRouter } from './customerPortalRoutes';
 import { publicEstimateRouter } from './estimateSignRoutes';
 import { recordInvoiceView } from '../services/invoiceViewService';
+import { assertPaymentVolumeCapacity, PlanLimitError } from '../services/planLimitEnforcement';
 
 export const publicInvoiceRouter = express.Router();
 
@@ -169,6 +170,15 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
         error: 'This business has not set up online payments yet. Contact them to pay this invoice.',
         code: 'ONLINE_PAYMENTS_NOT_SET_UP',
       });
+    }
+    // CR6: the workspace plan's monthly payment-volume allowance is checked before a checkout is opened.
+    try {
+      await assertPaymentVolumeCapacity(db, invoice.workspaceId, wsData || {}, remainingBalance);
+    } catch (err) {
+      if (err instanceof PlanLimitError) {
+        return res.status(402).json({ error: err.message, code: err.code, cap: err.cap, current: err.current });
+      }
+      throw err;
     }
     const stripe = getStripe();
 

@@ -192,8 +192,12 @@ Recorded from the route, service and RLS inspection on this branch (no new acces
 | Restore / import | owner/accountant role for `workspace.restorebackup`; `PROTECTED_WORKSPACE_FIELDS` excludes ownership, membership, billing, plan, seats, credits, grant mirrors and Stripe facts; `platformGrants` is not a restorable collection | a crafted backup cannot grant admin, tester status, credits, paid plan or billing bypass | `src/server/services/workspaceRestoreService.ts`; `src/tests/workspace-restore.test.ts` “never restores ownership, roles, billing, entitlement grants, credits or overrides” |
 | RLS (database) | workspace member/role policies in Supabase; browser direct DML refused on financial collections; admin directory reads go through the server | cross-workspace reads/writes denied at the database boundary | `supabase/tests/rls.test.sql`, `docs/SELLER_SECURITY_SHEET.md` |
 
-Not done (staged, owner review): dedicated break-glass support roles (E6), admin-assisted data
-requests (E12) and an independent third-party security review (E16) — see remaining gaps in the PR.
+Support-role capability checks (`supportRolesService.ts`, E6) and admin-assisted data-rights requests
+(`dataRightsService.ts` / `adminOperationsRoutes.ts`, E12) are implemented. E12 now requires an
+identity-verification method and reference on every new request (signed-in session, verified email
+or support ticket), stores it on the request and initial history entry, and records the method and
+reference in the audit details. An independent third-party security review (E16) remains open for
+the owner.
 
 ### 5. Audit & operations
 
@@ -258,4 +262,24 @@ requests (E12) and an independent third-party security review (E16) — see rema
   `e2e/d3-customer-billing-journey.spec.ts` (mocked APIs, no live billing).
 - **D4 comparison:** `scripts/grant-migration-report.mjs` compares current stored policy with the
   proposed canonical resolver outcome per exported workspace; read-only, no writes.
+
+## Update 21 Dec 2026 (follow-up branch `feat/commercial-pricing-enforcement`)
+
+- **CR6 enforcement:** existing plan limits in `src/lib/plans.ts` are now enforced with authoritative
+  counts and the same effective-plan/grant answer (`src/server/services/planLimitEnforcement.ts`):
+  storage on `document.save`, email-receipt attachment and vendor portal upload; firm clients on
+  `seller.provisionclient`; owned entities on `workspace.create` and `workspace.apicreate`; monthly
+  payment volume on public invoice checkout and vendor payout runs. Refusals are HTTP 402 with stable
+  codes (`STORAGE_CAPACITY_EXCEEDED`, `FIRM_CLIENT_CAPACITY_EXCEEDED`, `ENTITY_CAPACITY_EXCEEDED`,
+  `PAYMENT_VOLUME_CAPACITY_EXCEEDED`) and a plain-language reason; covering grants/legacy bypass
+  still waive the gates. No plan value, price or add-on was changed.
+- **E15 preview gate:** `GrantManagementPanel` requires a current, acceptable before/after preview
+  (`ok: true`) before creating a grant; a changed form invalidates the preview.
+- **B4 orphan-scan step-up:** `POST /api/v1/admin/integrity/orphan-scan` now requires
+  `requireAdminStepUp` (`b4-admin-step-up.test.ts`).
+- **E14 wording:** the live telemetry list now says simulated events are counted separately.
+- **#1319 export mode:** `scripts/close-automation-measure.ts --input <export.json>` measures a real
+  workspace export without a database; see `docs/CLOSE_AUTOMATION_MEASUREMENT.md`.
+- **Audit wording:** `docs/SECURITY_PRIVACY_AUDIT_PR_1467.md` now says a foreign group workspace is
+  skipped (ignored) and not billed, matching `sellerMeteringService.ts`.
 - **Not changed:** no prices, charges, Stripe mode, customer access or production data.

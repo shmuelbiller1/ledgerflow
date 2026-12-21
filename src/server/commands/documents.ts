@@ -4,6 +4,7 @@ import { writerRoleRequired } from './sharedRefusals';
 import { createHash } from 'node:crypto';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
 import { CommandRefusal } from '../utils/commandExecutor';
+import { assertStorageCapacity, storedFileBytes } from '../services/planLimitEnforcement';
 import { BillSchema, CreditNoteSchema, InvoiceSchema, VendorCreditSchema } from '../../schemas';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 import { agreedPostingDay, todayIn } from '../services/postingContextLoader';
@@ -434,6 +435,10 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
     }, input.postingDay);
   },
   async handler(ctx, tx, input) {
+    if (input.emailReceipt) {
+      const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
+      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, storedFileBytes(input.emailReceipt as unknown as Record<string, unknown>), 0);
+    }
     const result = await commitPrepared(ctx, tx);
     if (input.emailReceipt) {
       const { ocrText, messageId, ...receipt } = input.emailReceipt;
