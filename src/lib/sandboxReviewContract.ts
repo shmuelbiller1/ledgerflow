@@ -43,7 +43,7 @@ export interface ReviewStep {
 export type StepCategory = 'ready' | 'needsInput' | 'duplicates' | 'separateConfirmation' | 'completed' | 'needsRecheck' | 'failed';
 
 export type SkipReason =
-  | 'property-required' | 'duplicate' | 'high-risk' | 'needs-recheck' | 'failed'
+  | 'dimension-required' | 'duplicate' | 'high-risk' | 'needs-recheck' | 'failed'
   | 'dependency' | 'not-selected' | 'accepted' | 'rejected' | 'undone';
 
 export interface SkippedStep {
@@ -62,7 +62,7 @@ export interface MoneySummary {
   cashCents: number;
   /** Fields the server calculated from steps with a known posting rule. */
   calculatedFields: MoneyField[];
-  /** Fields that include at least one step whose posting the server cannot establish. */
+  /** Fields that include at least one step whose posting the server cannot establish (shown as unavailable). */
   unestablishedFields: MoneyField[];
   /** Steps in this currency whose posting lines the summary cannot classify. */
   unestablishedStepIds: string[];

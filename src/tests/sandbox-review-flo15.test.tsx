@@ -398,7 +398,7 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
     assert.equal(calls.filter(c => c.url.endsWith('/accept')).length, 1);
   });
 
-  test('five-house Flo draft card follows the server plan: E-105 missing property and the duplicate have no Accept action', async () => {
+  test('five-location Flo draft card follows the server plan: E-105 missing location and the duplicate have no Accept action', async () => {
     setComponentWorkspace('owner', 'USD');
     const S1 = '22222222-2222-4222-8222-222222222222';
     const S2 = '33333333-3333-4333-8333-333333333333';
@@ -412,18 +412,18 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
       preview: { title: `Bill ${number}`, lines: [`Bill ${number}`], effects: [], allocatedIds: {} },
     });
     const steps = [
-      bill(S1, 1, 'E-101', 11_200, 'house-1', 'E-101'),
-      bill(S2, 2, 'E-102', 14_600, 'house-2', 'E-102'),
-      bill(S3, 3, 'E-102 duplicate', 14_600, 'house-2', 'E-102'),
-      bill(S4, 4, 'E-103', 12_800, 'house-3', 'E-103'),
-      bill(S5, 5, 'E-104', 15_400, 'house-4', 'E-104'),
+      bill(S1, 1, 'E-101', 11_200, 'location-1', 'E-101'),
+      bill(S2, 2, 'E-102', 14_600, 'location-2', 'E-102'),
+      bill(S3, 3, 'E-102 duplicate', 14_600, 'location-2', 'E-102'),
+      bill(S4, 4, 'E-103', 12_800, 'location-3', 'E-103'),
+      bill(S5, 5, 'E-104', 15_400, 'location-4', 'E-104'),
       bill(S6, 6, 'E-105', 18_000, null, 'E-105'),
     ];
     const plan = {
       categories: { ready: [S1, S2, S4, S5], needsInput: [S6], duplicates: [S3], separateConfirmation: [], completed: [], needsRecheck: [], failed: [] },
       skipped: [
         { stepId: S3, reason: 'duplicate', message: 'Duplicate: same evidence as step 2' },
-        { stepId: S6, reason: 'property-required', message: 'Choose property' },
+        { stepId: S6, reason: 'dimension-required', message: 'Choose Location' },
       ],
     };
     const review = { id: SANDBOX_ID, revision: 'rev-1', outcome: 'review', accepted: [], skipped: [], steps, plan };
@@ -440,15 +440,15 @@ describe('FLO-15 (#1225) sandbox review & assistant step flows', () => {
     render(<FloDraftSteps base="/api/v1/workspaces/component-workspace/sandboxes" sandboxId={SANDBOX_ID} tick={0} currency="USD" />);
     await screen.findAllByText('Bill E-101');
     const row = (title: string) => screen.getAllByText(title)[0].closest('li') as HTMLElement;
-    assert.equal(row('Bill E-105').querySelector('button')?.textContent?.includes('Accept'), false, 'E-105 has no Accept action while its property is missing');
-    assert.ok(row('Bill E-105').textContent?.includes('Choose property'));
+    assert.equal(row('Bill E-105').querySelector('button')?.textContent?.includes('Accept'), false, 'E-105 has no Accept action while its location is missing');
+    assert.ok(row('Bill E-105').textContent?.includes('Choose Location'));
     assert.equal([...row('Bill E-102 duplicate').querySelectorAll('button')].some(button => button.textContent?.includes('Accept')), false,
       'the duplicate has no Accept action');
     assert.ok([...row('Bill E-101').querySelectorAll('button')].some(button => button.textContent?.includes('Accept')));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Accept all' })); });
     await waitFor(() => assert.ok(calls.some(call => call.url.endsWith('/accept'))));
     assert.deepEqual(calls.find(call => call.url.endsWith('/accept'))?.body, { revision: 'rev-1' });
-    assert.ok(row('Bill E-105').textContent?.includes('Choose property'));
+    assert.ok(row('Bill E-105').textContent?.includes('Choose Location'));
     assert.equal([...row('Bill E-105').querySelectorAll('button')].some(button => button.textContent?.includes('Accept')), false);
   });
 

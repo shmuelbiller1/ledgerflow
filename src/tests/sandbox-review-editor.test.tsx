@@ -1,7 +1,7 @@
 /**
  * The editable review screen: server plan/context counts, the typed bill editor (save to the sandbox
  * step route, dirty-state approval block, cancel, error keeps text), selection preview and bulk
- * property edit, reorder, receipt, and the Hebrew RTL labels.
+ * location edit, reorder, receipt, and the Hebrew RTL labels.
  */
 import './helpers/dom';
 import test, { afterEach, describe } from 'node:test';
@@ -13,6 +13,7 @@ import { setComponentWorkspace } from './helpers/componentFixtures';
 import type { FetchCall } from './helpers/dom';
 import { getSupabase } from '../lib/db/client';
 import { useLedgerStore } from '../stores/useLedgerStore';
+import { useAuthStore } from '../stores/useAuthStore';
 import { useUIStore } from '../stores/useUIStore';
 
 const SANDBOX = '11111111-1111-4111-8111-111111111111';
@@ -39,14 +40,14 @@ const bill = (id: string, position: number, number: string, amountCents: number,
   },
 });
 
-function fiveHouse(missingFixed: boolean) {
-  const h6 = bill(S6, 6, 'E-105', 18_000, missingFixed ? 'house-5' : null, 'E-105');
+function fiveLocation(missingFixed: boolean) {
+  const h6 = bill(S6, 6, 'E-105', 18_000, missingFixed ? 'location-5' : null, 'E-105');
   const steps = [
-    bill(S1, 1, 'E-101', 11_200, 'house-1', 'E-101'),
-    bill(S2, 2, 'E-102', 14_600, 'house-2', 'E-102'),
-    bill(S3, 3, 'E-102', 14_600, 'house-2', 'E-102'),
-    bill(S4, 4, 'E-103', 12_800, 'house-3', 'E-103'),
-    bill(S5, 5, 'E-104', 15_400, 'house-4', 'E-104'),
+    bill(S1, 1, 'E-101', 11_200, 'location-1', 'E-101'),
+    bill(S2, 2, 'E-102', 14_600, 'location-2', 'E-102'),
+    bill(S3, 3, 'E-102', 14_600, 'location-2', 'E-102'),
+    bill(S4, 4, 'E-103', 12_800, 'location-3', 'E-103'),
+    bill(S5, 5, 'E-104', 15_400, 'location-4', 'E-104'),
     h6,
   ];
   const ready = missingFixed ? [S1, S2, S4, S5, S6] : [S1, S2, S4, S5];
@@ -55,7 +56,7 @@ function fiveHouse(missingFixed: boolean) {
     : [{ currency: 'USD', acceptedCents: 54_000, payableCents: 54_000, paidCents: 0, cashCents: 0, calculatedFields: [...CALCULATED_FIELDS], unestablishedFields: [], unestablishedStepIds: [] }];
   const skipped = [
     { stepId: S3, reason: 'duplicate', message: 'Duplicate: same evidence as step 2' },
-    ...(missingFixed ? [] : [{ stepId: S6, reason: 'property-required', message: 'Choose property' }]),
+    ...(missingFixed ? [] : [{ stepId: S6, reason: 'dimension-required', message: 'Choose Location' }]),
   ];
   return {
     id: SANDBOX, revision: 'rev-1', outcome: 'review', accepted: [], skipped: [],
@@ -90,9 +91,11 @@ const baseAnswers = (review: unknown, sandbox = SANDBOX) => ({
 });
 
 function seedLedger() {
-  setComponentWorkspace('owner', 'USD');
+  const workspace = setComponentWorkspace('owner', 'USD');
+  useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => w.id === workspace.id
+    ? { ...w, dimensions: [{ id: 'project', name: 'Location' }] as never } : w) }));
   useLedgerStore.setState({
-    projects: [{ id: 'house-1', name: 'House 1' }, { id: 'house-2', name: 'House 2' }, { id: 'house-3', name: 'House 3' }, { id: 'house-4', name: 'House 4' }, { id: 'house-5', name: 'House 5' }] as never,
+    projects: [{ id: 'location-1', name: 'Location 1' }, { id: 'location-2', name: 'Location 2' }, { id: 'location-3', name: 'Location 3' }, { id: 'location-4', name: 'Location 4' }, { id: 'location-5', name: 'Location 5' }] as never,
     accounts: [{ id: 'ap', name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' }, { id: 'exp', name: 'Office Expense', type: 'expense', category: 'Operating', code: '6000' }] as never,
   });
 }
@@ -100,10 +103,10 @@ function seedLedger() {
 describe('Editable sandbox review screen', () => {
   afterEach(async () => { cleanup(); useUIStore.setState({ language: 'en' }); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
-  test('five-house summary, typed edit saves to the sandbox step route, and accept-all returns a receipt', async () => {
+  test('five-location summary, typed edit saves to the sandbox step route, and accept-all returns a receipt', async () => {
     seedLedger();
-    const initial = fiveHouse(false);
-    const fixed = fiveHouse(true);
+    const initial = fiveLocation(false);
+    const fixed = fiveLocation(true);
     let accepted = false;
     const acceptedReview = {
       ...fixed,
@@ -134,21 +137,21 @@ describe('Editable sandbox review screen', () => {
     assert.ok(screen.getByText('owner@example.test'));
     assert.match(screen.getByRole('button', { name: 'Accept all ready steps' }).textContent || '', /Accept all 4 ready.*\$540\.00/);
     assert.match(document.body.textContent || '', /Duplicate: same evidence as step 2/);
-    assert.match(document.body.textContent || '', /Choose property/);
+    assert.match(document.body.textContent || '', /Choose Location/);
     assert.match(document.body.textContent || '', /Payable.*\$540\.00/);
     assert.match(document.body.textContent || '', /Paid.*\$0\.00/);
 
     fireEvent.click(screen.getByLabelText('Edit Bill E-105'));
     const form = await screen.findByRole('form', { name: 'Edit Bill E-105' });
-    const projectSelect = within(form).getByLabelText('Property') as HTMLSelectElement;
-    fireEvent.change(projectSelect, { target: { value: 'house-5' } });
+    const projectSelect = within(form).getByLabelText('Location') as HTMLSelectElement;
+    fireEvent.change(projectSelect, { target: { value: 'location-5' } });
     await screen.findByText('Unsaved changes — save or cancel before approving.');
     assert.equal(screen.getByRole('button', { name: 'Accept all ready steps' }).hasAttribute('disabled'), true, 'approval waits for the open edit');
     await act(async () => { fireEvent.click(within(form).getByRole('button', { name: 'Save changes' })); });
     const put = calls.find(call => call.method === 'PUT' && call.url.endsWith(`/steps/${S6}`));
     const putBody = put?.body as { revision: string; input: { bill: Record<string, unknown> } };
     assert.equal(putBody.revision, 'rev-1');
-    assert.equal(putBody.input.bill.projectId, 'house-5');
+    assert.equal(putBody.input.bill.projectId, 'location-5');
     assert.equal(putBody.input.bill.vendorId, 'vendor-1');
     assert.deepEqual(putBody.input.bill.splits, [{ accountId: 'exp', amountCents: 18_000, description: 'Materials' }]);
     assert.deepEqual(putBody.input.bill.metadata, { sourceRef: 'E-105' });
@@ -168,7 +171,7 @@ describe('Editable sandbox review screen', () => {
 
   test('the editor keeps text on a save error and Escape cancels without saving; bulk edit, reorder and selection preview call the server plan routes', async () => {
     seedLedger();
-    const fixed = fiveHouse(true);
+    const fixed = fiveLocation(true);
     const three = {
       ...fixed,
       steps: fixed.steps.slice(0, 3).map(step => step.id === S3 ? { ...step, input: fixed.steps[0].input, preview: { ...fixed.steps[0].preview, title: 'Bill E-201' } } : step) as typeof fixed.steps,
@@ -193,7 +196,7 @@ describe('Editable sandbox review screen', () => {
       },
       [`POST /workspaces/component-workspace/sandboxes/${SANDBOX}/steps/edit-many`]: call => {
         editManyBody = call.body;
-        review = { ...three, revision: 'rev-2', plan: { ...three.plan, revision: 'rev-2' }, steps: three.steps.map(step => step.id === S1 ? { ...step, input: { bill: { ...step.input.bill, projectId: 'house-2' } } } : step) as unknown as typeof three.steps };
+        review = { ...three, revision: 'rev-2', plan: { ...three.plan, revision: 'rev-2' }, steps: three.steps.map(step => step.id === S1 ? { ...step, input: { bill: { ...step.input.bill, projectId: 'location-2' } } } : step) as unknown as typeof three.steps };
         return { body: review };
       },
       [`PUT /workspaces/component-workspace/sandboxes/${SANDBOX}/steps/order`]: call => {
@@ -220,11 +223,11 @@ describe('Editable sandbox review screen', () => {
     assert.deepEqual(planBody, { stepIds: [S1, S2], revision: 'rev-1' });
     await screen.findByText(/Accept selected 2 · .*includes 1 prerequisites · 1 records, 1 internal steps/);
 
-    fireEvent.change(screen.getByLabelText('Property', { selector: '#bulk-project' }), { target: { value: 'house-2' } });
+    fireEvent.change(screen.getByLabelText('Location', { selector: '#bulk-project' }), { target: { value: 'location-2' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Apply to selected (2)' })); });
     assert.equal((editManyBody as { revision: string }).revision, 'rev-1');
     assert.deepEqual((editManyBody as { stepIds: string[] }).stepIds, [S1, S2]);
-    assert.deepEqual((editManyBody as { patch: unknown }).patch, { projectId: 'house-2' });
+    assert.deepEqual((editManyBody as { patch: unknown }).patch, { projectId: 'location-2' });
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Move Bill E-101 down' })); });
     await waitFor(() => assert.ok(orderBody));
@@ -234,7 +237,7 @@ describe('Editable sandbox review screen', () => {
 
   test('a review-changed save keeps the editor mounted and its text when the step moves category', async () => {
     seedLedger();
-    const initial = fiveHouse(true);
+    const initial = fiveLocation(true);
     const moved = {
       ...initial, revision: 'rev-2', outcome: 'review-changed',
       steps: initial.steps.map(step => step.id === S1 ? { ...step, state: 'needs-recheck' } : step),
@@ -263,7 +266,7 @@ describe('Editable sandbox review screen', () => {
 
   test('multi-split bill and invoice item editors expose explicit line amounts and keep untouched line keys', async () => {
     seedLedger();
-    const initial = fiveHouse(true);
+    const initial = fiveLocation(true);
     const splitBill = { bill: {
       ...(initial.steps[0].input as { bill: Record<string, unknown> }).bill,
       amountCents: 10_000,
@@ -338,7 +341,7 @@ describe('Editable sandbox review screen', () => {
 
   test('an inventory-linked item quantity is kept and an indivisible amount is refused before save', async () => {
     seedLedger();
-    const initial = fiveHouse(true);
+    const initial = fiveLocation(true);
     const invoiceStep = {
       id: S1, position: 1, command: ['invoice', 'create'].join('.'), state: 'pending', failureReason: null, inverse: null, recordIds: [], dependencies: [],
       input: { invoice: { customerId: 'customer-1', customerName: 'Acme', number: 'INV-2', date: '2026-12-01', dueDate: '2026-12-31',
@@ -366,7 +369,7 @@ describe('Editable sandbox review screen', () => {
 
   test('an untouched split without a description keeps its exact shape when another bill field changes', async () => {
     seedLedger();
-    const initial = fiveHouse(true);
+    const initial = fiveLocation(true);
     const base = initial.steps[0].input as { bill: Record<string, unknown> };
     const splitBill = { bill: { ...base.bill, amountCents: 10_000, splits: [
       { accountId: 'exp', amountCents: 6_000 },
@@ -392,9 +395,9 @@ describe('Editable sandbox review screen', () => {
     assert.equal('description' in (body?.input.bill.splits[0] ?? {}), false);
   });
 
-  test('five-house plan and receipt mark a non-document posting amount as not established instead of zero', async () => {
+  test('five-location plan and receipt mark a non-document posting amount as unavailable instead of zero', async () => {
     seedLedger();
-    const base = fiveHouse(true);
+    const base = fiveLocation(true);
     const journal = {
       id: '88888888-8888-4888-8888-888888888888', position: 7, command: ['journal', 'create'].join('.'), state: 'pending', failureReason: null, inverse: null, recordIds: [], dependencies: [],
       input: { transaction: { date: '2026-12-02', description: 'Move cash', lines: [
@@ -432,19 +435,19 @@ describe('Editable sandbox review screen', () => {
     });
     render(<SandboxReviewView />);
     await screen.findByRole('button', { name: 'Accept all ready steps' });
-    assert.match(document.body.textContent || '', /Payable.*Not established/);
-    assert.match(document.body.textContent || '', /Not established from these steps: 7\. Journal entry Move cash/);
+    assert.match(document.body.textContent || '', /Payable.*Unavailable/);
+    assert.match(document.body.textContent || '', /Unavailable from these steps: 7\. Journal entry Move cash/);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Accept all ready steps' })); });
     await screen.findByText('Receipt');
     const receipt = screen.getByRole('heading', { name: 'Receipt' }).parentElement as HTMLElement;
-    assert.match(receipt.textContent || '', /Not established from these steps: 7\. Journal entry Move cash/);
+    assert.match(receipt.textContent || '', /Unavailable from these steps: 7\. Journal entry Move cash/);
     assert.match(receipt.textContent || '', /Amounts are calculated from the accepted steps' postings/);
   });
 
   test('Hebrew RTL: review summary, plan counts, reasons and receipt labels are translated', async () => {
     seedLedger();
     useUIStore.setState({ language: 'he' });
-    const initial = fiveHouse(false);
+    const initial = fiveLocation(false);
     const calls = stubServer(baseAnswers(initial));
     render(<SandboxReviewView />);
     await screen.findByRole('button', { name: 'אישור כל הצעדים המוכנים' });
@@ -454,7 +457,7 @@ describe('Editable sandbox review screen', () => {
     assert.ok(screen.getByText('הוגש על ידי'));
     assert.match(screen.getByRole('button', { name: 'אישור כל הצעדים המוכנים' }).textContent || '', /אישור כל 4 המוכנים/);
     assert.match(document.body.textContent || '', /כפילות: אותה ראיה כמו בצעד 2/);
-    assert.match(document.body.textContent || '', /בחרו נכס/);
+    assert.match(document.body.textContent || '', /בחרו Location/);
     assert.match(document.body.textContent || '', /למסור לספק/);
     assert.doesNotMatch(document.body.textContent || '', /Review summary|Needs your input|Duplicates|Accept all/);
   });

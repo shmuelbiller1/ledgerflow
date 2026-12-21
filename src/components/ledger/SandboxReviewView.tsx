@@ -9,6 +9,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { RowTable } from '../ui/RowTable';
 import { assistantDate, assistantErrorText, assistantTextIn, useAssistantText, type AssistantString, type AssistantText } from '../intelligence/assistantText';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
+import { displayDimensionName } from '../../lib/dimensionUtils';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useDialog } from '../../hooks/useDialog';
 import SandboxStepEditor from './SandboxStepEditor';
@@ -62,7 +63,10 @@ function parseTrialBalance(raw: unknown): TrialBalance {
 
 function reasonText(t: AssistantText, entry: SkippedStep): string {
   switch (entry.reason) {
-    case 'property-required': return t('Choose property');
+    case 'dimension-required': {
+      const name = entry.message.replace(/^Choose\s+/i, '').trim();
+      return name ? t('Choose {name}', { name }) : t('Choose project');
+    }
     case 'duplicate': {
       const step = /step\s+(\S+)/.exec(entry.message)?.[1] ?? '';
       return entry.message.startsWith('Probable') ? t('Probable duplicate of step {step}', { step }) : t('Duplicate: same evidence as step {step}', { step });
@@ -79,12 +83,12 @@ function moneyList(amounts: MoneySummary[], field: MoneyField): string {
   return amounts.filter(row => row[field] !== 0).map(row => formatCurrency(row[field], row.currency)).join(' + ');
 }
 
-/** A calculated figure, with an explicit mark when a step's posting cannot be established. */
+/** A calculated figure, marked unavailable when any step's posting cannot establish it. */
 function amountText(amounts: MoneySummary[], field: MoneyField, fallbackCurrency: string, t: AssistantText): string {
   if (amounts.length === 0) return formatCurrency(0, fallbackCurrency);
   const calculated = moneyList(amounts, field);
   if (amounts.some(row => row.unestablishedFields.includes(field))) {
-    return calculated ? `${calculated} + ${t('Not established')}` : t('Not established');
+    return calculated ? `${calculated} + ${t('Unavailable')}` : t('Unavailable');
   }
   return calculated || formatCurrency(0, fallbackCurrency);
 }
@@ -122,6 +126,9 @@ export default function SandboxReviewView() {
   const accounts = useMemo(() => allAccounts.filter(account => ['expense', 'cost_of_goods', 'asset', 'liability', 'other_expense'].includes(account.type ?? '')), [allAccounts]);
   const t = useAssistantText();
   const language = useUiLanguage();
+  const workspaceAxes = Array.isArray(workspace?.dimensions) ? workspace.dimensions : [];
+  const projectAxis = workspaceAxes.find(axis => axis.id === 'project');
+  const projectDimensionName = projectAxis?.name ? displayDimensionName(projectAxis) : t('Project');
   const when = (iso: string) => new Date(iso).toLocaleString(language === 'he' ? 'he-IL' : undefined);
   const currency = workspace?.currency || 'USD';
   const workspaceId = workspace?.id;
@@ -333,10 +340,10 @@ export default function SandboxReviewView() {
     const acceptable = plan ? (category === 'ready' || category === 'needsRecheck' || category === 'separateConfirmation') : (step.state === 'pending' || step.state === 'needs-recheck');
     const reason = statusOf(step);
     const sourceRef = sourceReferenceOf(step);
-    const property = propertyOf(step, projects);
+    const project = propertyOf(step, projects);
     const isActive = step.state !== 'accepted' && step.state !== 'rejected' && step.state !== 'undone';
     const activeIndex = activeSteps.findIndex(row => row.id === step.id);
-    const propertyLabel = property === null ? null : property === '' ? t('Choose property') : property;
+    const projectLabel = project === null ? null : project === '' ? t('Choose {name}', { name: projectDimensionName }) : project;
     const derivedLabel: AssistantString | null = plan && category === 'needsInput' ? 'Needs your input'
       : plan && category === 'duplicates' ? 'Duplicates'
         : plan && category === 'separateConfirmation' ? 'Separate confirmation' : null;
@@ -356,7 +363,7 @@ export default function SandboxReviewView() {
           </div>
           {plan && (
             <p className="text-xs text-[var(--muted)] flex flex-wrap gap-x-3">
-              {propertyLabel !== null && <span>{t('Property: {name}', { name: propertyLabel })}</span>}
+              {projectLabel !== null && <span>{projectDimensionName}: {projectLabel}</span>}
               {sourceRef && <span>{t('Source reference')}: <bdi>{sourceRef}</bdi></span>}
               {reason && step.state !== 'needs-recheck' && step.state !== 'failed' && <span>{reason}</span>}
             </p>
@@ -468,7 +475,7 @@ export default function SandboxReviewView() {
                 )}
                 <p className="text-xs text-[var(--muted)]">{t('Amounts are from the proposed steps, not totals from the posted ledger.')}</p>
                 {plan.amounts.some(row => row.unestablishedStepIds.length > 0) && (
-                  <p className="text-xs text-[var(--warn)]">{t('Not established from these steps')}: {notEstablishedSteps(plan.amounts, byId)}</p>
+                  <p className="text-xs text-[var(--warn)]">{t('Unavailable from these steps')}: {notEstablishedSteps(plan.amounts, byId)}</p>
                 )}
                 {plan.skipped.length > 0 && (
                   <ul className="text-xs text-[var(--muted)] space-y-1">
@@ -499,7 +506,7 @@ export default function SandboxReviewView() {
                 {bulkExcluded.length > 0 && <p className="text-xs text-[var(--muted)]">{t('Excluded from this edit')}: {bulkExcluded.map(step => `${step.position}. ${step.preview.title}`).join(', ')}</p>}
                 <div className="flex flex-wrap items-end gap-2">
                   <div>
-                    <label htmlFor="bulk-project" className="block text-xs text-[var(--muted)] mb-1">{t('Property')}</label>
+                    <label htmlFor="bulk-project" className="block text-xs text-[var(--muted)] mb-1">{projectDimensionName}</label>
                     <select id="bulk-project" className="input-field text-sm min-h-9 py-1" value={bulkProjectId} onChange={e => setBulkProjectId(e.target.value)} disabled={approvalBlocked}>
                       <option value="">—</option>
                       {projects.map(project => <option key={project.id} value={project.id}>{project.name || project.id}</option>)}
@@ -524,6 +531,7 @@ export default function SandboxReviewView() {
                   step={editingStep}
                   currency={currency}
                   projects={projects}
+                  dimensionLabel={projectDimensionName}
                   accounts={editableKind(editingStep.command) === 'journal' ? allAccounts : accounts}
                   busy={busy}
                   onDirtyChange={setEditorDirty}
@@ -580,7 +588,7 @@ export default function SandboxReviewView() {
                     <div><dt className="text-xs text-[var(--muted)]">{t('Cash effect')}</dt><dd className="font-semibold tabular-nums"><bdi>{amountText(receipt.amounts, 'cashCents', currency, t)}</bdi></dd></div>
                   </dl>
                   {receipt.amounts.some(row => row.unestablishedStepIds.length > 0) && (
-                    <p className="text-xs text-[var(--warn)]">{t('Not established from these steps')}: {notEstablishedSteps(receipt.amounts, byId)}</p>
+                    <p className="text-xs text-[var(--warn)]">{t('Unavailable from these steps')}: {notEstablishedSteps(receipt.amounts, byId)}</p>
                   )}
                   <ul className="text-sm text-[var(--text)] list-disc ps-5">
                     {receipt.outcomes.map((title, position) => {

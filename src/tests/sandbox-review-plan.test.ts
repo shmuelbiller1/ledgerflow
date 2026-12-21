@@ -1,13 +1,14 @@
 /**
  * The one selection/eligibility calculation used by the review screen's counts and by actual
- * acceptance: five-house duplicate/eligibility rules, property-required bills, high-risk exclusion,
+ * acceptance: five-location duplicate/eligibility rules, configured required dimensions, high-risk exclusion,
  * prerequisite closure and a dependency that runs through an excluded parent.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { StoredStep } from '../server/db/pg/sandboxReviewStore';
 import type { CommandRisk } from '../server/commands/types';
-import { buildReviewPlan, classifySteps, planAcceptance, planSelection, type PlanOptions } from '../server/commands/sandboxReviewPlan';
+import type { DimensionDefinition } from '../types';
+import { buildReviewPlan, classifySteps, planAcceptance, planSelection, summarizeAmounts, type PlanOptions } from '../server/commands/sandboxReviewPlan';
 import { billFieldsOf, withBillFields, withInvoiceFields, withInvoiceItemAmount } from '../lib/sandboxReviewContract';
 
 type Extra = {
@@ -26,7 +27,14 @@ type Extra = {
 
 const risks = new Map<string, CommandRisk>();
 const riskOf = (command: string): CommandRisk => risks.get(command) ?? 'normal';
-const options = (revision = 'rev-1'): PlanOptions => ({ workspaceCurrency: 'USD', riskOf, revision });
+const chart = [
+  { id: 'bank', name: 'Bank', type: 'asset', category: 'Cash' },
+  { id: 'ap', name: 'Accounts Payable', type: 'liability', category: 'Payables' },
+  { id: 'expense', name: 'Office Expense', type: 'expense', category: 'Operating' },
+  { id: 'rent', name: 'Rent', type: 'expense', category: 'Operating' },
+];
+const requiredLocation = [{ id: 'project', name: 'Location', requiredOn: { accountIds: ['expense'], since: '2026-12-01' } }] as unknown as DimensionDefinition[];
+const options = (revision = 'rev-1', extra: Partial<PlanOptions> = {}): PlanOptions => ({ workspaceCurrency: 'USD', riskOf, revision, accounts: chart, ...extra });
 
 /** The same two-step gate the service passes in, kept local so this file stays a pure unit test. */
 function gate(selected: readonly StoredStep[], intent: { stepIds?: readonly string[]; confirmHighRisk?: string }): StoredStep[] {
@@ -42,7 +50,7 @@ function bill(id: string, position: number, extra: Extra = {}, startsWithDepende
   const amount = extra.amountCents ?? 11_200;
   const command = extra.command ?? 'bill.create';
   const number = extra.number ?? `E-10${position}`;
-  const projectId = extra.projectId === undefined ? 'house-1' : extra.projectId;
+  const projectId = extra.projectId === undefined ? 'location-1' : extra.projectId;
   const bill: Record<string, unknown> = {
     vendorId: extra.vendorId ?? 'vendor-1',
     vendorName: 'Northwind Supplies',
@@ -71,16 +79,16 @@ function bill(id: string, position: number, extra: Extra = {}, startsWithDepende
   };
 }
 
-test('five-house case: duplicate source evidence is excluded, five ready bills total $720 payable and $0 paid', () => {
+test('five-location case: duplicate source evidence is excluded, five ready bills total $720 payable and $0 paid', () => {
   const bills = [
-    bill('b1', 1, { sourceRef: 'E-101', projectId: 'house-1', amountCents: 11_200 }),
-    bill('b2', 2, { sourceRef: 'E-102', projectId: 'house-2', amountCents: 14_600 }),
-    bill('b-dup', 3, { sourceRef: 'E-102', projectId: 'house-2', number: 'E-102', amountCents: 14_600 }),
-    bill('b3', 4, { sourceRef: 'E-103', projectId: 'house-3', amountCents: 12_800 }),
-    bill('b4', 5, { sourceRef: 'E-104', projectId: 'house-4', amountCents: 15_400 }),
-    bill('b5', 6, { sourceRef: 'E-105', projectId: 'house-5', amountCents: 18_000 }),
+    bill('b1', 1, { sourceRef: 'E-101', projectId: 'location-1', amountCents: 11_200 }),
+    bill('b2', 2, { sourceRef: 'E-102', projectId: 'location-2', amountCents: 14_600 }),
+    bill('b-dup', 3, { sourceRef: 'E-102', projectId: 'location-2', number: 'E-102', amountCents: 14_600 }),
+    bill('b3', 4, { sourceRef: 'E-103', projectId: 'location-3', amountCents: 12_800 }),
+    bill('b4', 5, { sourceRef: 'E-104', projectId: 'location-4', amountCents: 15_400 }),
+    bill('b5', 6, { sourceRef: 'E-105', projectId: 'location-5', amountCents: 18_000 }),
   ];
-  const plan = buildReviewPlan(bills, options(), gate);
+  const plan = buildReviewPlan(bills, options('rev-1', { dimensions: requiredLocation }), gate);
   assert.deepEqual(plan.categories.ready, ['b1', 'b2', 'b3', 'b4', 'b5']);
   assert.deepEqual(plan.categories.duplicates, ['b-dup']);
   assert.equal(plan.readyStepCount, 5);
@@ -93,62 +101,94 @@ test('five-house case: duplicate source evidence is excluded, five ready bills t
   assert.equal(dup?.reason, 'duplicate');
   assert.match(dup?.message ?? '', /same evidence as step 2/);
 
-  const accepted = planAcceptance(bills, { stepIds: undefined }, options(), gate);
+  const accepted = planAcceptance(bills, { stepIds: undefined }, options('rev-1', { dimensions: requiredLocation }), gate);
   assert.deepEqual(accepted.selected.map(step => step.id), ['b1', 'b2', 'b3', 'b4', 'b5']);
   assert.equal(accepted.amounts[0].payableCents, 72_000);
   assert.equal(accepted.amounts[0].paidCents, 0);
-  assert.throws(() => planAcceptance(bills, { stepIds: ['b-dup'] }, options(), gate), (err: { code?: string }) => err.code === 'SANDBOX_DUPLICATE_EXCLUDED');
+  assert.throws(() => planAcceptance(bills, { stepIds: ['b-dup'] }, options('rev-1', { dimensions: requiredLocation }), gate), (err: { code?: string }) => err.code === 'SANDBOX_DUPLICATE_EXCLUDED');
 });
 
-test('probable duplicate matches party, number, date, currency, amount and property; a different property stays distinct', () => {
+test('probable duplicate matches party, number, date, currency, amount and location; a different location stays distinct', () => {
   const base = { sourceRef: undefined, vendorId: 'v1', number: 'INV-9', date: '2026-12-02', amountCents: 5_000, currency: 'USD' };
   const steps = [
-    bill('a', 1, { ...base, projectId: 'house-1' }),
-    bill('same', 2, { ...base, projectId: 'house-1' }),
-    bill('other-house', 3, { ...base, projectId: 'house-2' }),
+    bill('a', 1, { ...base, projectId: 'location-1' }),
+    bill('same', 2, { ...base, projectId: 'location-1' }),
+    bill('other-location', 3, { ...base, projectId: 'location-2' }),
   ];
   const { classes } = classifySteps(steps, options());
   assert.equal(classes.get('a')?.category, 'ready');
   assert.equal(classes.get('same')?.category, 'duplicates');
   assert.match(classes.get('same')?.message ?? '', /Probable duplicate of step 1/);
-  assert.equal(classes.get('other-house')?.category, 'ready', 'the same invoice for another property is not a duplicate');
+  assert.equal(classes.get('other-location')?.category, 'ready', 'the same invoice for another location is not a duplicate');
 });
 
-test('a bill without a property needs input: excluded from ready and refused on explicit accept', () => {
-  const steps = [bill('missing', 1, { sourceRef: 'E-105', projectId: '', amountCents: 18_000 }), bill('ok', 2, { sourceRef: 'E-101' })];
-  const plan = buildReviewPlan(steps, options(), gate);
-  assert.deepEqual(plan.categories.needsInput, ['missing']);
-  assert.deepEqual(plan.readyStepIds, ['ok']);
-  assert.equal(plan.amounts[0].payableCents, 11_200);
-  assert.equal(plan.skipped.find(row => row.stepId === 'missing')?.reason, 'property-required');
-  assert.throws(() => planSelection(steps, { stepIds: ['missing'] }, options(), gate), (err: { code?: string }) => err.code === 'SANDBOX_INPUT_REQUIRED',
-    'the selection preview refuses the same missing-property bill');
-  assert.throws(() => planAcceptance(steps, { stepIds: ['missing'] }, options(), gate), (err: { code?: string }) => err.code === 'SANDBOX_INPUT_REQUIRED');
+test('projectless bills follow the workspace required dimensions through preview and both acceptance paths', () => {
+  const plain = bill('plain', 1, { sourceRef: 'E-105', projectId: '', amountCents: 18_000 });
+  // Workspace without a configured requirement: a projectless bill is ready and accepted both ways.
+  assert.deepEqual(buildReviewPlan([plain], options(), gate).readyStepIds, ['plain']);
+  assert.deepEqual(planSelection([plain], { stepIds: ['plain'] }, options(), gate).stepIds, ['plain']);
+  assert.deepEqual(planAcceptance([plain], { stepIds: undefined }, options(), gate).selected.map(step => step.id), ['plain']);
+  assert.deepEqual(planAcceptance([plain], { stepIds: ['plain'] }, options(), gate).selected.map(step => step.id), ['plain']);
+
+  // Workspace requiring the Location dimension on the expense account: missing value needs input everywhere.
+  const required = options('rev-1', { dimensions: requiredLocation });
+  const missingPlan = buildReviewPlan([plain], required, gate);
+  assert.deepEqual(missingPlan.categories.needsInput, ['plain']);
+  assert.deepEqual(missingPlan.readyStepIds, []);
+  assert.equal(missingPlan.skipped.find(row => row.stepId === 'plain')?.reason, 'dimension-required');
+  assert.match(missingPlan.skipped.find(row => row.stepId === 'plain')?.message ?? '', /Choose Location/);
+  assert.throws(() => planSelection([plain], { stepIds: ['plain'] }, required, gate), (err: { code?: string }) => err.code === 'SANDBOX_INPUT_REQUIRED',
+    'the selection preview refuses the same missing-dimension bill');
+  assert.throws(() => planAcceptance([plain], { stepIds: ['plain'] }, required, gate), (err: { code?: string }) => err.code === 'SANDBOX_INPUT_REQUIRED');
+  assert.deepEqual(planAcceptance([plain], { stepIds: undefined }, required, gate).selected, [], 'accept all skips the missing-dimension bill');
+
+  // Corrected value: ready and accepted through both acceptance paths.
+  const corrected = bill('corrected', 1, { sourceRef: 'E-105', projectId: 'location-5', amountCents: 18_000 });
+  assert.deepEqual(buildReviewPlan([corrected], required, gate).readyStepIds, ['corrected']);
+  assert.deepEqual(planSelection([corrected], { stepIds: ['corrected'] }, required, gate).stepIds, ['corrected']);
+  assert.deepEqual(planAcceptance([corrected], { stepIds: undefined }, required, gate).selected.map(step => step.id), ['corrected']);
+  assert.deepEqual(planAcceptance([corrected], { stepIds: ['corrected'] }, required, gate).selected.map(step => step.id), ['corrected']);
 });
 
-test('plan and receipt figures tell calculated postings apart from amounts they cannot establish', () => {
+test('plan figures classify authoritative postings and mark steps they cannot establish as unavailable', () => {
   const bills = [
-    bill('b1', 1, { sourceRef: 'E-101', projectId: 'house-1', amountCents: 11_200 }),
-    bill('b2', 2, { sourceRef: 'E-102', projectId: 'house-2', amountCents: 14_600 }),
-    bill('b3', 3, { sourceRef: 'E-103', projectId: 'house-3', amountCents: 12_800 }),
-    bill('b4', 4, { sourceRef: 'E-104', projectId: 'house-4', amountCents: 15_400 }),
-    bill('b5', 5, { sourceRef: 'E-105', projectId: 'house-5', amountCents: 18_000 }),
+    bill('b1', 1, { sourceRef: 'E-101', projectId: 'location-1', amountCents: 11_200 }),
+    bill('b2', 2, { sourceRef: 'E-102', projectId: 'location-2', amountCents: 14_600 }),
+    bill('b3', 3, { sourceRef: 'E-103', projectId: 'location-3', amountCents: 12_800 }),
+    bill('b4', 4, { sourceRef: 'E-104', projectId: 'location-4', amountCents: 15_400 }),
+    bill('b5', 5, { sourceRef: 'E-105', projectId: 'location-5', amountCents: 18_000 }),
   ];
   const billsOnly = buildReviewPlan(bills, options(), gate);
   assert.deepEqual(billsOnly.amounts[0].unestablishedFields, []);
   assert.deepEqual(billsOnly.amounts[0].calculatedFields, ['acceptedCents', 'payableCents', 'paidCents', 'cashCents']);
 
   const journal = bill('journal-1', 6, { command: 'journal.create', projectId: '', amountCents: 5_000 });
-  journal.input = { transaction: { workspaceId: 'ws', date: '2026-12-02', description: 'Move cash', lines: [
-    { accountId: 'bank', amountCents: 5_000 }, { accountId: 'rent', amountCents: -5_000 }] } };
-  journal.preview = { ...journal.preview, title: 'Journal entry Move cash',
-    accounts: [{ accountId: 'bank', amountCents: 5_000 }, { accountId: 'rent', amountCents: -5_000 }] };
-  const mixed = buildReviewPlan([...bills, journal], options(), gate);
+  journal.input = { transaction: { workspaceId: 'ws', date: '2026-12-02', description: 'Credit cash', currency: 'USD', lines: [
+    { accountId: 'rent', amountCents: 5_000 }, { accountId: 'bank', amountCents: -5_000 }] } };
+  journal.preview = { ...journal.preview, title: 'Journal entry Credit cash',
+    accounts: [{ accountId: 'rent', amountCents: 5_000 }, { accountId: 'bank', amountCents: -5_000 }] };
+  const nonCash = bill('journal-2', 7, { command: 'journal.create', projectId: '', amountCents: 2_000 });
+  nonCash.input = { transaction: { workspaceId: 'ws', date: '2026-12-02', description: 'Accrue rent', currency: 'USD', lines: [
+    { accountId: 'rent', amountCents: 2_000 }, { accountId: 'ap', amountCents: -2_000 }] } };
+  nonCash.preview = { ...nonCash.preview, title: 'Journal entry Accrue rent',
+    accounts: [{ accountId: 'rent', amountCents: 2_000 }, { accountId: 'ap', amountCents: -2_000 }] };
+  const mixed = buildReviewPlan([...bills, journal, nonCash], options(), gate);
   const usd = mixed.amounts.find(row => row.currency === 'USD')!;
+  assert.equal(usd.acceptedCents, 72_000 + 5_000 + 2_000);
   assert.equal(usd.payableCents, 72_000, 'the calculated bills stay in the subtotal');
-  assert.deepEqual(usd.unestablishedStepIds, ['journal-1']);
-  assert.deepEqual(usd.unestablishedFields, ['acceptedCents', 'payableCents', 'paidCents', 'cashCents']);
-  assert.deepEqual(usd.calculatedFields, []);
+  assert.equal(usd.cashCents, -5_000, 'the cash journal cash credit lowers cash; the truly non-cash journal adds zero');
+  assert.deepEqual(usd.unestablishedStepIds, []);
+  assert.deepEqual(usd.unestablishedFields, []);
+  assert.deepEqual(usd.calculatedFields, ['acceptedCents', 'payableCents', 'paidCents', 'cashCents']);
+
+  const unsupported = bill('unknown-1', 8, { command: 'mystery.post', projectId: '', amountCents: 4_000 });
+  unsupported.input = { amountCents: 4_000 };
+  unsupported.preview = { ...unsupported.preview, title: 'Mystery posting', accounts: undefined };
+  const incomplete = summarizeAmounts([...bills, unsupported], 'USD', options());
+  assert.equal(incomplete[0].payableCents, 72_000, 'the known part is kept');
+  assert.deepEqual(incomplete[0].unestablishedStepIds, ['unknown-1']);
+  assert.deepEqual(incomplete[0].unestablishedFields, ['acceptedCents', 'payableCents', 'paidCents', 'cashCents']);
+  assert.deepEqual(incomplete[0].calculatedFields, []);
 });
 
 test('a three-deep dependency through a duplicate parent is never silently accepted', () => {
@@ -202,7 +242,7 @@ test('explicit selection includes prerequisites and reports them; high-risk step
   assert.deepEqual(confirmed.selected.map(step => step.id), ['high']);
 });
 
-test('accepted steps stay duplicate anchors; recheck confirmation does not waive duplicate or property-required exclusions', () => {
+test('accepted steps stay duplicate anchors; recheck confirmation does not waive duplicate or dimension-required exclusions', () => {
   const original = bill('orig', 1, { sourceRef: 'E-500' });
   const duplicate = bill('dup', 2, { sourceRef: 'E-500', state: 'needs-recheck' });
   const acceptedOriginal = { ...original, state: 'accepted' as const };
@@ -213,7 +253,7 @@ test('accepted steps stay duplicate anchors; recheck confirmation does not waive
     (err: { code?: string }) => err.code === 'SANDBOX_DUPLICATE_EXCLUDED');
 
   const missing = bill('missing', 3, { projectId: '', state: 'needs-recheck' });
-  assert.throws(() => planAcceptance([missing], { stepIds: ['missing'], confirmRechecked: ['missing'] }, options(), gate),
+  assert.throws(() => planAcceptance([missing], { stepIds: ['missing'], confirmRechecked: ['missing'] }, options('rev-1', { dimensions: requiredLocation }), gate),
     (err: { code?: string }) => err.code === 'SANDBOX_INPUT_REQUIRED');
 });
 

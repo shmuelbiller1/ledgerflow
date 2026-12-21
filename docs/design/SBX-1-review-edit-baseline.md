@@ -1,4 +1,4 @@
-# SBX-1 review editing and five-house proof (Sections A and B)
+# SBX-1 review editing and five-location proof (Sections A and B)
 
 This file records the Section A baseline and the Section B proof for the blueprint
 "LedgerFlow as the accounting system for AI agents" (tracking issue #1470). It is documentation of
@@ -49,13 +49,13 @@ with `npm run db:test-setup`): 43 executed, 43 passed, 0 failed, 0 skipped acros
 sandbox review/DB/route/admission/FLO-15/screen files.
 
 Final focused unit/DB suite at `43f335fa8` (including the new pure planner/contract tests, the
-five-house DB proof, the edit-many/rollback proof, the #1345 regression, the failed-bill recheck
+five-location DB proof, the edit-many/rollback proof, the #1345 regression, the failed-bill recheck
 regression, the invoice quantity/rate consistency and inventory-linked item refusal tests, the
-unnamed-split property-only edit test, and the review-screen editor tests): **98 executed, 98 passed,
+unnamed-split location-only edit test, and the review-screen editor tests): **98 executed, 98 passed,
 0 failed, 0 skipped**.
 
 Final browser suite at `43f335fa8` (Chromium headless shell, Vite dev server, fictional data):
-`e2e/sandbox-review-five-houses.spec.ts` (9 tests, including the five-house scenario and the 8-cell
+`e2e/sandbox-review-five-locations.spec.ts` (9 tests, including the five-location scenario and the 8-cell
 baseline matrix), `e2e/sandbox-review-flo15.spec.ts` (4 tests) and
 `e2e/sandbox-review-keyboard.spec.ts` (4 tests, including Preview over a dirty editor and Escape
 and Cancel locked during a pending save): **17 executed, 17 passed, 0 failed, 0 skipped**.
@@ -82,7 +82,7 @@ the hosted database from this environment, and no hosted migration was replayed.
 
 ## A04 — fictional browser baseline and remaining gaps
 
-Screenshots under `docs/design/SBX-1-baseline/` are from the five-house fixture at:
+Screenshots under `docs/design/SBX-1-baseline/` are from the five-location fixture at:
 
 - desktop 1280×900 and mobile 390×844;
 - English LTR and Hebrew RTL (`dir="rtl"`, Hebrew UI store language);
@@ -91,7 +91,7 @@ Screenshots under `docs/design/SBX-1-baseline/` are from the five-house fixture 
 
 Baseline findings in the captured fictional states:
 
-- Desktop English light: summary, Ready (4), Needs your input (E-105, missing property), Duplicates
+- Desktop English light: summary, Ready (4), Needs your input (E-105, missing location), Duplicates
   (E-102, same evidence) and the trial balance with the draft applied are readable in one column.
   The repaired state shows `Accept all 5 ready · $720.00`; the post-accept view shows the receipt
   with accepted records, payable `$720.00`, paid `$0.00`, cash effect `$0.00`, the duplicate skipped
@@ -119,20 +119,20 @@ Fixture: five fictional bills (`E-101` to `E-105`) plus one duplicate of `E-102`
 protected source evidence. `E-105` starts without a property.
 
 - Before the fix, the plan shows 4 ready bills and `$540.00`; the duplicate is excluded and `E-105`
-  is in Needs your input (`property-required`, "Choose property").
-- The property-only edit gives `E-105` the correct property in the fixture ("House 5"); the plan
+  is in Needs your input (`dimension-required`, "Choose Location").
+- The location-only edit gives `E-105` the correct location in the fixture ("Location 5"); the plan
   then shows **5 ready bills** and **`$720.00` payable**.
 - Accept all five writes **5 live bills**, **5 transactions**, **AP `-$720.00`** and **cash `$0.00`**.
   The receipt returns **`$720.00` payable**, **`$0.00` paid**, accepted records/steps and the skipped
   duplicate reason. **No live write exists before acceptance.**
 - A repeated accept with the old revision returns `review-changed` and writes nothing twice.
 - Evidence: pure planner test (`src/tests/sandbox-review-plan.test.ts`), real disposable-PostgreSQL
-  test (`src/tests/sandbox-review.test.ts`: "five-house proof: duplicate stays excluded, fixing one
+  test (`src/tests/sandbox-review.test.ts`: "five-location proof: duplicate stays excluded, fixing one
   property makes 5 ready, accepting all records $720 payable and $0 paid with a receipt") and browser
-  test (`e2e/sandbox-review-five-houses.spec.ts`: "five-house case: correct one property, accept all
+  test (`e2e/sandbox-review-five-locations.spec.ts`: "five-location case: correct one location, accept all
   five, $720 payable / $0 paid receipt, no live write before acceptance"). All passed at `43f335fa8`.
 
-## B01–B15 — five-house proof and implementation map
+## B01–B15 — five-location proof and implementation map
 
 - **One server calculation:** `src/server/commands/sandboxReviewPlan.ts` classifies steps, finds
   exact/probable duplicates, applies the two-step high-risk gate, computes transitive prerequisite
@@ -162,3 +162,24 @@ protected source evidence. `E-105` starts without a property.
   field renders as unavailable, never as no delivery), `decidedBy`/`decidedAt`, and `empty`; the
   screen labels proposal amounts as not posted totals. No live write occurs before acceptance; a
   repeated accept with the old revision returns `review-changed` and writes nothing twice.
+
+
+## 21 Dec 2026 follow-up — two review blockers (PR #1476)
+
+- **Required dimensions are workspace-configured, not hard-coded.** A projectless bill is accepted in a
+  workspace with no required dimension (explicit selection and accept all). When the workspace configures
+  a required dimension (for example Location on the expense account), a missing value stays in Needs your
+  input with reason `dimension-required` and message `Choose Location`; selection preview and accept both
+  refuse it (`SANDBOX_INPUT_REQUIRED`), and a corrected value is accepted by preview and apply. UI labels
+  use the workspace's configured dimension name (English `Location`, Hebrew fallback `פרויקט`), never
+  "property". The fictional fixture is now five locations (`location-1` … `location-5`).
+- **Preview and receipt report authoritative cash effects; unknown figures are Unavailable.** A cash journal
+  preview and receipt report the cash-account delta (for example `-$180.00`), a truly non-cash journal
+  reports a calculated `$0.00`, and a mixed batch of five bills plus both journals reports the same cash
+  delta as the actual cash account. Supported previews use preview ledger lines and chart accounts; receipts
+  summarize committed accepted rows. A step whose effects cannot be established marks the affected fields
+  `unestablishedFields` and the UI shows **Unavailable** / `לא זמין`, not a false zero.
+- **Tests:** `sandbox-review-plan.test.ts` 9/9, `sandbox-review.test.ts` (disposable PostgreSQL) 20/20,
+  `sandbox-review-editor.test.tsx` + `sandbox-review-flo15.test.tsx` 14/14, `npx tsc --noEmit` clean.
+  The browser spec was renamed to `e2e/sandbox-review-five-locations.spec.ts` and screenshots to
+  `five-locations-*`; it was not re-run in this follow-up.

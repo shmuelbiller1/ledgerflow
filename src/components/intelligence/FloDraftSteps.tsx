@@ -106,7 +106,10 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
     const entry = plan?.skipped?.find(row => row.stepId === step.id);
     if (!entry) return '';
     switch (entry.reason) {
-      case 'property-required': return t('Choose property');
+      case 'dimension-required': {
+        const name = entry.message.replace(/^Choose\s+/i, '').trim();
+        return name ? t('Choose {name}', { name }) : t('Choose project');
+      }
       case 'duplicate': {
         const match = /step\s+(\S+)/.exec(entry.message)?.[1] ?? '';
         return entry.message.startsWith('Probable') ? t('Probable duplicate of step {step}', { step: match }) : t('Duplicate: same evidence as step {step}', { step: match });

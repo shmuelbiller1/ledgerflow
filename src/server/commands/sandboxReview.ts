@@ -8,7 +8,8 @@ import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { sandboxBatch, type SandboxBatch } from '../db/pg/sandboxBatch';
 import { boundWorkspace, clearDraft, createBinding, draftBytes, isUnresolved, lockBinding, MAX_PENDING_STEPS, overlayTables, ownsOpenSandbox, saveStep, stepsOf, updateBinding, type StoredStep } from '../db/pg/sandboxReviewStore';
-import { buildReviewPlan, planAcceptance, planSelection, summarizeAmounts, CommandRefusalLite, type AcceptanceIntent } from './sandboxReviewPlan';
+import { buildReviewPlan, planAcceptance, planSelection, summarizeAmounts, CommandRefusalLite, type AcceptanceIntent, type PlanAccount } from './sandboxReviewPlan';
+import type { DimensionDefinition } from '../../types';
 import { protectedMetadata, withBillFields, type ReviewBulkPatch, type ReviewContext, type ReviewReceipt, type ReviewSelectionPlan, type SandboxReview as ReviewResponse } from '../../lib/sandboxReviewContract';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { assertWorkspaceActiveForCommand, CommandRefusal, runCommandAfterCommit, runRegisteredCommand, type CommandAfterCommit } from '../utils/commandExecutor';
@@ -128,8 +129,29 @@ function currencyOf(workspace: Record<string, unknown> | undefined): string {
   return typeof workspace?.currency === 'string' ? workspace.currency : '';
 }
 
+const planAccounts = new WeakMap<object, readonly PlanAccount[]>();
+
+async function planAccountsOf(db: Firestore, workspaceId: string, runner?: SandboxBatch['runner']): Promise<PlanAccount[]> {
+  if (runner) {
+    // Inside a batch transaction the caller's connection is the only one available; read on it.
+    const { rows } = await runner.query<{ id: string; data: Record<string, unknown> }>(
+      `select id, data from ${db.tableSource('chartAccounts')} where workspace_id = $1`, [workspaceId]);
+    return rows.map(row => ({ ...row.data, id: row.id }) as PlanAccount);
+  }
+  const snap = await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get();
+  return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }) as PlanAccount);
+}
+
+function rememberPlanAccounts(workspace: Record<string, unknown> | undefined, accounts: readonly PlanAccount[]): void {
+  if (workspace) planAccounts.set(workspace, accounts);
+}
+
 function planOptions(workspace: Record<string, unknown> | undefined, revision = '') {
-  return { workspaceCurrency: currencyOf(workspace), riskOf: stepRisk, revision };
+  return {
+    workspaceCurrency: currencyOf(workspace), riskOf: stepRisk, revision,
+    ...(workspace ? { accounts: planAccounts.get(workspace) } : {}),
+    dimensions: Array.isArray(workspace?.dimensions) ? workspace.dimensions as DimensionDefinition[] : undefined,
+  };
 }
 
 function refusalOf(err: unknown): never {
@@ -201,6 +223,7 @@ export async function previewSandboxSelection(req: Request, scope: Scope,
     throw new CommandRefusal('Sign in with two-step verification for these books', 403, 'TWO_STEP_REQUIRED');
   }
   assertWorkspaceActiveForCommand(workspace, 'sandbox.review');
+  rememberPlanAccounts(workspace, await planAccountsOf(db, scope.workspaceId));
   if (!await ownsOpenSandbox(db.pool, binding)) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
   const all = await stepsOf(db.pool, id);
   const current = response(id, all, 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
@@ -260,8 +283,9 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
   if (accepted.size) await rebuild(batch, actor, rows.filter(row => !accepted.has(row.id)), false);
   const skipped = intent.stepIds ? [] : rows.filter(row => !accepted.has(row.id)).map(row => row.id);
   const final = await stepsOf(batch.runner, id);
-  const acceptedRows = rows.filter(row => accepted.has(row.id));
-  const delivery = acceptedRows.some(row => Array.isArray(row.preview.effects) && row.preview.effects.length > 0)
+  // The receipt reads the committed accepted rows (their live replay previews), never the pre-accept draft.
+  const committedAccepted = final.filter(row => accepted.has(row.id));
+  const delivery = committedAccepted.some(row => Array.isArray(row.preview.effects) && row.preview.effects.length > 0)
     ? 'pending' : 'none';
   const receipt: Omit<ReviewReceipt, 'revision'> = {
     sandboxId: id,
@@ -269,10 +293,10 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
     decidedAt: new Date().toISOString(),
     accepted: [...accepted],
     skipped: planned.skipped,
-    acceptedRecords: acceptedRows.filter(row => !['workspace', 'stages', 'alerts', 'savedlist', 'budget', 'journaltemplate'].includes(row.command.split('.')[0] ?? '')).length,
-    acceptedSteps: accepted.size,
-    amounts: summarizeAmounts(acceptedRows, currencyOf(actor.workspace)),
-    outcomes: acceptedRows.map(row => row.preview.title),
+    acceptedRecords: committedAccepted.filter(row => !['workspace', 'stages', 'alerts', 'savedlist', 'budget', 'journaltemplate'].includes(row.command.split('.')[0] ?? '')).length,
+    acceptedSteps: committedAccepted.length,
+    amounts: summarizeAmounts(committedAccepted, currencyOf(actor.workspace), planOptions(actor.workspace)),
+    outcomes: committedAccepted.map(row => row.preview.title),
     delivery,
     empty: accepted.size === 0,
   };
@@ -379,6 +403,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
   const { result, callbacks } = await db[sandboxBatch](async batch => {
     const started = Date.now();
     const workspace = await requireLiveAccess(batch, user, binding.workspaceId);
+    rememberPlanAccounts(workspace, await planAccountsOf(db, binding.workspaceId, batch.runner));
     const actor = { user, workspace, workspaceId: binding.workspaceId, sandboxId: id };
     if (!await lockBinding(batch.runner, binding)) throw new CommandRefusal('No open sandbox belongs to you in this workspace', 404, 'SANDBOX_NOT_FOUND');
     if (execution) {

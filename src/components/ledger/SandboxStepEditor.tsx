@@ -16,6 +16,8 @@ export interface SandboxStepEditorProps {
   step: ReviewStep;
   currency: string;
   projects: NamedRecord[];
+  /** The workspace's name for the project dimension (neutral label). */
+  dimensionLabel?: string;
   accounts: NamedRecord[];
   busy: boolean;
   onDirtyChange: (dirty: boolean) => void;
@@ -28,8 +30,9 @@ export interface SandboxStepEditorProps {
  * sandbox step route; it never writes to a live entity. Untouched fields, source identity and IDs stay
  * as the assistant sent them because every save merges the edited fields into the full command input.
  */
-export default function SandboxStepEditor({ step, currency, projects, accounts, busy, onDirtyChange, onSave, onCancel }: SandboxStepEditorProps) {
+export default function SandboxStepEditor({ step, currency, projects, dimensionLabel, accounts, busy, onDirtyChange, onSave, onCancel }: SandboxStepEditorProps) {
   const t = useAssistantText();
+  const dimensionName = dimensionLabel || t('Project');
   const reportDates = useReportDates();
   const baseId = useId();
   const kind = editableKind(step.command);
@@ -126,10 +129,10 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
             <input id={`${baseId}-currency`} className="input-field w-full" maxLength={10} readOnly={locked} value={bill.currency} onChange={e => setBill({ ...bill, currency: e.target.value.toUpperCase() })} />
           </div>
           <div>
-            {fieldLabel(`${baseId}-project`, t('Property'))}
+            {fieldLabel(`${baseId}-project`, dimensionName)}
             {projects.length > 0 ? (
               <select id={`${baseId}-project`} className="input-field w-full" disabled={locked} value={bill.projectId} onChange={e => setBill({ ...bill, projectId: e.target.value })}>
-                <option value="">{t('Choose property')}</option>
+                <option value="">{t('Choose {name}', { name: dimensionName })}</option>
                 {projects.map(project => <option key={project.id} value={project.id}>{project.name || project.id}</option>)}
               </select>
             ) : (
@@ -305,7 +308,7 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
           <div><dt className="font-medium">{t('Bill date')}</dt><dd>{reportDates.dateText(originalBill.date)}</dd></div>
           <div><dt className="font-medium">{t('Due date')}</dt><dd>{reportDates.dateText(originalBill.dueDate)}</dd></div>
           <div><dt className="font-medium">{t('Amount')}</dt><dd className="tabular-nums"><bdi>{formatCurrency(originalBill.amountCents, originalBill.currency || currency)}</bdi></dd></div>
-          <div><dt className="font-medium">{t('Property')}</dt><dd>{projects.find(project => project.id === originalBill.projectId)?.name || originalBill.projectId || t('Unassigned')}</dd></div>
+          <div><dt className="font-medium">{dimensionName}</dt><dd>{projects.find(project => project.id === originalBill.projectId)?.name || originalBill.projectId || t('Unassigned')}</dd></div>
         </dl>
       </ExpandableSection>}
 

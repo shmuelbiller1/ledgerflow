@@ -1,9 +1,21 @@
 import type { CommandRisk } from './types';
 import type { StoredStep } from '../db/pg/sandboxReviewStore';
+import type { DimensionDefinition } from '../../types';
+import { resolveAccountRole } from '../../lib/accountUtils';
+import { displayDimensionName } from '../../lib/dimensionUtils';
 import { parentsOf } from './sandboxRebuild';
 import type { MoneyField, MoneySummary, ReviewPlan, ReviewSelectionPlan, SkippedStep, SkipReason, StepCategory } from '../../lib/sandboxReviewContract';
 
 const MONEY_FIELDS: MoneyField[] = ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'];
+
+export interface PlanAccount {
+  id: string;
+  name?: string;
+  type?: string;
+  category?: string;
+  subtype?: string;
+  role?: string;
+}
 
 interface StepAmounts {
   currency: string;
@@ -11,8 +23,8 @@ interface StepAmounts {
   payableCents: number;
   paidCents: number;
   cashCents: number;
-  /** False when the step posts ledger lines the summary rules do not classify. */
-  established: boolean;
+  /** Fields this step's posting cannot establish (shown as unavailable). */
+  unestablished: MoneyField[];
 }
 
 /**
@@ -31,6 +43,10 @@ export interface PlanOptions {
   workspaceCurrency: string;
   riskOf: (command: string) => CommandRisk;
   revision?: string;
+  /** Workspace chart accounts; used to classify cash lines in journal previews. */
+  accounts?: readonly PlanAccount[];
+  /** Workspace dimension configuration; only configured required dimensions keep a bill out of ready. */
+  dimensions?: readonly DimensionDefinition[];
 }
 
 const INTERNAL_AREAS = new Set(['workspace', 'stages', 'alerts', 'savedlist', 'budget', 'journaltemplate']);
@@ -47,12 +63,64 @@ export function isRecordStep(step: StoredStep): boolean {
   return !INTERNAL_AREAS.has(step.command.split('.')[0] ?? '');
 }
 
-/** True when a bill proposal has no property (project) yet. The server keeps it out of the ready set. */
-export function missingBillProperty(step: Pick<StoredStep, 'command' | 'input'>): boolean {
-  if (step.command !== 'bill.create') return false;
+interface RequiredDimensionRule {
+  dimensionId: string;
+  name: string;
+  /** Accounts whose lines need this dimension; null means every line of every posted entry. */
+  accountIds: Set<string> | null;
+  since: string;
+}
+
+/** The workspace's configured required dimensions: required labels and strict posting axes. */
+function requiredDimensionRules(dimensions: readonly DimensionDefinition[] | undefined): RequiredDimensionRule[] {
+  return (dimensions ?? []).flatMap(axis => {
+    if (!axis || !axis.id || axis.id === 'category') return [];
+    const everyLine = axis.enforceOnPost === true || axis.role === 'attributed' || axis.role === 'self-balancing';
+    const rule = axis.requiredOn;
+    const name = displayDimensionName({ id: axis.id, name: axis.name || axis.id });
+    if (rule && Array.isArray(rule.accountIds) && rule.accountIds.length > 0) {
+      return [{ dimensionId: axis.id, name, accountIds: everyLine ? null : new Set(rule.accountIds), since: rule.since || '' }];
+    }
+    if (everyLine) return [{ dimensionId: axis.id, name, accountIds: null, since: '' }];
+    return [];
+  });
+}
+
+function billDimensionValue(bill: Record<string, unknown>, split: Record<string, unknown> | null, dimensionId: string): string {
+  const splitDimensions = asObject(split?.dimensions);
+  const fromLine = asText(splitDimensions?.[dimensionId]);
+  if (fromLine) return fromLine;
+  const billDimensions = asObject(bill.dimensions);
+  const fromBill = asText(billDimensions?.[dimensionId]);
+  if (fromBill) return fromBill;
+  return dimensionId === 'project' ? asText(bill.projectId) : '';
+}
+
+/**
+ * The names of the workspace's required dimensions that a bill proposal does not fill. A workspace with no
+ * configured requirement returns an empty list, so a projectless bill is normally ready.
+ */
+export function missingBillDimensions(step: Pick<StoredStep, 'command' | 'input'>, dimensions: readonly DimensionDefinition[] | undefined): string[] {
+  if (step.command !== 'bill.create') return [];
   const bill = asObject(asObject(step.input)?.bill);
-  if (!bill) return false;
-  return asText(bill.projectId) === '';
+  if (!bill) return [];
+  const rules = requiredDimensionRules(dimensions);
+  if (rules.length === 0) return [];
+  const splits = Array.isArray(bill.splits)
+    ? bill.splits.map(asObject).filter((row): row is Record<string, unknown> => row !== null)
+    : [];
+  const date = asText(bill.date ?? bill.issueDate).slice(0, 10);
+  const missing: string[] = [];
+  for (const rule of rules) {
+    if (rule.since && date && date < rule.since) continue;
+    const relevant = splits.length > 0
+      ? (rule.accountIds ? splits.filter(row => rule.accountIds!.has(asText(row.accountId))) : splits)
+      : [null];
+    if (relevant.length > 0 && relevant.some(row => billDimensionValue(bill, row, rule.dimensionId) === '') && !missing.includes(rule.name)) {
+      missing.push(rule.name);
+    }
+  }
+  return missing;
 }
 
 /** Identity keys used to detect an exact or probable duplicate proposal. */
@@ -133,8 +201,8 @@ export function classifySteps(steps: readonly StoredStep[], options: PlanOptions
       classes.set(step.id, { category: 'completed' });
     } else if (step.state === 'failed') {
       classes.set(step.id, { category: 'failed', reason: 'failed', message: step.failureReason || 'Could not be rebuilt' });
-    } else if (missingBillProperty(step)) {
-      classes.set(step.id, { category: 'needsInput', reason: 'property-required', message: 'Choose property' });
+    } else if (missingBillDimensions(step, options.dimensions).length > 0) {
+      classes.set(step.id, { category: 'needsInput', reason: 'dimension-required', message: `Choose ${missingBillDimensions(step, options.dimensions).join(', ')}` });
     } else if (duplicates.has(step.id)) {
       const duplicate = duplicates.get(step.id)!;
       const firstPosition = positionOf.get(duplicate.firstId) ?? '?';
@@ -166,47 +234,78 @@ function hasMoneyInput(value: unknown, depth = 0): boolean {
   });
 }
 
-/** True when the step posts or moves amounts the summary does not classify. */
-function hasPosting(step: StoredStep): boolean {
-  if (Array.isArray(step.preview.accounts) && step.preview.accounts.some(line =>
-    line && typeof line.amountCents === 'number' && line.amountCents !== 0)) return true;
-  return hasMoneyInput(step.input);
+/** Authoritative posting lines from the preview, when the preview has them. */
+function previewLedgerLines(step: StoredStep): Array<{ accountId: string; amountCents: number }> | null {
+  if (!Array.isArray(step.preview.accounts)) return null;
+  const lines = step.preview.accounts.flatMap(raw => {
+    const line = asObject(raw);
+    const accountId = asText(line?.accountId);
+    const amountCents = typeof line?.amountCents === 'number' && Number.isFinite(line.amountCents) ? Math.round(line.amountCents) : NaN;
+    return accountId && Number.isFinite(amountCents) ? [{ accountId, amountCents }] : [];
+  });
+  return lines.length > 0 ? lines : null;
+}
+
+function cashAccountsOf(accounts: readonly PlanAccount[] | undefined): Set<string> {
+  return new Set((accounts ?? []).filter(account => resolveAccountRole(account as never) === 'cash').map(account => account.id));
+}
+
+function currencyOfInput(wrapper: Record<string, unknown> | null, workspaceCurrency: string): string {
+  const transaction = asObject(wrapper?.transaction);
+  return asText(transaction?.currency) || asText(wrapper?.currency) || workspaceCurrency;
 }
 
 /**
- * Amounts by currency for one step, from the proposed document, a payment receipt, or its posting
- * lines. A step that posts lines through another command is reported as not established instead of
- * as zero cash or zero paid.
+ * Amounts by currency for one step. Documents and payments use their own rules; any other step with
+ * authoritative preview posting lines reports the cash-account delta from those lines. A step with no
+ * usable posting lines reports unavailable fields instead of a false zero.
  */
-function amountsOf(step: StoredStep, workspaceCurrency: string): StepAmounts {
+function amountsOf(step: StoredStep, workspaceCurrency: string, accounts: readonly PlanAccount[] | undefined): StepAmounts {
   const wrapper = asObject(step.input);
+  const ledger = previewLedgerLines(step);
+  const chartKnown = accounts !== undefined;
+  const cashAccounts = cashAccountsOf(accounts);
+  const cashDelta = (lines: Array<{ accountId: string; amountCents: number }>) =>
+    lines.filter(line => cashAccounts.has(line.accountId)).reduce((sum, line) => sum + line.amountCents, 0);
   const knownDocument = step.command === 'bill.create' || step.command === 'invoice.create';
   if (knownDocument) {
     const doc = asObject(step.command === 'bill.create' ? wrapper?.bill : wrapper?.invoice);
-    if (!doc) return { currency: workspaceCurrency, acceptedCents: 0, payableCents: 0, paidCents: 0, cashCents: 0, established: !hasPosting(step) };
+    if (!doc) return { currency: workspaceCurrency, acceptedCents: 0, payableCents: 0, paidCents: 0, cashCents: 0, unestablished: [] };
     const currency = asText(doc.currency) || workspaceCurrency;
     const amount = typeof doc.amountCents === 'number' ? Math.max(0, Math.round(doc.amountCents)) : 0;
     const paid = typeof doc.amountPaidCents === 'number' ? Math.max(0, Math.round(doc.amountPaidCents)) : 0;
     const status = asText(doc.status);
     const posts = !['draft', 'void', 'cancelled', 'rejected'].includes(status);
+    const cashCents = chartKnown && ledger ? cashDelta(ledger) : 0;
     if (step.command === 'bill.create') {
-      return { currency, acceptedCents: amount, payableCents: posts ? Math.max(0, amount - paid) : 0, paidCents: paid, cashCents: 0, established: true };
+      return { currency, acceptedCents: amount, payableCents: posts ? Math.max(0, amount - paid) : 0, paidCents: paid, cashCents, unestablished: [] };
     }
-    return { currency, acceptedCents: amount, payableCents: 0, paidCents: paid, cashCents: 0, established: true };
+    return { currency, acceptedCents: amount, payableCents: 0, paidCents: paid, cashCents, unestablished: [] };
   }
   if (step.command === 'payment.receive') {
     const amount = typeof wrapper?.amountCents === 'number' ? Math.max(0, Math.round(wrapper.amountCents)) : 0;
     const outgoing = typeof wrapper?.vendorId === 'string' && wrapper.vendorId.trim() !== '';
     const currency = asText(wrapper?.currency) || workspaceCurrency;
-    return { currency, acceptedCents: amount, payableCents: 0, paidCents: amount, cashCents: outgoing ? -amount : amount, established: true };
+    return { currency, acceptedCents: amount, payableCents: 0, paidCents: amount, cashCents: outgoing ? -amount : amount, unestablished: [] };
   }
-  return { currency: workspaceCurrency, acceptedCents: 0, payableCents: 0, paidCents: 0, cashCents: 0, established: !hasPosting(step) };
+  if (ledger) {
+    const currency = currencyOfInput(wrapper, workspaceCurrency);
+    const acceptedCents = ledger.reduce((sum, line) => sum + Math.max(0, line.amountCents), 0);
+    if (!chartKnown) {
+      return { currency, acceptedCents, payableCents: 0, paidCents: 0, cashCents: 0, unestablished: ['cashCents'] };
+    }
+    return { currency, acceptedCents, payableCents: 0, paidCents: 0, cashCents: cashDelta(ledger), unestablished: [] };
+  }
+  return {
+    currency: currencyOfInput(wrapper, workspaceCurrency), acceptedCents: 0, payableCents: 0, paidCents: 0, cashCents: 0,
+    unestablished: hasMoneyInput(step.input) ? [...MONEY_FIELDS] : [],
+  };
 }
 
-export function summarizeAmounts(steps: readonly StoredStep[], workspaceCurrency: string): MoneySummary[] {
+export function summarizeAmounts(steps: readonly StoredStep[], workspaceCurrency: string, options: Pick<PlanOptions, 'accounts'> = {}): MoneySummary[] {
   const byCurrency = new Map<string, MoneySummary>();
   for (const step of steps) {
-    const row = amountsOf(step, workspaceCurrency);
+    const row = amountsOf(step, workspaceCurrency, options.accounts);
     const sum = byCurrency.get(row.currency) ?? {
       currency: row.currency, acceptedCents: 0, payableCents: 0, paidCents: 0, cashCents: 0,
       calculatedFields: [...MONEY_FIELDS], unestablishedFields: [], unestablishedStepIds: [],
@@ -215,11 +314,11 @@ export function summarizeAmounts(steps: readonly StoredStep[], workspaceCurrency
     sum.payableCents += row.payableCents;
     sum.paidCents += row.paidCents;
     sum.cashCents += row.cashCents;
-    if (!row.established) {
-      sum.calculatedFields = [];
-      sum.unestablishedFields = [...MONEY_FIELDS];
-      if (!sum.unestablishedStepIds.includes(step.id)) sum.unestablishedStepIds.push(step.id);
+    for (const field of row.unestablished) {
+      sum.calculatedFields = sum.calculatedFields.filter(name => name !== field);
+      if (!sum.unestablishedFields.includes(field)) sum.unestablishedFields.push(field);
     }
+    if (row.unestablished.length > 0 && !sum.unestablishedStepIds.includes(step.id)) sum.unestablishedStepIds.push(step.id);
     byCurrency.set(row.currency, sum);
   }
   return [...byCurrency.values()].sort((a, b) => a.currency.localeCompare(b.currency));
@@ -332,7 +431,7 @@ export function planAcceptance(
     selected,
     prerequisiteIds,
     skipped,
-    amounts: summarizeAmounts(selected, options.workspaceCurrency),
+    amounts: summarizeAmounts(selected, options.workspaceCurrency, options),
     recordCount: selected.filter(isRecordStep).length,
     stepCount: selected.length,
   };

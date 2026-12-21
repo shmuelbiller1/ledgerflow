@@ -3,14 +3,14 @@ import { test, expect, type Page } from '@playwright/test';
 import { mountJourney, JOURNEY_USER, type JourneyRequest } from './support/journeyFixture';
 
 /**
- * Five-house proof for the editable review screen (Section B): five fictional bills plus one duplicate
- * stay draft-only; correcting the one missing property makes five bills ready; accepting all five in
+ * Five-location proof for the editable review screen (Section B): five fictional bills plus one duplicate
+ * stay draft-only; correcting the one missing location makes five bills ready; accepting all five in
  * one action records $720.00 payable and $0.00 paid, returns a receipt and never touches live data
  * before the click. Also captures the fictional browser baseline across desktop/mobile, English and
  * Hebrew RTL, and light/dark themes (Section A, A04).
  */
 
-const SANDBOX = 'five-houses-draft';
+const SANDBOX = 'five-locations-draft';
 const S1 = '22222222-2222-4222-8222-222222222222';
 const S2 = '33333333-3333-4333-8333-333333333333';
 const S3 = '44444444-4444-4444-8444-444444444444';
@@ -25,8 +25,8 @@ const trialBalance = {
   totalDebit: 72000, totalCredit: 72000, isBalanced: true,
 };
 const projects = [
-  { id: 'house-1', name: 'House 1' }, { id: 'house-2', name: 'House 2' }, { id: 'house-3', name: 'House 3' },
-  { id: 'house-4', name: 'House 4' }, { id: 'house-5', name: 'House 5' },
+  { id: 'location-1', name: 'Location 1' }, { id: 'location-2', name: 'Location 2' }, { id: 'location-3', name: 'Location 3' },
+  { id: 'location-4', name: 'Location 4' }, { id: 'location-5', name: 'Location 5' },
 ];
 const accounts = [
   { id: 'ap', name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' },
@@ -48,14 +48,14 @@ const bill = (id: string, position: number, number: string, amountCents: number,
   },
 });
 
-function fiveHouse(missingFixed: boolean) {
+function fiveLocation(missingFixed: boolean) {
   const steps = [
-    bill(S1, 1, 'E-101', 11_200, 'house-1', 'E-101'),
-    bill(S2, 2, 'E-102', 14_600, 'house-2', 'E-102'),
-    bill(S3, 3, 'E-102', 14_600, 'house-2', 'E-102'),
-    bill(S4, 4, 'E-103', 12_800, 'house-3', 'E-103'),
-    bill(S5, 5, 'E-104', 15_400, 'house-4', 'E-104'),
-    bill(S6, 6, 'E-105', 18_000, missingFixed ? 'house-5' : null, 'E-105'),
+    bill(S1, 1, 'E-101', 11_200, 'location-1', 'E-101'),
+    bill(S2, 2, 'E-102', 14_600, 'location-2', 'E-102'),
+    bill(S3, 3, 'E-102', 14_600, 'location-2', 'E-102'),
+    bill(S4, 4, 'E-103', 12_800, 'location-3', 'E-103'),
+    bill(S5, 5, 'E-104', 15_400, 'location-4', 'E-104'),
+    bill(S6, 6, 'E-105', 18_000, missingFixed ? 'location-5' : null, 'E-105'),
   ];
   const ready = missingFixed ? [S1, S2, S4, S5, S6] : [S1, S2, S4, S5];
   return {
@@ -68,7 +68,7 @@ function fiveHouse(missingFixed: boolean) {
       },
       skipped: [
         { stepId: S3, reason: 'duplicate', message: 'Duplicate: same evidence as step 2' },
-        ...(missingFixed ? [] : [{ stepId: S6, reason: 'property-required', message: 'Choose property' }]),
+        ...(missingFixed ? [] : [{ stepId: S6, reason: 'dimension-required', message: 'Choose Location' }]),
       ],
       amounts: [{
         currency: 'USD', acceptedCents: missingFixed ? 72_000 : 54_000, payableCents: missingFixed ? 72_000 : 54_000, paidCents: 0, cashCents: 0,
@@ -79,7 +79,7 @@ function fiveHouse(missingFixed: boolean) {
 }
 
 function acceptedFive() {
-  const fixed = fiveHouse(true);
+  const fixed = fiveLocation(true);
   return {
     ...fixed, revision: 'rev-2', outcome: 'accepted', accepted: [S1, S2, S4, S5, S6],
     steps: fixed.steps.map(step => step.id === S3 ? step : { ...step, state: 'accepted', inverse: { command: 'bill.delete', input: {} } }),
@@ -100,11 +100,11 @@ function acceptedFive() {
   };
 }
 
-async function mountFiveHouses(page: Page) {
+async function mountFiveLocations(page: Page) {
   let accepted = false;
   const requests: JourneyRequest[] = [];
   const handle = await mountJourney(page, {
-    workspaceId: 'five-houses',
+    workspaceId: 'five-locations',
     ledger: { projects, accounts },
     mounts: [{ module: '/src/components/ledger/SandboxReviewView.tsx' }],
     api: request => {
@@ -113,12 +113,16 @@ async function mountFiveHouses(page: Page) {
       if (url.endsWith('/sandboxes') && method === 'GET') {
         return { json: { sandboxes: [{ id: SANDBOX, createdAt: '2026-12-21T09:00:00Z', expiresAt: '2026-12-28T09:00:00Z', pendingSteps: 5 }] } };
       }
-      if (url.endsWith(`/sandboxes/${SANDBOX}`) && method === 'GET') return { json: accepted ? acceptedFive() : fiveHouse(false) };
-      if (url.endsWith(`/sandboxes/${SANDBOX}/steps/${S6}`) && method === 'PUT') return { json: fiveHouse(true) };
+      if (url.endsWith(`/sandboxes/${SANDBOX}`) && method === 'GET') return { json: accepted ? acceptedFive() : fiveLocation(false) };
+      if (url.endsWith(`/sandboxes/${SANDBOX}/steps/${S6}`) && method === 'PUT') return { json: fiveLocation(true) };
       if (url.endsWith(`/sandboxes/${SANDBOX}/accept`) && method === 'POST') { accepted = true; return { json: acceptedFive() }; }
       if (url.endsWith('/tools/run_report')) return { json: trialBalance };
       return null;
     },
+  });
+  await page.evaluate(async () => {
+    const { useAuthStore } = await import('/src/stores/useAuthStore.ts');
+    useAuthStore.setState(s => ({ workspaces: s.workspaces.map(w => ({ ...w, dimensions: [{ id: 'project', name: 'Location' }] })) }) as never);
   });
   return { ...handle, requests };
 }
@@ -126,23 +130,23 @@ async function mountFiveHouses(page: Page) {
 const screenshotDir = 'docs/design/SBX-1-baseline';
 fs.mkdirSync(screenshotDir, { recursive: true });
 
-test('five-house case: correct one property, accept all five, $720 payable / $0 paid receipt, no live write before acceptance', async ({ page }) => {
+test('five-location case: correct one location, accept all five, $720 payable / $0 paid receipt, no live write before acceptance', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  const { errors, requests } = await mountFiveHouses(page);
+  const { errors, requests } = await mountFiveLocations(page);
   const acceptAll = page.getByRole('button', { name: 'Accept all ready steps' });
   await expect(acceptAll).toContainText('Accept all 4 ready · $540.00');
   await expect(page.getByTestId('sandbox-step')).toHaveCount(6);
   await expect(page.getByText('Duplicate: same evidence as step 2').first()).toBeVisible();
-  await expect(page.getByText('Choose property').first()).toBeVisible();
+  await expect(page.getByText('Choose Location').first()).toBeVisible();
   await expect(page.getByText('Northwind Homes')).toBeVisible();
-  await page.screenshot({ path: `${screenshotDir}/five-houses-desktop-light-en.png`, fullPage: true });
+  await page.screenshot({ path: `${screenshotDir}/five-locations-desktop-light-en.png`, fullPage: true });
 
   // No acceptance or live command was sent while the six steps were only drafted and reviewed.
   expect(requests.filter(request => request.method !== 'GET' && /\/accept|\/api\/v1\/commands/.test(request.url))).toEqual([]);
 
   await page.getByRole('button', { name: 'Edit Bill E-105' }).click();
   const form = page.getByRole('form', { name: 'Edit Bill E-105' });
-  await form.getByLabel('Property').selectOption('house-5');
+  await form.getByLabel('Location').selectOption('location-5');
   await expect(page.getByText('Unsaved changes — save or cancel before approving.')).toBeVisible();
   await expect(acceptAll).toBeDisabled();
   await form.getByRole('button', { name: 'Save changes' }).click();
@@ -150,7 +154,7 @@ test('five-house case: correct one property, accept all five, $720 payable / $0 
   await expect(acceptAll).toBeEnabled();
   const put = requests.find(request => request.method === 'PUT' && request.url.endsWith(`/steps/${S6}`));
   expect((put?.body as { input: { bill: Record<string, unknown> }; revision: string }).input.bill).toMatchObject({
-    projectId: 'house-5', vendorId: 'vendor-1', number: 'E-105', amountCents: 18_000, metadata: { sourceRef: 'E-105' },
+    projectId: 'location-5', vendorId: 'vendor-1', number: 'E-105', amountCents: 18_000, metadata: { sourceRef: 'E-105' },
   });
   expect((put?.body as { revision: string }).revision).toBe('rev-1');
 
@@ -169,7 +173,7 @@ test('five-house case: correct one property, accept all five, $720 payable / $0 
   expect(accepts).toHaveLength(1);
   expect(accepts[0].body).toEqual({ revision: 'rev-1' });
   await expect(page.getByTestId('sandbox-step')).toHaveCount(6);
-  await page.screenshot({ path: `${screenshotDir}/five-houses-desktop-light-en-receipt.png`, fullPage: true });
+  await page.screenshot({ path: `${screenshotDir}/five-locations-desktop-light-en-receipt.png`, fullPage: true });
   expect(errors).toEqual([]);
 });
 
@@ -187,7 +191,7 @@ const matrix = [
 for (const { width, height, theme, lang } of matrix) {
   test(`fictional baseline ${width}px ${theme} ${lang === 'he' ? 'Hebrew RTL' : 'English'} fits with no horizontal overflow`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const { errors } = await mountFiveHouses(page);
+    const { errors } = await mountFiveLocations(page);
     await expect(page.getByRole('button', { name: 'Accept all ready steps' })).toBeVisible();
     const acceptAll = page.getByRole('button', { name: lang === 'he' ? 'אישור כל הצעדים המוכנים' : 'Accept all ready steps' });
     await page.evaluate(async ({ language, tone }) => {
@@ -212,7 +216,7 @@ for (const { width, height, theme, lang } of matrix) {
     }));
     expect(overflow.scrollWidth).toBeLessThanOrEqual(overflow.clientWidth + 1);
     await expect(page.getByTestId('sandbox-step').first()).toBeVisible();
-    await page.screenshot({ path: `${screenshotDir}/five-houses-${width}-${theme}-${lang}.png`, fullPage: true });
+    await page.screenshot({ path: `${screenshotDir}/five-locations-${width}-${theme}-${lang}.png`, fullPage: true });
     expect(errors).toEqual([]);
   });
 }
