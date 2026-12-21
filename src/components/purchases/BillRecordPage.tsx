@@ -268,7 +268,7 @@ export default function BillRecordPage({
         {rejectionReason && <span data-testid="bill-rejection-reason" className="block mt-1 font-semibold">
           {language === 'he' ? 'הסיבה: ' : 'Reason: '}<bdi>{rejectionReason}</bdi>
         </span>}
-      </p>}{showDecision && <BillApprovalDecision billLabel={label} language={language === 'he' ? 'he' : 'en'} onDecide={decide} />}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-sm text-[var(--text)]">
+      </p>}{showDecision && <BillApprovalDecision billLabel={label} onDecide={decide} />}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-sm text-[var(--text)]">
         Expense claim awaiting approval. {decisionProblem(claim, role, actor) || 'Review it before the bill can be paid.'}
       </p>}</>}
       metrics={metrics}
