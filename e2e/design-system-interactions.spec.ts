@@ -1,5 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test';
-import { installFinalQueueBooks } from './helpers/finalQueueBooks';
+import { initGuest } from './helpers/phase9Matrix';
 
 /**
  * Phase 4 + Phase 11 rendered design-system contracts:
@@ -16,18 +16,6 @@ const VIEWPORTS = [
   { width: 390, height: 844, label: 'phone' },
   { width: 1280, height: 850, label: 'desktop' },
 ] as const;
-
-async function initGuest(page: import('@playwright/test').Page): Promise<void> {
-  await installFinalQueueBooks(page);
-  await page.addInitScript(() => {
-    localStorage.setItem('isGuest', 'true');
-    localStorage.setItem('has_seen_onboarding', 'true');
-    localStorage.setItem('ledgerflow-cookie-consent', 'essential');
-    localStorage.setItem('lf_theme', 'light');
-    localStorage.setItem('lf_language', 'en');
-  });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-}
 
 interface ControlLook {
   backgroundColor: string;
