@@ -236,9 +236,28 @@ export async function handlePayoutRun(
     try {
       const operationKeys = payouts.map(item => deriveScopedOperationKey(workspaceId, 'PAYMENT_CREATE', item.operationId));
       const keySnaps = await db.getAll(...operationKeys.map(key => db.collection('idempotencyKeys').doc(key)));
-      const committedOps = new Set(payouts.filter((_, index) => keySnaps[index]?.exists).map(item => item.operationId));
+      const committed = payouts.flatMap((item, index) => {
+        const snap = keySnaps[index];
+        if (!snap?.exists) return [];
+        const old = (snap.data() || {}) as Record<string, unknown>;
+        if (old.status !== 'success' || !old.result || typeof old.result !== 'object') return [];
+        const result = old.result as Record<string, unknown>;
+        const paymentId = String(result.paymentId || result.id || '');
+        return paymentId ? [{ operationId: item.operationId, paymentId }] : [];
+      });
+      // Only committed operations whose transfer reference was issued are already counted. A retry
+      // after a failed/unconfirmed transfer must still fit the allowance because no reference exists yet.
+      const issuedOps = new Set<string>();
+      if (committed.length > 0) {
+        const paymentSnaps = await db.getAll(...committed.map(entry => db.collection('payments').doc(entry.paymentId)));
+        paymentSnaps.forEach((snap, index) => {
+          const data = (snap.exists ? snap.data() : undefined) as Record<string, unknown> | undefined;
+          const ref = data?.reference || data?.referenceNumber;
+          if (typeof ref === 'string' && ref.length > 0) issuedOps.add(committed[index].operationId);
+        });
+      }
       const payoutTotalCents = payouts
-        .filter(item => !committedOps.has(item.operationId))
+        .filter(item => !issuedOps.has(item.operationId))
         .reduce((sum, item) => sum + item.amountCents, 0);
       if (payoutTotalCents > 0) {
         await assertPaymentVolumeCapacity(db, workspaceId, wsData || {}, payoutTotalCents);
