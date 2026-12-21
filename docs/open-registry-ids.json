@@ -3330,5 +3330,6 @@
   "docs/coordination/AI-3.md:I18N-6 Move `src/components/platform` and `planning` (~10 files per PR) — existing pairs moved as-is by the script; ratchet number in the PR body.": "OPEN-3329",
   "docs/coordination/AI-3.md:I18N-7 Move `src/components/support`, `intelligence` and the rest of `src/components` — same rules.": "OPEN-3330",
   "docs/coordination/AI-3.md:I18N-8 Server text — refusal words, emails, PDFs, cheques, dunning letters (`src/server`, `src/lib/refusalCodeWords.ts`, `paymentRefusals.ts`, `dunningLetters.ts`, `documentLanguage.ts`) read from the table with the same": "OPEN-3331",
-  "docs/coordination/AI-3.md:I18N-9 Proof — a test-only pseudo-language column (`[[Save]]`) rendered on every main screen in the browser; anything without brackets is still hard-coded and fails; the ratchet baseline reaches 0 and the test then forbi": "OPEN-3332"
+  "docs/coordination/AI-3.md:I18N-9 Proof — a test-only pseudo-language column (`[[Save]]`) rendered on every main screen in the browser; anything without brackets is still hard-coded and fails; the ratchet baseline reaches 0 and the test then forbi": "OPEN-3332",
+  "tracker:docs/TRACKER.md:H-30": "OPEN-3333"
 }
