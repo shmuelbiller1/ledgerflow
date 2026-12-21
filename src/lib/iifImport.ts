@@ -76,6 +76,19 @@ const clean = (value: string | undefined): string => String(value ?? '').replace
 const cells = (line: string): string[] => line.split('\t');
 
 /**
+ * Turns an uploaded IIF file's bytes into text. QuickBooks Desktop writes Windows-1252
+ * ("Café" is the single byte E9), which a UTF-8 read turns into "Caf\uFFFD"; other tools write UTF-8.
+ * Valid UTF-8 is read as UTF-8; anything else is read as Windows-1252, so no name is garbled.
+ */
+export function decodeIifBytes(bytes: ArrayBuffer | Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
+
+/**
  * Reads an IIF file into import tables.
  * Throws only when the file is not IIF at all; everything else is reported in `skipped`.
  */

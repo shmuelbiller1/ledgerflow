@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { applyMapping, guessMapping, prepareImport } from '../lib/recordImport';
-import { readIif } from '../lib/iifImport';
+import { decodeIifBytes, readIif } from '../lib/iifImport';
 
 /**
  * E-29 worked figures (fixtures/iif/lists.iif):
@@ -139,4 +139,12 @@ test.describe('IIF files in QuickBooks Desktop\'s real export shape (#1477)', ()
   test.it('still rejects a file that is not IIF at all', () => {
     assert.throws(() => readIif('name,amount\nA,1\n'), /does not look like/);
   });
+});
+
+test('decodeIifBytes keeps accented names from Windows-1252 QuickBooks files and from UTF-8 files (#1477)', () => {
+  // "Café" as QuickBooks Desktop writes it (é = byte 0xE9), and as a UTF-8 tool writes it (é = C3 A9).
+  const cp1252 = Uint8Array.from([0x43, 0x61, 0x66, 0xe9]);
+  const utf8 = new TextEncoder().encode('Café 山田');
+  assert.equal(decodeIifBytes(cp1252), 'Café');
+  assert.equal(decodeIifBytes(utf8), 'Café 山田');
 });

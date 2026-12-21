@@ -23,7 +23,7 @@ import { normalizeWaveCsv } from '../../../lib/waveImport';
 import { normalizeZohoBooksCsv } from '../../../lib/zohoBooksImport';
 import { normalizeSage50Csv } from '../../../lib/sage50Import';
 import { normalizeOdooCsv } from '../../../lib/odooImport';
-import { readIif, type IifReadResult } from '../../../lib/iifImport';
+import { decodeIifBytes, readIif, type IifReadResult } from '../../../lib/iifImport';
 import {
   contactImportDuplicates, googleContactsToContactTable, isGoogleContactsHeader, vCardToContactTable,
   type ContactFileRead,
@@ -127,7 +127,7 @@ type ReadImportFile =
 async function readImportFile(file: File, kind: ImportKind): Promise<ReadImportFile> {
   const lower = file.name.toLowerCase();
   if (lower.endsWith('.iif') || lower.endsWith('.qbi')) {
-    return { type: 'iif', iif: readIif(await file.text()) };
+    return { type: 'iif', iif: readIif(decodeIifBytes(await file.arrayBuffer())) };
   }
   const isContact = kind === 'customers' || kind === 'vendors';
   if (lower.endsWith('.vcf')) {
