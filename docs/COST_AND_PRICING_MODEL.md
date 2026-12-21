@@ -65,16 +65,41 @@ The mix is 60% Growth, 30% Pro, 10% Enterprise plus 4 Free books per paying acco
 
 The full-credit redemption column is a separate scenario, not an additive cost on top of actual-turn cost. Gross subscription revenue is before discounts, refunds, taxes, churn, billing fees and payment processing. Direct margin stays unknown until verified non-AI costs and payment exposure are supplied.
 
+### Saved provider-cost unknowns (must stay null until verified)
+
+| Cost input | Value in model | Reason it is null |
+|---|---|---|
+| AI provider invoices (OpenAI / Google / Anthropic account billing) | unknown (null) | No saved provider invoice or account statement; only fixture-run endpoint costs exist |
+| Hosted database / compute / storage / bandwidth / backups | unknown (null) | No hosted resource telemetry or provider invoice in the repository |
+| Realtime, email, banking and external API fees | unknown (null) | No provider invoices; volumes not measured |
+| Payment processing fees, refunds, disputes and ACH (CR-D1) | unknown (null) | Fee payer and rates are an open owner decision; no live payment measurement |
+| Actual production usage and paid mix | unknown (null) | No production usage export; sensitivity levels are illustrative only |
+| Support and operations labour | unknown (null) | Not recorded in the repository |
+
+### Saved evidence inventory
+
+| Saved file | What it proves | Limit |
+|---|---|---|
+| `docs/eval/runs/2026-11-27-16-38.json` | Luna-only and routed fixture turns, pass counts and billed cents | One 104-question fixture run, not production usage |
+| `docs/eval/runs/2026-12-20-18-47.json` | Latest Luna-only 104-turn fixture run | Lower quality and slightly higher cost than 27 Nov; not a trend by itself |
+| `docs/eval/LUNA-104-2026-11-27-FULL.md` | 208-turn summary cost | Summary Markdown only; raw JSON absent |
+| `docs/eval/runs/ocr-2026-11-27.json` and `docs/eval/RECEIPTS-2026-11-27.md` | 20 receipt answers and recorded OCR cost | OCR JSON has no billed-cost field; legacy OCR disabled by CR4 |
+| `docs/perf.md` | Local CR10 report/write/import/close/tax measurements | Synthetic local fixtures with injected identities; not hosted or production |
+| `LedgerFlow_AI_Testing_Complete_Archive.md` | Claimed archive | Not present in the repository; no figures used |
+
 ## 5. Non-AI workload evidence (CR10) and proposed limits
 
-CR10 measured only local, disposable PostgreSQL 17.7 / Node 22 synthetic fixtures on a small host (2–4 GB) with injected identities. These are **not** hosted percentiles, production user capacities or cost measurements. Key saved observations:
+CR10 measured only local, disposable PostgreSQL / Node synthetic fixtures on small hosts with injected identities. The 21 Dec 2026 run (PostgreSQL 17.2, Node 24, 15,988 MiB visible RAM) is recorded with exact commands in `docs/perf.md`. These are **not** hosted percentiles, production user capacities or cost measurements. Key saved observations:
 
 | Workload | Saved local observation | Limit of the evidence |
 |---|---|---|
-| Profit & loss, 50k entries / 100k lines | 1 cold request 5,635 ms; 4 concurrent cold requests 10,979 ms wall | Single burst, local host, no hosted tier, not p95/p99 |
-| Profit-by-label, 1,000 values / 50k entries | 1 request 4,884 ms | One observation, concurrency one |
-| Profit-by-label, 10,000 values / 10k entries | 1 request 1,678 ms | One observation, single flat axis |
-| 50k / 100k entries, four-axis pivot | 5,682 ms / 11,993 ms | One local request each, no hierarchy/self-balancing tax/close mix |
+| P&L, 1,000 units / 10k entries (20k lines), custom axis | 3 bursts per level: 275/218/210 ms at concurrency 1; 345/314/332 ms wall at 4; 589/590/637 ms wall at 8; 731/722/823 ms wall at 10 (p50 716 / p95 822 / p99 823 ms, 30 obs) | Single local host, correlated bursts, not hosted p95/p99 or user capacity |
+| Profit-by-label, 1,000 values / 10k entries | 306/251/247 ms single; 391/392/403 ms wall at four concurrent requests | Small synthetic flat fixture; cache invalidation does not flush DB/OS caches |
+| Profit-by-label, 10,000 values / 10k entries | 495 ms (one request) | One observation, single flat axis, concurrency one |
+| Profit-by-label, 4 independent axes, 1,000 primary values / 10k entries | 261 ms primary pivot; all 10,000 distinct populating coordinate maps and every column checked | Auxiliary verification reads precede the timed request; one observation |
+| P&L, 2,000 units / 50k entries (100k lines) | 4,010 ms single; 4,585 ms wall at four concurrent requests (4,413–4,584 ms) | One burst per level, local host, no hosted tier, not p95/p99 |
+| Profit-by-label, 1,000 values / 50k entries (100k lines) | 4,220 ms single request; all columns and $5m total checked | One observation, concurrency one |
+| Profit-by-label, 4 independent axes, 1,000 primary values / 50k entries / 50k coordinate maps | 527 ms primary pivot; all columns and $5m total checked | One observation after auxiliary reads; not multiple axes at 10k values |
 | `journal.bulk` 160 entries | 493 ms serial; 542 ms at concurrency 4 wall | Small correlated sample, injected user |
 | Import 160 customers | 204 ms serial; 380 ms at concurrency 4 wall | Sequential tiny runs; not apples-to-apples |
 | Hard close 10k / 20k entries | 193 ms / 303 ms | One run each, simple two-account fixture |
@@ -136,4 +161,4 @@ node scripts/cr11-pricing-model.mjs > docs/COST_AND_PRICING_MODEL.md
 node --test scripts/cr11-cost-sensitivity.test.mjs scripts/cr11-pricing-model.test.mjs
 ```
 
-Saved evidence files read by the generator: `docs/eval/runs/2026-11-27-16-38.json`, `docs/eval/runs/2026-12-20-18-47.json`, `docs/eval/runs/ocr-2026-11-27.json`, `docs/eval/LUNA-104-2026-11-27-FULL.md`, `docs/eval/RECEIPTS-2026-11-27.md`, and the CR10 measurements in `docs/perf.md` (summarised here, not re-run).
+Saved evidence files read by the generator: `docs/eval/runs/2026-11-27-16-38.json`, `docs/eval/runs/2026-12-20-18-47.json`, `docs/eval/runs/ocr-2026-11-27.json`, `docs/eval/LUNA-104-2026-11-27-FULL.md`, `docs/eval/RECEIPTS-2026-11-27.md`, and the CR10 measurements summarised from `docs/perf.md` (not re-run by this script). The 21 Dec 2026 CR10 run commands and raw observations are recorded in `docs/perf.md`; the summary table above copies those figures and does not invent hosted numbers.

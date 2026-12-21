@@ -60,4 +60,51 @@ test('an empty snapshot reports no findings', () => {
   const report = analyzeGrantMigration({ workspaces: [], platformGrants: [], auditLogs: [] }, now);
   assert.equal(report.summary.findings, 0);
   assert.deepEqual(report.items, []);
+  assert.deepEqual(report.comparison, []);
+});
+
+test('D4: compares current stored policy against the proposed canonical entitlement on representative records', () => {
+  const report = analyzeGrantMigration({
+    workspaces: [
+      // manual legacy bypass: both keep access, owner still decides the durable grant
+      { id: 'ws_legacy', uid: 'u1', plan: 'free', bypassBilling: true },
+      // active grant whose mirror is off: current says no bypass, canonical resolver says bypass
+      { id: 'ws_grant', uid: 'u2', plan: 'free', bypassBilling: false },
+      // stored paid plan without Stripe facts or a grant: canonical reports it as an override
+      { id: 'ws_plan', uid: 'u3', plan: 'pro' },
+      // stale grant baseline: current says enterprise, canonical releases it to the recorded baseline
+      { id: 'ws_stale', uid: 'u4', plan: 'enterprise', planBeforeGrant: 'free' },
+      // paid subscription + grant: canonical keeps the grant plan and Stripe facts are separate
+      { id: 'ws_paid', uid: 'u5', plan: 'growth', stripeSubscriptionId: 'sub_1', subscriptionStatus: 'active', subscriptionPlan: 'growth' },
+    ],
+    platformGrants: [
+      { id: 'g1', uid: 'u2', kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces', status: 'active', expiresAt: null },
+      { id: 'g2', uid: 'u5', kind: 'tester', scope: 'all_owned_workspaces', status: 'active', expiresAt: null },
+    ],
+    auditLogs: [],
+  }, now);
+  const row = (id) => report.comparison.find((item) => item.workspaceId === id);
+  assert.equal(report.readOnly, true);
+  assert.equal(report.writesPerformed, 0);
+  assert.equal(report.comparison.length, 5);
+  assert.equal(row('ws_legacy').same, true, 'same access today; the legacy grant question stays an owner decision');
+  assert.equal(row('ws_legacy').requiresOwnerDecision, true);
+  assert.equal(row('ws_grant').current.billingBypassed, false);
+  assert.equal(row('ws_grant').proposed.billingBypassed, true);
+  assert.equal(row('ws_grant').proposed.effectivePlan, 'enterprise');
+  assert.equal(row('ws_grant').same, false);
+  assert.ok(row('ws_grant').differences.some((d) => d.startsWith('bypass:')));
+  assert.equal(row('ws_plan').current.planSource, 'stored_plan');
+  assert.equal(row('ws_plan').proposed.planSource, 'plan_override');
+  assert.equal(row('ws_plan').same, false);
+  assert.equal(row('ws_plan').requiresOwnerDecision, true);
+  assert.equal(row('ws_stale').current.effectivePlan, 'enterprise');
+  assert.equal(row('ws_stale').proposed.effectivePlan, 'free');
+  assert.equal(row('ws_stale').proposed.planSource, 'grant_baseline');
+  assert.equal(row('ws_paid').proposed.effectivePlan, 'growth');
+  assert.equal(row('ws_paid').proposed.planSource, 'platform_grant');
+  assert.equal(row('ws_paid').same, false);
+  assert.equal(report.summary.comparisonSame, 1);
+  assert.equal(report.summary.comparisonDiffers, 4);
+  assert.ok(report.summary.comparisonNeedsOwnerReview >= 3);
 });

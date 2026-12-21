@@ -38,6 +38,51 @@ function grantCovers(grant, workspace, now, owners) {
   return Array.isArray(grant.workspaceIds) && grant.workspaceIds.includes(workspace.id);
 }
 
+const PLAN_RANK = { free: 0, growth: 1, pro: 2, enterprise: 3 };
+
+function normalizedPlan(raw) {
+  const value = String(raw ?? '').toLowerCase();
+  if (!value) return 'free';
+  if (ALIASES[value]) return ALIASES[value];
+  return PLAN_IDS.has(value) ? value : value;
+}
+
+/** What the stored legacy fields say today (before any migration). */
+function currentOutcome(data) {
+  const plan = normalizedPlan(data.plan);
+  const bypass = data.bypassBilling === true;
+  const source = bypass && data.bypassBillingGrantId ? 'grant_mirror'
+    : bypass ? 'legacy_bypass'
+      : data.stripeSubscriptionId ? 'paid_subscription'
+        : plan === 'free' ? 'default_free' : 'stored_plan';
+  return { effectivePlan: plan, billingBypassed: bypass, planSource: source };
+}
+
+/** What the canonical effective-entitlement resolver (src/lib/entitlements.ts) returns for the same records. */
+function proposedOutcome(data, covering, now) {
+  const storedPlan = normalizedPlan(data.plan);
+  const grant = covering[0] || null;
+  if (grant) {
+    let best = null;
+    for (const g of covering) {
+      if (g.kind !== 'complimentary') continue;
+      const mapped = g.level === 'full' ? 'enterprise' : g.level === 'pro' ? 'pro' : g.level === 'growth' ? 'growth' : null;
+      if (mapped && (!best || PLAN_RANK[mapped] > PLAN_RANK[best])) best = mapped;
+    }
+    return { effectivePlan: best ?? storedPlan, billingBypassed: true, planSource: 'platform_grant', grantId: grant.id };
+  }
+  const legacyBypass = data.legacyBypassBilling === true || (data.bypassBilling === true && !data.bypassBillingGrantId);
+  if (legacyBypass) return { effectivePlan: storedPlan, billingBypassed: true, planSource: 'legacy_bypass', grantId: null };
+  if (data.planBeforeGrant) {
+    const stripePlan = data.stripeSubscriptionId && data.subscriptionPlan ? normalizedPlan(data.subscriptionPlan) : null;
+    return { effectivePlan: stripePlan || normalizedPlan(data.planBeforeGrant), billingBypassed: false, planSource: 'grant_baseline', grantId: null };
+  }
+  if (storedPlan !== 'free') {
+    return { effectivePlan: storedPlan, billingBypassed: false, planSource: data.stripeSubscriptionId ? 'paid_subscription' : 'plan_override', grantId: null };
+  }
+  return { effectivePlan: 'free', billingBypassed: false, planSource: 'default_free', grantId: null };
+}
+
 /** Pure analysis of one exported snapshot. No datastore access, no implicit repair. */
 export function analyzeGrantMigration(input, now = new Date()) {
   const workspaces = asArray(input?.workspaces).map((row) => ({
@@ -57,10 +102,18 @@ export function analyzeGrantMigration(input, now = new Date()) {
     items.push({ workspaceId, category, evidence, proposedAction, requiresOwnerDecision });
   };
 
+  const comparison = [];
   for (const { id, data } of workspaces) {
     const owners = ownerUids(data);
     const ownerGrants = owners.flatMap((uid) => grantsByUid.get(uid) || []);
     const covering = ownerGrants.filter((g) => grantCovers(g, { id, data }, now, owners));
+    const current = currentOutcome(data);
+    const proposed = proposedOutcome(data, covering, now);
+    const differences = [];
+    if (current.effectivePlan !== proposed.effectivePlan) differences.push(`plan: ${current.effectivePlan} -> ${proposed.effectivePlan}`);
+    if (current.billingBypassed !== proposed.billingBypassed) differences.push(`bypass: ${current.billingBypassed} -> ${proposed.billingBypassed}`);
+    if (current.planSource !== proposed.planSource) differences.push(`source: ${current.planSource} -> ${proposed.planSource}`);
+    comparison.push({ workspaceId: id, current, proposed, same: differences.length === 0, differences });
     const rawPlan = String(data.plan ?? '').toLowerCase();
     if (rawPlan && ALIASES[rawPlan]) {
       add(id, 'plan_alias', `stored plan "${rawPlan}" maps to "${ALIASES[rawPlan]}"`,
@@ -147,6 +200,11 @@ export function analyzeGrantMigration(input, now = new Date()) {
   const byCategory = {};
   for (const item of items) byCategory[item.category] = (byCategory[item.category] || 0) + 1;
   const ownerReview = items.filter((item) => item.requiresOwnerDecision);
+  const decisionWorkspaces = new Set(ownerReview.map((item) => item.workspaceId));
+  const comparisonWithReview = comparison.map((row) => ({
+    ...row,
+    requiresOwnerDecision: decisionWorkspaces.has(row.workspaceId),
+  }));
   return {
     readOnly: true,
     writesPerformed: 0,
@@ -156,8 +214,12 @@ export function analyzeGrantMigration(input, now = new Date()) {
       auditRows: audits.length,
       findings: items.length,
       ownerReview: ownerReview.length,
+      comparisonSame: comparisonWithReview.filter((row) => row.same).length,
+      comparisonDiffers: comparisonWithReview.filter((row) => !row.same).length,
+      comparisonNeedsOwnerReview: comparisonWithReview.filter((row) => row.requiresOwnerDecision).length,
       byCategory,
     },
+    comparison: comparisonWithReview,
     items,
     ownerDecisions: [...new Set(ownerReview.map((item) => `${item.category}: ${item.proposedAction}`))],
   };
@@ -170,6 +232,16 @@ function formatText(report) {
     `Findings: ${report.summary.findings}; requiring owner decision: ${report.summary.ownerReview}`,
     '',
   ];
+  if (report.comparison.length) {
+    lines.push('Current stored policy vs proposed canonical effective entitlement (read-only):');
+    for (const row of report.comparison) {
+      lines.push(`- workspace=${row.workspaceId} same=${row.same}${row.requiresOwnerDecision ? ' (OWNER)' : ''}`);
+      lines.push(`  current: plan=${row.current.effectivePlan} bypass=${row.current.billingBypassed} source=${row.current.planSource}`);
+      lines.push(`  proposed: plan=${row.proposed.effectivePlan} bypass=${row.proposed.billingBypassed} source=${row.proposed.planSource}${row.proposed.grantId ? ` grant=${row.proposed.grantId}` : ''}`);
+      if (row.differences.length) lines.push(`  differences: ${row.differences.join('; ')}`);
+    }
+    lines.push('');
+  }
   if (report.items.length === 0) lines.push('No discrepancies found in this snapshot.');
   for (const item of report.items) {
     lines.push(`- [${item.category}] workspace=${item.workspaceId}${item.requiresOwnerDecision ? ' (OWNER)' : ''}`);

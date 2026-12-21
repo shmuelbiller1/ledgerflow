@@ -11,12 +11,15 @@ import {
   listDirectoryUsers,
 } from '../services/adminDirectoryService';
 import {
+  applyPlanOverride,
   createPlatformGrant,
   extendPlatformGrant,
   listPlatformGrants,
   revokePlatformGrant,
 } from '../services/platformGrantService';
 import { previewPlatformGrant } from '../services/platformGrantPreview';
+import { requireAdminStepUp } from '../services/adminStepUpService';
+import { MAX_GRANT_AI_CREDITS } from '../../lib/entitlements';
 import {
   adminIdentityStatus,
   reactivatePlatformUser,
@@ -52,6 +55,8 @@ const GrantFieldsBase = z.object({
   expiresAt: z.string().datetime().optional(),
   reason: reasonField,
   purpose: z.string().trim().max(500).optional(),
+  /** Explicit AI credits for the grant month; the admin chooses the amount (B3). */
+  aiCredits: z.number().int().min(1).max(MAX_GRANT_AI_CREDITS).optional(),
   operationId: operationIdField,
 });
 
@@ -78,6 +83,17 @@ export const GrantPreviewBody = GrantFieldsBase.omit({ reason: true, operationId
 
 export const GrantExtendBody = z.object({ expiresAt: z.string().datetime(), reason: reasonField, operationId: operationIdField });
 export const GrantRevokeBody = z.object({ reason: reasonField, operationId: operationIdField });
+export const PlanOverrideBody = z.object({
+  email: z.string().trim().toLowerCase().email().optional(),
+  uid: z.string().trim().optional(),
+  level: z.enum(['pro', 'growth', 'none']),
+  reason: reasonField,
+  operationId: operationIdField,
+}).superRefine((val, ctx) => {
+  if (!val.email && !val.uid) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['email'], message: 'Provide the email or user id of the person' });
+  }
+});
 
 export function registerAdminDirectoryRoutes(app: express.Express): void {
   // B1/E1: the complete directory — search, filters, stable keyset paging, counts, orphans listed
@@ -158,7 +174,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
-  app.post('/api/v1/admin/users/:userId/identity/reconcile', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/users/:userId/identity/reconcile', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const { userId } = req.params as Record<string, string>;
       if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
@@ -173,7 +189,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
 
   // E3/E5: reviewed suspend/reactivate with session + token enforcement, and standalone session
   // revocation for compromised-account containment. Suspension never touches books or data.
-  app.post('/api/v1/admin/users/:userId/suspend', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/users/:userId/suspend', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const { userId } = req.params as Record<string, string>;
       if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
@@ -188,7 +204,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
-  app.post('/api/v1/admin/users/:userId/reactivate', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/users/:userId/reactivate', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const { userId } = req.params as Record<string, string>;
       if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
@@ -202,7 +218,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
-  app.post('/api/v1/admin/users/:userId/revoke-sessions', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/users/:userId/revoke-sessions', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const { userId } = req.params as Record<string, string>;
       if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
@@ -256,6 +272,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         ...(body.scope === 'selected_workspaces' ? { workspaceIds: body.workspaceIds } : {}),
         durationDays: body.durationDays ?? null,
         expiresAt: body.expiresAt ? new Date(body.expiresAt).toISOString() : null,
+        ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),
       });
       res.json({ status: 'success', data: result });
     } catch (err) {
@@ -263,7 +280,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
-  app.post('/api/v1/admin/platform-grants', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/platform-grants', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const body = GrantCreateBody.parse(req.body);
       const authReq = req as AuthenticatedRequest;
@@ -295,6 +312,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
           ...(body.scope === 'selected_workspaces' ? { workspaceIds: body.workspaceIds } : {}),
           reason: body.reason,
           ...(body.purpose ? { purpose: body.purpose } : {}),
+          ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),
           expiresAt,
           // The stable expiry POLICY travels with the computed date (review P2): the
           // idempotency fingerprint hashes this, never the retry-dependent `expiresAt`.
@@ -307,7 +325,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
-  app.post('/api/v1/admin/platform-grants/:grantId/revoke', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/platform-grants/:grantId/revoke', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const { grantId } = req.params as Record<string, string>;
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(grantId)) return sendError(res, 'Invalid grant id', 400);
@@ -322,7 +340,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
     }
   });
 
-  app.post('/api/v1/admin/platform-grants/:grantId/extend', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/platform-grants/:grantId/extend', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const { grantId } = req.params as Record<string, string>;
       if (!/^[A-Za-z0-9_-]{8,64}$/.test(grantId)) return sendError(res, 'Invalid grant id', 400);
@@ -332,6 +350,25 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         { uid: authReq.user.uid, email: authReq.user.email || '' },
         grantId, new Date(body.expiresAt).toISOString(), body.reason,
         extractCanonicalOperationId(req));
+      res.json({ status: 'success', data: result });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // B6/C7: canonical audited commercial plan override (replaces the legacy give-access preset).
+  app.post('/api/v1/admin/plan-overrides', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
+    try {
+      const body = PlanOverrideBody.parse(req.body);
+      const authReq = req as AuthenticatedRequest;
+      const target = body.uid
+        ? await resolveTarget(body.uid)
+        : await resolveTargetByEmail(body.email!);
+      if (!target) return sendError(res, 'No account uses this email', 404);
+      const plan = body.level === 'none' ? 'free' : body.level;
+      const result = await applyPlanOverride(getDb(),
+        { uid: authReq.user.uid, email: authReq.user.email || '' }, target,
+        { bypassBilling: false, plan }, body.reason, extractCanonicalOperationId(req));
       res.json({ status: 'success', data: result });
     } catch (err) {
       handleApiError(res, err);

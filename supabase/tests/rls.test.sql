@@ -513,7 +513,9 @@ do $$
 declare t text;
 begin
   foreach t in array array['stripeProcessedEvents','idempotencyKeys','external_api_cache','jobRuns',
-                           'emailEvents','numberingSeries','members','banks','admins','platformGrants'] loop
+                           'emailEvents','numberingSeries','members','banks','admins','platformGrants',
+                           'adminInvitations','platformStaffRoles','adminNotes','testerFeedback','testerEnvironmentResets','dataRightsRequests',
+                           'publicFreeInvoices','sellerBillingRuns'] loop
     perform set_config('request.jwt.claims', '', true);
     execute format('insert into public.%I (id, data) values (%L, %L::jsonb)', t, 'srv-' || t, '{"workspaceId":"ws1","uid":"u-owner"}');
     if pg_temp.count_rows('u-owner', format('select count(*) from public.%I', t)) <> 0 then
@@ -1264,6 +1266,8 @@ begin
     'admins', 'apiKeys', 'banks', 'billingLedgerTraces', 'customTemplates', 'deepAuditJobs', 'deletedProjects',
     'emailEvents', 'errorLogs', 'estimateSignLinks', 'external_api_cache', 'idempotencyKeys', 'invites', 'jobRuns', 'learnedDeltas',
     'loginAudits', 'members', 'notifications', 'platformGrants', 'presence', 'rateLimitEntries', 'recoveryCodes', 'sbx_future_private',
+    'adminInvitations', 'platformStaffRoles', 'adminNotes', 'testerFeedback', 'testerEnvironmentResets', 'dataRightsRequests',
+    'publicFreeInvoices', 'sellerBillingRuns',
     'stripeProcessedEvents', 'supportMessages', 'supportTickets', 'users', 'workspaceGroups', 'workspaceShards'
   ] loop
     if has_any_column_privilege('lf_sandbox', format('public.%I', t), 'SELECT') then

@@ -105,7 +105,11 @@
     "20261216110000_sandbox_ghost_trigger_parity.sql",
     "20261216120000_preflight_existing_ghost_metadata.sql",
     "20261216130000_sandbox_ignore_ledger_health_in_content_version.sql",
-    "20261218120000_custom_fields_document_types_and_scopes.sql"
+    "20261218120000_custom_fields_document_types_and_scopes.sql",
+    "20261221000001_seller_billing_metering.sql",
+    "20261221000002_admin_operations.sql",
+    "20261221000003_admin_grants_credits.sql",
+    "20261221000004_public_free_invoices.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -212,6 +216,10 @@
     "20261216110000_sandbox_ghost_trigger_parity.sql": "766acbc61868309a4da5debeca89e128ba25958d78a6668f57411bcb69f8df5c",
     "20261216120000_preflight_existing_ghost_metadata.sql": "d3f6b6497ecec1f1cf1fb46b5c5a684044b23b45a153045c390e7660fa38b847",
     "20261216130000_sandbox_ignore_ledger_health_in_content_version.sql": "9ec7f67839b348c6d40f708c1c3c0c6109855f32cd0b35e006b9795c300884d3",
-    "20261218120000_custom_fields_document_types_and_scopes.sql": "afd17a234af3ae85cae645c650fad4c36f5799fe32454976e2502b262869fb6a"
+    "20261218120000_custom_fields_document_types_and_scopes.sql": "afd17a234af3ae85cae645c650fad4c36f5799fe32454976e2502b262869fb6a",
+    "20261221000001_seller_billing_metering.sql": "5f50882663793f453934d74436aef3d65dbd1df9e7c295a0923534092aaa10d8",
+    "20261221000002_admin_operations.sql": "b246a1e3b9ca93d70919a39ca53a9066aec7b7aa191b38b02045caf7eed0d9d5",
+    "20261221000003_admin_grants_credits.sql": "b2f12410345bb288ac478925c2385d4c8d006d75ab6e9f6559a99999286101e9",
+    "20261221000004_public_free_invoices.sql": "c3f1921271d848c577c9e9b0b343ec69357bf0140bc84f647cd0a7486fdfb18f"
   }
 }

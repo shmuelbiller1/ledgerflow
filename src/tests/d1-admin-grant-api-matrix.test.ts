@@ -15,8 +15,11 @@ import { workspaceBillingBypassed } from '../server/services/platformGrantServic
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
-test('the D1 matrix suite imports the canonical admin directory registrar', () => {
+test('the D1 matrix suite imports the canonical admin directory registrar and requires PostgreSQL in CI', () => {
   assert.equal(typeof registerAdminDirectoryRoutes, 'function');
+  if (process.env.GITHUB_ACTIONS === 'true' || process.env.CI === 'true') {
+    assert.equal(hasDb, true, 'The PostgreSQL-backed D1 admin grant matrix must not skip in CI: set LF_TEST_DATABASE_URL');
+  }
 });
 
 describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {
@@ -195,5 +198,103 @@ describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && '
     }
     const grants = await db.collection('platformGrants').where('uid', '==', targetUid).get();
     assert.equal(grants.docs.filter(doc => doc.data().status === 'active').length, 0, 'refused calls created no active grant');
+  });
+
+  it('D1/B4: stale and password-only admin sessions are refused before any grant or role write; fresh AAL2 passes', async () => {
+    const id = crypto.randomUUID();
+    const email = `stale-admin.d1.${tag}@example.test`;
+    await db.pool.query(
+      `insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data) values ($1::uuid, $2, now(), '{"admin":true,"role":"admin"}'::jsonb)`,
+      [id, email]);
+    await db.collection('users').doc(id).set({ uid: id, email, role: 'admin', updatedAt: new Date().toISOString() });
+    await db.collection('admins').doc(id).set({ uid: id, email, isAdmin: true, updatedAt: new Date().toISOString() });
+    allUsers.push(id);
+    try {
+      const appMeta = { admin: true, role: 'admin' };
+      const stale = await signTestJwt({ uid: id, email, aal: 'aal2', authTimeOffsetSec: -3600, appMetadata: appMeta });
+      const passwordOnly = await signTestJwt({ uid: id, email, aal: 'aal1', appMetadata: appMeta });
+      const fresh = await signTestJwt({ uid: id, email, aal: 'aal2', appMetadata: appMeta });
+      const before = (await db.collection('platformGrants').where('uid', '==', targetUid).get()).docs.filter(d => d.data().status === 'active').length;
+      const body = { uid: targetUid, kind: 'tester', scope: 'all_owned_workspaces', reason: 'Step-up must refuse stale and password-only sessions' };
+      for (const [token, reason] of [[stale, 'stale_auth'], [passwordOnly, 'mfa_required']] as const) {
+        const refused = await api('POST', '/api/v1/admin/platform-grants', token, body);
+        assert.equal(refused.status, 403, JSON.stringify(refused.json));
+        assert.equal((refused.json as { code?: string }).code, 'ADMIN_STEP_UP_REQUIRED');
+        assert.equal((refused.json as { reason?: string }).reason, reason);
+      }
+      const roleRefused = await api('PUT', `/api/v1/admin/users/${targetUid}/role`, passwordOnly, { role: 'admin' });
+      assert.equal(roleRefused.status, 403, JSON.stringify(roleRefused.json));
+      assert.equal((roleRefused.json as { code?: string }).code, 'ADMIN_STEP_UP_REQUIRED');
+      const after = (await db.collection('platformGrants').where('uid', '==', targetUid).get()).docs.filter(d => d.data().status === 'active').length;
+      assert.equal(after, before, 'refused step-up calls wrote no grant');
+      assert.notEqual((await db.collection('users').doc(targetUid).get()).data()?.role, 'admin', 'refused role change wrote nothing');
+      const allowed = await api('POST', '/api/v1/admin/platform-grants/preview', fresh, { uid: targetUid, kind: 'tester', scope: 'all_owned_workspaces' });
+      assert.equal(allowed.status, 200, 'a fresh AAL2 session reaches the read-only preview');
+      const freshWrite = await api('POST', '/api/v1/admin/platform-grants', fresh, body);
+      assert.equal(freshWrite.status, 200, JSON.stringify(freshWrite.json));
+      const grantId = (freshWrite.json as { data: { grant: { id: string } } }).data.grant.id;
+      await api('POST', `/api/v1/admin/platform-grants/${grantId}/revoke`, fresh, { reason: 'D1 step-up fixture cleanup' });
+    } finally {
+      await db.pool.query('delete from public."platformGrants" where data->>\'uid\' = $1', [targetUid]);
+      await db.pool.query(`delete from public."auditLogs" where workspace_id = 'system' and data->>'uid' = any($1::text[])`, [[id, adminUid]]);
+      await db.pool.query('delete from public."idempotencyKeys" where id like $1', [`%${tag}%`]);
+    }
+  });
+
+  it('D1/B3/B6/C7: explicit AI-credit grant with preview, canonical plan override, and retired give-access route', async () => {
+    const preview = await api('POST', '/api/v1/admin/platform-grants/preview', adminToken, {
+      uid: targetUid, kind: 'complimentary', level: 'growth', scope: 'all_owned_workspaces', aiCredits: 2500,
+    });
+    assert.equal(preview.status, 200, JSON.stringify(preview.json));
+    const p = (preview.json as { data: { ok: boolean; aiCredits: { grant: number; month: string }; workspaces: Array<{ id: string; before: { aiCreditsGranted: number }; after: { aiCreditsGranted: number } }> } }).data;
+    assert.equal(p.ok, true);
+    assert.equal(p.aiCredits.grant, 2500);
+    assert.equal(p.aiCredits.month, new Date().toISOString().slice(0, 7));
+    const ownedPreview = p.workspaces.find(w => w.id === wsOwned)!;
+    assert.equal(ownedPreview.before.aiCreditsGranted, 0);
+    assert.equal(ownedPreview.after.aiCreditsGranted, 2500);
+    assert.equal((await db.collection('platformGrants').where('uid', '==', targetUid).get()).docs.filter(d => d.data().status === 'active').length, 0, 'preview writes no grant');
+
+    const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+      uid: targetUid, kind: 'complimentary', level: 'growth', scope: 'selected_workspaces', workspaceIds: [wsOwned],
+      reason: 'D1 explicit AI-credit grant fixture', aiCredits: 2500,
+    });
+    assert.equal(created.status, 200, JSON.stringify(created.json));
+    const data = (created.json as { data: { grant: { id: string; aiCredits?: number } } }).data;
+    assert.equal(data.grant.aiCredits, 2500);
+    const wsAfter = (await db.collection('workspaces').doc(wsOwned).get()).data()!;
+    assert.equal(wsAfter.aiCreditsGranted, 2500);
+    assert.equal(wsAfter.aiCreditsGrantedMonth, new Date().toISOString().slice(0, 7));
+    assert.equal(wsAfter.aiCreditsGrantSource, 'platform_grant');
+    const { assistantUsage } = await import('../server/middleware/planCapacity');
+    assert.equal((await assistantUsage(db, wsOwned, wsAfter))?.credits?.granted, 2500, 'the one credit meter reads the grant mirror');
+    const tooMany = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+      uid: targetUid, kind: 'tester', scope: 'all_owned_workspaces', reason: 'D1 over-ceiling credit refusal fixture', aiCredits: 10_000_001,
+    });
+    assert.equal(tooMany.status, 400, 'an amount above the safety ceiling is refused');
+    const revoked = await api('POST', `/api/v1/admin/platform-grants/${data.grant.id}/revoke`, adminToken, { reason: 'D1 AI-credit grant cleanup' });
+    assert.equal(revoked.status, 200, JSON.stringify(revoked.json));
+    const wsRevoked = (await db.collection('workspaces').doc(wsOwned).get()).data()!;
+    assert.equal(wsRevoked.aiCreditsGranted, 0, 'revoking clears the grant-owned credit mirror');
+    assert.equal((await assistantUsage(db, wsOwned, wsRevoked))?.credits?.granted, 0);
+
+    // canonical plan override (replaces legacy give-access presets)
+    const override = await api('POST', '/api/v1/admin/plan-overrides', adminToken, {
+      uid: targetUid, level: 'pro', reason: 'D1 canonical plan override fixture',
+    });
+    assert.equal(override.status, 200, JSON.stringify(override.json));
+    const wsPlan = (await db.collection('workspaces').doc(wsOwned).get()).data()!;
+    assert.equal(wsPlan.plan, 'pro');
+    assert.equal(wsPlan.bypassBilling, false);
+
+    // retired legacy path: 410, no write, no grant, no role change
+    const before = (await db.collection('platformGrants').where('uid', '==', targetUid).get()).docs.filter(d => d.data().status === 'active').length;
+    const legacy = await api('POST', '/api/v1/admin/give-access', adminToken, {
+      email: targetEmail, level: 'full', makeAdmin: true,
+    });
+    assert.equal(legacy.status, 410, JSON.stringify(legacy.json));
+    assert.equal((legacy.json as { code?: string }).code, 'LEGACY_GIVE_ACCESS_RETIRED');
+    assert.equal((await db.collection('platformGrants').where('uid', '==', targetUid).get()).docs.filter(d => d.data().status === 'active').length, before);
+    assert.notEqual((await db.collection('users').doc(targetUid).get()).data()?.role, 'admin');
   });
 });

@@ -28,6 +28,9 @@ node scripts/grant-migration-report.mjs snapshot.json --json
 node --test scripts/grant-migration-report.test.mjs
 ```
 
+The snapshot may contain `workspaces`, `platformGrants` and `auditLogs`; optional `current` vs
+`proposed` comparison uses the same records (no extra policy input is guessed).
+
 Every finding has `category`, `evidence`, `proposedAction` and `requiresOwnerDecision`.
 Categories that the owner must decide (the tool never repairs them automatically):
 
@@ -45,6 +48,22 @@ Mechanical, evidence-backed cleanups (still only in an owner-approved run):
 `plan_alias` (maps through `planFor`), `grant_mirror_ended`, `mirror_expired`,
 `active_grant_mirror_off`, `mirror_grant_mismatch`, `stale_grant_baseline`. Each proposes the
 same recomputation `platformGrantMirror.ts` already uses; none creates or revokes a grant by itself.
+
+## D4 — current vs proposed policy comparison
+
+The report now also prints a `comparison` table (JSON) and text section per workspace. It compares
+the **current stored legacy outcome** (`bypassBilling`, stored plan, derived source) with the
+**proposed canonical effective-entitlement outcome** from `src/lib/entitlements.ts` on the same
+exported records: active covering grants (including co-owners), legacy bypass preservation, stale
+grant baseline release, paid subscription facts and stored plan overrides. Each row lists
+`current`, `proposed`, `same` and concrete `differences` (`plan`, `bypass`, `source`), and carries
+`requiresOwnerDecision` when that workspace has an owner-review finding (legacy bypass without a
+grant, unknown plan, plan without subscription/grant, tester with paid subscription).
+
+Summary counts: `comparisonSame`, `comparisonDiffers`, `comparisonNeedsOwnerReview`. The comparison
+is still read-only (`writesPerformed: 0`) and never modifies the snapshot. Tests with representative
+synthetic/redacted records live in `scripts/grant-migration-report.test.mjs`; no real customer data
+is included or accessed.
 
 ## Proposed migration sequence (not run)
 
@@ -70,4 +89,6 @@ same recomputation `platformGrantMirror.ts` already uses; none creates or revoke
 ## What is deliberately not done
 
 No production data read, no production migration, no live-account edit, no Stripe change and no
-grant creation happened during this work. The script and tests run only on local files.
+grant creation happened during this work. The script and tests run only on local files. Running the
+comparison on a real exported customer snapshot still needs the owner's approval and a redacted
+copy; that is a separate data-handling decision.

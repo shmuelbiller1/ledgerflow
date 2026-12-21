@@ -14,6 +14,7 @@ import {
   type PlatformGrantScope,
 } from '../../lib/entitlements';
 import { sortLongestFirst, mirrorForOutcome } from './platformGrantMirror';
+import { aiCreditsMirrorUpdate, validateGrantAiCredits } from './platformGrantCredits';
 export { mirrorForOutcome } from './platformGrantMirror';
 
 /**
@@ -50,6 +51,7 @@ function grantFromDoc(id: string, data: Record<string, unknown>): PlatformGrantR
     ...(Array.isArray(data.workspaceIds) ? { workspaceIds: data.workspaceIds.map(String) } : {}),
     reason: String(data.reason || ''),
     ...(typeof data.purpose === 'string' ? { purpose: data.purpose } : {}),
+    ...(typeof data.aiCredits === 'number' && Number.isSafeInteger(data.aiCredits) && data.aiCredits > 0 ? { aiCredits: data.aiCredits } : {}),
     grantedBy: (data.grantedBy as PlatformGrantActor) || { uid: '', email: '' },
     grantedAt: String(data.grantedAt || ''),
     expiresAt: typeof data.expiresAt === 'string' ? data.expiresAt : null,
@@ -239,6 +241,8 @@ export interface CreateGrantInput {
   workspaceIds?: string[];
   reason: string;
   purpose?: string;
+  /** Explicit AI credits for the grant month (B3); validated against the safety ceiling. */
+  aiCredits?: number;
   expiresAt?: string | null;
   /**
    * The requested expiry POLICY, kept separate from the computed `expiresAt` (review P2): the
@@ -281,6 +285,7 @@ export async function createPlatformGrant(
 ): Promise<CreateGrantResult> {
   const reason = String(input.reason || '').trim();
   if (!reason) throw httpError(400, 'A reason is required for every access grant');
+  const aiCredits = validateGrantAiCredits(input.aiCredits);
   if (input.kind === 'complimentary' && !input.level) {
     throw httpError(400, 'Choose which plan level the complimentary grant gives');
   }
@@ -316,6 +321,7 @@ export async function createPlatformGrant(
       uid: input.uid, kind: input.kind, level: input.level ?? null, scope,
       workspaceIds: scope === 'selected_workspaces' ? (input.workspaceIds || []).map(String) : null,
       reason, purpose: input.purpose ? String(input.purpose) : null,
+      aiCredits: aiCredits ?? null,
       durationDays: input.durationDays ?? null,
       expiresAt: input.durationDays ? null : (input.expiresAt ?? null),
     })).digest('hex');
@@ -343,6 +349,7 @@ export async function stagePlatformGrant(
 ): Promise<CreateGrantResult> {
   const now = new Date();
   const nowIso = now.toISOString();
+  const aiCredits = validateGrantAiCredits(input.aiCredits);
   // CodeQL (js/unsafe-random): identifiers generated here must come from the CSPRNG even though
   // this id is a document key rather than a secret — unpredictable ids are the house rule.
   const grantId = `${GRANT_ID_PREFIX}${now.getTime().toString(36)}_${randomBytes(6).toString('hex')}`;
@@ -356,6 +363,7 @@ export async function stagePlatformGrant(
     ...(scope === 'selected_workspaces' ? { workspaceIds: (input.workspaceIds || []).map(String) } : {}),
     reason,
     ...(input.purpose ? { purpose: String(input.purpose) } : {}),
+    ...(aiCredits !== undefined ? { aiCredits } : {}),
     grantedBy: actor,
     grantedAt: nowIso,
     expiresAt: input.expiresAt ?? null,
@@ -406,6 +414,7 @@ export async function stagePlatformGrant(
       // (review P2), so it resolves exactly like the resolver.
       const coveringNow = [...coveringPerWs[i].filter(g => g.id !== grantId), grant];
       const update = mirrorForOutcome(before, coveringNow, null, nowIso);
+      Object.assign(update, aiCreditsMirrorUpdate(before, coveringNow, now));
       if (before.bypassBilling === true && !before.bypassBillingGrantId && before.legacyBypassBilling !== true) {
         // Preserve a pre-#1335 bypass across this grant's lifecycle (review): revoking the grant
         // must not silently take away access no grant ever gave.
@@ -506,12 +515,13 @@ async function endGrant(
       if (!snap2.exists) continue;
       const doc = covered[i];
       const before = snap2.data()!;
-      if (before.bypassBilling !== true && before.bypassBillingGrantId === undefined) continue;
+      if (before.bypassBilling !== true && before.bypassBillingGrantId === undefined && before.aiCreditsGrantSource !== 'platform_grant' && grant.aiCredits === undefined) continue;
       const stillCovering = coveringPerWs[i];
       // The same deterministic mirror rule as creation: bypass AND plan meter both recomputed
       // from the remaining grants (review P1: a remaining tester must not keep the ended
       // complimentary grant's Enterprise meter).
       const update2 = mirrorForOutcome(before, stillCovering, endedPlan, nowIso);
+      Object.assign(update2, aiCreditsMirrorUpdate(before, stillCovering, now, grant.aiCredits !== undefined));
       t.update(doc.ref, update2);
       await writeAuditLogStrict(actor?.uid || 'system', actor?.email || '', 'PLATFORM_GRANT_REVOKED',
         `${mode === 'expired' ? 'Expired' : 'Revoked'} grant ${grantId} for ${grant.email || grant.uid}${reason ? `: ${reason}` : ''}`,
@@ -600,10 +610,11 @@ export async function extendPlatformGrant(
       if (!snap2.exists) continue;
       const doc = covered[i];
       const before = snap2.data()!;
-      if (before.bypassBilling !== true && before.bypassBillingGrantId === undefined) continue;
+      if (before.bypassBilling !== true && before.bypassBillingGrantId === undefined && before.aiCreditsGrantSource !== 'platform_grant' && grant.aiCredits === undefined) continue;
       const covering = [...coveringPerWs[i], after];
-      if (!covering.length && before.bypassBillingGrantId !== grantId) continue;
+      if (!covering.length && before.bypassBillingGrantId !== grantId && before.aiCreditsGrantSource !== 'platform_grant') continue;
       const update2 = mirrorForOutcome(before, covering, null, nowIso);
+      Object.assign(update2, aiCreditsMirrorUpdate(before, covering, now, grant.aiCredits !== undefined));
       t.update(doc.ref, update2);
       await writeAuditLogStrict(actor.uid, actor.email, 'PLATFORM_GRANT_EXTENDED',
         `Extended grant ${grantId} for ${grant.email || grant.uid} to ${expiresAt || 'no expiry'}${reasonSuffix}`,
@@ -676,8 +687,10 @@ export async function applyPlanOverride(
       const doc = owned[i];
       const before = snap.data()!;
       const lead = coveringPerWs[i][0] || null;
+      const creditUpdate = aiCreditsMirrorUpdate(before, coveringPerWs[i], now, active.some(g => g.aiCredits !== undefined));
       const update = {
         ...fields,
+        ...creditUpdate,
         // The override decides this person's access, but a co-owner's still-covering grant keeps
         // the workspace mirror bypassed — the flag TeamSettings reads must stay truthful.
         bypassBilling: fields.bypassBilling || lead !== null,

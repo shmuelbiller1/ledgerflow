@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { auth } from '../../../firebase';
 import { RequireRole } from '../../ui/RequireRole';
 import UsagePanel from './UsagePanel';
+import SellerBillingPanel from '../SellerBillingPanel';
 import { inBackground } from '../../../lib/inBackground';
 
 export default function BillingSettings() {
@@ -136,6 +137,7 @@ export default function BillingSettings() {
   return (
     <div className="space-y-8">
       <UsagePanel />
+      <SellerBillingPanel />
       {/* Payment Warning Banner */}
       {isPastDue && (
         <div className="p-4 bg-[var(--warn-soft)] border border-[var(--warn-line)] dark:border-[var(--warn-line)] rounded-2xl flex items-center justify-between text-[var(--warn)] dark:text-[var(--warn)] shadow-sm">

@@ -12,7 +12,9 @@ Use one workspace per entity when owners, billing, or access boundaries differ. 
 ### One workspace, several worlds (Path B)
 Use a `world` axis (`isWorld: true`) when one finance team runs all books and shared workspace access is acceptable. Create one world node per entity, attach tax profiles/facts to those nodes, and tag each transaction line with its world. Per-world statements and summary elimination totals are available in the Consolidation view.
 
-`balanceDimensionLines` is **not** a substitute for formal consolidation eliminations: it balances each posted journal within each self-balancing dimension by creating Due From/Due To lines. It preserves each world's sub-ledger and the inter-world receivable/payable; it does not remove reciprocal income/expense or balances for consolidated external reporting. `consolidation.posteliminations` currently operates on separate-workspace Path A transfer pairs. Path B therefore has report-level transfer elimination, but no separate posted world-elimination journal command. Do not describe self-balancing as posting such an elimination.
+`balanceDimensionLines` is **not** a substitute for formal consolidation eliminations: it balances each posted journal within each self-balancing dimension by creating Due From/Due To lines. It preserves each world's sub-ledger and the inter-world receivable/payable; it does not remove reciprocal income/expense or balances for consolidated external reporting. `consolidation.posteliminations` operates on separate-workspace Path A transfer pairs.
+
+For Path B, `consolidation.postworldeliminations` (service `src/server/services/worldEliminationService.ts`, command `src/server/commands/worldEliminations.ts`) now posts formal world elimination journals inside ONE workspace. It finds entries tagged on the world axis (`isWorld: true`) with lines in at least two worlds and matched reciprocal profit-and-loss lines (income in one world and an equal expense in another), then posts a balanced journal reversing those P&L lines with deterministic ids (`welim_...`). The journal carries `consolidationOnly: true`, `consolidationScope: 'world'`, `isPathBElimination: true`, the world axis id, eliminated worlds, source transaction id and effective/posting dates, so the existing `isPostable` rule keeps it out of ordinary ledgers, trial balances, exports and standalone reports (the report-level elimination remains the reporting authority). Missing or unbalanced P&L pairs are quarantined, never partially posted; closed periods refuse the post; a retry skips an existing active journal; commit-time source fingerprinting refuses a stale preview. It is distinct from self-balancing and from Path A group eliminations. Tests: `src/tests/world-eliminations.test.ts`.
 
 ## Path B: entity-specific tax identity
 
@@ -39,17 +41,34 @@ Worked example: a real-estate operator defines `property` with nodes `building-a
 
 Path B's existing scoped command surface supports `workspace.dimensionaxes` and `workspace.dimensionnode` for dimension configuration and `savedlist.taxprofiles` for the tax-profile write (`write:workspaces`, owner/accountant policy). A focused command test exercises `workspace.dimensionaxes`, `workspace.dimensionnode`, and `savedlist.taxprofiles` with a workspace-bound API-key identity, verifies the world-keyed profile is stored, and checks the audit row (`src/tests/workspace-api-commands.test.ts`). This proves the command policy and service path in the test harness, not a deployed/hosted API end-to-end flow. The seller's key must be scoped to the target workspace and the acting identity must have the required role; keep the workspace scope narrow.
 
-Path A has `workspace.apicreate`, a person-scoped developer API command. Its tests prove that an unscoped API-key identity can create a workspace while a workspace-scoped key is refused (`src/tests/workspace-api-commands.test.ts`). This is not a workspace-scoped seller key provisioning flow, and it does not create a group membership or invite. Do not claim Path A seller-key tenant provisioning is complete; confirm the intended seller credential/provisioning model before broadening this person-scope permission.
+Path A has `workspace.apicreate`, a person-scoped developer API command. Its tests prove that an unscoped API-key identity can create a workspace while a workspace-scoped key is refused (`src/tests/workspace-api-commands.test.ts`).
+
+The seller-key Path A flow is now `seller.provisionclient` (service `src/server/services/sellerProvisioningService.ts`): an owner or a workspace-scoped API key with `write:workspaces` for the seller workspace creates an independent client book owned by the seller, optionally adds it to a group the seller owns that already contains the seller workspace, records `provisionedBySeller` provenance and audits `SELLER_CLIENT_PROVISIONED`. It never sets a plan, price, charge, subscription or client user. See [`SELLER_PROVISIONING.md`](SELLER_PROVISIONING.md) and `src/tests/seller-billing-commands.test.ts`.
 
 The onboarding wizard offers chart templates and dimension-axis presets, including real-estate, multi-brand e-commerce and regional-distributor charts/axes. It also offers an optional **multi-entity blueprint** section (`src/lib/multiEntityBlueprints.ts`, wired in `src/components/onboarding/SetupWizard.tsx`): the owner picks a blueprint, sees its axes, sample values and setup notes, and the wizard saves the axes with `workspace.dimensionaxes` and the sample values with `workspace.dimensionnodes`. The preset does **not** create tax profiles or registrations, legal-entity facts, auto-categorization rules, or enable extensions; the sample values are named “Replace with …” and the UI says real tax/legal details must be added before posting. Component and command-input tests are in `src/tests/multi-entity-blueprint-ui.test.tsx` and `src/tests/multi-entity-blueprints.test.ts`. Tax registrations still require the owner to enter real values in Settings → Tax profiles.
 
 ## Seller billing and metering foundation
 
-`src/lib/sellerBilling.ts` provides pure metering for a seller's separate client workspaces (Path A) and builds a draft invoice in the main `Invoice` model shape from caller-supplied rates. Path B world values are counted for visibility only and are not extra books. No prices or charges are chosen, and no durable seller-billing table or automatic invoice run exists yet. See [`SELLER_BILLING_METERING.md`](SELLER_BILLING_METERING.md) for units, limitations and owner decisions.
+`src/lib/sellerBilling.ts` provides pure metering for a seller's separate client workspaces (Path A) and builds a draft invoice in the main `Invoice` model shape from caller-supplied rates. Path B world values are counted for visibility only and are not extra books. Durable metering snapshots (`sellerBillingRuns` table), commands (`seller.saveplan`, `seller.meteringpreview`, `seller.meteringrun`), routes, the `SellerBillingPanel` screen and the daily `runDailySellerMetering` job now exist; no prices are chosen and no invoice is saved, sent or charged. See [`SELLER_BILLING_METERING.md`](SELLER_BILLING_METERING.md) for units, limitations and owner decisions.
 
-## Still open in #1319
+## 15-entity group dashboard
 
-- A posted Path B world-elimination command (report-level elimination exists; self-balancing is not a substitute).
-- A workspace-scoped seller API-key flow that provisions Path A client workspaces end-to-end.
-- A full group dashboard for managing 15+ entities (entity profiles with parent-company fields exist).
-- Seller billing production records, scheduling, and UI (foundation and design only).
+`src/server/services/groupDashboardService.ts` + `GET /api/v1/reports/group-dashboard` +
+`src/components/reporting/GroupDashboardView.tsx` provide a read-only group dashboard over the
+existing group summary for up to 15 entities, with entity identity, totals, eliminations,
+intercompany status and warnings. See [`MULTI_ENTITY_GROUP_DASHBOARD.md`](MULTI_ENTITY_GROUP_DASHBOARD.md).
+
+## Status after this batch (#1319)
+
+Implemented with tests and docs:
+
+- Posted Path B world eliminations (`consolidation.postworldeliminations`).
+- Workspace-scoped seller API-key Path A client provisioning (`seller.provisionclient`).
+- Read-only 15-entity group dashboard (refuses 16+ with a clear message to use Group Summary).
+- Seller billing production records (`sellerBillingRuns` migration), commands, routes, UI panel
+  and daily schedule (`runDailySellerMetering`), with no prices or charges chosen.
+- Month-end automation measurement lib/service/script and honest no-representative-data doc
+  (`docs/CLOSE_AUTOMATION_MEASUREMENT.md`).
+
+Still owner decisions: seller rates/units/seat policy, schedule auto-run policy, applying the
+migration in production, and whether any later invoice-save/charge step is enabled.

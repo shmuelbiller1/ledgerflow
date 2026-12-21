@@ -180,6 +180,14 @@ export const READ_ONLY_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
  * protocol whose local journal must follow the processor outcome, one vendor at a time. */
 export const PROVIDER_ROUTE_EXCEPTIONS: readonly PostRouteException[] = [
   {
+    file: 'src/server/routes/publicFreeInvoiceRoutes.ts', route: '/',
+    why: 'Public capability save for /make-invoice (job 1): an account-less person saves one detached free-invoice record behind a high-entropy token. There is no workspace, book, or signed-in actor for a command to run as, no posting or numbering, and the record expires. The route is rate-limited, hash-stores only the token, and never writes a workspace collection.',
+  },
+  {
+    file: 'src/server/routes/publicFreeInvoiceRoutes.ts', route: '/:token/email',
+    why: 'The capability holder asks the server to email the stored free invoice to the customer address saved with it. Delivery is an external send with suppression, uses the shared PDF/template/mail stack, and changes no book record; a command cannot make it atomic with the mail provider and no workspace exists.',
+  },
+  {
     file: 'src/server/routes/sandboxRoutes.ts', route: '/assistant/turn',
     why: 'A member asks about live books in server-enforced read-only mode. A model call reserves and records plan usage, but never drafts or changes book records. Each retry is a new metered provider call; a command cannot make it atomic with the provider. See assistant-viewer-readonly.test.ts and assistant-speed-sbx2.test.ts.',
   },

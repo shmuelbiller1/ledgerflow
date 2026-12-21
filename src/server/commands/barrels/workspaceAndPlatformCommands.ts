@@ -23,6 +23,7 @@ import { bankReconnectCommand } from '../bankFeeds';
 import { billingRecordComputeCommand } from '../billingCompute';
 import { userProvisionCommand, workspaceCreateCommand } from '../bootstrap';
 import { workspaceBudgetControlCommand } from '../budgetControl';
+import { SELLER_BILLING_COMMANDS } from '../sellerBilling';
 import { CLIENT_QUERY_COMMANDS } from '../clientQueries';
 import { dimensionAxesCommand, dimensionNodeCommand, dimensionNodesCommand, dimensionNodesMigrateCommand } from '../dimensions';
 import { entryLinkCreateCommand, entryLinkRemoveCommand } from '../entryLinks';
@@ -198,6 +199,7 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   ...VENDOR_PORTAL_COMMANDS,
   ...VENDOR_UPLOAD_COMMANDS,
   ...WORKSPACE_API_COMMANDS,
+  ...SELLER_BILLING_COMMANDS,
   ...webhookCommands,
   ...integrationCommands,
 ];

@@ -5,7 +5,7 @@ import { fetchWithAuth } from './SystemCommandCenterShared';
 
 const PLATFORM_GRANTS_ENDPOINT = '/api/v1/admin/platform-grants';
 const ADMIN_USERS_ENDPOINT = '/api/v1/admin/users';
-const GIVE_ACCESS_ENDPOINT = '/api/v1/admin/give-access';
+const PLAN_OVERRIDES_ENDPOINT = '/api/v1/admin/plan-overrides';
 
 const KINDS = [
   { id: 'tester', label: 'Tester (free access, no plan raise)' },
@@ -42,7 +42,6 @@ interface PlatformAdminRow {
   role: 'admin';
   updatedAt?: string;
 }
-
 interface GrantPreviewResult {
   ok: boolean;
   blockingReason: string | null;
@@ -50,15 +49,15 @@ interface GrantPreviewResult {
   rejectedWorkspaceIds: string[];
   stillBilled: string[];
   expiresAt: string | null;
+  aiCredits?: { grant: number; month: string; appliesTo: string };
   workspaces: Array<{
     id: string;
     name: string;
-    before: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean };
-    after: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean };
+    before: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean; aiCreditsGranted?: number };
+    after: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean; aiCreditsGranted?: number };
     stillBilled: boolean;
   }>;
 }
-
 interface GrantableWorkspace {
   id: string;
   name: string;
@@ -67,7 +66,6 @@ interface GrantableWorkspace {
   entitlement?: { effectivePlan?: string; planSource?: string };
   subscription?: { subscriptionStatus?: string; paymentStatus?: string };
 }
-
 /**
  * #1335 B3/B4/B6: the one consolidated access-management panel.
  *
@@ -102,7 +100,6 @@ export function GrantManagementPanel() {
     adminGrant: useId(),
   };
   const currentUid = useAuthStore(s => s.user?.uid);
-
   // ---- grant ledger state ----
   const [grants, setGrants] = useState<PlatformGrantRow[]>([]);
   const [loadingGrants, setLoadingGrants] = useState(true);
@@ -118,6 +115,7 @@ export function GrantManagementPanel() {
   const [grantLevel, setGrantLevel] = useState<'full' | 'growth' | 'pro'>('full');
   const [grantScope, setGrantScope] = useState<(typeof SCOPES)[number]['id']>('all_owned_workspaces');
   const [grantDuration, setGrantDuration] = useState('');
+  const [grantAiCredits, setGrantAiCredits] = useState('');
   const [grantReason, setGrantReason] = useState('');
   const [workspaceOptions, setWorkspaceOptions] = useState<GrantableWorkspace[]>([]);
   const [selectedWorkspaceIds, setSelectedWorkspaceIds] = useState<string[]>([]);
@@ -135,8 +133,7 @@ export function GrantManagementPanel() {
   const [adminEmail, setAdminEmail] = useState('');
   const [adminBusy, setAdminBusy] = useState(false);
 
-  // plan-override form (the give-access pro/growth/none path — kept here so retiring the legacy
-  // panel (B6) does not drop the operator capability; it is a distinct workflow from grants)
+  // plan-override form (canonical audited endpoint; replaces the retired give-access preset)
   const [overrideEmail, setOverrideEmail] = useState('');
   const [overrideLevel, setOverrideLevel] = useState<'pro' | 'growth' | 'none'>('pro');
   const [overrideBusy, setOverrideBusy] = useState(false);
@@ -265,6 +262,7 @@ export function GrantManagementPanel() {
       scope: grantScope,
       ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : {}),
       ...(grantDuration ? { durationDays: Number(grantDuration) } : {}),
+      ...(grantAiCredits.trim() ? { aiCredits: Number(grantAiCredits) } : {}),
     };
   };
 
@@ -274,6 +272,7 @@ export function GrantManagementPanel() {
     scope: grantScope,
     workspaceIds: grantScope === 'selected_workspaces' ? [...selectedWorkspaceIds].sort((a, b) => a.localeCompare(b)) : [],
     durationDays: grantDuration ? Number(grantDuration) : undefined,
+    aiCredits: grantAiCredits.trim() ? Number(grantAiCredits) : undefined,
   });
 
   const submitPreview = async () => {
@@ -324,6 +323,7 @@ export function GrantManagementPanel() {
       reason: grantReason.trim(),
     };
     if (grantDuration) body.durationDays = Number(grantDuration);
+    if (grantAiCredits.trim()) body.aiCredits = Number(grantAiCredits);
     body.operationId = operationIdFor('grant-create', body);
     setPreview(null);
     setCreating(true);
@@ -352,7 +352,7 @@ export function GrantManagementPanel() {
       if (Array.isArray(result.stillBilled) && result.stillBilled.length) {
         toast.warning(`Still has a paid Stripe subscription: ${result.stillBilled.join(', ')}.`);
       }
-      setGrantEmail(''); setGrantReason(''); setGrantDuration('');
+      setGrantEmail(''); setGrantReason(''); setGrantDuration(''); setGrantAiCredits('');
       setWorkspaceOptions([]); setSelectedWorkspaceIds([]); setWorkspaceLookupEmail('');
       await loadGrants();
     } catch (err) {
@@ -449,21 +449,28 @@ export function GrantManagementPanel() {
     if (!window.confirm(`Make ${targetEmail} a platform admin? They will be able to manage the whole platform.`)) return;
     const requestId = ++adminSeq.current;
     const operationKey = 'platform-admin-grant';
-    const payload = { email: targetEmail, makeAdmin: true };
+    const payload = { email: targetEmail, role: 'admin' };
     setAdminBusy(true);
     try {
-      const res = await fetchWithAuth(GIVE_ACCESS_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, operationId: operationIdFor(operationKey, payload) }),
+      // canonical admin role path: resolve the verified account, then PUT .../users/:uid/role
+      const listRes = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ search: targetEmail, limit: '100' })}`);
+      const listData = await listRes.json().catch(() => ({}));
+      if (!mountedRef.current || requestId !== adminSeq.current) return;
+      if (!listRes.ok) throw new Error(listData?.message || 'Could not find that account');
+      const candidates = [...(Array.isArray(listData?.users) ? listData.users : []), ...(Array.isArray(listData?.orphaned) ? listData.orphaned : [])] as Array<{ uid: string; email?: string | null }>;
+      const target = candidates.find(u => u.email?.trim().toLowerCase() === targetEmail);
+      if (!target?.uid) throw new Error('No exact account match was found. Check the verified email in the user directory.');
+      const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}/${encodeURIComponent(target.uid)}/role`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Operation-Id': operationIdFor(operationKey, payload) },
+        body: JSON.stringify({ role: 'admin' }),
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== adminSeq.current) return;
       if (!res.ok) throw new Error(data?.message || 'Platform admin rights could not be granted');
-      if (data?.madeAdmin !== true) throw new Error(data?.adminError || 'Platform admin rights could not be granted');
+      if (data?.data?.madeAdmin !== true) throw new Error(data?.message || 'Platform admin rights could not be granted');
       clearOperationId(operationKey);
-      if (data?.adminError) toast.warning(`Platform admin rights were granted, but sign-in claims need reconciliation: ${data.adminError}`);
-      else toast.success(`${targetEmail} is now a platform admin.`);
+      toast.success(`${targetEmail} is now a platform admin.`);
       setAdminEmail('');
       await loadAdmins();
     } catch (err) {
@@ -474,28 +481,27 @@ export function GrantManagementPanel() {
     }
   };
 
-  const revokeAdminByEmail = async (targetEmail: string) => {
-    const trimmed = targetEmail.trim();
+  const revokeAdminByEmail = async (admin: PlatformAdminRow) => {
+    const trimmed = admin.email.trim();
     if (!trimmed || adminBusy) return;
     if (!window.confirm(`Remove platform admin rights from ${trimmed}?`)) return;
     const requestId = ++adminSeq.current;
     const operationKey = `platform-admin-revoke:${trimmed.toLowerCase()}`;
-    const payload = { email: trimmed, removeAdmin: true };
+    const payload = { uid: admin.uid, email: trimmed, role: 'client' };
     setAdminBusy(true);
     try {
-      const res = await fetchWithAuth(GIVE_ACCESS_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...payload, operationId: operationIdFor(operationKey, payload) }),
+      const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}/${encodeURIComponent(admin.uid)}/role`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Operation-Id': operationIdFor(operationKey, payload) },
+        body: JSON.stringify({ role: 'client' }),
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== adminSeq.current) return;
       if (!res.ok) throw new Error(data?.message || 'Admin rights could not be removed');
       // res.ok alone is not enough (review P1): a revocation that did not commit is a failure.
-      if (data?.removedAdmin !== true) throw new Error(data?.adminError || 'Admin rights could not be removed');
+      if (data?.data?.removedAdmin !== true) throw new Error(data?.message || 'Admin rights could not be removed');
       clearOperationId(operationKey);
-      if (data?.adminError) toast.warning(`Platform admin rights were removed, but sign-in claims need reconciliation: ${data.adminError}`);
-      else toast.success(`Removed platform admin rights from ${trimmed}.`);
+      toast.success(`Removed platform admin rights from ${trimmed}.`);
       await loadAdmins();
     } catch (err) {
       if (!mountedRef.current || requestId !== adminSeq.current) return;
@@ -518,20 +524,24 @@ export function GrantManagementPanel() {
     const level = overrideLevel;
     if (overrideBusy || !targetEmail) return;
     if (!window.confirm(`Set ${targetEmail}'s plan to "${level}"? This is an audited plan override, separate from any grant. It does not cancel a paid subscription.`)) return;
+    const reason = window.prompt(`Reason for changing ${targetEmail}'s commercial plan (required, at least 8 characters):`);
+    if (reason === null) return;
+    if (reason.trim().length < 8) { toast.error('A reason of at least 8 characters is required.'); return; }
     const requestId = ++overrideSeq.current;
     const operationKey = 'commercial-plan-override';
-    const payload = { email: targetEmail, level };
+    const payload = { email: targetEmail, level, reason: reason.trim() };
     setOverrideBusy(true);
     try {
-      const res = await fetchWithAuth(GIVE_ACCESS_ENDPOINT, {
+      const res = await fetchWithAuth(PLAN_OVERRIDES_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...payload, operationId: operationIdFor(operationKey, payload) }),
       });
-      const data = await res.json().catch(() => ({}));
+      const raw = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== overrideSeq.current) return;
-      if (!res.ok) throw new Error(data?.message || 'The plan could not be changed');
+      if (!res.ok) throw new Error(raw?.message || 'The plan could not be changed');
       clearOperationId(operationKey);
+      const data = raw?.data || raw;
       const names = (data.workspaces as { name: string }[] | undefined)?.map(w => w.name) ?? [];
       if (names.length) toast.success(`Plan set to ${level} for ${names.join(', ')}.`);
       else toast.warning(`No owned workspaces were changed for ${targetEmail}.`);
@@ -548,7 +558,6 @@ export function GrantManagementPanel() {
   };
 
   const activePreview = preview && preview.key === formPreviewKey ? preview.result : null;
-
   return (
     <div className="space-y-6">
       {/* B3: create a grant */}
@@ -585,6 +594,9 @@ export function GrantManagementPanel() {
             <label htmlFor={ids.grantDuration} className="text-xs text-[var(--muted)] flex flex-col gap-1">Expires in (days, optional)
               <input id={ids.grantDuration} type="number" min={1} max={3650} value={grantDuration} onChange={e => setGrantDuration(e.target.value)} placeholder="leave empty = no expiry" className="input-field min-h-11 w-28 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
+            <label htmlFor={`${ids.grantDuration}-credits`} className="text-xs text-[var(--muted)] flex flex-col gap-1">AI credits (optional, one month)
+              <input id={`${ids.grantDuration}-credits`} type="number" min={1} max={10000000} step={1} value={grantAiCredits} onChange={e => setGrantAiCredits(e.target.value)} placeholder="empty = none" className="input-field min-h-11 w-36 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+            </label>
             <button type="button" onClick={() => void submitPreview()} disabled={previewing || creating || !grantEmail} className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-[var(--text)] text-xs font-bold disabled:opacity-50">{previewing ? 'Previewing…' : 'Preview effect'}</button>
             <button type="submit" disabled={creating || !grantEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? 'Creating…' : 'Grant access'}</button>
           </div>
@@ -603,9 +615,14 @@ export function GrantManagementPanel() {
                       {w.before.effectivePlan} ({w.before.planSource}){w.before.billingBypassed ? ', billing bypassed' : ''} →{' '}
                       {w.after.effectivePlan} ({w.after.planSource}){w.after.billingBypassed ? ', billing bypassed' : ''}
                       {w.after.tester && !w.before.tester ? ', tester label' : ''}
+                      {typeof w.before.aiCreditsGranted === 'number' || typeof w.after.aiCreditsGranted === 'number'
+                        ? `, AI credits ${w.before.aiCreditsGranted ?? 0} → ${w.after.aiCreditsGranted ?? 0}` : ''}
                     </li>
                   ))}
                 </ul>
+              )}
+              {activePreview.aiCredits && activePreview.aiCredits.grant > 0 && (
+                <p className="text-[var(--muted)]"><bdi>{activePreview.aiCredits.grant.toLocaleString()}</bdi> AI credits for {activePreview.aiCredits.month} on each covered workspace ({activePreview.aiCredits.appliesTo}).</p>
               )}
               {activePreview.stillBilled.length > 0 && <p className="text-[var(--warn)]">Stripe subscriptions stay active and still bill: {activePreview.stillBilled.join(', ')}</p>}
               {activePreview.expiresAt && <p className="text-[var(--muted)]">Ends {formatWhen(activePreview.expiresAt)}.</p>}
@@ -653,6 +670,7 @@ export function GrantManagementPanel() {
       </section>
 
       {/* E7: active tester cohort — purpose, dates and environment label, separate from real customer / paid status */}
+
       {grants.some(g => g.kind === 'tester' && g.status === 'active') && (
         <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2" aria-labelledby={`${ids.grantsTitle}-cohort`}>
           <h2 id={`${ids.grantsTitle}-cohort`} className="text-sm font-bold text-[var(--text)]">Tester cohort</h2>
@@ -767,7 +785,7 @@ export function GrantManagementPanel() {
                 <li key={admin.uid} className="px-3 py-2 flex items-center justify-between gap-2">
                   <span className="text-[var(--text)] font-medium"><bdi>{labelEmail}</bdi>{isSelf && <span className="ml-2 text-[var(--muted)]">(you)</span>}</span>
                   {!isSelf && admin.email && (
-                    <button type="button" disabled={adminBusy} onClick={() => void revokeAdminByEmail(admin.email)} className="text-[var(--neg)] hover:underline disabled:opacity-50">Remove<span className="sr-only"> {admin.email}</span></button>
+                    <button type="button" disabled={adminBusy} onClick={() => void revokeAdminByEmail(admin)} className="text-[var(--neg)] hover:underline disabled:opacity-50">Remove<span className="sr-only"> {admin.email}</span></button>
                   )}
                 </li>
               );

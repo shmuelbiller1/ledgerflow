@@ -66,3 +66,16 @@ test('report states evidence limits, suggested ranges and no approved price chan
   assert.match(report, /no production workload limit is justified yet/i);
   assert.match(report, /CR-D1/);
 });
+
+test('report keeps provider/hosted costs null and cites the 21 Dec CR10 measurements', () => {
+  const report = renderReport();
+  assert.match(report, /Saved provider-cost unknowns/);
+  assert.match(report, /AI provider invoices \(OpenAI \/ Google \/ Anthropic account billing\) \| unknown \(null\)/);
+  assert.match(report, /Hosted database \/ compute \/ storage/);
+  assert.match(report, /Actual production usage and paid mix \| unknown \(null\)/);
+  assert.match(report, /21 Dec 2026 CR10 run/);
+  assert.match(report, /4,010 ms single; 4,585 ms wall/);
+  assert.match(report, /4,220 ms single request/);
+  assert.match(report, /527 ms primary pivot/);
+  assert.match(report, /history|not a cost-based conclusion/i);
+});

@@ -279,6 +279,98 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/admin/operations/billing"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/operations/cohort"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/operations/cohort/feedback"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/operations/cohort/reset"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/operations/cohort/reset/preview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/operations/data-rights"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/operations/data-rights"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/admin/operations/data-rights/:requestId"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/operations/data-rights/:requestId/delete-account"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/operations/data-rights/:requestId/export"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/operations/invitations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/operations/invitations"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/operations/invitations/:invitationId/revoke"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/operations/invitations/accept"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/operations/me"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/operations/notes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/operations/notes"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/operations/overview"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/operations/staff"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/admin/operations/staff/:uid"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/operations/staff/:uid/revoke"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/operations/timeline"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/plan-overrides"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/admin/platform-grants"
     },
     {
@@ -678,6 +770,18 @@
       "path": "/api/v1/invoices/public/estimate/:token/sign"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/invoices/public/free/"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/invoices/public/free/:token/email"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/invoices/public/free/:token/pdf"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/invoices/public/portal/:token"
     },
@@ -899,6 +1003,10 @@
     },
     {
       "method": "GET",
+      "path": "/api/v1/reports/group-dashboard"
+    },
+    {
+      "method": "GET",
       "path": "/api/v1/reports/group-summary"
     },
     {
@@ -1004,6 +1112,14 @@
     {
       "method": "GET",
       "path": "/api/v1/schedule/"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/seller/billing-runs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/seller/clients"
     },
     {
       "method": "GET",
@@ -3638,6 +3754,43 @@
       "policy": "assistant-proposal",
       "details": {
         "command": "consolidation.posteliminations",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_consolidation_postworldeliminations#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_consolidation_postworldeliminations",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "0f3f78da05a963c7e50dccf0982f5ee5c7d1bd384681cfcd045dd66e81452e9a",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "consolidation.postworldeliminations",
         "roles": [
           "owner",
           "accountant",
@@ -8728,6 +8881,146 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_seller_meteringpreview#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_seller_meteringpreview",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "0f3f78da05a963c7e50dccf0982f5ee5c7d1bd384681cfcd045dd66e81452e9a",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "seller.meteringpreview",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_seller_meteringrun#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_seller_meteringrun",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "0f3f78da05a963c7e50dccf0982f5ee5c7d1bd384681cfcd045dd66e81452e9a",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "seller.meteringrun",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_seller_provisionclient#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_seller_provisionclient",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "0f3f78da05a963c7e50dccf0982f5ee5c7d1bd384681cfcd045dd66e81452e9a",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "seller.provisionclient",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_seller_saveplan#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_seller_saveplan",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "0f3f78da05a963c7e50dccf0982f5ee5c7d1bd384681cfcd045dd66e81452e9a",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "seller.saveplan",
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_stages_define#1",
       "kind": "assistant-proposal-tool",
       "operation": "propose_stages_define",
@@ -12191,6 +12484,7 @@
         "src/tests/access-review-panel.test.tsx",
         "src/tests/account-groups-ui.test.tsx",
         "src/tests/accountant-queue.test.tsx",
+        "src/tests/admin-operations-panel.test.tsx",
         "src/tests/af001-csv-bank-account.test.tsx",
         "src/tests/aged-inventory-by-lot.test.tsx",
         "src/tests/aged-receivables-by-rep-view.test.tsx",
@@ -12341,6 +12635,7 @@
         "src/tests/g27-recent-usage-screen.test.tsx",
         "src/tests/gross-margin-by-group-view.test.tsx",
         "src/tests/group-close-status.test.tsx",
+        "src/tests/group-dashboard.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/gsa-per-diem-view.test.tsx",
         "src/tests/h15-email-settings-isolation.test.tsx",
@@ -12454,6 +12749,7 @@
         "src/tests/screen-data-states.test.tsx",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
         "src/tests/serial-lot-lookup-view.test.tsx",
         "src/tests/setup-wizard-journey.test.tsx",
         "src/tests/sidebar-balances.test.tsx",
@@ -12523,6 +12819,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -12573,6 +12871,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -12687,6 +12986,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -12908,6 +13208,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -12958,6 +13260,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -13072,6 +13375,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -13293,6 +13597,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -13343,6 +13649,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -13457,6 +13764,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -13678,6 +13986,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -13728,6 +14038,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -13842,6 +14153,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -14063,6 +14375,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -14113,6 +14427,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -14227,6 +14542,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -14448,6 +14764,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -14498,6 +14816,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -14612,6 +14931,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -14833,6 +15153,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -14883,6 +15205,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -14997,6 +15320,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -15218,6 +15542,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -15268,6 +15594,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -15382,6 +15709,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -15603,6 +15931,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -15653,6 +15983,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -15767,6 +16098,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -15988,6 +16320,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -16038,6 +16372,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -16152,6 +16487,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -17297,6 +17633,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -17347,6 +17685,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -17461,6 +17800,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -17682,6 +18022,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -17732,6 +18074,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -17846,6 +18189,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -18067,6 +18411,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -18117,6 +18463,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -18231,6 +18578,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -18452,6 +18800,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -18502,6 +18852,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -18616,6 +18967,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -18837,6 +19189,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -18887,6 +19241,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -19001,6 +19356,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -19222,6 +19578,8 @@
         "src/tests/acc7-platform-grant-lifecycle.test.ts",
         "src/tests/account-deletion.test.ts",
         "src/tests/account-merge.test.ts",
+        "src/tests/admin-operations-routes.test.ts",
+        "src/tests/admin-support-roles.test.ts",
         "src/tests/advance-payments.test.ts",
         "src/tests/ai-credits.test.ts",
         "src/tests/allocation-rules.test.tsx",
@@ -19272,6 +19630,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/authority-at-commit.test.ts",
         "src/tests/auto-reversal.test.tsx",
+        "src/tests/b3-ai-credit-grant.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/backup-restore.test.ts",
         "src/tests/balance-prototype-keys.test.ts",
@@ -19386,6 +19745,7 @@
         "src/tests/flo5-account-archive.test.ts",
         "src/tests/flo6-address-rate-route.test.ts",
         "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/fx-posting.test.ts",
         "src/tests/fx-revaluation-server.test.ts",
@@ -23873,11 +24233,13 @@
         "src/tests/audit-gc03-intragroup-inventory-profit.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/group-close-status.test.tsx",
+        "src/tests/group-dashboard.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
         "src/tests/w12-gold.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/z20-group-from-statement.test.tsx"
@@ -23919,10 +24281,12 @@
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/group-close-status.test.tsx",
+        "src/tests/group-dashboard.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
         "src/tests/w12-gold.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/z20-group-from-statement.test.tsx"
@@ -23962,10 +24326,12 @@
         "src/tests/audit-gc03-intercompany-elimination-followups.test.ts",
         "src/tests/audit-gc03-intragroup-inventory-profit.test.ts",
         "src/tests/group-close-status.test.tsx",
+        "src/tests/group-dashboard.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
         "src/tests/w12-gold.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/z20-group-from-statement.test.tsx"
@@ -24005,10 +24371,12 @@
         "src/tests/audit-gc03-intercompany-elimination-followups.test.ts",
         "src/tests/audit-gc03-intragroup-inventory-profit.test.ts",
         "src/tests/group-close-status.test.tsx",
+        "src/tests/group-dashboard.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
         "src/tests/w12-gold.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/z20-group-from-statement.test.tsx"
@@ -24050,11 +24418,13 @@
         "src/tests/commands-generated.test.ts",
         "src/tests/commands.test.ts",
         "src/tests/group-close-status.test.tsx",
+        "src/tests/group-dashboard.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec0-bypass-closures.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
         "src/tests/w12-gold.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/z20-group-from-statement.test.tsx"
@@ -24094,10 +24464,12 @@
         "src/tests/audit-gc03-intercompany-elimination-followups.test.ts",
         "src/tests/audit-gc03-intragroup-inventory-profit.test.ts",
         "src/tests/group-close-status.test.tsx",
+        "src/tests/group-dashboard.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
         "src/tests/w12-gold.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/z20-group-from-statement.test.tsx"
@@ -24137,10 +24509,12 @@
         "src/tests/audit-gc03-intercompany-elimination-followups.test.ts",
         "src/tests/audit-gc03-intragroup-inventory-profit.test.ts",
         "src/tests/group-close-status.test.tsx",
+        "src/tests/group-dashboard.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/main-path-group.test.ts",
         "src/tests/person-commands-api-key.test.ts",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
         "src/tests/w12-gold.test.ts",
         "src/tests/workspace-groups.test.tsx",
         "src/tests/z20-group-from-statement.test.tsx"
@@ -27492,6 +27866,127 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/sellerBilling.ts:seller.meteringpreview#1",
+      "kind": "command",
+      "operation": "seller.meteringpreview",
+      "source": "src/server/commands/sellerBilling.ts",
+      "line": 1,
+      "fingerprint": "fb4628a6904203bd5321b87d52ca44880e1a0a8a8876f7a68cde277454ed45ae",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/seller-billing-commands.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
+        "src/tests/seller-billing.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/sellerBilling.ts:seller.meteringrun#1",
+      "kind": "command",
+      "operation": "seller.meteringrun",
+      "source": "src/server/commands/sellerBilling.ts",
+      "line": 1,
+      "fingerprint": "fb4628a6904203bd5321b87d52ca44880e1a0a8a8876f7a68cde277454ed45ae",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/seller-billing-commands.test.ts",
+        "src/tests/seller-billing.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/sellerBilling.ts:seller.provisionclient#1",
+      "kind": "command",
+      "operation": "seller.provisionclient",
+      "source": "src/server/commands/sellerBilling.ts",
+      "line": 1,
+      "fingerprint": "fb4628a6904203bd5321b87d52ca44880e1a0a8a8876f7a68cde277454ed45ae",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/seller-billing-commands.test.ts",
+        "src/tests/seller-billing.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/sellerBilling.ts:seller.saveplan#1",
+      "kind": "command",
+      "operation": "seller.saveplan",
+      "source": "src/server/commands/sellerBilling.ts",
+      "line": 1,
+      "fingerprint": "fb4628a6904203bd5321b87d52ca44880e1a0a8a8876f7a68cde277454ed45ae",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/seller-billing-commands.test.ts",
+        "src/tests/seller-billing.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/stages.ts:stages.define#1",
       "kind": "command",
       "operation": "stages.define",
@@ -30247,10 +30742,41 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/worldEliminations.ts:consolidation.postworldeliminations#1",
+      "kind": "command",
+      "operation": "consolidation.postworldeliminations",
+      "source": "src/server/commands/worldEliminations.ts",
+      "line": 1,
+      "fingerprint": "07c159f72e4849f26fcb0f0083efdc5f4cf2fa8a7e912aa1c4ed5871ae6e9756",
+      "policy": "command-workspace",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper"
+        ],
+        "scope": "workspace",
+        "risk": "normal",
+        "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": true,
+        "recentSignInSec": null,
+        "authorizeInput": true,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/world-eliminations.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "cron-endpoint:src/server/jobs/jobRegistry.ts:'daily'#1",
       "kind": "cron-endpoint",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 42,
+      "line": 43,
       "operation": "'daily'",
       "fingerprint": "e837bd73b311a3d24d506219180051f14c5c707d4a3583bd7e0fd77c490a73eb",
       "policy": "job-privileged",
@@ -31480,6 +32006,73 @@
         "middleware": [
           "publicInvoiceLimiter",
           "publicInvoiceRouter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/acc6-workspace-defaults.test.ts",
+        "src/tests/action-buttons.test.tsx",
+        "src/tests/aud05-job-registry.test.ts",
+        "src/tests/aup01-branding-profiles.test.ts",
+        "src/tests/aup10-14-api-reads.test.ts",
+        "src/tests/aup28-29-developer-metrics.test.ts",
+        "src/tests/auth-sessions-945.test.ts",
+        "src/tests/b7-customer-effective-policy.test.tsx",
+        "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
+        "src/tests/f26-external-timeouts.test.ts",
+        "src/tests/layers-guard.test.ts",
+        "src/tests/member-sign-in-facts-945.test.ts",
+        "src/tests/money-parse-exact.test.ts",
+        "src/tests/refusal-codes.test.ts",
+        "src/tests/refusal-status-914.test.ts",
+        "src/tests/s5-1133-headerless-retry.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
+        "src/tests/sandbox-assistant-token-routes.test.ts",
+        "src/tests/sec11-restore-proof.test.ts",
+        "src/tests/security-audit.test.ts",
+        "src/tests/security-s11-session-hardening.test.ts",
+        "src/tests/security-s26-admin-audit.test.ts",
+        "src/tests/security-s42-assistant-scopes.test.ts",
+        "src/tests/security-s49-response-headers.test.ts",
+        "src/tests/security-s5-idempotency-matrix.test.ts",
+        "src/tests/security-s8-s38-s39-isolation.test.ts",
+        "src/tests/security-sec0-bypass-closures.test.ts",
+        "src/tests/security-sec0-keyring-rotation.test.ts",
+        "src/tests/security-sec13ab-admin-and-public-routes.test.ts",
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/security-sec2-cross-workspace.test.ts",
+        "src/tests/security-sec2b-money-ai-read.test.ts",
+        "src/tests/security-sec2c-idempotency-membership.test.ts",
+        "src/tests/security-sec2d-cache-periodlocks.test.ts",
+        "src/tests/security-sec2e-postgres.test.ts",
+        "src/tests/security-sec3-stored-records-presets-tasks.test.ts",
+        "src/tests/security-sec4-sandbox-agents.test.ts",
+        "src/tests/security-sec5-keys-stepup-outbound.test.ts",
+        "src/tests/security-sec6-money-integrity.test.ts",
+        "src/tests/security-sweep.test.ts",
+        "src/tests/workspace-csv-export-962.test.ts",
+        "src/tests/workspace-membership-guard.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-mount:server.ts:app.use \"/api/v1/invoices/public/free\"#1",
+      "kind": "express-mount",
+      "source": "server.ts",
+      "line": 147,
+      "operation": "app.use \"/api/v1/invoices/public/free\"",
+      "fingerprint": "580f5691ebba1b48ad3632b72d135600dd54ec26f5852997bda447d07d5ad9d6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "\"/api/v1/invoices/public/free\"",
+        "middleware": [
+          "publicInvoiceLimiter",
+          "publicFreeInvoiceRouter"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -33064,6 +33657,27 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/server/routes/publicFreeInvoiceRoutes.ts:router.use (pathless middleware)#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/publicFreeInvoiceRoutes.ts",
+      "line": 90,
+      "operation": "router.use (pathless middleware)",
+      "fingerprint": "b00f9e2f2fc8180352cc9ba88dab03df651b3230ac4f5e9b687006b1d938b005",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "(pathless middleware)",
+        "middleware": [],
+        "guardCallCandidates": [],
+        "pathResolution": "pathless",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/free-invoice-server.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.use '/estimate'#1",
       "kind": "express-mount",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
@@ -33812,6 +34426,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -33910,6 +34525,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -34008,6 +34624,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -34106,6 +34723,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -34204,6 +34822,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -34302,6 +34921,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -34400,6 +35020,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -34498,6 +35119,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -34596,6 +35218,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -34694,6 +35317,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -34792,6 +35416,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -34890,6 +35515,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -34988,6 +35614,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -35086,6 +35713,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -35184,6 +35812,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -35282,6 +35911,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -35380,6 +36010,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -35478,6 +36109,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -35576,6 +36208,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -35674,6 +36307,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -35772,6 +36406,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -35870,6 +36505,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -35968,6 +36604,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -36066,6 +36703,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -36164,6 +36802,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -36262,6 +36901,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -36360,6 +37000,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -36458,6 +37099,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -36556,6 +37198,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -36654,6 +37297,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -36752,6 +37396,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -36850,6 +37495,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -36948,6 +37594,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -37046,6 +37693,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -37144,6 +37792,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -37242,6 +37891,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -37340,6 +37990,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -37438,6 +38089,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -38130,7 +38782,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/platform-grants'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 228,
+      "line": 244,
       "operation": "app.get '/api/v1/admin/platform-grants'",
       "fingerprint": "d6517e31611217835c5d5a8e63c4bdd28005e0bce584c35532ac7cad622e4c9a",
       "policy": "route-unreviewed",
@@ -38155,7 +38807,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 85,
+      "line": 101,
       "operation": "app.get '/api/v1/admin/users'",
       "fingerprint": "75b01597e6d2135fabca6a496e4378e100e3a772e952efab8aa28c09ef8d9853",
       "policy": "route-unreviewed",
@@ -38180,7 +38832,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users/:userId'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 128,
+      "line": 144,
       "operation": "app.get '/api/v1/admin/users/:userId'",
       "fingerprint": "2eb9eea3289beab0242428a669144ec853fa10bbef1645483a760cb7f09364e1",
       "policy": "route-unreviewed",
@@ -38205,7 +38857,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users/:userId/identity'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 141,
+      "line": 157,
       "operation": "app.get '/api/v1/admin/users/:userId/identity'",
       "fingerprint": "6e4e227bf8c9b8b57d5e8af25b2cf03ed7eab5949c92dea968cc486095366261",
       "policy": "route-unreviewed",
@@ -38227,19 +38879,46 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/plan-overrides'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 360,
+      "operation": "app.post '/api/v1/admin/plan-overrides'",
+      "fingerprint": "a05c690094f5a729e616eed044d1800ad5daee90477b3dc6513d78d648fe29fa",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/plan-overrides'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin",
+          "requireAdminStepUp"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 266,
+      "line": 283,
       "operation": "app.post '/api/v1/admin/platform-grants'",
-      "fingerprint": "c0f9e2dfd2b13a911087533f8c8d51b495e742f201afa3e58a015b1541924d24",
+      "fingerprint": "0b16f437cff52c49018d95ee31b76b4961de8c2862d2e34ebc9e8d26c491a650",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/admin/platform-grants'",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -38255,16 +38934,17 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants/:grantId/extend'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 325,
+      "line": 343,
       "operation": "app.post '/api/v1/admin/platform-grants/:grantId/extend'",
-      "fingerprint": "1df14b94fd0b032ac66f20585988f185428f5d9f00cf78089f583154a986c1b5",
+      "fingerprint": "d016132fce2e03298d5905e7c67552c07e72427e4dcb275594e98d5a02a65ff2",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/admin/platform-grants/:grantId/extend'",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -38280,16 +38960,17 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants/:grantId/revoke'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 310,
+      "line": 328,
       "operation": "app.post '/api/v1/admin/platform-grants/:grantId/revoke'",
-      "fingerprint": "8284fe1d50ce54c29f1a9361f56704e69e7b3a4f9a144385acc5f4f0857b32b1",
+      "fingerprint": "3cb74dd39ab097454f33124f925609697e2b704e6a8eb3c7637f7b34ee906771",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/admin/platform-grants/:grantId/revoke'",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -38305,9 +38986,9 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants/preview'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 243,
+      "line": 259,
       "operation": "app.post '/api/v1/admin/platform-grants/preview'",
-      "fingerprint": "7409cdd761e7fbf4af7590398e19c19d4e9088512ff93bebe439d09aced4e233",
+      "fingerprint": "1d2926d53ace49a6a423673966c8884f12105800345fb817ab04e22e29689e37",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -38330,16 +39011,17 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/identity/reconcile'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 161,
+      "line": 177,
       "operation": "app.post '/api/v1/admin/users/:userId/identity/reconcile'",
-      "fingerprint": "7afb8785ef66a6d0128fe6462bd44aee1d4a41d26d98d145d18fed652e8ee1ae",
+      "fingerprint": "eee4df4a890323850d0f679f497241f62eef67101f9b51e23d7e534fe68897be",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/admin/users/:userId/identity/reconcile'",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -38355,16 +39037,17 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/reactivate'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 191,
+      "line": 207,
       "operation": "app.post '/api/v1/admin/users/:userId/reactivate'",
-      "fingerprint": "e7cf40c2ebda9877859d59533da059b4083289b79bd9d498c1b39e93f5a1355c",
+      "fingerprint": "898de15782142ebdb6411bdeea881cc1f015e9ce7aeefa497f9216396845231d",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/admin/users/:userId/reactivate'",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -38380,16 +39063,17 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/revoke-sessions'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 205,
+      "line": 221,
       "operation": "app.post '/api/v1/admin/users/:userId/revoke-sessions'",
-      "fingerprint": "7b7ce1813f28d73b737c996b3196000c05f7d347a502417c142bce343498c839",
+      "fingerprint": "08d77c0acc1a1dcec446d228d2d9aa8ed02680934144fe6e545053f14e989439",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/admin/users/:userId/revoke-sessions'",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "RevokeSessionsBody.parse",
@@ -38408,16 +39092,17 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/suspend'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 176,
+      "line": 192,
       "operation": "app.post '/api/v1/admin/users/:userId/suspend'",
-      "fingerprint": "b9a5abefdf16398c0953ed75cd8fcfb528b52f3e8e97b8f6eee50437867ee5e9",
+      "fingerprint": "8843278870b31691a7d904ef9ff5d9c1ae6f48481c0c58daddbfb9c99eb19146",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/api/v1/admin/users/:userId/suspend'",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -38430,10 +39115,580 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/billing'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 114,
+      "operation": "app.get '/api/v1/admin/operations/billing'",
+      "fingerprint": "118f2a8a10a2fffa2efcaa7008eb9f6efdeeb60b53a34fb72e9f142685501290",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/operations/billing'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('billing.view')",
+          "route(async (req, res) => { const email = typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : ''; let uid = typeof req.query.uid === 'string' ? req.query.uid.trim() : ''; if (!uid && email) { try { uid = (await authAdmin.getUserByEmail(email)).uid; } catch (err) { if ((err as { code?: string })?.code === 'auth/user-not-found') return sendError(res, 'No account uses this email', 404); throw err; } } if (!uid) return sendError(res, 'Provide a uid or an email', 400); const view = await buildBillingOps(getDb(), uid); res.json({ status: 'success', data: view }); })"
+        ],
+        "guardCallCandidates": [
+          "authAdmin.getUserByEmail"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/cohort'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 131,
+      "operation": "app.get '/api/v1/admin/operations/cohort'",
+      "fingerprint": "b83951869da6ac2469a42b47998f2baa76cb14bf762b0a408c8dc492a007a57c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/operations/cohort'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('operations.view')",
+          "route(async (_req, res) => { const rows = await listTesterCohort(getDb()); res.json({ status: 'success', data: rows }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/data-rights'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 224,
+      "operation": "app.get '/api/v1/admin/operations/data-rights'",
+      "fingerprint": "362b8b096979a909eca0152760f4559933c993a91c774d1c55f9bfda75810bb3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/operations/data-rights'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('data_rights.manage')",
+          "route(async (req, res) => { const status = typeof req.query.status === 'string' && req.query.status ? req.query.status : undefined; const subjectUid = typeof req.query.subjectUid === 'string' && req.query.subjectUid ? req.query.subjectUid : undefined; const rows = await listDataRightsRequests(getDb(), { status, subjectUid, limit: Number(req.query.limit ?? 100) }); res.json({ status: 'success', data: rows }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/invitations'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 170,
+      "operation": "app.get '/api/v1/admin/operations/invitations'",
+      "fingerprint": "adb5c1bcfb88b06255d3c2b028e759929af0e750f045a9d35b05bffdccf80326",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/operations/invitations'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('invitations.send')",
+          "route(async (_req, res) => { const invitations = await listAdminInvitations(getDb()); res.json({ status: 'success', data: invitations, roles: Object.values(SUPPORT_ROLE_MATRIX).map(r => ({ id: r.id, label: r.label })) }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/me'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 80,
+      "operation": "app.get '/api/v1/admin/operations/me'",
+      "fingerprint": "f47c47ac945094165816213996a6e1708098cc268da7f6ca66408898cf95bcdc",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/operations/me'",
+        "middleware": [
+          "authenticate",
+          "route(async (req, res) => { const authReq = req as AuthenticatedRequest; const access = await loadActorAccess(getDb(), authReq.user.uid); res.json({ status: 'success', data: { uid: authReq.user.uid, platformAdmin: access.platformAdmin, roles: access.roles, active: access.active, capabilities: access.capabilities, matrix: supportRoleMatrix(), }, }); })"
+        ],
+        "guardCallCandidates": [
+          "loadActorAccess",
+          "supportRoleMatrix"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/notes'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 155,
+      "operation": "app.get '/api/v1/admin/operations/notes'",
+      "fingerprint": "5d791e2f675652f45ddfda70de0cb6f9828bf76f0912667235e6597937966663",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/operations/notes'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('operations.view')",
+          "route(async (req, res) => { const targetType = typeof req.query.targetType === 'string' ? req.query.targetType : ''; const id = typeof req.query.targetId === 'string' ? req.query.targetId : ''; if (!targetType || !id) return sendError(res, 'Provide targetType and targetId', 400); const notes = await listAdminNotes(getDb(), targetType, id, Number(req.query.limit ?? 100)); res.json({ status: 'success', data: notes }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/overview'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 97,
+      "operation": "app.get '/api/v1/admin/operations/overview'",
+      "fingerprint": "a222d780e1f392d207db9fcca761fd265f35db5a19f2d073071a08e7d94298e3",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/operations/overview'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('operations.view')",
+          "route(async (_req, res) => { const overview = await buildOperationalOverview(getDb()); res.json({ status: 'success', data: overview }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/staff'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 204,
+      "operation": "app.get '/api/v1/admin/operations/staff'",
+      "fingerprint": "b4a99d3dd6c860e2ffabdb6ee4b266961dc9df4a7c0d562bba76b26a1a336963",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/operations/staff'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('staff.assign')",
+          "route(async (_req, res) => { const staff = await listStaffAssignments(getDb()); res.json({ status: 'success', data: { staff, matrix: supportRoleMatrix() } }); })"
+        ],
+        "guardCallCandidates": [
+          "supportRoleMatrix"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/timeline'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 103,
+      "operation": "app.get '/api/v1/admin/operations/timeline'",
+      "fingerprint": "b9fb8dd0330eb1f85018fc93d41e006eae2a72322126fe6ec4ff2ae0d82108d0",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/operations/timeline'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('operations.view')",
+          "route(async (req, res) => { const userId = typeof req.query.userId === 'string' && req.query.userId.trim() ? req.query.userId.trim() : undefined; const workspaceId = typeof req.query.workspaceId === 'string' && req.query.workspaceId.trim() ? req.query.workspaceId.trim() : undefined; if (!userId && !workspaceId) return sendError(res, 'Provide a userId or a workspaceId', 400); const limit = Number(req.query.limit ?? 100); const before = typeof req.query.before === 'string' && req.query.before ? req.query.before : undefined; const result = await buildSupportTimeline(getDb(), { userId, workspaceId }, { limit, before }); res.json({ status: 'success', data: result }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.patch '/api/v1/admin/operations/data-rights/:requestId'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 237,
+      "operation": "app.patch '/api/v1/admin/operations/data-rights/:requestId'",
+      "fingerprint": "163d27fffd59eed713c6b967fe6a376688add98db1fda4610bc93e9080fbe9db",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PATCH",
+        "pathExpression": "'/api/v1/admin/operations/data-rights/:requestId'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('data_rights.manage')",
+          "requireAdminStepUp",
+          "route(async (req, res) => { const { requestId } = req.params as Record<string, string>; const body = DataRequestUpdateBody.parse(req.body); const record = await updateDataRightsRequest(getDb(), actorOf(req), requestId, body); res.json({ status: 'success', data: record }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/cohort/feedback'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 136,
+      "operation": "app.post '/api/v1/admin/operations/cohort/feedback'",
+      "fingerprint": "3699f19ac8bca7796240c9194ff6afb80dd7fab2c22efadb207b4efbc29845f7",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/operations/cohort/feedback'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('cohort.feedback')",
+          "requireAdminStepUp",
+          "route(async (req, res) => { const body = FeedbackBody.parse(req.body); const record = await addTesterFeedback(getDb(), actorOf(req), body); res.json({ status: 'success', data: record }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/cohort/reset'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 148,
+      "operation": "app.post '/api/v1/admin/operations/cohort/reset'",
+      "fingerprint": "079dd1210334b01f07628810aa8f84beb233ed18a8e87acceef9318513b5a4b7",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/operations/cohort/reset'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('cohort.reset')",
+          "requireAdminStepUp",
+          "route(async (req, res) => { const body = ResetBody.parse(req.body); const result = await resetTesterEnvironment(getDb(), actorOf(req), body); res.json({ status: 'success', data: result }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/cohort/reset/preview'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 142,
+      "operation": "app.post '/api/v1/admin/operations/cohort/reset/preview'",
+      "fingerprint": "2c92af14c60a3fcc19cc9f9be1c0495896ca8911f18e895568cb66b85e9f6f9e",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/operations/cohort/reset/preview'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('cohort.reset')",
+          "route(async (req, res) => { const body = ResetPreviewBody.parse(req.body); const preview = await previewTesterEnvironmentReset(getDb(), body.uid, body.workspaceId); res.json({ status: 'success', data: preview }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/data-rights'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 231,
+      "operation": "app.post '/api/v1/admin/operations/data-rights'",
+      "fingerprint": "31a16f8268961c7282b6f07d9ba269cb080dca500ace8b7c742918a9ca81b3b8",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/operations/data-rights'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('data_rights.manage')",
+          "requireAdminStepUp",
+          "route(async (req, res) => { const body = DataRequestCreateBody.parse(req.body); const record = await createDataRightsRequest(getDb(), actorOf(req), body); res.json({ status: 'success', data: record }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/data-rights/:requestId/delete-account'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 251,
+      "operation": "app.post '/api/v1/admin/operations/data-rights/:requestId/delete-account'",
+      "fingerprint": "c7eb56f68ed05c4cacb7c065b26405539ef0dafc98c9e1c953182dfe6fbf078a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/operations/data-rights/:requestId/delete-account'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('data_rights.manage')",
+          "requireAdminStepUp",
+          "route(async (req, res) => { if (actorOf(req).platformAdmin !== true) { return sendError(res, 'Only a platform admin can execute an account deletion request', 403); } const { requestId } = req.params as Record<string, string>; const body = ConfirmBody.parse(req.body); const result = await executeDataRightsDeletion(getDb(), actorOf(req), requestId, body.confirmation); res.json({ status: 'success', data: result }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/data-rights/:requestId/export'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 244,
+      "operation": "app.post '/api/v1/admin/operations/data-rights/:requestId/export'",
+      "fingerprint": "7c9dd282ccd77793eff0c1636f5fdeef1803edcee470156921a029a54e9f5dcf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/operations/data-rights/:requestId/export'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('data_rights.manage')",
+          "requireAdminStepUp",
+          "route(async (req, res) => { const { requestId } = req.params as Record<string, string>; const body = ConfirmBody.parse(req.body); const result = await runDataRightsExport(getDb(), actorOf(req), requestId, body.confirmation); res.json({ status: 'success', data: result }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/invitations'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 175,
+      "operation": "app.post '/api/v1/admin/operations/invitations'",
+      "fingerprint": "902301ae188cc2efa46d49e932c439fbcbed3ff01b7c9ef85cf1422c030267d4",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/operations/invitations'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('invitations.send')",
+          "requireAdminStepUp",
+          "route(async (req, res) => { const body = InvitationBody.parse(req.body); const actor = actorOf(req); const operationId = extractCanonicalOperationId(req) ?? body.operationId; const result = await createAdminInvitation(getDb(), actor, { ...body, ...(operationId ? { operationId } : {}) }); res.json({ status: 'success', data: result.invitation, delivered: result.delivered, replayed: result.replayed }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/invitations/:invitationId/revoke'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 183,
+      "operation": "app.post '/api/v1/admin/operations/invitations/:invitationId/revoke'",
+      "fingerprint": "bb44738d7cbadeb34bcbaafda9f6e42626bcbc3df095d9672f4a3efbf1aa586a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/operations/invitations/:invitationId/revoke'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('invitations.send')",
+          "requireAdminStepUp",
+          "route(async (req, res) => { const { invitationId } = req.params as Record<string, string>; const body = RevokeInvitationBody.parse(req.body); const invitation = await revokeAdminInvitation(getDb(), actorOf(req), invitationId, body.reason); res.json({ status: 'success', data: invitation }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/invitations/accept'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 191,
+      "operation": "app.post '/api/v1/admin/operations/invitations/accept'",
+      "fingerprint": "e7c1df88501cf5a041eb8bb7900a14678c8dbe2cf965a57b09ddca7eac59fdc5",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/operations/invitations/accept'",
+        "middleware": [
+          "authenticate",
+          "route(async (req, res) => { const authReq = req as AuthenticatedRequest & { user: { email_verified?: boolean; developerWorkspaceId?: string } }; if (authReq.user.developerWorkspaceId) return sendError(res, 'API keys cannot accept an invitation', 403); const body = AcceptBody.parse(req.body); const result = await acceptAdminInvitation(getDb(), { uid: authReq.user.uid, email: authReq.user.email || '', emailVerified: authReq.user.email_verified === true, }, body.token); res.json({ status: 'success', data: result }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/notes'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 163,
+      "operation": "app.post '/api/v1/admin/operations/notes'",
+      "fingerprint": "979b66b7937784426ea061b84cd898ee8a8d9cc8107d592c888c1f6fd5902826",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/operations/notes'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('notes.write')",
+          "requireAdminStepUp",
+          "route(async (req, res) => { const body = NoteBody.parse(req.body); const note = await addAdminNote(getDb(), actorOf(req), body); res.json({ status: 'success', data: note }); })"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/staff/:uid/revoke'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 216,
+      "operation": "app.post '/api/v1/admin/operations/staff/:uid/revoke'",
+      "fingerprint": "3300686a4dffa82ff5f482409d696536a14d1cb467edb52f4503d9de9e515da7",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/operations/staff/:uid/revoke'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('staff.assign')",
+          "requireAdminStepUp",
+          "route(async (req, res) => { const { uid } = req.params as Record<string, string>; const body = StaffRevokeBody.parse(req.body); const result = await revokeSupportRoles(getDb(), actorOf(req), uid, body.reason); res.json({ status: 'success', data: result }); })"
+        ],
+        "guardCallCandidates": [
+          "revokeSupportRoles"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.put '/api/v1/admin/operations/staff/:uid'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 209,
+      "operation": "app.put '/api/v1/admin/operations/staff/:uid'",
+      "fingerprint": "05bd06674c0b56714297f9cb634009d91ac717f43026658791ceba0b7ab41e6d",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "PUT",
+        "pathExpression": "'/api/v1/admin/operations/staff/:uid'",
+        "middleware": [
+          "authenticate",
+          "requireSupportCapability('staff.assign')",
+          "requireAdminStepUp",
+          "route(async (req, res) => { const { uid } = req.params as Record<string, string>; const body = StaffBody.parse(req.body); const result = await assignSupportRoles(getDb(), actorOf(req), uid, body.roles, body.reason); res.json({ status: 'success', data: result }); })"
+        ],
+        "guardCallCandidates": [
+          "assignSupportRoles"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/audit-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 324,
+      "line": 325,
       "operation": "app.get \"/api/v1/admin/audit-logs\"",
       "fingerprint": "8eb17cfdefb4afa82fad235e9d54944fb4951c4bfc6b35c9c7db27872d9ff5bb",
       "policy": "route-unreviewed",
@@ -38458,7 +39713,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 348,
+      "line": 349,
       "operation": "app.get \"/api/v1/admin/error-logs\"",
       "fingerprint": "746a99efc60de69c211ba54dd67c7ef54dff65f5de2f95f0048f93dbf1f43ad0",
       "policy": "route-unreviewed",
@@ -38483,7 +39738,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/global-config\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 393,
+      "line": 394,
       "operation": "app.get \"/api/v1/admin/global-config\"",
       "fingerprint": "8661404fcd807a06d3270e63163f6a55bf3c445c89ac701a0ac641ebc6d302e6",
       "policy": "route-unreviewed",
@@ -38508,7 +39763,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/telemetry\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 44,
+      "line": 45,
       "operation": "app.get \"/api/v1/admin/telemetry\"",
       "fingerprint": "7eb36b80e16b48d59128e2fc79d06c05e22532c8abce0669baf5650f5db33a8f",
       "policy": "route-unreviewed",
@@ -38533,7 +39788,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/workspace-defaults\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 514,
+      "line": 515,
       "operation": "app.get \"/api/v1/admin/workspace-defaults\"",
       "fingerprint": "52b0b337c4b83167c02c147295aa0e2a28eaf217f7a2f2e0c91fc86870b3b3a5",
       "policy": "route-unreviewed",
@@ -38558,7 +39813,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/workspaces/:workspaceId\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 490,
+      "line": 491,
       "operation": "app.get \"/api/v1/admin/workspaces/:workspaceId\"",
       "fingerprint": "dfaee1d6146a832c5bf40c156d94b712b8f06ecadde99b121cb5dbe16074810b",
       "policy": "route-unreviewed",
@@ -38586,7 +39841,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/integrity/orphan-scan\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 622,
+      "line": 623,
       "operation": "app.post \"/api/v1/admin/integrity/orphan-scan\"",
       "fingerprint": "105f266fb8be1a0037acff0b91e5953d05e6ed440718395628b3d0d068c95ee5",
       "policy": "route-unreviewed",
@@ -38611,7 +39866,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/admin/workspace-defaults/preview\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 526,
+      "line": 527,
       "operation": "app.post \"/api/v1/admin/workspace-defaults/preview\"",
       "fingerprint": "95bcc4df895daed3eb10fea8e27a6f27aa69d91e873aaf1a4715568e7a409955",
       "policy": "route-unreviewed",
@@ -38636,7 +39891,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/recurring/process\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 366,
+      "line": 367,
       "operation": "app.post \"/api/v1/system/recurring/process\"",
       "fingerprint": "a53584061d415ce63aacc7ff712898e15f01bb4f04e0975aae81e08741735a6c",
       "policy": "route-unreviewed",
@@ -38660,7 +39915,7 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.post \"/api/v1/system/telemetry/errors/digest\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 378,
+      "line": 379,
       "operation": "app.post \"/api/v1/system/telemetry/errors/digest\"",
       "fingerprint": "5f1328047e813c81ef8c2a6c3016d70479c1276358238d7317c2d9ab278ad6a4",
       "policy": "route-unreviewed",
@@ -38684,16 +39939,17 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/global-config\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 404,
+      "line": 405,
       "operation": "app.put \"/api/v1/admin/global-config\"",
-      "fingerprint": "f0e66dc82233be24b9746e194f954bc24238bb0b8256042f4bf55d7346ec1797",
+      "fingerprint": "bc53e7246620f3b307b7e5bb651c2ca0afe7fd975b44442c0555e61f39ff7079",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "\"/api/v1/admin/global-config\"",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "deriveScopedOperationKey"
@@ -38711,16 +39967,17 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/workspace-defaults\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 536,
+      "line": 537,
       "operation": "app.put \"/api/v1/admin/workspace-defaults\"",
-      "fingerprint": "2108d92773589e90b0ed8e0b1680947cc4362a2b45c2cedee4f93da58566d65f",
+      "fingerprint": "27704741877b74ade0c847c0d0e8f49ff1422a37280ac8858c891625d39c1cf4",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "\"/api/v1/admin/workspace-defaults\"",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "deriveScopedOperationKey"
@@ -38738,16 +39995,17 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/workspaces/:workspaceId\"#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 152,
+      "line": 153,
       "operation": "app.put \"/api/v1/admin/workspaces/:workspaceId\"",
-      "fingerprint": "37d3c5aa78af00e41868bd7f8b3d687766946f6bccc97f1eee7388b63f47dafb",
+      "fingerprint": "8c14fe75533869d807ec4a8408dc0bc89bc7a8f2f6c259a1401b5e136a3e4e61",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "\"/api/v1/admin/workspaces/:workspaceId\"",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "deriveScopedOperationKey"
@@ -38765,16 +40023,17 @@
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]#1",
       "kind": "express-route",
       "source": "src/server/routes/adminRoutes.ts",
-      "line": 214,
+      "line": 215,
       "operation": "app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]",
-      "fingerprint": "16eeb67801c1b04be9825c1e7ce5a39b361655db1e2260c1b4bc3b601a2ff010",
+      "fingerprint": "469ee9a083a052cd7b536e687c14bd227c3f906d7141e3e1f54edbc75bf26c56",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "[\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "assertPlatformAdminRoleAllowed",
@@ -41436,9 +42695,9 @@
       "id": "express-route:src/server/routes/giveAccessRoutes.ts:app.post \"/api/v1/admin/give-access\"#1",
       "kind": "express-route",
       "source": "src/server/routes/giveAccessRoutes.ts",
-      "line": 138,
+      "line": 130,
       "operation": "app.post \"/api/v1/admin/give-access\"",
-      "fingerprint": "21f380008fa43c45dcb25ddad3fc8ee6c7ca58d82f987df687adc3912d3fa60c",
+      "fingerprint": "8ff72d6acf310df1660966a0407ae5ec1462831c947a2ef6ebb0e4eff8b18b2b",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -41448,9 +42707,7 @@
           "requireAdmin"
         ],
         "guardCallCandidates": [
-          "GiveAccessSchema.parse",
-          "authAdmin.getUserByEmail",
-          "giveAccess"
+          "legacyGiveAccessRefusal"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -41459,6 +42716,29 @@
         "src/tests/acc1-give-access.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx",
         "src/tests/security-sec13f-public-auth-and-account-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/groupDashboardRoutes.ts:app.get '/api/v1/reports/group-dashboard'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/groupDashboardRoutes.ts",
+      "line": 22,
+      "operation": "app.get '/api/v1/reports/group-dashboard'",
+      "fingerprint": "03135cf652d45fbaac34487839959f2ca8def957f72bd78c7c83fa83ee808c2b",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/reports/group-dashboard'",
+        "middleware": [
+          "apiAuthenticate"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/group-dashboard.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -43942,6 +45222,80 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/publicFreeInvoiceRoutes.ts:router.get '/:token/pdf'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/publicFreeInvoiceRoutes.ts",
+      "line": 113,
+      "operation": "router.get '/:token/pdf'",
+      "fingerprint": "93b81fe8625e36bd85b9801c3a618a8220454bcbc91ea95375037f1ef99f4199",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/:token/pdf'",
+        "middleware": [
+          "pdfLimiter"
+        ],
+        "guardCallCandidates": [
+          "invalidToken",
+          "tokenParam"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/free-invoice-server.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/publicFreeInvoiceRoutes.ts:router.post '/'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/publicFreeInvoiceRoutes.ts",
+      "line": 96,
+      "operation": "router.post '/'",
+      "fingerprint": "5479a6a212ab343ed08b4a0ddea9864ac612d1bf1c9bfe8f8090215ff3dca2ae",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/'",
+        "middleware": [
+          "writeLimiter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/free-invoice-server.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/publicFreeInvoiceRoutes.ts:router.post '/:token/email'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/publicFreeInvoiceRoutes.ts",
+      "line": 145,
+      "operation": "router.post '/:token/email'",
+      "fingerprint": "87f68147b52a9c649d4ea211a7b82fec537158e9a8fc93c9dda91bd410550f78",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:token/email'",
+        "middleware": [
+          "writeLimiter"
+        ],
+        "guardCallCandidates": [
+          "tokenParam"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/free-invoice-server.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.get '/:token'#1",
       "kind": "express-route",
       "source": "src/server/routes/publicInvoiceRoutes.ts",
@@ -46390,6 +47744,54 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/sellerRoutes.ts:app.get '/api/v1/seller/billing-runs'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/sellerRoutes.ts",
+      "line": 52,
+      "operation": "app.get '/api/v1/seller/billing-runs'",
+      "fingerprint": "55b5f1b296683b26359d8630e00dd0e847b1c5fbbfb0941393e458681a6edd6b",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/seller/billing-runs'",
+        "middleware": [
+          "apiAuthenticate"
+        ],
+        "guardCallCandidates": [
+          "/not a member|Unauthorized|FORBIDDEN/i.test"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/seller-billing-commands.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/sellerRoutes.ts:app.get '/api/v1/seller/clients'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/sellerRoutes.ts",
+      "line": 28,
+      "operation": "app.get '/api/v1/seller/clients'",
+      "fingerprint": "9ac314105a927115bafac1ee4fa9672755fbc5179c48f7530e9e5bebf8bed6ce",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/seller/clients'",
+        "middleware": [
+          "apiAuthenticate"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/seller-billing-commands.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/statusRoutes.ts:statusRouter.get '/health'#1",
       "kind": "express-route",
       "source": "src/server/routes/statusRoutes.ts",
@@ -48169,6 +49571,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -48267,6 +49670,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -48365,6 +49769,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -48462,6 +49867,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -48559,6 +49965,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -48654,6 +50061,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -48751,6 +50159,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -48848,6 +50257,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -48947,6 +50357,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -49045,6 +50456,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -49143,6 +50555,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -49241,6 +50654,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -49339,6 +50753,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -49437,6 +50852,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -49535,6 +50951,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -49633,6 +51050,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -49731,6 +51149,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -49829,6 +51248,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -49928,6 +51348,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -50026,6 +51447,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -50124,6 +51546,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -50222,6 +51645,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -50320,6 +51744,7 @@
         "src/tests/emails.test.ts",
         "src/tests/entry-links.test.tsx",
         "src/tests/estimate-signature.test.tsx",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/fx-gold.test.ts",
         "src/tests/g27-recent-assistant-turns.test.ts",
         "src/tests/hourly-pay.test.ts",
@@ -50498,6 +51923,60 @@
       "relatedTests": [
         "src/tests/api-hub-key-rename.test.tsx",
         "src/tests/api-hub-response.test.tsx"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/components/public/FreeInvoiceMaker.tsx:fetch#1",
+      "kind": "outbound-call-candidate",
+      "source": "src/components/public/FreeInvoiceMaker.tsx",
+      "line": 82,
+      "operation": "fetch",
+      "fingerprint": "e3507af60ce9059a332ce2fbab731a90985fca8a39aa6b929b16be47c9707a9b",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "'/api/v1/invoices/public/free'",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/agent7-2026-11-16-remediations.test.tsx",
+        "src/tests/free-invoice-maker-server.test.tsx"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/components/public/FreeInvoiceMaker.tsx:fetch#2",
+      "kind": "outbound-call-candidate",
+      "source": "src/components/public/FreeInvoiceMaker.tsx",
+      "line": 93,
+      "operation": "fetch",
+      "fingerprint": "2dda83a02890b699dc6520688e2169145b0bed170107f7ff59d81eb474202cbf",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "`/api/v1/invoices/public/free/${encodeURIComponent(saved.token)}/pdf`",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/agent7-2026-11-16-remediations.test.tsx",
+        "src/tests/free-invoice-maker-server.test.tsx"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "outbound-call-candidate:src/components/public/FreeInvoiceMaker.tsx:fetch#3",
+      "kind": "outbound-call-candidate",
+      "source": "src/components/public/FreeInvoiceMaker.tsx",
+      "line": 111,
+      "operation": "fetch",
+      "fingerprint": "2e1e5d695c2d41d361b4dd0f26d19d3187ad10f01f91a01afaf68b8fc927281f",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "`/api/v1/invoices/public/free/${encodeURIComponent(saved.token)}/email`",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "relatedTests": [
+        "src/tests/agent7-2026-11-16-remediations.test.tsx",
+        "src/tests/free-invoice-maker-server.test.tsx"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -51174,6 +52653,7 @@
         "src/tests/access-review-panel.test.tsx",
         "src/tests/account-groups-ui.test.tsx",
         "src/tests/accountant-queue.test.tsx",
+        "src/tests/admin-operations-panel.test.tsx",
         "src/tests/af001-csv-bank-account.test.tsx",
         "src/tests/aged-inventory-by-lot.test.tsx",
         "src/tests/aged-receivables-by-rep-view.test.tsx",
@@ -51324,6 +52804,7 @@
         "src/tests/g27-recent-usage-screen.test.tsx",
         "src/tests/gross-margin-by-group-view.test.tsx",
         "src/tests/group-close-status.test.tsx",
+        "src/tests/group-dashboard.test.tsx",
         "src/tests/group-summary.test.tsx",
         "src/tests/gsa-per-diem-view.test.tsx",
         "src/tests/h15-email-settings-isolation.test.tsx",
@@ -51437,6 +52918,7 @@
         "src/tests/screen-data-states.test.tsx",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
         "src/tests/serial-lot-lookup-view.test.tsx",
         "src/tests/setup-wizard-journey.test.tsx",
         "src/tests/sidebar-balances.test.tsx",
@@ -52596,12 +54078,14 @@
       "relatedTests": [
         "src/tests/a180-customer-activity-timeline.test.tsx",
         "src/tests/a70-dunning-send-and-schedule.test.tsx",
+        "src/tests/admin-operations-routes.test.ts",
         "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/aud04-scheduled-report-delivery.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/cmd1-support.test.ts",
         "src/tests/emails.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/reminders-job.test.ts",
@@ -52629,12 +54113,14 @@
       "relatedTests": [
         "src/tests/a180-customer-activity-timeline.test.tsx",
         "src/tests/a70-dunning-send-and-schedule.test.tsx",
+        "src/tests/admin-operations-routes.test.ts",
         "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/aud04-scheduled-report-delivery.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/cmd1-support.test.ts",
         "src/tests/emails.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/reminders-job.test.ts",
@@ -52662,12 +54148,14 @@
       "relatedTests": [
         "src/tests/a180-customer-activity-timeline.test.tsx",
         "src/tests/a70-dunning-send-and-schedule.test.tsx",
+        "src/tests/admin-operations-routes.test.ts",
         "src/tests/ai4-review-concurrency.test.ts",
         "src/tests/aud04-scheduled-report-delivery.test.ts",
         "src/tests/c78-statement-by-entity-outputs.test.tsx",
         "src/tests/cmd1-support.test.ts",
         "src/tests/emails.test.ts",
         "src/tests/evt1-internal-subscribers.test.ts",
+        "src/tests/free-invoice-server.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/onboarding-email-scheduler.test.ts",
         "src/tests/reminders-job.test.ts",
@@ -52792,7 +54280,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'assetReminders'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 72,
+      "line": 73,
       "operation": "'assetReminders'",
       "fingerprint": "e0ce74d6cf2f707f41162824dcde24dbc6b51ca90762821f0f72a06af79fda67",
       "policy": "job-privileged",
@@ -52813,7 +54301,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'bookAlerts'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 71,
+      "line": 72,
       "operation": "'bookAlerts'",
       "fingerprint": "716deaa12298125227957234d318462479fff268cf921ffd953fd2687af4d7a4",
       "policy": "job-privileged",
@@ -52834,7 +54322,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'errorDigest'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 65,
+      "line": 66,
       "operation": "'errorDigest'",
       "fingerprint": "6795d610ffbfef9820ed051c4ee0560390c0c86b177c587bc1ea615dd378fed5",
       "policy": "job-privileged",
@@ -52855,7 +54343,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'integrationSync'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 79,
+      "line": 80,
       "operation": "'integrationSync'",
       "fingerprint": "c5b9cf6c0d011685cdd1d05665f7c1ba110222da1117eeaf7586cc4435a085b4",
       "policy": "job-privileged",
@@ -52876,7 +54364,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'ledgerHealth'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 70,
+      "line": 71,
       "operation": "'ledgerHealth'",
       "fingerprint": "3ea7632341b254d2bcfbf6a1c7a15c1ffc5124519e58de42ba451156c1dcc1ce",
       "policy": "job-privileged",
@@ -52897,7 +54385,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'maintenance'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 60,
+      "line": 61,
       "operation": "'maintenance'",
       "fingerprint": "5d9799a361a108cd19bf5a036d932cb990f45ee786b0c4f48a22bb5e1360fe00",
       "policy": "job-privileged",
@@ -52918,7 +54406,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'notificationDigest'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 74,
+      "line": 75,
       "operation": "'notificationDigest'",
       "fingerprint": "0cdcd012d7ad65caee8c5f79991e88fd0859859caf171e27783e759da476a93a",
       "policy": "job-privileged",
@@ -52939,7 +54427,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'notifications'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 66,
+      "line": 67,
       "operation": "'notifications'",
       "fingerprint": "1922044c12b985aab5491763a2f446364be2cb6cc4c5fd9e98cce9106e5d617d",
       "policy": "job-privileged",
@@ -52960,7 +54448,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'onboardingEmails'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 83,
+      "line": 84,
       "operation": "'onboardingEmails'",
       "fingerprint": "dc69d3db931d39cc095a17086892c898f1a86b3ff33820e3dd45901cdcd0825e",
       "policy": "job-privileged",
@@ -52981,7 +54469,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'outboxSweep'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 75,
+      "line": 76,
       "operation": "'outboxSweep'",
       "fingerprint": "dd6b85c22ef7915751b3e26c1946e48364ff65a42e805dd8ee968e2bafb9dab3",
       "policy": "job-privileged",
@@ -53003,7 +54491,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'platformGrantExpiry'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 82,
+      "line": 83,
       "operation": "'platformGrantExpiry'",
       "fingerprint": "64dc4285078e3435cbf007d3b1e94becbbc9a113756faf011d074b8a3c181ed3",
       "policy": "job-privileged",
@@ -53024,7 +54512,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'recurring'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 61,
+      "line": 62,
       "operation": "'recurring'",
       "fingerprint": "ce3751c9b89bdfcecda5455b356cb4b939714fad98b4a7a93fe3f948bf8df1af",
       "policy": "job-privileged",
@@ -53046,7 +54534,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'reminders'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 67,
+      "line": 68,
       "operation": "'reminders'",
       "fingerprint": "9220ffc821e944f487bfd38fe34a28ddd61447fca349e8a1a4a55cd8b9829b34",
       "policy": "job-privileged",
@@ -53067,7 +54555,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'retention'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 80,
+      "line": 81,
       "operation": "'retention'",
       "fingerprint": "c7ea4ae9322eb3e8aaf16d9c8d45825f932340e57f30711c784e49df1d1297a8",
       "policy": "job-privileged",
@@ -53088,7 +54576,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'scheduledReports'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 69,
+      "line": 70,
       "operation": "'scheduledReports'",
       "fingerprint": "4904cfd3245eb5fe553637b11a4d330d24cf7cf6327b861d2be7ce34610b7884",
       "policy": "job-privileged",
@@ -53106,10 +54594,31 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'sellerMetering'#1",
+      "kind": "scheduled-job",
+      "source": "src/server/jobs/jobRegistry.ts",
+      "line": 85,
+      "operation": "'sellerMetering'",
+      "fingerprint": "399e77b342356851361756cdf47c08c2eb214e71fd7c07ed2699a6fe231a2097",
+      "policy": "job-privileged",
+      "details": {
+        "id": "'sellerMetering'",
+        "cron": "'daily'",
+        "run": "runDailySellerMetering"
+      },
+      "relatedTests": [
+        "src/tests/aud05-job-registry.test.ts",
+        "src/tests/job-schedule.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'statements'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 68,
+      "line": 69,
       "operation": "'statements'",
       "fingerprint": "fe3626cf893a97f5907c4a9878debbbd2e4001f279593a0fb60430c59e34cdf1",
       "policy": "job-privileged",
@@ -53130,7 +54639,7 @@
       "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'watches'#1",
       "kind": "scheduled-job",
       "source": "src/server/jobs/jobRegistry.ts",
-      "line": 73,
+      "line": 74,
       "operation": "'watches'",
       "fingerprint": "4da1bbc8d9d22bc5d5ddd41eab35b3e7ca9b843b377557ba34832cf4f3a8e28a",
       "policy": "job-privileged",

@@ -1,11 +1,15 @@
 import type { Firestore } from '../db/firestore';
 import {
+  grantAiCreditsForMonth,
+  platformGrantActive,
+  platformGrantCoversWorkspace,
   resolveEffectiveEntitlement,
   type PlatformGrantKind,
   type PlatformGrantLevel,
   type PlatformGrantRecord,
   type PlatformGrantScope,
 } from '../../lib/entitlements';
+import { validateGrantAiCredits } from './platformGrantCredits';
 import {
   coveredWorkspaces,
   grantsForUser,
@@ -34,13 +38,15 @@ export interface PreviewGrantInput {
   workspaceIds?: string[];
   expiresAt?: string | null;
   durationDays?: number | null;
+  /** Explicit AI credits for the grant month (B3); validated, never priced here. */
+  aiCredits?: number;
 }
 
 export interface GrantPreviewWorkspace {
   id: string;
   name: string;
-  before: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean };
-  after: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean };
+  before: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean; aiCreditsGranted: number };
+  after: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean; aiCreditsGranted: number };
   stillBilled: boolean;
 }
 
@@ -52,6 +58,8 @@ export interface PreviewGrantResult {
   stillBilled: string[];
   workspaces: GrantPreviewWorkspace[];
   expiresAt: string | null;
+  /** The explicit AI-credit amount and the month it applies to (one month, no rollover). */
+  aiCredits: { grant: number; month: string; appliesTo: string };
 }
 
 export async function previewPlatformGrant(
@@ -68,6 +76,7 @@ export async function previewPlatformGrant(
     if (!Number.isFinite(end)) throw httpError(400, 'Expiry must be a valid date');
     if (end <= now.getTime()) throw httpError(400, 'Expiry must be in the future');
   }
+  const aiCredits = validateGrantAiCredits(input.aiCredits);
   const computedExpiry = input.durationDays
     ? new Date(now.getTime() + input.durationDays * 86_400_000).toISOString()
     : (input.expiresAt ?? null);
@@ -87,6 +96,7 @@ export async function previewPlatformGrant(
     scope,
     ...(scope === 'selected_workspaces' ? { workspaceIds: (input.workspaceIds || []).map(String) } : {}),
     reason: 'preview',
+    ...(aiCredits !== undefined ? { aiCredits } : {}),
     grantedBy: { uid: 'preview', email: '' },
     grantedAt: now.toISOString(),
     expiresAt: computedExpiry,
@@ -111,11 +121,15 @@ export async function previewPlatformGrant(
     );
     const name = String(wsData.name || w.id);
     if (wsData.stripeSubscriptionId) stillBilled.push(name);
+    const covers = (g: PlatformGrantRecord) => platformGrantActive(g, now) && owners.includes(g.uid)
+      && platformGrantCoversWorkspace(g, { uid: g.uid, id: w.id }, now);
+    const beforeCredits = grantAiCreditsForMonth(ownerGrants.filter(covers), now);
+    const afterCredits = grantAiCreditsForMonth([...ownerGrants.filter(covers), provisional], now);
     workspaces.push({
       id: w.id,
       name,
-      before: { effectivePlan: before.effectivePlan, planSource: before.planSource, billingBypassed: before.billingBypassed, tester: before.tester },
-      after: { effectivePlan: after.effectivePlan, planSource: after.planSource, billingBypassed: after.billingBypassed, tester: after.tester },
+      before: { effectivePlan: before.effectivePlan, planSource: before.planSource, billingBypassed: before.billingBypassed, tester: before.tester, aiCreditsGranted: beforeCredits },
+      after: { effectivePlan: after.effectivePlan, planSource: after.planSource, billingBypassed: after.billingBypassed, tester: after.tester, aiCreditsGranted: afterCredits },
       stillBilled: Boolean(wsData.stripeSubscriptionId),
     });
   }
@@ -127,5 +141,10 @@ export async function previewPlatformGrant(
     stillBilled,
     workspaces,
     expiresAt: computedExpiry,
+    aiCredits: {
+      grant: aiCredits ?? 0,
+      month: now.toISOString().slice(0, 7),
+      appliesTo: 'each covered workspace in the grant month; not rolled over',
+    },
   };
 }

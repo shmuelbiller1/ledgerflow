@@ -8,6 +8,7 @@ import { civilDateParts } from './calendarDate';
 import { currencyDigits, WORLD_CURRENCIES } from './currencyMinorUnits';
 import { lineAmountCents } from './invoiceLines';
 import { documentTotals, percentRateCode, taxPercentStored, type TaxRounding } from './taxCodes';
+import { isEmailShape } from './textShape';
 
 export interface FreeInvoiceLine { description: string; quantity: number; rateCents: number }
 export interface FreeInvoice {
@@ -20,6 +21,8 @@ export interface FreeInvoice {
   /** Percent, 0–100. */
   taxRate: number;
   lines: FreeInvoiceLine[];
+  /** Optional customer email for the server email path. Never a sender or an address book entry. */
+  customerEmail?: string;
 }
 
 /** The same currency list the main invoice form offers (one list, no second copy). */
@@ -94,6 +97,8 @@ export function freeInvoiceProblem(inv: FreeInvoice): string | null {
   // the invoice form takes quantities to 2 decimals: refuse more here rather than round a printed one
   if (used.some(l => Math.abs(l.quantity * 100 - Math.round(l.quantity * 100)) > 1e-6)) return 'Quantities can have at most 2 decimals.';
   if (used.some(l => !Number.isSafeInteger(lineAmount(l)))) return 'Line amount is too large.';
+  const email = (inv.customerEmail || '').trim();
+  if (email && (email.length > 254 || !isEmailShape(email))) return 'Enter the customer\'s email address as name@example.com.';
   return null;
 }
 

@@ -20591,14 +20591,15 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/global-config\"#1",
-      "fingerprint": "f0e66dc82233be24b9746e194f954bc24238bb0b8256042f4bf55d7346ec1797",
+      "fingerprint": "bc53e7246620f3b307b7e5bb651c2ca0afe7fd975b44442c0555e61f39ff7079",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "\"/api/v1/admin/global-config\"",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "deriveScopedOperationKey"
@@ -20609,19 +20610,20 @@
       "tests": [
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
       ],
-      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log.",
-      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log. Re-reviewed 21 Dec 2026: #1335 B4 fresh-AAL2 admin step-up now guards this write (403 ADMIN_STEP_UP_REQUIRED when missing/stale); B6/C7 legacy give-access returns 410 LEGACY_GIVE_ACCESS_RETIRED and writes nothing; canonical plan-override and role endpoints are audited and tested in b4-admin-step-up.test.ts, b6-give-access-retired.test.ts and d1-admin-grant-api-matrix.test.ts.",
+      "reviewedAtRevision": "4d69fc3591d51cac96126ad7b2351c563ec8b39d"
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/workspaces/:workspaceId\"#1",
-      "fingerprint": "37d3c5aa78af00e41868bd7f8b3d687766946f6bccc97f1eee7388b63f47dafb",
+      "fingerprint": "8c14fe75533869d807ec4a8408dc0bc89bc7a8f2f6c259a1401b5e136a3e4e61",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "\"/api/v1/admin/workspaces/:workspaceId\"",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "deriveScopedOperationKey"
@@ -20632,19 +20634,20 @@
       "tests": [
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
       ],
-      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log.",
-      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log. Re-reviewed 21 Dec 2026: #1335 B4 fresh-AAL2 admin step-up now guards this write (403 ADMIN_STEP_UP_REQUIRED when missing/stale); B6/C7 legacy give-access returns 410 LEGACY_GIVE_ACCESS_RETIRED and writes nothing; canonical plan-override and role endpoints are audited and tested in b4-admin-step-up.test.ts, b6-give-access-retired.test.ts and d1-admin-grant-api-matrix.test.ts.",
+      "reviewedAtRevision": "4d69fc3591d51cac96126ad7b2351c563ec8b39d"
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]#1",
-      "fingerprint": "16eeb67801c1b04be9825c1e7ce5a39b361655db1e2260c1b4bc3b601a2ff010",
+      "fingerprint": "469ee9a083a052cd7b536e687c14bd227c3f906d7141e3e1f54edbc75bf26c56",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "[\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "assertPlatformAdminRoleAllowed",
@@ -20658,8 +20661,8 @@
       "tests": [
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
       ],
-      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403 on both paths; platform admin succeeds 200 with strict audit log.",
-      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403 on both paths; platform admin succeeds 200 with strict audit log. Re-reviewed 21 Dec 2026: #1335 B4 fresh-AAL2 admin step-up now guards this write (403 ADMIN_STEP_UP_REQUIRED when missing/stale); B6/C7 legacy give-access returns 410 LEGACY_GIVE_ACCESS_RETIRED and writes nothing; canonical plan-override and role endpoints are audited and tested in b4-admin-step-up.test.ts, b6-give-access-retired.test.ts and d1-admin-grant-api-matrix.test.ts.",
+      "reviewedAtRevision": "4d69fc3591d51cac96126ad7b2351c563ec8b39d"
     },
     {
       "id": "express-route:src/server/routes/aiRoutes.ts:aiRouter.post '/process'#1",
@@ -22788,7 +22791,7 @@
     },
     {
       "id": "express-route:src/server/routes/giveAccessRoutes.ts:app.post \"/api/v1/admin/give-access\"#1",
-      "fingerprint": "21f380008fa43c45dcb25ddad3fc8ee6c7ca58d82f987df687adc3912d3fa60c",
+      "fingerprint": "8ff72d6acf310df1660966a0407ae5ec1462831c947a2ef6ebb0e4eff8b18b2b",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -22798,9 +22801,7 @@
           "requireAdmin"
         ],
         "guardCallCandidates": [
-          "GiveAccessSchema.parse",
-          "authAdmin.getUserByEmail",
-          "giveAccess"
+          "legacyGiveAccessRefusal"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -22810,8 +22811,8 @@
         "src/tests/acc1-give-access.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx"
       ],
-      "assertions": "SEC-13(f): platform-admin endpoint refuses signed-out/forged-JWT callers with 401 and authenticated non-admin users with 403. Round-6 (b21d284): role change deduplicated under operationId (acc1 replay test) and admin-only failure returns 500 with removedAdmin false (acc1 + s27 panel test); auth middleware unchanged.",
-      "reviewedAtRevision": "b21d284dd53f14b3dbb4d6cf6bb7942db8ff5f37",
+      "assertions": "SEC-13(f): platform-admin endpoint refuses signed-out/forged-JWT callers with 401 and authenticated non-admin users with 403. Round-6 (b21d284): role change deduplicated under operationId (acc1 replay test) and admin-only failure returns 500 with removedAdmin false (acc1 + s27 panel test); auth middleware unchanged. Re-reviewed 21 Dec 2026: #1335 B4 fresh-AAL2 admin step-up now guards this write (403 ADMIN_STEP_UP_REQUIRED when missing/stale); B6/C7 legacy give-access returns 410 LEGACY_GIVE_ACCESS_RETIRED and writes nothing; canonical plan-override and role endpoints are audited and tested in b4-admin-step-up.test.ts, b6-give-access-retired.test.ts and d1-admin-grant-api-matrix.test.ts.",
+      "reviewedAtRevision": "4d69fc3591d51cac96126ad7b2351c563ec8b39d",
       "reviewedFingerprint": "2f0760621849d9f91780ab351558b28ecf225b4ff9eb8453b339840eb6b7e303",
       "reviewedPolicy": "route-unreviewed"
     },

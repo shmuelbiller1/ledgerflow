@@ -228,3 +228,34 @@ requests (E12) and an independent third-party security review (E16) — see rema
   `scripts/grant-migration-report.test.mjs`, `docs/GRANT_MIGRATION_DRY_RUN.md`.
 - C4 restore guard: `src/tests/workspace-restore.test.ts` protected-field test above.
 - CI: run in this PR's GitHub Actions checks (draft tier quick checks; full tier when ready).
+
+## Update 21 Dec 2026 (PR #1467): B3 credits, B4 step-up, B6/C7 retirement, D1/D3/D4
+
+- **B3 explicit AI-credit grant:** `PlatformGrantRecord.aiCredits` (whole number 1–10,000,000,
+  admin-chosen at grant time; no price/cost policy) is validated by
+  `src/server/services/platformGrantCredits.ts`, stored on the grant and previewed per workspace
+  (`platformGrantPreview.ts`). The existing `aiCreditsGranted` / `aiCreditsGrantedMonth` meter is
+  the materialised mirror (marked by `aiCreditsGrantSource: 'platform_grant'`); `assistantUsage()`
+  resolves active covering grants so expiry/revocation stop credits immediately. One credit system,
+  not a second meter. Migration `20261221000003_admin_grants_credits.sql` adds a DB check constraint.
+- **B4 admin step-up:** `src/server/services/adminStepUpService.ts` (`requireAdminStepUp`) enforces
+  AAL2 person sessions with a fresh sign-in (default 900 s, no API key) on grant create/revoke/
+  extend, plan override, suspension/reactivation/session revocation, identity reconcile and
+  platform-admin role changes. Refusal: 403 `ADMIN_STEP_UP_REQUIRED` with reason
+  `api_key | mfa_required | stale_auth`. Exact window and mandatory MFA enrollment remain owner
+  policy decisions. Evidence: `b4-admin-step-up.test.ts`, `d1-admin-grant-api-matrix.test.ts`.
+- **B6/C7 retired give-access:** `POST /api/v1/admin/give-access` now answers `410
+  LEGACY_GIVE_ACCESS_RETIRED` with canonical replacements and writes nothing
+  (`legacyGiveAccessCompat.ts`, `giveAccessRoutes.ts`); `GiveAccessPanel` renders the canonical
+  `GrantManagementPanel`; plan override uses canonical `POST /api/v1/admin/plan-overrides`;
+  admin roles use `PUT /api/v1/admin/users/:userId/role`. `giveAccess()` remains only as a
+  deprecated in-process adapter for historical tests. Evidence: `b6-give-access-retired.test.ts`,
+  `b3-grant-management-panel.test.tsx`, `s27-platform-admin-management.test.tsx`.
+- **D1 matrix:** `d1-admin-grant-api-matrix.test.ts` fails instead of skipping in CI when
+  `LF_TEST_DATABASE_URL` is absent; `scripts/d1-admin-grant-matrix-ci.mjs` and
+  `docs/D1_ADMIN_GRANT_MATRIX.md` record the real-PostgreSQL coverage and CI step.
+- **D3 journeys:** `e2e/d3-admin-grant-journey.spec.ts` and
+  `e2e/d3-customer-billing-journey.spec.ts` (mocked APIs, no live billing).
+- **D4 comparison:** `scripts/grant-migration-report.mjs` compares current stored policy with the
+  proposed canonical resolver outcome per exported workspace; read-only, no writes.
+- **Not changed:** no prices, charges, Stripe mode, customer access or production data.

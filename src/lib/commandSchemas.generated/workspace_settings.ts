@@ -18,14 +18,7 @@ export const COMMAND_INPUT_SCHEMA = {
       "minimum": 1,
       "maximum": 28
     },
-    "taxRounding": {
-      "type": "string",
-      "enum": [
-        "half_up",
-        "half_even",
-        "down"
-      ]
-    },
+    "taxRounding": COMMAND_SCHEMA_PARTS.part_e29493a5bb50fe957ac3494cc586a19fbfab3b80d71c120910f602fabf52d130,
     "moneyDisplay": COMMAND_SCHEMA_PARTS.part169,
     "paymentTermDays": {
       "maxItems": 100,
