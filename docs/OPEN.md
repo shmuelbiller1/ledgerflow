@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-21 · Rows scanned: 2855 · Open: 809 (source-stated P0–P2: 110, unrated: 621, backlog P3: 78) · Decided: 29 · Done: 561 · Duplicates merged: 363
+Generated: 2026-12-21 · Rows scanned: 2855 · Open: 792 (source-stated P0–P2: 110, unrated: 604, backlog P3: 78) · Decided: 29 · Done: 578 · Duplicates merged: 363
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-21 · Rows scanned: 2855 · Open: 809 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 407 | listed and unticked in the source file |
-| In progress | 103 | started, not finished ([~]) |
+| Still open in its source | 397 | listed and unticked in the source file |
+| In progress | 96 | started, not finished ([~]) |
 | Waiting for an owner | 173 | questions/decisions that need the owner first |
 | Needs re-verification | 88 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **809** | sum of the rows above |
+| **Total open** | **792** | sum of the rows above |
 
-Severity coverage of those 809: **621 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
+Severity coverage of those 792: **604 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 28 still open in the code, 12 fixed in code (close candidates), 53 unclear; 0 cited rows not yet read. The other 716 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 28 still open in the code, 12 fixed in code (close candidates), 53 unclear; 0 cited rows not yet read. The other 699 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 28 code-verified-still-open rows are, judged from the code: 20 none · 1 P2 · 7 P3.
 
@@ -56,13 +56,13 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 38 |
 | P2 | 70 |
 | P3 | 78 |
-| unrated | 621 |
+| unrated | 604 |
 
 | Owner | Open |
 |---|---|
-| unassigned | 253 |
+| unassigned | 238 |
 | Owner | 176 |
-| AI #1 | 166 |
+| AI #1 | 164 |
 | AI #4 | 116 |
 | AI #3 | 70 |
 | AI #7 | 10 |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 
 | Status | Open |
 |---|---|
-| in-progress | 103 |
+| in-progress | 96 |
 | needs-owner | 173 |
 | needs-verification | 88 |
-| open | 407 |
+| open | 397 |
 | parked | 38 |
 
 ## Code check — 93 open rows read against the code (28 still open · 12 fixed · 53 unclear)
@@ -293,7 +293,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (621): the source states no severity — assign it in the check pass
+## Open — unrated (604): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -326,26 +326,11 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-562 | unrated | Owner | needs-owner | A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Reche | GitHub #1335 (A4) | no code cited | Checked 15 Dec on main 576aae2c4: scope all_owned_workspaces also covers workspaces the person owns later (platformGrantService.ts:261, coversFutureWorkspaces), and ownership is re-checked in the grant transaction (:390). Whether future-owned workspaces should be covered is the owner's call (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
 | OPEN-564 | unrated | Owner | needs-owner | A6 Inventory all quota/limit gates (seats, companies, storage, transactions where applicable, API, compute, AI credits/cost/rate caps); document exactly which are waived by which grant, retaining safety/security ceilings | GitHub #1335 (A6) | no code cited | Checked 15 Dec on main 576aae2c4: which gates each grant kind waives is a commercial choice the owner has not made yet (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
 | OPEN-565 | unrated | Owner | needs-owner | A7 Define Stripe as authority for actual payment/subscription lifecycle, not manual grants. An entitlement override cannot falsely claim charges stopped. Separate paid-plan status and complimentary access, define restore | GitHub #1335 (A7) | no code cited | Checked 15 Dec on main 576aae2c4: the four commercial decisions listed under "Open owner decisions" in docs/ADMIN_ACCESS_MODEL.md are still open (also docs/FOR_YOU.md). |
-| OPEN-568 | unrated | unassigned | in-progress | B3 Clear actions: grant free/complimentary access, grant tester access, extend/expire/revoke grant, choose scope, inspect before/after, optional credits with explicit amount/cost, distinguish subscription cancellation fr | GitHub #1335 (B3) | no code cited | GitHub #1335:0 · source ID B3 |
-| OPEN-569 | unrated | unassigned | in-progress | B4 Manage platform admin grant/revoke separately from tester/paid/free access, with explicit confirmation, least privilege, fresh authentication/MFA as appropriate, self/last-admin protection. Never make an ordinary test | GitHub #1335 (B4) | no code cited | GitHub #1335:0 · source ID B4 |
 | OPEN-570 | unrated | unassigned | in-progress | B5 Workspace detail and global defaults in the same admin navigation, not competing editors. Global defaults affect intended scope only; do not silently overwrite existing individual grants, balances, seats or paid subsc | GitHub #1335 (B5) | no code cited | GitHub #1335:0 · source ID B5 |
-| OPEN-571 | unrated | unassigned | in-progress | B6 Retire/redirect redundant UI only once canonical workflows are available. Clearly separate platform operations/telemetry, support, billing, user access and customer workspace settings. Use common UI primitives from #1 | GitHub #1335 (B6) | no code cited | GitHub #1335:0 · source ID B6 · #1333, #1333 |
 | OPEN-572 | unrated | unassigned | in-progress | B7 Customer-facing Billing/Usage/Team screens report the same effective policy, commercial plan and grant status as admin, with clear source/expiry/charges, not contradictory labels. — partly fixed in #1369 (verified on  | GitHub #1335 (B7) | no code cited | GitHub #1335:0 · source ID B7 · #1369 |
 | OPEN-576 | unrated | unassigned | in-progress | C4 Review authorization/RLS for grant, read/list and support operations, cross-workspace boundaries, guest/ordinary user denial, API keys, Flo, audit data and restore/export paths. Restore/import must not grant privilege | GitHub #1335 (C4) | no code cited | GitHub #1335:0 · source ID C4 |
 | OPEN-578 | unrated | unassigned | open | C6 Design safe migration/backfill of legacy bypassBilling, plan aliases, tester audit history and existing overrides; read-only discrepancy report and dry-run with uncertain cases flagged for owner rather than inferred.  | GitHub #1335 (C6) | no code cited | GitHub #1335:0 · source ID C6 |
-| OPEN-579 | unrated | unassigned | in-progress | C7 Remove or deprecate dormant overlapping write paths only after caller inventory, compatibility tests and independent review. Guard against new unapproved writers or divergent entitlement calculations. — [~] PARTIAL (r | GitHub #1335 (C7) | no code cited | GitHub #1335:0 · source ID C7 |
-| OPEN-580 | unrated | unassigned | in-progress | D1 Real DB/API regression matrix: normal/free/paid/tester/complimentary, before and after new workspace creation, selected vs all scope, member vs owner, expiry/revoke, paid subscription retained, credits/caps, role drif | GitHub #1335 (D1) | no code cited | GitHub #1335:0 · source ID D1 |
-| OPEN-582 | unrated | unassigned | open | D3 Browser customer/admin journeys: find tester by email, grant free access with explicit scope, verify effective rights and customer billing display, expire/revoke, check paid status, inspect audit history; mobile/light | GitHub #1335 (D3) | no code cited | GitHub #1335:0 · source ID D3 |
-| OPEN-583 | unrated | unassigned | open | D4 Compare current vs proposed policy against representative existing records using safe redacted/synthetic data. Report unresolved commercial decisions and migration discrepancies; owner approves any production rollout. | GitHub #1335 (D4) | no code cited | GitHub #1335:0 · source ID D4 |
 | OPEN-584 | unrated | unassigned | open | D5 Independent STRONG accounting/security/admin review, required CI, exact PR/commit/test links, before/after architecture and documented exceptions. Check items only with evidence; genuine blockers stay open. | GitHub #1335 (D5) | no code cited | GitHub #1335:0 · source ID D5 |
-| OPEN-588 | unrated | unassigned | open | E4 Onboarding/invitations: safely invite a tester/customer, show invite and registration status, resend verification or invitation when permitted, revoke expired/unused invites; no administrator-set or visible password,  | GitHub #1335 (E4) | no code cited | GitHub #1335:0 · source ID E4 |
-| OPEN-590 | unrated | unassigned | open | E6 Support roles: define least-privilege support read/triage, billing manager, access manager, security operator and platform owner responsibilities as justified by actual needs; implement scoped role capabilities only a | GitHub #1335 (E6) | no code cited | GitHub #1335:0 · source ID E6 |
-| OPEN-591 | unrated | unassigned | in-progress | E7 Customer and tester lifecycle views: tester cohort/label, purpose, grant start/end, contact/feedback and testing status, optional opt-in communication preferences, live vs isolated test environment, approved test data | GitHub #1335 (E7) | no code cited | GitHub #1335:0 · source ID E7 |
-| OPEN-593 | unrated | unassigned | open | E9 Customer support timeline: tickets, status, recent authorized diagnostic summaries, relevant account changes, grant and billing history, email delivery outcomes where available; redact sensitive contents, include time | GitHub #1335 (E9) | no code cited | GitHub #1335:0 · source ID E9 |
-| OPEN-594 | unrated | unassigned | open | E10 Usage and operational overview: registered/verified/active accounts and workspaces, recent signups, paid/free/tester counts, subscription status, actual usage/limits, storage, AI/API cost and credits, failed jobs/req | GitHub #1335 (E10) | no code cited | GitHub #1335:0 · source ID E10 |
-| OPEN-595 | unrated | unassigned | open | E11 Billing operations: show paid amount/currency/status, renewal and cancellation dates, invoices/receipts and outstanding payment status from verified provider records; link approved Stripe management workflows. No car | GitHub #1335 (E11) | no code cited | GitHub #1335:0 · source ID E11 |
-| OPEN-596 | unrated | unassigned | in-progress | E12 Account data rights: reuse secure export, retention, archive, deletion and recovery flows; reviewed admin-assisted requests with identity verification, legal/accounting retention and shared ownership safeguards; stat | GitHub #1335 (E12) | no code cited | GitHub #1335:0 · source ID E12 |
-| OPEN-597 | unrated | unassigned | open | E13 Operational customer notes/tags and communication: minimal access-controlled, audited support notes, tester grouping, relevant notifications/announcements and opt-in feedback follow-up; no sensitive profiling or auto | GitHub #1335 (E13) | no code cited | GitHub #1335:0 · source ID E13 |
 | OPEN-598 | unrated | unassigned | in-progress | E14 Admin dashboard/reporting: clear actionable summaries and filters, drill-down to canonical user/workspace detail, source timestamps, explicit unknowns, no mock metrics or contradictory duplicates. Export only necessa | GitHub #1335 (E14) | no code cited | GitHub #1335:0 · source ID E14 |
 | OPEN-599 | unrated | unassigned | in-progress | E15 Replace misleading "God Mode"/"Restrict" numeric presets with explicit grant/limit/suspension operations and confirmed before/after effective results. Trace whether legacy per-user limits are actually enforced; remov | GitHub #1335 (E15) | no code cited | GitHub #1335:0 · source ID E15 |
 | OPEN-600 | unrated | unassigned | open | E16 Add independent security/privacy review and regression evidence for >100 accounts, pagination and search, incomplete identity records, invite and suspended lifecycle, session revocation and stale credentials, delegat | GitHub #1335 (E16) | no code cited | GitHub #1335:0 · source ID E16 |
@@ -360,8 +345,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3170 | unrated | AI #1 | open | CR-D3 · Add-on prices are shown but nothing can buy them. Extra entity $39, client $19, rental unit $1.50 and Owner Advisor $29 appear on the pricing page, but no checkout/renewal was found. Resolve CR-D4 first: do not b | GitHub #1423 (CR-D3) | no code cited | GitHub #1423:0 · source ID CR-D3 |
 | OPEN-3171 | unrated | AI #1 | open | CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). Align commercial policy with the existing industry-independent coordinate model, rather than treating a property business as the default. | GitHub #1423 (CR-D4) | no code cited | GitHub #1423:0 · source ID CR-D4 |
 | OPEN-3172 | unrated | AI #1 | open | CR9 (P3) · Implement the approved industry-neutral commercial capacity policy (after CR-D4). Inventory every use of rental-unit, firm-client and entity plan fields in pricing, admin/billing, effective entitlement, comman | GitHub #1423 (CR9) | no code cited | GitHub #1423:0 · source ID CR9 |
-| OPEN-3173 | unrated | AI #1 | open | CR10 (P3) · Protect capacity for large reports (from the review). Benchmark before setting workload limits; use synthetic isolated books with 100/1,000/10,000 dimension values, increasing actual journal lines (e.g. 10k/1 | GitHub #1423 (CR10) | no code cited | GitHub #1423:0 · source ID CR10 |
-| OPEN-3178 | unrated | AI #1 | open | CR5 (P3) · The Free plan's seat count disagrees. The plan lists 1; invitations use `seatLimitFor`, which never goes below 5; `workspace.addmember` uses a different capacity calculation. Owner approves the actual seat pol | GitHub #1423 (CR5) | no code cited | GitHub #1423:0 · source ID CR5 · #1335 |
 | OPEN-3179 | unrated | AI #1 | open | CR6 (P2) · Several plan limits are shown but not enforced. `planCapacity.ts` has gates for entities, firm clients, rental units, payment volume and storage, with no production callers found for these resources; storage u | GitHub #1423 (CR6) | no code cited | GitHub #1423:0 · source ID CR6 · #1335 |
 | OPEN-3182 | unrated | AI #1 | open | CR11 (P3) · Evidence-based per-plan cost and pricing model (before final price decisions). Use the owner's `LedgerFlow_AI_Testing_Complete_Archive.md` and saved repo evaluation evidence: latest Luna-only 104 questions, 1 | GitHub #1423 (CR11) | no code cited | GitHub #1423:0 · source ID CR11 |
 | OPEN-3194 | unrated | unassigned | open | An execution ID on every turn, linking model attempts, tool calls, verification, proposal outcome and feedback. | GitHub #1456 | no code cited | GitHub #1456:0 |
@@ -643,13 +626,13 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1054 | unrated | Owner | needs-owner | Plaid and the AI provider (the account whose key is in Vercel): turn on two-step the same way. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1317 |
 | OPEN-1055 | unrated | Owner | needs-owner | Passwords: a different long password for each of these, kept in a password manager. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1318 |
 | OPEN-1057 | unrated | Owner | needs-owner | Two-step sign-in: on by default or not? (3 Dec 2026) — your decision | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1328 |
-| OPEN-1059 | unrated | Owner | needs-owner | SEC-12 alerts are live (3 Dec); one gap needs a Supabase setting later | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1336 |
-| OPEN-1060 | unrated | Owner | needs-owner | 12 Dec — PQ-3 step 2 (removing the old HS256 sign-in path) cannot be checked yet | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1340 |
-| OPEN-1062 | unrated | Owner | needs-owner | 13 Dec — INT-1 Shopify needs your own Shopify app (Composio has none for Shopify) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1357 |
-| OPEN-1063 | unrated | Owner | needs-owner | Create a free app in the Shopify Dev Dashboard, with read-only order access (`read_orders`; `read_all_orders` if | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1361 |
-| OPEN-1064 | unrated | Owner | needs-owner | Set its redirect URL to `https://backend.composio.dev/api/v1/auth-apps/add`. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1363 |
-| OPEN-1065 | unrated | Owner | needs-owner | Put its Client ID and Secret into a Composio auth config for Shopify (in the Composio dashboard, not in chat). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1364 |
-| OPEN-3135 | unrated | Owner | needs-owner | 15 Dec — TRUTH_AUDIT: NEEDS-OWNER questions from code audit | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1408 |
+| OPEN-1059 | unrated | Owner | needs-owner | SEC-12 alerts are live (3 Dec); one gap needs a Supabase setting later | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1337 |
+| OPEN-1060 | unrated | Owner | needs-owner | 12 Dec — PQ-3 step 2 (removing the old HS256 sign-in path) cannot be checked yet | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1341 |
+| OPEN-1062 | unrated | Owner | needs-owner | 13 Dec — INT-1 Shopify needs your own Shopify app (Composio has none for Shopify) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1358 |
+| OPEN-1063 | unrated | Owner | needs-owner | Create a free app in the Shopify Dev Dashboard, with read-only order access (`read_orders`; `read_all_orders` if | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1362 |
+| OPEN-1064 | unrated | Owner | needs-owner | Set its redirect URL to `https://backend.composio.dev/api/v1/auth-apps/add`. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1364 |
+| OPEN-1065 | unrated | Owner | needs-owner | Put its Client ID and Secret into a Composio auth config for Shopify (in the Composio dashboard, not in chat). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1365 |
+| OPEN-3135 | unrated | Owner | needs-owner | 15 Dec — TRUTH_AUDIT: NEEDS-OWNER questions from code audit | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1409 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1072 | unrated | AI #3 | open | P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready". | docs/TODO_2.md (P2-6) | no code cited | docs/TODO_2.md:22 · source ID P2-6 |
 | OPEN-1073 | unrated | AI #3 | open | P2-7 Accountant journey: invite an accountant → they see a queue of what needs them (questions, approvals, adjustments) → they sign off a period. | docs/TODO_2.md (P2-7) | no code cited | docs/TODO_2.md:23 · source ID P2-7 |
@@ -1034,7 +1017,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1032 | unrated | Owner | decided | 11 Nov — one rule I chose with a default: tax details do not cross a country border (AI #1, issue #628) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1055 · #628 |
 | OPEN-1036 | unrated | Owner | decided | 15 Nov — outside security scans (your OK given: "so add it") | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1106 |
 | OPEN-1037 | unrated | Owner | decided | 16 Nov — account routes become commands: two defaults taken (person scope, API keys) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1129 |
-| OPEN-1058 | unrated | Owner | decided | Done 3 Dec: accounts locked and `main` protected | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1333 |
+| OPEN-1058 | unrated | Owner | decided | Done 3 Dec: accounts locked and `main` protected | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1334 |
 
 ## Duplicates merged (363) — same code site, one canonical row above
 
@@ -1749,7 +1732,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (561) — kept for audit, not counted as open
+## Done (578) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1953,7 +1936,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-402 | P3 | unassigned | W11 · The per-person daily limit on address lookups is read-then-set, not atomic · #1069 · _Read_ | GitHub #1321 (W11) | GitHub #1321:0 · source ID W11 · #1069 |
 | OPEN-403 | P3 | unassigned | W12 · The re-encryption report counts a failed commit as both "failed" and "concurrent" · #1127 (SEC-7) · _Read_ | GitHub #1321 (W12) | GitHub #1321:0 · source ID W12 · #1127 |
 | OPEN-404 | P3 | unassigned | W13 · Lease schedule: the setting is a percent (5.5), the calculator takes a fraction (0.055) · #1089 (EXT-1) · _Read, latent_ · fixed in #1389 (7d5f13090) | GitHub #1321 (W13) | GitHub #1321:0 · source ID W13 · #1089, #1389 |
-| … | | | 361 more done rows (see `--json`) | | |
+| … | | | 378 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -3069,16 +3052,16 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1333 | 38 |
 | docs/coordination/AI-3.md | 37 |
 | docs/TODO_2.md | 33 |
-| GitHub #1335 | 27 |
 | GitHub #1456 | 27 |
 | docs/coordination/AI-4.md | 12 |
+| GitHub #1335 | 12 |
 | GitHub #1325 | 10 |
 | GitHub #1067 | 10 |
 | docs/coordination/AI-7.md | 10 |
-| GitHub #1423 | 9 |
 | docs/coordination/AI-6.md | 8 |
 | GitHub #1319 | 8 |
 | GitHub #1477 | 8 |
+| GitHub #1423 | 7 |
 | docs/coordination/AI-10.md | 7 |
 | docs/coordination/AI-2.md | 7 |
 | GitHub #1329 | 6 |
@@ -3104,4 +3087,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-8.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-21T19:45:12.638Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-21T19:57:07.030Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
