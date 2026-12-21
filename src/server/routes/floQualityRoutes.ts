@@ -22,6 +22,7 @@ import { z } from '../../lib/validation';
 import { requestUser } from '../auth/requestUser';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { authenticate, requireAdmin } from '../http/serverKit';
+import { requireAdminStepUp } from '../services/adminStepUpService';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { RETENTION_NOTICE, addDays } from '../../lib/floQuality/retention';
 import type { FeedbackRatingRow } from '../../lib/floQuality/metrics';
@@ -232,7 +233,7 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
     } catch (error) { send(res, error); }
   });
 
-  app.get('/api/v1/admin/flo/executions/:executionId/diagnostics', authenticate, requireAdmin, async (req, res) => {
+  app.get('/api/v1/admin/flo/executions/:executionId/diagnostics', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const grantId = typeof req.query.grantId === 'string' ? req.query.grantId : '';
       if (!grantId) throw Object.assign(new Error('An emergency grant is required for cleaned diagnostics'), { status: 403, code: 'GRANT_REQUIRED' });
@@ -265,7 +266,7 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
     } catch (error) { send(res, error); }
   });
 
-  app.get('/api/v1/admin/flo/feedback/:feedbackId/content', authenticate, requireAdmin, async (req, res) => {
+  app.get('/api/v1/admin/flo/feedback/:feedbackId/content', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const feedbackId = String(req.params.feedbackId);
       const executionId = typeof req.query.executionId === 'string' ? req.query.executionId : '';
@@ -308,7 +309,7 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
     } catch (error) { send(res, error); }
   });
 
-  app.post('/api/v1/admin/flo/emergency', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/flo/emergency', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const parsed = z.object({
         workspaceId: z.string().min(1).max(128),
@@ -339,7 +340,7 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
    * The second signature. Only a *different* signed-in admin can approve, and the approver's identity is
    * their session's — nothing in the body decides it. Until this answers, the grant reveals nothing.
    */
-  app.post('/api/v1/admin/flo/emergency/:grantId/approve', authenticate, requireAdmin, async (req, res) => {
+  app.post('/api/v1/admin/flo/emergency/:grantId/approve', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const me = actor(req);
       const grant = await approveEmergencyGrant(live, {
