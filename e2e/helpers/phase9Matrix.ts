@@ -22,8 +22,6 @@ export interface MatrixSurface {
   checkPhoneNav?: boolean;
   /** Customer portal is intentionally English LTR whatever the app language is. */
   forceLtr?: boolean;
-  /** Customer portal's invoices table has a documented pre-existing phone-width document scroll. */
-  allowPhoneDocumentOverflow?: boolean;
   /** Re-opens a shell overlay that a viewport change closes (for example the mobile sheet). */
   prepareCell?: (page: Page, width: number) => Promise<void>;
 }
@@ -60,11 +58,9 @@ async function assertCell(
   }
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  if (!(surfaceState.allowPhoneDocumentOverflow && width <= 390)) {
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${label} ${width} ${theme} ${language}: document horizontal overflow`)
-      .toBeLessThanOrEqual(1);
-  }
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${label} ${width} ${theme} ${language}: document horizontal overflow`)
+    .toBeLessThanOrEqual(1);
   const boxIssues = await scrollBoxProblems(surfaceState.surface);
   expect(boxIssues, `${label} ${width} ${theme} ${language}: unbounded horizontal scroll boxes`).toEqual([]);
   if (surfaceState.checkPhoneNav && width <= 390) {

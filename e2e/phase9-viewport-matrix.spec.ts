@@ -162,7 +162,22 @@ test.describe('Phase 9 viewport matrix: public, onboarding and shell overlays', 
     await page.goto('/c/portal-token', { waitUntil: 'domcontentloaded' });
     const main = page.locator('main').first();
     await expect(main.getByRole('heading', { name: /Invoices for/ })).toBeVisible({ timeout: 30_000 });
-    await runMatrix(page, testInfo, 'customer-portal', { surface: main, forceLtr: true, allowPhoneDocumentOverflow: true });
+    await runMatrix(page, testInfo, 'customer-portal', { surface: main, forceLtr: true });
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const scroller = page.getByRole('region', { name: 'Your invoices' });
+      await expect(scroller).toHaveAttribute('tabindex', '0');
+      const lastLink = scroller.getByRole('link', { name: /View and pay invoice INV-2026-0271/ });
+      await lastLink.focus();
+      await expect(lastLink).toBeFocused();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+      const linkBox = await lastLink.boundingBox();
+      expect(linkBox, `portal final column reachable at ${width}px`).not.toBeNull();
+      expect(linkBox!.x).toBeGreaterThanOrEqual(-1);
+      expect(linkBox!.x + linkBox!.width).toBeLessThanOrEqual(width + 1);
+      const scroll = await scroller.evaluate(el => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+      if (scroll.scrollWidth > scroll.clientWidth) expect(scroll.scrollWidth - scroll.clientWidth).toBeGreaterThan(0);
+    }
   });
 
   test('feedback dialog across all widths, themes and languages', async ({ page }, testInfo) => {

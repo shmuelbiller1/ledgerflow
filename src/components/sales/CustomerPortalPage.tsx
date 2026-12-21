@@ -185,7 +185,7 @@ columns={[
             {quoteRows.length > 0 && (
               <section aria-label="Quotes and proposals" className="space-y-2 pt-2">
                 <h2 className="text-lg font-bold">Estimates &amp; proposals</h2>
-                <div className="overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+                <div className="overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)]" role="region" aria-label="Quotes and proposals" tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
                   <RowTable
                     rowHeaderColumn={false}
                     rowClassName="border-t border-[var(--line)]"

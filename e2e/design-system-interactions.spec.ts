@@ -282,3 +282,62 @@ test('High contrast preference applies stronger tokens and a 3px keyboard ring i
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   }
 });
+
+for (const viewport of VIEWPORTS) {
+  for (const theme of ['light', 'dark'] as const) {
+    for (const language of ['en', 'he'] as const) {
+      test(`module tabs move aria-current and selected weight together: ${viewport.label} ${theme} ${language}`, async ({ page }) => {
+        await initGuest(page);
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await page.goto('/#transactions', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
+        await page.evaluate(async ({ nextTheme, nextLanguage }) => {
+          const mod = '/src/stores/useUIStore.ts';
+          const { useUIStore } = await import(/* @vite-ignore */ mod) as typeof import('../src/stores/useUIStore');
+          useUIStore.getState().setTheme(nextTheme);
+          useUIStore.getState().setLanguage(nextLanguage);
+        }, { nextTheme: theme, nextLanguage: language });
+        await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /\bdark\b/ : /\blight\b/);
+        await expect(page.locator('html')).toHaveAttribute('dir', language === 'he' ? 'rtl' : 'ltr');
+
+        const nav = page.locator('[data-testid="module-navigation"]');
+        await expect(nav).toBeVisible({ timeout: 30_000 });
+        const tabs = nav.getByRole('button');
+        const tabCount = await tabs.count();
+        expect(tabCount).toBeGreaterThanOrEqual(2);
+        const activeIndex = await tabs.evaluateAll(elements => elements.findIndex(element => element.getAttribute('aria-current') === 'page'));
+        expect(activeIndex).toBeGreaterThanOrEqual(0);
+        const active = tabs.nth(activeIndex);
+        const other = tabs.nth(activeIndex === 0 ? 1 : 0);
+        await expect(active).toHaveAttribute('aria-current', 'page');
+        await expect(other).not.toHaveAttribute('aria-current', 'page');
+        await settled(active);
+        await settled(other);
+        expect((await look(active)).fontWeight).toBe('600');
+        expect((await look(other)).fontWeight).toBe('500');
+
+        await other.hover();
+        expect((await look(other)).fontWeight).toBe('500');
+        await other.focus();
+        await expect(other).toBeFocused();
+
+        const labels = await tabs.evaluateAll(elements => elements.map(element => {
+          const label = element.querySelector('span');
+          return label ? { text: label.textContent || '', overflow: label.scrollWidth - label.clientWidth } : { text: '', overflow: 0 };
+        }));
+        expect(labels.filter(label => label.overflow > 1)).toEqual([]);
+
+        await other.click();
+        await expect(other).toHaveAttribute('aria-current', 'page');
+        await expect(other).toHaveAttribute('data-state', 'active');
+        await expect(active).not.toHaveAttribute('aria-current', 'page');
+        await expect(active).toHaveAttribute('data-state', 'inactive');
+        await settled(other);
+        await settled(active);
+        await expect.poll(async () => (await look(other)).fontWeight).toBe('600');
+        await expect.poll(async () => (await look(active)).fontWeight).toBe('500');
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+      });
+    }
+  }
+}

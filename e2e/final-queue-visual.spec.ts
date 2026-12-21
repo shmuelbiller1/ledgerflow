@@ -183,13 +183,10 @@ async function checkFinalQueueScreen(page: Page, screen: FinalQueueScreen, width
   expect(audit.violations.map(v => [v.id, v.nodes.map(n => n.target)]),
     audit.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(',')}`).join(' ||| ') || 'no axe violations').toEqual([]);
   // No sideways scroll of the page itself at the real width. #main-content may scroll wide tables
-  // internally — that is the app's own phone behaviour for report tables and is identical on the
-  // base commit — so, like visual-regression.spec.ts, only the document is checked here. The
-  // standalone customer portal is the one page whose document itself scrolls sideways at phone
-  // width, identically on the base commit (the invoices table's min-content is wider than 390px);
-  // that pre-existing state is recorded, not regressed.
-  if (!(screen.signedOut && width === 390))
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  // internally — that is the app's own phone behaviour for report tables — so only the document is
+  // checked here. The customer portal's invoice and quote tables now scroll inside bounded,
+  // keyboard-focusable regions, so the document check applies to it at every width too.
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   await page.waitForLoadState('networkidle');
   if (screen.grid) {
     // a virtual grid renders what the viewport shows; the inner scroll never settles, so capture
