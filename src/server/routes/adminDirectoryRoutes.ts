@@ -14,6 +14,7 @@ import {
   createPlatformGrant,
   extendPlatformGrant,
   listPlatformGrants,
+  previewPlatformGrant,
   revokePlatformGrant,
 } from '../services/platformGrantService';
 import {
@@ -40,7 +41,7 @@ const SuspendBody = z.object({ reason: reasonField });
 const RevokeSessionsBody = z.object({ reason: reasonField });
 const operationIdField = z.string().trim().min(8).max(64).optional();
 
-export const GrantCreateBody = z.object({
+const GrantFieldsBase = z.object({
   email: z.string().trim().toLowerCase().email().optional(),
   uid: z.string().trim().optional(),
   kind: z.enum(['tester', 'complimentary']),
@@ -52,7 +53,12 @@ export const GrantCreateBody = z.object({
   reason: reasonField,
   purpose: z.string().trim().max(500).optional(),
   operationId: operationIdField,
-}).superRefine((val, ctx) => {
+});
+
+function validateGrantShape(
+  val: { email?: string; uid?: string; kind: 'tester' | 'complimentary'; level?: 'full' | 'growth' | 'pro'; scope: 'all_owned_workspaces' | 'selected_workspaces'; workspaceIds?: string[] },
+  ctx: z.RefinementCtx,
+) {
   if (!val.email && !val.uid) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['email'], message: 'Provide the email or user id of the person' });
   }
@@ -65,7 +71,10 @@ export const GrantCreateBody = z.object({
   if (val.kind === 'tester' && val.level) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['level'], message: 'A tester grant does not raise the plan meter; omit level' });
   }
-});
+}
+
+export const GrantCreateBody = GrantFieldsBase.superRefine(validateGrantShape);
+export const GrantPreviewBody = GrantFieldsBase.omit({ reason: true, operationId: true }).superRefine(validateGrantShape);
 
 export const GrantExtendBody = z.object({ expiresAt: z.string().datetime(), reason: reasonField, operationId: operationIdField });
 export const GrantRevokeBody = z.object({ reason: reasonField, operationId: operationIdField });
@@ -225,6 +234,30 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       let grants = await listPlatformGrants(db, uid);
       if (!includeEnded) grants = grants.filter(g => g.status === 'active');
       res.json({ status: 'success', data: grants.slice(0, 200) });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  // B3: read-only before/after preview of a proposed grant (no writes, no audit row).
+  app.post('/api/v1/admin/platform-grants/preview', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const body = GrantPreviewBody.parse(req.body);
+      const target = body.uid
+        ? await resolveTarget(body.uid)
+        : await resolveTargetByEmail(body.email!);
+      if (!target) return sendError(res, 'No account uses this email', 404);
+      const result = await previewPlatformGrant(getDb(), {
+        uid: target.uid,
+        email: target.email || '',
+        kind: body.kind,
+        ...(body.level ? { level: body.level } : {}),
+        scope: body.scope,
+        ...(body.scope === 'selected_workspaces' ? { workspaceIds: body.workspaceIds } : {}),
+        durationDays: body.durationDays ?? null,
+        expiresAt: body.expiresAt ? new Date(body.expiresAt).toISOString() : null,
+      });
+      res.json({ status: 'success', data: result });
     } catch (err) {
       handleApiError(res, err);
     }

@@ -38,7 +38,9 @@ test('EU-I3: what stops an invoice from being saved', () => {
 test('EU-I3: the hand-off is a draft with the same lines and total', () => {
   assert.deepEqual(toInvoiceDraft(base), {
     customerName: 'Acme Ltd', number: '7', date: '2026-11-16', dueDate: '2026-11-30', currency: 'USD', status: 'draft',
-    taxRate: 17, amountCents: 33_930,
+    taxRate: 17, amountCents: 33_930, lineSumCents: 29_000, discountCents: 0, taxAmountCents: 4_930,
+    taxInclusive: true, taxVersion: 2, pricesIncludeTax: false, taxTreatment: 'standard',
+    taxBreakdown: [{ name: 'Tax', rate: 17, taxCents: 4_930 }],
     items: [
       { id: 'free-1', description: 'Logo design', quantity: 2, rateCents: 12_050, amountCents: 24_100, accountId: '' },
       { id: 'free-2', description: 'Business cards', quantity: 1, rateCents: 4_900, amountCents: 4_900, accountId: '' },

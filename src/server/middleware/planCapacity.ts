@@ -8,6 +8,7 @@ import { getDb, requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
 import { monthlyEntriesUsed, monthlyEntryLimit } from '../quotaMeter';
 import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
+import { pendingInviteSeats, resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
 
 export type MeteredResource =
   | 'entities'
@@ -127,17 +128,18 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
           });
         }
       } else if (resource === 'seats') {
-        const seatCap = wsData.concurrentUserLimit || wsData.maxSeats || limits.seats;
-        const members = wsData.members || [];
-        const memberCount = Array.isArray(members) ? members.length : 1;
-
-        if (memberCount >= seatCap) {
+        // CR5 + #1335 B7: the one seat-policy answer shared with workspace.invite,
+        // invite.accept, workspace.addmember and the billing/usage screens. The plan floor (5 on
+        // Free), an explicit maxSeats, the effective plan (expired/revoked grants stop widening),
+        // the creator counted once and pending invitations all come from the same helper.
+        const seat = await resolveWorkspaceSeatPolicy(db, workspaceId, wsData);
+        if (!seat.bypassed && seat.usedSeats >= seat.maxSeats) {
           return res.status(402).json({
             status: 'error',
-            message: `Payment Required: Plan user seat limit reached (${memberCount}/${seatCap}). Upgrade workspace plan to invite more team members.`,
+            message: `Payment Required: Plan user seat limit reached (${seat.usedSeats}/${seat.maxSeats}). Upgrade workspace plan to invite more team members.`,
             code: 'SEAT_CAPACITY_EXCEEDED',
-            cap: seatCap,
-            current: memberCount,
+            cap: seat.maxSeats,
+            current: seat.usedSeats,
           });
         }
       } else if (resource === 'storage') {
@@ -381,6 +383,11 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
 
   const rentalUnitsFromWs = Array.isArray(ws.rentalUnits) ? ws.rentalUnits.length : 0;
   const assistant = (await assistantUsage(db, workspaceId, ws))!;
+  const pendingInvites = await pendingInviteSeats(db, workspaceId, query => query.get());
+  const memberSet = new Set<string>([
+    ...(Array.isArray(ws.members) ? ws.members.map(String) : []),
+    String(ws.uid || 'owner'),
+  ]);
 
   return {
     plan,
@@ -415,7 +422,9 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
       reliable: false,
     },
     seats: {
-      used: Array.isArray(ws.members) ? ws.members.length : 1,
+      // CR5: the same occupied-seat count as the invitation command, member-add gate and billing
+      // status: unique members plus the creator plus pending, unexpired invitations.
+      used: memberSet.size + pendingInvites,
       // the same seat-limit rule the invite command and the billing status payload resolve
       // (B7 review P1): the effective plan's limit, with the raw fields only as a floor
       limit: seatLimitFor(plan, ws.maxSeats),

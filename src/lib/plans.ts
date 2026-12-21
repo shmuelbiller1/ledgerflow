@@ -79,7 +79,7 @@ export const PLANS: Plan[] = [
     },
     features: [
       'Unlimited ledger entries & bank rules',
-      '1 company · unlimited rental units',
+      '1 company · unlimited custom dimensions & labels',
       '1 person · 500 MB document vault',
       'All standard reports & English/Hebrew invoices',
     ],
@@ -102,7 +102,7 @@ export const PLANS: Plan[] = [
     },
     features: [
       'Unlimited entries & calibrated auto-posting',
-      'Up to 5 firm clients · unlimited rental units',
+      'Up to 5 firm clients · unlimited custom dimensions & labels',
       '5 people · $50k/mo payment volume tier',
       'Bank import, Pay-by-Bank (ACH) & multi-currency',
     ],
@@ -125,7 +125,7 @@ export const PLANS: Plan[] = [
     },
     features: [
       'Unlimited entries · 3 companies',
-      '25 firm clients · unlimited rental units',
+      '25 firm clients · unlimited custom dimensions & labels',
       'Owner Advisor (late-payer & hiring scenarios)',
       'Self-balancing labels, payroll, stock & lender pack',
     ],
@@ -148,7 +148,7 @@ export const PLANS: Plan[] = [
     },
     features: [
       'Up to 50 consolidated companies & NCI eliminations',
-      '250 firm clients · unlimited rental units',
+      '250 firm clients · unlimited custom dimensions & labels',
       'Zero vendor payout platform fee · 0.10% card tier',
       'Tamper-evident hash chain, US+IL dual tax & two-person rule',
     ],

@@ -261,6 +261,20 @@ These are two sequential observations per synthetic fixture, local Node v22 and 
 
 These are single runs, Node v22 and disposable PostgreSQL 17.7 on x86-64, with injected identity, USD only, one workspace and one request at a time. Helper generation excludes database inserts; report times exclude setup and cleanup. Trial balance precedes the pivot and can warm database/OS caches; application cache is invalidated. Node-only CPU and RSS snapshots are emitted, not peak or DB resources. Two 5,000-entry fixture deletes logged 10.5 and 11.4 seconds, outside reported request times and not a production deletion benchmark. The harness checks its fixture was removed. These numbers do not establish real posting behavior, concurrency, hosted capacity, representative costs or percentiles, and they justify no new limit.
 
+## CR10 synthesis: what the saved benchmark evidence supports (collated for #1423)
+
+All CR10 runs above are local, disposable synthetic fixtures (PostgreSQL 17.7, Node 22, 2–4 GiB host, injected identities). They are not hosted percentiles, production user capacities or provider costs, and they do not set a workload limit.
+
+| Area | Best local observations saved | Still missing before a limit or queue decision |
+|---|---|---|
+| P&L / report reads | 10k entries: 313–374 ms single; 100k lines: 5,635 ms single, 10,979 ms wall at four concurrent requests | Hosted provider tier, 10/50/100/500-user staged runs, p95/p99, mixed workspaces, error rates and DB/Vercel resource telemetry |
+| Label pivots | 1,000 values / 10k entries: ~278–455 ms single; 10,000 values: 1,678 ms; 50k/100k entries: 5,682/11,993 ms; 4-axis aligned fixtures checked every column | True industry-equivalent business workloads, hierarchical/self-balancing postings, concurrency beyond one for large pivots, query plans and provider cost |
+| Writes and imports | 160 entries: 493 ms serial / 542 ms wall at 4; 160 customers: 204 ms serial / 380 ms wall at 4; replay and rejection checks passed | Large files, transaction imports, long mixed runs, hosted auth/network and safe throughput ceilings |
+| Close / tax | Hard close 10k/20k entries: 193/303 ms; tax preview 10k/20k invoices: 69–188 ms | Complex multi-account/multi-jurisdiction fixtures, concurrent close/tax load, real filing validation and hosted cost |
+| Self-balancing-generated lines | 5k entries / 1k values: helper 54 ms, trial balance 149 ms, pivot 229 ms (seeded directly) | Actual posting path, hierarchy, mixed axes and concurrency |
+
+What this supports today: keep reports complete and untruncated; measure query plans and consider report caching/coalescing and pagination for large books; define explicit refusal/queue behaviour only after hosted measurements. It does **not** justify a production concurrency cap, report-size limit, fair-scheduling policy or overage price. The full evidence-based pricing worksheet that uses these observations is [`docs/COST_AND_PRICING_MODEL.md`](COST_AND_PRICING_MODEL.md).
+
 ## F-6 and R-5 timing gates under shared CI load (20 Dec 2026)
 
 Both timing gates previously failed once on a shared GitHub runner when another parallel job paused the

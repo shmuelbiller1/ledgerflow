@@ -203,17 +203,33 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
     assert.strictEqual(clientRes.jsonBody.code, 'FIRM_CLIENT_CAPACITY_EXCEEDED');
     assert.strictEqual(clientNext, false);
 
+    // CR5: the Free plan has a floor of 5 seats on every entry point, so five occupied seats are
+    // allowed and the sixth is refused with the same 5-seat limit the screens report.
+    const emptyQuery = (): Record<string, unknown> => ({ where: emptyQuery, get: async () => ({ docs: [] }) });
+    const freeSeats = (members: string[]) => ({
+      collection: (name: string) => name === 'workspaces'
+        ? { doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan: 'free', uid: 'owner-1', members }) }) }) }
+        : { where: emptyQuery },
+    });
+    const seatOk = makeRes();
+    let seatOkNext = false;
+    await requirePlanCapacity('seats', freeSeats(['user-1', 'user-2', 'user-3']))(
+      { params: { workspaceId: 'ws-seat-cap-ok' } } as unknown as Request, seatOk, () => { seatOkNext = true; },
+    );
+    assert.strictEqual(seatOkNext, true, 'the 4th occupied seat of the Free floor of 5 can still add one');
+    assert.strictEqual(seatOk.statusCode, 200);
+
     const seatRes = makeRes();
     let seatNext = false;
-    await requirePlanCapacity('seats', {
-      collection: () => ({
-        doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan: 'free', members: ['user-1'] }) }) }),
-      }),
-    })({ params: { workspaceId: 'ws-seat-cap-test' } } as unknown as Request, seatRes, () => {
-      seatNext = true;
-    });
+    await requirePlanCapacity('seats', freeSeats(['user-1', 'user-2', 'user-3', 'user-4']))(
+      { params: { workspaceId: 'ws-seat-cap-test' } } as unknown as Request, seatRes, () => {
+        seatNext = true;
+      },
+    );
     assert.strictEqual(seatRes.statusCode, 402);
     assert.strictEqual(seatRes.jsonBody.code, 'SEAT_CAPACITY_EXCEEDED');
+    assert.strictEqual(seatRes.jsonBody.cap, 5, 'the Free plan floor is 5, not 1');
+    assert.strictEqual(seatRes.jsonBody.current, 5, 'owner + 4 members fill the 5-seat floor');
     assert.strictEqual(seatNext, false);
   });
 });

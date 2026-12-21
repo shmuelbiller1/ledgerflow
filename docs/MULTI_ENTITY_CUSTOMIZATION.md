@@ -41,4 +41,15 @@ Path B's existing scoped command surface supports `workspace.dimensionaxes` and 
 
 Path A has `workspace.apicreate`, a person-scoped developer API command. Its tests prove that an unscoped API-key identity can create a workspace while a workspace-scoped key is refused (`src/tests/workspace-api-commands.test.ts`). This is not a workspace-scoped seller key provisioning flow, and it does not create a group membership or invite. Do not claim Path A seller-key tenant provisioning is complete; confirm the intended seller credential/provisioning model before broadening this person-scope permission.
 
-The onboarding wizard currently offers chart templates and dimension-axis presets, including real-estate, multi-brand e-commerce and regional-distributor charts/axes. Those presets do **not** create legal-entity/world nodes, property/location nodes, tax registrations/profiles, facts, auto-categorization rules, or enable extensions. A complete guided blueprint flow that collects those values remains future work. Do not imply that a preset creates compliant tax registrations unless it explicitly collects and validates that data.
+The onboarding wizard offers chart templates and dimension-axis presets, including real-estate, multi-brand e-commerce and regional-distributor charts/axes. It also offers an optional **multi-entity blueprint** section (`src/lib/multiEntityBlueprints.ts`, wired in `src/components/onboarding/SetupWizard.tsx`): the owner picks a blueprint, sees its axes, sample values and setup notes, and the wizard saves the axes with `workspace.dimensionaxes` and the sample values with `workspace.dimensionnodes`. The preset does **not** create tax profiles or registrations, legal-entity facts, auto-categorization rules, or enable extensions; the sample values are named “Replace with …” and the UI says real tax/legal details must be added before posting. Component and command-input tests are in `src/tests/multi-entity-blueprint-ui.test.tsx` and `src/tests/multi-entity-blueprints.test.ts`. Tax registrations still require the owner to enter real values in Settings → Tax profiles.
+
+## Seller billing and metering foundation
+
+`src/lib/sellerBilling.ts` provides pure metering for a seller's separate client workspaces (Path A) and builds a draft invoice in the main `Invoice` model shape from caller-supplied rates. Path B world values are counted for visibility only and are not extra books. No prices or charges are chosen, and no durable seller-billing table or automatic invoice run exists yet. See [`SELLER_BILLING_METERING.md`](SELLER_BILLING_METERING.md) for units, limitations and owner decisions.
+
+## Still open in #1319
+
+- A posted Path B world-elimination command (report-level elimination exists; self-balancing is not a substitute).
+- A workspace-scoped seller API-key flow that provisions Path A client workspaces end-to-end.
+- A full group dashboard for managing 15+ entities (entity profiles with parent-company fields exist).
+- Seller billing production records, scheduling, and UI (foundation and design only).

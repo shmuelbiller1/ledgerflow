@@ -43,6 +43,22 @@ interface PlatformAdminRow {
   updatedAt?: string;
 }
 
+interface GrantPreviewResult {
+  ok: boolean;
+  blockingReason: string | null;
+  coversFutureWorkspaces: boolean;
+  rejectedWorkspaceIds: string[];
+  stillBilled: string[];
+  expiresAt: string | null;
+  workspaces: Array<{
+    id: string;
+    name: string;
+    before: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean };
+    after: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean };
+    stillBilled: boolean;
+  }>;
+}
+
 interface GrantableWorkspace {
   id: string;
   name: string;
@@ -93,6 +109,8 @@ export function GrantManagementPanel() {
   const [includeEnded, setIncludeEnded] = useState(false);
   const [busyGrantId, setBusyGrantId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [preview, setPreview] = useState<GrantPreviewResult | null>(null);
 
   // create form
   const [grantEmail, setGrantEmail] = useState('');
@@ -232,6 +250,45 @@ export function GrantManagementPanel() {
     }
   };
 
+  const previewPayload = (): Record<string, unknown> | null => {
+    const normalizedEmail = grantEmail.trim().toLowerCase();
+    if (!normalizedEmail) { toast.error('Enter the account email first.'); return null; }
+    if (grantScope === 'selected_workspaces' && (workspaceLookupEmail !== normalizedEmail || selectedWorkspaceIds.length === 0)) {
+      toast.error('Load this account’s workspaces and select at least one before previewing access.');
+      return null;
+    }
+    return {
+      email: normalizedEmail,
+      kind: grantKind,
+      ...(grantKind === 'complimentary' ? { level: grantLevel } : {}),
+      scope: grantScope,
+      ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : {}),
+      ...(grantDuration ? { durationDays: Number(grantDuration) } : {}),
+    };
+  };
+
+  const submitPreview = async () => {
+    if (previewing) return;
+    const body = previewPayload();
+    if (!body) return;
+    setPreviewing(true);
+    try {
+      const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}/preview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || 'The grant effect could not be previewed');
+      setPreview((data?.data || null) as GrantPreviewResult | null);
+    } catch (err) {
+      setPreview(null);
+      toast.error(err instanceof Error ? err.message : 'The grant effect could not be previewed');
+    } finally {
+      setPreviewing(false);
+    }
+  };
+
   const submitCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (creating) return;
@@ -254,6 +311,7 @@ export function GrantManagementPanel() {
     };
     if (grantDuration) body.durationDays = Number(grantDuration);
     body.operationId = operationIdFor('grant-create', body);
+    setPreview(null);
     setCreating(true);
     try {
       const res = await fetchWithAuth(PLATFORM_GRANTS_ENDPOINT, {
@@ -511,8 +569,32 @@ export function GrantManagementPanel() {
             <label htmlFor={ids.grantDuration} className="text-xs text-[var(--muted)] flex flex-col gap-1">Expires in (days, optional)
               <input id={ids.grantDuration} type="number" min={1} max={3650} value={grantDuration} onChange={e => setGrantDuration(e.target.value)} placeholder="leave empty = no expiry" className="input-field min-h-11 w-28 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
+            <button type="button" onClick={() => void submitPreview()} disabled={previewing || creating || !grantEmail} className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-[var(--text)] text-xs font-bold disabled:opacity-50">{previewing ? 'Previewing…' : 'Preview effect'}</button>
             <button type="submit" disabled={creating || !grantEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? 'Creating…' : 'Grant access'}</button>
           </div>
+          {preview && (
+            <div role="region" aria-label="Grant effect preview" className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2 text-xs">
+              <p className="font-bold text-[var(--text)]">Before and after this grant</p>
+              {!preview.ok && <p role="alert" className="text-[var(--neg)]">{preview.blockingReason || 'This grant would change nothing.'}</p>}
+              {preview.coversFutureWorkspaces && <p className="text-[var(--muted)]">Covers all workspaces this person owns now and any workspace they own in the future.</p>}
+              {preview.rejectedWorkspaceIds.length > 0 && <p className="text-[var(--warn)]">Not owned (not covered): {preview.rejectedWorkspaceIds.join(', ')}</p>}
+              {preview.workspaces.length === 0 && preview.ok && <p className="text-[var(--muted)]">They own no workspace yet; nothing changes until they create one.</p>}
+              {preview.workspaces.length > 0 && (
+                <ul className="space-y-1">
+                  {preview.workspaces.map(w => (
+                    <li key={w.id}>
+                      <span className="font-bold">{w.name}</span>:{' '}
+                      {w.before.effectivePlan} ({w.before.planSource}){w.before.billingBypassed ? ', billing bypassed' : ''} →{' '}
+                      {w.after.effectivePlan} ({w.after.planSource}){w.after.billingBypassed ? ', billing bypassed' : ''}
+                      {w.after.tester && !w.before.tester ? ', tester label' : ''}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {preview.stillBilled.length > 0 && <p className="text-[var(--warn)]">Stripe subscriptions stay active and still bill: {preview.stillBilled.join(', ')}</p>}
+              {preview.expiresAt && <p className="text-[var(--muted)]">Ends {formatWhen(preview.expiresAt)}.</p>}
+            </div>
+          )}
           {grantScope === 'selected_workspaces' && (
             <div className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -553,6 +635,21 @@ export function GrantManagementPanel() {
           </label>
         </form>
       </section>
+
+      {/* E7: active tester cohort — purpose, dates and environment label, separate from real customer / paid status */}
+      {grants.some(g => g.kind === 'tester' && g.status === 'active') && (
+        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2" aria-labelledby={`${ids.grantsTitle}-cohort`}>
+          <h2 id={`${ids.grantsTitle}-cohort`} className="text-sm font-bold text-[var(--text)]">Tester cohort</h2>
+          <p className="text-xs text-[var(--muted)]">Tester grants apply to the person&apos;s live owned workspaces. They do not create an isolated sandbox, do not grant platform admin rights, and keep the assistant AI spend limits.</p>
+          <ul aria-label="Active tester cohort" className="space-y-1 text-xs text-[var(--text)]">
+            {grants.filter(g => g.kind === 'tester' && g.status === 'active').map(g => (
+              <li key={g.id}>
+                <bdi>{`${g.email || g.uid} · started ${formatWhen(g.grantedAt)} · ends ${formatWhen(g.expiresAt)} · ${g.purpose ? `purpose: ${g.purpose}` : 'no purpose recorded'} · live account`}</bdi>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* B3: the grant ledger */}
       <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-labelledby={ids.grantsTitle}>

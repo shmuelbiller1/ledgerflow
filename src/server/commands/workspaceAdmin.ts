@@ -17,7 +17,6 @@ import { nonempty, unknownDict, optionalBool, optionalIsoDayShape, optionalId200
 
 import { alertOwnerAdded } from '../services/securityAlertService';
 import { generateInviteToken } from '../../lib/inviteManager';
-import { seatLimitFor } from '../../lib/plans';
 import { retentionFor, scheduledPurgeAt } from '../../lib/retention';
 import { notify } from '../services/notificationService';
 import { prepareAccountTemplate, applyTemplateInTransaction } from '../services/templateService';
@@ -26,8 +25,7 @@ import {
   type ImportRecordsInput, type PreparedImport,
 } from '../services/recordImportService';
 import { countWorkspaceOwners } from '../services/workspaceOwners';
-import { workspaceBillingBypassed, workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
-import { resolveEffectiveEntitlement } from '../../lib/entitlements';
+import { resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
 import { HttpError } from '../auth/requestUser';
 import { isWorkspaceMemberData } from '../db/firestore';
 import type { CommandContext, CommandDefinition } from './types';
@@ -296,20 +294,6 @@ export const workspaceUpdateRoleCommand: CommandDefinition<typeof workspaceUpdat
 
 // --------------------------------------------------------------------------- invite a person
 
-/** Invitations still waiting for an answer and not yet expired: each one will take a seat when accepted. */
-async function pendingInvites(
-  db: CommandContext['db'],
-  workspaceId: string,
-  read: (query: ReturnType<ReturnType<CommandContext['db']['collection']>['where']>) => Promise<{ docs: Array<{ data(): unknown }> }>,
-): Promise<number> {
-  const rows = await read(db.collection('invites').where('workspaceId', '==', workspaceId));
-  const now = Date.now();
-  return rows.docs.filter(doc => {
-    const invite = doc.data() as { status?: string; expiresAt?: string };
-    return (invite.status ?? 'pending') === 'pending' && !(invite.expiresAt && Date.parse(invite.expiresAt) <= now);
-  }).length;
-}
-
 export const workspaceInviteInput = z.object({
   email: z.string().email().max(200),
   role: z.enum(['owner', 'accountant', 'bookkeeper', 'viewer']).default('viewer'),
@@ -326,26 +310,14 @@ export const workspaceInviteCommand: CommandDefinition<typeof workspaceInviteInp
   async prepare(ctx) {
     const data = (await ctx.db.collection('workspaces').doc(ctx.workspaceId).get()).data();
     if (!data) throw new WorkspaceAdminError(404, 'Workspace not found', 'WORKSPACE_NOT_FOUND');
-    const members: string[] = Array.isArray(data.members) ? data.members : [];
-    // #1335 B7: resolve the effective plan the same way /status and workspaceUsage do, so an
-    // expired grant (whose mirrored plan the sweep has not cleared yet) does not let invitations
-    // through at the mirrored plan's seats while the screens report the effective plan's
-    const grantState = await workspaceGrantState(ctx.db, data, ctx.workspaceId);
-    const effective = resolveEffectiveEntitlement(
-      { ...data, id: ctx.workspaceId, ownerUids: workspaceOwnerUids(data), plan: String(data.plan ?? 'free').toLowerCase() },
-      grantState.covering,
-      new Date(),
-    );
-    // plan's seats, at least 5; bypass billing has no cap — the one seat-limit rule (#1335 B7)
-    const maxSeats = seatLimitFor(effective.effectivePlan, data.maxSeats);
-    // unique people: the creator is counted once (ACC-1b); a pending invitation holds a seat too (#840)
-    const usedSeats = new Set([...members, String(data.uid || 'owner')]).size
-      + await pendingInvites(ctx.db, ctx.workspaceId, query => query.get());
-    const bypassed = await workspaceBillingBypassed(ctx.db, data, ctx.workspaceId);
-    if (!bypassed && usedSeats >= maxSeats) {
-      throw new WorkspaceAdminError(402, `Payment Required: Workspace seat limit reached (${usedSeats}/${maxSeats} seats used). Upgrade plan to invite more team members.`, 'SEAT_LIMIT_REACHED');
+    // CR5 + #1335 B7: one effective-plan and seat-count answer shared with /status, usage,
+    // invitation acceptance and workspace.addmember. Expired or revoked grants stop widening seats
+    // even before the sweep clears the mirrored plan.
+    const seat = await resolveWorkspaceSeatPolicy(ctx.db, ctx.workspaceId, data);
+    if (!seat.bypassed && seat.usedSeats >= seat.maxSeats) {
+      throw new WorkspaceAdminError(402, `Payment Required: Workspace seat limit reached (${seat.usedSeats}/${seat.maxSeats} seats used). Upgrade plan to invite more team members.`, 'SEAT_LIMIT_REACHED');
     }
-    return { maxSeats, usedSeats, bypassed };
+    return { maxSeats: seat.maxSeats, usedSeats: seat.usedSeats, bypassed: seat.bypassed };
   },
   async handler(ctx, tx, input) {
     const invite = generateInviteToken(ctx.workspaceId, input.email, input.role);
@@ -353,22 +325,12 @@ export const workspaceInviteCommand: CommandDefinition<typeof workspaceInviteInp
     const ref = ctx.db.collection('workspaces').doc(ctx.workspaceId);
     const data = (await tx.get(ref)).data();
     if (!data) throw new WorkspaceAdminError(404, 'Workspace not found', 'WORKSPACE_NOT_FOUND');
-    const members: string[] = Array.isArray(data.members) ? data.members : [];
     // #840: checked again inside the write, whatever prepare saw, with the pending invitations counted.
-    // #1335 B7: the same effective-plan resolution as prepare — an expired grant's mirrored plan
-    // must not let the write through at seats the screens no longer report.
-    const grantState = await workspaceGrantState(ctx.db, data, ctx.workspaceId, new Date(), tx);
-    const effective = resolveEffectiveEntitlement(
-      { ...data, id: ctx.workspaceId, ownerUids: workspaceOwnerUids(data), plan: String(data.plan ?? 'free').toLowerCase() },
-      grantState.covering,
-      new Date(),
-    );
-    const seatsNow = new Set([...members, String(data.uid || 'owner')]).size
-      + await pendingInvites(ctx.db, ctx.workspaceId, query => tx.get(query) as never);
-    const bypassed = await workspaceBillingBypassed(ctx.db, data, ctx.workspaceId, new Date(), tx);
-    const maxSeatsNow = seatLimitFor(effective.effectivePlan, data.maxSeats);
-    if (!bypassed && seatsNow >= maxSeatsNow) {
-      throw new WorkspaceAdminError(402, `Payment Required: Workspace seat limit reached (${seatsNow}/${maxSeatsNow} seats used). Upgrade plan to invite more team members.`, 'SEAT_LIMIT_REACHED');
+    // CR5 + #1335 B7: the same shared effective-plan and seat-count rule as prepare, inside the
+    // transaction, so concurrent invitations and an expired grant's mirrored plan cannot overshoot.
+    const seat = await resolveWorkspaceSeatPolicy(ctx.db, ctx.workspaceId, data, new Date(), tx);
+    if (!seat.bypassed && seat.usedSeats >= seat.maxSeats) {
+      throw new WorkspaceAdminError(402, `Payment Required: Workspace seat limit reached (${seat.usedSeats}/${seat.maxSeats} seats used). Upgrade plan to invite more team members.`, 'SEAT_LIMIT_REACHED');
     }
     const id = invite.id || invite.token;
     tx.set(ctx.db.collection('invites').doc(id), { ...invite, invitedByUid: ctx.actor, createdAt: new Date().toISOString() });

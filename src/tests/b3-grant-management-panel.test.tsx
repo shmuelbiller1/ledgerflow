@@ -261,6 +261,68 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       });
     } finally { restore(); }
   });
+
+  it('B3/E7: previews the before/after effect before confirming and shows the tester cohort details', async () => {
+    setComponentWorkspace('owner');
+    useAuthStore.setState(state => ({ user: state.user ? { ...state.user, uid: 'admin-self' } : state.user }));
+    const previewBodies: Array<Record<string, unknown>> = [];
+    let createCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/v1/admin/platform-grants/preview' && init?.method === 'POST') {
+        previewBodies.push(JSON.parse(String(init.body || '{}')) as Record<string, unknown>);
+        return new Response(JSON.stringify({
+          status: 'success',
+          data: {
+            ok: true,
+            blockingReason: null,
+            coversFutureWorkspaces: true,
+            rejectedWorkspaceIds: [],
+            stillBilled: ['Acme'],
+            expiresAt: null,
+            workspaces: [{
+              id: 'ws-1', name: 'Acme',
+              before: { effectivePlan: 'free', planSource: 'default_free', billingBypassed: false, tester: false },
+              after: { effectivePlan: 'enterprise', planSource: 'platform_grant', billingBypassed: true, tester: false },
+              stillBilled: true,
+            }],
+          },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url === '/api/v1/admin/platform-grants' && init?.method === 'POST') {
+        createCalls += 1;
+        return new Response(JSON.stringify({ status: 'success', data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/api/v1/admin/platform-grants') && (!init || !init.method)) {
+        return new Response(JSON.stringify({ status: 'success', data: [grant({ purpose: 'pilot cohort', grantedAt: '2026-12-01T00:00:00.000Z' })] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/api/v1/admin/users?role=admin')) {
+        return new Response(JSON.stringify({ status: 'success', users: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch;
+
+    render(<GrantManagementPanel />);
+    await waitFor(() => assert.ok(screen.getByText('alice@example.com')));
+    assert.ok(screen.getByText('Tester cohort'), 'the tester cohort view is shown');
+    assert.ok(screen.getByText(/purpose: pilot cohort/), 'the tester purpose is shown');
+    assert.ok(screen.getByText(/live account/), 'the live-account environment label is explicit');
+
+    const emailInputs = screen.getAllByLabelText(/^Email$/i) as HTMLInputElement[];
+    fireEvent.change(emailInputs[0], { target: { value: 'bob@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^Kind$/i), { target: { value: 'complimentary' } });
+    fireEvent.change(screen.getByLabelText(/^Plan level$/i), { target: { value: 'full' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview effect' }));
+
+    const previewRegion = await screen.findByRole('region', { name: 'Grant effect preview' });
+    assert.equal(previewBodies.length, 1, 'the preview endpoint is called');
+    assert.equal(previewBodies[0].kind, 'complimentary');
+    assert.equal(previewBodies[0].scope, 'all_owned_workspaces');
+    assert.match(previewRegion.textContent || '', /free \(default_free\) → enterprise \(platform_grant\), billing bypassed/);
+    assert.match(previewRegion.textContent || '', /Stripe subscriptions stay active and still bill: Acme/);
+    assert.match(previewRegion.textContent || '', /Covers all workspaces this person owns now and any workspace they own in the future/);
+    assert.equal(createCalls, 0, 'preview never creates the grant');
+  });
 });
 
 describe('B4: GrantManagementPanel platform-admin management', () => {

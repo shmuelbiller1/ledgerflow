@@ -104,6 +104,18 @@ write or Stripe write); **Config** = `globalConfig`.
 | `users.accountStatus`, `suspendedAt/By`, `suspendReason` | `adminIdentityService.suspendAccount` / `reactivatePlatformUser` | directory `accountState`, suspend filters, admin panel Status column | Directory | person | active (E3/E15) |
 | profile `customLimit`, `computeCreditLimit` | `adminRoutes.ts` PUT (`AdminUserUpdateSchema`) — kept for API compatibility | **none** (traced 11 Dec: zero server readers) | dormant | person | **dormant — UI removed in E15, no reader ever existed** |
 
+### 1b. Test-account and workspace provisioning (A1)
+
+| Path | Writers (file) | Readers (file) | Authority | Scope | Status |
+|---|---|---|---|---|---|
+| Self sign-up account | `authRoutes.ts` → Supabase auth (`auth.users`) | `supabaseAuth.ts` (token verification), `adminDirectoryService.ts` (directory reconciliation/orphaned identities) | Identity | person | active; email confirmation required, no admin-set password |
+| Workspace creation | `workspace.create` and `workspace.apicreate` (`src/server/commands/workspaceApi.ts`); `workspaceAdmin.ts` | `adminDirectoryService.ts` (owned/member relationships), `platformGrantService.ts` (owner grants) | Workspace | person (person-scoped developer key for `workspace.apicreate`; unscoped key refused) | active; a new workspace is covered by an existing `all_owned_workspaces` grant at resolve time (A4) |
+| Workspace member invitation | `workspace.addmember` / invite commands (`src/server/commands/workspaceAdmin.ts`, `invites.ts`) | `invites` and workspace `members`/`roles`; `billingRoutes.ts` status seat count | Identity + Workspace | workspace owner/accountant | active; seat limit resolves through the shared effective policy (B7) |
+| Platform admin bootstrap (CLI) | `scripts/grant-admin.ts` (`setCustomUserClaims` + `users.role` + `admins` index + strict audit row) | `requireAdmin`, `adminDirectoryService.ts` | Directory + claim projection | person | active, operator-run only; not a test-account creator |
+| Test/tester access grant | `POST /api/v1/admin/platform-grants` (`adminDirectoryRoutes.ts` → `platformGrantService.createPlatformGrant`) | resolver, directory, customer billing status | Grants | person, `all_owned_workspaces` or `selected_workspaces` | active (A5/B3); tester does **not** create an isolated sandbox and keeps AI spend ceilings |
+| Synthetic test accounts and fixtures | Test-only helpers (`src/tests/helpers/liveApiServer.ts`, `startOwnerApp`, `secured` route tests) and disposable DB setup (`scripts/db-test.ts`); generated UUID users/workspaces, deleted in `after()` | Test assertions only | Test database | disposable `LF_TEST_DATABASE_URL` | active in tests only; never runs against production data |
+| Production test-account seeder | **none** | — | — | — | **does not exist by design**; tester accounts are ordinary verified accounts plus a durable audited tester grant. No admin password creation or verification bypass (E4 boundary). |
+
 ### 2. Commercial (plans, Stripe, mirrors)
 
 | Field / record | Writers (file) | Readers (file) | Authority | Scope | Status |
@@ -132,6 +144,57 @@ write or Stripe write); **Config** = `globalConfig`.
 | Developer usage quota, plan-capacity quota interface | — | `planCapacity.ts`, `developerUsageQuota.ts` | plans.ts | workspace | **owned by #1337 (QT1/W11) — coordinated, not patched here** |
 | Per-user monetary/compute limits | PUT users (compat) | none | — | person | dormant (E15) |
 
+Full quota/limit gate inventory and which grant waives which gate (A6):
+[`docs/QUOTA_LIMIT_INVENTORY.md`](QUOTA_LIMIT_INVENTORY.md). It is a documentation inventory; the
+code owners remain `plans.ts`, `planCapacity.ts`, `aiCredits.ts` and the #1337 quota contract.
+
+### 4b. A7 — Stripe lifecycle, grants and restore-on-revoke
+
+- **Stripe is the authority for money.** `stripeWebhookRoutes.ts` and
+  `subscriptionLifecycleService.ts` write `plan`, `subscriptionPlan`, `subscriptionStatus`,
+  `planEndsAt` and `paymentStatus`. `createPlatformGrant`, `revokePlatformGrant`,
+  `extendPlatformGrant` and `expireDuePlatformGrants` never write Stripe fields; they only write
+  the grant row and the workspace mirror (`bypassBilling*`, `planBeforeGrant`, `plan`).
+- **Renewal:** a paid `invoice.paid` renewal keeps the Stripe plan and tops up compute credits
+  once per invoice (`recordSubscriptionRenewed`, renewal claim id). An active complimentary grant
+  keeps the plan meter at the grant level while its mirror is active; the Stripe facts are still
+  recorded and shown as `paid.*`.
+- **Cancellation:** `customer.subscription.updated` with `cancel_at_period_end`/`cancel_at` keeps
+  the plan and records `planEndsAt` until the paid period ends; the later canceled/deleted event
+  clears the subscription pointer and status. A grant does not prevent cancellation and a
+  cancellation does not revoke a grant automatically; each is an explicit, separately audited
+  action. The Billing screen says Stripe charges remain separate from an access grant.
+- **Restore-on-revoke:** `mirrorForOutcome` restores the plan meter only when the ended grant had
+  displaced it, and chooses the **current** Stripe plan (`subscriptionPlan` only while
+  `stripeSubscriptionId` is live) before the recorded `planBeforeGrant` baseline; otherwise it
+  leaves the existing/audited override plan alone. Revoking one of several grants recomputes from
+  the remaining active covering grants (including co-owners'). A tester grant never changes the
+  plan meter.
+- **Explicit confirmed billing actions only:** admin screens never cancel, refund or charge Stripe
+  from an entitlement grant; the Manage Portal link is the only billing action surface and
+  requires the operator's own Stripe session. No live billing path is triggered by tests.
+- **Verified by:** `src/tests/acc7-platform-grant-lifecycle.test.ts` (restore current Stripe plan,
+  stale `subscriptionPlan` ignored after cancellation, paid facts retained), `src/tests/acc6-admin-directory.test.ts`
+  (drift and expiry), `src/tests/subscription-lifecycle.test.ts` and `src/tests/b7-customer-effective-policy.test.tsx`
+  (customer status and wording).
+
+### 4c. C4 — Authorization / RLS review of grant, directory, support, API-key and Flo surfaces
+
+Recorded from the route, service and RLS inspection on this branch (no new access was added):
+
+| Surface | Who may call | Boundary enforced | Evidence |
+|---|---|---|---|
+| `GET /api/v1/admin/users`, `/users/:id`, `/identity` | authenticated + `requireAdmin` (Supabase token and directory check) | admin-only; directory rows are metadata/relationships only, no transactions, bank lines, tax IDs or documents | `adminDirectoryRoutes.ts`, `adminDirectoryService.ts`; `acc6-admin-directory.test.ts`, `d1-admin-grant-api-matrix.test.ts` (signed-out/non-admin 401/403) |
+| `POST /api/v1/admin/platform-grants` (and `/preview`, `/:id/extend`, `/:id/revoke`) | authenticated + `requireAdmin`; every write audited strictly in one transaction with idempotent operation key | admin-only; scope revalidated against ownership at commit; no direct browser DB writes; preview is read-only | `adminDirectoryRoutes.ts`, `platformGrantService.ts`; `acc7`, `acc6`, `d1-admin-grant-api-matrix.test.ts` |
+| Support operations (`support` commands / routes) | workspace role policy enforced by `executeCommand`/route guards; support ticket rows are workspace-scoped | ordinary users cannot read another workspace; platform support does not receive broad accounting access | `src/server/commands/support.ts`, `supportThreads.ts`, `docs/security/authz-inventory.json` |
+| API keys | scoped key + `apiKeyScope` + acting role; `workspace.apicreate` is person-scoped and refuses workspace-scoped keys | no admin-only route is reachable with an API key; scoped keys stay inside their workspace | `src/server/commands/workspaceApi.ts`, `docs/security/authz-reviewed-coverage.json` |
+| Flo / assistant tools | command/tool policy and workspace membership; platform-admin tools are separate | Flo cannot grant entitlements or read another customer's books; assistant world boundary is fail-closed when enabled | `docs/security/flo-command-inventory.json`, `docs/MULTI_ENTITY_CUSTOMIZATION.md` |
+| Restore / import | owner/accountant role for `workspace.restorebackup`; `PROTECTED_WORKSPACE_FIELDS` excludes ownership, membership, billing, plan, seats, credits, grant mirrors and Stripe facts; `platformGrants` is not a restorable collection | a crafted backup cannot grant admin, tester status, credits, paid plan or billing bypass | `src/server/services/workspaceRestoreService.ts`; `src/tests/workspace-restore.test.ts` “never restores ownership, roles, billing, entitlement grants, credits or overrides” |
+| RLS (database) | workspace member/role policies in Supabase; browser direct DML refused on financial collections; admin directory reads go through the server | cross-workspace reads/writes denied at the database boundary | `supabase/tests/rls.test.sql`, `docs/SELLER_SECURITY_SHEET.md` |
+
+Not done (staged, owner review): dedicated break-glass support roles (E6), admin-assisted data
+requests (E12) and an independent third-party security review (E16) — see remaining gaps in the PR.
+
 ### 5. Audit & operations
 
 | Record | Writers | Readers | Notes |
@@ -152,5 +215,16 @@ write or Stripe write); **Config** = `globalConfig`.
 - Legacy-limit removal and explicit operations: `src/tests/e15-misleading-limit-controls.test.tsx`.
 - Route/authz inventory regenerated post-merge: `docs/security/authz-inventory.json` (1293
   entries; `authz-inventory.test.ts` + `authz-untested-ratchet.test.ts` 19/19).
-- CI: PR #1339 runs on `arena/f55c22ad-ledgerflow` (unit shards, coverage gate, lint/typecheck,
-  production build, Playwright, SonarCloud — green at `41a62ad56`).
+- B5 workspace detail/defaults server + negative tests: `src/tests/acc6-workspace-defaults.test.ts`
+  (signed-out/non-admin 403, preview/apply parity, idempotent replay, protected plan/balance/seats/
+  paid facts preserved, audit records prior workspace values, grant coverage excludes strangers/expired).
+- B3/E7 preview and tester cohort: `src/tests/b3-grant-management-panel.test.tsx`
+  (`previews the before/after effect before confirming and shows the tester cohort details`).
+- A4/D1 API matrix (real PostgreSQL): `src/tests/d1-admin-grant-api-matrix.test.ts`
+  (future-owned workspace after grant, selected vs all scope, member vs owner, paid facts retained
+  on revoke, tester does not raise plan meter, unauthorized callers refused, preview writes nothing).
+- E14 live-vs-simulated telemetry: `src/tests/e14-admin-live-telemetry.test.tsx`.
+- C6/D4 offline dry-run report: `scripts/grant-migration-report.mjs`,
+  `scripts/grant-migration-report.test.mjs`, `docs/GRANT_MIGRATION_DRY_RUN.md`.
+- C4 restore guard: `src/tests/workspace-restore.test.ts` protected-field test above.
+- CI: run in this PR's GitHub Actions checks (draft tier quick checks; full tier when ready).
