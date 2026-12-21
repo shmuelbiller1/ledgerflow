@@ -145,6 +145,7 @@ export function GrantManagementPanel() {
   // monotonic guards so a slow response never applies over a newer action
   const grantListSeq = useRef(0);
   const createSeq = useRef(0);
+  const previewSeq = useRef(0);
   const revokeSeq = useRef(0);
   const extendSeq = useRef(0);
   const workspaceLookupSeq = useRef(0);
@@ -279,6 +280,7 @@ export function GrantManagementPanel() {
     if (previewing) return;
     const body = previewPayload();
     if (!body) return;
+    const requestId = ++previewSeq.current;
     const previewKey = formPreviewKey;
     setPreviewing(true);
     try {
@@ -288,14 +290,16 @@ export function GrantManagementPanel() {
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
+      if (!mountedRef.current || requestId !== previewSeq.current) return;
       if (!res.ok) throw new Error(data?.message || 'The grant effect could not be previewed');
       const result = (data?.data || null) as GrantPreviewResult | null;
       setPreview(result ? { key: previewKey, result } : null);
     } catch (err) {
+      if (!mountedRef.current || requestId !== previewSeq.current) return;
       setPreview(null);
       toast.error(err instanceof Error ? err.message : 'The grant effect could not be previewed');
     } finally {
-      setPreviewing(false);
+      if (mountedRef.current && requestId === previewSeq.current) setPreviewing(false);
     }
   };
 

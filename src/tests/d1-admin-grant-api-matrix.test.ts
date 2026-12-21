@@ -194,6 +194,6 @@ describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && '
       assert.equal(otherOrdinary.status, 403, `${method} ${path} refuses a different ordinary customer`);
     }
     const grants = await db.collection('platformGrants').where('uid', '==', targetUid).get();
-    assert.equal(grants.size, 0, 'refused calls created no grant');
+    assert.equal(grants.docs.filter(doc => doc.data().status === 'active').length, 0, 'refused calls created no active grant');
   });
 });

@@ -212,7 +212,7 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
                 <div key={bp.id} className="space-y-1">
                   <label className="flex min-h-11 items-center gap-3">
                     <input type="radio" name="multi-entity-blueprint" checked={blueprintId === bp.id} onChange={() => setBlueprintId(bp.id)} aria-describedby={`blueprint-${bp.id}-details`} />
-                    {bp.title} {t('setup.blueprint.suffix')}
+                    {t(`setup.blueprint.option.${bp.id}`)}
                   </label>
                   {blueprintId === bp.id && (
                     <div id={`blueprint-${bp.id}-details`} className="ml-6 space-y-1 text-xs text-[var(--muted)]">

@@ -148,7 +148,7 @@ export function attachmentListEntry(id: string, data: DocumentData, sha256: (tex
 export const PROTECTED_WORKSPACE_FIELDS = new Set([
   'lockDate', 'softLockDate', 'lockException',
   'id', 'uid', 'createdAt', 'plan', 'billingCycle', 'computeCreditBalance', 'apiQuotaMonthlyLimitCents',
-  'apiQuotaTotalCentsUsed', 'maxSeats', 'seatCount', 'concurrentUserLimit', 'activeUserCount',
+  'apiQuotaTotalCentsUsed', 'maxSeats', 'maxEntities', 'seatCount', 'concurrentUserLimit', 'activeUserCount',
   'stripeCustomerId', 'stripeSubscriptionId', 'bypassBilling', 'status', 'lockedUntilDate',
   'billingLedgerChain', 'allowedWorldPaths', 'analyticalTopology', 'computeHardnessScore', 'roles',
   'admins', 'members', 'adminCount', 'deletedAt', 'scheduledPurgeAt', 'retention', 'setupCompletedAt', 'openingBalanceDate', 'totalQueriesThisMonth',

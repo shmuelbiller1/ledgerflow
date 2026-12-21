@@ -45,7 +45,7 @@ describe('multi-entity industry blueprint guided setup', () => {
 
     fireEvent.click(screen.getByLabelText('Shop'));
     const blueprintGroup = screen.getByRole('group', { name: 'Multi-entity starting point (optional)' });
-    fireEvent.click(within(blueprintGroup).getByLabelText('Real estate group preset'));
+    fireEvent.click(within(blueprintGroup).getByLabelText('Property group preset'));
 
     assert.ok(screen.getByText(/Legal entity \(world, world, self-balancing\)/));
     assert.ok(screen.getByText(/Property \(property, self-balancing\)/));
@@ -78,7 +78,7 @@ describe('multi-entity industry blueprint guided setup', () => {
     render(<SetupWizard onStarted={() => {}} onDone={() => {}} />);
     fireEvent.click(screen.getByLabelText('Shop'));
     const blueprintGroup = screen.getByRole('group', { name: 'Multi-entity starting point (optional)' });
-    fireEvent.click(within(blueprintGroup).getByLabelText('Real estate group preset'));
+    fireEvent.click(within(blueprintGroup).getByLabelText('Property group preset'));
     fireEvent.click(within(blueprintGroup).getByLabelText('No multi-entity preset'));
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Next' })); });
