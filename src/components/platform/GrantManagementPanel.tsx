@@ -110,7 +110,7 @@ export function GrantManagementPanel() {
   const [busyGrantId, setBusyGrantId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [previewing, setPreviewing] = useState(false);
-  const [preview, setPreview] = useState<GrantPreviewResult | null>(null);
+  const [preview, setPreview] = useState<{ key: string; result: GrantPreviewResult } | null>(null);
 
   // create form
   const [grantEmail, setGrantEmail] = useState('');
@@ -267,10 +267,19 @@ export function GrantManagementPanel() {
     };
   };
 
+  const formPreviewKey = JSON.stringify({
+    email: grantEmail.trim().toLowerCase(), kind: grantKind,
+    level: grantKind === 'complimentary' ? grantLevel : undefined,
+    scope: grantScope,
+    workspaceIds: grantScope === 'selected_workspaces' ? [...selectedWorkspaceIds].sort() : [],
+    durationDays: grantDuration ? Number(grantDuration) : undefined,
+  });
+
   const submitPreview = async () => {
     if (previewing) return;
     const body = previewPayload();
     if (!body) return;
+    const previewKey = formPreviewKey;
     setPreviewing(true);
     try {
       const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}/preview`, {
@@ -280,7 +289,8 @@ export function GrantManagementPanel() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || 'The grant effect could not be previewed');
-      setPreview((data?.data || null) as GrantPreviewResult | null);
+      const result = (data?.data || null) as GrantPreviewResult | null;
+      setPreview(result ? { key: previewKey, result } : null);
     } catch (err) {
       setPreview(null);
       toast.error(err instanceof Error ? err.message : 'The grant effect could not be previewed');
@@ -533,6 +543,8 @@ export function GrantManagementPanel() {
     }
   };
 
+  const activePreview = preview && preview.key === formPreviewKey ? preview.result : null;
+
   return (
     <div className="space-y-6">
       {/* B3: create a grant */}
@@ -572,16 +584,16 @@ export function GrantManagementPanel() {
             <button type="button" onClick={() => void submitPreview()} disabled={previewing || creating || !grantEmail} className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-[var(--text)] text-xs font-bold disabled:opacity-50">{previewing ? 'Previewing…' : 'Preview effect'}</button>
             <button type="submit" disabled={creating || !grantEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? 'Creating…' : 'Grant access'}</button>
           </div>
-          {preview && (
+          {activePreview && (
             <div role="region" aria-label="Grant effect preview" className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2 text-xs">
               <p className="font-bold text-[var(--text)]">Before and after this grant</p>
-              {!preview.ok && <p role="alert" className="text-[var(--neg)]">{preview.blockingReason || 'This grant would change nothing.'}</p>}
-              {preview.coversFutureWorkspaces && <p className="text-[var(--muted)]">Covers all workspaces this person owns now and any workspace they own in the future.</p>}
-              {preview.rejectedWorkspaceIds.length > 0 && <p className="text-[var(--warn)]">Not owned (not covered): {preview.rejectedWorkspaceIds.join(', ')}</p>}
-              {preview.workspaces.length === 0 && preview.ok && <p className="text-[var(--muted)]">They own no workspace yet; nothing changes until they create one.</p>}
-              {preview.workspaces.length > 0 && (
+              {!activePreview.ok && <p role="alert" className="text-[var(--neg)]">{activePreview.blockingReason || 'This grant would change nothing.'}</p>}
+              {activePreview.coversFutureWorkspaces && <p className="text-[var(--muted)]">Covers all workspaces this person owns now and any workspace they own in the future.</p>}
+              {activePreview.rejectedWorkspaceIds.length > 0 && <p className="text-[var(--warn)]">Not owned (not covered): {activePreview.rejectedWorkspaceIds.join(', ')}</p>}
+              {activePreview.workspaces.length === 0 && activePreview.ok && <p className="text-[var(--muted)]">They own no workspace yet; nothing changes until they create one.</p>}
+              {activePreview.workspaces.length > 0 && (
                 <ul className="space-y-1">
-                  {preview.workspaces.map(w => (
+                  {activePreview.workspaces.map(w => (
                     <li key={w.id}>
                       <span className="font-bold">{w.name}</span>:{' '}
                       {w.before.effectivePlan} ({w.before.planSource}){w.before.billingBypassed ? ', billing bypassed' : ''} →{' '}
@@ -591,8 +603,8 @@ export function GrantManagementPanel() {
                   ))}
                 </ul>
               )}
-              {preview.stillBilled.length > 0 && <p className="text-[var(--warn)]">Stripe subscriptions stay active and still bill: {preview.stillBilled.join(', ')}</p>}
-              {preview.expiresAt && <p className="text-[var(--muted)]">Ends {formatWhen(preview.expiresAt)}.</p>}
+              {activePreview.stillBilled.length > 0 && <p className="text-[var(--warn)]">Stripe subscriptions stay active and still bill: {activePreview.stillBilled.join(', ')}</p>}
+              {activePreview.expiresAt && <p className="text-[var(--muted)]">Ends {formatWhen(activePreview.expiresAt)}.</p>}
             </div>
           )}
           {grantScope === 'selected_workspaces' && (

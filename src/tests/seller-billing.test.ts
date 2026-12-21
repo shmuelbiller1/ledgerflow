@@ -60,12 +60,31 @@ test('JPY marginal book tiers use whole yen and refuse an incomplete tier table'
   ];
   const charges = computeSellerCharges(four, plan);
   assert.equal(charges.subtotalMinor, 3_000 + 2 * 2_500 + 2_000);
+  assert.deepEqual(charges.lines.map(l => [l.quantity, l.rateMinor, l.amountMinor]), [[1, 3_000, 3_000], [2, 2_500, 5_000], [1, 2_000, 2_000]], 'each tier is exact quantity × whole-yen rate');
   const draft = buildSellerInvoiceDraft({ workspaces: four, plan, customerId: 'c', date: '2026-12-31', dueDate: '2026-12-31' });
   assert.equal(draft.currency, 'JPY');
   assert.equal(draft.amountCents, 10_000);
   assert.equal(draft.taxAmountCents, undefined, 'no tax percent supplied means no tax line');
+  assert.ok(draft.items?.every(i => i.amountCents === Math.round(i.quantity * i.rateCents)), 'every invoice line is internally consistent');
 
   assert.throws(() => computeSellerCharges(four, { currency: 'JPY', bookTiers: [{ upTo: 1, perBookMinor: 100 }] }), /does not cover/);
+});
+
+test('fractional yen tiers stay exact and tax percent below 1 is an explicit percent, not a fraction', () => {
+  const three = [{ id: 'a', members: ['u1'] }, { id: 'b', members: ['u1'] }, { id: 'c', members: ['u1'] }];
+  const tiered = computeSellerCharges(three, { currency: 'JPY', bookTiers: [{ upTo: 1, perBookMinor: 100 }, { upTo: null, perBookMinor: 99 }] });
+  assert.equal(tiered.subtotalMinor, 298);
+  assert.deepEqual(tiered.lines.map(l => [l.quantity, l.rateMinor, l.amountMinor]), [[1, 100, 100], [2, 99, 198]]);
+  // 10,000 yen + 0.5% tax = 50 yen (percentRateCode keeps 0.5 as 0.5%, not 50%).
+  const taxed = buildSellerInvoiceDraft({
+    workspaces: [{ id: 'a', members: ['u1'] }, { id: 'b', members: ['u1'] }],
+    plan: { currency: 'JPY', perBookMinor: 5_000, taxPercent: 0.5 },
+    customerId: 'c', date: '2026-12-31', dueDate: '2026-12-31',
+  });
+  assert.equal(taxed.lineSumCents, 10_000);
+  assert.equal(taxed.taxAmountCents, 50);
+  assert.equal(taxed.amountCents, 10_050);
+  assert.equal(taxed.taxRate, 0.005, 'the invoice form stores 1% or less as its fraction so it reopens at 0.5%');
 });
 
 test('no invented rates, no currency conversion, and nothing to invoice fails closed', () => {

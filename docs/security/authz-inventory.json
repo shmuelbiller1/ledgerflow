@@ -294,6 +294,10 @@
       "path": "/api/v1/admin/platform-grants/:grantId/revoke"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/admin/platform-grants/preview"
+    },
+    {
       "method": "GET",
       "path": "/api/v1/admin/telemetry"
     },
@@ -1782,7 +1786,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "bff9b9af966422b342bb3b027db01d33351c2362",
+  "sourceRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -12285,6 +12289,7 @@
         "src/tests/dimension-inline-workflow.test.tsx",
         "src/tests/dimensions-inline.test.tsx",
         "src/tests/discount-mismatch.test.tsx",
+        "src/tests/e14-admin-live-telemetry.test.tsx",
         "src/tests/e15-misleading-limit-controls.test.tsx",
         "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",
@@ -12605,6 +12610,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -12614,6 +12620,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -12988,6 +12995,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -12997,6 +13005,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -13371,6 +13380,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -13380,6 +13390,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -13754,6 +13765,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -13763,6 +13775,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -14137,6 +14150,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -14146,6 +14160,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -14520,6 +14535,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -14529,6 +14545,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -14903,6 +14920,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -14912,6 +14930,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -15286,6 +15305,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -15295,6 +15315,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -15669,6 +15690,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -15678,6 +15700,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -16052,6 +16075,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -16061,6 +16085,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -17359,6 +17384,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -17368,6 +17394,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -17742,6 +17769,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -17751,6 +17779,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -18125,6 +18154,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -18134,6 +18164,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -18508,6 +18539,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -18517,6 +18549,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -18891,6 +18924,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -18900,6 +18934,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -19274,6 +19309,7 @@
         "src/tests/contact-merge.test.ts",
         "src/tests/copy-mark.test.ts",
         "src/tests/cr1-payment-volume-currency.test.ts",
+        "src/tests/cr5-seat-policy.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/cr9-dimension-capacity.test.ts",
         "src/tests/credit-auto-apply.test.ts",
@@ -19283,6 +19319,7 @@
         "src/tests/customer-groups.test.ts",
         "src/tests/customer-portal-world-filter.test.ts",
         "src/tests/customer-portal.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/dedup-1228-developer-api-workspace.test.ts",
         "src/tests/dedup-1228-integration-ownership.test.ts",
@@ -24963,7 +25000,7 @@
       "operation": "invite.accept",
       "source": "src/server/commands/invites.ts",
       "line": 1,
-      "fingerprint": "25b04b130ee0998245cb0a1e7b9cca44f564fe3815d8012c952218a6099e29f6",
+      "fingerprint": "875cadc0bd262830c4134603268d3a11be5902e7260a71f3ac2c8a30209ab622",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -28980,7 +29017,7 @@
       "operation": "workspace.applytemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29013,7 +29050,7 @@
       "operation": "workspace.importrecords",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29048,7 +29085,7 @@
       "operation": "workspace.invite",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29081,7 +29118,7 @@
       "operation": "workspace.savetemplate",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29114,7 +29151,7 @@
       "operation": "workspace.scheduledeletion",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29149,7 +29186,7 @@
       "operation": "workspace.undoimport",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29184,7 +29221,7 @@
       "operation": "workspace.updaterole",
       "source": "src/server/commands/workspaceAdmin.ts",
       "line": 1,
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29221,7 +29258,7 @@
       "operation": "workspace.addmember",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
+      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29260,7 +29297,7 @@
       "operation": "workspace.apicreate",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
+      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -29292,7 +29329,7 @@
       "operation": "workspace.removemember",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
+      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -29324,7 +29361,7 @@
       "operation": "workspace.restorebackup",
       "source": "src/server/commands/workspaceApi.ts",
       "line": 1,
-      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
+      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -30259,6 +30296,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -30324,6 +30362,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -30389,6 +30428,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -30455,6 +30495,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -30521,6 +30562,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -30587,6 +30629,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -30652,6 +30695,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -30718,6 +30762,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -30784,6 +30829,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -30850,6 +30896,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -30916,6 +30963,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -30982,6 +31030,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31047,6 +31096,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31113,6 +31163,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31178,6 +31229,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31244,6 +31296,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31310,6 +31363,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31375,6 +31429,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31441,6 +31496,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31507,6 +31563,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31573,6 +31630,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31639,6 +31697,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31705,6 +31764,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31771,6 +31831,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31837,6 +31898,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31903,6 +31965,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -31969,6 +32032,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -32035,6 +32099,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -32098,6 +32163,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -32163,6 +32229,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -32228,6 +32295,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -32294,6 +32362,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -32360,6 +32429,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -32426,6 +32496,7 @@
         "src/tests/auth-sessions-945.test.ts",
         "src/tests/b7-customer-effective-policy.test.tsx",
         "src/tests/c88-pdf-frame.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts",
         "src/tests/f26-external-timeouts.test.ts",
         "src/tests/layers-guard.test.ts",
         "src/tests/member-sign-in-facts-945.test.ts",
@@ -38059,7 +38130,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/platform-grants'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 219,
+      "line": 228,
       "operation": "app.get '/api/v1/admin/platform-grants'",
       "fingerprint": "d6517e31611217835c5d5a8e63c4bdd28005e0bce584c35532ac7cad622e4c9a",
       "policy": "route-unreviewed",
@@ -38075,7 +38146,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc6-admin-directory.test.ts"
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38083,7 +38155,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 76,
+      "line": 85,
       "operation": "app.get '/api/v1/admin/users'",
       "fingerprint": "75b01597e6d2135fabca6a496e4378e100e3a772e952efab8aa28c09ef8d9853",
       "policy": "route-unreviewed",
@@ -38099,7 +38171,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc6-admin-directory.test.ts"
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38107,7 +38180,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users/:userId'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 119,
+      "line": 128,
       "operation": "app.get '/api/v1/admin/users/:userId'",
       "fingerprint": "2eb9eea3289beab0242428a669144ec853fa10bbef1645483a760cb7f09364e1",
       "policy": "route-unreviewed",
@@ -38123,7 +38196,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc6-admin-directory.test.ts"
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38131,7 +38205,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users/:userId/identity'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 132,
+      "line": 141,
       "operation": "app.get '/api/v1/admin/users/:userId/identity'",
       "fingerprint": "6e4e227bf8c9b8b57d5e8af25b2cf03ed7eab5949c92dea968cc486095366261",
       "policy": "route-unreviewed",
@@ -38147,7 +38221,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc6-admin-directory.test.ts"
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38155,7 +38230,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 233,
+      "line": 266,
       "operation": "app.post '/api/v1/admin/platform-grants'",
       "fingerprint": "c0f9e2dfd2b13a911087533f8c8d51b495e742f201afa3e58a015b1541924d24",
       "policy": "route-unreviewed",
@@ -38171,7 +38246,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc6-admin-directory.test.ts"
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38179,7 +38255,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants/:grantId/extend'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 292,
+      "line": 325,
       "operation": "app.post '/api/v1/admin/platform-grants/:grantId/extend'",
       "fingerprint": "1df14b94fd0b032ac66f20585988f185428f5d9f00cf78089f583154a986c1b5",
       "policy": "route-unreviewed",
@@ -38195,7 +38271,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc6-admin-directory.test.ts"
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38203,7 +38280,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants/:grantId/revoke'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 277,
+      "line": 310,
       "operation": "app.post '/api/v1/admin/platform-grants/:grantId/revoke'",
       "fingerprint": "8284fe1d50ce54c29f1a9361f56704e69e7b3a4f9a144385acc5f4f0857b32b1",
       "policy": "route-unreviewed",
@@ -38219,7 +38296,33 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc6-admin-directory.test.ts"
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/platform-grants/preview'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/adminDirectoryRoutes.ts",
+      "line": 243,
+      "operation": "app.post '/api/v1/admin/platform-grants/preview'",
+      "fingerprint": "7409cdd761e7fbf4af7590398e19c19d4e9088512ff93bebe439d09aced4e233",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/platform-grants/preview'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38227,7 +38330,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/identity/reconcile'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 152,
+      "line": 161,
       "operation": "app.post '/api/v1/admin/users/:userId/identity/reconcile'",
       "fingerprint": "7afb8785ef66a6d0128fe6462bd44aee1d4a41d26d98d145d18fed652e8ee1ae",
       "policy": "route-unreviewed",
@@ -38243,7 +38346,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc6-admin-directory.test.ts"
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38251,7 +38355,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/reactivate'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 182,
+      "line": 191,
       "operation": "app.post '/api/v1/admin/users/:userId/reactivate'",
       "fingerprint": "e7cf40c2ebda9877859d59533da059b4083289b79bd9d498c1b39e93f5a1355c",
       "policy": "route-unreviewed",
@@ -38267,7 +38371,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc6-admin-directory.test.ts"
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38275,7 +38380,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/revoke-sessions'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 196,
+      "line": 205,
       "operation": "app.post '/api/v1/admin/users/:userId/revoke-sessions'",
       "fingerprint": "7b7ce1813f28d73b737c996b3196000c05f7d347a502417c142bce343498c839",
       "policy": "route-unreviewed",
@@ -38294,7 +38399,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc6-admin-directory.test.ts"
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -38302,7 +38408,7 @@
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.post '/api/v1/admin/users/:userId/suspend'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminDirectoryRoutes.ts",
-      "line": 167,
+      "line": 176,
       "operation": "app.post '/api/v1/admin/users/:userId/suspend'",
       "fingerprint": "b9a5abefdf16398c0953ed75cd8fcfb528b52f3e8e97b8f6eee50437867ee5e9",
       "policy": "route-unreviewed",
@@ -38318,7 +38424,8 @@
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
       "relatedTests": [
-        "src/tests/acc6-admin-directory.test.ts"
+        "src/tests/acc6-admin-directory.test.ts",
+        "src/tests/d1-admin-grant-api-matrix.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -51165,6 +51272,7 @@
         "src/tests/dimension-inline-workflow.test.tsx",
         "src/tests/dimensions-inline.test.tsx",
         "src/tests/discount-mismatch.test.tsx",
+        "src/tests/e14-admin-live-telemetry.test.tsx",
         "src/tests/e15-misleading-limit-controls.test.tsx",
         "src/tests/e50-receipt-email-inbox.test.tsx",
         "src/tests/e51-attachment-ocr-search.test.tsx",

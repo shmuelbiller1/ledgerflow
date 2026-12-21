@@ -47,6 +47,15 @@ test('flags uncertain legacy records and paid testers for owner review rather th
   assert.ok(report.ownerDecisions.length >= 4);
 });
 
+test('co-owner grants are detected using the same owner resolution as enforcement', () => {
+  const report = analyzeGrantMigration({
+    workspaces: [{ id: 'ws1', uid: 'creator', roles: { creator: 'owner', coowner: 'owner' }, plan: 'free', bypassBilling: false }],
+    platformGrants: [{ id: 'g_co', uid: 'coowner', kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces', status: 'active', expiresAt: null }],
+    auditLogs: [],
+  }, now);
+  assert.ok(report.items.some((i) => i.workspaceId === 'ws1' && i.category === 'active_grant_mirror_off'), 'a co-owner grant still covers the workspace');
+});
+
 test('an empty snapshot reports no findings', () => {
   const report = analyzeGrantMigration({ workspaces: [], platformGrants: [], auditLogs: [] }, now);
   assert.equal(report.summary.findings, 0);

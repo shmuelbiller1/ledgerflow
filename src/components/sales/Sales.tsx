@@ -38,7 +38,8 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
-import { claimFreeInvoice, clearFreeInvoice, pendingFreeInvoice, readFreeInvoice } from '../../lib/freeInvoice';
+import { clearFreeInvoice, readFreeInvoice } from '../../lib/freeInvoice';
+import FreeInvoiceDraftBanner from './FreeInvoiceDraftBanner';
 import { computeCustomerBalanceSummary, toBaseCents } from '../../server/reports/partyReports';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useRegisterRecurringInvoice } from './useRegisterRecurringInvoice';
@@ -126,12 +127,6 @@ export default function Sales() {
       ? null
       : readFreeInvoice(window.localStorage, { sample: sampleSession, uid: signedInUid, workspaceId: workspaceIdNow || undefined })
   ));
-  // EU-I3: a guest draft made before sign-in can move into these books by an explicit click
-  const [pendingFreeDraft, setPendingFreeDraft] = useState<Partial<Invoice> | null>(() => (
-    typeof window === 'undefined' || sampleSession || !signedInUid || !workspaceIdNow
-      ? null
-      : pendingFreeInvoice(window.localStorage)
-  ));
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(Boolean(freeDraft));
   const [openingOpen, setOpeningOpen] = useState(false);
   const [receiptMode, setReceiptMode] = useState(false);
@@ -158,27 +153,9 @@ export default function Sales() {
     }
   }
   const modalInitialInvoice = newInvoiceFor;
-  // the stored copy stays until the draft is saved or deliberately closed, so a reload keeps it
   const finishFreeDraft = () => {
     setFreeDraftDismissed(true);
-    setPendingFreeDraft(null);
     if (freeDraft) clearFreeInvoice(window.localStorage);
-  };
-  const openPendingFreeDraft = () => {
-    if (!pendingFreeDraft || !signedInUid || !workspaceIdNow) return;
-    if (!claimFreeInvoice(window.localStorage, signedInUid, workspaceIdNow)) {
-      toast.error('The free invoice draft could not be opened here. Allow site storage and try again.');
-      return;
-    }
-    const claimed = readFreeInvoice(window.localStorage, { sample: false, uid: signedInUid, workspaceId: workspaceIdNow });
-    if (!claimed) {
-      toast.error('The free invoice draft could not be read. Print it from the maker instead.');
-      return;
-    }
-    setPendingFreeDraft(null);
-    setFreeDraft(claimed);
-    setNewInvoiceFor(withCustomer(claimed, customers));
-    setIsInvoiceModalOpen(true);
   };
   const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
   const [customerTag, setCustomerTag] = useState<string | null>(null);
@@ -252,7 +229,6 @@ export default function Sales() {
       if (ok) toast.success(message); else toast.error(message);
     }
   }, [currentWorkspaceId, openPaymentForInvoice]);
-
 
   // F-8: the input of the save that is being retried, so the retry can resume the whole workflow
   // (receipt, attachments, recurring) after the entity write is re-sent. addEntity is idempotent
@@ -524,12 +500,7 @@ export default function Sales() {
   return (
     <div dir={language === 'he' ? 'rtl' : 'ltr'} lang={language} className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
       <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="this screen" />
-      {pendingFreeDraft && !freeDraft && !freeDraftDismissed && (
-        <section aria-label="Free invoice draft" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 text-sm">
-          <p className="text-[var(--text)]">{salesText('freeDraft.notice', 'You have an invoice from the free invoice maker. Open it in these books without typing it again.')}</p>
-          <button type="button" onClick={openPendingFreeDraft} className="btn-primary min-h-11">{salesText('freeDraft.open', 'Open the free invoice in these books')}</button>
-        </section>
-      )}
+      <FreeInvoiceDraftBanner uid={sampleSession ? undefined : signedInUid} workspaceId={sampleSession ? undefined : workspaceIdNow || undefined} language={language} hidden={Boolean(freeDraft) || freeDraftDismissed} onClaimed={draft => { setFreeDraft(draft); setNewInvoiceFor(withCustomer(draft, customers)); setIsInvoiceModalOpen(true); }} />
       {loading && (invoices.length > 0 || customers.length > 0) && (
         <p role="status" className="text-xs text-[var(--muted)] px-1">{salesText('status.refreshing', 'Refreshing this screen…')}</p>
       )}

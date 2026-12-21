@@ -10,7 +10,7 @@
  */
 import type { Invoice } from '../types';
 import { lineAmountCents } from './invoiceLines';
-import { customRateCode, documentTotals, type TaxRounding } from './taxCodes';
+import { percentRateCode, taxPercentStored, documentTotals, type TaxRounding } from './taxCodes';
 
 /** One workspace as the seller's metering sees it. Only independent books are billable workspaces. */
 export interface SellerMeterWorkspace {
@@ -107,24 +107,28 @@ export function meterSellerUsage(workspaces: readonly SellerMeterWorkspace[], se
   };
 }
 
-function booksCharge(books: number, plan: SellerRatePlan): number {
-  if (!plan.bookTiers?.length) return books * Math.max(0, Math.trunc(plan.perBookMinor || 0));
-  const tiers = [...plan.bookTiers];
+/** Exact per-tier book charges: each line is quantity × whole minor-unit rate, never a rounded average. */
+function bookSegments(books: number, plan: SellerRatePlan): Array<{ quantity: number; rateMinor: number }> {
+  if (!plan.bookTiers?.length) {
+    const rateMinor = Math.max(0, Math.trunc(plan.perBookMinor || 0));
+    return books > 0 && rateMinor > 0 ? [{ quantity: books, rateMinor }] : [];
+  }
+  const segments: Array<{ quantity: number; rateMinor: number }> = [];
   let remaining = Math.max(0, books);
   let previous = 0;
-  let total = 0;
-  for (const tier of tiers) {
+  for (const tier of plan.bookTiers) {
     if (remaining <= 0) break;
     const upper = tier.upTo === null ? Number.POSITIVE_INFINITY : Math.trunc(tier.upTo);
     if (!Number.isFinite(upper) && tier.upTo !== null) throw new Error('Seller rate plan has an invalid book tier.');
     if (upper <= previous) throw new Error('Seller rate plan book tiers must increase.');
     const inTier = Math.min(remaining, upper - previous);
-    total += inTier * Math.max(0, Math.trunc(tier.perBookMinor || 0));
+    const rateMinor = Math.max(0, Math.trunc(tier.perBookMinor || 0));
+    if (inTier > 0 && rateMinor > 0) segments.push({ quantity: inTier, rateMinor });
     remaining -= inTier;
     previous = upper;
   }
   if (remaining > 0) throw new Error('Seller rate plan does not cover all independent books.');
-  return total;
+  return segments;
 }
 
 export interface SellerChargeLine {
@@ -149,13 +153,12 @@ export function computeSellerCharges(
   const usageWithCharge = { ...usage, chargeableSeats };
   const lines: SellerChargeLine[] = [];
   if (usage.independentBooks > 0) {
-    const amountMinor = booksCharge(usage.independentBooks, plan);
-    if (amountMinor > 0) {
+    for (const segment of bookSegments(usage.independentBooks, plan)) {
       lines.push({
-        description: `Accounting workspace subscription (${usage.independentBooks} independent ${usage.independentBooks === 1 ? 'book' : 'books'})`,
-        quantity: usage.independentBooks,
-        rateMinor: Math.round(amountMinor / usage.independentBooks),
-        amountMinor,
+        description: `Accounting workspace subscription (${segment.quantity} independent ${segment.quantity === 1 ? 'book' : 'books'})`,
+        quantity: segment.quantity,
+        rateMinor: segment.rateMinor,
+        amountMinor: lineAmountCents(segment.quantity, segment.rateMinor),
       });
     }
   }
@@ -199,7 +202,7 @@ export function buildSellerInvoiceDraft(input: SellerInvoiceInput): Partial<Invo
   if (!lines.length) throw new Error('There is nothing to invoice for this period.');
   const taxPercent = Number(input.plan.taxPercent || 0);
   if (!Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) throw new Error('The tax percent must be between 0 and 100.');
-  const code = customRateCode(taxPercent);
+  const code = percentRateCode(taxPercent);
   const totals = documentTotals(subtotalMinor, 0, code, Boolean(input.plan.pricesIncludeTax), input.plan.taxRounding || 'half_up');
   const items = lines.map((line, index) => ({
     id: `seller-${index + 1}`,
@@ -222,7 +225,7 @@ export function buildSellerInvoiceDraft(input: SellerInvoiceInput): Partial<Invo
     taxVersion: 2,
     lineSumCents: totals.subtotalCents,
     ...(totals.taxCents > 0 ? { taxAmountCents: totals.taxCents, taxTreatment: 'standard' as const } : {}),
-    ...(code ? { taxCodeId: code.id, taxBreakdown: totals.components.map(c => ({ name: c.name, rate: c.rate, taxCents: c.taxCents })) } : {}),
+    ...(code ? { taxCodeId: code.id, taxRate: taxPercentStored(taxPercent), taxBreakdown: totals.components.map(c => ({ name: c.name, rate: c.rate, taxCents: c.taxCents })) } : {}),
     pricesIncludeTax: Boolean(input.plan.pricesIncludeTax),
     items,
     metadata: { source: 'seller-billing', meteredAt: new Date().toISOString() },

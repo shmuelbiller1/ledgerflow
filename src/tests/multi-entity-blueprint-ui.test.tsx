@@ -61,11 +61,12 @@ describe('multi-entity industry blueprint guided setup', () => {
     assert.equal(dimensions.find(d => d.id === 'world')?.role, 'self-balancing');
     assert.equal(dimensions.find(d => d.id === 'property')?.role, 'self-balancing');
 
-    const nodesCall = calls.find(c => c.url.includes('/commands/workspace.dimensionnodes'));
-    assert.ok(nodesCall, 'sample values are saved with the workspace.dimensionnodes command');
-    const nodes = (nodesCall.body as { input: { nodes: Array<{ id: string; dimensionId: string; description: string }> } }).input.nodes;
-    assert.deepEqual(nodes.map(n => `${n.dimensionId}:${n.id}`), ['world:entity-1', 'property:property-1', 'location:location-1']);
-    assert.ok(nodes.every(n => n.description.startsWith('Replace with')), 'sample values say they must be replaced');
+    const nodeCalls = calls.filter(c => c.url.includes('/commands/workspace.dimensionnode'));
+    assert.equal(nodeCalls.length, 3, 'each sample value is created through workspace.dimensionnode');
+    const nodeInputs = nodeCalls.map(c => (c.body as { input: { node: { id: string; dimensionId: string; description: string }; createOnly: boolean } }).input);
+    assert.ok(nodeInputs.every(i => i.createOnly === true), 'create-only preserves any existing label value');
+    assert.deepEqual(nodeInputs.map(i => `${i.node.dimensionId}:${i.node.id}`), ['world:entity-1', 'property:property-1', 'location:location-1']);
+    assert.ok(nodeInputs.every(i => i.node.description.startsWith('Replace with')), 'sample values say they must be replaced');
 
     const written = JSON.stringify(calls);
     assert.doesNotMatch(written, /taxProfiles|taxRegistration|vatNumber|legalForm|customFields/);
@@ -82,7 +83,7 @@ describe('multi-entity industry blueprint guided setup', () => {
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Next' })); });
 
-    assert.equal(calls.some(c => c.url.includes('/commands/workspace.dimensionnodes')), false);
+    assert.equal(calls.some(c => c.url.includes('/commands/workspace.dimensionnode')), false);
     const axesCall = calls.find(c => c.url.includes('/commands/workspace.dimensionaxes'));
     const axes = (axesCall?.body as { input?: { dimensions?: Array<{ id: string }> } } | undefined)?.input?.dimensions || [];
     assert.ok(axes.some(a => a.id === 'location'));

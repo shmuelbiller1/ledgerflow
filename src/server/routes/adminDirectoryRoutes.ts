@@ -14,9 +14,9 @@ import {
   createPlatformGrant,
   extendPlatformGrant,
   listPlatformGrants,
-  previewPlatformGrant,
   revokePlatformGrant,
 } from '../services/platformGrantService';
+import { previewPlatformGrant } from '../services/platformGrantPreview';
 import {
   adminIdentityStatus,
   reactivatePlatformUser,

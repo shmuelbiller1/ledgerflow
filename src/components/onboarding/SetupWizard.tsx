@@ -9,7 +9,7 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { saveWorkspaceSettings, saveWorkspaceAxes } from '../../lib/workspaceSettingsSave';
 import { runNamedCommand } from '../../lib/commandByName';
 import { guestSession, SAMPLE_WORKSPACE_ID } from '../../lib/db/guestDatabase';
-import { localSet } from '../../lib/db/localStore';
+import { localGet, localSet } from '../../lib/db/localStore';
 import { MULTI_ENTITY_BLUEPRINTS, getMultiEntityBlueprint, multiEntityBlueprintInputs } from '../../lib/multiEntityBlueprints';
 import { BUSINESS_TEMPLATES } from '../../lib/businessTemplates';
 import { describeError } from '../../lib/errorRemedies';
@@ -114,14 +114,16 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
       || fiscalStart !== (workspace.fiscalYearStartMonth || 1);
     if (axesChanged) await saveWorkspaceAxes(workspaceId, dimensions);
     if (inputs) {
-      const nodes = inputs.nodes.map(item => item.node);
-      if (guestSession()) {
-        const now = new Date().toISOString();
-        for (const node of nodes) {
-          await localSet('dimensionNodes', `${SAMPLE_WORKSPACE_ID}_${node.dimensionId}_${node.id}`, { ...node, workspaceId: SAMPLE_WORKSPACE_ID, createdAt: now }, { merge: true });
+      // Preserve any existing value: create-only never replaces a real label with sample data.
+      for (const item of inputs.nodes) {
+        const node = item.node;
+        if (guestSession()) {
+          const rowId = `${SAMPLE_WORKSPACE_ID}_${node.dimensionId}_${node.id}`;
+          if (await localGet('dimensionNodes', rowId)) continue;
+          await localSet('dimensionNodes', rowId, { ...node, workspaceId: SAMPLE_WORKSPACE_ID, createdAt: new Date().toISOString() }, { merge: true });
+        } else {
+          await runNamedCommand('workspace.dimensionnode', { node, createOnly: true }, { workspaceId });
         }
-      } else {
-        await runNamedCommand('workspace.dimensionnodes', { nodes }, { workspaceId });
       }
     }
     if (changed) {

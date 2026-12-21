@@ -22,11 +22,18 @@ function activeGrant(grant, now) {
   return Number.isFinite(end) && end > now.getTime();
 }
 
-function grantCovers(grant, workspace, now) {
+/** Same ownership rule as enforcement: creator plus every co-owner in `roles`. */
+function ownerUids(data) {
+  const owners = new Set();
+  if (typeof data.uid === 'string' && data.uid) owners.add(data.uid);
+  const roles = data.roles && typeof data.roles === 'object' ? data.roles : {};
+  for (const [uid, role] of Object.entries(roles)) if (role === 'owner' && uid) owners.add(uid);
+  return [...owners];
+}
+
+function grantCovers(grant, workspace, now, owners) {
   if (!activeGrant(grant, now)) return false;
-  const ws = workspace.data || workspace;
-  const uid = ws.uid;
-  if (grant.uid !== uid) return false;
+  if (!owners.includes(grant.uid)) return false;
   if (grant.scope === 'all_owned_workspaces') return true;
   return Array.isArray(grant.workspaceIds) && grant.workspaceIds.includes(workspace.id);
 }
@@ -51,9 +58,9 @@ export function analyzeGrantMigration(input, now = new Date()) {
   };
 
   for (const { id, data } of workspaces) {
-    const uid = typeof data.uid === 'string' ? data.uid : '';
-    const userGrants = uid ? (grantsByUid.get(uid) || []) : [];
-    const covering = userGrants.filter((g) => grantCovers(g, { id, data }, now));
+    const owners = ownerUids(data);
+    const ownerGrants = owners.flatMap((uid) => grantsByUid.get(uid) || []);
+    const covering = ownerGrants.filter((g) => grantCovers(g, { id, data }, now, owners));
     const rawPlan = String(data.plan ?? '').toLowerCase();
     if (rawPlan && ALIASES[rawPlan]) {
       add(id, 'plan_alias', `stored plan "${rawPlan}" maps to "${ALIASES[rawPlan]}"`,
