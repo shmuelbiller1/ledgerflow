@@ -4,9 +4,20 @@ This file records the Section A baseline and the Section B proof for the bluepri
 "LedgerFlow as the accounting system for AI agents" (tracking issue #1470). It is documentation of
 local evidence only: no production database, hosted deployment, Stripe, price or permission change.
 
+Validated code revision: `bc1af246b20e1be15c5056605eeccb17ea4f399c` (21 Dec 2026, before the final
+rebase onto the newer `main`). GitHub CI run
+[`50866886645`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50866886645) completed
+successfully: 27 CI jobs passed, 4 skipped, 0 failed; all 37 PR check runs: 32 passed, 5 skipped,
+0 failed. The first CI run on `87ecc5a75` exposed an array-index key, two lint suppressions, two raw
+document SQL queries, one unreviewed read-only POST route and raw stored dates in the editor; commit
+`bc1af246b` fixes those causes. After that green run, `main` moved to
+`608f04b91397954932f218e9ea1406133438954c`; the branch was rebased onto it with no conflicts and CI
+runs again on the rebased PR head.
+
 ## A01 — baseline and branch coordination
 
-- Base `main` at the start of this branch: `67b27a2900f537a2c879000009f894156a904763`; after the final fetch the branch was rebased onto latest `main` at `ed16351c0f7f2f790fc03573b5a1d2e4c8834cb6` (21 Dec 2026).
+- Base `main` at the start of this branch: `67b27a2900f537a2c879000009f894156a904763`; first rebased onto `main` at `ed16351c0f7f2f790fc03573b5a1d2e4c8834cb6` (CI run `50866886645` green at code head `bc1af246b20e1be15c5056605eeccb17ea4f399c`). Later `main` moved to `608f04b91397954932f218e9ea1406133438954c` (PR #1475 and #1474); the branch was rebased onto it with no conflicts.
+- Validated tests/CI code revision: `bc1af246b20e1be15c5056605eeccb17ea4f399c` (CI run `50866886645`), then rebased onto `608f04b9` with identical sandbox code. No PR #1466 or #1467 branch was touched.
 - PR #1466 (`arena/0a2c8194-ledgerflow`, Flo quality) belongs to an external agent and was not
   messaged, pushed to, or conflict-resolved. Its fetched head is
   `40223657fc2fa9f97bf4d6bcd70c8f1a5293e418` (the blueprint/issue text names `8ea37313`; this
@@ -29,15 +40,24 @@ Baseline before edits (disposable embedded PostgreSQL 19 at `127.0.0.1:55432`, m
 with `npm run db:test-setup`): 43 executed, 43 passed, 0 failed, 0 skipped across the focused
 sandbox review/DB/route/admission/FLO-15/screen files.
 
-Final focused unit/DB suite (including the new pure planner tests, the five-house DB proof, the
-edit-many/rollback proof, the #1345 regression and the new review-screen editor tests): 89 executed,
-89 passed, 0 failed, 0 skipped.
+Final focused unit/DB suite at `bc1af246b` (including the new pure planner tests, the five-house DB
+proof, the edit-many/rollback proof, the #1345 regression and the new review-screen editor tests):
+**89 executed, 89 passed, 0 failed, 0 skipped**.
 
-Browser proof (`e2e/sandbox-review-five-houses.spec.ts`, Chromium headless shell, Vite dev server,
-fictional data): 9 executed, 9 passed, 0 failed, 0 skipped.
+Final browser suite at `bc1af246b` (Chromium headless shell, Vite dev server, fictional data):
+`e2e/sandbox-review-five-houses.spec.ts` (9 tests, including the five-house scenario and the 8-cell
+baseline matrix), `e2e/sandbox-review-flo15.spec.ts` (4 tests) and
+`e2e/sandbox-review-keyboard.spec.ts` (2 tests): **15 executed, 15 passed, 0 failed, 0 skipped**.
 
-## A03 — #1371 and #1345 checks
+The five-house-only browser spec was also 9/9 in isolation. Verify/ratchet set at `bc1af246b`
+(quality, commands baseline, sandbox SQL baseline, H-8 date display guard and editor): **17 passed**.
+Authz/inventory/ratchet/frontend-inventory suite: **44 executed, 44 passed, 0 failed, 0 skipped**.
+`npm run lint:types` passed and focused ESLint reported 0 errors and 0 warnings.
 
+## A03 — #1371 and #1345 checks (status: partial)
+
+- **Status:** partial. #1345 is verified with real PostgreSQL evidence; #1371 cannot be verified on
+the hosted database from this environment, and no hosted migration was replayed.
 - **#1371 (assistant turn execution migrations):** the definitions are present in
   `supabase/migrations/20261210100000_assistant_turn_executions.sql`,
   `20261210110000_assistant_turn_key_scope.sql`, `20261210120000_assistant_turn_live_scope.sql` and
@@ -81,6 +101,25 @@ Baseline findings in the captured fictional states:
     follow-up, not part of this proof.
   - Browser coverage was run locally with a manually provisioned Chromium headless shell and
     user-space libraries; GitHub CI remains the merge gate.
+
+## Five-house proof at the validated revision
+
+Fixture: five fictional bills (`E-101` to `E-105`) plus one duplicate of `E-102` that carries the same
+protected source evidence. `E-105` starts without a property.
+
+- Before the fix, the plan shows 4 ready bills and `$540.00`; the duplicate is excluded and `E-105`
+  is in Needs your input (`property-required`, "Choose property").
+- The property-only edit gives `E-105` the correct property in the fixture ("North Yard"); the plan
+  then shows **5 ready bills** and **`$720.00` payable**.
+- Accept all five writes **5 live bills**, **5 transactions**, **AP `-$720.00`** and **cash `$0.00`**.
+  The receipt returns **`$720.00` payable**, **`$0.00` paid**, accepted records/steps and the skipped
+  duplicate reason. **No live write exists before acceptance.**
+- A repeated accept with the old revision returns `review-changed` and writes nothing twice.
+- Evidence: pure planner test (`src/tests/sandbox-review-plan.test.ts`), real disposable-PostgreSQL
+  test (`src/tests/sandbox-review.test.ts`: "five-house proof: duplicate stays excluded, fixing one
+  property makes 5 ready, accepting all records $720 payable and $0 paid with a receipt") and browser
+  test (`e2e/sandbox-review-five-houses.spec.ts`: "five-house case: correct one property, accept all
+  five, $720 payable / $0 paid receipt, no live write before acceptance"). All passed at `bc1af246b`.
 
 ## B01–B15 — five-house proof and implementation map
 
