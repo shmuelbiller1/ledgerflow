@@ -27,8 +27,8 @@ const fromDraft = (d: Draft) => ({
 });
 
 /**
- * Settings → Split rules (Q-05): saved ways to split a cost, e.g. the landlord's rent 60/40 between two
- * properties. A rule is suggested on a bill whose vendor or description contains its text, and only
+ * Settings → Split rules (Q-05): saved ways to split a cost, e.g. a shared bill 60/40 between two locations,
+ * projects or departments. A rule is suggested on a bill whose vendor or description contains its text, and only
  * changes the lines on screen when applied; nothing is posted by a rule. Owners and accountants keep
  * them (saved by the server, allocationRuleService.ts); others see them.
  */
@@ -87,7 +87,7 @@ export default function AllocationRulesSettings() {
     <section aria-labelledby="split-rules-title" className="space-y-4">
       <div>
         <h2 id="split-rules-title" className="text-lg font-bold text-[var(--text)] flex items-center gap-2"><Split className="w-5 h-5" aria-hidden="true" /> Split rules</h2>
-        <p className="text-sm text-[var(--muted)]">Saved ways to split a cost, e.g. the landlord's rent 60/40 between two properties. A rule is suggested on a bill whose vendor or description contains its text; applying it changes the lines on screen, and nothing is posted until you save the bill.</p>
+        <p className="text-sm text-[var(--muted)]">Saved ways to split a cost, e.g. a shared bill 60/40 between two locations, projects or departments. A rule is suggested on a bill whose vendor or description contains its text; applying it changes the lines on screen, and nothing is posted until you save the bill.</p>
         {!canChange && <p className="text-sm text-[var(--muted)]">Owners and accountants keep the split rules.</p>}
       </div>
       <ul className="rounded-xl border border-[var(--line)] bg-[var(--surface)] divide-y divide-[var(--line)]">
