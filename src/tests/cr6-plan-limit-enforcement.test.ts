@@ -32,6 +32,30 @@ function runCommand(db: MemoryDb, definition: Parameters<typeof runRegisteredCom
   return runRegisteredCommand(fakeRequest(user, input), { definition, workspaceId: ws, input }, runnerDependencies(db)) as Promise<CommandExecutionOutcome>;
 }
 
+function payoutRunFixture(db: MemoryDb, ws: string, operationId: string) {
+  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
+  db.seed('vendors/v1', { id: 'v1', workspaceId: ws, name: 'Vendor', stripeConnectAccountId: 'acct_connect_1', createdAt: '2026-12-01T00:00:00.000Z' });
+  db.seed('chartAccounts/cash-1', { id: 'cash-1', workspaceId: ws, name: 'Cash', type: 'asset', category: 'Cash', code: '1010', currency: 'USD', status: 'active', isActive: true });
+  db.seed('chartAccounts/ap-1', { id: 'ap-1', workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', status: 'active', isActive: true });
+  db.seed('bills/bill-1', {
+    id: 'bill-1', workspaceId: ws, vendorId: 'v1', vendorName: 'Vendor', number: 'BIL-1', date: '2026-12-01', dueDate: '2027-01-01',
+    status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
+  });
+  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
+  const req = {
+    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
+    body: { workspaceId: ws, cashAccountId: 'cash-1', payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId, allocations }] },
+  } as never;
+  const call = async (stripe: { transfers: { create: () => Promise<{ id: string }> } }) => {
+    let status = 0;
+    let payload: Record<string, unknown> = {};
+    const res = { status(code: number) { status = code; return this; }, json(data: Record<string, unknown>) { status = status || 200; payload = data; return this; } } as never;
+    await handlePayoutRun(req, res, { db: db as never, stripe: stripe as never });
+    return { status, payload };
+  };
+  return { allocations, call };
+}
+
 test('CR6 storage: document.save refuses over the existing plan storage cap and reports 402 with a clear reason', async () => {
   const db = new MemoryDb();
   seedWorkspace(db, workspaceId, { plan: 'free', maxStorageMb: 1 });
@@ -337,30 +361,7 @@ test('CR6 payment volume: retrying a committed payout operation does not count i
 test('CR6 payment volume: a confirmed failed payout transfer is not counted until its transfer reference exists', async () => {
   const db = new MemoryDb();
   const ws = 'ws_payout_fail_cr6';
-  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
-  db.seed('vendors/v1', { id: 'v1', workspaceId: ws, name: 'Vendor', stripeConnectAccountId: 'acct_connect_1', createdAt: '2026-12-01T00:00:00.000Z' });
-  db.seed('chartAccounts/cash-1', { id: 'cash-1', workspaceId: ws, name: 'Cash', type: 'asset', category: 'Cash', code: '1010', currency: 'USD', status: 'active', isActive: true });
-  db.seed('chartAccounts/ap-1', { id: 'ap-1', workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', status: 'active', isActive: true });
-  db.seed('bills/bill-1', {
-    id: 'bill-1', workspaceId: ws, vendorId: 'v1', vendorName: 'Vendor', number: 'BIL-1', date: '2026-12-01', dueDate: '2027-01-01',
-    status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
-  });
-  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
-  const body = {
-    workspaceId: ws, cashAccountId: 'cash-1',
-    payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: 'op-fail', allocations }],
-  };
-  const req = {
-    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
-    body,
-  } as never;
-  const call = async (stripe: { transfers: { create: () => Promise<{ id: string }> } }) => {
-    let status = 0;
-    let payload: Record<string, unknown> = {};
-    const res = { status(code: number) { status = code; return this; }, json(data: Record<string, unknown>) { status = status || 200; payload = data; return this; } } as never;
-    await handlePayoutRun(req, res, { db: db as never, stripe: stripe as never });
-    return { status, payload };
-  };
+  const { call } = payoutRunFixture(db, ws, 'op-fail');
   const rejected = Object.assign(new Error('Transfer rejected by processor'), { type: 'StripeInvalidRequestError', statusCode: 400 });
   const first = await call({ transfers: { create: async () => { throw rejected; } } });
   assert.equal(first.status, 200, JSON.stringify(first.payload));
@@ -378,66 +379,27 @@ test('CR6 payment volume: a confirmed failed payout transfer is not counted unti
 test('CR6 payment volume: retrying a failed payout is refused when new volume would exceed the cap', async () => {
   const db = new MemoryDb();
   const ws = 'ws_payout_retry_cap_cr6';
-  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
-  db.seed('vendors/v1', { id: 'v1', workspaceId: ws, name: 'Vendor', stripeConnectAccountId: 'acct_connect_1', createdAt: '2026-12-01T00:00:00.000Z' });
-  db.seed('chartAccounts/cash-1', { id: 'cash-1', workspaceId: ws, name: 'Cash', type: 'asset', category: 'Cash', code: '1010', currency: 'USD', status: 'active', isActive: true });
-  db.seed('chartAccounts/ap-1', { id: 'ap-1', workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', status: 'active', isActive: true });
-  db.seed('bills/bill-1', {
-    id: 'bill-1', workspaceId: ws, vendorId: 'v1', vendorName: 'Vendor', number: 'BIL-1', date: '2026-12-01', dueDate: '2027-01-01',
-    status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
-  });
   const month = new Date().toISOString().slice(0, 7);
-  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
-  const req = {
-    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
-    body: { workspaceId: ws, cashAccountId: 'cash-1', payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: 'op-retry-cap', allocations }] },
-  } as never;
+  const { call } = payoutRunFixture(db, ws, 'op-retry-cap');
   const rejected = Object.assign(new Error('Transfer rejected by processor'), { type: 'StripeInvalidRequestError', statusCode: 400 });
-  const failStripe = { transfers: { create: async () => { throw rejected; } } };
-  let status = 0;
-  let payload: Record<string, unknown> = {};
-  const res = { status(code: number) { status = code; return this; }, json(data: Record<string, unknown>) { status = status || 200; payload = data; return this; } } as never;
-  await handlePayoutRun(req, res, { db: db as never, stripe: failStripe as never });
-  assert.equal(status, 200, JSON.stringify(payload));
-  assert.equal((payload.failed as Array<unknown>).length, 1);
+  const first = await call({ transfers: { create: async () => { throw rejected; } } });
+  assert.equal(first.status, 200, JSON.stringify(first.payload));
+  assert.equal((first.payload.failed as Array<unknown>).length, 1);
 
   // Other volume consumes the remaining allowance before the failed payout is retried.
   db.seed('payments/other', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_other', amountCents: 900_000, paymentDate: `${month}-02` });
   let transferCalls = 0;
-  const retryStripe = { transfers: { create: async () => { transferCalls += 1; return { id: 'tr_should_not_send' }; } } };
-  let retryStatus = 0;
-  let retryPayload: Record<string, unknown> = {};
-  const retryRes = { status(code: number) { retryStatus = code; return this; }, json(data: Record<string, unknown>) { retryStatus = retryStatus || 200; retryPayload = data; return this; } } as never;
-  await handlePayoutRun(req, retryRes, { db: db as never, stripe: retryStripe as never });
-  assert.equal(retryStatus, 402, JSON.stringify(retryPayload));
-  assert.equal(retryPayload.code, 'PAYMENT_VOLUME_CAPACITY_EXCEEDED');
+  const retry = await call({ transfers: { create: async () => { transferCalls += 1; return { id: 'tr_should_not_send' }; } } });
+  assert.equal(retry.status, 402, JSON.stringify(retry.payload));
+  assert.equal(retry.payload.code, 'PAYMENT_VOLUME_CAPACITY_EXCEEDED');
   assert.equal(transferCalls, 0, 'no transfer is sent when the retry would exceed the allowance');
 });
 
 test('CR6 payment volume: an unknown payout outcome is counted and its retry is not refused as new volume', async () => {
   const db = new MemoryDb();
   const ws = 'ws_payout_unknown_cr6';
-  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
-  db.seed('vendors/v1', { id: 'v1', workspaceId: ws, name: 'Vendor', stripeConnectAccountId: 'acct_connect_1', createdAt: '2026-12-01T00:00:00.000Z' });
-  db.seed('chartAccounts/cash-1', { id: 'cash-1', workspaceId: ws, name: 'Cash', type: 'asset', category: 'Cash', code: '1010', currency: 'USD', status: 'active', isActive: true });
-  db.seed('chartAccounts/ap-1', { id: 'ap-1', workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', status: 'active', isActive: true });
-  db.seed('bills/bill-1', {
-    id: 'bill-1', workspaceId: ws, vendorId: 'v1', vendorName: 'Vendor', number: 'BIL-1', date: '2026-12-01', dueDate: '2027-01-01',
-    status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
-  });
   const month = new Date().toISOString().slice(0, 7);
-  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
-  const req = {
-    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
-    body: { workspaceId: ws, cashAccountId: 'cash-1', payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: 'op-unknown', allocations }] },
-  } as never;
-  const call = async (stripe: { transfers: { create: () => Promise<{ id: string }> } }) => {
-    let status = 0;
-    let payload: Record<string, unknown> = {};
-    const res = { status(code: number) { status = code; return this; }, json(data: Record<string, unknown>) { status = status || 200; payload = data; return this; } } as never;
-    await handlePayoutRun(req, res, { db: db as never, stripe: stripe as never });
-    return { status, payload };
-  };
+  const { call } = payoutRunFixture(db, ws, 'op-unknown');
   const lostResponse = { transfers: { create: async () => { throw new Error('socket hang up'); } } };
   const first = await call(lostResponse);
   assert.equal(first.status, 200, JSON.stringify(first.payload));
@@ -458,26 +420,7 @@ test('CR6 payment volume: an unknown payout outcome is counted and its retry is 
 test('CR6 payment volume: a payout whose reference write fails is counted as unknown and recovers on retry', async () => {
   const db = new MemoryDb();
   const ws = 'ws_payout_ref_write_cr6';
-  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
-  db.seed('vendors/v1', { id: 'v1', workspaceId: ws, name: 'Vendor', stripeConnectAccountId: 'acct_connect_1', createdAt: '2026-12-01T00:00:00.000Z' });
-  db.seed('chartAccounts/cash-1', { id: 'cash-1', workspaceId: ws, name: 'Cash', type: 'asset', category: 'Cash', code: '1010', currency: 'USD', status: 'active', isActive: true });
-  db.seed('chartAccounts/ap-1', { id: 'ap-1', workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', status: 'active', isActive: true });
-  db.seed('bills/bill-1', {
-    id: 'bill-1', workspaceId: ws, vendorId: 'v1', vendorName: 'Vendor', number: 'BIL-1', date: '2026-12-01', dueDate: '2027-01-01',
-    status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
-  });
-  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
-  const req = {
-    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
-    body: { workspaceId: ws, cashAccountId: 'cash-1', payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: 'op-ref-write', allocations }] },
-  } as never;
-  const call = async (stripe: { transfers: { create: () => Promise<{ id: string }> } }) => {
-    let status = 0;
-    let payload: Record<string, unknown> = {};
-    const res = { status(code: number) { status = code; return this; }, json(data: Record<string, unknown>) { status = status || 200; payload = data; return this; } } as never;
-    await handlePayoutRun(req, res, { db: db as never, stripe: stripe as never });
-    return { status, payload };
-  };
+  const { call } = payoutRunFixture(db, ws, 'op-ref-write');
 
   const originalCollection = db.collection.bind(db);
   let failReferenceWrite = true;
