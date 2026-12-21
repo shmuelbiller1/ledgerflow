@@ -101,7 +101,7 @@ test('E-53 the downloaded file holds the verified lists, and what was left out i
   assert.match(text, /ACCNT\tChecking\tBANK\t\t1010\n/);
   assert.ok(!text.includes('Old petty cash'), 'the archived account is not written');
   assert.match(text, /CUST\tAcme Ltd\t\t\tacme@example\.com\t\t\n/);
-  assert.match(text, /ITEM\tPaper box\tINVENTORY\t\t\t40\.00\t25\.00\tPAP-1\n/);
+  assert.match(text, /INVITEM\tPaper box\tINVENTORY\t\t\t40\.00\t25\.00\tPAP-1\n/);
 
   // and the file reads back through the E-29 reader — the round-trip on screen data
   const read = readIif(text);

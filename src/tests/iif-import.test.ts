@@ -101,3 +101,41 @@ test('E-29 a section that is not in the file yields its header and zero rows, so
   assert.equal(result.counts.customers, 0);
   assert.deepEqual(result.tables.customers, [['Name', 'Email', 'Phone', 'Address', 'Currency', 'Notes', 'Payment terms']]);
 });
+
+test.describe('IIF files in QuickBooks Desktop\'s real export shape (#1477)', () => {
+  const crlf = (rows: string[][]) => rows.map(r => r.join('\t')).join('\r\n') + '\r\n';
+
+  test.it('reads the INVITEM item list and the INC/EXP short account codes, with CRLF and trailing tabs', () => {
+    const result = readIif(crlf([
+      ['!ACCNT', 'NAME', 'ACCNTTYPE', 'DESC', ''],
+      ['ACCNT', 'Lawn sales', 'INC', '', ''],
+      ['ACCNT', 'Mower fuel', 'EXP', '', ''],
+      ['ACCNT', 'Quotes', 'NONPOSTING', '', ''],
+      ['!INVITEM', 'NAME', 'INVITEMTYPE', 'DESC', 'PRICE', 'COST', ''],
+      ['INVITEM', 'Hedge trim', 'SERV', 'Per hour', '45.00', '0.00', ''],
+    ]));
+    assert.equal(result.counts.accounts, 2);
+    assert.deepEqual(result.tables.accounts.slice(1).map(r => r[2]), ['Income', 'Expense']);
+    assert.equal(result.counts.items, 1);
+    assert.equal(result.tables.items[1][0], 'Hedge trim');
+    assert.equal(result.skipped.length, 1, 'a non-posting account is reported, never given a guessed type');
+    assert.match(result.skipped[0].reason, /NONPOSTING/);
+  });
+
+  test.it('reports a transaction-only file as refused transactions instead of "not an IIF file"', () => {
+    const result = readIif(crlf([
+      ['!TRNS', 'TRNSTYPE', 'DATE', 'ACCNT', 'AMOUNT'],
+      ['!SPL', 'TRNSTYPE', 'DATE', 'ACCNT', 'AMOUNT'],
+      ['!ENDTRNS'],
+      ['TRNS', 'CHECK', '3/3/2010', 'Main Checking', '-70'],
+      ['SPL', 'CHECK', '3/3/2010', 'Fuel', '70'],
+      ['ENDTRNS'],
+    ]));
+    assert.equal(result.transactionsRefused, 2);
+    assert.equal(result.counts.accounts, 0);
+  });
+
+  test.it('still rejects a file that is not IIF at all', () => {
+    assert.throws(() => readIif('name,amount\nA,1\n'), /does not look like/);
+  });
+});
