@@ -109,8 +109,8 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
 
   // 1. Preview: explicit AI credits and entitlement before/after, no write.
   await page.getByLabel(/^Email$/i).first().fill('bob@example.com');
-  await page.getByLabel(/^Kind$/i).selectOption('complimentary');
-  await page.getByLabel(/^Plan level$/i).selectOption('full');
+  await page.getByRole('combobox', { name: 'Kind', exact: true }).selectOption('complimentary');
+  await page.getByRole('combobox', { name: 'Plan level', exact: true }).selectOption('full');
   await page.getByLabel(/AI credits/i).fill('2500');
   await page.getByRole('button', { name: 'Preview effect' }).click();
   const preview = page.getByRole('region', { name: 'Grant effect preview' });
@@ -122,7 +122,7 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
 
   // 2. Step-up refusal: stale admin session is refused and creates no grant.
   await page.getByLabel(/^Email$/i).first().fill('refused@example.com');
-  await page.getByLabel(/^Kind$/i).selectOption('tester');
+  await page.getByRole('combobox', { name: 'Kind', exact: true }).selectOption('tester');
   await page.getByLabel(/Reason/i).first().fill('D3 refused stale session');
   await page.getByRole('button', { name: 'Grant access' }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __d3: Array<{ url: string; method: string; body: Record<string, unknown> | null }> }).__d3.some(c => c.method === 'POST' && c.url.endsWith('/api/v1/admin/platform-grants') && c.body?.email === 'refused@example.com'))).toBe(true);
@@ -130,8 +130,8 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
 
   // 3. Fresh grant with AI credits succeeds and appears in the ledger.
   await page.getByLabel(/^Email$/i).first().fill('bob@example.com');
-  await page.getByLabel(/^Kind$/i).selectOption('complimentary');
-  await page.getByLabel(/^Plan level$/i).selectOption('full');
+  await page.getByRole('combobox', { name: 'Kind', exact: true }).selectOption('complimentary');
+  await page.getByRole('combobox', { name: 'Plan level', exact: true }).selectOption('full');
   await page.getByLabel(/AI credits/i).fill('2500');
   await page.getByLabel(/Reason/i).first().fill('D3 browser grant with credits');
   await page.getByRole('button', { name: 'Grant access' }).click();
@@ -141,7 +141,7 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
   // 4. Canonical plan override.
   const overrideSection = page.locator('section', { hasText: 'Set a commercial plan' });
   await overrideSection.getByLabel(/^Email$/i).fill('dana@example.com');
-  await overrideSection.getByLabel(/^Plan$/i).selectOption('pro');
+  await overrideSection.getByRole('combobox', { name: 'Plan', exact: true }).selectOption('pro');
   await overrideSection.getByRole('button', { name: 'Set plan' }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __d3: Array<{ url: string; method: string; body: Record<string, unknown> | null }> }).__d3.some(c => c.method === 'POST' && c.url.endsWith('/api/v1/admin/plan-overrides') && c.body?.level === 'pro' && String(c.body?.reason || '').length >= 8))).toBe(true);
 
