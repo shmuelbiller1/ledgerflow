@@ -6,7 +6,7 @@ import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { writeServerAuditLog } from './auditLogService';
 import type { ChartAccount, Transaction as LedgerTransaction } from '../../types';
-import { assertPostingOpen, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
+import { assertPostingOpen, workspaceRole, worldValuesOfEntry, worldValuesOfPayload } from '../../lib/periodLock';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import type { DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import {
@@ -62,6 +62,13 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     if (!wsSnap.exists) throw new PaymentApplyError(404, 'Workspace not found');
     const wsData = wsSnap.data() || {};
     if (!['owner', 'accountant', 'bookkeeper'].includes(workspaceRole(wsData, uid))) throw new PaymentApplyError(403, 'Only owners, accountants and bookkeepers apply payments');
+    try {
+      // Whole-book precheck before reading documents; a payload with no entry world values fails
+      // closed when the workspace has per-world locks, and the entry-world check below still runs.
+      assertPostingOpen(date, wsData, uid, worldValuesOfPayload(input, wsData));
+    } catch (err) {
+      throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
+    }
     const paymentRef = db.collection('payments').doc(paymentId);
     const payment = (await tx.get(paymentRef)).data();
     if (!payment || payment.workspaceId !== workspaceId) throw new PaymentApplyError(404, 'Payment not found');
