@@ -1,0 +1,95 @@
+# Flo synthetic regression case — fictional data only. Review before approving.
+createdFrom:
+  kind: known-failure
+  reference: docs/eval/ALL-TEST-DATA-2026-11-27.md
+createdBy: docs/eval/ALL-TEST-DATA-2026-11-27.md
+createdAt: "2026-12-20T00:00:00.000Z"
+status: approved
+id: consult-share-x10
+title: "Consulting share is a percentage, not ten times the share"
+signal: WRONG_FINANCIAL_METRIC
+severity: high
+fixture:
+  name: Flo regression books (fictional)
+  currency: USD
+  today: 2026-11-22
+  accounts:
+    - id: demo-cash
+      name: Cash
+      type: asset
+    - id: demo-bank
+      name: Bank
+      type: asset
+    - id: demo-ar
+      name: Accounts receivable
+      type: asset
+    - id: demo-ap
+      name: Accounts payable
+      type: liability
+    - id: demo-sales
+      name: Sales
+      type: revenue
+    - id: demo-consulting
+      name: Consulting income
+      type: revenue
+    - id: demo-office
+      name: Office costs
+      type: expense
+    - id: demo-wages
+      name: Wages
+      type: expense
+  customers:
+    - id: demo-c1
+      name: Acme Ltd
+    - id: demo-c2
+      name: Beta Corp
+    - id: demo-c3
+      name: Gamma LLC
+  vendors:
+    - id: demo-v1
+      name: Office Mart
+    - id: demo-v2
+      name: City Electric
+  invoices:
+    - id: demo-i1
+      number: INV-1001
+      contactId: demo-c1
+      date: 2026-08-01
+      dueDate: 2026-08-31
+      amountCents: 120000
+      status: overdue
+    - id: demo-i2
+      number: INV-1003
+      contactId: demo-c2
+      date: 2026-08-20
+      dueDate: 2026-09-19
+      amountCents: 450000
+      status: overdue
+    - id: demo-i3
+      number: INV-1005
+      contactId: demo-c3
+      date: 2026-07-09
+      dueDate: 2026-08-09
+      amountCents: 4500
+      status: overdue
+  bills:
+    - id: demo-b1
+      number: B-203
+      contactId: demo-v1
+      date: 2026-10-28
+      dueDate: 2026-11-27
+      amountCents: 64000
+      status: open
+question: "What percentage of this year's revenue came from consulting?"
+expected:
+  values:
+    - "9.9"
+  must:
+    - state about 9.9% (consulting income out of all income)
+  mustNot:
+    - 99.3%
+    - 0.099%
+  calculationInputsNumeric: true
+  maxToolCalls: 8
+recurrence: 0
+notes: "docs/eval 27 Nov: consult-share figures were off by ×10 in an earlier run."

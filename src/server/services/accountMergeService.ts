@@ -21,10 +21,15 @@ export class AccountMergeError extends Error {
 /** Records with a posting date: changing their account changes the books on that date. */
 const POSTED = new Set(['transactions', 'journalEntries', 'invoices', 'bills', 'payments', 'creditNotes', 'vendorCredits']);
 /** History and messages: what happened is kept as it was. */
+// Tables the merge never touches. Two reasons to be here: the row cannot name an account (a member, an
+// invite, a webhook), or the table is server-only and has no sandbox overlay, so a draft preview must not
+// read it at all — the FLO-Q tables (quality records, the access log, grants) are the second kind: nothing
+// in them ever mentions an account, and a draft has no business reading them.
 const LEFT_AS_THEY_WERE = new Set(['periods', 'notifications', 'emailEvents', 'errorLogs', 'presence', 'deepAuditJobs', 'clientQueries',
   'idempotencyKeys', 'billingLedgerTraces', 'invites', 'members', 'apiKeys', 'supportTickets', 'supportMessages', 'workspaceShards', 'taxReturns',
   'outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
-  'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions', 'integrationInboxEvents', 'extensionRecords', 'estimateSignLinks']);
+  'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions', 'integrationInboxEvents', 'extensionRecords', 'estimateSignLinks',
+  'floExecutions', 'floFeedback', 'floOpportunities', 'floAccessLog', 'floEmergencyAccess', 'floProposalOutcomes', 'floPreferences']);
 const TABLES = WORKSPACE_PURGE_ORDER.filter(t => t !== 'chartAccounts' && !LEFT_AS_THEY_WERE.has(t));
 
 interface Input { workspaceId: string; uid: string; email?: string; fromId: string; intoId: string }

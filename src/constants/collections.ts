@@ -86,6 +86,11 @@ export const WORKSPACE_PURGE_EXTRA = [
   'estimateSignLinks', // PR-020 estimate signing tokens: server-only, absent from member-readable estimates
   'vendorUploads', // G-17 vendor bill-upload inbox: server-only, never posted on its own
   'quotaMeters', // QT1 monthly API-quota counters: server-written, goes with the workspace it meters
+  // FLO-Q (#1456): the quality projection of a deleted workspace's answers goes with it. Its own D1
+  // retention (90 days metadata, 30 days diagnostics) is a shorter clock, not a reason to keep it after
+  // the workspace is gone.
+  'floExecutions', 'floFeedback', 'floOpportunities', 'floAccessLog',
+  'floEmergencyAccess', 'floProposalOutcomes', 'floPreferences',
   'sellerBillingRuns', // #1319 seller metering snapshots: server-written, go with the seller workspace they meter
 ] as const;
 
@@ -112,5 +117,6 @@ export const KEPT_AFTER_WORKSPACE_PURGE: Record<string, string> = {
   publicFreeInvoices: 'public free-invoice capability records have no workspace; token-gated and expire (job 1)',
   stripeProcessedEvents: 'payment webhook de-duplication across all workspaces',
   external_api_cache: 'shared cache of public data (exchange rates)',
+  floRegressionCases: 'FLO-Q (#1456) synthetic regression cases: approved, fictional test data that belongs to the suite, not to one workspace (workspaceId is the system label)',
 };
 

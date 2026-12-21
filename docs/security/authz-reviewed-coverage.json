@@ -25342,13 +25342,13 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.delete '/:sandboxId/steps/:stepId'#1",
-      "fingerprint": "c311b8a6b6582c2fba102d1853aefbb75182a93bca189c444a73525843f38096",
+      "fingerprint": "4ab5b641a79c85abf868c5f9d307d73580fbf59417b6b5ba167af23c70d39bf0",
       "policy": "route-unreviewed",
       "details": {
         "method": "DELETE",
         "pathExpression": "'/:sandboxId/steps/:stepId'",
         "middleware": [
-          "guarded(async (req, res) => { const body = parse(removeBody, req.body); res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'reject', stepIds: [param(req, 'stepId')], revision: body.revision }, live)); })"
+          "guarded(async (req, res) => { const body = parse(removeBody, req.body); const { workspaceId } = sandboxScope(req); const review = await reviewSandbox(req, sandboxScope(req), { kind: 'reject', stepIds: [param(req, 'stepId')], revision: body.revision }, live); // Removing one step is a rejection of that step, and the quality record hears about it exactly once. await recordStepOutcomes(live, workspaceId, review.steps, new Set([param(req, 'stepId')])); res.json(review); })"
         ],
         "guardCallCandidates": [
           "reviewSandbox",
@@ -25361,9 +25361,9 @@
         "src/tests/security-sec13g-workspace-and-sandbox-routes.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts"
       ],
-      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "c311b8a6b6582c2fba102d1853aefbb75182a93bca189c444a73525843f38096",
+      "assertions": "SEC-13(g): workspace/sandbox/command/Plaid/numbering/contact-merge/schedule/FX route refuses signed-out and forged-JWT callers with 401 and enforces cross-workspace 403/404 isolation and role gates on live DB. FLO-Q (#1456): the handler now also records the proposal outcome this action committed (a fingerprint of the accepted input decides unchanged vs edited; a removed step is reported as a rejection).",
+      "reviewedAtRevision": "af2846b822f579c55a2926273a56679de2fd578f",
+      "reviewedFingerprint": "4ab5b641a79c85abf868c5f9d307d73580fbf59417b6b5ba167af23c70d39bf0",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -25666,13 +25666,13 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/accept'#1",
-      "fingerprint": "ce7e85467304e03b608809ccbd9a5bb13e2190e3565490f082973e1baeee4a21",
+      "fingerprint": "a464f3e5fd99d0d6d191187b6d879d8bb9cc89f2387bbfcd32d566f496059f70",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:sandboxId/accept'",
         "middleware": [
-          "guarded(async (req, res) => { const body = parse(acceptBody, req.body); res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'accept', ...body }, live)); })"
+          "guarded(async (req, res) => { const body = parse(acceptBody, req.body); const { workspaceId } = sandboxScope(req); const review = await reviewSandbox(req, sandboxScope(req), { kind: 'accept', ...body }, live); await recordStepOutcomes(live, workspaceId, review.steps, new Set(review.accepted)); res.json(review); })"
         ],
         "guardCallCandidates": [
           "reviewSandbox",
@@ -25685,8 +25685,9 @@
         "src/tests/security-sec2-cross-workspace.test.ts",
         "src/tests/security-sec4-sandbox-agents.test.ts"
       ],
-      "assertions": "SEC-2a: A owner accepting B sandbox via A path (404) and B path (403) is refused; B owner reading own sandbox succeeds. SEC-4 (DEF-136/AUTH-09): a stale revision accepts NOTHING (review-changed, drafts pending, live rows unchanged); the current revision applies exactly the selected proposal (live row matches); the assistant router has no accept route and the person route rejects the assistant token (401/403); a replayed accept on the closed binding is 404 and writes nothing; high-risk steps need their own confirmed selection (see the undo pin's suite for the flow).",
-      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+      "assertions": "SEC-2a: A owner accepting B sandbox via A path (404) and B path (403) is refused; B owner reading own sandbox succeeds. SEC-4 (DEF-136/AUTH-09): a stale revision accepts NOTHING (review-changed, drafts pending, live rows unchanged); the current revision applies exactly the selected proposal (live row matches); the assistant router has no accept route and the person route rejects the assistant token (401/403); a replayed accept on the closed binding is 404 and writes nothing; high-risk steps need their own confirmed selection (see the undo pin's suite for the flow). FLO-Q (#1456): the handler now also records the proposal outcome this action committed (a fingerprint of the accepted input decides unchanged vs edited; a removed step is reported as a rejection).",
+      "reviewedAtRevision": "af2846b822f579c55a2926273a56679de2fd578f",
+      "reviewedFingerprint": "a464f3e5fd99d0d6d191187b6d879d8bb9cc89f2387bbfcd32d566f496059f70"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
@@ -25719,13 +25720,13 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",
-      "fingerprint": "09e2476fa91a4be01ac005b8ebb9461b6c83339833bcc7a81fbc9922cbfccd7d",
+      "fingerprint": "581811556970b3dec41bf1a4dd69d0804bc87b8e77b7db8f37d1c0f60c2508f2",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:sandboxId/reject'",
         "middleware": [
-          "guarded(async (req, res) => { const body = parse(rejectBody, req.body); res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'reject', ...body }, live)); })"
+          "guarded(async (req, res) => { const body = parse(rejectBody, req.body); const { workspaceId } = sandboxScope(req); const review = await reviewSandbox(req, sandboxScope(req), { kind: 'reject', ...body }, live); // Only the steps this request named (or, for \"everything\", those it actually rejected). await recordStepOutcomes(live, workspaceId, review.steps, body.stepIds ? new Set(body.stepIds) : undefined); res.json(review); })"
         ],
         "guardCallCandidates": [
           "reviewSandbox",
@@ -25737,8 +25738,9 @@
       "tests": [
         "src/tests/security-sec4-sandbox-agents.test.ts"
       ],
-      "assertions": "SEC-4 (DEF-136): the person's reject-all closes the binding after acceptance; the closed sandbox refuses further accepts.",
-      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+      "assertions": "SEC-4 (DEF-136): the person's reject-all closes the binding after acceptance; the closed sandbox refuses further accepts. FLO-Q (#1456): the handler now also records the proposal outcome this action committed (a fingerprint of the accepted input decides unchanged vs edited; a removed step is reported as a rejection).",
+      "reviewedAtRevision": "af2846b822f579c55a2926273a56679de2fd578f",
+      "reviewedFingerprint": "581811556970b3dec41bf1a4dd69d0804bc87b8e77b7db8f37d1c0f60c2508f2"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps'#1",

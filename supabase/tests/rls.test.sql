@@ -1121,6 +1121,7 @@ do $sandbox_catalog$
 declare
   t record;
   role_name text;
+  privilege text;
 begin
   if exists (select from pg_roles where rolname = 'lf_sandbox'
     and (rolcanlogin or rolsuper or rolcreaterole or rolcreatedb or rolreplication or rolbypassrls))
@@ -1159,6 +1160,27 @@ begin
     where n.nspname = 'public' and case when c.relkind = 'S' then has_sequence_privilege('lf_sandbox', c.oid, 'USAGE, UPDATE') else false end) then
     raise exception 'FAIL sandbox role has privileges to advance a public sequence';
   end if;
+
+  -- FLO-Q (#1456): the quality tables are registered for the overlay contract, but their contents are
+  -- not book data. The sandbox role must not read the live rows — a customer's cleaned diagnostics stay
+  -- behind the emergency grant — and no browser role may write them.
+  for t in select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind in ('r', 'p') and c.relname like 'flo%'
+  loop
+    if has_table_privilege('lf_sandbox', format('public.%I', t.relname), 'SELECT') then
+      raise exception 'FAIL sandbox role can read live quality rows in public.%', t.relname;
+    end if;
+    foreach role_name in array array['anon', 'authenticated', 'service_role', 'lf_sandbox'] loop
+      foreach privilege in array array['INSERT', 'UPDATE', 'DELETE'] loop
+        if has_table_privilege(role_name, format('public.%I', t.relname), privilege) then
+          raise exception 'FAIL % retains % on public.%', role_name, privilege, t.relname;
+        end if;
+      end loop;
+    end loop;
+    if not exists (select from public.lf_rules where table_name = t.relname and coalesce(array_length(allowed_keys, 1), 0) = 0) then
+      raise exception 'FAIL public.% must have an empty allowed_keys list', t.relname;
+    end if;
+  end loop;
   if exists (select from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('public', 'private') and p.prosecdef and p.prorettype <> 'trigger'::regtype
       and has_schema_privilege('lf_sandbox', n.oid, 'USAGE') and has_function_privilege('lf_sandbox', p.oid, 'EXECUTE')) then
@@ -1175,7 +1197,12 @@ begin
     if exists (select from pg_trigger tr where tr.tgrelid = to_regclass(format('sandbox.%I', t.relname))
       and tr.tgname = t.tgname and tr.tgtype = t.tgtype and tr.tgfoid = t.tgfoid)
       is distinct from (t.proname not in ('lf_guard_special', 'lf_guard_invoice_approval',
-        'lf_period_balances_stale', 'lf_repost_mark', 'lf_stock_move_db_seq')) then
+        'lf_period_balances_stale', 'lf_repost_mark', 'lf_stock_move_db_seq',
+        -- The Flo access log is append-only on the public table only: that trigger refuses every
+        -- delete, and a sandbox teardown is a cascading delete, so copying it onto the overlay would
+        -- make teardown fail. The overlay never holds an access-log row; the isolation check below
+        -- proves `lf_sandbox` cannot read the live table either (20261221120000).
+        'lf_flo_access_log_immutable')) then
       raise exception 'FAIL review sandbox trigger parity for %.%', t.relname, t.tgname;
     end if;
   end loop;

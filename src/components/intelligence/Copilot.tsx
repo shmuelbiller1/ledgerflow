@@ -16,6 +16,7 @@ import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { assistantTextIn } from './assistantText';
 import { FloMemorySettings } from './FloMemorySettings';
+import { FloDataSettings } from './FloDataSettings';
 import { FloDraftSteps } from './FloDraftSteps';
 import VoiceInputButton from './VoiceInputButton';
 import { aiService } from '../../services/aiService';
@@ -153,13 +154,13 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
       }
       if (!session.active) return;
       // survives a dropped connection (sleeping laptop, locked phone): the reply is fetched when the person is back
-      const result = await sendFloTurn<{ status: string; answer?: string; path?: string; links?: unknown }>(
+      const result = await sendFloTurn<{ status: string; answer?: string; path?: string; links?: unknown; executionId?: string }>(
         canOpenDraft ? `${base}/${encodeURIComponent(draft)}/assistant/turn` : `${base}/assistant/turn`, requestText,
         { recent, onReconnecting: () => setError(t('The connection dropped. Flo is still answering; the answer will appear here when you are back online.')) });
       setError('');
       if (result.status !== 'success' || !result.answer?.trim()) throw new Error(t('The assistant could not finish this answer.'));
       const links = safeAnswerLinks(result.links);
-      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, source: answerSource(result), ...(links.length ? { links } : {}) };
+      const reply: Message = { id: session.nextId(), role: 'assistant', text: result.answer, source: answerSource(result), ...(links.length ? { links } : {}), ...(result.executionId ? { executionId: result.executionId } : {}) };
       setMessages(previous => [...previous, reply]);
       setQuestion('');
     } catch (err) {
@@ -209,6 +210,7 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
     <p className="text-sm text-[var(--muted)]">{t('Flo follows this chat. To remember it in later chats too, turn on memory in Flo settings. Check AI answers before acting.')}</p>
     {settingsOpen && <div id={`${id}-settings`} role="region" aria-label={t('Flo settings')} className="space-y-3 rounded-lg border border-[var(--line)] p-3">
       <FloMemorySettings base={base} workspaceId={workspaceId} />
+      <FloDataSettings workspaceId={workspaceId} />
       {!preservePage && <button type="button" onClick={openAiSettings} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('More AI settings')}</button>}
     </div>}
     {preservePage && <ExpandableSection className="text-sm text-[var(--muted)]" title={t('How this assistant works')}>
@@ -228,7 +230,8 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
     </div>)}
     <div aria-live="polite" aria-relevant="additions" className="space-y-3">
       {messages.length === 0 && !busy && <AssistantWelcome canDraft={canOpenDraft} onPick={example => { setQuestion(example); document.getElementById(`${id}-question`)?.focus(); }} />}
-      {messages.map(message => <AssistantMessage key={message.id} message={message} />)}
+      {messages.map((message, index) => <AssistantMessage key={message.id} message={message}
+        question={[...messages.slice(0, index)].reverse().find(previous => previous.role === 'user')?.text} workspaceId={workspaceId} />)}
       {busy && <AssistantThinking />}
     </div>
     {canOpenDraft && sandboxId && <FloDraftSteps base={base} sandboxId={sandboxId} tick={draftTick} currency={currency}

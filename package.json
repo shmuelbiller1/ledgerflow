@@ -75,7 +75,9 @@
     "test:flaky": "tsx scripts/flaky-tests.ts",
     "brand:emails": "tsx scripts/build-email-templates.ts",
     "report:coverage": "NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic tsx scripts/report-coverage.ts",
-    "ui:inventory": "node scripts/frontend-control-inventory.mjs"
+    "ui:inventory": "node scripts/frontend-control-inventory.mjs",
+    "eval:regression": "tsx scripts/eval/regression/generate.ts",
+    "eval:regression:write": "tsx scripts/eval/regression/generate.ts --write"
   },
   "dependencies": {
     "@google/genai": "^1.51.0",

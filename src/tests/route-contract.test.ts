@@ -49,7 +49,8 @@ describe('Route Contract Guard Suite (§0c Route Contract)', () => {
     // Admin routes are registered directly on the app, not under a router prefix. Inspect their
     // actual registrations rather than allowing every path under /admin or allow-listing callers.
     // #1335: the user directory moved to adminDirectoryRoutes.ts — both files are registrations.
-    const adminSources = ['adminRoutes.ts', 'adminDirectoryRoutes.ts']
+    // FLO-Q (#1456): the admin quality views register their own full addresses the same way.
+    const adminSources = ['adminRoutes.ts', 'adminDirectoryRoutes.ts', 'floQualityRoutes.ts']
       .map(file => fs.readFileSync(path.join(srcDir, 'server/routes', file), 'utf8'));
     // Every HTTP method counts as a registration: an admin POST/PUT/PATCH/DELETE path that is
     // registered on the app is a real route, exactly like a GET.

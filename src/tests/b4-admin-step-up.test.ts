@@ -100,3 +100,13 @@ test('requireAdmin refuses when no database is configured to verify the admin di
     }
   }
 });
+
+test('B4: Flo admin routes that open or read customer content require step-up (owner, 21 Dec)', () => {
+  const source = fs.readFileSync(path.join(process.cwd(), 'src/server/routes/floQualityRoutes.ts'), 'utf8');
+  for (const route of [
+    "app.get('/api/v1/admin/flo/executions/:executionId/diagnostics', authenticate, requireAdmin, requireAdminStepUp",
+    "app.get('/api/v1/admin/flo/feedback/:feedbackId/content', authenticate, requireAdmin, requireAdminStepUp",
+    "app.post('/api/v1/admin/flo/emergency', authenticate, requireAdmin, requireAdminStepUp",
+    "app.post('/api/v1/admin/flo/emergency/:grantId/approve', authenticate, requireAdmin, requireAdminStepUp",
+  ]) assert.ok(source.includes(route), `missing step-up: ${route}`);
+});
