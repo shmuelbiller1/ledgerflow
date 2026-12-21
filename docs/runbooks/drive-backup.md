@@ -46,7 +46,7 @@ Optional variables:
 
 - `BACKUP_FOLDER`: Drive folder path; defaults to `LedgerFlow backups`.
 - `RCLONE_REMOTE_NAME`: remote section name; defaults to `gdrive`.
-- `BACKUP_MONTHLY`: `auto` (default; first UTC day of the month), `always`, or `never`.
+- `BACKUP_MONTHLY` (backup scheduling only): `auto` (default; first UTC day of the month), `always`, or `never`.
 - `BACKUP_ALERT_WEBHOOK_URL`: optional HTTPS failure webhook; loopback HTTP is test-only.
 - `SUPABASE_PROJECT_REF`: public project reference included in alerts.
 - `BACKUP_NOW` / `BACKUP_DATE` / `BACKUP_RANDOM`: explicitly scoped test overrides. Do not use them in production; setting both date overrides is refused.
@@ -91,7 +91,7 @@ AGE_IDENTITY_FILE='/owner-only/path/age-private.key' \
 npx tsx scripts/drive-restore.ts
 ```
 
-Use `BACKUP_MONTHLY=monthly` for a monthly copy. Supply the same Drive configuration variables used for backup. `BACKUP_DATABASE_URL` and `SUPABASE_URL`, when supplied, are used to reject a target that is not separate from the source. Do not put real credentials in this command or in chat.
+For the restore drill only, `BACKUP_MONTHLY` selects the copy to restore: `daily` (the default) or `monthly`. For compatibility, `true` and `always` also select `monthly`, while `false`, `auto`, and `never` select `daily`; these are restore selectors, not backup scheduling instructions. Set `BACKUP_MONTHLY` explicitly in the restore command rather than inheriting a backup scheduling value. Supply the same Drive configuration variables used for backup. `BACKUP_DATABASE_URL` and `SUPABASE_URL`, when supplied, are used to reject a target that is not separate from the source. Do not put real credentials in this command or in chat.
 
 A successful report has `restoreVerified: true` and `targetDatabaseDropped: true`. `permissionsVerified` is deliberately `false`: the drill checks the captured table ACLs and relevant role memberships, not every PostgreSQL role, schema, function, sequence, database, or extension privilege. `scopedPermissionsVerified: true` records only that narrower check. If cleanup fails, the command fails and names only the disposable resource that needs manual owner review; it does not claim cleanup succeeded.
 
