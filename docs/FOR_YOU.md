@@ -1329,6 +1329,7 @@ When done, tell Claude; nothing else needs to change in the app.
 - **Already there:** an owner can require two-step sign-in (an authenticator app code) for everyone in their workspace: Settings → Security → "Require two-step login". The server then refuses a password-only sign-in on every screen and route until that person sets up an authenticator app.
 - **The question:** should new workspaces start with it **on**? Safer (a stolen password alone can no longer open the books), but every new owner — your first testers too — would have to set up an authenticator app at their first sign-in.
 - **Default used:** **off** for now, so testers are not stopped at the door. **Recommendation:** turn it on for your own workspace today, and make it on-by-default before the first paying customer. Say "turn it on by default" and an agent will change it.
+- **Owner, 21 Dec:** keep it **off by default** until LedgerFlow has its own email and text-message sending (a person who loses their phone needs a working way back in). Your own account has two-step on and was tested (owner, 21 Dec). Making admin two-step optional is a later PR (owner on #1467); the four Flo admin routes that open customer content require it (owner on #1466).
 
 ## Done 3 Dec: accounts locked and `main` protected
 Two-step login is on for your accounts (you, 3 Dec). The GitHub ruleset "protect main" is active: nobody can delete `main` or rewrite its history (AI #1 checked it through the API). Nothing else is needed from you here.
