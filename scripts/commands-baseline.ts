@@ -274,7 +274,10 @@ export function scanNonCommandRegistrations(): NonCommandRegistration[] {
     const exceptions = postExceptions.filter(e => e.file === relativeFile);
     return routeRegistrations(file).flatMap(node => {
       const pathArg = node.arguments[0];
-      const excluded = stringValues(pathArg).some(value => /(?:^|\/)\/?(?:admin|system)(?:\/|$)/.test(value.replace(/^\/+/, '')));
+      // adminOperationsRoutes.ts is mounted at /api/v1/admin/operations with authenticate; its
+      // router paths are relative, so the file itself is the admin boundary (F-02).
+      const excluded = relativeFile === 'src/server/routes/adminOperationsRoutes.ts'
+        || stringValues(pathArg).some(value => /(?:^|\/)\/?(?:admin|system)(?:\/|$)/.test(value.replace(/^\/+/, '')));
       if (excluded || exceptions.some(e => matchesPostException(node, e.route)) || containsCommandRunnerCall(node)) return [];
       const base = { file: relativeFile, method: callName(node)! };
       return ts.isStringLiteralLike(pathArg) ? [{ ...base, route: pathArg.text }]

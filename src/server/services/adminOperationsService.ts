@@ -288,16 +288,16 @@ export async function buildOperationalOverview(db: Firestore, now = new Date()):
     }
   };
 
-  await metric('suspendedAccounts', `select count(*)::int as n from public."users" where data->>'accountStatus' = 'suspended'`);
-  await metric('orphanedIdentities', `select count(*)::int as n from auth.users a where a.deleted_at is null and not exists (select 1 from public."users" u where u.id = a.id::text)`);
-  await metric('activeGrants', `select count(*)::int as n from public."platformGrants" where data->>'status' = 'active'`);
-  await metric('expiringGrantsNext7Days', `select count(*)::int as n from public."platformGrants" where data->>'status' = 'active' and data->>'expiresAt' is not null and data->>'expiresAt' > $1 and data->>'expiresAt' <= $2`, [nowIso, weekAhead]);
-  await metric('expiredGrantsAwaitingSweep', `select count(*)::int as n from public."platformGrants" where data->>'status' = 'active' and data->>'expiresAt' is not null and data->>'expiresAt' <= $1`, [nowIso]);
-  await metric('activeTesterGrants', `select count(*)::int as n from public."platformGrants" where data->>'status' = 'active' and data->>'kind' = 'tester' and (data->>'expiresAt' is null or data->>'expiresAt' > $1)`, [nowIso]);
-  await metric('outboxPending', `select count(*)::int as n from public."outboxEvents" where data->>'status' in ('pending', 'retry', 'processing')`);
-  await metric('outboxDeadLetter', `select count(*)::int as n from public."outboxEvents" where data->>'status' = 'dead_letter'`);
-  await metric('failedEmailEvents', `select count(*)::int as n from public."emailEvents" where data->>'event' = 'failed'`);
-  await metric('openDataRightsRequests', `select count(*)::int as n from public."dataRightsRequests" where data->>'status' in ('open', 'in_review')`);
+  await metric('suspendedAccounts', `select count(*)::int as n from ${db.tableSource('users')} where data->>'accountStatus' = 'suspended'`);
+  await metric('orphanedIdentities', `select count(*)::int as n from auth.users a where a.deleted_at is null and not exists (select 1 from ${db.tableSource('users')} u where u.id = a.id::text)`);
+  await metric('activeGrants', `select count(*)::int as n from ${db.tableSource('platformGrants')} where data->>'status' = 'active'`);
+  await metric('expiringGrantsNext7Days', `select count(*)::int as n from ${db.tableSource('platformGrants')} where data->>'status' = 'active' and data->>'expiresAt' is not null and data->>'expiresAt' > $1 and data->>'expiresAt' <= $2`, [nowIso, weekAhead]);
+  await metric('expiredGrantsAwaitingSweep', `select count(*)::int as n from ${db.tableSource('platformGrants')} where data->>'status' = 'active' and data->>'expiresAt' is not null and data->>'expiresAt' <= $1`, [nowIso]);
+  await metric('activeTesterGrants', `select count(*)::int as n from ${db.tableSource('platformGrants')} where data->>'status' = 'active' and data->>'kind' = 'tester' and (data->>'expiresAt' is null or data->>'expiresAt' > $1)`, [nowIso]);
+  await metric('outboxPending', `select count(*)::int as n from ${db.tableSource('outboxEvents')} where data->>'status' in ('pending', 'retry', 'processing')`);
+  await metric('outboxDeadLetter', `select count(*)::int as n from ${db.tableSource('outboxEvents')} where data->>'status' = 'dead_letter'`);
+  await metric('failedEmailEvents', `select count(*)::int as n from ${db.tableSource('emailEvents')} where data->>'event' = 'failed'`);
+  await metric('openDataRightsRequests', `select count(*)::int as n from ${db.tableSource('dataRightsRequests')} where data->>'status' in ('open', 'in_review')`);
 
   let lastDailyRun: OperationalOverview['lastDailyRun'] = null;
   try {

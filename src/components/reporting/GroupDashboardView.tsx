@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Layers, RefreshCw, AlertTriangle } from 'lucide-react';
 import { runCommand } from '../../lib/runCommand';
-import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { formatCurrency, formatDate, getLocalDateISO } from '../../lib/utils';
 import type { GroupDashboard, GroupDashboardMember } from '../../server/services/groupDashboardService';
 import type { WorkspaceGroup } from '../../lib/workspaceGroups';
 import { RowTable } from '../ui/RowTable';
@@ -100,7 +100,7 @@ export default function GroupDashboardView() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="font-semibold text-[var(--text)]">{dashboard.group.name} — {dashboard.group.entityCount} of {dashboard.group.limit} entities</h3>
-            <span className="text-xs text-[var(--muted)]">{dashboard.startDate} to {dashboard.endDate}{dashboard.reportingCurrency ? ` · ${dashboard.reportingCurrency}` : ''}</span>
+            <span className="text-xs text-[var(--muted)]">{formatDate(dashboard.startDate)} to {formatDate(dashboard.endDate)}{dashboard.reportingCurrency ? ` · ${dashboard.reportingCurrency}` : ''}</span>
           </div>
 
           {dashboard.warnings.length > 0 && (

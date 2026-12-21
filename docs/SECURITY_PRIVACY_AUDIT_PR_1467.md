@@ -45,7 +45,9 @@ workspace, ledger, posting, numbering sequence or actor.
 - Rate limits: public invoice limiter is mounted on the router before the public invoice router
   in `server.ts`. Responses are `no-store`.
 - Storage: `supabase/migrations/20261221000004_public_free_invoices.sql` creates a server-only
-  table. `supabase/tests/rls.test.sql` lists it as server-only read/write and sandbox-private.
+  table; `20261221000005_public_free_invoices_select_grant.sql` adds the idempotent `SELECT`
+  grant for `authenticated` without opening the table to other roles.
+  `supabase/tests/rls.test.sql` lists it as server-only read/write and sandbox-private.
   Collection is kept on workspace purge (`KEPT_AFTER_WORKSPACE_PURGE`) because it is not workspace
   data.
 
@@ -80,7 +82,10 @@ Boundary: authenticated platform admin with support capability → admin APIs.
 
 - `requireAdminStepUp` requires a fresh AAL2 session (default window 900 seconds), refuses API
   keys, and returns 403 `ADMIN_STEP_UP_REQUIRED` with reason `api_key | mfa_required | stale_auth`.
-  It is applied to admin writes in `adminDirectoryRoutes.ts` and `adminRoutes.ts`.
+  The verified user carries an explicit `auth_time_claim_present` marker; a token with no
+  `auth_time` or `amr` timestamp claim is refused as `stale_auth` rather than treated as fresh.
+  It is applied to admin writes in `adminDirectoryRoutes.ts`, `adminRoutes.ts` and the admin
+  operations router.
 - AI credits are a whole number with ceiling 10,000,000, previewed before grant, mirrored to
   `aiCreditsGranted`/`aiCreditsGrantedMonth` with `aiCreditsGrantSource`, enforced at read time in
   plan capacity for expiry and revocation, and protected from browser/restore overwrite
@@ -96,8 +101,11 @@ Boundary: authenticated platform admin with support capability → admin APIs.
 Boundary: authenticated admin route `/api/v1/admin/operations/*`, gated by rational capability
 matrix in `src/lib/supportRoles.ts`.
 
-- Every operation route uses `authenticate` plus support capability check; writes also require
-  step-up and write audit entries.
+- The router is mounted in `server.ts` as
+  `app.use('/api/v1/admin/operations', authenticate, router)`, so every path requires
+  authentication before any handler runs. Except for the self endpoint `/me` and the invitation
+  acceptance endpoint, every operation route also checks the support capability matrix; writes
+  require step-up and write audit entries.
 - E4 invitations use Supabase invite; no password bypass.
 - E6 support roles are least privilege and keep staff roles separate from platform admin.
 - E7 tester cohort feedback and environment reset: reset only for a tester-owned, isolated,
@@ -120,6 +128,7 @@ New migrations, all additive and server-only where required:
 - `supabase/migrations/20261221000002_admin_operations.sql`
 - `supabase/migrations/20261221000003_admin_grants_credits.sql`
 - `supabase/migrations/20261221000004_public_free_invoices.sql`
+- `supabase/migrations/20261221000005_public_free_invoices_select_grant.sql`
 
 `supabase/migration-checksums.json` was regenerated (109 entries). `supabase/tests/rls.test.sql`
 adds `publicFreeInvoices` and `sellerBillingRuns` to server-only read/write and sandbox-private
@@ -197,6 +206,7 @@ New:
 - `supabase/migrations/20261221000002_admin_operations.sql`
 - `supabase/migrations/20261221000003_admin_grants_credits.sql`
 - `supabase/migrations/20261221000004_public_free_invoices.sql`
+- `supabase/migrations/20261221000005_public_free_invoices_select_grant.sql`
 
 Modified (security-relevant):
 

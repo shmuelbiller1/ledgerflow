@@ -238,7 +238,7 @@ export function AdminOperationsPanel() {
       <div role="tablist" aria-label="Operations sections" className="flex flex-wrap gap-2 border-b border-[var(--line)] pb-3">
         {TABS.map(t => (
           <button key={t.id} id={`${ids.tab}-${t.id}`} role="tab" aria-selected={tab === t.id} type="button" onClick={() => selectTab(t.id)}
-            className={`${tab === t.id ? 'bg-[var(--brass)] text-[var(--ink)]' : 'bg-[var(--surface)] text-[var(--muted)]'} min-h-11 rounded-lg px-3 text-xs font-bold uppercase tracking-wider border border-[var(--line)]`}>
+            className={`option-state ${tab === t.id ? 'bg-[var(--brass)] text-[var(--ink)]' : 'bg-[var(--surface)] text-[var(--muted)]'} min-h-11 rounded-lg px-3 text-xs font-bold uppercase tracking-wider border border-[var(--line)]`}>
             {t.label}
           </button>
         ))}
@@ -287,8 +287,8 @@ export function AdminOperationsPanel() {
                     <div className="flex flex-wrap items-center gap-2 text-sm"><span>{ws.name}</span><span className="text-xs text-[var(--muted)]">environment: {ws.environment || 'not marked'}</span></div>
                     {ws.resetEligible ? (
                       <div className="grid gap-2 md:grid-cols-3">
-                        <Field label={`Reset reason for ${ws.name}`}><input className={inputCls} aria-label={`Reset reason for ${ws.name}`} value={draft.reason} onChange={e => setResetDraft(prev => ({ ...prev, [ws.id]: { ...draft, reason: e.target.value } }))} /></Field>
-                        <Field label={`Reset confirmation for ${ws.name}`}><input className={inputCls} aria-label={`Reset confirmation for ${ws.name}`} placeholder={RESET_CONFIRMATION} value={draft.confirmation} onChange={e => setResetDraft(prev => ({ ...prev, [ws.id]: { ...draft, confirmation: e.target.value } }))} /></Field>
+                        <Field label={`Reset reason for ${ws.name}`}><input className={`input-field ${inputCls}`} aria-label={`Reset reason for ${ws.name}`} value={draft.reason} onChange={e => setResetDraft(prev => ({ ...prev, [ws.id]: { ...draft, reason: e.target.value } }))} /></Field>
+                        <Field label={`Reset confirmation for ${ws.name}`}><input className={`input-field ${inputCls}`} aria-label={`Reset confirmation for ${ws.name}`} placeholder={RESET_CONFIRMATION} value={draft.confirmation} onChange={e => setResetDraft(prev => ({ ...prev, [ws.id]: { ...draft, confirmation: e.target.value } }))} /></Field>
                         <div className="flex items-end gap-2">
                           <button type="button" className={btnCls} disabled={busy !== ''} onClick={() => previewReset(row.uid, ws.id)}>Preview reset</button>
                           <button type="button" className={primaryCls} disabled={busy !== '' || draft.confirmation !== RESET_CONFIRMATION || draft.reason.trim().length < 8} onClick={() => confirmReset(row.uid, ws.id)}>Reset test environment</button>
@@ -300,12 +300,12 @@ export function AdminOperationsPanel() {
               })}
               <div className="grid gap-2 md:grid-cols-3">
                 <Field label={`Feedback outcome for ${row.email || row.uid}`}>
-                  <select className={inputCls} aria-label={`Feedback outcome for ${row.email || row.uid}`} value={(feedbackDraft[row.uid]?.outcome) || 'neutral'} onChange={e => setFeedbackDraft(prev => ({ ...prev, [row.uid]: { outcome: e.target.value as 'positive' | 'neutral' | 'issue', message: prev[row.uid]?.message || '' } }))}>
+                  <select className={`input-field ${inputCls}`} aria-label={`Feedback outcome for ${row.email || row.uid}`} value={(feedbackDraft[row.uid]?.outcome) || 'neutral'} onChange={e => setFeedbackDraft(prev => ({ ...prev, [row.uid]: { outcome: e.target.value as 'positive' | 'neutral' | 'issue', message: prev[row.uid]?.message || '' } }))}>
                     <option value="positive">Positive</option><option value="neutral">Neutral</option><option value="issue">Issue</option>
                   </select>
                 </Field>
                 <Field label={`Feedback message for ${row.email || row.uid}`}>
-                  <input className={inputCls} aria-label={`Feedback message for ${row.email || row.uid}`} value={feedbackDraft[row.uid]?.message || ''} onChange={e => setFeedbackDraft(prev => ({ ...prev, [row.uid]: { outcome: prev[row.uid]?.outcome || 'neutral', message: e.target.value } }))} />
+                  <input className={`input-field ${inputCls}`} aria-label={`Feedback message for ${row.email || row.uid}`} value={feedbackDraft[row.uid]?.message || ''} onChange={e => setFeedbackDraft(prev => ({ ...prev, [row.uid]: { outcome: prev[row.uid]?.outcome || 'neutral', message: e.target.value } }))} />
                 </Field>
                 <div className="flex items-end"><button type="button" className={btnCls} disabled={busy !== '' || !(feedbackDraft[row.uid]?.message || '').trim()} onClick={() => recordFeedback(row.uid)}>Record feedback</button></div>
               </div>
@@ -319,14 +319,14 @@ export function AdminOperationsPanel() {
         <div className="space-y-4" role="tabpanel" aria-labelledby={`${ids.tab}-invitations`}>
           <h3 className="font-semibold">Staff invitations</h3>
           <div className="grid gap-3 md:grid-cols-3 items-end">
-            <Field label="Email"><input id={ids.email} className={inputCls} type="email" value={invEmail} onChange={e => setInvEmail(e.target.value)} /></Field>
+            <Field label="Email"><input id={ids.email} className={`input-field ${inputCls}`} type="email" value={invEmail} onChange={e => setInvEmail(e.target.value)} /></Field>
             <Field label="Role">
-              <select id={ids.role} className={inputCls} value={invRole} onChange={e => setInvRole(e.target.value)}>
+              <select id={ids.role} className={`input-field ${inputCls}`} value={invRole} onChange={e => setInvRole(e.target.value)}>
                 {(me?.matrix || []).map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
                 {me?.platformAdmin && <option value="platform_admin">Platform administrator</option>}
               </select>
             </Field>
-            <Field label="Invitation reason"><input id={ids.invReason} className={inputCls} value={invReason} onChange={e => setInvReason(e.target.value)} /></Field>
+            <Field label="Invitation reason"><input id={ids.invReason} className={`input-field ${inputCls}`} value={invReason} onChange={e => setInvReason(e.target.value)} /></Field>
           </div>
           <button type="button" className={primaryCls} disabled={busy !== '' || !invEmail || invReason.trim().length < 8} onClick={createInvitation}>Send invitation</button>
           <ul className="space-y-2 text-sm">
@@ -345,12 +345,12 @@ export function AdminOperationsPanel() {
         <div className="space-y-4" role="tabpanel" aria-labelledby={`${ids.tab}-notes`}>
           <h3 className="font-semibold">Admin notes</h3>
           <div className="grid gap-3 md:grid-cols-4 items-end">
-            <Field label="Note target type"><select id={ids.noteTarget} className={inputCls} value={noteType} onChange={e => setNoteType(e.target.value as 'user' | 'workspace')}><option value="user">User</option><option value="workspace">Workspace</option></select></Field>
-            <Field label="Note target id"><input id={ids.noteId} className={inputCls} value={noteTarget} onChange={e => setNoteTarget(e.target.value)} /></Field>
-            <Field label="Note reason"><input id={ids.noteReason} className={inputCls} value={noteReason} onChange={e => setNoteReason(e.target.value)} /></Field>
+            <Field label="Note target type"><select id={ids.noteTarget} className={`input-field ${inputCls}`} value={noteType} onChange={e => setNoteType(e.target.value as 'user' | 'workspace')}><option value="user">User</option><option value="workspace">Workspace</option></select></Field>
+            <Field label="Note target id"><input id={ids.noteId} className={`input-field ${inputCls}`} value={noteTarget} onChange={e => setNoteTarget(e.target.value)} /></Field>
+            <Field label="Note reason"><input id={ids.noteReason} className={`input-field ${inputCls}`} value={noteReason} onChange={e => setNoteReason(e.target.value)} /></Field>
             <button type="button" className={btnCls} disabled={busy !== '' || !noteTarget} onClick={loadNotes}>Load notes</button>
           </div>
-          <Field label="Note body"><textarea id={ids.noteBody} rows={3} className={`${inputCls} py-2`} value={noteBody} onChange={e => setNoteBody(e.target.value)} /></Field>
+          <Field label="Note body"><textarea id={ids.noteBody} rows={3} className={`input-field ${inputCls} py-2`} value={noteBody} onChange={e => setNoteBody(e.target.value)} /></Field>
           <button type="button" className={primaryCls} disabled={busy !== '' || !noteTarget || noteReason.trim().length < 3 || !noteBody.trim()} onClick={addNote}>Add note</button>
           <ul className="space-y-2 text-sm">{notes.map(n => <li key={n.id} className="rounded-lg border border-[var(--line)] p-2"><p className="whitespace-pre-wrap break-words">{n.body}</p><p className="text-xs text-[var(--muted)]">{n.authorEmail} · {n.createdAt} · {n.reason}</p></li>)}</ul>
         </div>
@@ -360,7 +360,7 @@ export function AdminOperationsPanel() {
         <div className="space-y-4" role="tabpanel" aria-labelledby={`${ids.tab}-billing`}>
           <h3 className="font-semibold">Billing operations (read-only)</h3>
           <div className="flex flex-wrap items-end gap-3">
-            <Field label="User id or email"><input className={inputCls} aria-label="Billing user id or email" value={billingQuery} onChange={e => setBillingQuery(e.target.value)} /></Field>
+            <Field label="User id or email"><input className={`input-field ${inputCls}`} aria-label="Billing user id or email" value={billingQuery} onChange={e => setBillingQuery(e.target.value)} /></Field>
             <button type="button" className={primaryCls} disabled={busy !== '' || !billingQuery.trim()} onClick={loadBilling}>Load billing facts</button>
           </div>
           {billing && (
@@ -386,8 +386,8 @@ export function AdminOperationsPanel() {
         <div className="space-y-4" role="tabpanel" aria-labelledby={`${ids.tab}-timeline`}>
           <h3 className="font-semibold">Support timeline</h3>
           <div className="flex flex-wrap items-end gap-3">
-            <Field label="Timeline target"><select className={inputCls} aria-label="Timeline target type" value={timelineKind} onChange={e => setTimelineKind(e.target.value as 'userId' | 'workspaceId')}><option value="userId">User</option><option value="workspaceId">Workspace</option></select></Field>
-            <Field label="Target id"><input className={inputCls} aria-label="Timeline target id" value={timelineId} onChange={e => setTimelineId(e.target.value)} /></Field>
+            <Field label="Timeline target"><select className={`input-field ${inputCls}`} aria-label="Timeline target type" value={timelineKind} onChange={e => setTimelineKind(e.target.value as 'userId' | 'workspaceId')}><option value="userId">User</option><option value="workspaceId">Workspace</option></select></Field>
+            <Field label="Target id"><input className={`input-field ${inputCls}`} aria-label="Timeline target id" value={timelineId} onChange={e => setTimelineId(e.target.value)} /></Field>
             <button type="button" className={primaryCls} disabled={busy !== '' || !timelineId.trim()} onClick={loadTimeline}>Load timeline</button>
           </div>
           {timeline && (
@@ -403,12 +403,12 @@ export function AdminOperationsPanel() {
         <div className="space-y-4" role="tabpanel" aria-labelledby={`${ids.tab}-data`}>
           <h3 className="font-semibold">Data rights</h3>
           <div className="grid gap-3 md:grid-cols-4 items-end">
-            <Field label="Subject user id"><input className={inputCls} aria-label="Data rights subject user id" value={dataSubject} onChange={e => setDataSubject(e.target.value)} /></Field>
-            <Field label="Request type"><select className={inputCls} aria-label="Data rights request type" value={dataType} onChange={e => setDataType(e.target.value)}><option value="export">Export</option><option value="access">Access</option><option value="deletion">Deletion</option><option value="rectification">Rectification</option></select></Field>
-            <Field label="Request reason"><input className={inputCls} aria-label="Data rights request reason" value={dataReason} onChange={e => setDataReason(e.target.value)} /></Field>
+            <Field label="Subject user id"><input className={`input-field ${inputCls}`} aria-label="Data rights subject user id" value={dataSubject} onChange={e => setDataSubject(e.target.value)} /></Field>
+            <Field label="Request type"><select className={`input-field ${inputCls}`} aria-label="Data rights request type" value={dataType} onChange={e => setDataType(e.target.value)}><option value="export">Export</option><option value="access">Access</option><option value="deletion">Deletion</option><option value="rectification">Rectification</option></select></Field>
+            <Field label="Request reason"><input className={`input-field ${inputCls}`} aria-label="Data rights request reason" value={dataReason} onChange={e => setDataReason(e.target.value)} /></Field>
             <button type="button" className={primaryCls} disabled={busy !== '' || !dataSubject || dataReason.trim().length < 8} onClick={createDataRequest}>Open request</button>
           </div>
-          <Field label="Exact confirmation phrase for export or account deletion"><input className={inputCls} aria-label="Data rights confirmation" value={confirmText} onChange={e => setConfirmText(e.target.value)} /></Field>
+          <Field label="Exact confirmation phrase for export or account deletion"><input className={`input-field ${inputCls}`} aria-label="Data rights confirmation" value={confirmText} onChange={e => setConfirmText(e.target.value)} /></Field>
           <ul className="space-y-2 text-sm">
             {dataRequests.map(r => (
               <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--line)] p-2">
@@ -425,9 +425,9 @@ export function AdminOperationsPanel() {
         <div className="space-y-4" role="tabpanel" aria-labelledby={`${ids.tab}-staff`}>
           <h3 className="font-semibold">Support roles</h3>
           <div className="grid gap-3 md:grid-cols-3 items-end">
-            <Field label="User id"><input className={inputCls} aria-label="Staff user id" value={staffUid} onChange={e => setStaffUid(e.target.value)} /></Field>
-            <Field label="Roles (comma separated)"><input className={inputCls} aria-label="Staff roles" value={staffRoles} onChange={e => setStaffRoles(e.target.value)} /></Field>
-            <Field label="Assignment reason"><input className={inputCls} aria-label="Staff assignment reason" value={staffReason} onChange={e => setStaffReason(e.target.value)} /></Field>
+            <Field label="User id"><input className={`input-field ${inputCls}`} aria-label="Staff user id" value={staffUid} onChange={e => setStaffUid(e.target.value)} /></Field>
+            <Field label="Roles (comma separated)"><input className={`input-field ${inputCls}`} aria-label="Staff roles" value={staffRoles} onChange={e => setStaffRoles(e.target.value)} /></Field>
+            <Field label="Assignment reason"><input className={`input-field ${inputCls}`} aria-label="Staff assignment reason" value={staffReason} onChange={e => setStaffReason(e.target.value)} /></Field>
           </div>
           <button type="button" className={primaryCls} disabled={busy !== '' || !staffUid || staffRoles.trim().length === 0 || staffReason.trim().length < 8} onClick={assignStaff}>Assign support roles</button>
           <ul className="space-y-2 text-sm">{staff.map(s => <li key={s.uid} className="rounded-lg border border-[var(--line)] p-2"><strong>{s.email || s.uid}</strong> · {s.roles.join(', ')} <span className="text-xs text-[var(--muted)]">({s.reason})</span></li>)}</ul>

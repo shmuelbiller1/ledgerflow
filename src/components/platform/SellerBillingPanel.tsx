@@ -197,8 +197,8 @@ export default function SellerBillingPanel() {
           ? <p className="text-sm text-[var(--muted)]">No provisioned client books yet. Use your workspace-scoped API key (write:workspaces) or the form below.</p>
           : <ul className="text-sm divide-y divide-[var(--line)]">{clients.map(c => <li key={c.id} className="py-1 flex justify-between gap-2"><span>{c.name}</span><span className="font-mono text-[var(--muted)]">{c.currency} · {c.id}</span></li>)}</ul>}
         <div className="grid gap-2 sm:grid-cols-3">
-          <label className="text-sm space-y-1"><span className="block font-medium">New client book</span><input aria-label="New client book name" value={newName} onChange={e => setNewName(e.target.value)} className={field} /></label>
-          <label className="text-sm space-y-1"><span className="block font-medium">Currency</span><input aria-label="New client currency" value={newCurrency} maxLength={3} onChange={e => setNewCurrency(e.target.value.toUpperCase())} className={field} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">New client book</span><input aria-label="New client book name" value={newName} onChange={e => setNewName(e.target.value)} className={`input-field ${field}`} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">Currency</span><input aria-label="New client currency" value={newCurrency} maxLength={3} onChange={e => setNewCurrency(e.target.value.toUpperCase())} className={`input-field ${field}`} /></label>
           <div className="flex items-end"><button type="button" onClick={() => void provisionClient()} disabled={busy} className="min-h-11 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">Provision client book</button></div>
         </div>
         <p className="text-xs text-[var(--muted)]">You remain the owner. No plan, subscription, price, client user or charge is created.</p>
@@ -207,20 +207,20 @@ export default function SellerBillingPanel() {
       <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
         <h4 className="font-semibold text-[var(--text)]">Your rate plan (caller-supplied; no {BRAND.name} price)</h4>
         <div className="grid gap-3 sm:grid-cols-4">
-          <label className="text-sm space-y-1"><span className="block font-medium">Currency</span><input aria-label="Seller plan currency" value={currency} maxLength={3} onChange={e => setCurrency(e.target.value.toUpperCase())} className={field} /></label>
-          <label className="text-sm space-y-1"><span className="block font-medium">Per book</span><input aria-label="Per book fee" inputMode="decimal" value={perBook} onChange={e => setPerBook(e.target.value)} placeholder="0.00" className={field} /></label>
-          <label className="text-sm space-y-1"><span className="block font-medium">Per seat</span><input aria-label="Per seat fee" inputMode="decimal" value={perSeat} onChange={e => setPerSeat(e.target.value)} placeholder="0.00" className={field} /></label>
-          <label className="text-sm space-y-1"><span className="block font-medium">Included seats per book</span><input aria-label="Included seats per book" inputMode="numeric" value={includedSeats} onChange={e => setIncludedSeats(e.target.value)} className={field} /></label>
-          <label className="text-sm space-y-1"><span className="block font-medium">Tax %</span><input aria-label="Seller tax percent" inputMode="decimal" value={taxPercent} onChange={e => setTaxPercent(e.target.value)} className={field} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">Currency</span><input aria-label="Seller plan currency" value={currency} maxLength={3} onChange={e => setCurrency(e.target.value.toUpperCase())} className={`input-field ${field}`} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">Per book</span><input aria-label="Per book fee" inputMode="decimal" value={perBook} onChange={e => setPerBook(e.target.value)} placeholder="0.00" className={`input-field ${field}`} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">Per seat</span><input aria-label="Per seat fee" inputMode="decimal" value={perSeat} onChange={e => setPerSeat(e.target.value)} placeholder="0.00" className={`input-field ${field}`} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">Included seats per book</span><input aria-label="Included seats per book" inputMode="numeric" value={includedSeats} onChange={e => setIncludedSeats(e.target.value)} className={`input-field ${field}`} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">Tax %</span><input aria-label="Seller tax percent" inputMode="decimal" value={taxPercent} onChange={e => setTaxPercent(e.target.value)} className={`input-field ${field}`} /></label>
           <label className="text-sm space-y-1"><span className="block font-medium">Group scope (optional)</span>
-            <select aria-label="Seller group scope" value={groupId} onChange={e => setGroupId(e.target.value)} className={field}>
+            <select aria-label="Seller group scope" value={groupId} onChange={e => setGroupId(e.target.value)} className={`input-field ${field}`}>
               <option value="">All clients provisioned by this workspace</option>
               {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
           </label>
-          <label className="text-sm space-y-1"><span className="block font-medium">Period</span><input aria-label="Metering period" value={period} maxLength={7} placeholder="YYYY-MM" onChange={e => setPeriod(e.target.value)} className={field} /></label>
-          <label className="text-sm space-y-1"><span className="block font-medium">Customer id (for snapshot)</span><input aria-label="Customer id" value={customerId} onChange={e => setCustomerId(e.target.value)} className={field} /></label>
-          <label className="text-sm space-y-1"><span className="block font-medium">Customer name (optional)</span><input aria-label="Customer name" value={customerName} onChange={e => setCustomerName(e.target.value)} className={field} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">Period</span><input aria-label="Metering period" value={period} maxLength={7} placeholder="YYYY-MM" onChange={e => setPeriod(e.target.value)} className={`input-field ${field}`} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">Customer id (for snapshot)</span><input aria-label="Customer id" value={customerId} onChange={e => setCustomerId(e.target.value)} className={`input-field ${field}`} /></label>
+          <label className="text-sm space-y-1"><span className="block font-medium">Customer name (optional)</span><input aria-label="Customer name" value={customerName} onChange={e => setCustomerName(e.target.value)} className={`input-field ${field}`} /></label>
         </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={autoRun} onChange={e => setAutoRun(e.target.checked)} /> Daily job saves a metering snapshot for the previous month</label>
         {'problem' in parsedPlan && <p className="text-xs text-[var(--muted)]">{parsedPlan.problem}</p>}
