@@ -734,6 +734,11 @@ const schemaPart274 = {
   "when": "An API key attempted to manage the Gmail connection instead of a signed-in person.",
   "next": "Sign in interactively as an owner or accountant to manage the Gmail connection."
 } as const;
+const schemaPart_9cfd1074e73ca56e86f0f04701ae6042fa204a76057fd330854e071a5887cae0 = {
+  "code": "ENTITY_CAPACITY_EXCEEDED",
+  "when": "The person already owns the number of workspaces their plan allows.",
+  "next": "Upgrade the workspace plan in Settings → Billing & Plan to create more workspaces."
+} as const;
 const schemaPart275 = { "type": "object", "properties": schemaPart246, "additionalProperties": false } as const;
 const schemaPart276 = {
   "code": "INTEGRATION_NOT_CONFIGURED",
@@ -1406,6 +1411,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part272: schemaPart272,
   part273: schemaPart273,
   part274: schemaPart274,
+  part_9cfd1074e73ca56e86f0f04701ae6042fa204a76057fd330854e071a5887cae0: schemaPart_9cfd1074e73ca56e86f0f04701ae6042fa204a76057fd330854e071a5887cae0,
   part275: schemaPart275,
   part276: schemaPart276,
   part277: schemaPart277,

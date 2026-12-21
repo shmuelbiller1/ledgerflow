@@ -141,6 +141,8 @@ test('restore refuses foreign records and closed books without deleting anything
 
 test('API workspace creation owns privileged fields, refuses scoped keys and retries safely', async () => {
   const db = setup();
+  // CR6: creating a second workspace is allowed on a plan that includes more than one entity.
+  seedWorkspace(db, workspaceId, { plan: 'pro', members: [owner.uid, 'staff'], roles: { staff: 'bookkeeper' } });
   // the currency is asked for, never defaulted (AI #1 audit, #1287): a caller who omits it is refused below
   const input = { fields: { name: 'Fresh Books', currency: 'ils', uid: 'intruder', id: 'arbitrary', admins: { intruder: true }, isClosed: true } };
   const first = await run(db, workspaceApiCreateCommand, input, 'create-1');

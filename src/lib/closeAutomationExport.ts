@@ -54,12 +54,12 @@ export function parseCloseAutomationExport(input: unknown): CloseAutomationWorks
   const root = typeof input === 'string' ? JSON.parse(input) as unknown : input;
   if (Array.isArray(root)) {
     if (root.length === 0) throw new Error('The export contains no workspaces.');
-    return root.map(parseWorkspaceEntry);
+    return root.map((entry, index) => parseWorkspaceEntry(entry, index));
   }
   if (!isRecord(root)) throw new Error('The export must be a JSON object or array.');
   if (Array.isArray(root.workspaces)) {
     if (root.workspaces.length === 0) throw new Error('The export contains no workspaces.');
-    return root.workspaces.map(parseWorkspaceEntry);
+    return root.workspaces.map((entry, index) => parseWorkspaceEntry(entry, index));
   }
   if ('bankLines' in root || 'transactions' in root || isRecord(root.workspace)) return [parseWorkspaceEntry(root, 0)];
   throw new Error('The export must contain a workspace backup (workspace, bankLines, transactions) or a workspaces array.');

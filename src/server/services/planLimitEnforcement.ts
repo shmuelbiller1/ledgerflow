@@ -83,7 +83,12 @@ export function storedFileBytes(data: Record<string, unknown> | undefined): numb
 
 function formatMb(bytes: number): string {
   const mb = bytes / (1024 * 1024);
-  return Number.isInteger(mb) ? String(mb) : mb.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  if (Number.isInteger(mb)) return String(mb);
+  const fixed = mb.toFixed(2);
+  let end = fixed.length;
+  while (end > 0 && fixed.charCodeAt(end - 1) === 48) end -= 1;
+  if (fixed[end - 1] === '.') end -= 1;
+  return fixed.slice(0, end);
 }
 
 /**
