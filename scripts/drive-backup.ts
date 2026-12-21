@@ -190,6 +190,22 @@ export async function queryJson(sql: string, env: NodeJS.ProcessEnv, snapshot?: 
   }
 }
 
+/** Create the custom archive from the exact exported snapshot. */
+export async function createDatabaseDump(snapshot: string, dumpPath: string, env: NodeJS.ProcessEnv): Promise<void> {
+  await runCommand('pg_dump', ['--format=custom', '--snapshot', snapshot, '--file', dumpPath], {
+    env,
+    timeoutMs: 6 * 60 * 60 * 1000,
+  });
+}
+
+/** Extract plain SQL with pg_restore; plain output is its default, not a --format option. */
+export async function writeDatabaseDataSql(dumpPath: string, dataSqlPath: string, env: NodeJS.ProcessEnv): Promise<void> {
+  await runCommand('pg_restore', ['--data-only', '--no-owner', '--no-privileges', '--file', dataSqlPath, dumpPath], {
+    env,
+    timeoutMs: 6 * 60 * 60 * 1000,
+  });
+}
+
 /** Add the same extension-membership lookup used by pg_dump's dump decisions. */
 function extensionMembershipSql(
   className: 'pg_namespace' | 'pg_class' | 'pg_proc' | 'pg_trigger' | 'pg_policy',
@@ -471,7 +487,7 @@ export async function runDriveBackup(options: { env?: NodeJS.ProcessEnv; fetchIm
     const dumpPath = join(work, 'database.dump');
     // Keep ownership and ACL statements in the archive. The disposable restore
     // recreates the catalog roles before pg_restore; no production role is changed.
-    await runCommand('pg_dump', ['--format=custom', '--snapshot', snapshot.id, '--file', dumpPath], { env: dbEnv, timeoutMs: 6 * 60 * 60 * 1000 });
+    await createDatabaseDump(snapshot.id, dumpPath, dbEnv);
     const dumpList = await runCommand('pg_restore', ['--list', dumpPath], { env: dbEnv, timeoutMs: 120_000 });
     verifyDumpList(dumpList.stdout, inventory);
     const dumpHash = await hashFile(dumpPath);
@@ -479,7 +495,7 @@ export async function runDriveBackup(options: { env?: NodeJS.ProcessEnv; fetchIm
     await writeFile(dumpListPath, dumpList.stdout, { mode: 0o600, flag: 'wx' });
     const dumpListHash = await hashFile(dumpListPath);
     const dataSqlPath = join(work, 'database-data.sql');
-    await runCommand('pg_restore', ['--data-only', '--format=plain', '--no-owner', '--no-privileges', '--file', dataSqlPath, dumpPath], { env: dbEnv, timeoutMs: 6 * 60 * 60 * 1000 });
+    await writeDatabaseDataSql(dumpPath, dataSqlPath, dbEnv);
     const dataFingerprint = await canonicalDataFingerprint(dataSqlPath, work, dbEnv);
     // The exported snapshot is needed only for PostgreSQL catalog/data capture.
     // Close it before the potentially long Storage and Drive transfers.

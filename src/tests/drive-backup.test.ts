@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { canonicalDataFingerprint, compareStorageLists, postgresEnvironment, queryJson, rcloneEnvironment, safeStoragePath, storageSize, validateAgeRecipient, verifyDumpList } from '../../scripts/drive-backup';
+import { canonicalDataFingerprint, compareStorageLists, createDatabaseDump, postgresEnvironment, queryJson, rcloneEnvironment, safeStoragePath, storageSize, validateAgeRecipient, verifyDumpList, writeDatabaseDataSql } from '../../scripts/drive-backup';
+import { startSnapshot } from '../../scripts/drive-backup-snapshot';
 import { validateRestoreAdminUrl, validateTargetStorageUrl } from '../../scripts/drive-restore';
 import { pruneRetention } from '../../scripts/drive-backup-drive';
 import { backupPeriod, completeName, computeReceipt, createBackupId, payloadName, sha256Hex } from '../../scripts/drive-backup-format';
@@ -270,6 +271,130 @@ test('TOC verification uses real routine tags, extension listing shape, and popu
   // Built-in extension configuration data in an extension-owned schema is
   // optional; an explicitly present entry remains acceptable.
   assert.doesNotThrow(() => verifyDumpList(`${lines.join('\n')}\n3034; 0 203 TABLE DATA ext_schema builtin_config postgres`, inventory));
+});
+
+test('TOC verification keeps partitioned parent and individually disabled clone triggers', () => {
+  const inventory = {
+    schemaObjects: [{ oid: '100', name: 'sales' }],
+    tables: [
+      { oid: '200', schema_name: 'sales', table_name: 'events', kind: 'p' },
+      { oid: '201', schema_name: 'sales', table_name: 'events_2026', kind: 'r' },
+      { oid: '202', schema_name: 'sales', table_name: 'events_2027', kind: 'r' },
+    ],
+    triggers: [
+      { oid: '300', schema_name: 'sales', table_name: 'events', name: 'events_audit', parent_oid: '0' },
+      { oid: '301', schema_name: 'sales', table_name: 'events_2026', name: 'events_audit', parent_oid: '300', enabled: 'D' },
+    ],
+  };
+  // Same-state partition clones are represented by the parent TOC entry.
+  // Changing one clone's enabled state makes pg_dump emit a separate entry.
+  const lines = [
+    '6; 2615 100 SCHEMA - sales postgres',
+    '224; 1259 200 TABLE sales events postgres',
+    '225; 1259 201 TABLE sales events_2026 postgres',
+    '226; 1259 202 TABLE sales events_2027 postgres',
+    '3319; 0 201 TABLE DATA sales events_2026 postgres',
+    '3320; 0 202 TABLE DATA sales events_2027 postgres',
+    '3168; 2620 300 TRIGGER sales events events_audit postgres',
+    '3169; 2620 301 TRIGGER sales events_2026 events_audit postgres',
+  ];
+  assert.doesNotThrow(() => verifyDumpList(lines.join('\n'), inventory));
+  assert.throws(
+    () => verifyDumpList(lines.filter(line => !line.includes(' 301 TRIGGER ')).join('\n'), inventory),
+    /missing.*events_2026\.events_audit/,
+  );
+});
+
+test('snapshot dump and data extraction use the PostgreSQL CLI contracts', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ledgerflow-postgresql-commands-'));
+  const dumpArgs = join(directory, 'dump-args.json');
+  const restoreArgs = join(directory, 'restore-args.json');
+  const dump = join(directory, 'database.dump');
+  const dataSql = join(directory, 'database-data.sql');
+  try {
+    await writeFile(join(directory, 'pg_dump'), `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.writeFileSync(process.env.DUMP_ARGS, JSON.stringify(args));
+fs.writeFileSync(args[args.indexOf('--file') + 1], 'dump');
+`, { mode: 0o755 });
+    await writeFile(join(directory, 'pg_restore'), `#!/usr/bin/env node
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+fs.writeFileSync(process.env.RESTORE_ARGS, JSON.stringify(args));
+fs.writeFileSync(args[args.indexOf('--file') + 1], 'plain sql');
+`, { mode: 0o755 });
+    const env = {
+      PATH: `${directory}:${process.env.PATH || ''}`,
+      DUMP_ARGS: dumpArgs,
+      RESTORE_ARGS: restoreArgs,
+    };
+    await createDatabaseDump('snapshot-id', dump, env);
+    await writeDatabaseDataSql(dump, dataSql, env);
+    assert.deepEqual(JSON.parse(await readFile(dumpArgs, 'utf8')), [
+      '--format=custom', '--snapshot', 'snapshot-id', '--file', dump,
+    ]);
+    const restore = JSON.parse(await readFile(restoreArgs, 'utf8')) as string[];
+    assert.deepEqual(restore, ['--data-only', '--no-owner', '--no-privileges', '--file', dataSql, dump]);
+    assert.equal(restore.includes('--format=plain'), false, 'pg_restore rejects pg_dump-only format flags');
+    assert.equal(await readFile(dataSql, 'utf8'), 'plain sql');
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('snapshot session and catalog queries propagate the exported snapshot', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ledgerflow-snapshot-session-'));
+  const capture = join(directory, 'inputs.jsonl');
+  const executable = join(directory, 'psql');
+  await writeFile(executable, `#!/usr/bin/env node
+const fs = require('node:fs');
+let input = '';
+let exported = false;
+let captured = false;
+function capture() {
+  if (captured) return;
+  captured = true;
+  fs.appendFileSync(process.env.CAPTURE_PATH, JSON.stringify(input) + '\\n');
+}
+process.stdin.on('data', chunk => {
+  input += chunk.toString();
+  if (input.includes('pg_export_snapshot')) {
+    exported = true;
+    process.stdout.write('LF_SNAPSHOT:fixture-snapshot\\n');
+  }
+  if (exported && input.includes('COMMIT;')) {
+    capture();
+    process.exit(0);
+  }
+});
+process.stdin.on('end', () => {
+  capture();
+  if (!exported) process.stdout.write('[]\\n');
+  else process.exit(0);
+});
+`, { mode: 0o755 });
+  const env = { PATH: `${directory}:${process.env.PATH || ''}`, CAPTURE_PATH: capture };
+  try {
+    const session = await startSnapshot(env);
+    try {
+      assert.equal(session.id, 'fixture-snapshot');
+      assert.deepEqual(await queryJson('select 1 as value', env, session.id), []);
+    } finally {
+      await session.close();
+    }
+    const inputs = (await readFile(capture, 'utf8')).trim().split('\n').map(line => JSON.parse(line) as string);
+    assert.equal(inputs.length, 2);
+    const snapshotInput = inputs.find(input => input.includes('pg_export_snapshot'));
+    const queryInput = inputs.find(input => input.includes('SET TRANSACTION SNAPSHOT'));
+    assert.ok(snapshotInput);
+    assert.ok(queryInput);
+    assert.match(snapshotInput, /BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;/);
+    assert.match(queryInput, /SET TRANSACTION SNAPSHOT 'fixture-snapshot';/);
+    assert.match(queryInput, /select 1 as value;\nCOMMIT;\n$/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test('snapshot catalog queries terminate the SELECT before COMMIT', async () => {
