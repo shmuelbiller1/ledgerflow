@@ -1,3 +1,4 @@
+import { readUnsavedCodesFlag, writeUnsavedCodesFlag } from '../../../lib/recoveryCodesReminder';
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
@@ -122,11 +123,7 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
   const unseenBatch = useRef(false);
   const generation = useRef(0);
   // Survives a reload or closed tab between "codes shown" and "Done" (a flag only, never the codes).
-  const unsavedKey = user?.uid ? `ledgerflow:recovery-codes-unsaved:${user.uid}` : '';
-  const markUnsaved = (on: boolean) => {
-    if (!unsavedKey) return;
-    try { if (on) localStorage.setItem(unsavedKey, '1'); else localStorage.removeItem(unsavedKey); } catch { /* storage blocked: the in-page gate still holds */ }
-  };
+  const markUnsaved = (on: boolean) => writeUnsavedCodesFlag(user?.uid, on);
   const running = useRef(false);
   const codeRef = useRef<HTMLInputElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -139,11 +136,10 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
       void multiFactor(user).getFactors().then(list => {
         if (!current(version)) return;
         setFactors(list);
-        let unsaved = false;
-        try { unsaved = !!unsavedKey && localStorage.getItem(unsavedKey) === '1'; } catch { /* storage blocked */ }
+        let unsaved = readUnsavedCodesFlag(user.uid);
         // Codes only exist alongside a verified authenticator; with none (e.g. a recovery code removed it) the
         // flag is stale and must not block adding a new one.
-        if (unsaved && !list.some(f => f.status === 'verified')) { try { localStorage.removeItem(unsavedKey); } catch { /* storage blocked */ } unsaved = false; }
+        if (unsaved && !list.some(f => f.status === 'verified')) { writeUnsavedCodesFlag(user.uid, false); unsaved = false; }
         if (unsaved) {
           unseenBatch.current = true; setCodesPending(true);
           setError('Your last recovery codes were shown but not confirmed as saved. Make new ones now; the old ones stop working.');
@@ -151,7 +147,7 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
       }).catch(e => { if (current(version)) setError(e instanceof Error ? e.message : 'Could not load authenticators.'); });
     }
     return () => { generation.current = version + 1; };
-  }, [user, available, current, unsavedKey]);
+  }, [user, available, current]);
 
   useEffect(() => { if (secret || removing) codeRef.current?.focus(); }, [secret, removing]);
 
