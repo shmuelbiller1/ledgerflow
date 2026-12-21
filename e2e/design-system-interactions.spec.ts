@@ -289,7 +289,7 @@ for (const viewport of VIEWPORTS) {
       test(`module tabs move aria-current and selected weight together: ${viewport.label} ${theme} ${language}`, async ({ page }) => {
         await initGuest(page);
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
-        await page.goto('/#transactions', { waitUntil: 'domcontentloaded' });
+        await page.goto('/#sales', { waitUntil: 'domcontentloaded' });
         await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
         await page.evaluate(async ({ nextTheme, nextLanguage }) => {
           const mod = '/src/stores/useUIStore.ts';

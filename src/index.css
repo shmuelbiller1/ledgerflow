@@ -612,6 +612,25 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   border-color: var(--brass);
 }
 
+/* Toast states use the app's paired surface/foreground tokens instead of the library's
+   fixed light-only red/green/amber tints, which drop below 4.5:1 in light and stay pale in dark.
+   Unlayered so it wins over Sonner's own runtime-injected styles. */
+html [data-sonner-toast][data-rich-colors='true'][data-type] {
+  background: var(--panel); border-color: var(--line); color: var(--text);
+}
+html [data-sonner-toast][data-rich-colors='true'][data-type='success'] {
+  border-color: var(--pos); color: var(--pos);
+}
+html [data-sonner-toast][data-rich-colors='true'][data-type='warning'] {
+  border-color: var(--warn); color: var(--warn);
+}
+html [data-sonner-toast][data-rich-colors='true'][data-type='error'] {
+  border-color: var(--neg); color: var(--neg);
+}
+html [data-sonner-toast][data-rich-colors='true'][data-type] [data-close-button] {
+  background: var(--panel); border-color: var(--line); color: var(--text);
+}
+
 /* A drag in progress and a hover wash are screen furniture: neither belongs on paper. */
 @media print {
   [data-reorder-item]::before, [data-reorder-item]::after { display: none !important; }

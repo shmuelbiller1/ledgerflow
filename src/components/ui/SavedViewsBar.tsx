@@ -101,7 +101,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
 
         {/* Left: View Chips */}
         <div
-          id={chipsId}
+          id={`saved-views-chips-${chipsId}`}
           className={cn(
             "min-w-0 flex-1 flex-wrap items-center gap-2 py-0.5",
             compact || viewsExpanded ? "flex" : "hidden md:flex"

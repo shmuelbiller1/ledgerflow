@@ -1,6 +1,5 @@
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { initGuest, setThemeAndLanguage } from './helpers/phase9Matrix';
-import { waitForFiniteAnimations } from './support/a11yGate';
 import { onboardingText } from '../src/lib/i18n/onboardingTranslations';
 import type { UiLanguageTag } from '../src/lib/i18n/useUiLanguage';
 
@@ -127,7 +126,7 @@ async function audit(page: Page, scope = 'body'): Promise<ContrastFailure[]> {
       const label = element.getAttribute('aria-label') || element.getAttribute('title') || '';
       const iconOnly = element.matches('button, a, [role="button"], [role="link"]') && Boolean(label) && Boolean(element.querySelector('svg, img')) && !directText;
       if (!directText && !isField && !iconOnly) continue;
-      if ((element as HTMLButtonElement).disabled || element.getAttribute('aria-disabled') === 'true') continue;
+      if (element.closest('button:disabled, input:disabled, select:disabled, textarea:disabled, [aria-disabled="true"]')) continue;
       const alpha = alphaOf(element);
       if (element.matches('button, a, [role="button"], [role="link"], summary, [role="tab"]') && alpha < 0.5) {
         failures.push({
@@ -157,6 +156,8 @@ async function audit(page: Page, scope = 'body'): Promise<ContrastFailure[]> {
     for (const icon of Array.from(root.querySelectorAll('button[aria-label] svg, a[aria-label] svg'))) {
       if (!visible(icon)) continue;
       if (icon.closest('[aria-hidden="true"]') && !icon.closest('button, a')) continue;
+      const control = icon.closest('button, a');
+      if (control && ((control instanceof HTMLButtonElement && control.disabled) || control.getAttribute('aria-disabled') === 'true')) continue;
       const style = getComputedStyle(icon);
       const background = backgroundOf(icon);
       const foreground = parse(style.color);
@@ -178,8 +179,18 @@ async function audit(page: Page, scope = 'body'): Promise<ContrastFailure[]> {
 }
 
 async function expectReadable(page: Page, scope: string, label: string): Promise<void> {
-  await waitForFiniteAnimations(page);
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(async () => {
+    // Finish every finite transition/animation at its resting state. Waiting on `finished` can hang
+    // on a paused or looping toast animation; finishing is bounded and gives the final colors.
+    for (const animation of document.getAnimations()) {
+      const end = animation.effect?.getComputedTiming().endTime;
+      if (typeof end === 'number' && Number.isFinite(end)) {
+        try { animation.finish(); } catch { /* already idle or non-finishable */ }
+      }
+    }
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
   const failures = await audit(page, scope);
   expect(failures, `${label}: ${JSON.stringify(failures, null, 2)}`).toEqual([]);
 }
@@ -206,6 +217,7 @@ async function exerciseHoverAndFocus(page: Page, controls: Array<[Locator, strin
 
 async function prepareSignedOut(page: Page, width: number, theme: 'light' | 'dark', language: UiLanguageTag): Promise<void> {
   await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(({ selectedTheme, selectedLanguage }) => {
     localStorage.clear();
     localStorage.setItem('lf_theme', selectedTheme);
@@ -309,6 +321,9 @@ for (const width of [390, 1280] as const) {
         await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
         await page.goto('/#dashboard', { waitUntil: 'domcontentloaded' });
         await expect(page.locator('#main-content').getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({ timeout: 30_000 });
+        // Disable transitions before switching theme: inherited colour transitions can stick on a
+        // descendant when the custom properties flip, which would audit a mid-transition colour.
+        await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
         await setThemeAndLanguage(page, theme, language);
         await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /light/);
         await expectReadable(page, 'body', `guest dashboard ${width}px ${theme} ${language}`);
@@ -440,19 +455,31 @@ test('transient InitializationScreen is readable before it unmounts', async ({ p
     localStorage.setItem('lf_theme', 'light');
     localStorage.setItem('lf_language', 'en');
     localStorage.setItem('ledgerflow-cookie-consent', 'accepted');
-    // Hold Supabase's cross-tab auth lock so the initialization screen stays mounted for the check.
-    try {
-      Object.defineProperty(navigator, 'locks', {
-        configurable: true,
-        value: { request: () => new Promise(() => undefined) },
-      });
-    } catch { /* browsers without Web Locks still render the screen briefly */ }
+    // Plant an expired stored session and hold its refresh request, so auth initialization stays
+    // pending long enough to inspect the transient loading screen in dev and production builds.
+    const heldSession = {
+      access_token: 'held-access-token', token_type: 'bearer', expires_in: 1, expires_at: 1,
+      refresh_token: 'held-refresh-token',
+      user: {
+        id: '00000000-0000-0000-0000-000000000000', aud: 'authenticated', role: 'authenticated',
+        email: 'hold@example.test', app_metadata: {}, user_metadata: {}, created_at: new Date(0).toISOString(),
+      },
+    };
+    for (const key of ['sb-sbxxbbscuwmlkvcvkbxi-auth-token', 'sb-ledgerflow-unconfigured-auth-token']) {
+      localStorage.setItem(key, JSON.stringify(heldSession));
+    }
+    const originalFetch = window.fetch.bind(window);
+    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      return url.includes('/auth/v1/token') ? new Promise<Response>(() => undefined) : originalFetch(input, init);
+    };
   });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const loading = page.getByTestId('initialization-screen');
   await expect(loading).toBeVisible({ timeout: 15_000 });
   const dots = loading.locator('.rounded-full');
   await expect(dots).toHaveCount(4);
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
   for (const width of [390, 1280] as const) {
     await page.setViewportSize({ width, height: width <= 390 ? 844 : 900 });
     for (const theme of ['light', 'dark'] as const) {
