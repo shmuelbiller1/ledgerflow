@@ -543,7 +543,6 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
   const allUids = [scopedUid, legacyUid, raceUid];
   const wsScoped = `ws_cr6_pg_scoped_${tag}`;
   const wsLegacy = `ws_cr6_pg_legacy_${tag}`;
-  const wsRace = `ws_cr6_pg_race_${tag}`;
   const grantScopedId = `grant_cr6_pg_scoped_${tag}`;
   const grantLegacyId = `grant_cr6_pg_legacy_${tag}`;
   let db: Firestore;
@@ -581,7 +580,8 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
       status: 'active', reason: 'CR6 PG legacy bypass fixture', grantedAt: now, expiresAt: null,
       grantedBy: { uid: 'admin', email: 'admin@example.test' },
     });
-    await db.collection('workspaces').doc(wsRace).set(baseWorkspace(wsRace, raceUid, 'Race Existing'));
+    // No workspace for raceUid: the two concurrent creates compete for the last free entity.
+    assert.equal((await db.collection('workspaces').where('uid', '==', raceUid).get()).size, 0);
   });
 
   after(async () => {
@@ -638,9 +638,9 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
     const winnerName = winner.ok ? (winner.data as { workspace: { name: string } }).workspace.name : '';
     const loserName = winnerName === 'Race A' ? 'Race B' : 'Race A';
     const owned = await ownedWorkspaces(raceUid);
-    assert.equal(owned.length, 2, 'stored rows are the existing workspace plus the one winner');
-    const names = owned.map(doc => doc.data().name).sort();
-    assert.deepEqual(names, ['Race Existing', winnerName].sort());
+    assert.equal(owned.length, 1, 'stored rows are only the one winner');
+    const names = owned.map(doc => doc.data().name);
+    assert.deepEqual(names, [winnerName]);
     assert.equal(names.includes(loserName), false, 'the refused workspace is absent from PostgreSQL');
   });
 });
