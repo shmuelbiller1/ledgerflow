@@ -38,8 +38,6 @@ process.env.CRON_SECRET ||= 'sec13f-cron-secret-32-bytes-minimum!!';
 process.env.EMAIL_WEBHOOK_SECRET ||= 'sec13f-email-webhook-secret-32-bytes!!';
 process.env.STRIPE_WEBHOOK_SECRET ||= 'whsec_sec13f_test_secret_32_characters';
 process.env.STRIPE_SECRET_KEY ||= 'sk_test_sec13f_placeholder_key_value';
-// The test database URL is the only database setting CI provides; requireAdmin checks DATABASE_URL et al.
-if (!process.env.DATABASE_URL && process.env.LF_TEST_DATABASE_URL) process.env.DATABASE_URL = process.env.LF_TEST_DATABASE_URL;
 
 import { apiAuthenticate } from '../server/auth/apiAuthenticate';
 import { authenticate, type ServerContext } from '../server/http/serverKit';
