@@ -541,9 +541,11 @@ function useSystemCommandCenterModel() {
     enabled: activeMainTab === 'users',
   });
 
-  const allLogsCombined = [...simulatedLogs, ...(telemetry?.liveLogs || [])];
-  const totalErrors = allLogsCombined.filter((l) => l.statusCode >= 500).length;
-  const liveErrors = allLogsCombined.filter((l) => l.statusCode >= 400);
+  // #1335 E14: simulated stress-test events are local test fixtures, never mixed into live
+  // telemetry counts or drills. The panel lists them separately with a simulated label.
+  const liveLogs = telemetry?.liveLogs || [];
+  const totalErrors = liveLogs.filter((l) => l.statusCode >= 500).length;
+  const liveErrors = liveLogs.filter((l) => l.statusCode >= 400);
 
   useAuthStore(s => s.isAdmin);
 

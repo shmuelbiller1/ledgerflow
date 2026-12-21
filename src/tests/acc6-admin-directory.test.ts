@@ -110,7 +110,7 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
       `select id::text from public."users" where data->>'email' like $1 || '%@example.test'`, [batchPrefix]);
     createdUserIds.push(...batch.rows.map(r => r.id));
 
-    adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', appMetadata: { admin: true, role: 'admin' } });
+    adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', authTimeOffsetSec: 0, appMetadata: { admin: true, role: 'admin' } });
     targetToken = await signTestJwt({ uid: targetUid, email: targetEmail, aal: 'aal2', appMetadata: {} });
 
     const app = await createApp();

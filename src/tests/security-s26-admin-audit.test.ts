@@ -59,7 +59,7 @@ describe('S-26: platform-admin audit completeness', { skip: !hasDb && 'needs LF_
       createdAt: new Date().toISOString(),
     });
 
-    adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', appMetadata: { admin: true, role: 'admin' } });
+    adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', authTimeOffsetSec: 0, appMetadata: { admin: true, role: 'admin' } });
     // #1335 C2: requireAdmin verifies the directory (users.role + admins index), which every real
     // admin has (grant-admin and both write paths keep it in step) — the actor needs those rows too.
     await db.collection('users').doc(adminUid).set({ uid: adminUid, email: adminEmail, role: 'admin', updatedAt: new Date().toISOString() });

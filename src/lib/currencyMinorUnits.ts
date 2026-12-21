@@ -17,6 +17,10 @@ export const ZERO_DECIMAL_CURRENCIES = codes(
   'ADP AFN ALL BIF BYR CLP COP DJF ESP GNF HUF IDR IRR ISK ITL JPY KMF KPW KRW LAK LBP LUF MGA MGF MMK MRO PKR PYG RWF SLL SOS STD SYP TMM TRL UGX UYI VND VUV XAF XOF XPF YER ZMK ZWD',
 );
 
+/** Common world currencies offered on documents (ISO 4217). One list for every document form. */
+export const WORLD_CURRENCIES = ['USD', 'EUR', 'GBP', 'ILS', 'CAD', 'AUD', 'NZD', 'JPY', 'CHF', 'CNY', 'HKD', 'SGD', 'INR', 'SEK',
+  'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'TRY', 'ZAR', 'BRL', 'MXN', 'ARS', 'CLP', 'COP', 'AED', 'SAR', 'KRW', 'TWD', 'THB', 'PHP', 'IDR', 'MYR'] as const;
+
 /**
  * The number of decimals a currency's amounts are stored in: a fixed table, the same one the database's balance
  * check uses (`public.lf_currency_digits`, a test keeps the two equal). It is not read from Intl: Intl's answer

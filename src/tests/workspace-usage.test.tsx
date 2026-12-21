@@ -162,6 +162,7 @@ describe('Settings → Billing: usage', () => {
     await waitFor(() => assert.ok(screen.getByText('Usage on the Free plan')));
     assert.equal(calls[0].url, '/api/v1/workspaces/component-workspace/usage');
     assert.ok(screen.getByText(/420 journal entries this month · Unlimited entries/));
+    assert.match(screen.getByText('People with access').closest('li')?.textContent || '', /1 of 1/, 'Free usage shows 1 of 1 seats');
     assert.equal(screen.queryByText('Rental units'), null, 'legacy rental caps never show as enforced');
     assert.equal(screen.queryByText('Monthly payment volume'), null, 'mixed currency sums are not a USD meter');
     assert.ok(screen.getByText(/Payment volume is not available as a verified meter/));

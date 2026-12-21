@@ -13348,7 +13348,7 @@
     },
     {
       "id": "command:src/server/commands/invites.ts:invite.accept#1",
-      "fingerprint": "25b04b130ee0998245cb0a1e7b9cca44f564fe3815d8012c952218a6099e29f6",
+      "fingerprint": "875cadc0bd262830c4134603268d3a11be5902e7260a71f3ac2c8a30209ab622",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -13374,7 +13374,7 @@
         "src/tests/cmd1-protocol-boundaries.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (person scope, apiKeyScope: write:workspaces, risk: high); refuses signed-out (401) on run and preview, isolates execution to person:<uid>, and refuses workspace and mismatched-scope API keys with 403 on run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "e90b64bf6f6da73e726ba2f1d50509b5e109174072237e4a4a5e3cf3d56794e4",
       "reviewedPolicy": "command-person"
     },
@@ -16366,7 +16366,7 @@
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.applytemplate#1",
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16390,13 +16390,13 @@
         "src/tests/audit-account-template-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "29e880076013e0574a0235b9ddf4850875705c89",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.importrecords#1",
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16421,13 +16421,13 @@
         "src/tests/audit-account-template-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "29e880076013e0574a0235b9ddf4850875705c89",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.invite#1",
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16450,13 +16450,13 @@
         "src/tests/audit-account-template-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "29e880076013e0574a0235b9ddf4850875705c89",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.savetemplate#1",
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16480,13 +16480,13 @@
         "src/tests/audit-account-template-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "29e880076013e0574a0235b9ddf4850875705c89",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.scheduledeletion#1",
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16509,13 +16509,13 @@
         "src/tests/audit-account-template-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "29e880076013e0574a0235b9ddf4850875705c89",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.undoimport#1",
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16540,13 +16540,13 @@
         "src/tests/audit-account-template-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "29e880076013e0574a0235b9ddf4850875705c89",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceAdmin.ts:workspace.updaterole#1",
-      "fingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
+      "fingerprint": "907cc1af31e88bdb62025597c8c6f129f2eb31a46c6905604b7962689a714c35",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16569,13 +16569,13 @@
         "src/tests/audit-account-template-commands.test.ts"
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper, accountant] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "29e880076013e0574a0235b9ddf4850875705c89",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "c6d3b4977b3f34f6198f2d72b6a35f5003ec97e2816fd5df0e39b6932ecd251b",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.addmember#1",
-      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
+      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16599,13 +16599,13 @@
         "src/tests/workspace-api-commands.test.ts"
       ],
       "assertions": "Re-reviewed alongside workspaceApi.ts ownership removal: addmember behavior is unchanged. Still owner-only, write:workspaces scoped, seat-capacity checked, and no-op/idempotent adds avoid a false MEMBER_ADDED audit; command and SEC-13(j) tests cover role, workspace and API-key boundaries.",
-      "reviewedAtRevision": "cb853f36afca66e7c5be3ce0f208c0d8bbd93f74",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.apicreate#1",
-      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
+      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -16629,13 +16629,13 @@
         "src/tests/person-commands-api-key.test.ts"
       ],
       "assertions": "Re-reviewed because workspaceApi.ts changed: apicreate's person scope, workspace API-key denial, own-person isolation, and run/preview checks are unchanged. SEC-13(j), person-commands-api-key and Flo boundary tests cover the gate; the OPEN-032 ownership transfer is confined to workspace.removemember.",
-      "reviewedAtRevision": "cb853f36afca66e7c5be3ce0f208c0d8bbd93f74",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "reviewedPolicy": "command-person"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.removemember#1",
-      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
+      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16659,13 +16659,13 @@
         "src/tests/security-sec2e-postgres.test.ts"
       ],
       "assertions": "OPEN-032: owner-only command remains write:workspaces scoped; workspace creator removal atomically transfers authoritative uid to an existing owner, removes the old creator from members/roles/delegations, and causes subsequent membership-gated access to fail. Unit tests verify owner counts/last-owner refusal and access; DB-enabled SEC-2e exercises persisted transfer and former-creator denial.",
-      "reviewedAtRevision": "cb853f36afca66e7c5be3ce0f208c0d8bbd93f74",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/workspaceApi.ts:workspace.restorebackup#1",
-      "fingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
+      "fingerprint": "89c707333b3523c1e03fa78698351de2c7db24dc20ba9df3838706d9971a4515",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -16689,7 +16689,7 @@
         "src/tests/workspace-api-commands.test.ts"
       ],
       "assertions": "Re-reviewed because workspaceApi.ts changed: restorebackup's high-risk, owner-only, write:workspaces policy and two-step/person gate remain unchanged. Existing security SEC-5 proves API keys cannot satisfy step-up; SEC-11 and workspace command tests cover restore proof and workspace scope.",
-      "reviewedAtRevision": "cb853f36afca66e7c5be3ce0f208c0d8bbd93f74",
+      "reviewedAtRevision": "3c6bc236b73357f4beb8a08f3bf158878a0e13b3",
       "reviewedFingerprint": "7b273dd03463606f0ef29ad5cebd83392314bfbfd83f1016f1acdfa45449883c",
       "reviewedPolicy": "command-workspace"
     },
@@ -20591,14 +20591,15 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/global-config\"#1",
-      "fingerprint": "f0e66dc82233be24b9746e194f954bc24238bb0b8256042f4bf55d7346ec1797",
+      "fingerprint": "bc53e7246620f3b307b7e5bb651c2ca0afe7fd975b44442c0555e61f39ff7079",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "\"/api/v1/admin/global-config\"",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "deriveScopedOperationKey"
@@ -20609,19 +20610,20 @@
       "tests": [
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
       ],
-      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log.",
-      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log. Re-reviewed 21 Dec 2026: #1335 B4 fresh-AAL2 admin step-up now guards this write (403 ADMIN_STEP_UP_REQUIRED when missing/stale); B6/C7 legacy give-access returns 410 LEGACY_GIVE_ACCESS_RETIRED and writes nothing; canonical plan-override and role endpoints are audited and tested in b4-admin-step-up.test.ts, b6-give-access-retired.test.ts and d1-admin-grant-api-matrix.test.ts.",
+      "reviewedAtRevision": "4d69fc3591d51cac96126ad7b2351c563ec8b39d"
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put \"/api/v1/admin/workspaces/:workspaceId\"#1",
-      "fingerprint": "37d3c5aa78af00e41868bd7f8b3d687766946f6bccc97f1eee7388b63f47dafb",
+      "fingerprint": "8c14fe75533869d807ec4a8408dc0bc89bc7a8f2f6c259a1401b5e136a3e4e61",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "\"/api/v1/admin/workspaces/:workspaceId\"",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "deriveScopedOperationKey"
@@ -20632,19 +20634,20 @@
       "tests": [
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
       ],
-      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log.",
-      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403; platform admin succeeds 200 with strict audit log. Re-reviewed 21 Dec 2026: #1335 B4 fresh-AAL2 admin step-up now guards this write (403 ADMIN_STEP_UP_REQUIRED when missing/stale); B6/C7 legacy give-access returns 410 LEGACY_GIVE_ACCESS_RETIRED and writes nothing; canonical plan-override and role endpoints are audited and tested in b4-admin-step-up.test.ts, b6-give-access-retired.test.ts and d1-admin-grant-api-matrix.test.ts.",
+      "reviewedAtRevision": "4d69fc3591d51cac96126ad7b2351c563ec8b39d"
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.put [\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]#1",
-      "fingerprint": "16eeb67801c1b04be9825c1e7ce5a39b361655db1e2260c1b4bc3b601a2ff010",
+      "fingerprint": "469ee9a083a052cd7b536e687c14bd227c3f906d7141e3e1f54edbc75bf26c56",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
         "pathExpression": "[\"/api/v1/admin/users/:userId\", \"/api/v1/admin/users/:userId/role\"]",
         "middleware": [
           "authenticate",
-          "requireAdmin"
+          "requireAdmin",
+          "requireAdminStepUp"
         ],
         "guardCallCandidates": [
           "assertPlatformAdminRoleAllowed",
@@ -20658,8 +20661,8 @@
       "tests": [
         "src/tests/security-sec13ab-admin-and-public-routes.test.ts"
       ],
-      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403 on both paths; platform admin succeeds 200 with strict audit log.",
-      "reviewedAtRevision": "c95b893ac1f1f4bf4f9e6f4382141c06cf37539b"
+      "assertions": "Signed-out caller refused 401; non-admin workspace owner refused 403 on both paths; platform admin succeeds 200 with strict audit log. Re-reviewed 21 Dec 2026: #1335 B4 fresh-AAL2 admin step-up now guards this write (403 ADMIN_STEP_UP_REQUIRED when missing/stale); B6/C7 legacy give-access returns 410 LEGACY_GIVE_ACCESS_RETIRED and writes nothing; canonical plan-override and role endpoints are audited and tested in b4-admin-step-up.test.ts, b6-give-access-retired.test.ts and d1-admin-grant-api-matrix.test.ts.",
+      "reviewedAtRevision": "4d69fc3591d51cac96126ad7b2351c563ec8b39d"
     },
     {
       "id": "express-route:src/server/routes/aiRoutes.ts:aiRouter.post '/process'#1",
@@ -22788,7 +22791,7 @@
     },
     {
       "id": "express-route:src/server/routes/giveAccessRoutes.ts:app.post \"/api/v1/admin/give-access\"#1",
-      "fingerprint": "21f380008fa43c45dcb25ddad3fc8ee6c7ca58d82f987df687adc3912d3fa60c",
+      "fingerprint": "8ff72d6acf310df1660966a0407ae5ec1462831c947a2ef6ebb0e4eff8b18b2b",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -22798,9 +22801,7 @@
           "requireAdmin"
         ],
         "guardCallCandidates": [
-          "GiveAccessSchema.parse",
-          "authAdmin.getUserByEmail",
-          "giveAccess"
+          "legacyGiveAccessRefusal"
         ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
@@ -22810,8 +22811,8 @@
         "src/tests/acc1-give-access.test.ts",
         "src/tests/s27-platform-admin-management.test.tsx"
       ],
-      "assertions": "SEC-13(f): platform-admin endpoint refuses signed-out/forged-JWT callers with 401 and authenticated non-admin users with 403. Round-6 (b21d284): role change deduplicated under operationId (acc1 replay test) and admin-only failure returns 500 with removedAdmin false (acc1 + s27 panel test); auth middleware unchanged.",
-      "reviewedAtRevision": "b21d284dd53f14b3dbb4d6cf6bb7942db8ff5f37",
+      "assertions": "SEC-13(f): platform-admin endpoint refuses signed-out/forged-JWT callers with 401 and authenticated non-admin users with 403. Round-6 (b21d284): role change deduplicated under operationId (acc1 replay test) and admin-only failure returns 500 with removedAdmin false (acc1 + s27 panel test); auth middleware unchanged. Re-reviewed 21 Dec 2026: #1335 B4 fresh-AAL2 admin step-up now guards this write (403 ADMIN_STEP_UP_REQUIRED when missing/stale); B6/C7 legacy give-access returns 410 LEGACY_GIVE_ACCESS_RETIRED and writes nothing; canonical plan-override and role endpoints are audited and tested in b4-admin-step-up.test.ts, b6-give-access-retired.test.ts and d1-admin-grant-api-matrix.test.ts.",
+      "reviewedAtRevision": "4d69fc3591d51cac96126ad7b2351c563ec8b39d",
       "reviewedFingerprint": "2f0760621849d9f91780ab351558b28ecf225b4ff9eb8453b339840eb6b7e303",
       "reviewedPolicy": "route-unreviewed"
     },

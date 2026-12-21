@@ -113,6 +113,9 @@ export const ORPHAN_IGNORED_FILES = [
   'src/vite-env.d.ts',
   'vite.config.ts',
   'src/components/platform/GiveAccessPanel.tsx',
+  // #1319 seller-billing foundation: pure metering/invoice-draft library exercised by seller-billing.test.ts;
+  // its production screen and pricing unit are open owner decisions (docs/SELLER_BILLING_METERING.md).
+  'src/lib/sellerBilling.ts',
 ];
 
 /**

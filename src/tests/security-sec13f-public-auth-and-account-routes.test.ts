@@ -290,7 +290,11 @@ describe('SEC-13(f): public, webhook, cron, admin, auth, account, API-key, billi
     const cspSummaryAdmin = await fetch(`${baseUrl}/api/csp-report/summary`, {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
-    assert.equal(cspSummaryAdmin.status, 200);
+    if ((process.env.DATABASE_URL || '').startsWith('postgres')) {
+      assert.equal(cspSummaryAdmin.status, 200);
+    } else {
+      assert.equal(cspSummaryAdmin.status, 503, 'without a database the admin directory check refuses');
+    }
     const cspDeleteNonAdmin = await fetch(`${baseUrl}/api/csp-report/summary`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${ordinaryToken}` },

@@ -1,5 +1,7 @@
 # What would let LedgerFlow charge twice as much
 
+_See [`docs/COST_AND_PRICING_MODEL.md`](COST_AND_PRICING_MODEL.md) for the reproducible #1423 CR11 per-plan cost/pricing worksheet generated from saved evaluation evidence, with unknowns kept visible and suggested ranges marked as owner decisions._
+
 Research note, 11 Nov 2026. Market figures come from a web search on that date and are mostly from
 third-party comparison sites, not vendor price lists, so treat them as rough. Code facts come from
 this repository at `main`. Sources are listed at the end.

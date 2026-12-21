@@ -24,8 +24,8 @@ export default function TeamSettings() {
 function ScopedTeamSettings() {
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = currentWorkspace?.id || 'default_workspace';
-  // same seat rule as the server (ACC-1): the plan's seats, at least 5; free access given by LedgerFlow has no cap
-  const maxSeats = currentWorkspace?.maxSeats || Math.max(5, planFor(currentWorkspace?.plan).limits.seats);
+  // same seat rule as the server (ACC-1, CR5): the plan's seats (Free 1); free access given by LedgerFlow has no cap
+  const maxSeats = currentWorkspace?.maxSeats || planFor(currentWorkspace?.plan).limits.seats;
   const unlimitedSeats = (currentWorkspace as { bypassBilling?: boolean } | undefined)?.bypassBilling === true;
 
   const [members, setMembers] = useState<string[]>([]);
@@ -115,7 +115,7 @@ function ScopedTeamSettings() {
 
   const handleSendInvite = async (next: string | number) => {
     const email = String(next).trim();
-    if (isSeatLimitReached) throw new Error(`Workspace seat limit reached (${maxSeats} seats).`);
+    if (isSeatLimitReached) throw new Error(`Workspace seat limit reached (${effectiveSeatLimit} seats).`);
     await request(`/api/v1/workspaces/${workspaceId}/invites`, {
       method: 'POST', body: JSON.stringify({ email, role: selectedRole }),
     }, true);

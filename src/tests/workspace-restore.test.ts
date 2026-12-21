@@ -141,12 +141,18 @@ describe('Workspace restore', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, 
     assert.equal((await db.collection('workspaces').doc(ws).get()).data()?.name, 'Restored name');
   });
 
-  test('never restores ownership, roles or billing fields', async () => {
+  test('never restores ownership, roles, billing, entitlement grants, credits or overrides (#1335 C4)', async () => {
     await restoreWorkspaceBackup(db, ws, {
       workspace: {
         id: ws, uid: 'attacker', name: 'Renamed', plan: 'enterprise', bypassBilling: true,
         computeCreditBalance: 999999, roles: { attacker: 'owner' }, members: ['attacker'],
+        planBeforeGrant: 'free', bypassBillingGrantId: 'grant_injected', bypassBillingUntil: null,
+        legacyBypassBilling: true, aiCreditsGranted: 999999, aiUnlimited: true,
+        aiCreditsPlanOverride: 'enterprise', maxSeats: 999, maxEntities: 999,
+        subscriptionPlan: 'enterprise', subscriptionStatus: 'active', planEndsAt: '2099-01-01T00:00:00.000Z',
       },
+      // The grant ledger is not a restorable collection: an injected record must not appear.
+      platformGrants: [{ id: 'grant_injected', uid: 'owner-1', kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces', status: 'active', reason: 'injected' }],
     });
     const data = (await db.collection('workspaces').doc(ws).get()).data();
     assert.equal(data?.name, 'Renamed');
@@ -156,6 +162,12 @@ describe('Workspace restore', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, 
     assert.equal(data?.computeCreditBalance, undefined);
     assert.deepEqual(data?.roles, { 'v-1': 'viewer' });
     assert.equal(data?.members, undefined);
+    for (const field of ['planBeforeGrant', 'bypassBillingGrantId', 'bypassBillingUntil', 'legacyBypassBilling',
+      'aiCreditsGranted', 'aiUnlimited', 'aiCreditsPlanOverride', 'maxSeats', 'maxEntities',
+      'subscriptionPlan', 'subscriptionStatus', 'planEndsAt']) {
+      assert.equal(data?.[field], undefined, `restore must not set protected entitlement/billing field ${field}`);
+    }
+    assert.equal((await db.collection('platformGrants').doc('grant_injected').get()).exists, false, 'no grant row is created by a restore');
   });
 
   test('AUD-02: a document whose fields have the wrong type refuses the backup; a valid one keeps fields no schema knows', async () => {

@@ -15,6 +15,7 @@
     "GET /api/v1/account/practice",
     "GET /api/v1/account/recovery-codes",
     "GET /api/v1/account/two-step",
+    "GET /api/v1/admin/operations/me",
     "GET /api/v1/auth/login-audits",
     "GET /api/v1/auth/sessions",
     "GET /api/v1/commands/",
@@ -35,7 +36,7 @@
     "GET /api/reports/general-ledger": "stranger: 500 {\"status\":\"error\",\"message\":\"Failed to generate General Ledger report\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
     "GET /api/reports/trial-balance": "stranger: 500 {\"status\":\"error\",\"message\":\"Trial Balance Failure\",\"details\":\"Unauthorized: You are not a member of this workspace.\"}",
     "GET /api/v1/audit/jobs/:job_id": "stranger: 500 {\"status\":\"error\",\"message\":\"Unauthorized: You are not a member of this workspace.\"}",
-    "GET /api/v1/fx/rate": "viewer: 503 {\"error\":\"The exchange rate USD → EUR is not available right now\"}",
+    "GET /api/v1/fx/rate": "viewer: 503 {\"error\":\"The exchange rate USD \u2192 EUR is not available right now\"}",
     "GET /api/v1/fx/rates/:base": "viewer: 503 {\"error\":\"Invalid currency code for base\"}",
     "GET /api/v1/ledger": "stranger: 500 {\"status\":\"error\",\"message\":\"Unauthorized: You are not a member of this workspace.\"}",
     "GET /api/v1/logs": "stranger: 500 {\"status\":\"error\",\"message\":\"Unauthorized: You are not a member of this workspace.\"}",
@@ -58,6 +59,18 @@
     "POST /api/v1/ledger/match": "viewer: 500 {\"status\":\"error\",\"message\":\"FORBIDDEN: your role in this workspace is read-only.\"}"
   },
   "tables": {
+    "adminInvitations": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "adminNotes": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
     "admins": {
       "anon": "",
       "stranger": "",
@@ -153,6 +166,12 @@
       "stranger": "",
       "viewer": "r",
       "bookkeeper": "riud"
+    },
+    "dataRightsRequests": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
     },
     "deepAuditJobs": {
       "anon": "",
@@ -322,6 +341,12 @@
       "viewer": "r",
       "bookkeeper": "r"
     },
+    "platformStaffRoles": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
     "presence": {
       "anon": "",
       "stranger": "",
@@ -333,6 +358,12 @@
       "stranger": "",
       "viewer": "r",
       "bookkeeper": "riud"
+    },
+    "publicFreeInvoices": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
     },
     "purchaseOrders": {
       "anon": "",
@@ -382,6 +413,12 @@
       "viewer": "r",
       "bookkeeper": "riud"
     },
+    "sellerBillingRuns": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
     "stockClosings": {
       "anon": "",
       "stranger": "",
@@ -424,6 +461,18 @@
       "viewer": "",
       "bookkeeper": ""
     },
+    "testerEnvironmentResets": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
+    "testerFeedback": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "",
+      "bookkeeper": ""
+    },
     "transactions": {
       "anon": "",
       "stranger": "",
@@ -441,6 +490,18 @@
       "stranger": "",
       "viewer": "",
       "bookkeeper": ""
+    },
+    "vendorPortalLinks": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "r",
+      "bookkeeper": "r"
+    },
+    "vendorUploads": {
+      "anon": "",
+      "stranger": "",
+      "viewer": "r",
+      "bookkeeper": "r"
     },
     "vendors": {
       "anon": "",
@@ -465,18 +526,6 @@
       "stranger": "i",
       "viewer": "ri",
       "bookkeeper": "ri"
-    },
-    "vendorPortalLinks": {
-      "anon": "",
-      "stranger": "",
-      "viewer": "r",
-      "bookkeeper": "r"
-    },
-    "vendorUploads": {
-      "anon": "",
-      "stranger": "",
-      "viewer": "r",
-      "bookkeeper": "r"
     }
   },
   "otherTables": {

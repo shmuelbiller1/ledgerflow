@@ -36,7 +36,8 @@ export function setTestEnv(prefix: string): void {
 }
 
 export async function mintJwt(uid: string, email: string): Promise<string> {
-  return new SignJWT({ email, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true } })
+  const nowSec = Math.floor(Date.now() / 1000);
+  return new SignJWT({ email, email_verified: true, aal: 'aal2', role: 'authenticated', user_metadata: { email_verified: true }, auth_time: nowSec, amr: [{ method: 'password', timestamp: nowSec }] })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(uid)
     .setAudience('authenticated')

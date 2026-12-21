@@ -39,6 +39,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { translateScreenString } from '../../lib/i18n/screenTranslations';
 import { clearFreeInvoice, readFreeInvoice } from '../../lib/freeInvoice';
+import FreeInvoiceDraftBanner from './FreeInvoiceDraftBanner';
 import { computeCustomerBalanceSummary, toBaseCents } from '../../server/reports/partyReports';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
 import { useRegisterRecurringInvoice } from './useRegisterRecurringInvoice';
@@ -152,7 +153,6 @@ export default function Sales() {
     }
   }
   const modalInitialInvoice = newInvoiceFor;
-  // the stored copy stays until the draft is saved or deliberately closed, so a reload keeps it
   const finishFreeDraft = () => {
     setFreeDraftDismissed(true);
     if (freeDraft) clearFreeInvoice(window.localStorage);
@@ -229,7 +229,6 @@ export default function Sales() {
       if (ok) toast.success(message); else toast.error(message);
     }
   }, [currentWorkspaceId, openPaymentForInvoice]);
-
 
   // F-8: the input of the save that is being retried, so the retry can resume the whole workflow
   // (receipt, attachments, recurring) after the entity write is re-sent. addEntity is idempotent
@@ -501,6 +500,7 @@ export default function Sales() {
   return (
     <div dir={language === 'he' ? 'rtl' : 'ltr'} lang={language} className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
       <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="this screen" />
+      <FreeInvoiceDraftBanner uid={sampleSession ? undefined : signedInUid} workspaceId={sampleSession ? undefined : workspaceIdNow || undefined} language={language} hidden={Boolean(freeDraft) || freeDraftDismissed} onClaimed={draft => { setFreeDraft(draft); setNewInvoiceFor(withCustomer(draft, customers)); setIsInvoiceModalOpen(true); }} />
       {loading && (invoices.length > 0 || customers.length > 0) && (
         <p role="status" className="text-xs text-[var(--muted)] px-1">{salesText('status.refreshing', 'Refreshing this screen…')}</p>
       )}

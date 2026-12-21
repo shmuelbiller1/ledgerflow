@@ -7,6 +7,10 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { saveWorkspaceSettings, saveWorkspaceAxes } from '../../lib/workspaceSettingsSave';
+import { runNamedCommand } from '../../lib/commandByName';
+import { guestSession, SAMPLE_WORKSPACE_ID } from '../../lib/db/guestDatabase';
+import { localGet, localSet } from '../../lib/db/localStore';
+import { MULTI_ENTITY_BLUEPRINTS, getMultiEntityBlueprint, multiEntityBlueprintInputs } from '../../lib/multiEntityBlueprints';
 import { BUSINESS_TEMPLATES } from '../../lib/businessTemplates';
 import { describeError } from '../../lib/errorRemedies';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
@@ -59,6 +63,8 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
   const [fiscalStart, setFiscalStart] = useState(workspace?.fiscalYearStartMonth || 1);
   const [businessType, setBusinessType] = useState(() => presetForBusiness(workspace?.businessType)?.id || '');
   const [templateId, setTemplateId] = useState(() => accounts.length ? '' : (presetForBusiness(workspace?.businessType)?.id || ''));
+  const [blueprintId, setBlueprintId] = useState('');
+  const chosenBlueprint = blueprintId ? getMultiEntityBlueprint(blueprintId) : undefined;
   // The labels the chosen template contributes; the self-balancing one is named only when the preset has it.
   const chosenLabels = presetForBusiness(businessType)?.labels ?? [];
   const selfBalancingLabel = chosenLabels.find(d => labelRole(d) === 'self-balancing');
@@ -90,13 +96,37 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
   const saveBusiness = () => run(async () => {
     const workspaceId = workspace.id;
     // the axes are not a setting (they have their own command); the rest of the step is
-    const dimensions = presetDimensions(workspace.dimensions, businessType);
+    let dimensions = presetDimensions(workspace.dimensions, businessType);
+    const inputs = chosenBlueprint ? multiEntityBlueprintInputs(chosenBlueprint) : null;
+    if (inputs) {
+      // Blueprint axes are merged by stable axis id: keep existing settings, apply the preset role/identity.
+      // No tax profile, registration or legal fact is written here; the person must supply real values.
+      const byId = new Map(dimensions.map(axis => [axis.id, axis]));
+      for (const axis of inputs.dimensions) {
+        const existing = byId.get(axis.id);
+        byId.set(axis.id, { ...(existing || {}), ...axis, sortOrder: existing?.sortOrder ?? axis.sortOrder } as (typeof dimensions)[number]);
+      }
+      dimensions = [...byId.values()];
+    }
     const fields = { businessType, name: name.trim() || workspace.name, currency, timezone, fiscalYearStartMonth: fiscalStart, fiscalYearStartDay: 1 };
     const axesChanged = JSON.stringify(dimensions) !== JSON.stringify(workspace.dimensions);
     const changed = businessType !== workspace.businessType || axesChanged || fields.name !== workspace.name || currency !== workspace.currency || timezone !== workspace.timezone
       || fiscalStart !== (workspace.fiscalYearStartMonth || 1);
+    if (axesChanged) await saveWorkspaceAxes(workspaceId, dimensions);
+    if (inputs) {
+      // Preserve any existing value: create-only never replaces a real label with sample data.
+      for (const item of inputs.nodes) {
+        const node = item.node;
+        if (guestSession()) {
+          const rowId = `${SAMPLE_WORKSPACE_ID}_${node.dimensionId}_${node.id}`;
+          if (await localGet('dimensionNodes', rowId)) continue;
+          await localSet('dimensionNodes', rowId, { ...node, workspaceId: SAMPLE_WORKSPACE_ID, createdAt: new Date().toISOString() }, { merge: true });
+        } else {
+          await runNamedCommand('workspace.dimensionnode', { node, createOnly: true }, { workspaceId });
+        }
+      }
+    }
     if (changed) {
-      if (axesChanged) await saveWorkspaceAxes(workspaceId, dimensions);
       await saveWorkspaceSettings(workspaceId, fields);
       const nextModules = businessType && businessType !== workspace.businessType ? modulesForBusiness(businessType) : workspace.modules;
       if (businessType && businessType !== workspace.businessType) {
@@ -171,6 +201,33 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
               {setupTextWith('setup.suggestedLabels', language, { labels: chosenLabels.map(d => d.name).join(language === 'he' ? ' ו' : ' and ') || t('setup.labels.none') })}
               {selfBalancingLabel ? setupTextWith('setup.suggestedLabels.selfBalancing', language, { label: selfBalancingLabel.name }) : null}
             </p>
+            <fieldset className="space-y-2 rounded-lg border border-[var(--line)] p-3">
+              <legend className="micro-label">{t('setup.blueprint.heading')}</legend>
+              <p className="text-xs text-[var(--muted)]">{t('setup.blueprint.legend')}</p>
+              <label className="flex min-h-11 items-center gap-3">
+                <input type="radio" name="multi-entity-blueprint" checked={!blueprintId} onChange={() => setBlueprintId('')} />
+                {t('setup.blueprint.none')}
+              </label>
+              {MULTI_ENTITY_BLUEPRINTS.map(bp => (
+                <div key={bp.id} className="space-y-1">
+                  <label className="flex min-h-11 items-center gap-3">
+                    <input type="radio" name="multi-entity-blueprint" checked={blueprintId === bp.id} onChange={() => setBlueprintId(bp.id)} aria-describedby={`blueprint-${bp.id}-details`} />
+                    {t(`setup.blueprint.option.${bp.id}`)}
+                  </label>
+                  {blueprintId === bp.id && (
+                    <div id={`blueprint-${bp.id}-details`} className="ml-6 space-y-1 text-xs text-[var(--muted)]">
+                      <p>{bp.description}</p>
+                      <p><span className="font-semibold">{t('setup.blueprint.axes')}:</span> {bp.axes.map(a => `${a.name} (${a.id}${a.isWorld ? ', world' : ''}, ${a.role})`).join(' · ')}</p>
+                      <p><span className="font-semibold">{t('setup.blueprint.values')}:</span> {bp.nodes.map(n => `${n.id} (${n.dimensionId})`).join(' · ')}</p>
+                      <ul className="list-disc pl-4">
+                        {bp.setupNotes.map(note => <li key={note}>{note}</li>)}
+                      </ul>
+                      <p>{t('setup.blueprint.taxNote')}</p>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </fieldset>
             <div className="space-y-1">
               <label htmlFor="setup-name" className="micro-label">{t('setup.field.name')}</label>
               <input id="setup-name" className={['input-field', field].filter(Boolean).join(' ')} value={name} onChange={e => setName(e.target.value)} />

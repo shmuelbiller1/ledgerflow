@@ -88,6 +88,7 @@ describe('Route Contract Guard Suite (§0c Route Contract)', () => {
       '/api/v1/tax', // rates & tax data (server.ts taxDataRouter via externalDataRoutes.ts)
       '/api/v1/math',
       '/api/v1/system',
+      '/api/v1/admin/operations', // #1335 admin operations router (adminOperationsRoutes.ts), mounted with authenticate
       '/api/v1/public/status',
       '/api/v1/schedule' // Settings → Schedule (BB-06), mounted with the status router
     ];

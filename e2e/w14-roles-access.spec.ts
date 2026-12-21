@@ -121,6 +121,7 @@ async function signInAs(page: Page, role: Role) {
       if (request.url.includes('/api/v1/reports/')) return { status: 500, json: {} };
       if (request.url.endsWith('/members')) return { json: { status: 'success', members: [], ownerUid: 'owner-uid' } };
       if (request.url.endsWith('/roles')) return { json: { status: 'success', roles: {} } };
+      if (request.url.includes('/api/v1/billing/status')) return { json: { effectivePlan: 'growth', effectiveSeatLimit: 5, effectiveBillingBypassed: false, hasSubscription: false } };
       if (request.url.includes('/invites')) return { json: { status: 'success', invites: [] } };
       if (request.url.includes('/audit-logs')) return { json: { status: 'success', logs: [] } };
       if (request.url.includes('/periods/')) return { json: { status: 'success', lockDate: null, softLockDate: null } };

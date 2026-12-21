@@ -135,6 +135,9 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   ADMIN_REQUIRED: {
     en: { title: 'Only an admin can do this', remedy: 'Ask an owner or admin of these books.' },
     he: { title: 'רק מנהל יכול לבצע את הפעולה', remedy: 'יש לפנות לבעל העסק או למנהל.' } },
+  ADMIN_STEP_UP_REQUIRED: {
+    en: { title: 'Confirm your sign-in again', remedy: 'Use two-step verification and sign in again, then repeat this admin action.' },
+    he: { title: 'יש לאשר את הכניסה מחדש', remedy: 'יש להשתמש באימות דו-שלבי, להתחבר מחדש ולבצע שוב את פעולת הניהול.' } },
   // RCC-1: a report filter that cannot be honoured is refused rather than ignored; the server's sentence names which one
   LABEL_UNSUPPORTED: { keepsServerWords: true,
     en: { title: 'This report cannot be filtered that way', remedy: 'Remove the filter, or open a report that supports it (profit and loss, balance sheet, trial balance, cash flow or general ledger).' },
