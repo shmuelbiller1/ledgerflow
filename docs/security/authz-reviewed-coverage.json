@@ -28521,7 +28521,7 @@
     },
     {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.mfa.enroll#1",
-      "fingerprint": "a0f152ff38805decac805ce1283bda0489411a4159f83c54a450ffee0abb51a2",
+      "fingerprint": "d93c08c71f8ceeca148402a573520111b7ac529cf733a558325cf04fc79eb3de",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ factorType: 'totp', // Unique per setup: Supabase refuses a second factor with the same name, so a minute-stamped name // made a retry within the same minute fail. friendlyName: `Authenticator ${new Date().toISOString().slice(0, 19).repla",
@@ -28532,7 +28532,7 @@
       ],
       "assertions": "SEC-13(l): browser auth/client SDK call (getSupabase().auth.mfa.enroll in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l. Re-reviewed for the 2FA hardening (unique enrollment name; code accepted from any of the person's verified authenticators via listFactors; same publishable-key client and caller session).",
       "reviewedAtRevision": "9a4ddce907c53c9921c7cb01de98114447f75946",
-      "reviewedFingerprint": "a0f152ff38805decac805ce1283bda0489411a4159f83c54a450ffee0abb51a2",
+      "reviewedFingerprint": "d93c08c71f8ceeca148402a573520111b7ac529cf733a558325cf04fc79eb3de",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

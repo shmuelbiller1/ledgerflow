@@ -50549,7 +50549,7 @@
       "source": "src/lib/db/auth.ts",
       "line": 415,
       "operation": "getSupabase().auth.mfa.enroll",
-      "fingerprint": "a0f152ff38805decac805ce1283bda0489411a4159f83c54a450ffee0abb51a2",
+      "fingerprint": "d93c08c71f8ceeca148402a573520111b7ac529cf733a558325cf04fc79eb3de",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ factorType: 'totp', // Unique per setup: Supabase refuses a second factor with the same name, so a minute-stamped name // made a retry within the same minute fail. friendlyName: `Authenticator ${new Date().toISOString().slice(0, 19).repla",
