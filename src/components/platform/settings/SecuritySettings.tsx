@@ -118,6 +118,8 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
   // 'unknown' when the status could not be read (never treated as "no codes", which would replace saved ones).
   const [codesStep, setCodesStep] = useState<'idle' | 'checking' | 'making' | 'unknown'>('idle');
   const codesInFlight = useRef(false);
+  // A creation request that failed may still have stored codes the person never saw; the next try replaces them.
+  const unseenBatch = useRef(false);
   const generation = useRef(0);
   const running = useRef(false);
   const codeRef = useRef<HTMLInputElement>(null);
@@ -142,28 +144,36 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
   const startCodesStep = async () => {
     if (codesInFlight.current) return;
     codesInFlight.current = true;
+    // Same account and page as when it started: never send or show anything for a different signed-in account.
+    const version = generation.current;
     setError(''); setCodesStep('checking');
     try {
       let left: number;
       try {
         left = (await recoveryCodesCall('GET')).left ?? 0;
+        if (!current(version)) return;
       } catch (e) {
+        if (!current(version)) return;
         setCodesPending(true); onRecoveryCodesPending?.(true); setCodesStep('unknown');
         setError(`Could not check your recovery codes: ${e instanceof Error ? e.message : 'please retry'}. Two-step login is on.`);
         return;
       }
-      if (left > 0) {
+      if (left > 0 && !unseenBatch.current) {
         setCodesPending(false); onRecoveryCodesPending?.(false); setCodesStep('idle');
         setNotice('Authenticator added. Your saved recovery codes still work.');
         return;
       }
       setCodesPending(true); onRecoveryCodesPending?.(true); setCodesStep('making');
       setNotice('Authenticator added. Two-step login is on. Now save your recovery codes.');
+      unseenBatch.current = true;
       try {
         const made = await recoveryCodesCall('POST');
+        if (!current(version)) return;
         if (!made.codes?.length) throw new Error('No recovery codes came back.');
+        unseenBatch.current = false;
         setFreshCodes(made.codes); setCodesStep('idle');
       } catch (e) {
+        if (!current(version)) return;
         setCodesStep('idle');
         setError(`Recovery codes could not be made: ${e instanceof Error ? e.message : 'please retry'}. Two-step login is on; make the codes before you leave this page.`);
       }

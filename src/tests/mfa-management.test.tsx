@@ -172,6 +172,24 @@ test('if recovery codes cannot be made after setup, it says so and offers a retr
   assert.equal(pending.at(-1), false);
 });
 
+test('codes stored by a failed request were never shown, so the retry replaces them instead of finishing', async () => {
+  const pending: boolean[] = [];
+  render(<TwoStepLoginSettings onRecoveryCodesPending={p => pending.push(p)} />); await loaded(); await click('Add authenticator');
+  let stored = 0; let lose = true;
+  const methods = recoveryApi(method => {
+    if (method === 'GET') return { status: 200, body: { status: 'success', left: stored } };
+    stored = 10;
+    return lose ? { status: 502, body: { status: 'error', message: 'Response lost' } } : { status: 200, body: { status: 'success', codes: ['abcde-fghjk'] } };
+  });
+  enter('123456'); await click('Verify and add');
+  await waitFor(() => assert.match(screen.getByRole('alert').textContent || '', /Recovery codes could not be made/));
+  lose = false;
+  await click('Make recovery codes');
+  await waitFor(() => assert.equal(screen.getAllByRole('listitem').length, 1));
+  assert.equal(methods.filter(m => m === 'POST').length, 2);
+  assert.equal(pending.at(-1), true);
+});
+
 test('an unreadable recovery-code status never makes new codes (saved ones would end); it offers a re-check', async () => {
   factors = [factor()];
   render(<TwoStepLoginSettings />); await loaded(); await click('Add authenticator');
