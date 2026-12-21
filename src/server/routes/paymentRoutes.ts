@@ -203,6 +203,18 @@ const payoutRunSchema = z.object({
 
 const DEFAULT_PAYOUT_CURRENCY = process.env.DEFAULT_PAYOUT_CURRENCY || 'USD';
 
+/** A 4xx Stripe rejection (except a timeout/conflict/rate limit) proves no transfer was created. */
+function confirmedTransferFailure(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { statusCode?: unknown; type?: unknown };
+  const statusCode = typeof candidate.statusCode === 'number' ? candidate.statusCode : undefined;
+  if (statusCode !== undefined) {
+    return statusCode >= 400 && statusCode < 500 && ![408, 409, 429].includes(statusCode);
+  }
+  return ['StripeInvalidRequestError', 'StripeCardError', 'StripeAuthenticationError', 'StripePermissionError']
+    .includes(String(candidate.type || ''));
+}
+
 /** Strategy 4: Processor-backed vendor ACH/bank payouts initiated directly from a payment run. */
 export async function handlePayoutRun(
   req: express.Request,
@@ -245,19 +257,23 @@ export async function handlePayoutRun(
         const paymentId = String(result.paymentId || result.id || '');
         return paymentId ? [{ operationId: item.operationId, paymentId }] : [];
       });
-      // Only committed operations whose transfer reference was issued are already counted. A retry
-      // after a failed/unconfirmed transfer must still fit the allowance because no reference exists yet.
-      const issuedOps = new Set<string>();
+      // Committed operations already counted are an issued reference or a pending/unknown/issued
+      // transfer status (the processor may have accepted a transfer whose response or reference write
+      // failed). A retry after a confirmed failure is counted as new volume and must fit the allowance.
+      const countedOps = new Set<string>();
       if (committed.length > 0) {
         const paymentSnaps = await db.getAll(...committed.map(entry => db.collection('payments').doc(entry.paymentId)));
         paymentSnaps.forEach((snap, index) => {
           const data = (snap.exists ? snap.data() : undefined) as Record<string, unknown> | undefined;
           const ref = data?.reference || data?.referenceNumber;
-          if (typeof ref === 'string' && ref.length > 0) issuedOps.add(committed[index].operationId);
+          const transferStatus = typeof data?.payoutTransferStatus === 'string' ? data.payoutTransferStatus : '';
+          if ((typeof ref === 'string' && ref.length > 0) || ['pending', 'unknown', 'issued'].includes(transferStatus)) {
+            countedOps.add(committed[index].operationId);
+          }
         });
       }
       const payoutTotalCents = payouts
-        .filter(item => !issuedOps.has(item.operationId))
+        .filter(item => !countedOps.has(item.operationId))
         .reduce((sum, item) => sum + item.amountCents, 0);
       if (payoutTotalCents > 0) {
         await assertPaymentVolumeCapacity(db, workspaceId, wsData || {}, payoutTotalCents);
@@ -330,25 +346,44 @@ export async function handlePayoutRun(
           return dest;
         };
         const sendTransfer = async (paymentId: string, currency: string, destination: string, metadataVersion: unknown) => {
-          const transfer = await stripe.transfers.create({
-            amount: item.amountCents,
-            currency,
-            destination,
-            description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`,
-            metadata: {
-              workspaceId,
-              vendorId: item.vendorId,
-              payoutBatchId,
-              operationId: item.operationId,
-              // Legacy pending operations must retry the exact original parameters under the same Stripe key.
-              platformFeeCents: String(metadataVersion === 1 ? 0 : legacyPayoutFee),
-            },
-          }, { idempotencyKey: `payout_${workspaceId}_${item.operationId}`.slice(0, 255) });
-          await db.collection('payments').doc(paymentId).update({
-            reference: transfer.id,
-            referenceNumber: transfer.id,
-            memo: `Processor ACH payout (${payoutBatchId}) · ${transfer.id}`,
-          });
+          const paymentRef = db.collection('payments').doc(paymentId);
+          // Count it from the moment the request can reach Stripe. If the response or the reference
+          // write is lost, this pending/unknown marker keeps the transfer in monthly usage.
+          await paymentRef.update({ payoutTransferStatus: 'pending' });
+          let transfer: { id: string };
+          try {
+            transfer = await stripe.transfers.create({
+              amount: item.amountCents,
+              currency,
+              destination,
+              description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`,
+              metadata: {
+                workspaceId,
+                vendorId: item.vendorId,
+                payoutBatchId,
+                operationId: item.operationId,
+                // Legacy pending operations must retry the exact original parameters under the same Stripe key.
+                platformFeeCents: String(metadataVersion === 1 ? 0 : legacyPayoutFee),
+              },
+            }, { idempotencyKey: `payout_${workspaceId}_${item.operationId}`.slice(0, 255) });
+          } catch (transferErr) {
+            await paymentRef.update({
+              payoutTransferStatus: confirmedTransferFailure(transferErr) ? 'failed' : 'unknown',
+            }).catch(() => undefined);
+            throw transferErr;
+          }
+          try {
+            await paymentRef.update({
+              reference: transfer.id,
+              referenceNumber: transfer.id,
+              memo: `Processor ACH payout (${payoutBatchId}) · ${transfer.id}`,
+              payoutTransferStatus: 'issued',
+            });
+          } catch (writeErr) {
+            // Stripe issued the transfer; without the reference it must stay counted as unknown.
+            await paymentRef.update({ payoutTransferStatus: 'unknown' }).catch(() => undefined);
+            throw writeErr;
+          }
           return transfer.id;
         };
         const recordDone = (paymentId: string, payoutReference: string, baseCents: number) => {

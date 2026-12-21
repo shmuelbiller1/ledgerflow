@@ -3,8 +3,9 @@
  * storage, monthly payment volume). Values are not changed; each gate refuses with 402, a stable
  * code and a plain-language reason, and an active bypass still waives it.
  */
-import test from 'node:test';
+import test, { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { executeCommand, runRegisteredCommand } from '../server/utils/commandExecutor';
 import type { CommandExecutionOutcome } from '../server/commands/types';
 import { documentSaveCommand, documentSaveInput } from '../server/commands/attachments';
@@ -25,6 +26,7 @@ import { getDateInTimezoneISO } from '../lib/calendarDate';
 import { deriveScopedOperationKey } from '../server/utils/idempotency';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 import type { RequestUser } from '../server/auth/requestUser';
+import type { Firestore } from '../server/db/pgFirestore';
 
 function runCommand(db: MemoryDb, definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown, ws = workspaceId, user: RequestUser = owner) {
   return runRegisteredCommand(fakeRequest(user, input), { definition, workspaceId: ws, input }, runnerDependencies(db)) as Promise<CommandExecutionOutcome>;
@@ -332,7 +334,7 @@ test('CR6 payment volume: retrying a committed payout operation does not count i
   assert.equal(transferCalls, 0, 'the committed transfer is replayed, not sent again');
 });
 
-test('CR6 payment volume: a failed payout transfer is not counted until its transfer reference exists', async () => {
+test('CR6 payment volume: a confirmed failed payout transfer is not counted until its transfer reference exists', async () => {
   const db = new MemoryDb();
   const ws = 'ws_payout_fail_cr6';
   seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
@@ -359,10 +361,13 @@ test('CR6 payment volume: a failed payout transfer is not counted until its tran
     await handlePayoutRun(req, res, { db: db as never, stripe: stripe as never });
     return { status, payload };
   };
-  const first = await call({ transfers: { create: async () => { throw new Error('Transfer rejected by processor'); } } });
+  const rejected = Object.assign(new Error('Transfer rejected by processor'), { type: 'StripeInvalidRequestError', statusCode: 400 });
+  const first = await call({ transfers: { create: async () => { throw rejected; } } });
   assert.equal(first.status, 200, JSON.stringify(first.payload));
   assert.equal((first.payload.failed as Array<{ message: string }>)[0]?.message.includes('Transfer rejected'), true);
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 0, 'a payout without an issued transfer reference is not counted');
+  const failedStored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
+  assert.equal(failedStored?.data.payoutTransferStatus, 'failed', 'a confirmed Stripe 4xx is stored as a confirmed failure');
+  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 0, 'a confirmed failed payout is not counted');
 
   const retry = await call({ transfers: { create: async () => ({ id: 'tr_retry_ok' }) } });
   assert.equal(retry.status, 200, JSON.stringify(retry.payload));
@@ -387,7 +392,8 @@ test('CR6 payment volume: retrying a failed payout is refused when new volume wo
     user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
     body: { workspaceId: ws, cashAccountId: 'cash-1', payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: 'op-retry-cap', allocations }] },
   } as never;
-  const failStripe = { transfers: { create: async () => { throw new Error('Transfer rejected by processor'); } } };
+  const rejected = Object.assign(new Error('Transfer rejected by processor'), { type: 'StripeInvalidRequestError', statusCode: 400 });
+  const failStripe = { transfers: { create: async () => { throw rejected; } } };
   let status = 0;
   let payload: Record<string, unknown> = {};
   const res = { status(code: number) { status = code; return this; }, json(data: Record<string, unknown>) { status = status || 200; payload = data; return this; } } as never;
@@ -408,6 +414,112 @@ test('CR6 payment volume: retrying a failed payout is refused when new volume wo
   assert.equal(transferCalls, 0, 'no transfer is sent when the retry would exceed the allowance');
 });
 
+test('CR6 payment volume: an unknown payout outcome is counted and its retry is not refused as new volume', async () => {
+  const db = new MemoryDb();
+  const ws = 'ws_payout_unknown_cr6';
+  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
+  db.seed('vendors/v1', { id: 'v1', workspaceId: ws, name: 'Vendor', stripeConnectAccountId: 'acct_connect_1', createdAt: '2026-12-01T00:00:00.000Z' });
+  db.seed('chartAccounts/cash-1', { id: 'cash-1', workspaceId: ws, name: 'Cash', type: 'asset', category: 'Cash', code: '1010', currency: 'USD', status: 'active', isActive: true });
+  db.seed('chartAccounts/ap-1', { id: 'ap-1', workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', status: 'active', isActive: true });
+  db.seed('bills/bill-1', {
+    id: 'bill-1', workspaceId: ws, vendorId: 'v1', vendorName: 'Vendor', number: 'BIL-1', date: '2026-12-01', dueDate: '2027-01-01',
+    status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
+  });
+  const month = new Date().toISOString().slice(0, 7);
+  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
+  const req = {
+    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
+    body: { workspaceId: ws, cashAccountId: 'cash-1', payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: 'op-unknown', allocations }] },
+  } as never;
+  const call = async (stripe: { transfers: { create: () => Promise<{ id: string }> } }) => {
+    let status = 0;
+    let payload: Record<string, unknown> = {};
+    const res = { status(code: number) { status = code; return this; }, json(data: Record<string, unknown>) { status = status || 200; payload = data; return this; } } as never;
+    await handlePayoutRun(req, res, { db: db as never, stripe: stripe as never });
+    return { status, payload };
+  };
+  const lostResponse = { transfers: { create: async () => { throw new Error('socket hang up'); } } };
+  const first = await call(lostResponse);
+  assert.equal(first.status, 200, JSON.stringify(first.payload));
+  const stored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
+  assert.equal(stored?.data.payoutTransferStatus, 'unknown', 'a lost processor response is stored as an unknown outcome');
+  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'an unknown outcome counts against the limit');
+
+  // Other volume consumes the remaining allowance after the unknown outcome was already counted.
+  db.seed('payments/other', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_other', amountCents: 900_000, paymentDate: `${month}-02` });
+  let transferCalls = 0;
+  const retry = await call({ transfers: { create: async () => { transferCalls += 1; return { id: 'tr_unknown_retry' }; } } });
+  assert.equal(retry.status, 200, JSON.stringify(retry.payload));
+  assert.equal(transferCalls, 1, 'the retry is allowed because the operation is already counted, not new volume');
+  assert.equal((retry.payload.completed as Array<unknown>).length, 1);
+  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 1_100_000, 'the retried payout is counted once, not twice');
+});
+
+test('CR6 payment volume: a payout whose reference write fails is counted as unknown and recovers on retry', async () => {
+  const db = new MemoryDb();
+  const ws = 'ws_payout_ref_write_cr6';
+  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
+  db.seed('vendors/v1', { id: 'v1', workspaceId: ws, name: 'Vendor', stripeConnectAccountId: 'acct_connect_1', createdAt: '2026-12-01T00:00:00.000Z' });
+  db.seed('chartAccounts/cash-1', { id: 'cash-1', workspaceId: ws, name: 'Cash', type: 'asset', category: 'Cash', code: '1010', currency: 'USD', status: 'active', isActive: true });
+  db.seed('chartAccounts/ap-1', { id: 'ap-1', workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', status: 'active', isActive: true });
+  db.seed('bills/bill-1', {
+    id: 'bill-1', workspaceId: ws, vendorId: 'v1', vendorName: 'Vendor', number: 'BIL-1', date: '2026-12-01', dueDate: '2027-01-01',
+    status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
+  });
+  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
+  const req = {
+    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
+    body: { workspaceId: ws, cashAccountId: 'cash-1', payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: 'op-ref-write', allocations }] },
+  } as never;
+  const call = async (stripe: { transfers: { create: () => Promise<{ id: string }> } }) => {
+    let status = 0;
+    let payload: Record<string, unknown> = {};
+    const res = { status(code: number) { status = code; return this; }, json(data: Record<string, unknown>) { status = status || 200; payload = data; return this; } } as never;
+    await handlePayoutRun(req, res, { db: db as never, stripe: stripe as never });
+    return { status, payload };
+  };
+
+  const originalCollection = db.collection.bind(db);
+  let failReferenceWrite = true;
+  db.collection = ((name: string) => {
+    const collection = originalCollection(name);
+    if (name !== 'payments') return collection;
+    const originalDoc = collection.doc.bind(collection);
+    collection.doc = (id: string) => {
+      const ref = originalDoc(id);
+      const originalUpdate = ref.update.bind(ref);
+      ref.update = async (patch: Record<string, unknown>) => {
+        if (failReferenceWrite && 'reference' in patch) {
+          failReferenceWrite = false;
+          throw new Error('reference write failed');
+        }
+        return originalUpdate(patch);
+      };
+      return ref;
+    };
+    return collection;
+  }) as typeof db.collection;
+
+  try {
+    const first = await call({ transfers: { create: async () => ({ id: 'tr_issued_before_write_failed' }) } });
+    assert.equal(first.status, 200, JSON.stringify(first.payload));
+    assert.equal((first.payload.failed as Array<unknown>).length, 1);
+    const stored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
+    assert.equal(stored?.data.payoutTransferStatus, 'unknown', 'a lost reference write leaves an unknown outcome');
+    assert.equal(Boolean(stored?.data.reference), false, 'the failed reference write left no reference');
+    assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'the possibly successful transfer is still counted');
+
+    const retry = await call({ transfers: { create: async () => ({ id: 'tr_issued_before_write_failed' }) } });
+    assert.equal(retry.status, 200, JSON.stringify(retry.payload));
+    assert.equal((retry.payload.completed as Array<unknown>).length, 1);
+    const recovered = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
+    assert.equal(recovered?.data.payoutTransferStatus, 'issued');
+    assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'recovery does not double count the transfer');
+  } finally {
+    db.collection = originalCollection;
+  }
+});
+
 test('CR6 storage helper refuses direct over-cap writes inside a transaction with a clear message', async () => {
   const db = new MemoryDb();
   const ws = 'ws_direct_storage';
@@ -419,5 +531,117 @@ test('CR6 storage helper refuses direct over-cap writes inside a transaction wit
       await assertStorageCapacity(tx as never, db as never, ws, snap.data() || {}, 200_000, 0);
     });
   }, (err: unknown) => err instanceof PlanLimitError && err.code === 'STORAGE_CAPACITY_EXCEEDED' && /1\.05\/1 MB/.test(err.message));
+});
+
+const databaseUrl = process.env.LF_TEST_DATABASE_URL;
+
+describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl && 'LF_TEST_DATABASE_URL not set' }, () => {
+  const tag = crypto.randomBytes(4).toString('hex');
+  const scopedUid = crypto.randomUUID();
+  const legacyUid = crypto.randomUUID();
+  const raceUid = crypto.randomUUID();
+  const allUids = [scopedUid, legacyUid, raceUid];
+  const wsScoped = `ws_cr6_pg_scoped_${tag}`;
+  const wsLegacy = `ws_cr6_pg_legacy_${tag}`;
+  const wsRace = `ws_cr6_pg_race_${tag}`;
+  const grantScopedId = `grant_cr6_pg_scoped_${tag}`;
+  const grantLegacyId = `grant_cr6_pg_legacy_${tag}`;
+  let db: Firestore;
+
+  const userFor = (uid: string): RequestUser => ({ ...owner, uid, email: `${uid}@example.test` });
+  const createWorkspace = (uid: string, name: string) => runCommand(
+    db as unknown as MemoryDb,
+    workspaceCreateCommand,
+    workspaceCreateInput.parse({ name, currency: 'USD' }),
+    '',
+    userFor(uid),
+  );
+  const ownedWorkspaces = async (uid: string) => (await db.collection('workspaces').where('uid', '==', uid).get()).docs;
+
+  before(async () => {
+    process.env.DATABASE_URL = databaseUrl;
+    const dbModule = ['../server/db', 'firestore'].join('/');
+    db = (await import(dbModule)).getDb() as Firestore;
+    const now = new Date().toISOString();
+    const baseWorkspace = (id: string, uid: string, name: string, extra: Record<string, unknown> = {}) => ({
+      id, uid, name, businessType: 'personal', currency: 'USD', plan: 'free', createdAt: now,
+      ownerEmail: `${uid}@example.test`, ownerName: '', ...extra,
+    });
+    await db.collection('workspaces').doc(wsScoped).set(baseWorkspace(wsScoped, scopedUid, 'Scoped Existing'));
+    await db.collection('platformGrants').doc(grantScopedId).set({
+      id: grantScopedId, uid: scopedUid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: [wsScoped],
+      status: 'active', reason: 'CR6 PG scoped grant fixture', grantedAt: now, expiresAt: null,
+      grantedBy: { uid: 'admin', email: 'admin@example.test' },
+    });
+    await db.collection('workspaces').doc(wsLegacy).set(baseWorkspace(wsLegacy, legacyUid, 'Legacy Existing', {
+      bypassBilling: true, bypassBillingGrantId: grantLegacyId, legacyBypassBilling: true,
+    }));
+    await db.collection('platformGrants').doc(grantLegacyId).set({
+      id: grantLegacyId, uid: legacyUid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: [wsLegacy],
+      status: 'active', reason: 'CR6 PG legacy bypass fixture', grantedAt: now, expiresAt: null,
+      grantedBy: { uid: 'admin', email: 'admin@example.test' },
+    });
+    await db.collection('workspaces').doc(wsRace).set(baseWorkspace(wsRace, raceUid, 'Race Existing'));
+  });
+
+  after(async () => {
+    if (!db) return;
+    try {
+      await db.pool.query('delete from public."platformGrants" where id = any($1::text[]) or data->>\'uid\' = any($2::text[])', [[grantScopedId, grantLegacyId], allUids]);
+      await db.pool.query('delete from public."workspaces" where data->>\'uid\' = any($1::text[])', [allUids]);
+      await db.pool.query('delete from public."auditLogs" where data->>\'uid\' = any($1::text[])', [allUids]);
+    } finally {
+      await db.terminate();
+    }
+  });
+
+  it('enforces the entity cap for a workspace-scoped grant and persists only the existing workspace', async () => {
+    const refused = await createWorkspace(scopedUid, 'Scoped Second');
+    assert.equal(refused.ok, false, 'a grant scoped to another workspace does not waive the new-book cap');
+    if (!refused.ok) {
+      assert.equal(refused.status, 402);
+      assert.equal(refused.code, 'ENTITY_CAPACITY_EXCEEDED');
+      assert.match(refused.message, /company\/entity limit reached \(1\/1\)/i);
+    }
+    const owned = await ownedWorkspaces(scopedUid);
+    assert.deepEqual(owned.map(doc => doc.data().name), ['Scoped Existing'], 'the refused workspace is not persisted');
+    assert.equal((await db.collection('platformGrants').doc(grantScopedId).get()).exists, true, 'the scoped grant itself is unchanged');
+  });
+
+  it('enforces a legacy unscoped bypass even alongside an active scoped grant and persists the created workspace', async () => {
+    const allowed = await createWorkspace(legacyUid, 'Legacy Second');
+    assert.equal(allowed.ok, true, allowed.ok ? '' : allowed.message);
+    if (allowed.ok) {
+      assert.equal((allowed.data as { created: boolean }).created, true);
+    }
+    const owned = await ownedWorkspaces(legacyUid);
+    assert.deepEqual(owned.map(doc => doc.data().name).sort(), ['Legacy Existing', 'Legacy Second'].sort());
+    assert.equal(owned.some(doc => doc.data().name === 'Legacy Second'), true, 'the new workspace row is stored in PostgreSQL');
+  });
+
+  it('lets only one of two concurrent workspace.create calls through for the last free entity, persisted as one created and one refused', async () => {
+    const [first, second] = await Promise.all([
+      createWorkspace(raceUid, 'Race A'),
+      createWorkspace(raceUid, 'Race B'),
+    ]);
+    const outcomes = [first, second];
+    const successes = outcomes.filter(outcome => outcome.ok);
+    const refusals = outcomes.filter(outcome => !outcome.ok);
+    assert.equal(successes.length, 1, `exactly one concurrent create must succeed: ${JSON.stringify(outcomes)}`);
+    assert.equal(refusals.length, 1, 'the other concurrent create must be refused');
+    const refused = refusals[0];
+    if (!refused.ok) {
+      assert.equal(refused.status, 402);
+      assert.equal(refused.code, 'ENTITY_CAPACITY_EXCEEDED');
+    }
+    const winner = successes[0];
+    const winnerName = winner.ok ? (winner.data as { workspace: { name: string } }).workspace.name : '';
+    const loserName = winnerName === 'Race A' ? 'Race B' : 'Race A';
+    const owned = await ownedWorkspaces(raceUid);
+    assert.equal(owned.length, 2, 'stored rows are the existing workspace plus the one winner');
+    const names = owned.map(doc => doc.data().name).sort();
+    assert.deepEqual(names, ['Race Existing', winnerName].sort());
+    assert.equal(names.includes(loserName), false, 'the refused workspace is absent from PostgreSQL');
+  });
 });
 

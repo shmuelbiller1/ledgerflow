@@ -29164,7 +29164,7 @@
     },
     {
       "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#1",
-      "fingerprint": "b5e1eec53fdd6bc0d5698e974bfe8386dce640e5d59b62ce7ee4ed72b96b7aae",
+      "fingerprint": "522d8b5dd9d2f87f2c81ec7b64bacc48d00355a9ed672bd082a54120c60068aa",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ amount: item.amountCents, currency, destination, description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`, metadata: { workspaceId, vendorId: item.vendorId, payoutBatchId, operationId: item.operationId, // Legacy pending oper",
@@ -29175,9 +29175,9 @@
         "src/tests/payment-route-refusal-status.test.ts",
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l)/CR2: the fixed Stripe SDK transfer uses server credentials and the operation idempotency key; the vendor receives the full amount with no collected platform fee, cross-workspace vendors are refused, and legacy pending retries preserve their original metadata version.",
-      "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
-      "reviewedFingerprint": "b5e1eec53fdd6bc0d5698e974bfe8386dce640e5d59b62ce7ee4ed72b96b7aae",
+      "assertions": "SEC-13(l)/CR2: the fixed Stripe SDK transfer uses server credentials and the operation idempotency key; the vendor receives the full amount with no collected platform fee, cross-workspace vendors are refused, and legacy pending retries preserve their original metadata version. Re-reviewed for the payout outcome follow-up: the transfer call is unchanged; a pending marker is written before the call, confirmed failures and unknown outcomes are stored after it, and the existing outbound authorization and idempotency key are unchanged.",
+      "reviewedAtRevision": "f67292308d817974ed006f7514381a9e5f80a284",
+      "reviewedFingerprint": "522d8b5dd9d2f87f2c81ec7b64bacc48d00355a9ed672bd082a54120c60068aa",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

@@ -201,7 +201,11 @@ function isOnlinePayment(data: WsData): boolean {
   const payoutRef = typeof data.reference === 'string' && data.reference.length > 0
     ? data.reference
     : (typeof data.referenceNumber === 'string' ? data.referenceNumber : '');
-  if (data.payoutTransferMetadataVersion === 1 && payoutRef.length > 0) return true;
+  const transferStatus = typeof data.payoutTransferStatus === 'string' ? data.payoutTransferStatus : '';
+  // An issued reference proves the transfer was sent. A pending, unknown, or issued status also
+  // counts it: the request may have reached the processor when the response or reference write failed.
+  // Only a confirmed failure (no reference, status 'failed') stays outside monthly usage.
+  if (data.payoutTransferMetadataVersion === 1 && (payoutRef.length > 0 || ['pending', 'unknown', 'issued'].includes(transferStatus))) return true;
   const metadata = data.metadata && typeof data.metadata === 'object' && !Array.isArray(data.metadata)
     ? data.metadata as WsData
     : undefined;
