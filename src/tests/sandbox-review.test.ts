@@ -154,6 +154,7 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     assert.equal(await f.count('auditLogs'), 3);
     const acceptedTask = await f.change({ kind: 'accept', revision: accepted.revision });
     assert.deepEqual(acceptedTask.accepted, [task.id]);
+    assert.equal(acceptedTask.receipt?.delivery, 'pending', 'the task receipt also names its queued notification');
     assert.deepEqual(acceptedTask.steps.at(-1)?.inverse, { command: 'tasks.remove', input: { taskId } });
     assert.deepEqual(sends.slice(sentAfterReceipt), [{ to: 'teammate@example.test', tasks: 1, audits: 4 }]);
     assert.equal(await f.count('auditLogs'), 4);
@@ -212,6 +213,26 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     const fresh = await f.change({ kind: 'review' });
     assert.equal(fresh.steps[0].state, 'needs-recheck');
     assert.deepEqual((await f.change({ kind: 'accept', revision: fresh.revision, stepIds: [step.id], confirmRechecked: [step.id] })).accepted, [step.id]);
+  });
+
+  test('an effect-changing edit to a failed bill needs recheck even when the rebuild succeeds', async t => {
+    const f = await setup(t);
+    await seedHouses(f);
+    const added = await f.add('bill.create', billStep(f, 'E-401', 1, 12_000, 'E-401').input);
+    const step = added.steps[0];
+    const workspacePath = `workspaces/${f.scope.workspaceId}`;
+    await live.doc(workspacePath).update({ lockDate: '2026-12-31' });
+    const failed = await f.change({ kind: 'accept', revision: added.revision, stepIds: [step.id], confirmRechecked: [step.id] });
+    assert.equal(failed.outcome, 'review-changed');
+    assert.equal(failed.steps[0].state, 'failed');
+    assert.match(failed.steps[0].failureReason || '', /lock|closed/i);
+    await live.doc(workspacePath).update({ lockDate: null });
+    const edited = await f.change({ kind: 'edit', revision: failed.revision, stepId: step.id,
+      input: billStep(f, 'E-401', 1, 15_000, 'E-401').input });
+    assert.equal(edited.steps[0].state, 'needs-recheck', 'an amount edit to a failed bill is not ready without a fresh decision');
+    assert.equal(edited.steps[0].failureReason, null);
+    assert.equal(edited.plan?.readyStepCount, 0);
+    assert.equal(await f.count('bills'), 0);
   });
 
   test('a live refusal on the second step rolls back the first, its audit and its delivery', async t => {

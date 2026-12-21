@@ -291,6 +291,7 @@ export default function SandboxReviewView() {
     failed: steps.filter(s => s.state === 'failed').map(s => s.id),
   };
   const byId = new Map(steps.map(step => [step.id, step]));
+  const editingStep = editing ? byId.get(editing) : undefined;
   const idsOf = (ids: string[]) => ids.map(id => byId.get(id)).filter((step): step is Step => step !== undefined);
   const readyCount = plan ? plan.readyStepIds.length : activeSteps.length;
   const readyAmounts = plan?.amounts ?? [];
@@ -367,20 +368,6 @@ export default function SandboxReviewView() {
           )}
           {step.state === 'accepted' && step.inverse && <button type="button" className={button} aria-describedby={ids.title} disabled={approvalBlocked} onClick={() => void undo(step.id)}><RotateCcw className="inline w-3.5 h-3.5 me-1" aria-hidden="true" />{t('Undo')}</button>}
         </div>
-        {editing === step.id && (
-          <div className="w-full">
-            <SandboxStepEditor
-              step={step}
-              currency={currency}
-              projects={projects}
-              accounts={editableKind(step.command) === 'journal' ? allAccounts : accounts}
-              busy={busy}
-              onDirtyChange={setEditorDirty}
-              onSave={input => saveEdit(step.id, input)}
-              onCancel={() => { setEditing(null); setEditorDirty(false); }}
-            />
-          </div>
-        )}
       </li>
     );
   };
@@ -511,6 +498,21 @@ export default function SandboxReviewView() {
               </div>
             )}
             <p className="text-xs text-[var(--muted)]">{t('Accepting a step also accepts the earlier steps it depends on. A step the books moved under since review must be opened and confirmed first.')}</p>
+            {editingStep && (
+              <div className="w-full" data-testid="sandbox-editor">
+                <SandboxStepEditor
+                  key={editingStep.id}
+                  step={editingStep}
+                  currency={currency}
+                  projects={projects}
+                  accounts={editableKind(editingStep.command) === 'journal' ? allAccounts : accounts}
+                  busy={busy}
+                  onDirtyChange={setEditorDirty}
+                  onSave={input => saveEdit(editingStep.id, input)}
+                  onCancel={() => { setEditing(null); setEditorDirty(false); }}
+                />
+              </div>
+            )}
             {steps.length === 0 ? <p className="text-sm text-[var(--muted)]">{t('The draft is empty.')}</p> : plan ? (
               <div className="space-y-4">
                 {section('Ready', idsOf(categories.ready))}
@@ -571,7 +573,7 @@ export default function SandboxReviewView() {
                       return record ? `${t('Record {id}', { id: record })}` : '';
                     }).filter(Boolean).join(' · ')}
                   </p>
-                  <p className="text-xs text-[var(--muted)]">{t('Delivery state')}: {t(receipt.delivery === 'pending' ? 'Delivery pending; check notifications' : receipt.delivery === 'unknown' ? 'Delivery state not available' : 'No external delivery')}</p>
+                  <p className="text-xs text-[var(--muted)]">{t('Delivery state')}: {t(receipt.delivery === 'none' ? 'No external delivery' : receipt.delivery === 'pending' ? 'Delivery pending; check notifications' : 'Delivery state not available')}</p>
                   <p className="text-xs text-[var(--muted)]">{t('Amounts are from the accepted proposals, not totals from the posted ledger.')}</p>
                 </>
               )}

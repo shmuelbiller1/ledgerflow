@@ -231,6 +231,110 @@ describe('Editable sandbox review screen', () => {
     assert.deepEqual((orderBody as { stepIds: string[] }).stepIds, [S2, S1, S3]);
   });
 
+  test('a review-changed save keeps the editor mounted and its text when the step moves category', async () => {
+    seedLedger();
+    const initial = fiveHouse(true);
+    const moved = {
+      ...initial, revision: 'rev-2', outcome: 'review-changed',
+      steps: initial.steps.map(step => step.id === S1 ? { ...step, state: 'needs-recheck' } : step),
+      plan: {
+        ...initial.plan, revision: 'rev-2', readyStepIds: [S2, S4, S5, S6], readyStepCount: 4, readyRecordCount: 4,
+        categories: { ...initial.plan.categories, ready: [S2, S4, S5, S6], needsRecheck: [S1] },
+      },
+    };
+    let review = initial as typeof moved;
+    const calls = stubServer({
+      ...baseAnswers(initial),
+      [`GET /workspaces/component-workspace/sandboxes/${SANDBOX}`]: () => ({ body: review }),
+      [`PUT /workspaces/component-workspace/sandboxes/${SANDBOX}/steps/${S1}`]: () => { review = moved; return { body: moved }; },
+    });
+    render(<SandboxReviewView />);
+    await screen.findByRole('button', { name: 'Accept all ready steps' });
+    fireEvent.click(screen.getByLabelText('Edit Bill E-101'));
+    const form = await screen.findByRole('form', { name: 'Edit Bill E-101' });
+    fireEvent.change(within(form).getByLabelText('Bill number'), { target: { value: 'E-101-KEPT' } });
+    await act(async () => { fireEvent.click(within(form).getByRole('button', { name: 'Save changes' })); });
+    await screen.findByText('The books changed since review. Review the changes, then try again.');
+    assert.ok(calls.some(call => call.method === 'PUT' && call.url.endsWith(`/steps/${S1}`)));
+    assert.equal((within(form).getByLabelText('Bill number') as HTMLInputElement).value, 'E-101-KEPT',
+      'moving the step to Changed since review does not remount the editor');
+  });
+
+  test('multi-split bill and invoice item editors expose explicit line amounts and keep untouched line keys', async () => {
+    seedLedger();
+    const initial = fiveHouse(true);
+    const splitBill = { bill: {
+      ...(initial.steps[0].input as { bill: Record<string, unknown> }).bill,
+      amountCents: 10_000,
+      splits: [
+        { accountId: 'exp', amountCents: 6_000, description: 'Part A' },
+        { accountId: 'exp', amountCents: 4_000, description: 'Part B' },
+      ],
+    } };
+    const custom = { ...initial, steps: initial.steps.map(step => step.id === S1 ? { ...step, input: splitBill } : step) };
+    let body: { input: { bill: { splits: Array<{ accountId: string; amountCents: number; description: string }> } } } | undefined;
+    stubServer({
+      ...baseAnswers(custom),
+      [`PUT /workspaces/component-workspace/sandboxes/${SANDBOX}/steps/${S1}`]: call => {
+        body = call.body as typeof body;
+        return { body: { ...custom, revision: 'rev-2' } };
+      },
+    });
+    const view = render(<SandboxReviewView />);
+    await screen.findByRole('button', { name: 'Accept all ready steps' });
+    fireEvent.click(screen.getByLabelText('Edit Bill E-101'));
+    const form = await screen.findByRole('form', { name: 'Edit Bill E-101' });
+    assert.ok(within(form).getByText('Split lines'));
+    fireEvent.change(within(form).getByLabelText('Split 1 amount'), { target: { value: '50' } });
+    fireEvent.change(within(form).getByLabelText('Split 2 amount'), { target: { value: '50' } });
+    fireEvent.change(within(form).getByLabelText('Split 2 category'), { target: { value: 'ap' } });
+    fireEvent.change(within(form).getByLabelText('Split 2 description'), { target: { value: 'Part B edited' } });
+    await act(async () => { fireEvent.click(within(form).getByRole('button', { name: 'Save changes' })); });
+    assert.deepEqual(body?.input.bill.splits, [
+      { accountId: 'exp', amountCents: 5_000, description: 'Part A' },
+      { accountId: 'ap', amountCents: 5_000, description: 'Part B edited' },
+    ]);
+    view.unmount();
+
+    const invoiceStep = {
+      id: S1, position: 1, command: ['invoice', 'create'].join('.'), state: 'pending', failureReason: null, inverse: null, recordIds: [], dependencies: [],
+      input: { invoice: { customerId: 'customer-1', customerName: 'Acme', number: 'INV-1', date: '2026-12-01', dueDate: '2026-12-31',
+        status: 'sent', currency: 'USD', amountCents: 10_000, items: [
+          { itemId: 'item-1', description: 'A', quantity: 1, rateCents: 6_000, amountCents: 6_000 },
+          { itemId: 'item-2', description: 'B', quantity: 1, rateCents: 4_000, amountCents: 4_000 },
+        ] } },
+      preview: { title: 'Invoice INV-1', lines: ['Invoice INV-1'], effects: [], allocatedIds: { 'invoices:0': 'inv-1' }, entityId: 'inv-1',
+        accounts: [{ accountId: 'ar', accountName: 'Receivables', amountCents: 10_000 }] },
+    };
+    const invoiceReview = { ...initial, steps: [invoiceStep], plan: {
+      ...initial.plan, readyStepIds: [S1], readyStepCount: 1, readyRecordCount: 1,
+      categories: { ready: [S1], needsInput: [], duplicates: [], separateConfirmation: [], completed: [], needsRecheck: [], failed: [] },
+      skipped: [], amounts: [{ currency: 'USD', acceptedCents: 10_000, payableCents: 0, paidCents: 0, cashCents: 0 }],
+    } };
+    let invoiceBody: { input: { invoice: { amountCents: number; items: Array<{ itemId: string; description: string; amountCents: number }> } } } | undefined;
+    stubServer({
+      ...baseAnswers(invoiceReview),
+      [`PUT /workspaces/component-workspace/sandboxes/${SANDBOX}/steps/${S1}`]: call => {
+        invoiceBody = call.body as typeof invoiceBody;
+        return { body: { ...invoiceReview, revision: 'rev-2' } };
+      },
+    });
+    render(<SandboxReviewView />);
+    await screen.findByRole('button', { name: 'Accept all ready steps' });
+    fireEvent.click(screen.getByLabelText('Edit Invoice INV-1'));
+    const invoiceForm = await screen.findByRole('form', { name: 'Edit Invoice INV-1' });
+    assert.ok(within(invoiceForm).getByText('Line items'));
+    fireEvent.change(within(invoiceForm).getByLabelText('Item 1 amount'), { target: { value: '70' } });
+    fireEvent.change(within(invoiceForm).getByLabelText('Item 2 description'), { target: { value: 'B edited' } });
+    fireEvent.change(within(invoiceForm).getByLabelText('Amount', { exact: true }), { target: { value: '110' } });
+    await act(async () => { fireEvent.click(within(invoiceForm).getByRole('button', { name: 'Save changes' })); });
+    assert.equal(invoiceBody?.input.invoice.amountCents, 11_000);
+    assert.deepEqual(invoiceBody?.input.invoice.items, [
+      { itemId: 'item-1', description: 'A', quantity: 1, rateCents: 6_000, amountCents: 7_000 },
+      { itemId: 'item-2', description: 'B edited', quantity: 1, rateCents: 4_000, amountCents: 4_000 },
+    ]);
+  });
+
   test('Hebrew RTL: review summary, plan counts, reasons and receipt labels are translated', async () => {
     seedLedger();
     useUIStore.setState({ language: 'he' });

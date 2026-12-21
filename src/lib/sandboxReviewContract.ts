@@ -132,6 +132,12 @@ export interface ReviewBulkPatch {
 }
 
 /** Fields a person may change on a proposed bill; everything else stays as the assistant sent it. */
+export interface BillSplitFields {
+  accountId: string;
+  amountCents: number;
+  description: string;
+}
+
 export interface BillProposalFields {
   vendorName: string;
   number: string;
@@ -141,6 +147,14 @@ export interface BillProposalFields {
   currency: string;
   projectId: string;
   accountId: string;
+  splits: BillSplitFields[];
+}
+
+export interface InvoiceItemFields {
+  description: string;
+  quantity: number;
+  rateCents: number;
+  amountCents: number;
 }
 
 /** Fields a person may change on a proposed invoice. */
@@ -151,6 +165,7 @@ export interface InvoiceProposalFields {
   dueDate: string;
   amountCents: number;
   currency: string;
+  items: InvoiceItemFields[];
 }
 
 /** Fields a person may change on a proposed journal entry. */
@@ -183,6 +198,10 @@ function cents(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : 0;
 }
 
+function quantity(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
 /** Text identity keys that belong to the evidence, never to a person's edit. */
 export const PROTECTED_METADATA_PREFIXES = ['source', 'evidence', 'receipt', 'import', 'origin', 'external'];
 
@@ -204,6 +223,7 @@ export function billFieldsOf(input: unknown): BillProposalFields | null {
     currency: text(bill.currency),
     projectId: text(bill.projectId),
     accountId: text(splits[0]?.accountId),
+    splits: splits.map(row => ({ accountId: text(row.accountId), amountCents: cents(row.amountCents), description: text(row.description) })),
   };
 }
 
@@ -225,20 +245,36 @@ export function withBillFields(input: unknown, fields: Partial<BillProposalField
   const rawSplits = Array.isArray(bill.splits) ? bill.splits.map(asObject).filter((row): row is Json => row !== null) : [];
   let splits = rawSplits.map(row => ({ ...row }));
   let splitsChanged = false;
-  const newAccount = fields.accountId?.trim();
-  if (newAccount && (splits.length === 0 || text(splits[0]?.accountId) !== newAccount)) {
-    splits = splits.length > 0
-      ? splits.map(row => ({ ...row, accountId: newAccount }))
-      : [{ accountId: newAccount, amountCents: cents(bill.amountCents), description: text(bill.vendorName) || text(bill.number) }];
+  if (fields.splits !== undefined) {
+    // Explicit line edits: keep each row's extra keys (item, tax code) and replace only edited fields.
+    splits = fields.splits.map((edit, index) => {
+      const row = splits[index];
+      if (!row) return { accountId: edit.accountId.trim(), amountCents: edit.amountCents, description: edit.description };
+      return {
+        ...row,
+        ...(edit.accountId.trim() ? { accountId: edit.accountId.trim() } : {}),
+        amountCents: edit.amountCents,
+        description: edit.description,
+      };
+    });
     splitsChanged = true;
+  } else {
+    const newAccount = fields.accountId?.trim();
+    if (newAccount && (splits.length === 0 || text(splits[0]?.accountId) !== newAccount)) {
+      splits = splits.length > 0
+        ? splits.map(row => ({ ...row, accountId: newAccount }))
+        : [{ accountId: newAccount, amountCents: cents(bill.amountCents), description: text(bill.vendorName) || text(bill.number) }];
+      splitsChanged = true;
+    }
   }
   if (fields.amountCents !== undefined) {
     next.amountCents = fields.amountCents;
     if (fields.amountCents !== cents(bill.amountCents)) {
-      if (splits.length > 1) {
+      const lineAmountsChanged = fields.splits !== undefined && rawSplits.some((row, index) => cents(row.amountCents) !== fields.splits![index]?.amountCents);
+      if (splits.length > 1 && !lineAmountsChanged) {
         throw new Error('This bill has split lines. Change the split amounts before changing the total.');
       }
-      if (splits.length === 1) {
+      if (splits.length === 1 && !lineAmountsChanged) {
         splits = [{ ...splits[0], amountCents: fields.amountCents }];
         splitsChanged = true;
       }
@@ -251,6 +287,7 @@ export function withBillFields(input: unknown, fields: Partial<BillProposalField
 export function invoiceFieldsOf(input: unknown): InvoiceProposalFields | null {
   const invoice = asObject(asObject(input)?.invoice);
   if (!invoice) return null;
+  const items = Array.isArray(invoice.items) ? invoice.items.map(asObject).filter((row): row is Json => row !== null) : [];
   return {
     customerName: text(invoice.customerName),
     number: text(invoice.number),
@@ -258,6 +295,12 @@ export function invoiceFieldsOf(input: unknown): InvoiceProposalFields | null {
     dueDate: text(invoice.dueDate),
     amountCents: cents(invoice.amountCents),
     currency: text(invoice.currency),
+    items: items.map(row => ({
+      description: text(row.description),
+      quantity: quantity(row.quantity),
+      rateCents: cents(row.rateCents),
+      amountCents: cents(row.amountCents),
+    })),
   };
 }
 
@@ -270,13 +313,42 @@ export function withInvoiceFields(input: unknown, fields: Partial<InvoiceProposa
   if (fields.number !== undefined) next.number = fields.number;
   if (fields.date !== undefined) next.date = fields.date;
   if (fields.dueDate !== undefined) next.dueDate = fields.dueDate;
-  if (fields.amountCents !== undefined) {
-    const items = Array.isArray(invoice.items) ? invoice.items : [];
-    if (fields.amountCents !== cents(invoice.amountCents) && items.length > 0) {
-      throw new Error('This invoice has line items. Change the line amounts before changing the total.');
-    }
-    next.amountCents = fields.amountCents;
+  const rawItems = Array.isArray(invoice.items) ? invoice.items.map(asObject).filter((row): row is Json => row !== null) : [];
+  let items = rawItems.map(row => ({ ...row }));
+  let itemsChanged = false;
+  if (fields.items !== undefined) {
+    // Explicit line edits: keep each item's extra keys (itemId, tax code) and replace only edited fields.
+    items = fields.items.map((edit, index) => {
+      const row = items[index];
+      if (!row) return { description: edit.description, quantity: edit.quantity, rateCents: edit.rateCents, amountCents: edit.amountCents };
+      return {
+        ...row,
+        description: edit.description,
+        quantity: edit.quantity,
+        rateCents: edit.rateCents,
+        amountCents: edit.amountCents,
+      };
+    });
+    itemsChanged = true;
   }
+  if (fields.amountCents !== undefined) {
+    next.amountCents = fields.amountCents;
+    if (fields.amountCents !== cents(invoice.amountCents)) {
+      if (rawItems.length > 0 && fields.items === undefined) {
+        throw new Error('This invoice has line items. Change the line amounts before changing the total.');
+      }
+      const lineAmountsChanged = fields.items !== undefined && rawItems.some((row, index) => cents(row.amountCents) !== fields.items![index]?.amountCents);
+      if (items.length > 1 && !lineAmountsChanged) {
+        throw new Error('This invoice has line items. Change the line amounts before changing the total.');
+      }
+      if (items.length === 1 && !lineAmountsChanged) {
+        const item = items[0]!;
+        items = [{ ...item, amountCents: fields.amountCents, ...(quantity(item.quantity) === 1 ? { rateCents: fields.amountCents } : {}) }];
+        itemsChanged = true;
+      }
+    }
+  }
+  if (itemsChanged) next.items = items;
   if (fields.currency !== undefined && fields.currency.trim()) next.currency = fields.currency.trim();
   return { ...wrapper, invoice: next };
 }

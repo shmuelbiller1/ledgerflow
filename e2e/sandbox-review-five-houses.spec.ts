@@ -88,7 +88,7 @@ function acceptedFive() {
     receipt: {
       sandboxId: SANDBOX, revision: 'rev-2', decidedBy: JOURNEY_USER.uid, decidedAt: '2026-12-21T10:05:00Z',
       accepted: [S1, S2, S4, S5, S6], skipped: [{ stepId: S3, reason: 'duplicate', message: 'Duplicate: same evidence as step 2' }],
-      acceptedRecords: 5, acceptedSteps: 5, amounts: [{ currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0 }],
+      acceptedRecords: 5, acceptedSteps: 5, delivery: 'none', amounts: [{ currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0 }],
       outcomes: ['Bill E-101', 'Bill E-102', 'Bill E-103', 'Bill E-104', 'Bill E-105'], empty: false,
     },
   };

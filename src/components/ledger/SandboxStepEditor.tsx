@@ -38,8 +38,10 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
   const journalInitial = useMemo(() => journalFieldsOf(step.input), [step.input]);
   const originalBill = useMemo(() => billFieldsOf(step.preview.originalInput), [step.preview.originalInput]);
   const lineKeys = useMemo(() => (journalInitial?.lines ?? []).map((_, position) => `${baseId}-journal-line-${position}`), [baseId, journalInitial]);
-  const [bill, setBill] = useState<BillProposalFields>(() => billInitial ?? { vendorName: '', number: '', date: '', dueDate: '', amountCents: 0, currency, projectId: '', accountId: '' });
-  const [invoice, setInvoice] = useState<InvoiceProposalFields>(() => invoiceInitial ?? { customerName: '', number: '', date: '', dueDate: '', amountCents: 0, currency });
+  const splitKeys = useMemo(() => (billInitial?.splits ?? []).map((_, position) => `${baseId}-bill-split-${position}`), [baseId, billInitial]);
+  const itemKeys = useMemo(() => (invoiceInitial?.items ?? []).map((_, position) => `${baseId}-invoice-item-${position}`), [baseId, invoiceInitial]);
+  const [bill, setBill] = useState<BillProposalFields>(() => billInitial ?? { vendorName: '', number: '', date: '', dueDate: '', amountCents: 0, currency, projectId: '', accountId: '', splits: [] });
+  const [invoice, setInvoice] = useState<InvoiceProposalFields>(() => invoiceInitial ?? { customerName: '', number: '', date: '', dueDate: '', amountCents: 0, currency, items: [] });
   const [journal, setJournal] = useState<JournalProposalFields>(() => journalInitial ?? { date: '', description: '', lines: [] });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -137,14 +139,61 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
           <div>
             {fieldLabel(`${baseId}-account`, t('Category'))}
             {accounts.length > 0 ? (
-              <select id={`${baseId}-account`} className="input-field w-full" disabled={locked} value={bill.accountId} onChange={e => setBill({ ...bill, accountId: e.target.value })}>
+              <select id={`${baseId}-account`} className="input-field w-full" disabled={locked} value={bill.accountId} onChange={e => {
+                const accountId = e.target.value;
+                setBill({ ...bill, accountId, splits: bill.splits.map(row => ({ ...row, accountId })) });
+              }}>
                 <option value="">—</option>
                 {accounts.map(account => <option key={account.id} value={account.id}>{[account.code, account.name || account.id].filter(Boolean).join(' ')}</option>)}
               </select>
             ) : (
-              <input id={`${baseId}-account`} className="input-field w-full" readOnly={locked} value={bill.accountId} onChange={e => setBill({ ...bill, accountId: e.target.value })} />
+              <input id={`${baseId}-account`} className="input-field w-full" readOnly={locked} value={bill.accountId} onChange={e => {
+                const accountId = e.target.value;
+                setBill({ ...bill, accountId, splits: bill.splits.map(row => ({ ...row, accountId })) });
+              }} />
             )}
           </div>
+        </div>
+      )}
+
+      {kind === 'bill' && bill.splits.length > 1 && (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-[var(--muted)]">{t('Split lines')}</p>
+          {bill.splits.map((row, position) => (
+            <div key={splitKeys[position]} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+              <div>
+                {fieldLabel(`${baseId}-split-${position}-account`, t('Split {number} category', { number: position + 1 }))}
+                {accounts.length > 0 ? (
+                  <select id={`${baseId}-split-${position}-account`} className="input-field w-full" disabled={locked} value={row.accountId} onChange={e => {
+                    const splits = bill.splits.map((line, index) => index === position ? { ...line, accountId: e.target.value } : line);
+                    setBill({ ...bill, accountId: splits[0]?.accountId ?? bill.accountId, splits });
+                  }}>
+                    <option value="">—</option>
+                    {accounts.map(account => <option key={account.id} value={account.id}>{[account.code, account.name || account.id].filter(Boolean).join(' ')}</option>)}
+                  </select>
+                ) : (
+                  <input id={`${baseId}-split-${position}-account`} className="input-field w-full" readOnly={locked} value={row.accountId} onChange={e => {
+                    const splits = bill.splits.map((line, index) => index === position ? { ...line, accountId: e.target.value } : line);
+                    setBill({ ...bill, accountId: splits[0]?.accountId ?? bill.accountId, splits });
+                  }} />
+                )}
+              </div>
+              <div>
+                {fieldLabel(`${baseId}-split-${position}-amount`, t('Split {number} amount', { number: position + 1 }))}
+                <MoneyInput id={`${baseId}-split-${position}-amount`} value={row.amountCents} currency={bill.currency || currency} disabled={locked} onChange={amountCents => {
+                  const splits = bill.splits.map((line, index) => index === position ? { ...line, amountCents } : line);
+                  setBill({ ...bill, splits });
+                }} />
+              </div>
+              <div>
+                {fieldLabel(`${baseId}-split-${position}-description`, t('Split {number} description', { number: position + 1 }))}
+                <input id={`${baseId}-split-${position}-description`} className="input-field w-full" readOnly={locked} value={row.description} onChange={e => {
+                  const splits = bill.splits.map((line, index) => index === position ? { ...line, description: e.target.value } : line);
+                  setBill({ ...bill, splits });
+                }} />
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
@@ -174,6 +223,30 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
             {fieldLabel(`${baseId}-currency`, t('Currency'))}
             <input id={`${baseId}-currency`} className="input-field w-full" maxLength={10} readOnly={locked} value={invoice.currency} onChange={e => setInvoice({ ...invoice, currency: e.target.value.toUpperCase() })} />
           </div>
+        </div>
+      )}
+
+      {kind === 'invoice' && invoice.items.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-[var(--muted)]">{t('Line items')}</p>
+          {invoice.items.map((row, position) => (
+            <div key={itemKeys[position]} className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-end">
+              <div>
+                {fieldLabel(`${baseId}-item-${position}-description`, t('Item {number} description', { number: position + 1 }))}
+                <input id={`${baseId}-item-${position}-description`} className="input-field w-full" readOnly={locked} value={row.description} onChange={e => {
+                  const items = invoice.items.map((line, index) => index === position ? { ...line, description: e.target.value } : line);
+                  setInvoice({ ...invoice, items });
+                }} />
+              </div>
+              <div>
+                {fieldLabel(`${baseId}-item-${position}-amount`, t('Item {number} amount', { number: position + 1 }))}
+                <MoneyInput id={`${baseId}-item-${position}-amount`} value={row.amountCents} currency={invoice.currency || currency} disabled={locked} onChange={amountCents => {
+                  const items = invoice.items.map((line, index) => index === position ? { ...line, amountCents } : line);
+                  setInvoice({ ...invoice, items });
+                }} />
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

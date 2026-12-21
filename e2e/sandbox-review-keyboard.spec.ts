@@ -87,6 +87,75 @@ test('drafts screen: every step by keyboard, preview opens with Enter and closes
   expect(errors).toEqual([]);
 });
 
+const editableBill = (id = 's1') => ({
+  id, position: 1, command: 'bill.create', state: 'pending', failureReason: null, inverse: null, recordIds: [],
+  input: { bill: { vendorId: 'vendor-1', vendorName: 'Northwind Supplies', number: 'E-1', date: '2026-12-01', dueDate: '2026-12-31',
+    status: 'pending', currency: 'USD', amountCents: 12_000, taxAmountCents: 0,
+    splits: [{ accountId: 'exp', amountCents: 12_000, description: 'Materials' }], metadata: { sourceRef: 'E-1' } } },
+  preview: { title: 'Bill E-1', lines: ['Bill E-1 — 120.00 USD'], effects: [], allocatedIds: { 'bills:0': 'record-s1' }, entityId: 'record-s1' },
+});
+
+test('Preview over a dirty editor closes with Escape and keeps the unsaved text', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const step = editableBill();
+  const reviewData = { id: SANDBOX, revision: 'rev-1', steps: [step], accepted: [], skipped: [], outcome: 'review' };
+  const { errors } = await mountJourney(page, {
+    workspaceId: 'keys', ledger: { accounts: [{ id: 'exp', name: 'Office Expense', type: 'expense', category: 'Operating', code: '6000' }] },
+    mounts: [{ module: '/src/components/ledger/SandboxReviewView.tsx' }],
+    api: ({ url, method }) => {
+      if (url.endsWith('/sandboxes') && method === 'GET') return { json: { sandboxes: [{ id: SANDBOX, createdAt: '2026-11-23T00:00:00Z', expiresAt: '2026-11-30T00:00:00Z', pendingSteps: 1 }] } };
+      if (url.endsWith(`/sandboxes/${SANDBOX}`) && method === 'GET') return { json: reviewData };
+      if (url.endsWith('/tools/run_report')) return { json: { accounts: [], totalDebit: 0, totalCredit: 0, isBalanced: true } };
+      return null;
+    },
+  });
+  await page.getByRole('button', { name: 'Edit Bill E-1' }).click();
+  const form = page.getByRole('form', { name: 'Edit Bill E-1' });
+  await form.getByLabel('Bill number').fill('DRAFT-KEEP');
+  await page.getByRole('button', { name: 'Preview' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(form).toBeVisible();
+  await expect(form.getByLabel('Bill number')).toHaveValue('DRAFT-KEEP');
+  expect(errors).toEqual([]);
+});
+
+test('Escape and Cancel are locked while a save is pending and keep the editor open', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const step = editableBill();
+  const reviewData = { id: SANDBOX, revision: 'rev-1', steps: [step], accepted: [], skipped: [], outcome: 'review' };
+  let releasePut!: () => void;
+  const putGate = new Promise<void>(resolve => { releasePut = resolve; });
+  const { errors } = await mountJourney(page, {
+    workspaceId: 'keys', ledger: { accounts: [{ id: 'exp', name: 'Office Expense', type: 'expense', category: 'Operating', code: '6000' }] },
+    mounts: [{ module: '/src/components/ledger/SandboxReviewView.tsx' }],
+    api: ({ url, method }) => {
+      if (url.endsWith('/sandboxes') && method === 'GET') return { json: { sandboxes: [{ id: SANDBOX, createdAt: '2026-11-23T00:00:00Z', expiresAt: '2026-11-30T00:00:00Z', pendingSteps: 1 }] } };
+      if (url.endsWith(`/sandboxes/${SANDBOX}`) && method === 'GET') return { json: reviewData };
+      if (url.endsWith('/tools/run_report')) return { json: { accounts: [], totalDebit: 0, totalCredit: 0, isBalanced: true } };
+      return null;
+    },
+  });
+  await page.route(`**/api/v1/workspaces/keys/sandboxes/${SANDBOX}/steps/s1`, async route => {
+    await putGate;
+    await route.fulfill({ status: 200, json: { ...reviewData, revision: 'rev-2', steps: [{ ...step, state: 'needs-recheck' }] } });
+  });
+  await page.getByRole('button', { name: 'Edit Bill E-1' }).click();
+  const form = page.getByRole('form', { name: 'Edit Bill E-1' });
+  await form.getByLabel('Bill number').fill('PENDING-SAVE');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+  await expect(form.getByRole('button', { name: 'Saving…' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(form).toBeVisible();
+  await expect(form.getByLabel('Bill number')).toHaveValue('PENDING-SAVE');
+  await expect(form.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  releasePut();
+  await expect(form).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test('50-layout high-risk review is scrollable and its actions remain reachable at 390px', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const lines = Array.from({ length: 50 }, (_, i) => `Remove csv_2_${i.toString(16).padStart(8, '0')}: ${'LongColumn'.repeat(20)}`);

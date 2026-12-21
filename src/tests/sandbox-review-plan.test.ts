@@ -189,12 +189,23 @@ test('accepted steps stay duplicate anchors; recheck confirmation does not waive
 
 test('bill edits preserve split accounts and update a single split amount; item invoices refuse a bare total change', () => {
   const input = { bill: { vendorName: 'Vendor', number: 'B-1', amountCents: 10_000,
-    splits: [{ accountId: 'a', amountCents: 6_000 }, { accountId: 'b', amountCents: 4_000 }] } };
+    splits: [{ accountId: 'a', amountCents: 6_000, description: 'First' }, { accountId: 'b', amountCents: 4_000, description: 'Second' }] } };
   const renamed = withBillFields(input, { vendorName: 'New Vendor', accountId: 'a' }) as typeof input;
   assert.deepEqual(renamed.bill.splits, input.bill.splits, 'editing another field keeps each split account');
   const recategorized = withBillFields(input, { accountId: 'c' }) as typeof input;
   assert.deepEqual(recategorized.bill.splits.map(row => row.accountId), ['c', 'c'], 'an explicit category change replaces the split accounts');
   assert.throws(() => withBillFields(input, { amountCents: 5_000 }), /split lines/);
+  const splitEdited = withBillFields(input, { amountCents: 12_000, splits: [
+    { accountId: 'a', amountCents: 6_000, description: 'First half' },
+    { accountId: 'b', amountCents: 6_000, description: 'Second half' },
+  ] }) as typeof input;
+  assert.equal(splitEdited.bill.amountCents, 12_000, 'explicit split line amounts allow a new total');
+  assert.deepEqual(splitEdited.bill.splits, [
+    { accountId: 'a', amountCents: 6_000, description: 'First half' },
+    { accountId: 'b', amountCents: 6_000, description: 'Second half' },
+  ]);
+  assert.throws(() => withBillFields(input, { amountCents: 12_000, splits: input.bill.splits }), /split lines/,
+    'a total change still needs the split lines changed');
 
   const single = { bill: { ...input.bill, splits: [{ accountId: 'a', amountCents: 10_000 }] } };
   const corrected = withBillFields(single, { amountCents: 5_000 }) as typeof single;
@@ -203,6 +214,20 @@ test('bill edits preserve split accounts and update a single split amount; item 
   assert.equal(billFieldsOf(corrected)?.accountId, 'a');
 
   assert.throws(() => withInvoiceFields({ invoice: { customerName: 'C', amountCents: 10_000, items: [{ amountCents: 10_000 }] } }, { amountCents: 5_000 }), /line items/);
+  const invoiced = { invoice: { customerName: 'C', amountCents: 10_000, items: [
+    { itemId: 'i1', description: 'A', quantity: 1, rateCents: 6_000, amountCents: 6_000 },
+    { itemId: 'i2', description: 'B', quantity: 1, rateCents: 4_000, amountCents: 4_000 },
+  ] } };
+  const itemEdited = withInvoiceFields(invoiced, { amountCents: 12_000, items: [
+    { description: 'A', quantity: 1, rateCents: 6_000, amountCents: 6_000 },
+    { description: 'B', quantity: 1, rateCents: 6_000, amountCents: 6_000 },
+  ] }) as typeof invoiced;
+  assert.equal(itemEdited.invoice.amountCents, 12_000, 'explicit item amounts allow a new total');
+  assert.equal(itemEdited.invoice.items[0].itemId, 'i1', 'untouched item keys are kept');
+  assert.equal(itemEdited.invoice.items[1].amountCents, 6_000);
+  assert.throws(() => withInvoiceFields(invoiced, { amountCents: 12_000, items: invoiced.invoice.items.map(row => ({
+    description: row.description, quantity: row.quantity, rateCents: row.rateCents, amountCents: row.amountCents,
+  })) }), /line items/, 'a total change still needs the item lines changed');
 });
 
 test('payment receipts contribute their cash effect and paid amount to the summary', () => {

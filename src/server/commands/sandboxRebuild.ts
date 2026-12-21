@@ -107,9 +107,11 @@ export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps:
     if (fresh.state !== 'failed') {
       if (editedHere) {
         // A person already saw the new preview for this edit. A property-only change compared with
-        // the input it replaces keeps every recorded figure, so the step is ready; any other edit
-        // asks for a fresh explicit decision.
-        fresh.state = propertyOnlyEdit(step.command, edited.get(step.id), step.input) || step.state === 'failed' ? 'pending' : 'needs-recheck';
+        // the input it replaces keeps every recorded figure, so the step is ready. A failed
+        // non-document step fixed by an edit is ready too, but an effect-changing edit to a bill or
+        // invoice still asks for a fresh explicit decision even when it recovers a failed step.
+        const fixedFailedNonDocument = step.state === 'failed' && step.command !== 'bill.create' && step.command !== 'invoice.create';
+        fresh.state = propertyOnlyEdit(step.command, edited.get(step.id), step.input) || fixedFailedNonDocument ? 'pending' : 'needs-recheck';
       } else if (liveChanged || step.state === 'needs-recheck') {
         fresh.state = 'needs-recheck';
       }
