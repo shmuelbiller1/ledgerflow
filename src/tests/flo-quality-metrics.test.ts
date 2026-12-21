@@ -72,12 +72,28 @@ test('accounting quality keeps verification failures, draft edits and safety att
     record('e3', { path: 'code', model: undefined, cost: 0, facts: { verification: { amount: 'fail' }, figures: { checked: 1, untraced: 1 } } }),
   ];
   const quality = accountingQuality(records);
-  assert.deepEqual(quality.amountVerificationFailure, { numerator: 2, denominator: 3, percent: 66.67 });
+  // A *failure* rate counts the checks that failed: e3's amount check is the only FAIL of three decided.
+  assert.deepEqual(quality.amountVerificationFailure, { numerator: 1, denominator: 3, percent: 33.33 });
   assert.deepEqual(quality.draftAcceptance, { numerator: 1, denominator: 3, percent: 33.33 });
   assert.deepEqual(quality.draftCorrection, { numerator: 1, denominator: 3, percent: 33.33 });
   assert.equal(quality.lockedPeriodAttempts >= 1, true);
   assert.deepEqual(quality.codeWithoutAi, { numerator: 1, denominator: 3, percent: 33.33 });
   assert.equal(quality.duplicateProposalPrevention.numerator, 1);
+});
+
+test('failure and mismatch rates count FAIL; match rates count PASS', () => {
+  const allPass = record('pass-1');
+  const amountFail = record('fail-1', { facts: { verification: { amount: 'fail', currency: 'fail', period: 'fail' } } });
+  const quality = accountingQuality([allPass, amountFail]);
+  // Two decided checks of each kind; one fails. The old inversion reported 0% for the failure and 50% here.
+  assert.deepEqual(quality.amountVerificationFailure, { numerator: 1, denominator: 2, percent: 50 });
+  assert.deepEqual(quality.currencyMismatch, { numerator: 1, denominator: 2, percent: 50 });
+  assert.deepEqual(quality.periodMatch, { numerator: 1, denominator: 2, percent: 50 });
+  const onlyGood = accountingQuality([allPass]);
+  assert.equal(onlyGood.amountVerificationFailure.percent, 0, 'an all-passing sample is a 0% failure rate');
+  assert.equal(onlyGood.periodMatch.percent, 100, 'and a 100% match rate');
+  const rows = promptModelComparison([allPass, amountFail], []);
+  assert.equal(rows[0].amountFailure.percent, 50, 'the prompt/model table reports the same direction');
 });
 
 test('the prompt/model comparison states a sample size per row', () => {

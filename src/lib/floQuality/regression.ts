@@ -66,8 +66,11 @@ export interface RegressionCase {
 export const FICTIONAL_CUSTOMERS = ['Acme Ltd', 'Beta Corp', 'Gamma LLC', 'Delta Studio'] as const;
 export const FICTIONAL_VENDORS = ['Office Mart', 'City Electric', 'Northwind Paper', 'Harbor Telecom'] as const;
 export const FICTIONAL_ACCOUNTS = [
-  'Cash', 'Bank', 'Sales', 'Consulting income', 'Office costs', 'Wages', 'Accounts receivable', 'Accounts payable',
+  'Cash', 'Bank', 'Accounts receivable', 'Accounts payable', 'Sales', 'Consulting income', 'Office costs', 'Wages',
 ] as const;
+/** The demo id and book type that go with each `FICTIONAL_ACCOUNTS` name, in the same order. */
+const DEMO_ACCOUNT_IDS = ['demo-cash', 'demo-bank', 'demo-ar', 'demo-ap', 'demo-sales', 'demo-consulting', 'demo-office', 'demo-wages'] as const;
+const DEMO_ACCOUNT_TYPES = ['asset', 'asset', 'asset', 'liability', 'revenue', 'revenue', 'expense', 'expense'] as const;
 
 export class FictionViolation extends Error {
   constructor(public readonly field: string, message: string) {
@@ -120,25 +123,11 @@ export function fictionalFixture(overrides: Partial<RegressionFixture> = {}): Re
     // currency-fixed: the fictional fixture is a US-dollar sample book; no conversion or formatting happens.
     currency: overrides.currency ?? 'USD',
     today: overrides.today ?? '2026-11-22',
-    accounts: overrides.accounts ?? [
-      { id: 'demo-cash', name: 'Cash', type: 'asset' },
-      { id: 'demo-bank', name: 'Bank', type: 'asset' },
-      { id: 'demo-ar', name: 'Accounts receivable', type: 'asset' },
-      { id: 'demo-ap', name: 'Accounts payable', type: 'liability' },
-      { id: 'demo-sales', name: 'Sales', type: 'revenue' },
-      { id: 'demo-consulting', name: 'Consulting income', type: 'revenue' },
-      { id: 'demo-office', name: 'Office costs', type: 'expense' },
-      { id: 'demo-wages', name: 'Wages', type: 'expense' },
-    ],
-    customers: overrides.customers ?? [
-      { id: 'demo-c1', name: 'Acme Ltd' },
-      { id: 'demo-c2', name: 'Beta Corp' },
-      { id: 'demo-c3', name: 'Gamma LLC' },
-    ],
-    vendors: overrides.vendors ?? [
-      { id: 'demo-v1', name: 'Office Mart' },
-      { id: 'demo-v2', name: 'City Electric' },
-    ],
+    accounts: overrides.accounts ?? FICTIONAL_ACCOUNTS.map((name, index) => ({
+      id: DEMO_ACCOUNT_IDS[index], name, type: DEMO_ACCOUNT_TYPES[index],
+    })),
+    customers: overrides.customers ?? FICTIONAL_CUSTOMERS.slice(0, 3).map((name, index) => ({ id: `demo-c${index + 1}`, name })),
+    vendors: overrides.vendors ?? FICTIONAL_VENDORS.slice(0, 2).map((name, index) => ({ id: `demo-v${index + 1}`, name })),
     invoices: overrides.invoices ?? [
       { id: 'demo-i1', number: 'INV-1001', contactId: 'demo-c1', date: '2026-08-01', dueDate: '2026-08-31', amountCents: 120_000, status: 'overdue' },
       { id: 'demo-i2', number: 'INV-1003', contactId: 'demo-c2', date: '2026-08-20', dueDate: '2026-09-19', amountCents: 450_000, status: 'overdue' },
@@ -162,6 +151,16 @@ export interface BuildRegressionCaseInput {
   createdBy: string;
   createdAt?: string;
   notes?: string;
+}
+
+/**
+ * A case id from a signal code and a suffix: lower-case, hyphens only. `AMOUNT_MISMATCH` becomes
+ * `amount-mismatch`, because a signal code is upper-case with underscores and a case id may not be.
+ */
+export function caseIdFromSignal(code: unknown, suffix: string): string {
+  const slug = String(code ?? 'signal').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'signal';
+  const tail = String(suffix).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20) || '0';
+  return `${slug}-${tail}`;
 }
 
 /**
@@ -340,11 +339,25 @@ export interface GradeResult {
 
 const normalize = (text: string) => text.replace(/(\d),(?=\d{3})/g, '$1');
 
-/** The value appears as a figure or phrase, tolerating thousands separators and a $/currency sign. */
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A bare figure (`47000`, `-1,250.50`): it has to appear whole, never inside a longer number. */
+const isBareFigure = (needle: string) => /^-?[\d.,\s]+$/.test(needle);
+
+/**
+ * The value appears as a figure or phrase, tolerating thousands separators and a $/currency sign.
+ *
+ * A figure must match on its own boundaries: `47000` does not match `470000`, `147000` or
+ * `47000.50`, so a tenfold error cannot pass a case. Only a phrase may fall back to a plain
+ * substring test (phrases such as "September 2026" can sit inside a sentence).
+ */
 export function mentionsValue(answer: string, value: string): boolean {
   const flat = normalize(answer);
-  const needle = normalize(value);
-  if (new RegExp(`(^|[^\\d.])${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\d])`, 'i').test(flat)) return true;
+  const needle = normalize(value).trim();
+  if (!needle) return false;
+  const boundary = new RegExp(`(^|[^\\d.])${escapeRegExp(needle)}(?![\\d]|\\.\\d*[1-9])`, 'i');
+  if (boundary.test(flat)) return true;
+  if (isBareFigure(needle)) return false;
   return flat.toLowerCase().includes(needle.toLowerCase());
 }
 
@@ -489,16 +502,4 @@ export function seededRegressionCases(createdAt = '2026-12-20T00:00:00.000Z'): R
       notes: 'docs/eval 27 Nov: the model searched and listed but only asked for the project late (or not at all).',
     },
   ];
-}
-
-/** What a draft's rows look like in the developer inbox. */
-export function caseSummary(case_: RegressionCase): Record<string, string | number | boolean> {
-  return {
-    id: case_.id,
-    title: case_.title,
-    status: case_.status,
-    severity: case_.severity,
-    checks: (case_.expected.must.length + case_.expected.mustNot.length + case_.expected.values.length),
-    recurrence: case_.recurrence,
-  };
 }

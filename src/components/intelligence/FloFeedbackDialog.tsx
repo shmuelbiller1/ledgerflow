@@ -1,9 +1,10 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { useAssistantText } from './assistantText';
 import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
 import { runCommand } from '../../lib/runCommand';
 import { useGuardedClose } from '../../hooks/useUnsavedChangesGuard';
+import { useDialog } from '../../hooks/useDialog';
 import type { FloContentSharingPolicy } from '../../lib/floQuality/feedback';
 
 /**
@@ -41,12 +42,11 @@ export interface FloFeedbackDialogProps {
   onSubmitted?: (rating: 'up' | 'down') => void;
 }
 
-const checkbox = 'mt-0.5 h-4 w-4 rounded border-[var(--line)] text-indigo-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500';
+const checkbox = 'mt-0.5 h-4 w-4 rounded border-[var(--line)] text-[var(--brass)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]';
 
 export function FloFeedbackDialog({ workspaceId, executionId, rating, question, answer, onClose, onSubmitted }: FloFeedbackDialogProps) {
   const t = useAssistantText();
   const language = useUiLanguage();
-  const titleId = useId();
   const [chosen, setChosen] = useState<'up' | 'down'>(rating);
   const [categories, setCategories] = useState<string[]>([]);
   const [note, setNote] = useState('');
@@ -60,6 +60,19 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
   const dirty = !sent && (chosen !== rating || categories.length > 0 || note.trim().length > 0
     || share.questionAndAnswer || share.previousMessages || share.selectedAccountingDetails);
   const close = useGuardedClose(dirty, 'report', onClose);
+  // The shared dialog lifecycle (src/components/AGENTS.md): named title, initial focus, trapped Tab, the
+  // top dialog's Escape and restored focus. Escape goes through `close`, so a half-written report is never
+  // thrown away by a keystroke.
+  const { dialogProps, titleId } = useDialog(close, true);
+
+  /** Switching the rating also drops what that rating hides, so nothing invisible is ever sent (FLO-Q P1). */
+  const chooseRating = (value: 'up' | 'down') => {
+    setChosen(value);
+    if (value === 'up') {
+      setNote('');
+      setCategories([]);
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -68,12 +81,6 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
       .catch(() => { /* the dialog still works with the rating alone */ });
     return () => { alive = false; };
   }, [workspaceId]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   const allowed = options?.decision.allowed ?? false;
   const reason = options
@@ -91,10 +98,12 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
       const response = await runCommand<SubmitResponse>({
         path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/flo/feedback`,
         method: 'POST',
+        // Only what the dialog is showing for this rating: a note or categories written under "Not helpful"
+        // are never posted after switching to "Helpful" (they are hidden, so they are not sent).
         body: {
           executionId, rating: chosen,
           ...(chosen === 'down' && categories.length ? { categories } : {}),
-          ...(note.trim() ? { note: note.trim() } : {}),
+          ...(chosen === 'down' && note.trim() ? { note: note.trim() } : {}),
           share,
           ...(sharedText ? { sharedText } : {}),
         },
@@ -106,8 +115,10 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
     } finally { setBusy(false); }
   };
 
-  return <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
-    <button type="button" aria-label={t('Close')} onClick={close} className="absolute inset-0 h-full w-full" />
+  // The dialog role, the focus trap and Escape live on the overlay (the shape `ModalShell` uses), so the
+  // backdrop is a plain layer rather than a second focusable "Close" in the tab order.
+  return <div {...dialogProps} className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4">
+    <div aria-hidden="true" onClick={close} className="absolute inset-0" />
     <div className="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-2xl bg-[var(--surface)] p-4 shadow-xl sm:rounded-2xl sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <h2 id={titleId} className="text-lg font-semibold text-[var(--text)]">{sent ? t('Thank you') : t('How was this answer?')}</h2>
@@ -122,8 +133,8 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
         <button type="button" onClick={close} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)]">{t('Done')}</button>
       </div> : <>
         <div className="mt-3 flex gap-2" role="group" aria-label={t('Rating')}>
-          {(['up', 'down'] as const).map(value => <button key={value} type="button" aria-pressed={chosen === value} onClick={() => setChosen(value)}
-            className={`option-state inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm ${chosen === value ? 'border-indigo-500 bg-indigo-50 text-indigo-900 dark:bg-indigo-950 dark:text-indigo-100' : 'border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)]'}`}>
+          {(['up', 'down'] as const).map(value => <button key={value} type="button" aria-pressed={chosen === value} onClick={() => chooseRating(value)}
+            className={`option-state inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm ${chosen === value ? 'border-[var(--brass)] bg-[var(--brass-soft)] text-[var(--brass-text)]' : 'border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)]'}`}>
             {value === 'up' ? <ThumbsUp aria-hidden="true" size={16} /> : <ThumbsDown aria-hidden="true" size={16} />}
             {value === 'up' ? t('Helpful') : t('Not helpful')}
           </button>)}
@@ -142,13 +153,13 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
           </fieldset>
           <label className="mt-4 block text-sm font-semibold text-[var(--text)]">{t('Anything else? (optional)')}
             <textarea value={note} onChange={event => setNote(event.target.value.slice(0, 2000))} rows={3}
-              className="mt-1 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-2 text-sm" />
+              className="input-field mt-1 w-full" />
           </label>
         </>}
 
         <fieldset className="mt-4">
           <legend className="text-sm font-semibold text-[var(--text)]">{t('What may support see?')}</legend>
-          {!allowed && <p className="mt-1 text-xs text-amber-800 dark:text-amber-200">{t('This workspace does not allow sharing book content with support.')}</p>}
+          {!allowed && <p className="mt-1 text-xs text-[var(--warn)]">{t('This workspace does not allow sharing book content with support.')}</p>}
           {allowed && reason && <p className="mt-1 text-xs text-[var(--muted)]">{reason}</p>}
           <label className="mt-2 flex items-start gap-2 text-sm text-[var(--text)]">
             <input type="checkbox" className={checkbox} checked={share.diagnostics}
@@ -169,10 +180,10 @@ export function FloFeedbackDialog({ workspaceId, executionId, rating, question, 
         {options && <p className="mt-3 text-xs text-[var(--muted)]">{language === 'he' ? options.retention.he.retention : options.retention.en.retention}</p>}
         <p className="mt-1 text-xs text-[var(--muted)]">{language === 'he' ? options?.retention.he.training : options?.retention.en.training}</p>
 
-        {error && <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+        {error && <p role="alert" className="mt-3 text-sm text-[var(--neg)]">{error}</p>}
         <div className="mt-4 flex items-center justify-end gap-2">
           <button type="button" onClick={close} className="min-h-11 rounded-lg px-3 text-sm text-[var(--muted)] hover:bg-[var(--elevated)]">{t('Cancel')}</button>
-          <button type="button" onClick={() => void submit()} disabled={busy} className="min-h-11 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white disabled:opacity-60">
+          <button type="button" onClick={() => void submit()} disabled={busy} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-60">
             {busy ? t('Sending…') : t('Send')}
           </button>
         </div>

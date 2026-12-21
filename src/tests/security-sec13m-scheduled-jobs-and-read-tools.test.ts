@@ -94,16 +94,16 @@ describe('SEC-13(m) Part 1 — cron-endpoint & all 17 scheduled-job handlers', (
     if (server) await new Promise<void>((resolve) => server!.close(() => resolve()));
   });
 
-  test('all 17 scheduled-job surfaces and 1 cron-endpoint match BACKGROUND_JOBS and DAILY_JOBS in exact order', () => {
+  test('all 18 scheduled-job surfaces and 1 cron-endpoint match BACKGROUND_JOBS and DAILY_JOBS in exact order', () => {
     const cronSurfaces = ALL_SURFACES.filter((e) => e.kind === 'cron-endpoint');
     const jobSurfaces = ALL_SURFACES.filter((e) => e.kind === 'scheduled-job');
     assert.equal(cronSurfaces.length, 1);
     assert.equal(CRON_SCHEDULES.length, 1);
     assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
 
-    assert.equal(jobSurfaces.length, 17);
-    assert.equal(BACKGROUND_JOBS.length, 17);
-    assert.equal(DAILY_JOBS.length, 17);
+    assert.equal(jobSurfaces.length, 18);
+    assert.equal(BACKGROUND_JOBS.length, 18);
+    assert.equal(DAILY_JOBS.length, 18);
 
     const regIds = BACKGROUND_JOBS.map((j) => j.id);
     const uiIds = DAILY_JOBS.map((j) => j.id);

@@ -85,11 +85,11 @@ export function AssistantMessage({ message, question, workspaceId }: { message: 
         <div className="flex items-center gap-1">
           {message.executionId && workspaceId && <>
             <button type="button" onClick={() => setFeedback('up')} aria-label={t('Helpful')} title={t('Helpful')} aria-pressed={rating === 'up'}
-              className={`option-state mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)] ${rating === 'up' ? 'text-emerald-700 dark:text-emerald-300' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}>
+              className={`option-state mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)] ${rating === 'up' ? 'text-[var(--pos)]' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}>
               <ThumbsUp aria-hidden="true" size={16} />
             </button>
             <button type="button" onClick={() => setFeedback('down')} aria-label={t('Not helpful')} title={t('Not helpful')} aria-pressed={rating === 'down'}
-              className={`option-state mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)] ${rating === 'down' ? 'text-red-700 dark:text-red-300' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}>
+              className={`option-state mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)] ${rating === 'down' ? 'text-[var(--neg)]' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}>
               <ThumbsDown aria-hidden="true" size={16} />
             </button>
           </>}

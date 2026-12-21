@@ -23,10 +23,10 @@ import {
   buildFeedbackReport, contentSharingDecision, effectiveShareOptions, feedbackProblems, type FeedbackInput,
   type FloContentSharingPolicy, type ShareOptions, type WorkspaceRole,
 } from '../../lib/floQuality/feedback';
-import { groupOpportunities, signalFingerprint } from '../../lib/floQuality/signals';
-import { diagnosticsDecision, retentionExpired, supportContentExpiresAt } from '../../lib/floQuality/retention';
+import { signalFingerprint } from '../../lib/floQuality/signals';
+import { diagnosticsDecision, supportContentExpiresAt } from '../../lib/floQuality/retention';
 import {
-  buildAccessLogEntry, emergencyRequestProblems, emergencyState,
+  authorizeView, buildAccessLogEntry, emergencyRequestProblems, emergencyState,
   type AccessLogInput, type EmergencyGrant, type EmergencyReason, type EmergencyRequest,
 } from '../../lib/floQuality/access';
 import type {
@@ -58,14 +58,23 @@ export function planTier(plan: unknown, bypassBilling = false): 'free' | 'paid' 
   return value === '' || value === 'free' || value === 'sandbox' ? 'free' : 'paid';
 }
 
-export async function readDiagnosticsPreference(db: Firestore, workspaceId: string, uid: string): Promise<DiagnosticsPreference> {
+/**
+ * Read the saved diagnostics preference. `known` is false when the lookup failed: an error is not the
+ * same as "no preference", because only one of the two may fall back to the plan's default consent.
+ */
+export async function lookupDiagnosticsPreference(db: Firestore, workspaceId: string, uid: string): Promise<{ value: DiagnosticsPreference; known: boolean }> {
   try {
     const snap = await db.collection(FLO_COLLECTIONS.preferences).doc(`${workspaceId}:${uid}`).get();
     const value = snap.data()?.diagnostics;
-    return value === 'on' || value === 'off' ? value : 'default';
+    return { value: value === 'on' || value === 'off' ? value : 'default', known: true };
   } catch {
-    return 'default';
+    return { value: 'default', known: false };
   }
+}
+
+/** The preference for a screen: a failed lookup shows the default, never an error. */
+export async function readDiagnosticsPreference(db: Firestore, workspaceId: string, uid: string): Promise<DiagnosticsPreference> {
+  return (await lookupDiagnosticsPreference(db, workspaceId, uid)).value;
 }
 
 export async function writeDiagnosticsPreference(db: Firestore, workspaceId: string, uid: string, value: DiagnosticsPreference): Promise<void> {
@@ -108,8 +117,13 @@ export async function workspaceQualitySettings(db: Firestore, workspaceId: strin
 
 /** Consent for one execution. D2: free is cleaned by default, paid is metadata unless reported or opted in. */
 export async function floConsentFor(db: Firestore, workspaceId: string, uid: string, plan: 'free' | 'paid', trigger: 'turn' | 'report'): Promise<FloConsent> {
-  const preference = await readDiagnosticsPreference(db, workspaceId, uid);
-  const decision = diagnosticsDecision({ plan, preference, trigger });
+  const preference = await lookupDiagnosticsPreference(db, workspaceId, uid);
+  if (!preference.known) {
+    // Fail closed: a turn whose consent cannot be established stores metadata only. Nothing here can
+    // turn a person's opt-out into an opt-in because a database call failed.
+    console.warn('[flo quality] consent could not be read; storing metadata only');
+  }
+  const decision = diagnosticsDecision({ plan, preference: preference.value, trigger, preferenceKnown: preference.known });
   return { level: decision.level, source: decision.source, policyVersion: 'flo-policy-1' };
 }
 
@@ -199,10 +213,15 @@ export async function recordFloExecution(db: Firestore, input: TurnQualityInput)
   }
 }
 
+/** The queue row's id: one row per workspace *and* signal, so one workspace's queue never holds another's. */
+export function opportunityId(workspaceId: string, fingerprint: string): string {
+  return `opp-${workspaceId.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40)}-${fingerprint.replace(/[^A-Za-z0-9:=-]/g, '-').slice(0, 110)}`;
+}
+
 async function upsertOpportunities(db: Firestore, record: FloExecutionRecord, now: string): Promise<void> {
   for (const signal of record.signals) {
     const fingerprint = signalFingerprint(signal);
-    const id = `opp-${fingerprint.replace(/[^A-Za-z0-9:=-]/g, '-').slice(0, 120)}`;
+    const id = opportunityId(record.workspaceId, fingerprint);
     try {
       await db.runTransaction(async tx => {
         const ref = db.collection(FLO_COLLECTIONS.opportunities).doc(id);
@@ -295,8 +314,6 @@ export function cleanSupportNote(note: string | undefined): { text?: string; cre
   return { text: text.trim() || undefined, credentialsRemoved: removed };
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /**
  * Store per-answer feedback, clean whatever was shared, and open the linked support case for a report.
  * A bare rating needs no content and is always allowed.
@@ -346,6 +363,13 @@ export async function recordFloFeedback(db: Firestore, user: RequestUser, reques
   const feedbackId = `flo-feedback-${randomUUID()}`;
   const ticketId = request.rating === 'down' ? `feedback-${randomUUID()}` : undefined;
   const now = new Date().toISOString();
+  // Every piece of *customer* content has a finite life from the moment it is shared: the note they wrote
+  // and the conversation or details they ticked. A report's content is kept with its open case, so this is
+  // the outside limit — when the case closes, the sweep re-dates it to 30 days after the close. The
+  // technical summary the server writes itself is metadata, not the customer's words, and has no window.
+  const customerContent = Boolean(note.text) || Boolean(report.shared.questionAndAnswer
+    || report.shared.previousMessages || report.shared.selectedAccountingDetails);
+  const contentExpiresAt = customerContent ? supportContentExpiresAt(now) : null;
   const row = {
     id: feedbackId,
     workspaceId: execution.workspaceId,
@@ -364,7 +388,7 @@ export async function recordFloFeedback(db: Firestore, user: RequestUser, reques
     createdAt: now,
     updatedAt: now,
     closedAt: null,
-    contentExpiresAt: null,
+    contentExpiresAt,
     retention: { contentDaysAfterClose: 30 },
     credentialsRemoved: note.credentialsRemoved,
   };
@@ -438,7 +462,13 @@ export function summarizeDiagnostics(record: FloExecutionRecord): string {
 // Proposals (Phase 1/3)
 // ---------------------------------------------------------------------------------------------------
 
-export interface ProposalStepLink { stepId: string; command: string; risk: 'low' | 'normal' | 'high' }
+export interface ProposalStepLink {
+  stepId: string;
+  command: string;
+  risk: 'low' | 'normal' | 'high';
+  /** Fingerprint of the drafted input (`proposalInputFingerprint`), never the input itself. */
+  inputHash?: string;
+}
 
 export async function recordProposalDrafted(db: Firestore, input: {
   workspaceId: string; executionId: string; proposalId: string; steps: ProposalStepLink[];
@@ -451,6 +481,7 @@ export async function recordProposalDrafted(db: Firestore, input: {
       batch.set(ref, {
         workspaceId: input.workspaceId, executionId: input.executionId, proposalId: input.proposalId,
         stepId: step.stepId, command: step.command, risk: step.risk, state: 'pending',
+        ...(step.inputHash ? { inputHash: step.inputHash } : {}),
         createdAt: now, updatedAt: now,
       });
     }
@@ -462,26 +493,64 @@ export async function recordProposalDrafted(db: Firestore, input: {
 
 export type ProposalOutcome = 'accepted_unchanged' | 'edited' | 'heavily_edited' | 'rejected' | 'expired';
 
+/**
+ * What a recorded outcome did. `counted` is the only value that moved a counter; `repeat` means this
+ * exact transition was already recorded, so a retry (or a second delivery of the same accept) is safe.
+ */
+export type ProposalOutcomeResult = 'counted' | 'repeat' | 'already' | 'missing' | 'failed';
+
+/**
+ * Record one proposal transition *and* its parent counter in a single transaction.
+ *
+ * - One transaction, so a failure can never leave the step decided while the execution still counts it
+ *   as pending (or worse, count it twice on a retry).
+ * - Idempotent: a final state other than `expired` is never re-counted.
+ * - A late acceptance replaces an expiry: the earlier `expired` count is taken back and the acceptance
+ *   counted once, so a step that was expired and then accepted is not both.
+ * - `acceptedInputHash` lets the service itself decide "unchanged" vs "edited" from the drafted
+ *   fingerprint; the proposed input is never stored, only its hash.
+ */
 export async function recordProposalOutcome(db: Firestore, input: {
   workspaceId: string; executionId: string; stepId: string; outcome: ProposalOutcome;
-}): Promise<void> {
+  /** Fingerprint of the input as accepted. When it differs from the draft's, the outcome becomes edited. */
+  acceptedInputHash?: string;
+}): Promise<ProposalOutcomeResult> {
   const now = new Date().toISOString();
   try {
-    const ref = db.collection(FLO_COLLECTIONS.proposalOutcomes).doc(`${input.executionId}:${input.stepId}`);
-    const snap = await ref.get();
-    if (!snap.exists || snap.data()?.workspaceId !== input.workspaceId) return;
-    if (snap.data()?.state !== 'pending' && snap.data()?.state !== 'expired') return;
-    await ref.set({ state: input.outcome, updatedAt: now, decidedAt: now }, { merge: true });
-    const executionRef = db.collection(FLO_COLLECTIONS.executions).doc(input.executionId);
-    await db.runTransaction(async tx => {
+    return await db.runTransaction(async tx => {
+      const ref = db.collection(FLO_COLLECTIONS.proposalOutcomes).doc(`${input.executionId}:${input.stepId}`);
+      const snap = await tx.get(ref);
+      const row = snap.data() as Record<string, unknown> | undefined;
+      if (!snap.exists || !row || row.workspaceId !== input.workspaceId) return 'missing' as const;
+      const state = String(row.state ?? 'pending');
+      const lateAcceptance = state === 'expired'
+        && (input.outcome === 'accepted_unchanged' || input.outcome === 'edited' || input.outcome === 'heavily_edited');
+      if (state !== 'pending' && !lateAcceptance) {
+        return (state === 'expired' && input.outcome === 'expired' ? 'repeat' : 'already') as 'repeat' | 'already';
+      }
+      const drafted = typeof row.inputHash === 'string' ? row.inputHash : undefined;
+      const edited = Boolean(input.acceptedInputHash && drafted && input.acceptedInputHash !== drafted);
+      const outcome: ProposalOutcome = input.outcome === 'accepted_unchanged' && edited ? 'edited' : input.outcome;
+      tx.set(ref, {
+        state: outcome, updatedAt: now, decidedAt: now,
+        ...(lateAcceptance ? { replacedExpiry: true } : {}),
+        ...(input.acceptedInputHash ? { acceptedInputHash: input.acceptedInputHash } : {}),
+      }, { merge: true });
+      const executionRef = db.collection(FLO_COLLECTIONS.executions).doc(input.executionId);
       const executionSnap = await tx.get(executionRef);
-      if (!executionSnap.exists) return;
-      const record = executionSnap.data() as unknown as FloExecutionRecord;
-      const next = withProposalOutcome(record, input.outcome);
-      tx.set(executionRef, { ...next, updatedAt: now });
+      if (executionSnap.exists) {
+        const record = executionSnap.data() as unknown as FloExecutionRecord;
+        // The expiry this acceptance replaces was already counted; take it back first.
+        const base = lateAcceptance
+          ? { ...record, proposal: { ...record.proposal, expired: Math.max(0, record.proposal.expired - 1) } }
+          : record;
+        tx.set(executionRef, { ...withProposalOutcome(base, outcome), updatedAt: now });
+      }
+      return 'counted' as const;
     });
   } catch {
     // Recorded outcomes are a quality signal; a failure here never affects the accepted step.
+    return 'failed';
   }
 }
 
@@ -508,16 +577,14 @@ export async function logFloAccess(db: Firestore, input: AccessLogInput & { id?:
 }
 
 /**
- * Open a time-boxed, read-only emergency grant. Two distinct admins are required: the person who opens
- * it and a second who approves it; the grant expires on its own and never enables recording.
+ * Open a time-boxed, read-only emergency request. It starts *pending* and reveals nothing: a second,
+ * different signed-in admin has to approve it (see `approveEmergencyGrant`). Nobody can name their own
+ * approver, so one admin cannot manufacture the second signature. It never enables recording.
  */
 export async function createEmergencyGrant(db: Firestore, input: EmergencyRequest & {
-  actorUid: string; actorEmail: string; approverUid: string;
+  actorUid: string; actorEmail: string;
 }): Promise<EmergencyGrant> {
   const problems = emergencyRequestProblems({ ...input, userId: input.actorUid });
-  if (!input.approverUid || input.approverUid === input.actorUid) {
-    problems.push({ field: 'auth', message: 'A second admin must approve this access.' });
-  }
   if (problems.length) {
     throw Object.assign(new Error(problems.map(p => p.message).join(' ')), { status: 400, code: 'INVALID_EMERGENCY_REQUEST', problems });
   }
@@ -527,21 +594,65 @@ export async function createEmergencyGrant(db: Firestore, input: EmergencyReques
     id, workspaceId: input.workspaceId, ...(input.resource ? { resource: input.resource } : {}),
     actorUid: input.actorUid, reason: input.reason as EmergencyReason, ticket: input.ticket.trim(),
     justification: input.justification.trim(), createdAt: now.toISOString(),
+    // A placeholder window: the real one starts when the second admin approves.
     expiresAt: new Date(now.getTime() + input.minutes * 60_000).toISOString(), minutes: input.minutes,
-    status: 'active', readOnly: true, exportsAllowed: false, mayEnableRecording: false, usedCount: 0,
+    status: 'pending_approval', readOnly: true, exportsAllowed: false, mayEnableRecording: false, usedCount: 0,
   };
-  await db.collection(FLO_COLLECTIONS.emergencyAccess).doc(id).set({ ...grant, approverUid: input.approverUid });
+  await db.collection(FLO_COLLECTIONS.emergencyAccess).doc(id).set({ ...grant });
   await logFloAccess(db, {
     actorUid: input.actorUid, actorEmail: input.actorEmail, mode: 'emergency', action: 'create_emergency',
-    workspaceId: input.workspaceId, grantId: id, purpose: `${input.ticket.trim()} (approved by ${input.approverUid})`,
+    workspaceId: input.workspaceId, grantId: id, purpose: `${input.ticket.trim()} (waiting for a second admin)`,
     ...(input.resource ? { resource: input.resource } : {}),
   });
   await writeServerAuditLog({
     workspaceId: input.workspaceId, uid: input.actorUid, email: input.actorEmail, action: 'flo.emergency_access_created',
     entityType: 'floQuality', entityId: id,
-    details: { description: `Emergency Flo access for ${input.minutes} minutes; ticket ${input.ticket.trim()}`, before: null, after: { reason: input.reason, approverUid: input.approverUid } },
+    details: { description: `Emergency Flo access requested for ${input.minutes} minutes; ticket ${input.ticket.trim()}`, before: null, after: { reason: input.reason, status: grant.status } },
   }, { db });
   return grant;
+}
+
+/**
+ * The second signature. Only a signed-in admin who is *not* the requester can approve, and only their
+ * own session supplies the identity — the requester never names the approver. Approval starts the
+ * time-boxed window (`expiresAt` is recomputed from the approval moment) and is logged twice: the
+ * hash-chained access history and the server audit log.
+ */
+export async function approveEmergencyGrant(db: Firestore, input: {
+  id: string; approverUid: string; approverEmail: string;
+}): Promise<EmergencyGrant> {
+  const ref = db.collection(FLO_COLLECTIONS.emergencyAccess).doc(input.id);
+  const snap = await ref.get();
+  if (!snap.exists) throw Object.assign(new Error('Grant not found'), { status: 404, code: 'GRANT_NOT_FOUND' });
+  const grant = snap.data() as unknown as EmergencyGrant;
+  if (grant.actorUid === input.approverUid) {
+    throw Object.assign(new Error('A second admin must approve this access.'), { status: 403, code: 'APPROVER_MUST_DIFFER' });
+  }
+  const state = emergencyState(grant);
+  if (state === 'revoked') throw Object.assign(new Error('This grant was revoked'), { status: 409, code: 'GRANT_REVOKED' });
+  if (state === 'expired') throw Object.assign(new Error('This grant has expired; open a new one'), { status: 409, code: 'GRANT_EXPIRED' });
+  // Approving twice keeps the first approval (and its window) rather than extending access.
+  if (state === 'active') return { ...grant, status: 'active' };
+  const now = new Date();
+  const approved = {
+    ...grant,
+    status: 'active' as const,
+    approvedByUid: input.approverUid,
+    approvedAt: now.toISOString(),
+    expiresAt: new Date(now.getTime() + Number(grant.minutes ?? 0) * 60_000).toISOString(),
+  };
+  await ref.set(approved);
+  await logFloAccess(db, {
+    actorUid: input.approverUid, actorEmail: input.approverEmail, mode: 'emergency', action: 'approve_emergency',
+    workspaceId: grant.workspaceId, grantId: input.id, purpose: `approved ${grant.ticket}`,
+    ...(grant.resource ? { resource: grant.resource } : {}),
+  });
+  await writeServerAuditLog({
+    workspaceId: grant.workspaceId, uid: input.approverUid, email: input.approverEmail, action: 'flo.emergency_access_approved',
+    entityType: 'floQuality', entityId: input.id,
+    details: { description: `Emergency Flo access approved for ${grant.minutes} minutes; ticket ${grant.ticket}`, before: null, after: { approvedByUid: input.approverUid } },
+  }, { db });
+  return approved;
 }
 
 export async function revokeEmergencyGrant(db: Firestore, input: {
@@ -576,20 +687,37 @@ export async function readFloContent(db: Firestore, input: {
   actorUid: string; actorEmail: string; executionId: string; mode: 'emergency' | 'shared_case';
   grantId?: string; feedbackId?: string; purpose: string;
 }): Promise<{ execution: FloExecutionRecord; diagnostics: FloDiagnostics | null; shared?: Record<string, unknown> }> {
-  const execution = await getFloExecution(db, input.executionId);
+  const snap = await db.collection(FLO_COLLECTIONS.executions).doc(input.executionId).get();
+  const execution = snap.exists ? (snap.data() as unknown as FloExecutionRecord) : null;
   if (!execution) throw Object.assign(new Error('Execution not found'), { status: 404, code: 'EXECUTION_NOT_FOUND' });
 
   if (input.mode === 'emergency') {
     if (!input.grantId) throw Object.assign(new Error('An emergency grant is required'), { status: 403, code: 'GRANT_REQUIRED' });
     const snap = await db.collection(FLO_COLLECTIONS.emergencyAccess).doc(input.grantId).get();
     const grant = snap.data() as unknown as EmergencyGrant | undefined;
-    if (!snap.exists || !grant || grant.workspaceId !== execution.workspaceId || emergencyState(grant) !== 'active' || (input.actorUid !== grant.actorUid && input.actorUid !== snap.data()?.approverUid)) {
+    // One authorization question, asked by the shared helper: workspace, state (pending/expired/revoked)
+    // *and* the grant's own `resource`, so a grant scoped to one execution cannot read another.
+    const decision = authorizeView({
+      mode: 'emergency', workspaceId: execution.workspaceId, executionId: input.executionId,
+      ...(snap.exists && grant ? { grant } : {}),
+    });
+    const forThisAdmin = Boolean(grant) && (input.actorUid === grant?.actorUid || input.actorUid === grant?.approvedByUid);
+    if (!decision.allowed || !forThisAdmin) {
       await logFloAccess(db, {
         actorUid: input.actorUid, actorEmail: input.actorEmail, mode: 'emergency', action: 'emergency_read',
         workspaceId: execution.workspaceId, executionId: input.executionId, purpose: input.purpose, outcome: 'denied',
         ...(input.grantId ? { grantId: input.grantId } : {}),
       });
-      throw Object.assign(new Error('This emergency grant is not active for you'), { status: 403, code: 'GRANT_INACTIVE' });
+      const refusal = decision.reason === 'not_approved'
+        ? { message: 'This emergency grant is waiting for a second admin to approve it', code: 'GRANT_PENDING_APPROVAL' }
+        : decision.reason === 'wrong_resource'
+          ? { message: 'This emergency grant is scoped to a different answer', code: 'GRANT_RESOURCE_MISMATCH' }
+          : decision.reason === 'wrong_workspace'
+            ? { message: 'This emergency grant is for another workspace', code: 'GRANT_INACTIVE' }
+            : decision.reason === 'expired' || decision.reason === 'revoked'
+              ? { message: 'This emergency grant is no longer active', code: 'GRANT_INACTIVE' }
+              : { message: 'This emergency grant is not active for you', code: 'GRANT_INACTIVE' };
+      throw Object.assign(new Error(refusal.message), { status: 403, code: refusal.code });
     }
     await logFloAccess(db, {
       actorUid: input.actorUid, actorEmail: input.actorEmail, mode: 'emergency', action: 'emergency_read',
@@ -620,161 +748,6 @@ export async function readFloContent(db: Firestore, input: {
 export async function listAccessLog(db: Firestore, limit = 200): Promise<Array<Record<string, unknown>>> {
   const snap = await db.collection(FLO_COLLECTIONS.accessLog).orderBy('at', 'desc').limit(Math.min(500, Math.max(1, limit))).get();
   return snap.docs.map(doc => doc.data() as Record<string, unknown>);
-}
-
-// ---------------------------------------------------------------------------------------------------
-// Reads for the developer pages
-// ---------------------------------------------------------------------------------------------------
-
-export interface ExecutionQuery { from: string; workspaceId?: string; limit?: number }
-
-export async function listFloExecutions(db: Firestore, query: ExecutionQuery): Promise<FloExecutionRecord[]> {
-  const limit = Math.min(1000, Math.max(1, query.limit ?? 500));
-  const collection = db.collection(FLO_COLLECTIONS.executions);
-  const base = query.workspaceId
-    ? collection.where('workspaceId', '==', query.workspaceId).where('createdAt', '>=', query.from)
-    : collection.where('createdAt', '>=', query.from);
-  const snap = await base.orderBy('createdAt', 'desc').limit(limit).get();
-  return snap.docs.map(doc => doc.data() as unknown as FloExecutionRecord).filter(record => record && record.executionId);
-}
-
-export async function getFloExecution(db: Firestore, executionId: string): Promise<FloExecutionRecord | null> {
-  const snap = await db.collection(FLO_COLLECTIONS.executions).doc(executionId).get();
-  return snap.exists ? (snap.data() as unknown as FloExecutionRecord) : null;
-}
-
-export async function listFloFeedback(db: Firestore, query: { from: string; workspaceId?: string; limit?: number }): Promise<Array<Record<string, unknown>>> {
-  const limit = Math.min(1000, Math.max(1, query.limit ?? 200));
-  const collection = db.collection(FLO_COLLECTIONS.feedback);
-  const base = query.workspaceId
-    ? collection.where('workspaceId', '==', query.workspaceId).where('createdAt', '>=', query.from)
-    : collection.where('createdAt', '>=', query.from);
-  const snap = await base.orderBy('createdAt', 'desc').limit(limit).get();
-  return snap.docs.map(doc => doc.data() as Record<string, unknown>);
-}
-
-export async function listProposalOutcomes(db: Firestore, executionId: string): Promise<Array<Record<string, unknown>>> {
-  const snap = await db.collection(FLO_COLLECTIONS.proposalOutcomes).where('executionId', '==', executionId).limit(200).get();
-  return snap.docs.map(doc => doc.data() as Record<string, unknown>);
-}
-
-export async function listFloOpportunities(db: Firestore): Promise<Array<Record<string, unknown>>> {
-  const snap = await db.collection(FLO_COLLECTIONS.opportunities).orderBy('lastSeen', 'desc').limit(500).get();
-  return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-}
-
-export async function decideOpportunity(db: Firestore, input: {
-  id: string; status: 'open' | 'investigating' | 'test_created' | 'issue_assigned' | 'resolved';
-  actorUid: string; issueUrl?: string; regressionCaseId?: string; assignee?: string;
-}): Promise<void> {
-  const ref = db.collection(FLO_COLLECTIONS.opportunities).doc(input.id);
-  const snap = await ref.get();
-  if (!snap.exists) throw Object.assign(new Error('Opportunity not found'), { status: 404 });
-  await ref.set({
-    status: input.status, updatedAt: new Date().toISOString(), updatedBy: input.actorUid,
-    ...(input.issueUrl ? { issueUrl: input.issueUrl } : {}),
-    ...(input.regressionCaseId ? { regressionCaseId: input.regressionCaseId } : {}),
-    ...(input.assignee ? { assignee: input.assignee } : {}),
-  }, { merge: true });
-}
-
-/** Recompute groups from a window and merge the stored queue states, so a change of detector never loses a row. */
-export function opportunitiesFrom(records: readonly FloExecutionRecord[], stored: ReadonlyArray<Record<string, unknown>> = []): Array<Record<string, unknown>> {
-  const groups = groupOpportunities(records);
-  const byFingerprint = new Map(stored.map(row => [String(row.fingerprint), row]));
-  const merged = groups.map(group => {
-    const row = byFingerprint.get(group.fingerprint);
-    byFingerprint.delete(group.fingerprint);
-    return {
-      ...group,
-      id: row?.id ?? `opp-${group.fingerprint.replace(/[^A-Za-z0-9:=-]/g, '-').slice(0, 120)}`,
-      status: row?.status ?? 'open',
-      ...(row?.assignee ? { assignee: row.assignee } : {}),
-      ...(row?.issueUrl ? { issueUrl: row.issueUrl } : {}),
-      ...(row?.regressionCaseId ? { regressionCaseId: row.regressionCaseId } : {}),
-    };
-  });
-  return [...merged, ...byFingerprint.values()];
-}
-
-// ---------------------------------------------------------------------------------------------------
-// Retention sweep (D1/D3)
-// ---------------------------------------------------------------------------------------------------
-
-export interface RetentionSweepResult {
-  diagnosticsCleared: number;
-  executionsDeleted: number;
-  feedbackRedacted: number;
-  ticketsRedacted: number;
-  proposalsExpired: number;
-}
-
-/**
- * Apply D1/D3. Never touches the ledger, the accounting audit or the security audit. Diagnostics go
- * first (30 days), then metadata (90 days); customer-shared support content goes 30 days after the case
- * closes. A closed/resolved ticket's close time is recorded on the feedback row the first time it is seen.
- */
-export async function sweepFloRetention(db: Firestore, now: Date = new Date()): Promise<RetentionSweepResult> {
-  const result: RetentionSweepResult = { diagnosticsCleared: 0, executionsDeleted: 0, feedbackRedacted: 0, ticketsRedacted: 0, proposalsExpired: 0 };
-
-  const executions = await db.collection(FLO_COLLECTIONS.executions).limit(1000).get();
-  for (const doc of executions.docs) {
-    const record = doc.data() as unknown as FloExecutionRecord;
-    if (retentionExpired(record.retention?.diagnosticsExpiresAt, now) && record.diagnostics) {
-      await doc.ref.set({ diagnostics: null, updatedAt: now.toISOString() }, { merge: true });
-      result.diagnosticsCleared += 1;
-    }
-    if (retentionExpired(record.retention?.metadataExpiresAt, now)) {
-      await doc.ref.delete();
-      result.executionsDeleted += 1;
-    }
-  }
-
-  const feedback = await db.collection(FLO_COLLECTIONS.feedback).limit(1000).get();
-  for (const doc of feedback.docs) {
-    const row = doc.data() as Record<string, unknown>;
-    const ticketId = typeof row.ticketId === 'string' ? row.ticketId : undefined;
-    let closedAt = typeof row.closedAt === 'string' ? row.closedAt : null;
-    if (ticketId && !closedAt) {
-      const ticket = await db.collection('supportTickets').doc(ticketId).get();
-      const status = ticket.data()?.status;
-      if (status === 'closed' || status === 'resolved') {
-        closedAt = String(ticket.data()?.updatedAt ?? now.toISOString());
-        await doc.ref.set({ closedAt, contentExpiresAt: supportContentExpiresAt(closedAt) }, { merge: true });
-      }
-    }
-    if (closedAt && retentionExpired(typeof row.contentExpiresAt === 'string' ? row.contentExpiresAt : supportContentExpiresAt(closedAt), now)) {
-      await doc.ref.set({ shared: {}, note: null, redactedAt: now.toISOString(), contentExpiresAt: null, updatedAt: now.toISOString() }, { merge: true });
-      result.feedbackRedacted += 1;
-      if (ticketId) {
-        const messages = await db.collection('supportMessages').where('ticketId', '==', ticketId).limit(50).get();
-        for (const message of messages.docs) {
-          if (message.data()?.body !== '[removed after the 30-day support retention]') {
-            await message.ref.set({ body: '[removed after the 30-day support retention]' }, { merge: true });
-          }
-        }
-        result.ticketsRedacted += 1;
-      }
-    }
-  }
-
-  const pending = await db.collection(FLO_COLLECTIONS.proposalOutcomes).where('state', '==', 'pending').limit(500).get();
-  for (const doc of pending.docs) {
-    const row = doc.data() as Record<string, unknown>;
-    const createdAt = typeof row.createdAt === 'string' ? new Date(row.createdAt).getTime() : 0;
-    if (!createdAt || now.getTime() - createdAt < DAY_MS) continue;
-    const executionId = String(row.executionId ?? '');
-    const stepId = String(row.stepId ?? '');
-    if (!executionId || !stepId) continue;
-    await doc.ref.set({ state: 'expired', decidedAt: now.toISOString(), updatedAt: now.toISOString() }, { merge: true });
-    try {
-      await recordProposalOutcome(db, { workspaceId: String(row.workspaceId ?? ''), executionId, stepId, outcome: 'expired' });
-    } catch {
-      // The link is expired either way; its execution row is best-effort.
-    }
-    result.proposalsExpired += 1;
-  }
-  return result;
 }
 
 // ---------------------------------------------------------------------------------------------------

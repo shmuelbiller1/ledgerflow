@@ -90,14 +90,23 @@ export interface EmergencyGrant {
   id: string;
   workspaceId: string;
   resource?: string;
+  /** The admin who opened the request. */
   actorUid: string;
   reason: EmergencyReason;
   ticket: string;
   justification: string;
   createdAt: string;
+  /** When the access window closes; set when a second admin approves, so the window starts then. */
   expiresAt: string;
   minutes: EmergencyMinutes;
-  status: 'active' | 'expired' | 'revoked';
+  /**
+   * A new grant is `pending_approval` and reveals nothing: the approving admin must be a *different*
+   * signed-in admin, and only their own session can approve. `active` is only ever reached that way.
+   */
+  status: 'pending_approval' | 'active' | 'expired' | 'revoked';
+  /** The second admin who approved it, with the moment they did. */
+  approvedByUid?: string;
+  approvedAt?: string;
   readOnly: true;
   exportsAllowed: false;
   /** It may reveal data that already exists; it never turns recording on. */
@@ -109,10 +118,12 @@ export interface EmergencyGrant {
   revocationReason?: string;
 }
 
-export type EmergencyState = 'active' | 'expired' | 'revoked';
+export type EmergencyState = 'active' | 'pending_approval' | 'expired' | 'revoked';
 
 export function emergencyState(grant: Pick<EmergencyGrant, 'status' | 'expiresAt'>, now: Date = new Date()): EmergencyState {
   if (grant.status === 'revoked') return 'revoked';
+  // Not approved yet: it neither expires nor grants anything until a second admin approves it.
+  if (grant.status === 'pending_approval') return 'pending_approval';
   const expires = new Date(grant.expiresAt);
   if (Number.isNaN(expires.getTime()) || expires.getTime() <= now.getTime()) return 'expired';
   return 'active';
@@ -123,7 +134,7 @@ export interface AccessDecision {
   mode: FloAccessMode;
   /** What may be shown: metadata, the customer's shared case, or the scoped resource. */
   data: 'metadata' | 'shared_case' | 'scoped_resource';
-  reason: 'ok' | 'expired' | 'revoked' | 'wrong_workspace' | 'wrong_resource' | 'metadata_only';
+  reason: 'ok' | 'expired' | 'revoked' | 'not_approved' | 'wrong_workspace' | 'wrong_resource' | 'metadata_only';
 }
 
 /**
@@ -151,6 +162,7 @@ export function authorizeView(input: {
   if (!grant) return { allowed: false, mode: 'emergency', data: 'scoped_resource', reason: 'revoked' };
   if (grant.workspaceId !== input.workspaceId) return { allowed: false, mode: 'emergency', data: 'scoped_resource', reason: 'wrong_workspace' };
   const state = emergencyState(grant, now);
+  if (state === 'pending_approval') return { allowed: false, mode: 'emergency', data: 'scoped_resource', reason: 'not_approved' };
   if (state === 'expired') return { allowed: false, mode: 'emergency', data: 'scoped_resource', reason: 'expired' };
   if (state === 'revoked') return { allowed: false, mode: 'emergency', data: 'scoped_resource', reason: 'revoked' };
   if (grant.resource && input.executionId && grant.resource !== input.executionId) {
@@ -168,7 +180,7 @@ export function maskId(value: string, prefix = 'org'): string {
   return `${prefix}_${visible}${visible ? '…' : ''}${digest}`;
 }
 
-export type AccessAction = 'view_overview' | 'view_execution' | 'view_diagnostics' | 'view_feedback' | 'view_access_history' | 'create_emergency' | 'revoke_emergency' | 'emergency_read' | 'create_regression_test' | 'decide_opportunity';
+export type AccessAction = 'view_overview' | 'view_execution' | 'view_diagnostics' | 'view_feedback' | 'view_access_history' | 'create_emergency' | 'approve_emergency' | 'revoke_emergency' | 'emergency_read' | 'create_regression_test' | 'decide_opportunity';
 
 export interface AccessLogInput {
   actorUid: string;

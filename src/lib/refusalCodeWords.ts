@@ -44,6 +44,9 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   GRANT_REQUIRED: {
     en: { title: 'This needs a named emergency grant', remedy: 'Open an emergency access grant for this ticket first; the read is then logged with your name and purpose.' },
     he: { title: 'נדרש היתר גישה חירום מפורש', remedy: 'יש לפתוח קודם היתר גישה חירום לפנייה הזו; הקריאה תירשם לאחר מכן עם שמכם ומטרתה.' } },
+  GRANT_INACTIVE: {
+    en: { title: 'That emergency grant is not open', remedy: 'A grant has to be approved by a second admin and used before its minutes run out. Open a new request with a fresh sign-in.' },
+    he: { title: 'היתר הגישה אינו בתוקף', remedy: 'היתר צריך אישור של מנהל נוסף ושימוש לפני שהדקות נגמרות. יש לפתוח בקשה חדשה לאחר התחברות מחדש.' } },
   WORKSPACE_NOT_FOUND: {
     en: { title: 'These books could not be found', remedy: 'They may have been deleted, or you were removed from them. Choose another company from the menu.' },
     he: { title: 'הספרים לא נמצאו', remedy: 'ייתכן שנמחקו או שהוסרתם מהם. יש לבחור חברה אחרת מהתפריט.' } },

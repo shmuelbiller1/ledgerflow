@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import { runCommand } from '../../lib/runCommand';
+import { useUiLanguage } from '../../lib/i18n/useUiLanguage';
+import ExpandableSection from '../ui/ExpandableSection';
 import { useAssistantText } from './assistantText';
 
 /**
@@ -24,6 +26,8 @@ interface Options {
 export function FloDataSettings({ workspaceId }: { workspaceId: string }) {
   const id = useId();
   const t = useAssistantText();
+  // The server sends the retention notice in both languages; the reader's choice decides which one is shown.
+  const language = useUiLanguage();
   const [options, setOptions] = useState<Options | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -61,15 +65,15 @@ export function FloDataSettings({ workspaceId }: { workspaceId: string }) {
   };
 
   const canSetPolicy = options?.role === 'owner' || options?.role === 'accountant';
-  return <details className="rounded-lg border border-[var(--line)] p-3 text-sm">
-    <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-[var(--text)]">{t('Flo data settings')}</summary>
-    <div className="mt-2 space-y-3 text-[var(--muted)]">
-      {(error || loadFailed) && <p role="status" className="text-rose-700 dark:text-rose-400">{error || t('The data settings could not be loaded.')}</p>}
-      {notice && <p role="status" className="text-emerald-700 dark:text-emerald-400">{notice}</p>}
+  // The one shared disclosure primitive (docs/DESIGN_SYSTEM.md): a hand-rolled disclosure is retired.
+  return <ExpandableSection title={t('Flo data settings')}>
+    <div className="space-y-3 text-sm text-[var(--muted)]">
+      {(error || loadFailed) && <p role="status" className="text-[var(--neg)]">{error || t('The data settings could not be loaded.')}</p>}
+      {notice && <p role="status" className="text-[var(--pos)]">{notice}</p>}
       <label htmlFor={`${id}-diagnostics`} className="block font-semibold text-[var(--text)]">{t('Answers kept for quality')}
         <select id={`${id}-diagnostics`} value={options?.diagnosticsPreference ?? 'default'} disabled={!options || busy}
           onChange={event => void savePreference(event.target.value as Preference)}
-          className="mt-1 min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]">
+          className="input-field mt-1 w-full">
           <option value="default">{t('Default for my plan')}</option>
           <option value="on">{t('On: keep cleaned diagnostics')}</option>
           <option value="off">{t('Off: keep metadata only')}</option>
@@ -80,14 +84,14 @@ export function FloDataSettings({ workspaceId }: { workspaceId: string }) {
       <label htmlFor={`${id}-policy`} className="block font-semibold text-[var(--text)]">{t('Who may share book content with support')}
         <select id={`${id}-policy`} value={options?.policy ?? 'members'} disabled={!options || busy || !canSetPolicy}
           onChange={event => void savePolicy(event.target.value as Policy)}
-          className="mt-1 min-h-11 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]">
+          className="input-field mt-1 w-full">
           <option value="members">{t('Anyone with a writing role')}</option>
           <option value="managers">{t('Owners and accountants only')}</option>
           <option value="off">{t('Nobody')}</option>
         </select>
       </label>
       {!canSetPolicy && <p>{t('Only an owner or accountant can change this.')}</p>}
-      {options && <p className="text-xs">{options.retention.en.retention} {options.retention.en.training}</p>}
+      {options && <p className="text-xs">{options.retention[language].retention} {options.retention[language].training}</p>}
     </div>
-  </details>;
+  </ExpandableSection>;
 }

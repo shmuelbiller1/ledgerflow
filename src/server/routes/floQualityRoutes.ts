@@ -25,13 +25,16 @@ import type { FloSignalCode } from '../../lib/floQuality/types';
 import { accountingQuality, floOverview, promptModelComparison } from '../../lib/floQuality/metrics';
 import { DEFAULT_SHARE, FEEDBACK_CATEGORIES, contentSharingDecision, sharingExplanation } from '../../lib/floQuality/feedback';
 import { verifyAccessLogChain, type AccessLogEntry, type EmergencyMinutes, type EmergencyReason } from '../../lib/floQuality/access';
-import { buildRegressionCase, renderCaseYaml } from '../../lib/floQuality/regression';
+import { buildRegressionCase, caseIdFromSignal, renderCaseYaml } from '../../lib/floQuality/regression';
 import {
-  createEmergencyGrant, decideOpportunity, getFloExecution, listAccessLog, listEmergencyGrants,
-  listFloExecutions, listFloFeedback, listFloOpportunities, listProposalOutcomes, logFloAccess,
-  opportunitiesFrom, readFloContent, recordFloFeedback, recordProposalOutcome, revokeEmergencyGrant,
+  approveEmergencyGrant, createEmergencyGrant, listAccessLog, listEmergencyGrants, logFloAccess,
+  readFloContent, recordFloFeedback, recordProposalOutcome, revokeEmergencyGrant,
   workspaceQualitySettings, writeContentSharingPolicy, writeDiagnosticsPreference,
 } from '../services/floQualityService';
+import {
+  decideOpportunity, getFloExecution, listFloExecutionsWindow, listFloFeedback, listFloFeedbackWindow,
+  listFloOpportunities, listProposalOutcomes, opportunitiesFrom,
+} from '../services/floQualityReads';
 import { auditFloAccess, maskExecutionForDeveloper } from '../services/floQualityInspection';
 
 const feedbackBody = z.object({
@@ -199,19 +202,24 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
       const days = daysQuery(req.query.days);
       const from = daysAgo(days);
       const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId : undefined;
-      const [records, feedback, stored] = await Promise.all([
-        listFloExecutions(live, { from, ...(workspaceId ? { workspaceId } : {}) }),
-        listFloFeedback(live, { from, ...(workspaceId ? { workspaceId } : {}) }),
-        listFloOpportunities(live),
+      // The window, in pages: the totals below are totals of the period, not of its first page. The queue
+      // is read for the same workspace and window, so a filtered page shows only its own opportunities.
+      const [executionRead, feedbackRead, stored] = await Promise.all([
+        listFloExecutionsWindow(live, { from, ...(workspaceId ? { workspaceId } : {}) }),
+        listFloFeedbackWindow(live, { from, ...(workspaceId ? { workspaceId } : {}) }),
+        listFloOpportunities(live, { from, ...(workspaceId ? { workspaceId } : {}) }),
       ]);
+      const records = executionRead.rows;
+      const feedback = feedbackRead.rows;
       const me = actor(req);
       await logFloAccess(live, { ...me, mode: 'standard', action: 'view_overview', workspaceId: workspaceId ?? 'all', purpose: `overview, ${days} days` });
       res.json({
         status: 'success', days, sample: records.length,
+        truncated: { executions: executionRead.truncated, feedback: feedbackRead.truncated },
         overview: floOverview(records, feedback as unknown as FeedbackRatingRow[], { from, to: new Date().toISOString(), days }),
         accounting: accountingQuality(records),
         promptModel: promptModelComparison(records, feedback as unknown as FeedbackRatingRow[]),
-        opportunities: opportunitiesFrom(records, stored),
+        opportunities: opportunitiesFrom(records, stored, { storedOnly: !workspaceId, ...(workspaceId ? { workspaceId } : {}) }),
         executions: records.map(maskExecutionForDeveloper),
       });
     } catch (error) { send(res, error); }
@@ -308,21 +316,35 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
         justification: z.string().min(30).max(2000),
         minutes: z.union([z.literal(5), z.literal(15), z.literal(30)]),
         resource: z.string().min(1).max(200).optional(),
-        approverUid: z.string().min(1).max(128),
-        authenticatedAt: z.string().max(40).optional(),
       }).strict().safeParse(req.body);
       if (!parsed.success) throw Object.assign(new Error('Check the grant details'), { status: 400, code: 'INVALID_INPUT' });
       const me = actor(req);
       const user = requestUser(req);
+      // Freshness and the approver both come from the session, never from the body: a client cannot claim
+      // it just signed in, and it cannot name the second admin who is supposed to approve the request.
       const grant = await createEmergencyGrant(live, {
         ...parsed.data,
         reason: parsed.data.reason as EmergencyReason,
         minutes: parsed.data.minutes as EmergencyMinutes,
         actorUid: me.actorUid, actorEmail: me.actorEmail,
         aal: typeof user.aal === 'string' ? user.aal : undefined,
-        authenticatedAt: parsed.data.authenticatedAt ?? (typeof user.auth_time === 'number' ? new Date(user.auth_time * 1000).toISOString() : undefined),
+        authenticatedAt: typeof user.auth_time === 'number' ? new Date(user.auth_time * 1000).toISOString() : undefined,
       });
-      res.status(201).json({ status: 'success', grant });
+      res.status(201).json({ status: 'success', grant, pendingApproval: true });
+    } catch (error) { send(res, error); }
+  });
+
+  /**
+   * The second signature. Only a *different* signed-in admin can approve, and the approver's identity is
+   * their session's — nothing in the body decides it. Until this answers, the grant reveals nothing.
+   */
+  app.post('/api/v1/admin/flo/emergency/:grantId/approve', authenticate, requireAdmin, async (req, res) => {
+    try {
+      const me = actor(req);
+      const grant = await approveEmergencyGrant(live, {
+        id: String(req.params.grantId), approverUid: me.actorUid, approverEmail: me.actorEmail,
+      });
+      res.json({ status: 'success', grant });
     } catch (error) { send(res, error); }
   });
 
@@ -374,7 +396,7 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
       if (!opportunity) throw Object.assign(new Error('Opportunity not found'), { status: 404 });
       const me = actor(req);
       const built = buildRegressionCase({
-        id: `${String(opportunity.code ?? 'signal').toLowerCase()}-${Date.now().toString(36)}`,
+        id: caseIdFromSignal(opportunity.code, Date.now().toString(36)),
         title: `Regression for ${String(opportunity.code ?? 'signal')}`,
         createdFrom: { kind: 'opportunity', reference: String(req.params.id) },
         ...(typeof opportunity.code === 'string' ? { signal: opportunity.code as FloSignalCode } : {}),

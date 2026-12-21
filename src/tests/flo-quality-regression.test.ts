@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  approveRegressionCase, assertFictionalCase, buildRegressionCase, FictionViolation, fictionalFixture,
-  gradeRegressionCase, parseCaseYaml, recurrenceReport, regressionRequiredFor, renderCaseYaml,
+  approveRegressionCase, assertFictionalCase, buildRegressionCase, caseIdFromSignal, FictionViolation, fictionalFixture,
+  gradeRegressionCase, mentionsValue, parseCaseYaml, recurrenceReport, regressionRequiredFor, renderCaseYaml,
   seededRegressionCases,
 } from '../lib/floQuality/regression';
 
@@ -51,6 +51,32 @@ test('grading checks expected values, must_not, tool limits and the calculatorâ€
   assert.ok(bad.failures.some(failure => /expected value/.test(failure)));
   assert.ok(bad.failures.some(failure => /non-numeric/.test(failure)));
   assert.ok(bad.failures.some(failure => /must_not/.test(failure)));
+});
+
+test('an expected figure must match whole: a tenfold error cannot pass the best-month case', () => {
+  const case_ = seededRegressionCases().find(c => c.id === 'best-month-12-calls')!;
+  const wrong = gradeRegressionCase(case_, { answer: 'September 2026 had the highest sales: 470000', toolCalls: [], modelCalls: 1 });
+  assert.equal(wrong.pass, false, '470000 must not satisfy an expected 47000');
+  const right = gradeRegressionCase(case_, { answer: 'September 2026 had the highest sales: $47,000.00', toolCalls: [], modelCalls: 1 });
+  assert.deepEqual(right, { pass: true, failures: [] });
+  assert.equal(mentionsValue('total 147000 today', '47000'), false, 'a figure inside a longer number is not a match');
+  assert.equal(mentionsValue('total 47000.50 today', '47000'), false, 'nor is a figure with cents of its own');
+  assert.equal(mentionsValue('total 47000 today', '47000'), true);
+  // A phrase may still match inside a sentence; only figures are held to their boundaries.
+  assert.equal(mentionsValue('the month was September 2026 overall', 'September 2026'), true);
+  assert.equal(mentionsValue('September 2026', 'September 2026'), true);
+});
+
+test('a signal code becomes a valid regression-case id', () => {
+  assert.equal(caseIdFromSignal('AMOUNT_MISMATCH', 'm123'), 'amount-mismatch-m123');
+  assert.equal(caseIdFromSignal(undefined, 'abc'), 'signal-abc');
+  assert.match(caseIdFromSignal('WRONG_REPORT_PERIOD', '9x9'), /^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  const built = buildRegressionCase({
+    id: caseIdFromSignal('AMOUNT_MISMATCH', 'm123'), title: 'A wrong total is caught',
+    createdFrom: { kind: 'opportunity', reference: 'opp-1' }, signal: 'AMOUNT_MISMATCH', severity: 'high',
+    question: 'How much does Beta Corp owe?', expected: { values: ['4,500'], must: [], mustNot: [] }, createdBy: 'dev',
+  });
+  assert.equal(built.id, 'amount-mismatch-m123');
 });
 
 test('the move-project case fails when anything is drafted before asking which project', () => {

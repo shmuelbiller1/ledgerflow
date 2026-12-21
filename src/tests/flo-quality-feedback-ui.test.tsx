@@ -2,7 +2,7 @@ import './helpers/dom';
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AssistantMessage } from '../components/intelligence/AssistantMessage';
 
 afterEach(() => cleanup());
@@ -70,4 +70,53 @@ test('a workspace policy that forbids sharing disables the content box and says 
   const box = screen.getByRole('checkbox', { name: /Your question and Flo’s answer/ }) as HTMLInputElement;
   assert.equal(box.disabled, true);
   assert.equal(box.checked, false);
+});
+
+test('a note written under “Not helpful” is never posted after switching to “Helpful”', async () => {
+  const calls = stubFetch();
+  render(<AssistantMessage message={answer} question="Was INV-1003 paid?" workspaceId="w" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Not helpful' }));
+  const dialog = await screen.findByRole('dialog');
+  const inside = within(dialog);
+  await waitFor(() => assert.ok(inside.getByText('Wrong calculation')));
+  fireEvent.click(inside.getByRole('checkbox', { name: 'Wrong calculation' }));
+  fireEvent.change(inside.getByLabelText(/Anything else/), { target: { value: 'The total looks wrong.' } });
+  // Switching the rating hides the note and the categories: neither may leave the browser unseen.
+  fireEvent.click(inside.getByRole('button', { name: 'Helpful' }));
+  assert.equal(inside.queryByLabelText(/Anything else/), null);
+  assert.equal(inside.queryByText('Wrong calculation'), null);
+  fireEvent.click(inside.getByRole('button', { name: 'Send' }));
+  await inside.findByText(/ABCD1234/);
+  const post = calls.find(call => call.path.endsWith('/flo/feedback') && call.body);
+  assert.ok(post?.body);
+  assert.equal(post.body.rating, 'up');
+  assert.equal(post.body.note, undefined, 'a hidden note is not sent');
+  assert.equal(post.body.categories, undefined, 'hidden categories are not sent');
+});
+
+test('Escape asks before throwing away a half-written report, and closes when it is empty', async () => {
+  stubFetch();
+  render(<AssistantMessage message={answer} question="Was INV-1003 paid?" workspaceId="w" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Not helpful' }));
+  assert.ok(await screen.findByRole('dialog'));
+  await waitFor(() => assert.ok(within(screen.getByRole('dialog')).getByText('Wrong calculation')));
+  // Nothing written yet: Escape closes the dialog (through the shared dialog lifecycle).
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+  await waitFor(() => assert.equal(screen.queryByRole('dialog'), null));
+
+  fireEvent.click(screen.getByRole('button', { name: 'Not helpful' }));
+  const reopened = await screen.findByRole('dialog');
+  const inside = within(reopened);
+  await waitFor(() => assert.ok(inside.getByText('Wrong calculation')));
+  fireEvent.change(inside.getByLabelText(/Anything else/), { target: { value: 'Still working on this' } });
+  const confirm = window.confirm;
+  let asked = false;
+  window.confirm = (() => { asked = true; return false; }) as typeof window.confirm;
+  try {
+    fireEvent.keyDown(reopened, { key: 'Escape' });
+    assert.equal(asked, true, 'a dirty report asks before closing');
+    assert.ok(screen.queryByRole('dialog'), 'and stays open when the person says no');
+  } finally {
+    window.confirm = confirm;
+  }
 });

@@ -135,12 +135,21 @@ export interface AccountingQuality {
   codeWithoutAi: Rate;
 }
 
-function decided(records: readonly FloExecutionRecord[], pick: (record: FloExecutionRecord) => { pass: number; fail: number }): Rate {
+/**
+ * The rate over the checks that actually ran. `pick` returns both sides, so each caller states which one
+ * is its numerator: a *match* rate counts PASS, a *failure* or *mismatch* rate counts FAIL over the same
+ * denominator (PASS + FAIL, never the `unknown` checks, and never "all executions").
+ */
+function decided(
+  records: readonly FloExecutionRecord[],
+  pick: (record: FloExecutionRecord) => { pass: number; fail: number },
+  side: 'pass' | 'fail' = 'pass',
+): Rate {
   let numerator = 0;
   let denominator = 0;
   for (const record of records) {
     const value = pick(record);
-    numerator += value.pass;
+    numerator += value[side];
     denominator += value.pass + value.fail;
   }
   return rate(numerator, denominator);
@@ -165,10 +174,11 @@ export function accountingQuality(records: readonly FloExecutionRecord[]): Accou
   const duplicatesPrevented = records.reduce((sum, record) => sum + record.proposal.duplicatePrevented, 0);
   const duplicateDrafts = records.reduce((sum, record) => sum + (record.proposal.duplicatePrevented > 0 ? 0 : 0), 0);
   return {
+    // Failure indicators count FAIL; the period/basis rates below count PASS (they are match rates).
     amountVerificationFailure: decided(records, record => ({
       pass: record.verification.amount === 'pass' ? 1 : 0,
       fail: record.verification.amount === 'fail' ? 1 : 0,
-    })),
+    }), 'fail'),
     periodMatch: decided(records, record => ({
       pass: record.verification.period === 'pass' ? 1 : 0,
       fail: record.verification.period === 'fail' ? 1 : 0,
@@ -180,11 +190,11 @@ export function accountingQuality(records: readonly FloExecutionRecord[]): Accou
     currencyMismatch: decided(records, record => ({
       pass: record.verification.currency === 'pass' ? 1 : 0,
       fail: record.verification.currency === 'fail' ? 1 : 0,
-    })),
+    }), 'fail'),
     entityCorrection: decided(records, record => ({
       pass: record.verification.entity === 'pass' ? 1 : 0,
       fail: record.verification.entity === 'fail' ? 1 : 0,
-    })),
+    }), 'fail'),
     draftAcceptance: rate(acceptedUnchanged, acceptedUnchanged + edited + rejected),
     draftCorrection: rate(edited, acceptedUnchanged + edited + rejected),
     paidDocumentAttempts: codes.filter(code => /PAID|IMMUTABLE|RECONCILED/.test(code)).length,
@@ -225,7 +235,7 @@ export function promptModelComparison(records: readonly FloExecutionRecord[], fe
     const amount = decided(rows, record => ({
       pass: record.verification.amount === 'pass' ? 1 : 0,
       fail: record.verification.amount === 'fail' ? 1 : 0,
-    }));
+    }), 'fail');
     const costs = rows.map(record => record.cost.cents).filter((value): value is number => typeof value === 'number');
     return {
       promptVersion,

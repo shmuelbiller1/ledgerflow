@@ -433,13 +433,14 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 255 as
     );
   });
 
-  test('verifies cron-endpoint secret gate and all 17 scheduled-job registry definitions & failure isolation', async () => {
+  test('verifies cron-endpoint secret gate and all 18 scheduled-job registry definitions & failure isolation', async () => {
     assert.equal(CRON_SCHEDULES.length, 1);
     assert.equal(CRON_SCHEDULES[0].id, 'daily');
     assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
-    // 16 since #1335 registered `platformGrantExpiry` alongside the original 15 daily jobs.
-    assert.equal(BACKGROUND_JOBS.length, 17);
-    assert.equal(jobsFor('daily').length, 17);
+    // 18 since FLO-Q (#1456) registered `floQualityRetention` beside the original 15 daily jobs and
+    // #1335's `platformGrantExpiry`.
+    assert.equal(BACKGROUND_JOBS.length, 18);
+    assert.equal(jobsFor('daily').length, 18);
 
     const seenIds = new Set<string>();
     for (const job of BACKGROUND_JOBS) {

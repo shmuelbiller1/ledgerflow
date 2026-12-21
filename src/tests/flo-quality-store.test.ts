@@ -10,74 +10,15 @@ import assert from 'node:assert/strict';
 import type { Firestore } from '../server/db/firestore';
 import type { RequestUser } from '../server/auth/requestUser';
 import { floVersions } from '../lib/floQuality/versions';
+import { floQualityMemoryDb as memoryDb, type Row } from './helpers/floQualityMemoryDb';
 import { verifyAccessLogChain, type AccessLogEntry } from '../lib/floQuality/access';
 import type { FloTurnFacts } from '../lib/floQuality/types';
 import {
-  createEmergencyGrant, logFloAccess, readFloContent, recordFloExecution, recordFloFeedback, sweepFloRetention,
+  approveEmergencyGrant, createEmergencyGrant, floConsentFor, logFloAccess, readFloContent, recordFloExecution,
+  recordFloFeedback, recordProposalDrafted, recordProposalOutcome,
 } from '../server/services/floQualityService';
+import { sweepFloRetention } from '../server/services/floRetentionService';
 
-type Row = Record<string, unknown>;
-
-/** A tiny Firestore: documents in a Map, equality where-clauses and a single orderBy. */
-function memoryDb() {
-  const store = new Map<string, Map<string, Row>>();
-  const rows = (collection: string) => {
-    if (!store.has(collection)) store.set(collection, new Map());
-    return store.get(collection)!;
-  };
-  const matches = (row: Row, filters: Array<[string, unknown]>) => filters.every(([field, value]) => row[field] === value);
-  const query = (collection: string, filters: Array<[string, unknown]> = [], order?: { field: string; direction: 'asc' | 'desc' }, max?: number) => {
-    const result = {
-      where: (field: string, _op: string, value: unknown) => query(collection, [...filters, [field, value]], order, max),
-      orderBy: (field: string, direction: 'asc' | 'desc' = 'asc') => query(collection, filters, { field, direction }, max),
-      limit: (count: number) => query(collection, filters, order, count),
-      get: async () => {
-        let docs = [...rows(collection).entries()].filter(([, row]) => matches(row, filters));
-        if (order) {
-          docs = docs.sort(([, a], [, b]) => {
-            const left = String(a[order.field] ?? '');
-            const right = String(b[order.field] ?? '');
-            return order.direction === 'desc' ? right.localeCompare(left) : left.localeCompare(right);
-          });
-        }
-        if (max !== undefined) docs = docs.slice(0, max);
-        return { docs: docs.map(([id, row]) => ({ id, exists: true, data: () => row, ref: docRef(collection, id) })) };
-      },
-    };
-    return result;
-  };
-  const docRef = (collection: string, id: string) => ({
-    id,
-    get: async () => {
-      const row = rows(collection).get(id);
-      return { exists: Boolean(row), id, data: () => row, ref: docRef(collection, id) };
-    },
-    set: async (row: Row, options?: { merge?: boolean }) => {
-      const previous = rows(collection).get(id);
-      rows(collection).set(id, options?.merge ? { ...(previous ?? {}), ...row } : { ...row });
-    },
-    delete: async () => { rows(collection).delete(id); },
-  });
-  const collection = (name: string) => ({ ...query(name), doc: (id: string) => docRef(name, id), where: (field: string, _op: string, value: unknown) => query(name, [[field, value]]) });
-  const db = {
-    collection,
-    batch: () => {
-      const work: Array<() => Promise<void>> = [];
-      return {
-        set: (ref: { set: (row: Row, options?: { merge?: boolean }) => Promise<void> }, row: Row, options?: { merge?: boolean }) => { work.push(() => ref.set(row, options)); },
-        commit: async () => { for (const step of work) await step(); },
-      };
-    },
-    runTransaction: async (work: (tx: {
-      get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>;
-      set: (ref: { set: (row: Row, options?: { merge?: boolean }) => Promise<void> }, row: Row, options?: { merge?: boolean }) => Promise<void>;
-    }) => Promise<unknown>) => work({
-      get: ref => ref.get(),
-      set: (ref, row, options) => ref.set(row, options),
-    }),
-  } as unknown as Firestore;
-  return { db, rows };
-}
 
 const facts: FloTurnFacts = {
   path: 'model', ok: true, answered: true, fallbackReasons: [], retryReasons: [], tools: [],
@@ -205,21 +146,57 @@ test('emergency access needs a second admin, expires on its own, and logs the re
   const request = {
     workspaceId: 'w', ticket: 'SUP-41', reason: 'bug_investigation' as const,
     justification: 'The customer reported a wrong total and asked us to inspect this answer.', minutes: 15 as const,
-    actorUid: 'admin1', actorEmail: 'a@ledgerflow.test', approverUid: 'admin2', aal: 'aal2',
+    actorUid: 'admin1', actorEmail: 'a@ledgerflow.test', aal: 'aal2',
     authenticatedAt: new Date().toISOString(),
   };
-  await assert.rejects(createEmergencyGrant(db, { ...request, approverUid: 'admin1' }), /second admin/i);
-  const grant = await createEmergencyGrant(db, request);
-  assert.equal(grant.status, 'active');
+  const pending = await createEmergencyGrant(db, request);
+  // Nobody names their own approver: a new grant reveals nothing until a different admin approves it.
+  assert.equal(pending.status, 'pending_approval');
+  await assert.rejects(readFloContent(db, {
+    actorUid: 'admin1', actorEmail: 'a@ledgerflow.test', executionId: 'flo-exec-5', mode: 'emergency',
+    grantId: pending.id, purpose: 'SUP-41',
+  }), /second admin/i);
+  await assert.rejects(approveEmergencyGrant(db, { id: pending.id, approverUid: 'admin1', approverEmail: 'a@ledgerflow.test' }), /second admin/i);
+  const approved = await approveEmergencyGrant(db, { id: pending.id, approverUid: 'admin2', approverEmail: 'b@ledgerflow.test' });
+  assert.equal(approved.status, 'active');
+  assert.equal(approved.approvedByUid, 'admin2');
   const read = await readFloContent(db, {
     actorUid: 'admin1', actorEmail: 'a@ledgerflow.test', executionId: 'flo-exec-5', mode: 'emergency',
-    grantId: grant.id, purpose: 'SUP-41',
+    grantId: approved.id, purpose: 'SUP-41',
   });
   assert.ok(read.diagnostics?.text);
   await assert.rejects(readFloContent(db, {
     actorUid: 'admin3', actorEmail: 'c@ledgerflow.test', executionId: 'flo-exec-5', mode: 'emergency',
-    grantId: grant.id, purpose: 'not mine',
+    grantId: approved.id, purpose: 'not mine',
   }), /not active for you/);
+});
+
+test('a grant scoped to one answer cannot read another answer in the same workspace', async () => {
+  const { db } = memoryDb();
+  await seedWorkspace(db);
+  for (const executionId of ['flo-exec-scope-a', 'flo-exec-scope-b']) {
+    await recordFloExecution(db, {
+      executionId, workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+      versions: floVersions({}), consent: { level: 'cleaned', source: 'default', policyVersion: 'flo-policy-1' },
+      rawText: { question: 'q', answer: 'a' },
+    });
+  }
+  const pending = await createEmergencyGrant(db, {
+    workspaceId: 'w', ticket: 'SUP-42', reason: 'bug_investigation' as const,
+    justification: 'The customer reported a wrong total and asked us to inspect one answer only.',
+    minutes: 5 as const, resource: 'flo-exec-scope-a',
+    actorUid: 'admin1', actorEmail: 'a@ledgerflow.test', aal: 'aal2', authenticatedAt: new Date().toISOString(),
+  });
+  const grant = await approveEmergencyGrant(db, { id: pending.id, approverUid: 'admin2', approverEmail: 'b@ledgerflow.test' });
+  const allowed = await readFloContent(db, {
+    actorUid: 'admin1', actorEmail: 'a@ledgerflow.test', executionId: 'flo-exec-scope-a', mode: 'emergency',
+    grantId: grant.id, purpose: 'SUP-42',
+  });
+  assert.ok(allowed.diagnostics?.text);
+  await assert.rejects(readFloContent(db, {
+    actorUid: 'admin1', actorEmail: 'a@ledgerflow.test', executionId: 'flo-exec-scope-b', mode: 'emergency',
+    grantId: grant.id, purpose: 'SUP-42',
+  }), /scoped to a different answer/i);
 });
 
 test('the retention sweep removes diagnostics first, then metadata, and never the ledger', async () => {
@@ -239,4 +216,156 @@ test('the retention sweep removes diagnostics first, then metadata, and never th
   assert.equal(later.executionsDeleted, 1, 'metadata goes after 90 days');
   assert.equal(rows('floExecutions').size, 0);
   assert.equal(rows('billingLedgerTraces').size, 1, 'the ledger is untouched');
+});
+
+test('a Helpful rating that shares content gets a finite life, and the sweep redacts it', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-up', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+    versions: floVersions({}), consent: { level: 'cleaned', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  const result = await recordFloFeedback(db, user, {
+    workspaceId: 'w', executionId: 'flo-exec-up', rating: 'up',
+    note: 'Useful answer, thank you.',
+    share: { diagnostics: true, questionAndAnswer: true, previousMessages: false, selectedAccountingDetails: false },
+    sharedText: { questionAndAnswer: { question: 'Which month was best?', answer: 'September, by 470.00.' } },
+  });
+  const row = rows('floFeedback').get(result.feedbackId)!;
+  // No case is opened for a 👍, so nothing would ever close it: the shared content carries its own date.
+  assert.equal(row.ticketId, undefined, 'a positive rating opens no case');
+  assert.equal(typeof row.contentExpiresAt, 'string', 'shared content always has an expiry');
+  assert.ok(Object.keys(row.shared as Row).length > 0);
+  const early = await sweepFloRetention(db, new Date(new Date(String(row.contentExpiresAt)).getTime() - 60_000));
+  assert.equal(early.feedbackRedacted, 0, 'nothing is redacted before its date');
+  const sweep = await sweepFloRetention(db, new Date(new Date(String(row.contentExpiresAt)).getTime() + 60_000));
+  assert.equal(sweep.feedbackRedacted, 1);
+  const redacted = rows('floFeedback').get(result.feedbackId)!;
+  assert.deepEqual(redacted.shared, {});
+  assert.equal(redacted.note, null);
+  assert.ok(redacted.redactedAt);
+  assert.equal(redacted.contentExpiresAt, undefined, 'a redacted row is never due again');
+  const again = await sweepFloRetention(db, new Date(new Date(String(row.contentExpiresAt)).getTime() + 120_000));
+  assert.equal(again.feedbackRedacted, 0, 'a second sweep changes nothing');
+});
+
+test('the sweep reaches past the first page and is idempotent across more than a thousand rows', async () => {
+  const { db, rows } = memoryDb();
+  // 1,050 executions with diagnostics due: more than one page, and more than the old single read.
+  for (let index = 0; index < 1050; index += 1) {
+    await db.collection('floExecutions').doc(`flo-bulk-${index}`).set({
+      executionId: `flo-bulk-${index}`, workspaceId: 'w',
+      diagnostics: { level: 'cleaned', text: '[CUSTOMER_1] paid', placeholders: 1, credentialsRemoved: 0, cleanerVersion: 'v1', cleanedAt: '2026-01-01T00:00:00.000Z', expiresAt: '2026-01-31T00:00:00.000Z' },
+      retention: { metadataClass: 'flo.metadata', metadataExpiresAt: '2099-01-01T00:00:00.000Z', diagnosticsClass: 'flo.diagnostics', diagnosticsExpiresAt: '2026-01-31T00:00:00.000Z' },
+    });
+  }
+  const sweep = await sweepFloRetention(db, new Date('2026-02-15T00:00:00.000Z'));
+  assert.equal(sweep.diagnosticsCleared, 1050, 'every due row is reached, not only the first page');
+  assert.equal(sweep.executionsDeleted, 0, 'metadata is not due yet');
+  assert.equal(rows('floExecutions').size, 1050);
+  assert.ok([...rows('floExecutions').values()].every(row => row.diagnostics === null));
+  assert.ok([...rows('floExecutions').values()].every(row => (row.retention as Row).diagnosticsExpiresAt === undefined), 'a cleared row is not due again');
+  const again = await sweepFloRetention(db, new Date('2026-02-15T00:00:00.000Z'));
+  assert.equal(again.diagnosticsCleared, 0);
+});
+
+test('a case with more than one page of messages is redacted completely', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-long', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+    versions: floVersions({}), consent: { level: 'cleaned', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  const result = await recordFloFeedback(db, user, {
+    workspaceId: 'w', executionId: 'flo-exec-long', rating: 'down', categories: ["wrong_calculation"],
+    share: { diagnostics: true, questionAndAnswer: true, previousMessages: false, selectedAccountingDetails: false },
+    sharedText: { questionAndAnswer: { question: 'q', answer: 'a' } },
+  });
+  const ticketId = result.ticketId!;
+  for (let index = 0; index < 260; index += 1) {
+    await db.collection('supportMessages').doc(`${ticketId}-m${index}`).set({ ticketId, body: `message ${index}` });
+  }
+  const created = new Date(String(rows('floFeedback').get(result.feedbackId)!.createdAt));
+  const sharedDue = new Date(new Date(String(rows('floFeedback').get(result.feedbackId)!.contentExpiresAt)).getTime() + 60_000);
+  // The case closed 10 days after the person shared: the content's window moves to 30 days after the close.
+  const closedAt = new Date(created.getTime() + 10 * 24 * 60 * 60 * 1000).toISOString();
+  await db.collection('supportTickets').doc(ticketId).set({ status: 'closed', updatedAt: closedAt }, { merge: true });
+  const extended = await sweepFloRetention(db, sharedDue);
+  assert.equal(extended.contentExtended, 1, 'a case that closed recently moves the window to its close date');
+  assert.equal(extended.feedbackRedacted, 0);
+  assert.equal(rows('floFeedback').get(result.feedbackId)!.contentExpiresAt,
+    new Date(new Date(closedAt).getTime() + 30 * 24 * 60 * 60 * 1000).toISOString());
+  const sweep = await sweepFloRetention(db, new Date(created.getTime() + 45 * 24 * 60 * 60 * 1000));
+  assert.equal(sweep.feedbackRedacted, 1);
+  assert.equal(sweep.ticketsRedacted, 1);
+  const messages = [...rows('supportMessages').values()];
+  assert.equal(messages.length, 261);
+  for (const message of messages) {
+    assert.equal(message.body, '[removed after the 30-day support retention]', 'every page of the conversation is redacted');
+  }
+});
+
+test('a proposal outcome is counted once: repeats, retries and a late acceptance after expiry', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-prop', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+    versions: floVersions({}), consent: { level: 'metadata', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  await recordProposalDrafted(db, {
+    workspaceId: 'w', executionId: 'flo-exec-prop', proposalId: 'proposal-1',
+    steps: [{ stepId: 'step-1', command: 'demo.action.one', risk: 'normal', inputHash: 'drafted-hash' }],
+  });
+  const link = () => rows('floProposalOutcomes').get('flo-exec-prop:step-1')!;
+  const counts = () => (rows('floExecutions').get('flo-exec-prop')!.proposal as Row);
+  // Same input as drafted: unchanged.
+  assert.equal(await recordProposalOutcome(db, {
+    workspaceId: 'w', executionId: 'flo-exec-prop', stepId: 'step-1', outcome: 'accepted_unchanged', acceptedInputHash: 'drafted-hash',
+  }), 'counted');
+  assert.equal(link().state, 'accepted_unchanged');
+  assert.equal(counts().acceptedUnchanged, 1);
+  // The same accept delivered twice (a retry, or a second tab) does not count twice.
+  assert.equal(await recordProposalOutcome(db, {
+    workspaceId: 'w', executionId: 'flo-exec-prop', stepId: 'step-1', outcome: 'accepted_unchanged', acceptedInputHash: 'drafted-hash',
+  }), 'already');
+  assert.equal(counts().acceptedUnchanged, 1);
+
+  await recordProposalDrafted(db, {
+    workspaceId: 'w', executionId: 'flo-exec-prop', proposalId: 'proposal-2',
+    steps: [{ stepId: 'step-2', command: 'demo.action.two', risk: 'normal', inputHash: 'drafted-hash' }],
+  });
+  // A different input than the drafted one is an edit, decided by the service from the fingerprint.
+  assert.equal(await recordProposalOutcome(db, {
+    workspaceId: 'w', executionId: 'flo-exec-prop', stepId: 'step-2', outcome: 'accepted_unchanged', acceptedInputHash: 'edited-hash',
+  }), 'counted');
+  assert.equal(rows('floProposalOutcomes').get('flo-exec-prop:step-2')!.state, 'edited');
+  assert.equal(counts().edited, 1);
+
+  await recordProposalDrafted(db, {
+    workspaceId: 'w', executionId: 'flo-exec-prop', proposalId: 'proposal-3',
+    steps: [{ stepId: 'step-3', command: 'demo.action.two', risk: 'normal', inputHash: 'drafted-hash' }],
+  });
+  assert.equal(await recordProposalOutcome(db, { workspaceId: 'w', executionId: 'flo-exec-prop', stepId: 'step-3', outcome: 'expired' }), 'counted');
+  assert.equal(counts().expired, 1);
+  // A late acceptance replaces the expiry: one transition, not two.
+  assert.equal(await recordProposalOutcome(db, {
+    workspaceId: 'w', executionId: 'flo-exec-prop', stepId: 'step-3', outcome: 'accepted_unchanged', acceptedInputHash: 'drafted-hash',
+  }), 'counted');
+  assert.equal(rows('floProposalOutcomes').get('flo-exec-prop:step-3')!.state, 'accepted_unchanged');
+  assert.equal(counts().expired, 0, 'the expiry it replaced is taken back');
+  assert.equal(counts().acceptedUnchanged, 2);
+});
+
+test('consent that cannot be read fails closed to metadata, not to the plan default', async () => {
+  const { db } = memoryDb();
+  const failing = {
+    ...(db as unknown as Record<string, unknown>),
+    collection: (name: string) => {
+      if (name !== 'floPreferences') return (db as unknown as { collection: (n: string) => unknown }).collection(name);
+      return { doc: () => ({ get: async () => { throw new Error('preferences unavailable'); } }) };
+    },
+  } as unknown as Firestore;
+  const consent = await floConsentFor(failing, 'w', 'owner', 'free', 'turn');
+  // A free plan would otherwise default to cleaned; an unreadable preference must not be assumed to be consent.
+  assert.equal(consent.level, 'metadata');
 });

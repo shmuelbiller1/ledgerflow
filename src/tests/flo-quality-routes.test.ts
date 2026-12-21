@@ -13,65 +13,12 @@ import type { AddressInfo } from 'node:net';
 import type { Firestore } from '../server/db/firestore';
 import type { FloTurnFacts } from '../lib/floQuality/types';
 import { floVersions } from '../lib/floQuality/versions';
+import { floQualityMemoryDb as memoryDb, type Row } from './helpers/floQualityMemoryDb';
 import { recordFloExecution } from '../server/services/floQualityService';
+import { listFloExecutionsWindow, listFloOpportunities, opportunitiesFrom } from '../server/services/floQualityReads';
+import { maskExecutionForDeveloper } from '../server/services/floQualityInspection';
 import { createFloQualityPersonRouter, registerFloQualityAdminRoutes, registerFloQualityRoutes } from '../server/routes/floQualityRoutes';
 
-type Row = Record<string, unknown>;
-
-/** A tiny Firestore: documents in a Map, equality where-clauses and a single orderBy. */
-function memoryDb() {
-  const store = new Map<string, Map<string, Row>>();
-  const rows = (collection: string) => {
-    if (!store.has(collection)) store.set(collection, new Map());
-    return store.get(collection)!;
-  };
-  const matches = (row: Row, filters: Array<[string, unknown]>) => filters.every(([field, value]) => row[field] === value);
-  const query = (collection: string, filters: Array<[string, unknown]> = [], order?: { field: string; direction: 'asc' | 'desc' }, max?: number) => ({
-    where: (field: string, _op: string, value: unknown) => query(collection, [...filters, [field, value]], order, max),
-    orderBy: (field: string, direction: 'asc' | 'desc' = 'asc') => query(collection, filters, { field, direction }, max),
-    limit: (count: number) => query(collection, filters, order, count),
-    get: async () => {
-      let docs = [...rows(collection).entries()].filter(([, row]) => matches(row, filters));
-      if (order) {
-        docs = docs.sort(([, a], [, b]) => {
-          const left = String(a[order.field] ?? '');
-          const right = String(b[order.field] ?? '');
-          return order.direction === 'desc' ? right.localeCompare(left) : left.localeCompare(right);
-        });
-      }
-      if (max !== undefined) docs = docs.slice(0, max);
-      return { docs: docs.map(([id, row]) => ({ id, exists: true, data: () => row, ref: docRef(collection, id) })) };
-    },
-  });
-  const docRef = (collection: string, id: string) => ({
-    id,
-    get: async () => {
-      const row = rows(collection).get(id);
-      return { exists: Boolean(row), id, data: () => row, ref: docRef(collection, id) };
-    },
-    set: async (row: Row, options?: { merge?: boolean }) => {
-      const previous = rows(collection).get(id);
-      rows(collection).set(id, options?.merge ? { ...(previous ?? {}), ...row } : { ...row });
-    },
-    delete: async () => { rows(collection).delete(id); },
-  });
-  const collection = (name: string) => ({ ...query(name), doc: (id: string) => docRef(name, id), where: (field: string, _op: string, value: unknown) => query(name, [[field, value]]) });
-  const db = {
-    collection,
-    batch: () => {
-      const work: Array<() => Promise<void>> = [];
-      return {
-        set: (ref: { set: (row: Row, options?: { merge?: boolean }) => Promise<void> }, row: Row, options?: { merge?: boolean }) => { work.push(() => ref.set(row, options)); },
-        commit: async () => { for (const step of work) await step(); },
-      };
-    },
-    runTransaction: async (work: (tx: {
-      get: (ref: { get: () => Promise<unknown> }) => Promise<unknown>;
-      set: (ref: { set: (row: Row, options?: { merge?: boolean }) => Promise<void> }, row: Row, options?: { merge?: boolean }) => Promise<void>;
-    }) => Promise<unknown>) => work({ get: ref => ref.get(), set: (ref, row, options) => ref.set(row, options) }),
-  } as unknown as Firestore;
-  return { db, rows };
-}
 
 const facts: FloTurnFacts = {
   path: 'model', ok: true, answered: true, fallbackReasons: [], retryReasons: [], tools: [],
@@ -233,6 +180,7 @@ test('the admin half is registered under its own address and refuses a caller wi
     ['GET', '/api/v1/admin/flo/access-log'],
     ['GET', '/api/v1/admin/flo/emergency'],
     ['POST', '/api/v1/admin/flo/emergency'],
+    ['POST', '/api/v1/admin/flo/emergency/grant-1/approve'],
     ['POST', '/api/v1/admin/flo/emergency/grant-1/revoke'],
     ['POST', '/api/v1/admin/flo/opportunities/opp-1/decision'],
     ['POST', '/api/v1/admin/flo/opportunities/opp-1/regression'],
@@ -251,4 +199,59 @@ test('the admin half is registered under its own address and refuses a caller wi
   assert.equal(noToken.status, 401);
   const noTokenBody = await noToken.json() as Row;
   assert.match(String(noTokenBody.message), /No token provided/);
+});
+
+test('a standard developer response carries diagnostics metadata, never their text', async () => {
+  const { db } = memoryDb();
+  await seed(db);
+  // A turn whose consent allowed cleaned diagnostics: the text exists in the record.
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-text', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+    versions: floVersions({}), consent: { level: 'cleaned', source: 'default', policyVersion: 'flo-policy-1' },
+    rawText: { question: 'Did Acme Ltd pay INV-1003?', answer: 'Yes, 1,250.00 arrived.' },
+  });
+  const stored = (await db.collection('floExecutions').doc('flo-exec-text').get()).data()!;
+  const view = maskExecutionForDeveloper(stored as unknown as Parameters<typeof maskExecutionForDeveloper>[0]);
+  // The overview and the detail page both return this helper's result in standard mode.
+  const serialized = JSON.stringify(view);
+  for (const leaked of ['INV-1003', '1,250', 'Acme', 'arrived']) {
+    assert.ok(!serialized.includes(leaked), `${leaked} reached a standard response`);
+  }
+  assert.deepEqual(Object.keys(view.diagnostics as Row).sort(),
+    ['cleanedAt', 'cleanerVersion', 'credentialsRemoved', 'expiresAt', 'level', 'placeholders']);
+  assert.equal((view.diagnostics as Row).level, 'cleaned');
+  assert.equal(view.executionId, 'flo-exec-text');
+  assert.match(String(view.workspaceId), /^org_/);
+  assert.ok(Array.isArray(view.signals));
+});
+
+test('two workspaces never share an opportunity, and a filtered window shows only its own', async () => {
+  const { db, rows } = memoryDb();
+  await seed(db);
+  await db.collection('workspaces').doc('w2').set({ uid: 'owner2', members: ['owner2'], currency: 'USD', plan: 'free' });
+  const failing = { verification: { amount: 'fail' as const }, figures: { checked: 1, untraced: 1 } };
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-w1', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts: { ...facts, ...failing },
+    metric, versions: floVersions({}), consent: { level: 'metadata', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-w2', workspaceId: 'w2', uid: 'owner2', plan: 'free', scope: 'sandbox', facts: { ...facts, ...failing },
+    metric, versions: floVersions({}), consent: { level: 'metadata', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  const stored = [...rows('floOpportunities').values()];
+  assert.equal(stored.length, 2, 'each workspace keeps its own queue row');
+  assert.deepEqual(stored.map(row => row.workspaceId).sort(), ['w', 'w2']);
+  const w2Only = await listFloOpportunities(db, { workspaceId: 'w2' });
+  assert.deepEqual(w2Only.map(row => row.workspaceId), ['w2']);
+  const none = await listFloOpportunities(db, { workspaceId: 'w3' });
+  assert.deepEqual(none, [], 'an empty workspace has no queue of its own');
+  // A filtered overview merges only the rows its own window produced.
+  const from = new Date(Date.now() - 86_400_000).toISOString();
+  const records = (await listFloExecutionsWindow(db, { from, workspaceId: 'w3' })).rows;
+  const merged = opportunitiesFrom(records, none, { storedOnly: false, workspaceId: 'w3' });
+  assert.deepEqual(merged, [], 'no other workspace opportunity leaks into an empty one');
+  const oneWorkspace = (await listFloExecutionsWindow(db, { from, workspaceId: 'w' })).rows;
+  const mergedOne = opportunitiesFrom(oneWorkspace, await listFloOpportunities(db, { workspaceId: 'w', from }), { storedOnly: false, workspaceId: 'w' });
+  assert.ok(mergedOne.length >= 1);
+  assert.ok(mergedOne.every(row => row.workspaceId === 'w'));
 });

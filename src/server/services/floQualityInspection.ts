@@ -11,13 +11,57 @@ import { maskId } from '../../lib/floQuality/access';
 import type { BookRecords } from '../../lib/floQuality/cleaner';
 import type { FloExecutionRecord } from '../../lib/floQuality/types';
 
-/** The masked ids shown on the developer pages. */
+/**
+ * The masked ids shown on the developer pages.
+ *
+ * The record is rebuilt field by field, never spread: a standard page may show *metadata only*. Cleaned
+ * diagnostics (`diagnostics.text` holds the customer's own question, answer and earlier messages) are
+ * reduced to their audit facts here and revealed only by `readFloContent`, behind an emergency grant and
+ * its access-log line. A new field added to `FloExecutionRecord` shows up on the page only once it is
+ * listed below, so a text field can never leak by accident.
+ */
 export function maskExecutionForDeveloper(record: FloExecutionRecord): Record<string, unknown> {
+  const diagnostics = record.diagnostics;
   return {
-    ...record,
+    executionId: record.executionId,
     workspaceId: maskId(record.workspaceId, 'org'),
     uid: maskId(record.uid, 'user'),
+    ...(record.turnId ? { turnId: record.turnId } : {}),
     ...(record.sandboxId ? { sandboxId: maskId(record.sandboxId, 'draft') } : {}),
+    scope: record.scope,
+    createdAt: record.createdAt,
+    plan: record.plan,
+    route: record.route,
+    models: record.models,
+    versions: record.versions,
+    latency: record.latency,
+    cost: record.cost,
+    tokens: record.tokens,
+    retries: record.retries,
+    fallbacks: record.fallbacks,
+    tools: record.tools,
+    clarification: record.clarification,
+    ocrFieldsCorrected: record.ocrFieldsCorrected,
+    verification: record.verification,
+    proposal: record.proposal,
+    outcome: record.outcome,
+    signals: record.signals.map(signal => ({
+      code: signal.code, severity: signal.severity, evidence: signal.evidence, detectedAt: signal.detectedAt,
+    })),
+    refusals: record.refusals ?? [],
+    consent: record.consent,
+    retention: record.retention,
+    // That cleaned diagnostics exist, how many placeholders and when they expire — never their text.
+    diagnostics: diagnostics
+      ? {
+        level: diagnostics.level,
+        placeholders: diagnostics.placeholders,
+        credentialsRemoved: diagnostics.credentialsRemoved,
+        cleanerVersion: diagnostics.cleanerVersion,
+        cleanedAt: diagnostics.cleanedAt,
+        expiresAt: diagnostics.expiresAt,
+      }
+      : null,
   };
 }
 

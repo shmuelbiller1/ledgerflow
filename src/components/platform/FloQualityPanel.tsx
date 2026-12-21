@@ -61,15 +61,18 @@ export function FloQualityPanel() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [openCase, setOpenCase] = useState<{ feedbackId: string; executionId: string; purpose: string; shared?: Record<string, unknown> } | null>(null);
-  const [newGrant, setNewGrant] = useState({ workspaceId: '', ticket: '', reason: 'bug_investigation', justification: '', minutes: 15 as 5 | 15 | 30, approverUid: '' });
+  const [newGrant, setNewGrant] = useState({ workspaceId: '', ticket: '', reason: 'bug_investigation', justification: '', minutes: 15 as 5 | 15 | 30 });
+  // Whether the window itself was too large to total: the page says so instead of showing a partial total.
+  const [truncated, setTruncated] = useState<{ executions: boolean; feedback: boolean } | null>(null);
 
   // The window is the only input; the setters are stable, so the callback changes exactly when the window does.
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const data = await runCommand<{ overview: Overview; accounting: Accounting; promptModel: Row[]; opportunities: Opportunity[] }>({ path: `/api/v1/admin/flo/overview?days=${days}` });
+      const data = await runCommand<{ overview: Overview; accounting: Accounting; promptModel: Row[]; opportunities: Opportunity[]; truncated?: { executions: boolean; feedback: boolean } }>({ path: `/api/v1/admin/flo/overview?days=${days}` });
       setOverview(data.overview);
+      setTruncated(data.truncated ?? null);
       setAccounting(data.accounting);
       setPromptModel(data.promptModel ?? []);
       setOpportunities(data.opportunities ?? []);
@@ -113,11 +116,29 @@ export function FloQualityPanel() {
     setError('');
     try {
       await runCommand({ path: '/api/v1/admin/flo/emergency', method: 'POST', body: newGrant });
-      setNewGrant({ workspaceId: '', ticket: '', reason: 'bug_investigation', justification: '', minutes: 15, approverUid: '' });
-      setNotice('Emergency access opened; it expires on its own.');
+      setNewGrant({ workspaceId: '', ticket: '', reason: 'bug_investigation', justification: '', minutes: 15 });
+      setNotice('Emergency access requested. A second admin has to approve it before anything can be read.');
       await load();
       return true;
     } catch (err) { setError(err instanceof Error ? err.message : 'The grant could not be opened.'); return false; }
+  };
+
+  /**
+   * The second signature: only another signed-in admin can approve, and this screen sends no name.
+   * It reports success the way the other actions do — never by merely returning, so a refused approval
+   * cannot look like an approved one.
+   */
+  const approve = async (id: string): Promise<boolean> => {
+    setNotice('');
+    try {
+      await runCommand({ path: `/api/v1/admin/flo/emergency/${encodeURIComponent(id)}/approve`, method: 'POST' });
+      setNotice('The grant is approved and starts its minutes now.');
+      await load();
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The grant could not be approved.');
+      return false;
+    }
   };
 
   const revoke = async (id: string) => {
@@ -141,7 +162,7 @@ export function FloQualityPanel() {
       </div>
       <div className="flex items-center gap-2">
         <label className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Days
-          <select value={days} onChange={event => setDays(Number(event.target.value))} className="ms-2 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm">
+          <select value={days} onChange={event => setDays(Number(event.target.value))} className="input-field ms-2">
             {[1, 7, 14, 30, 90].map(value => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
@@ -152,12 +173,15 @@ export function FloQualityPanel() {
     </div>
 
     <div className="flex flex-wrap gap-2">{[['quality', 'Quality & accounting'], ['queue', 'Opportunities'], ['feedback', 'Feedback queue'], ['access', 'Access & emergency']].map(([id, label]) => tab(id as typeof section, label))}</div>
-    {notice && <p className="rounded-lg border border-emerald-300 bg-emerald-50 p-2 text-sm text-emerald-900 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-100">{notice}</p>}
-    {error && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-2 text-sm text-red-900 dark:border-red-700 dark:bg-red-950 dark:text-red-100">{error}</p>}
+    {notice && <p className="rounded-lg border border-[var(--pos)]/40 bg-[var(--pos)]/10 p-2 text-sm text-[var(--text)]">{notice}</p>}
+    {error && <p role="alert" className="rounded-lg border border-[var(--neg)]/40 bg-[var(--neg)]/10 p-2 text-sm text-[var(--text)]">{error}</p>}
 
     {section === 'quality' && <div className="space-y-4">
       {!overview && <p className={card}>{loading ? 'Loading…' : 'No data for this window.'}</p>}
       {overview && <>
+        {(truncated?.executions || truncated?.feedback) && <p role="status" className="rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] p-2 text-sm text-[var(--text)]">
+          This window holds more records than the page totals: the figures below cover the most recent sample{truncated?.executions ? ' of answers' : ''}{truncated?.executions && truncated?.feedback ? ' and' : ''}{truncated?.feedback ? ' of ratings' : ''}, and more remain. Choose a shorter window for exact totals.
+        </p>}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ['Questions', String(overview.questions)],
@@ -236,7 +260,7 @@ export function FloQualityPanel() {
       {!opportunities.length && <p className="mt-2 text-sm text-[var(--muted)]">No signals in this window.</p>}
       {opportunities.length > 0 && <MiniTable caption="Improvement opportunities" rows={opportunities} rowKey={row => row.id} columns={[
         { header: 'Signal', cell: row => <span className="font-semibold">{row.code}</span> },
-        { header: 'Severity', cell: row => <span className={row.severity === 'high' ? 'text-red-700 dark:text-red-300' : row.severity === 'medium' ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--muted)]'}>{row.severity}</span> },
+        { header: 'Severity', cell: row => <span className={row.severity === 'high' ? 'text-[var(--neg)]' : row.severity === 'medium' ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}>{row.severity}</span> },
         { header: 'Count', cell: row => row.count, align: 'right' },
         { header: 'Last seen', cell: row => when(row.lastSeen) },
         { header: 'Status', cell: row => row.status },
@@ -260,13 +284,13 @@ export function FloQualityPanel() {
         { header: 'Next', cell: row => row.hasSharedContent ? <button type="button" onClick={() => setOpenCase({ feedbackId: row.feedbackId, executionId: row.executionId, purpose: '' })}
           className="min-h-9 rounded border border-[var(--line)] px-2 text-xs">Open shared content</button> : '—' },
       ]} />}
-      {openCase && <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
+      {openCase && <div className="mt-3 rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] p-3 text-sm text-[var(--text)]">
         <p className="font-semibold">Opening this case’s content is logged with your name and this purpose.</p>
         <label className="mt-2 block text-xs font-semibold">Why are you opening it? (ticket or reason)
-          <input value={openCase.purpose} onChange={event => setOpenCase({ ...openCase, purpose: event.target.value })} className="mt-1 w-full rounded border border-[var(--line)] bg-[var(--surface)] p-2 text-sm" />
+          <input value={openCase.purpose} onChange={event => setOpenCase({ ...openCase, purpose: event.target.value })} className="input-field mt-1 w-full" />
         </label>
         <div className="mt-2 flex gap-2">
-          <button type="button" onClick={() => void viewShared()} disabled={openCase.purpose.trim().length < 3} className="min-h-11 rounded bg-amber-700 px-3 text-sm font-semibold text-white disabled:opacity-60"><ShieldAlert aria-hidden="true" className="inline" size={14} /> Open (logged)</button>
+          <button type="button" onClick={() => void viewShared()} disabled={openCase.purpose.trim().length < 3} className="min-h-11 rounded bg-[var(--brass)] px-3 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass-hover)] disabled:opacity-60"><ShieldAlert aria-hidden="true" className="inline" size={14} /> Open (logged)</button>
           <button type="button" onClick={() => setOpenCase(null)} className="min-h-11 rounded px-3 text-sm">Close</button>
         </div>
         {openCase.shared && <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-[var(--surface)] p-2 text-xs text-[var(--text)]">{JSON.stringify(openCase.shared, null, 2)}</pre>}
@@ -276,7 +300,7 @@ export function FloQualityPanel() {
     {section === 'access' && <div className="space-y-4">
       <div className={card}>
         <h3 className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-[var(--muted)]">
-          {access?.chain.valid ? <ShieldCheck aria-hidden="true" size={16} className="text-emerald-600" /> : <ShieldAlert aria-hidden="true" size={16} className="text-red-600" />}
+          {access?.chain.valid ? <ShieldCheck aria-hidden="true" size={16} className="text-[var(--pos)]" /> : <ShieldAlert aria-hidden="true" size={16} className="text-[var(--neg)]" />}
           Access history chain
         </h3>
         <p className="mt-1 text-sm">{access?.chain.valid ? 'The hash chain is intact.' : `Chain broken at ${access?.chain.brokenAtId ?? 'an unknown entry'}.`}</p>
@@ -292,27 +316,29 @@ export function FloQualityPanel() {
 
       <div className={card}>
         <h3 className="text-sm font-bold uppercase tracking-wide text-[var(--muted)]">Emergency access</h3>
-        <p className="mt-1 text-xs text-[var(--muted)]">Two admins are required, the grant expires on its own, and it is read-only. It never turns recording on.</p>
+        <p className="mt-1 text-xs text-[var(--muted)]">Two admins are required: this screen can only open a request, and a different signed-in admin has to approve it from their own session. The grant expires on its own and is read-only. It never turns recording on.</p>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          <label className="text-xs font-semibold">Workspace id<input value={newGrant.workspaceId} onChange={event => setNewGrant({ ...newGrant, workspaceId: event.target.value })} className="mt-1 w-full rounded border border-[var(--line)] bg-[var(--surface)] p-2 text-sm" /></label>
-          <label className="text-xs font-semibold">Ticket / incident<input value={newGrant.ticket} onChange={event => setNewGrant({ ...newGrant, ticket: event.target.value })} className="mt-1 w-full rounded border border-[var(--line)] bg-[var(--surface)] p-2 text-sm" /></label>
-          <label className="text-xs font-semibold">Reason<select value={newGrant.reason} onChange={event => setNewGrant({ ...newGrant, reason: event.target.value })} className="mt-1 w-full rounded border border-[var(--line)] bg-[var(--surface)] p-2 text-sm">
+          <label className="text-xs font-semibold">Workspace id<input value={newGrant.workspaceId} onChange={event => setNewGrant({ ...newGrant, workspaceId: event.target.value })} className="input-field mt-1 w-full" /></label>
+          <label className="text-xs font-semibold">Ticket / incident<input value={newGrant.ticket} onChange={event => setNewGrant({ ...newGrant, ticket: event.target.value })} className="input-field mt-1 w-full" /></label>
+          <label className="text-xs font-semibold">Reason<select value={newGrant.reason} onChange={event => setNewGrant({ ...newGrant, reason: event.target.value })} className="input-field mt-1 w-full">
             {['bug_investigation', 'data_integrity', 'security_incident', 'customer_request', 'legal_request', 'other'].map(reason => <option key={reason} value={reason}>{reason}</option>)}
           </select></label>
-          <label className="text-xs font-semibold">Minutes<select value={newGrant.minutes} onChange={event => setNewGrant({ ...newGrant, minutes: Number(event.target.value) as 5 | 15 | 30 })} className="mt-1 w-full rounded border border-[var(--line)] bg-[var(--surface)] p-2 text-sm">
+          <label className="text-xs font-semibold">Minutes<select value={newGrant.minutes} onChange={event => setNewGrant({ ...newGrant, minutes: Number(event.target.value) as 5 | 15 | 30 })} className="input-field mt-1 w-full">
             {[5, 15, 30].map(minutes => <option key={minutes} value={minutes}>{minutes}</option>)}
           </select></label>
-          <label className="text-xs font-semibold sm:col-span-2">Approving admin uid<input value={newGrant.approverUid} onChange={event => setNewGrant({ ...newGrant, approverUid: event.target.value })} className="mt-1 w-full rounded border border-[var(--line)] bg-[var(--surface)] p-2 text-sm" /></label>
-          <label className="text-xs font-semibold sm:col-span-2">Justification (30+ characters)<textarea value={newGrant.justification} onChange={event => setNewGrant({ ...newGrant, justification: event.target.value })} rows={2} className="mt-1 w-full rounded border border-[var(--line)] bg-[var(--surface)] p-2 text-sm" /></label>
+          <label className="text-xs font-semibold sm:col-span-2">Justification (30+ characters)<textarea value={newGrant.justification} onChange={event => setNewGrant({ ...newGrant, justification: event.target.value })} rows={2} className="input-field mt-1 w-full" /></label>
         </div>
-        <button type="button" onClick={() => void createGrant()} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded bg-red-700 px-3 text-sm font-semibold text-white"><AlertTriangle aria-hidden="true" size={14} /> Open emergency access</button>
+        <button type="button" onClick={() => void createGrant()} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded bg-[var(--neg)] px-3 text-sm font-semibold text-[var(--on-neg)]"><AlertTriangle aria-hidden="true" size={14} /> Open emergency access</button>
 
         {grants.length > 0 && <MiniTable caption="Emergency grants" rows={grants} rowKey={row => row.id} columns={[
-          { header: 'State', cell: row => row.state === 'active' ? <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300"><CheckCircle2 aria-hidden="true" size={14} />active</span> : row.state },
+          { header: 'State', cell: row => row.state === 'active' ? <span className="inline-flex items-center gap-1 text-[var(--pos)]"><CheckCircle2 aria-hidden="true" size={14} />active</span> : row.state === 'pending_approval' ? 'waiting for a second admin' : row.state },
           { header: 'Workspace', cell: row => row.workspaceId },
           { header: 'Reason', cell: row => row.reason },
           { header: 'Expires', cell: row => when(row.expiresAt) },
-          { header: 'Next', cell: row => row.state === 'active' ? <button type="button" onClick={() => void revoke(row.id)} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs">Revoke</button> : '—' },
+          { header: 'Next', cell: row => <div className="flex flex-wrap gap-1">
+            {row.state === 'pending_approval' && <button type="button" onClick={() => void approve(row.id)} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs">Approve</button>}
+            {(row.state === 'active' || row.state === 'pending_approval') ? <button type="button" onClick={() => void revoke(row.id)} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs">Revoke</button> : '—'}
+          </div> },
         ]} />}
       </div>
     </div>}

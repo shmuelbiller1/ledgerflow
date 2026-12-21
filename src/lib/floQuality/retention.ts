@@ -42,12 +42,17 @@ export interface DiagnosticsDecisionInput {
   trigger: 'turn' | 'report';
   /** Cleaning is best-effort; on failure the turn stores metadata only. */
   cleaningFailed?: boolean;
+  /**
+   * False when the saved preference could not be read. Consent that cannot be established is never
+   * assumed: the turn stores metadata only rather than guessing an opt-out away.
+   */
+  preferenceKnown?: boolean;
 }
 
 export interface DiagnosticsDecision {
   level: FloDiagnosticsLevel;
   source: 'default' | 'opt-in' | 'report' | 'opt-out';
-  reason: 'free-default' | 'preference-on' | 'preference-off' | 'report-opt-in' | 'paid-metadata' | 'cleaning-failed';
+  reason: 'free-default' | 'preference-on' | 'preference-off' | 'report-opt-in' | 'paid-metadata' | 'cleaning-failed' | 'preference-unavailable';
 }
 
 /**
@@ -56,6 +61,7 @@ export interface DiagnosticsDecision {
  */
 export function diagnosticsDecision(input: DiagnosticsDecisionInput): DiagnosticsDecision {
   if (input.cleaningFailed) return { level: 'metadata', source: 'default', reason: 'cleaning-failed' };
+  if (input.preferenceKnown === false) return { level: 'metadata', source: 'default', reason: 'preference-unavailable' };
   if (input.preference === 'off') return { level: 'metadata', source: 'opt-out', reason: 'preference-off' };
   if (input.preference === 'on') return { level: 'cleaned', source: 'opt-in', reason: 'preference-on' };
   if (input.trigger === 'report') return { level: 'cleaned', source: 'report', reason: 'report-opt-in' };
@@ -78,7 +84,11 @@ export function executionRetention(createdAt: Date | string, level: FloDiagnosti
   };
 }
 
-/** Support content lives 30 days after the case closes; before closing it is kept with the open case. */
+/**
+ * Support content lives 30 days after the case closes. While the case is open the content stays with it
+ * (D3), but never without a date: the sweep re-dates an open case's content by another 30 days each time
+ * it comes due, so nothing shared is kept indefinitely and nothing is deleted while the case is live.
+ */
 export function supportContentExpiresAt(closedAt: Date | string | null | undefined): string | null {
   if (!closedAt) return null;
   return addDays(closedAt, FLO_RETENTION.supportDaysAfterClose).toISOString();
@@ -107,14 +117,14 @@ export const RETENTION_NOTICE = {
   en: {
     metadata: 'Technical details of this answer (model, timing, which checks passed) are kept 90 days.',
     cleaned: 'A cleaned copy of the question and answer is kept 30 days for quality checks. Names, amounts and contact details are replaced; it is still treated as private.',
-    support: 'What you share in a report is kept until 30 days after your case closes.',
+    support: 'What you share is kept until 30 days after your case closes, or 30 days from sharing when it opens no case.',
     never: 'Deleting a chat never deletes your ledger or the accounting audit trail.',
     training: 'Your content is never used to train AI models.',
   },
   he: {
     metadata: 'פרטים טכניים של התשובה (מודל, זמנים, אילו בדיקות עברו) נשמרים 90 יום.',
     cleaned: 'עותק מנוקה של השאלה והתשובה נשמר 30 יום לבדיקות איכות. שמות, סכומים ופרטי קשר מוחלפים; הוא עדיין נחשב למידע פרטי.',
-    support: 'מה שתשתפו בדיווח נשמר עד 30 יום לאחר סגירת הפנייה.',
+    support: 'מה שתשתפו נשמר עד 30 יום לאחר סגירת הפנייה, או 30 יום מרגע השיתוף כשאין פנייה.',
     never: 'מחיקת שיחה אינה מוחקת את הספרים או את יומן הביקורת החשבונאית.',
     training: 'התוכן שלכם אינו משמש לאימון מודלי AI.',
   },

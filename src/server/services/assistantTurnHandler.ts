@@ -44,7 +44,9 @@ import {
   floConsentFor, newFloExecutionId, planTier, recordFloExecution, recordProposalDrafted,
 } from './floQualityService';
 import { bookRecordsFromToolResults } from './floQualityInspection';
+import { proposalInputFingerprint } from '../../lib/floQuality/fingerprint';
 import { floVersions } from '../../lib/floQuality/versions';
+import { asksClarification, claimsUnsupportedAction } from '../../lib/floQuality/signals';
 import { stepRisk } from '../commands/sandboxStepCommands';
 import type { FloConsent, FloTurnFacts } from '../../lib/floQuality/types';
 
@@ -379,11 +381,14 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         try {
           const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, parsed.data.steps, execution);
           const steps = review.steps.slice(-parsed.data.steps.length).map(step => ({ id: step.id, command: step.command, state: step.state }));
-          const linksToCommands: Array<{ stepId: string; command: string; risk: 'low' | 'normal' | 'high' }> = [];
+          const linksToCommands: Array<{ stepId: string; command: string; risk: 'low' | 'normal' | 'high'; inputHash: string }> = [];
           steps.forEach((step, index) => {
             const requested = parsed.data.steps[index];
             countProposal(step.command, requested?.input, step.id);
-            linksToCommands.push({ stepId: step.id, command: step.command, risk: stepRisk(step.command) });
+            linksToCommands.push({
+              stepId: step.id, command: step.command, risk: stepRisk(step.command),
+              inputHash: proposalInputFingerprint(requested?.input ?? null),
+            });
           });
           void recordProposalDrafted(live, { workspaceId, executionId, proposalId: review.id, steps: linksToCommands });
           return { drafted: true, proposalId: review.id, steps };
@@ -403,7 +408,10 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
             countProposal(step.command, args, step.id);
             void recordProposalDrafted(live, {
               workspaceId, executionId, proposalId: review.id,
-              steps: [{ stepId: step.id, command: step.command, risk: stepRisk(step.command) }],
+              steps: [{
+                stepId: step.id, command: step.command, risk: stepRisk(step.command),
+                inputHash: proposalInputFingerprint(args),
+              }],
             });
           }
           return { drafted: true, proposalId: review.id, step: step ? { id: step.id, command: step.command, state: step.state } : null };
@@ -497,8 +505,13 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       contextInputTokens: metric.inputTokens,
       latencyMs: metric.totalMs,
       figures: { checked: metric.figuresChecked ?? 0, untraced: metric.figuresUntraced ?? 0 },
-      verification: metric.verification ?? {},
-      askedClarification: /\?\s*$/.test(answer.trim()),
+      // In a read-only turn nothing can have been accepted, so an answer that says a change was made is a
+      // claim the turn cannot support — the one place the detector is certain rather than suggestive.
+      verification: {
+        ...(metric.verification ?? {}),
+        ...(helpers.readOnly ? { unsupportedPostingClaim: claimsUnsupportedAction(answer, 0) } : {}),
+      },
+      askedClarification: asksClarification(answer),
       toolsBeforeClarification: 0,
       calculationFailed: interaction.calculationFailed,
       calculationInvalidInput: interaction.calculationInvalidInput,
