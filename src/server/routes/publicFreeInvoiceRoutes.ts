@@ -22,6 +22,7 @@ import {
   renderPublicFreeInvoicePdf,
   safePublicInvoiceFilename,
   sendPublicFreeInvoiceEmail,
+  type PublicFreeInvoiceEmailLimits,
 } from '../services/freeInvoiceService';
 
 const PAPER = z.enum(['a4', 'letter']);
@@ -61,7 +62,10 @@ function tokenParam(req: express.Request, res: express.Response): string | null 
   return token;
 }
 
-export function createPublicFreeInvoiceRouter(getDbFn: () => Firestore = () => getDb()): express.Router {
+export function createPublicFreeInvoiceRouter(
+  getDbFn: () => Firestore = () => getDb(),
+  emailLimits: PublicFreeInvoiceEmailLimits = {},
+): express.Router {
   // Fresh limiters per router instance (production creates one router): save + email share a small
   // burst; PDF generation uses the same 10/minute limit as the workspace document PDF route.
   const writeLimiter = rateLimit({
@@ -147,7 +151,7 @@ export function createPublicFreeInvoiceRouter(getDbFn: () => Firestore = () => g
       const token = tokenParam(req, res);
       if (!token) return;
       EmailBodySchema.parse(req.body ?? {});
-      const result = await sendPublicFreeInvoiceEmail(getDbFn(), token, getTrustedAppUrl(req));
+      const result = await sendPublicFreeInvoiceEmail(getDbFn(), token, getTrustedAppUrl(req), undefined, emailLimits);
       res.json({
         status: 'success',
         sent: true,

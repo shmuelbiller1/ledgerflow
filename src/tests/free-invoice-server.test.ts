@@ -79,6 +79,21 @@ function memoryDb() {
         where(field: string, op: string, value: unknown) { return makeQuery(name).where(field, op, value); },
       };
     },
+    async runTransaction(fn: (tx: {
+      get: (ref: { get(): Promise<unknown> }) => Promise<unknown>;
+      set: (ref: { set(row: Row): Promise<void> }, row: Row) => unknown;
+      update: (ref: { update(patch: Row): Promise<void> }, patch: Row) => unknown;
+    }) => Promise<unknown>) {
+      const writes: Array<() => Promise<void>> = [];
+      const tx = {
+        get: (ref: { get(): Promise<unknown> }) => ref.get(),
+        set: (ref: { set(row: Row): Promise<void> }, row: Row) => { writes.push(() => ref.set(row)); return tx; },
+        update: (ref: { update(patch: Row): Promise<void> }, patch: Row) => { writes.push(() => ref.update(patch)); return tx; },
+      };
+      const result = await fn(tx);
+      for (const write of writes) await write();
+      return result;
+    },
     tables,
   };
   return db as unknown as Firestore & { tables: Map<string, Map<string, Row>> };
@@ -365,6 +380,106 @@ describe('public free invoice HTTP routes', () => {
   });
 });
 
+describe('public free invoice email abuse caps', () => {
+  const start = async (limits: Parameters<typeof createPublicFreeInvoiceRouter>[1], baseDb = memoryDb()) => {
+    const outbox: MailMessage[] = [];
+    setMailTransportForTests(async message => { outbox.push(message); return { delivered: true, provider: 'test', messageId: `cap-${outbox.length}` }; });
+    const express = (await import('express')).default;
+    const app = express();
+    app.use(express.json());
+    app.use('/api/v1/invoices/public/free', createPublicFreeInvoiceRouter(() => baseDb, limits));
+    const server = app.listen(0);
+    await new Promise<void>(resolve => server.once('listening', resolve));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const post = async (path: string, body: unknown = {}) => {
+      const res = await fetch(`${base}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-LedgerFlow-Request': '1' },
+        body: JSON.stringify(body),
+      });
+      const text = await res.text();
+      let json: Record<string, unknown> = {};
+      try { json = JSON.parse(text) as Record<string, unknown>; } catch { /* keep empty */ }
+      return { status: res.status, json, text };
+    };
+    const save = async (body: unknown = VALID) => {
+      const res = await post('/api/v1/invoices/public/free', body);
+      return { ...res, token: typeof res.json.token === 'string' ? res.json.token : '' };
+    };
+    const close = async () => {
+      await new Promise<void>(resolve => server.close(() => resolve()));
+      setMailTransportForTests(null);
+    };
+    return { db: baseDb, outbox, post, save, close };
+  };
+
+  test('one email send per token: a second send is refused and sends nothing', async () => {
+    const h = await start({});
+    try {
+      const saved = await h.save(VALID);
+      assert.equal(saved.status, 200, saved.text);
+      const first = await h.post(`/api/v1/invoices/public/free/${saved.token}/email`);
+      assert.equal(first.status, 200, first.text);
+      const second = await h.post(`/api/v1/invoices/public/free/${saved.token}/email`);
+      assert.equal(second.status, 409);
+      assert.deepEqual(second.json, { error: 'This invoice has already been emailed. Save a new invoice to email it again.' });
+      assert.equal(h.outbox.length, 1, 'no second message leaves');
+      const stored = [...(h.db.tables.get(PUBLIC_FREE_INVOICE_COLLECTION) || new Map()).values()][0];
+      assert.equal(stored.sendCount, 1);
+    } finally { await h.close(); }
+  });
+
+  test('daily cap per recipient: the same address is refused after its limit while another address still sends', async () => {
+    const h = await start({ recipientDaily: 2, globalDaily: 100 });
+    try {
+      const sameRecipient = { ...VALID, customerEmail: 'cap-recipient@acme.test' };
+      const a = await h.save(sameRecipient);
+      const b = await h.save(sameRecipient);
+      const c = await h.save(sameRecipient);
+      assert.equal((await h.post(`/api/v1/invoices/public/free/${a.token}/email`)).status, 200);
+      assert.equal((await h.post(`/api/v1/invoices/public/free/${b.token}/email`)).status, 200);
+      const refused = await h.post(`/api/v1/invoices/public/free/${c.token}/email`);
+      assert.equal(refused.status, 429);
+      assert.deepEqual(refused.json, { error: 'This invoice could not be emailed right now. Please try again later.' });
+      assert.equal(h.outbox.length, 2, 'the third message to the capped recipient does not leave');
+      const other = await h.save({ ...VALID, customerEmail: 'other-recipient@acme.test' });
+      const otherRes = await h.post(`/api/v1/invoices/public/free/${other.token}/email`);
+      assert.equal(otherRes.status, 200, otherRes.text);
+      assert.equal(h.outbox.length, 3);
+    } finally { await h.close(); }
+  });
+
+  test('daily global cap: every send is refused after the limit, with the same uniform error', async () => {
+    const h = await start({ recipientDaily: 100, globalDaily: 2 });
+    try {
+      const first = await h.save({ ...VALID, customerEmail: 'global-one@acme.test' });
+      const second = await h.save({ ...VALID, customerEmail: 'global-two@acme.test' });
+      const third = await h.save({ ...VALID, customerEmail: 'global-three@acme.test' });
+      assert.equal((await h.post(`/api/v1/invoices/public/free/${first.token}/email`)).status, 200);
+      assert.equal((await h.post(`/api/v1/invoices/public/free/${second.token}/email`)).status, 200);
+      const refused = await h.post(`/api/v1/invoices/public/free/${third.token}/email`);
+      assert.equal(refused.status, 429);
+      assert.deepEqual(refused.json, { error: 'This invoice could not be emailed right now. Please try again later.' });
+      assert.equal(h.outbox.length, 2);
+    } finally { await h.close(); }
+  });
+
+  test('fails closed when the cap store is unavailable: no email leaves and no claim is recorded', async () => {
+    const unavailable = memoryDb();
+    unavailable.runTransaction = async () => { throw new Error('simulated cap store outage'); };
+    const h = await start({}, unavailable);
+    try {
+      const saved = await h.save(VALID);
+      const refused = await h.post(`/api/v1/invoices/public/free/${saved.token}/email`);
+      assert.equal(refused.status, 503);
+      assert.deepEqual(refused.json, { error: 'Email sending is temporarily unavailable. Please try again later.' });
+      assert.equal(h.outbox.length, 0, 'nothing is sent when the cap store fails');
+      const stored = [...(h.db.tables.get(PUBLIC_FREE_INVOICE_COLLECTION) || new Map()).values()][0];
+      assert.equal(stored.sendCount, 0, 'the token is not claimed when the cap check fails');
+    } finally { await h.close(); }
+  });
+});
+
 describe('both invoice entry points: main invoice PDF and email share the same stack', { skip: !process.env.LF_TEST_DATABASE_URL && 'LF_TEST_DATABASE_URL not set' }, () => {
   let db: Firestore;
   let server: Server;
@@ -403,6 +518,7 @@ describe('both invoice entry points: main invoice PDF and email share the same s
         if (table === 'publicFreeInvoices') await db.pool.query('delete from public."publicFreeInvoices" where data->>\'lastEmailedTo\' = $1', ['billing@acme.test']).catch(() => undefined);
         else await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [ws]).catch(() => undefined);
       }
+      await db.pool.query('delete from public."rateLimitEntries" where workspace_id = $1', ['public-free-invoice']).catch(() => undefined);
       await db.terminate();
     }
   });

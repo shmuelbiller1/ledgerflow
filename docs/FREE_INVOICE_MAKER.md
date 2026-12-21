@@ -50,7 +50,7 @@ Routes (`src/server/routes/publicFreeInvoiceRoutes.ts`, service
 |---|---|---|
 | Save | `POST /api/v1/invoices/public/free` | Validates the strict public payload (no workspace, status, metadata or other hidden fields; max 200 lines and bounded text), runs the shared `freeInvoiceProblem`/`toInvoiceDraft` rules, stores one server record in the server-only `publicFreeInvoices` table and returns a one-time `free_` capability token with its 30-day expiry. |
 | PDF | `GET /api/v1/invoices/public/free/:token/pdf` | Token-gated; returns the PDF from `generateDocumentPdf` (or `?format=json` with base64, like the main PDF route). Supports `?paper=a4|letter`; unknown paper is refused. |
-| Email | `POST /api/v1/invoices/public/free/:token/email` | Token-gated; sends to the customer email stored when the invoice was saved, never to an address supplied on the email request. Clear 400 when no email was saved, clear 503 when no mail provider is configured. |
+| Email | `POST /api/v1/invoices/public/free/:token/email` | Token-gated; sends to the customer email stored when the invoice was saved, never to an address supplied on the email request. One send per token, with daily per-recipient and global caps. Clear 400 when no email was saved, clear 503 when no mail provider is configured. |
 
 The UI (`src/components/public/FreeInvoiceMaker.tsx`) keeps browser print and "Save this and track
 who paid", and adds **Download PDF from server** and **Email invoice** plus an optional customer email
@@ -68,9 +68,21 @@ PDF/email sends the typed invoice data to the server while printing stays in the
 - The email route accepts only an empty strict JSON object (`{}`); a request that tries to choose or
   override a recipient is refused with 400 and sends nothing. Saved addresses that bounce/report spam
   in the shared email event log are refused with 409.
+- Email abuse caps: each `free_` token gets **one** email send; a second send is refused with 409
+  `This invoice has already been emailed.` and sends nothing. A recipient address can receive at
+  most **3** public free-invoice emails per UTC day, and all public free-invoice emails share a
+  global cap of **100** per UTC day. Both daily caps use the existing server-only PostgreSQL
+  `rateLimitEntries` store (`SharedRateLimiter`), so the check is atomic and works across server
+  instances. A cap refusal returns one uniform 429 `{ "error": "This invoice could not be emailed
+  right now. Please try again later." }` with no mention of the token or address. If the cap store
+  is unavailable, the send fails closed with 503 `Email sending is temporarily unavailable. Please
+  try again later.` and nothing is sent. The one-send claim itself is an atomic record transaction so
+  concurrent retries cannot send twice.
 - Rate limits: the mount uses `publicInvoiceLimiter` (30/min per IP); this router adds a 20/min
   per-IP write limit for save/email and a 10/min per-IP PDF limit (same as workspace PDF generation).
   Request bodies use the global 1 MB JSON limit; schema and line/text limits reject oversized forms.
+  The email caps are in addition to these limits and to the suppression list; no captcha or sign-in
+  is required.
 - Responses set `Cache-Control: private, no-store`; the PDF route sets `nosniff` and an inline
   filename from the printable invoice number only (not the internal record id).
 - The record expires after 30 days: PDF and email stop working at expiry. The daily `retention`
@@ -79,6 +91,9 @@ PDF/email sends the typed invoice data to the server while printing stays in the
 
 ### Limits and follow-ups
 
+- Public free-invoice email limits: 1 send per token, 3 per recipient per UTC day, 100 in total per
+  UTC day, 20 requests/min per IP on save/email, 30/min per IP on the mount, and the shared
+  bounce/complaint suppression list. The caps fail closed when their store is unavailable.
 - Expired rows stop answering at once and are deleted by the next daily `retention` run (up to
   the batch limit per run; the next run continues).
 - The public email path uses the built-in invoice template (no workspace template customisation,
@@ -98,8 +113,9 @@ PDF/email sends the typed invoice data to the server while printing stays in the
   refusal; hash-only storage and no workspace field; token-gated PDF from the shared generator;
   A4/Letter paper and bad-paper refusal; JSON PDF contract; uniform 404 for bad/expired tokens;
   missing-email 400; recipient-override refusal; not-configured 503; shared-template email with PDF
-  attachment and send log; both-entry-point comparison of the public PDF/email against the main
-  invoice route (DB-gated, runs in CI with `LF_TEST_DATABASE_URL`).
+  attachment and send log; one-send-per-token refusal; daily per-recipient and global caps with
+  uniform errors; fail-closed cap-store outage; both-entry-point comparison of the public
+  PDF/email against the main invoice route (DB-gated, runs in CI with `LF_TEST_DATABASE_URL`).
 - `src/tests/free-invoice-maker-server.test.tsx`: UI email/download flows, token reuse, no recipient
   override, honest copy, and no server call before validation.
 - Existing `eu-i3-free-invoice.test.ts` and `invoice-unification.test.ts` continue to cover the

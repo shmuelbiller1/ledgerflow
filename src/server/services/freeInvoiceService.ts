@@ -23,12 +23,24 @@ import { isEmailShape, trimEndChar } from '../../lib/textShape';
 import { isMailConfigured, sendMail } from './mailer';
 import { isSuppressed } from './documentEmailService';
 import { generateDocumentPdf, type PdfDocument, type PdfWorkspace, type PaperSize } from './pdfService';
+import { SharedRateLimiter } from '../middleware/sharedRateLimiter';
 
 export const PUBLIC_FREE_INVOICE_COLLECTION = 'publicFreeInvoices';
 export const PUBLIC_FREE_INVOICE_TTL_DAYS = 30;
 export const PUBLIC_FREE_INVOICE_MAX_LINES = 200;
 export const PUBLIC_FREE_INVOICE_TOKEN_RE = /^free_[a-f0-9]{64}$/;
 export const PUBLIC_FREE_INVOICE_PDF_STATUS = 'public_unposted';
+/** Public free-invoice email caps: one send per token, and these daily (UTC day) limits. */
+export const PUBLIC_FREE_INVOICE_RECIPIENT_DAILY_LIMIT = 3;
+export const PUBLIC_FREE_INVOICE_GLOBAL_DAILY_LIMIT = 100;
+export const PUBLIC_FREE_INVOICE_CAP_SCOPE = 'public-free-invoice';
+export const PUBLIC_FREE_INVOICE_CAP_WINDOW_MS = 86_400_000;
+
+/** Test-only cap overrides; production uses the exported constants. */
+export interface PublicFreeInvoiceEmailLimits {
+  recipientDaily?: number;
+  globalDaily?: number;
+}
 
 export class PublicFreeInvoiceError extends Error {
   constructor(readonly status: number, message: string) {
@@ -234,6 +246,58 @@ export interface PublicFreeInvoiceEmailResult {
   logRecorded: boolean;
 }
 
+const alreadyEmailed = (): PublicFreeInvoiceError =>
+  new PublicFreeInvoiceError(409, 'This invoice has already been emailed. Save a new invoice to email it again.');
+const capRefused = (): PublicFreeInvoiceError =>
+  new PublicFreeInvoiceError(429, 'This invoice could not be emailed right now. Please try again later.');
+const capUnavailable = (): PublicFreeInvoiceError =>
+  new PublicFreeInvoiceError(503, 'Email sending is temporarily unavailable. Please try again later.');
+
+/**
+ * Daily caps for public free-invoice email reuse the shared PostgreSQL rate-limit store and fail
+ * closed: if the counter cannot be incremented, the send is refused. Recipient and global refusals
+ * share one status and message so the endpoint reveals nothing about the address or stored record.
+ */
+export async function checkPublicFreeInvoiceEmailCaps(
+  db: Firestore,
+  recipient: string,
+  limits: PublicFreeInvoiceEmailLimits = {},
+): Promise<void> {
+  const recipientDaily = limits.recipientDaily ?? PUBLIC_FREE_INVOICE_RECIPIENT_DAILY_LIMIT;
+  const globalDaily = limits.globalDaily ?? PUBLIC_FREE_INVOICE_GLOBAL_DAILY_LIMIT;
+  try {
+    const recipientLimiter = new SharedRateLimiter({
+      keyPrefix: 'public-free-invoice-recipient',
+      windowMs: PUBLIC_FREE_INVOICE_CAP_WINDOW_MS,
+      max: recipientDaily,
+    }, db);
+    const recipientSlot = await recipientLimiter.checkAndIncrement(recipient, PUBLIC_FREE_INVOICE_CAP_SCOPE);
+    if (!recipientSlot.allowed) throw capRefused();
+    const globalLimiter = new SharedRateLimiter({
+      keyPrefix: 'public-free-invoice-global',
+      windowMs: PUBLIC_FREE_INVOICE_CAP_WINDOW_MS,
+      max: globalDaily,
+    }, db);
+    const globalSlot = await globalLimiter.checkAndIncrement('global', PUBLIC_FREE_INVOICE_CAP_SCOPE);
+    if (!globalSlot.allowed) throw capRefused();
+  } catch (err) {
+    if (err instanceof PublicFreeInvoiceError) throw err;
+    throw capUnavailable();
+  }
+}
+
+/** Atomically reserve the single email send for this record, so a concurrent retry cannot also send. */
+async function claimPublicFreeInvoiceEmail(db: Firestore, recordId: string): Promise<void> {
+  const ref = db.collection(PUBLIC_FREE_INVOICE_COLLECTION).doc(recordId);
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(ref);
+    const data = snap.data() as Partial<PublicFreeInvoiceRecord> | undefined;
+    if (!snap.exists || !data) throw new PublicFreeInvoiceError(404, 'Invoice not found');
+    if (Number(data.sendCount) >= 1 || data.lastEmailedAt) throw alreadyEmailed();
+    tx.update(ref, { sendCount: 1 });
+  });
+}
+
 /** The subject/text values for the shared invoice email template (same keys as main invoices). */
 export function publicFreeInvoiceEmailContent(record: PublicFreeInvoiceRecord, pdfUrl: string) {
   const doc = record.document;
@@ -270,6 +334,7 @@ export async function sendPublicFreeInvoiceEmail(
   token: string,
   baseUrl: string,
   now = new Date(),
+  limits: PublicFreeInvoiceEmailLimits = {},
 ): Promise<PublicFreeInvoiceEmailResult> {
   const record = await findPublicFreeInvoice(db, token, now);
   if (!record) throw new PublicFreeInvoiceError(404, 'Invoice not found');
@@ -277,12 +342,15 @@ export async function sendPublicFreeInvoiceEmail(
   if (!isEmailShape(to)) {
     throw new PublicFreeInvoiceError(400, 'Add the customer\'s email address to the invoice, then save and email it.');
   }
+  if (Number(record.sendCount) >= 1 || record.lastEmailedAt) throw alreadyEmailed();
   if (!isMailConfigured()) {
     throw new PublicFreeInvoiceError(503, 'Email sending is not set up yet. Download the PDF and send it yourself instead.');
   }
   if (await isSuppressed(db, to)) {
     throw new PublicFreeInvoiceError(409, 'That email address bounced or reported an earlier email as spam.');
   }
+  await checkPublicFreeInvoiceEmailCaps(db, to, limits);
+  await claimPublicFreeInvoiceEmail(db, record.id);
   const pdfUrl = `${trimEndChar(baseUrl, '/')}/api/v1/invoices/public/free/${encodeURIComponent(token)}/pdf`;
   const message = publicFreeInvoiceEmailContent(record, pdfUrl);
   const pdf = await renderPublicFreeInvoicePdf(record, 'a4');
@@ -299,7 +367,7 @@ export async function sendPublicFreeInvoiceEmail(
     await db.collection(PUBLIC_FREE_INVOICE_COLLECTION).doc(record.id).update({
       lastEmailedAt: sentAt,
       lastEmailedTo: to,
-      sendCount: (Number(record.sendCount) || 0) + 1,
+      sendCount: 1,
     });
   } catch {
     // The provider already accepted the message; report the send truthfully and flag the missing log.

@@ -44,6 +44,12 @@ workspace, ledger, posting, numbering sequence or actor.
   configuration returns 503. It uses the same template, render and mail+PDF stack as main
   invoicing, but does not call `documentEmailService.emailInvoice` because that function writes a
   workspace send log.
+- Email abuse caps: one send per token (409 on a second send, atomic record claim so concurrent
+  retries cannot send twice); 3 per recipient per UTC day; 100 global per UTC day. Daily caps reuse
+  the server-only PostgreSQL `rateLimitEntries` store through `SharedRateLimiter`. Recipient and
+  global refusals return one uniform 429 with no token or address detail; when the cap store is
+  unavailable the send fails closed with 503 and nothing leaves. Tests: `free-invoice-server`
+  (`public free invoice email abuse caps`).
 - Rate limits: public invoice limiter is mounted on the router before the public invoice router
   in `server.ts`. Responses are `no-store`.
 - Storage: `supabase/migrations/20261221000004_public_free_invoices.sql` creates a server-only
@@ -251,7 +257,8 @@ Local checks on 21 December 2026 (Node v24.22.1, portable PostgreSQL 17.2):
 - `node scripts/d1-admin-grant-matrix-ci.mjs` against a disposable loopback PostgreSQL database —
   exit 0 (6/6 D1/B3/B6/C7 matrix tests).
 - Independent-audit regression tests — pass: `seller-billing-commands` (foreign workspace in group
-  refused and not billed), `free-invoice-server` (expired row removed, live row stays),
+  refused and not billed), `free-invoice-server` (expired row removed, live row stays; one send
+  per token, recipient and global daily caps, uniform cap error, fail-closed cap store),
   `retention` with PostgreSQL (expired public free invoice purged, live row kept),
   `b4-admin-step-up` (system writes guarded; `requireAdmin` refuses with no database),
   `admin-support-roles` (invitation saved before email; save failure sends no email; email failure
@@ -300,7 +307,10 @@ second reviewer to recheck the new head; this document is not self-approval.
    (`b6-give-access-retired`, D1 matrix).
 4. **Public free-invoice capability** — **Fixed for code findings; Still open for Shmuel.**
    Token entropy/hash, rate limits, expiry, uniform 404, recipient lock, suppression, `no-store`,
-   PDF leakage and the shared template/mail/PDF stack are covered. The daily `retention` job now
+   PDF leakage and the shared template/mail/PDF stack are covered. Bot review finding (round 1):
+   anonymous email abuse is capped to one send per token, 3 per recipient per UTC day and 100
+   global per UTC day, with one uniform 429 refusal and fail-closed 503 when the cap store is
+   unavailable; tested in `free-invoice-server`. The daily `retention` job now
    deletes expired rows and keeps live rows (`free-invoice-server`, `retention` database tests).
    **Still open for Shmuel:** whether the emailed PDF link should carry the capability token.
 5. **Admin data rights and tester reset (E7/E12)** — **Fixed.** Confirmation checks, scope,
