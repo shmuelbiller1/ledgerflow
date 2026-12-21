@@ -203,33 +203,38 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
     assert.strictEqual(clientRes.jsonBody.code, 'FIRM_CLIENT_CAPACITY_EXCEEDED');
     assert.strictEqual(clientNext, false);
 
-    // CR5: the Free plan has a floor of 5 seats on every entry point, so five occupied seats are
-    // allowed and the sixth is refused with the same 5-seat limit the screens report.
+    // CR5: Free has 1 seat on every entry point. The creator occupies it, so the workspace cannot
+    // add a second member and the refusal reports the same 1/1 limit the screens show.
     const emptyQuery = (): Record<string, unknown> => ({ where: emptyQuery, get: async () => ({ docs: [] }) });
-    const freeSeats = (members: string[]) => ({
+    const freeSeats = (plan: string, members: string[]) => ({
       collection: (name: string) => name === 'workspaces'
-        ? { doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan: 'free', uid: 'owner-1', members }) }) }) }
+        ? { doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan, uid: 'owner-1', members }) }) }) }
         : { where: emptyQuery },
     });
-    const seatOk = makeRes();
-    let seatOkNext = false;
-    await requirePlanCapacity('seats', freeSeats(['user-1', 'user-2', 'user-3']))(
-      { params: { workspaceId: 'ws-seat-cap-ok' } } as unknown as Request, seatOk, () => { seatOkNext = true; },
-    );
-    assert.strictEqual(seatOkNext, true, 'the 4th occupied seat of the Free floor of 5 can still add one');
-    assert.strictEqual(seatOk.statusCode, 200);
-
     const seatRes = makeRes();
     let seatNext = false;
-    await requirePlanCapacity('seats', freeSeats(['user-1', 'user-2', 'user-3', 'user-4']))(
+    await requirePlanCapacity('seats', freeSeats('free', []))(
       { params: { workspaceId: 'ws-seat-cap-test' } } as unknown as Request, seatRes, () => {
         seatNext = true;
       },
     );
     assert.strictEqual(seatRes.statusCode, 402);
     assert.strictEqual(seatRes.jsonBody.code, 'SEAT_CAPACITY_EXCEEDED');
-    assert.strictEqual(seatRes.jsonBody.cap, 5, 'the Free plan floor is 5, not 1');
-    assert.strictEqual(seatRes.jsonBody.current, 5, 'owner + 4 members fill the 5-seat floor');
+    assert.strictEqual(seatRes.jsonBody.cap, 1, 'Free has 1 seat, not 5');
+    assert.strictEqual(seatRes.jsonBody.current, 1, 'the owner fills the only Free seat');
     assert.strictEqual(seatNext, false);
+
+    // Paid plans keep their current numbers: Growth has 5 seats and refuses the sixth person.
+    const growthRes = makeRes();
+    let growthNext = false;
+    await requirePlanCapacity('seats', freeSeats('growth', ['user-1', 'user-2', 'user-3', 'user-4']))(
+      { params: { workspaceId: 'ws-seat-cap-growth' } } as unknown as Request, growthRes, () => {
+        growthNext = true;
+      },
+    );
+    assert.strictEqual(growthRes.statusCode, 402);
+    assert.strictEqual(growthRes.jsonBody.cap, 5, 'Growth keeps 5 seats');
+    assert.strictEqual(growthRes.jsonBody.current, 5);
+    assert.strictEqual(growthNext, false);
   });
 });

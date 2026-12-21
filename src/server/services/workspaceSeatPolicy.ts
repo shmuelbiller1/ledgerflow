@@ -15,7 +15,7 @@ import type { Firestore, Transaction } from '../db/firestore';
 export interface WorkspaceSeatPolicy {
   effective: EffectiveEntitlement;
   effectivePlan: PlanId;
-  /** Effective limit: explicit `maxSeats`, else the effective plan's seats with a floor of 5. */
+  /** Effective limit: explicit `maxSeats`, else the effective plan's seats (Free 1). */
   maxSeats: number;
   /** Unique members plus the creator plus pending, unexpired invitations. */
   usedSeats: number;

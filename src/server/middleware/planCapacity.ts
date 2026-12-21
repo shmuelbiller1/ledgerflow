@@ -130,7 +130,7 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
         }
       } else if (resource === 'seats') {
         // CR5 + #1335 B7: the one seat-policy answer shared with workspace.invite,
-        // invite.accept, workspace.addmember and the billing/usage screens. The plan floor (5 on
+        // invite.accept, workspace.addmember and the billing/usage screens. The plan limit (1 on
         // Free), an explicit maxSeats, the effective plan (expired/revoked grants stop widening),
         // the creator counted once and pending invitations all come from the same helper.
         const seat = await resolveWorkspaceSeatPolicy(db, workspaceId, wsData);

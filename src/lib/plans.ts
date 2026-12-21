@@ -163,13 +163,14 @@ export function planFor(id: string | undefined | null): Plan {
 }
 
 /**
- * The one seat-limit rule (#1335 B7): an explicit `maxSeats` on the workspace wins, else the plan's
- * seats with a floor of 5. Both the invitation command (`workspaceAdmin.ts`) and the customer
- * billing status endpoint resolve through this, so the screen reports exactly the limit the server
- * would hold an invitation to — never a different number from a different rule.
+ * The one seat-limit rule (#1335 B7, CR5): an explicit `maxSeats` on the workspace wins, else the
+ * plan's seats (Free 1, Growth 5, Pro 25, Enterprise 1,000). Both the invitation command
+ * (`workspaceAdmin.ts`) and the customer billing status endpoint resolve through this, so the screen
+ * reports exactly the limit the server would hold an invitation to — never a different number from a
+ * different rule.
  */
 export function seatLimitFor(plan: string | undefined | null, maxSeats?: unknown): number {
-  return Number(maxSeats) || Math.max(5, planFor(plan).limits.seats);
+  return Number(maxSeats) || planFor(plan).limits.seats;
 }
 
 /** Yearly billing: 20% off, shown per month. */

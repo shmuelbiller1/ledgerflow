@@ -142,7 +142,7 @@ The ranges are anchored on the existing baseline and the measured AI fixture cos
 
 - **Industry-neutral labels and dimension values:** unlimited on all plans. A property, apartment, vehicle, project, product, facility, department, fund or custom value is a customer-defined coordinate, not a billing unit; do not add rental-unit, per-label or world-value charges.
 - **Independent books:** if the owner keeps a book allowance, suggested starting ranges to evaluate are 1 (Free), 1–3 (Growth), 3–10 (Pro), 25–50 (Enterprise), counted by stable workspace/book identity once per owner, not by a stored count. Owner approves exact numbers.
-- **Seats:** resolve the Free seat disagreement with one rule before publishing any seat range; suggested common rule is the one seat limit from `plans.ts` plus any explicit workspace override, with the owner choosing whether Free includes 1 or 5 seats.
+- **Seats:** CR5 is decided: Free includes 1 seat (owner decision, 21 Dec 2026), enforced by the one seat-limit rule in `plans.ts` plus any explicit workspace override. Paid plans keep 5 / 25 / 1,000 seats.
 - **Measured resource allowances to evaluate:** AI turns/credits, storage bytes, active bank connections, email/API calls, heavy report/export workload and payment volume (reported separately from ordinary accounting). Keep technical safety ceilings for all grants and testers.
 
 ## 8. Open owner decisions
@@ -150,8 +150,7 @@ The ranges are anchored on the existing baseline and the measured AI fixture cos
 - **CR-D1:** online invoice payment fee economics and whether live card payments stay disabled; prove fee responsibility in Stripe test mode before any live money. Not evaluated here.
 - **CR-D2:** whether the second Supabase project is needed and billed.
 - **CR-D3:** which add-ons to keep, remove or build checkout for; no add-on checkout is implemented.
-- **CR-D4:** exact independent-book/seat allowances, whether any separately defined commercial entity limit is wanted, paid service add-ons, and overage policy. The industry-neutral direction is approved; the exact prices and allowances are not.
-- **CR-D4 / CR5:** actual Free seat count and seat policy; no price or access change is made by this report.
+- **CR-D4:** exact independent-book allowances, whether any separately defined commercial entity limit is wanted, paid service add-ons, and overage policy. The industry-neutral direction is approved; the exact prices and allowances are not.
 - **Final prices, charges, annual billing and usage/overage policy:** require the owner's explicit approval after verified provider invoices and hosted usage data.
 
 ## 9. Reproduce and verify
