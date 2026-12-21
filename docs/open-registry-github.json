@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T17:01:05.316Z",
+  "generatedAt": "2026-12-21T17:12:44.744Z",
   "issues": [
     {
       "number": 150,
@@ -2737,7 +2737,7 @@
         {
           "id": "B09",
           "checked": false,
-          "text": "B09 Provide bulk property, project and category edits with one revision and atomic validation."
+          "text": "B09 Provide bulk edits of any dimension (location, project, department, vehicle, client job or whatever the workspace defines) and category with one revision and atomic validation."
         },
         {
           "id": "B10",
@@ -2762,7 +2762,7 @@
         {
           "id": "B14",
           "checked": false,
-          "text": "B14 Prove five-house fixture with a duplicate exclusion and one property correction. Accept five bills in one action for $720 payable and $0 paid."
+          "text": "B14 Prove the five-location fixture with a duplicate exclusion and one dimension correction. Accept five bills in one action for $720 payable and $0 paid."
         },
         {
           "id": "B15",
@@ -2817,7 +2817,7 @@
         {
           "id": "D03",
           "checked": false,
-          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills at different properties distinct."
+          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct."
         },
         {
           "id": "D04",
@@ -2987,7 +2987,7 @@
         {
           "id": "G03",
           "checked": false,
-          "text": "G03 Attribute actuals by property, project and entity using saved allocations. Report unassigned amounts and missing budgets honestly."
+          "text": "G03 Attribute actuals by any dimension and by entity using saved allocations. Report unassigned amounts and missing budgets honestly."
         },
         {
           "id": "G04",
