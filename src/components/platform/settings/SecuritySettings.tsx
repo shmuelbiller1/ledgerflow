@@ -141,6 +141,9 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
         setFactors(list);
         let unsaved = false;
         try { unsaved = !!unsavedKey && localStorage.getItem(unsavedKey) === '1'; } catch { /* storage blocked */ }
+        // Codes only exist alongside a verified authenticator; with none (e.g. a recovery code removed it) the
+        // flag is stale and must not block adding a new one.
+        if (unsaved && !list.some(f => f.status === 'verified')) { try { localStorage.removeItem(unsavedKey); } catch { /* storage blocked */ } unsaved = false; }
         if (unsaved) {
           unseenBatch.current = true; setCodesPending(true);
           setError('Your last recovery codes were shown but not confirmed as saved. Make new ones now; the old ones stop working.');

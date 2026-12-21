@@ -200,6 +200,15 @@ test('codes shown but not confirmed before a reload are replaced on the next vis
   assert.equal(localStorage.getItem(`ledgerflow:recovery-codes-unsaved:${useAuthStore.getState().user?.uid}`), null);
 });
 
+test('a stale unsaved-codes flag with no authenticator left does not block adding one', async () => {
+  localStorage.setItem(`ledgerflow:recovery-codes-unsaved:${useAuthStore.getState().user?.uid}`, '1');
+  factors = [];
+  render(<TwoStepLoginSettings />); await loaded();
+  assert.ok(await screen.findByRole('button', { name: 'Add authenticator' }));
+  assert.equal(screen.queryByText(/not confirmed as saved/), null);
+  assert.equal(localStorage.getItem(`ledgerflow:recovery-codes-unsaved:${useAuthStore.getState().user?.uid}`), null);
+});
+
 test('codes stored by a failed request were never shown, so the retry replaces them instead of finishing', async () => {
   const pending: boolean[] = [];
   render(<TwoStepLoginSettings onRecoveryCodesPending={p => pending.push(p)} />); await loaded(); await click('Add authenticator');
