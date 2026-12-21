@@ -26,6 +26,7 @@ test('the selection is the unit tests that name a document, not the ones that me
     'src/tests/d31-model-eval.test.ts',
     'src/tests/evidence-assertions.test.ts',
     'src/tests/f11-startup-bundle-split.test.ts',
+    'src/tests/flo-quality-regression.test.ts',
     'src/tests/flo-tool-boundary.test.ts',
     'src/tests/flo6-customer-tax-address.test.ts',
     'src/tests/frontend-control-inventory.test.ts',
