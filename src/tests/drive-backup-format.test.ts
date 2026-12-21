@@ -131,7 +131,7 @@ test('retention selects only complete receipt-bound groups and never partial fol
     ...entriesFor(oldId),
     ...entriesFor(newerId),
     ...entriesFor(partialId).slice(0, 3),
-    ...entriesFor('20261004T120000Z-000000000004').map(entry => ({ ...entry, path: entry.path.replace('20261004T120000Z-000000000004', '20261004T120000Z-000000000004') })),
+    ...entriesFor('20261004T120000Z-000000000004'),
   ];
   // An unknown file makes its folder ineligible even if the four known files exist.
   entries.push({ path: `${backupPeriod('20261004T120000Z-000000000004')}/20261004T120000Z-000000000004/unknown.age` });
