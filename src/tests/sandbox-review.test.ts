@@ -578,7 +578,10 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     assert.equal(added.plan?.readyStepCount, 4);
     assert.deepEqual(added.plan?.categories.needsInput, [h5.id]);
     assert.deepEqual(added.plan?.categories.duplicates, [dup.id]);
-    assert.deepEqual(added.plan?.amounts, [{ currency: 'USD', acceptedCents: 54_000, payableCents: 54_000, paidCents: 0, cashCents: 0 }]);
+    assert.deepEqual(added.plan?.amounts, [{
+      currency: 'USD', acceptedCents: 54_000, payableCents: 54_000, paidCents: 0, cashCents: 0,
+      calculatedFields: ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'], unestablishedFields: [], unestablishedStepIds: [],
+    }]);
     assert.ok(added.plan?.skipped.find(row => row.stepId === h5.id && row.reason === 'property-required'));
     assert.ok(added.plan?.skipped.find(row => row.stepId === dup.id && row.reason === 'duplicate'));
     assert.equal(added.context?.submittedBy, f.owner.email);
@@ -597,14 +600,20 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     assert.equal(corrected.plan?.readyStepCount, 5);
     assert.deepEqual(corrected.plan?.categories.ready, [h1.id, h2.id, h3.id, h4.id, h5.id]);
     assert.deepEqual(corrected.plan?.categories.duplicates, [dup.id]);
-    assert.deepEqual(corrected.plan?.amounts, [{ currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0 }]);
+    assert.deepEqual(corrected.plan?.amounts, [{
+      currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0,
+      calculatedFields: ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'], unestablishedFields: [], unestablishedStepIds: [],
+    }]);
     assert.deepEqual(await f.fingerprint(), baseline, 'editing the draft writes nothing to the live books');
 
     const accepted = await f.change({ kind: 'accept', revision: corrected.revision });
     assert.equal(accepted.outcome, 'accepted');
     assert.deepEqual(accepted.accepted, [h1.id, h2.id, h3.id, h4.id, h5.id]);
     assert.deepEqual(accepted.receipt?.accepted, [h1.id, h2.id, h3.id, h4.id, h5.id]);
-    assert.deepEqual(accepted.receipt?.amounts, [{ currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0 }]);
+    assert.deepEqual(accepted.receipt?.amounts, [{
+      currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0,
+      calculatedFields: ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'], unestablishedFields: [], unestablishedStepIds: [],
+    }]);
     assert.equal(accepted.receipt?.acceptedRecords, 5);
     assert.equal(accepted.receipt?.acceptedSteps, 5);
     assert.equal(accepted.receipt?.outcomes.length, 5);
@@ -638,6 +647,39 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     const reloaded = await f.change({ kind: 'review' });
     assert.deepEqual(reloaded.steps.filter(step => step.state === 'accepted').map(step => step.id), [h1.id, h2.id, h3.id, h4.id, h5.id]);
     assert.equal(reloaded.steps.find(step => step.id === dup.id)?.state, 'pending');
+  });
+
+  test('five-house receipt marks a non-document journal posting as not established while keeping calculated bill totals', { timeout: 20_000 }, async t => {
+    const f = await setup(t);
+    await seedHouses(f);
+    const journalInput = { transaction: { workspaceId: f.scope.workspaceId, date: '2026-12-02', description: 'Move cash between accounts', lines: [
+      { accountId: f.id('bank'), amountCents: 5_000 }, { accountId: f.id('exp'), amountCents: -5_000 }] } };
+    const added = await f.change({ kind: 'add-batch', steps: [
+      billStep(f, 'E-101', 1, 11_200, 'E-101'),
+      billStep(f, 'E-102', 2, 14_600, 'E-102'),
+      billStep(f, 'E-103', 3, 12_800, 'E-103'),
+      billStep(f, 'E-104', 4, 15_400, 'E-104'),
+      billStep(f, 'E-105', 5, 18_000, 'E-105'),
+      { command: 'journal.create', input: journalInput },
+    ] });
+    const journal = added.steps[5];
+    assert.equal(journal.command, 'journal.create');
+    const planned = added.plan?.amounts.find(row => row.currency === 'USD');
+    assert.ok(planned);
+    assert.equal(planned.payableCents, 72_000, 'the five bills stay calculated');
+    assert.deepEqual(planned.unestablishedStepIds, [journal.id], 'the journal posting is not classified by the summary');
+    assert.deepEqual(planned.unestablishedFields, ['acceptedCents', 'payableCents', 'paidCents', 'cashCents']);
+    assert.deepEqual(planned.calculatedFields, []);
+
+    const accepted = await f.change({ kind: 'accept', revision: added.revision });
+    assert.equal(accepted.outcome, 'accepted');
+    assert.ok(accepted.accepted.includes(journal.id));
+    const receipt = accepted.receipt?.amounts.find(row => row.currency === 'USD');
+    assert.ok(receipt);
+    assert.equal(receipt.payableCents, 72_000);
+    assert.deepEqual(receipt.unestablishedStepIds, [journal.id]);
+    assert.deepEqual(receipt.unestablishedFields, ['acceptedCents', 'payableCents', 'paidCents', 'cashCents']);
+    assert.equal(await f.count('transactions'), 6, 'five bills and the journal entry were posted');
   });
 
   test('bulk property edit is atomic, property-only edits become ready, and protected fields refuse without changing the draft', { timeout: 15_000 }, async t => {

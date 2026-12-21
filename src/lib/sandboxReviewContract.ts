@@ -52,12 +52,20 @@ export interface SkippedStep {
   message: string;
 }
 
+export type MoneyField = 'acceptedCents' | 'payableCents' | 'paidCents' | 'cashCents';
+
 export interface MoneySummary {
   currency: string;
   acceptedCents: number;
   payableCents: number;
   paidCents: number;
   cashCents: number;
+  /** Fields the server calculated from steps with a known posting rule. */
+  calculatedFields: MoneyField[];
+  /** Fields that include at least one step whose posting the server cannot establish. */
+  unestablishedFields: MoneyField[];
+  /** Steps in this currency whose posting lines the summary cannot classify. */
+  unestablishedStepIds: string[];
 }
 
 export interface ReviewSelectionPlan {

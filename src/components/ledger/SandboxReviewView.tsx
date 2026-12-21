@@ -14,7 +14,7 @@ import { useDialog } from '../../hooks/useDialog';
 import SandboxStepEditor from './SandboxStepEditor';
 import {
   billFieldsOf, editableKind,
-  type MoneySummary, type ReviewPlan, type ReviewSelectionPlan, type ReviewStep, type SandboxReview,
+  type MoneyField, type MoneySummary, type ReviewPlan, type ReviewSelectionPlan, type ReviewStep, type SandboxReview,
   type SkippedStep, type StepPreview, type StepState,
 } from '../../lib/sandboxReviewContract';
 
@@ -75,8 +75,24 @@ function reasonText(t: AssistantText, entry: SkippedStep): string {
   }
 }
 
-function moneyList(amounts: MoneySummary[], field: keyof Omit<MoneySummary, 'currency'>): string {
+function moneyList(amounts: MoneySummary[], field: MoneyField): string {
   return amounts.filter(row => row[field] !== 0).map(row => formatCurrency(row[field], row.currency)).join(' + ');
+}
+
+/** A calculated figure, with an explicit mark when a step's posting cannot be established. */
+function amountText(amounts: MoneySummary[], field: MoneyField, fallbackCurrency: string, t: AssistantText): string {
+  if (amounts.length === 0) return formatCurrency(0, fallbackCurrency);
+  const calculated = moneyList(amounts, field);
+  if (amounts.some(row => row.unestablishedFields.includes(field))) {
+    return calculated ? `${calculated} + ${t('Not established')}` : t('Not established');
+  }
+  return calculated || formatCurrency(0, fallbackCurrency);
+}
+
+function notEstablishedSteps(amounts: MoneySummary[], byId: Map<string, Step>): string {
+  return [...new Set(amounts.flatMap(row => row.unestablishedStepIds))]
+    .map(id => { const row = byId.get(id); return row ? `${row.position}. ${row.preview.title}` : id; })
+    .join(', ');
 }
 
 function sourceReferenceOf(step: Step): string {
@@ -295,7 +311,7 @@ export default function SandboxReviewView() {
   const idsOf = (ids: string[]) => ids.map(id => byId.get(id)).filter((step): step is Step => step !== undefined);
   const readyCount = plan ? plan.readyStepIds.length : activeSteps.length;
   const readyAmounts = plan?.amounts ?? [];
-  const readyAmountText = moneyList(readyAmounts, 'acceptedCents');
+  const readyAmountText = amountText(readyAmounts, 'acceptedCents', currency, t);
   const selectedSteps = idsOf([...selected]);
   const bulkEligible = selectedSteps.filter(step => editableKind(step.command) === 'bill' && step.state !== 'accepted' && step.state !== 'rejected' && step.state !== 'undone');
   const bulkExcluded = selectedSteps.filter(step => !bulkEligible.includes(step));
@@ -425,7 +441,7 @@ export default function SandboxReviewView() {
               <div className="flex flex-wrap gap-2">
                 <button type="button" className={primary} aria-label={t('Accept all ready steps')} disabled={approvalBlocked || readyCount === 0} onClick={() => void accept()}>
                   <Check className="inline w-4 h-4 me-1" aria-hidden="true" />
-                  {plan ? t('Accept all {count} ready · {amount}', { count: readyCount, amount: readyAmountText || formatCurrency(0, currency) }) : t('Accept all ready steps')}
+                  {plan ? t('Accept all {count} ready · {amount}', { count: readyCount, amount: readyAmountText }) : t('Accept all ready steps')}
                 </button>
                 <button type="button" className={button} aria-label={t('Accept selected ({count})', { count: selected.size })} disabled={approvalBlocked || selected.size === 0 || (plan !== null && (!selectionPlan || selectionPlan.stepCount === 0))} onClick={() => void accept([...selected])}>{t('Accept selected ({count})', { count: selected.size })}</button>
                 <button type="button" className={button} disabled={approvalBlocked || selected.size === 0} onClick={() => void reject([...selected])}>{t('Remove selected')}</button>
@@ -445,12 +461,15 @@ export default function SandboxReviewView() {
                 </p>
                 {plan.amounts.length > 0 && (
                   <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1 text-sm">
-                    <div><dt className="text-xs text-[var(--muted)]">{t('Payable')}</dt><dd className="font-semibold tabular-nums"><bdi>{moneyList(plan.amounts, 'payableCents') || formatCurrency(0, currency)}</bdi></dd></div>
-                    <div><dt className="text-xs text-[var(--muted)]">{t('Paid')}</dt><dd className="font-semibold tabular-nums"><bdi>{moneyList(plan.amounts, 'paidCents') || formatCurrency(0, currency)}</bdi></dd></div>
-                    <div><dt className="text-xs text-[var(--muted)]">{t('Cash effect')}</dt><dd className="font-semibold tabular-nums"><bdi>{moneyList(plan.amounts, 'cashCents') || formatCurrency(0, currency)}</bdi></dd></div>
+                    <div><dt className="text-xs text-[var(--muted)]">{t('Payable')}</dt><dd className="font-semibold tabular-nums"><bdi>{amountText(plan.amounts, 'payableCents', currency, t)}</bdi></dd></div>
+                    <div><dt className="text-xs text-[var(--muted)]">{t('Paid')}</dt><dd className="font-semibold tabular-nums"><bdi>{amountText(plan.amounts, 'paidCents', currency, t)}</bdi></dd></div>
+                    <div><dt className="text-xs text-[var(--muted)]">{t('Cash effect')}</dt><dd className="font-semibold tabular-nums"><bdi>{amountText(plan.amounts, 'cashCents', currency, t)}</bdi></dd></div>
                   </dl>
                 )}
                 <p className="text-xs text-[var(--muted)]">{t('Amounts are from the proposed steps, not totals from the posted ledger.')}</p>
+                {plan.amounts.some(row => row.unestablishedStepIds.length > 0) && (
+                  <p className="text-xs text-[var(--warn)]">{t('Not established from these steps')}: {notEstablishedSteps(plan.amounts, byId)}</p>
+                )}
                 {plan.skipped.length > 0 && (
                   <ul className="text-xs text-[var(--muted)] space-y-1">
                     {plan.skipped.map(entry => {
@@ -466,7 +485,7 @@ export default function SandboxReviewView() {
               <p className="text-xs text-[var(--text)]">
                 {t('Accept selected {count} · {amount} · includes {prerequisites} prerequisites · {records} records, {steps} internal steps', {
                   count: selectionPlan.stepCount,
-                  amount: moneyList(selectionPlan.amounts, 'acceptedCents') || formatCurrency(0, currency),
+                  amount: amountText(selectionPlan.amounts, 'acceptedCents', currency, t),
                   prerequisites: selectionPlan.prerequisiteIds.length,
                   records: selectionPlan.recordCount,
                   steps: Math.max(0, selectionPlan.stepCount - selectionPlan.recordCount),
@@ -556,10 +575,13 @@ export default function SandboxReviewView() {
                   <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-1 text-sm">
                     <div><dt className="text-xs text-[var(--muted)]">{t('Accepted records')}</dt><dd className="font-semibold tabular-nums">{receipt.acceptedRecords}</dd></div>
                     <div><dt className="text-xs text-[var(--muted)]">{t('Internal steps')}</dt><dd className="font-semibold tabular-nums">{Math.max(0, receipt.acceptedSteps - receipt.acceptedRecords)}</dd></div>
-                    <div><dt className="text-xs text-[var(--muted)]">{t('Payable')}</dt><dd className="font-semibold tabular-nums"><bdi>{moneyList(receipt.amounts, 'payableCents') || formatCurrency(0, currency)}</bdi></dd></div>
-                    <div><dt className="text-xs text-[var(--muted)]">{t('Paid')}</dt><dd className="font-semibold tabular-nums"><bdi>{moneyList(receipt.amounts, 'paidCents') || formatCurrency(0, currency)}</bdi></dd></div>
-                    <div><dt className="text-xs text-[var(--muted)]">{t('Cash effect')}</dt><dd className="font-semibold tabular-nums"><bdi>{moneyList(receipt.amounts, 'cashCents') || formatCurrency(0, currency)}</bdi></dd></div>
+                    <div><dt className="text-xs text-[var(--muted)]">{t('Payable')}</dt><dd className="font-semibold tabular-nums"><bdi>{amountText(receipt.amounts, 'payableCents', currency, t)}</bdi></dd></div>
+                    <div><dt className="text-xs text-[var(--muted)]">{t('Paid')}</dt><dd className="font-semibold tabular-nums"><bdi>{amountText(receipt.amounts, 'paidCents', currency, t)}</bdi></dd></div>
+                    <div><dt className="text-xs text-[var(--muted)]">{t('Cash effect')}</dt><dd className="font-semibold tabular-nums"><bdi>{amountText(receipt.amounts, 'cashCents', currency, t)}</bdi></dd></div>
                   </dl>
+                  {receipt.amounts.some(row => row.unestablishedStepIds.length > 0) && (
+                    <p className="text-xs text-[var(--warn)]">{t('Not established from these steps')}: {notEstablishedSteps(receipt.amounts, byId)}</p>
+                  )}
                   <ul className="text-sm text-[var(--text)] list-disc ps-5">
                     {receipt.outcomes.map((title, position) => {
                       const acceptedId = receipt.accepted[position];
@@ -574,7 +596,7 @@ export default function SandboxReviewView() {
                     }).filter(Boolean).join(' · ')}
                   </p>
                   <p className="text-xs text-[var(--muted)]">{t('Delivery state')}: {t(receipt.delivery === 'none' ? 'No external delivery' : receipt.delivery === 'pending' ? 'Delivery pending; check notifications' : 'Delivery state not available')}</p>
-                  <p className="text-xs text-[var(--muted)]">{t('Amounts are from the accepted proposals, not totals from the posted ledger.')}</p>
+                  <p className="text-xs text-[var(--muted)]">{t('Amounts are calculated from the accepted steps\' postings, not totals from the posted ledger.')}</p>
                 </>
               )}
               {receipt.skipped.length > 0 && (

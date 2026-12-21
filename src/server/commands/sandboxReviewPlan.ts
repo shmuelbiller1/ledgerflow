@@ -1,7 +1,19 @@
 import type { CommandRisk } from './types';
 import type { StoredStep } from '../db/pg/sandboxReviewStore';
 import { parentsOf } from './sandboxRebuild';
-import type { MoneySummary, ReviewPlan, ReviewSelectionPlan, SkippedStep, SkipReason, StepCategory } from '../../lib/sandboxReviewContract';
+import type { MoneyField, MoneySummary, ReviewPlan, ReviewSelectionPlan, SkippedStep, SkipReason, StepCategory } from '../../lib/sandboxReviewContract';
+
+const MONEY_FIELDS: MoneyField[] = ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'];
+
+interface StepAmounts {
+  currency: string;
+  acceptedCents: number;
+  payableCents: number;
+  paidCents: number;
+  cashCents: number;
+  /** False when the step posts ledger lines the summary rules do not classify. */
+  established: boolean;
+}
 
 /**
  * The one server selection and eligibility calculation for the sandbox review. The review screen's
@@ -143,39 +155,71 @@ export function classifySteps(steps: readonly StoredStep[], options: PlanOptions
   return { classes, duplicates };
 }
 
-/** Amounts by currency for one step, from the proposed document or preview accounts. */
-function amountsOf(step: StoredStep, workspaceCurrency: string): { currency: string; acceptedCents: number; payableCents: number; paidCents: number; cashCents: number } {
+const MONEY_INPUT_KEYS = new Set(['amountCents', 'debitCents', 'creditCents', 'totalAmountCents', 'taxAmountCents']);
+
+function hasMoneyInput(value: unknown, depth = 0): boolean {
+  if (!value || typeof value !== 'object' || depth > 4) return false;
+  if (Array.isArray(value)) return value.some(item => hasMoneyInput(item, depth + 1));
+  return Object.entries(value as Record<string, unknown>).some(([key, field]) => {
+    if (typeof field === 'number' && field !== 0 && MONEY_INPUT_KEYS.has(key)) return true;
+    return field !== null && typeof field === 'object' && hasMoneyInput(field, depth + 1);
+  });
+}
+
+/** True when the step posts or moves amounts the summary does not classify. */
+function hasPosting(step: StoredStep): boolean {
+  if (Array.isArray(step.preview.accounts) && step.preview.accounts.some(line =>
+    line && typeof line.amountCents === 'number' && line.amountCents !== 0)) return true;
+  return hasMoneyInput(step.input);
+}
+
+/**
+ * Amounts by currency for one step, from the proposed document, a payment receipt, or its posting
+ * lines. A step that posts lines through another command is reported as not established instead of
+ * as zero cash or zero paid.
+ */
+function amountsOf(step: StoredStep, workspaceCurrency: string): StepAmounts {
   const wrapper = asObject(step.input);
-  const doc = asObject(step.command === 'bill.create' ? wrapper?.bill : step.command === 'invoice.create' ? wrapper?.invoice : null);
-  if (doc) {
+  const knownDocument = step.command === 'bill.create' || step.command === 'invoice.create';
+  if (knownDocument) {
+    const doc = asObject(step.command === 'bill.create' ? wrapper?.bill : wrapper?.invoice);
+    if (!doc) return { currency: workspaceCurrency, acceptedCents: 0, payableCents: 0, paidCents: 0, cashCents: 0, established: !hasPosting(step) };
     const currency = asText(doc.currency) || workspaceCurrency;
     const amount = typeof doc.amountCents === 'number' ? Math.max(0, Math.round(doc.amountCents)) : 0;
     const paid = typeof doc.amountPaidCents === 'number' ? Math.max(0, Math.round(doc.amountPaidCents)) : 0;
     const status = asText(doc.status);
     const posts = !['draft', 'void', 'cancelled', 'rejected'].includes(status);
     if (step.command === 'bill.create') {
-      return { currency, acceptedCents: amount, payableCents: posts ? Math.max(0, amount - paid) : 0, paidCents: paid, cashCents: 0 };
+      return { currency, acceptedCents: amount, payableCents: posts ? Math.max(0, amount - paid) : 0, paidCents: paid, cashCents: 0, established: true };
     }
-    return { currency, acceptedCents: amount, payableCents: 0, paidCents: paid, cashCents: 0 };
+    return { currency, acceptedCents: amount, payableCents: 0, paidCents: paid, cashCents: 0, established: true };
   }
   if (step.command === 'payment.receive') {
     const amount = typeof wrapper?.amountCents === 'number' ? Math.max(0, Math.round(wrapper.amountCents)) : 0;
     const outgoing = typeof wrapper?.vendorId === 'string' && wrapper.vendorId.trim() !== '';
     const currency = asText(wrapper?.currency) || workspaceCurrency;
-    return { currency, acceptedCents: amount, payableCents: 0, paidCents: amount, cashCents: outgoing ? -amount : amount };
+    return { currency, acceptedCents: amount, payableCents: 0, paidCents: amount, cashCents: outgoing ? -amount : amount, established: true };
   }
-  return { currency: workspaceCurrency, acceptedCents: 0, payableCents: 0, paidCents: 0, cashCents: 0 };
+  return { currency: workspaceCurrency, acceptedCents: 0, payableCents: 0, paidCents: 0, cashCents: 0, established: !hasPosting(step) };
 }
 
 export function summarizeAmounts(steps: readonly StoredStep[], workspaceCurrency: string): MoneySummary[] {
   const byCurrency = new Map<string, MoneySummary>();
   for (const step of steps) {
     const row = amountsOf(step, workspaceCurrency);
-    const sum = byCurrency.get(row.currency) ?? { currency: row.currency, acceptedCents: 0, payableCents: 0, paidCents: 0, cashCents: 0 };
+    const sum = byCurrency.get(row.currency) ?? {
+      currency: row.currency, acceptedCents: 0, payableCents: 0, paidCents: 0, cashCents: 0,
+      calculatedFields: [...MONEY_FIELDS], unestablishedFields: [], unestablishedStepIds: [],
+    };
     sum.acceptedCents += row.acceptedCents;
     sum.payableCents += row.payableCents;
     sum.paidCents += row.paidCents;
     sum.cashCents += row.cashCents;
+    if (!row.established) {
+      sum.calculatedFields = [];
+      sum.unestablishedFields = [...MONEY_FIELDS];
+      if (!sum.unestablishedStepIds.includes(step.id)) sum.unestablishedStepIds.push(step.id);
+    }
     byCurrency.set(row.currency, sum);
   }
   return [...byCurrency.values()].sort((a, b) => a.currency.localeCompare(b.currency));

@@ -15,9 +15,11 @@ import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
  * acceptance is the server's own replay, and a high-risk step is applied alone and asked about twice.
  */
 type StepState = 'pending' | 'accepted' | 'rejected' | 'needs-recheck' | 'failed' | 'undone';
+type StepCategory = 'ready' | 'needsInput' | 'duplicates' | 'separateConfirmation' | 'completed' | 'needsRecheck' | 'failed';
 interface StepPreview { title: string; lines: string[]; accounts?: Array<{ accountId: string; accountName?: string; amountCents: number; description?: string }>; effectiveDate?: string }
 interface Step { id: string; command: string; preview: StepPreview; state: StepState; failureReason: string | null }
-interface Review { id: string; revision: string; steps: Step[] }
+interface ReviewPlan { categories: Record<StepCategory, string[]>; skipped?: Array<{ stepId: string; reason: string; message: string }> }
+interface Review { id: string; revision: string; steps: Step[]; plan?: ReviewPlan }
 
 function parseReview(raw: unknown): Review {
   const body = raw as Review;
@@ -85,8 +87,37 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
   };
 
   const shown = review && review.id === sandboxId ? review : null;
+  const plan = shown?.plan;
   const open = shown?.steps.filter(s => OPEN.has(s.state)) ?? [];
-  const ready = open.filter(s => s.state !== 'failed');
+  const categoryOf = (step: Step): StepCategory | null => {
+    if (plan) {
+      for (const key of Object.keys(plan.categories) as StepCategory[]) if (plan.categories[key].includes(step.id)) return key;
+      return null;
+    }
+    return step.state === 'pending' ? 'ready' : step.state === 'needs-recheck' ? 'needsRecheck' : step.state === 'failed' ? 'failed' : null;
+  };
+  const acceptable = (step: Step) => {
+    const category = categoryOf(step);
+    return category ? (category === 'ready' || category === 'needsRecheck' || category === 'separateConfirmation') : step.state !== 'failed';
+  };
+  const reasonFor = (step: Step): string => {
+    const category = categoryOf(step);
+    if (category === 'needsRecheck' || category === 'failed') return '';
+    const entry = plan?.skipped?.find(row => row.stepId === step.id);
+    if (!entry) return '';
+    switch (entry.reason) {
+      case 'property-required': return t('Choose property');
+      case 'duplicate': {
+        const match = /step\s+(\S+)/.exec(entry.message)?.[1] ?? '';
+        return entry.message.startsWith('Probable') ? t('Probable duplicate of step {step}', { step: match }) : t('Duplicate: same evidence as step {step}', { step: match });
+      }
+      case 'high-risk': return t('High-risk: confirm separately');
+      case 'dependency': return t('Depends on an earlier step that is not ready');
+      case 'needs-recheck': return t('Books changed: recheck');
+      default: return entry.message;
+    }
+  };
+  const ready = plan ? open.filter(s => categoryOf(s) === 'ready') : open.filter(s => s.state !== 'failed');
   // a failed reload only matters when there are changes on screen to keep
   // a failed load always shows, with Try again: the changes may still be saved even when none are on screen (Codex #1075)
   const reloadFailed = loadFailed;
@@ -108,6 +139,9 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
       {open.map(step => <li key={step.id} className="rounded-lg border border-[var(--line)] p-2 text-sm">
         <p className="font-medium text-[var(--text)]">{step.preview.title}</p>
         {step.state === 'needs-recheck' && <p className="text-[var(--warn)] dark:text-[var(--warn)]">{t('The books changed since Flo drafted this. Check it before accepting.')}</p>}
+        {categoryOf(step) !== 'needsRecheck' && categoryOf(step) !== 'failed' && reasonFor(step) && (
+          <p className={categoryOf(step) === 'separateConfirmation' ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]'}>{reasonFor(step)}</p>
+        )}
         {step.state === 'failed' && <p role="status" className="text-[var(--neg)] dark:text-[var(--neg)]">{step.failureReason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask Flo to draft it again.', { reason: step.failureReason }) : t('Nothing was applied: this change can no longer be made. Remove it, or ask Flo to draft it again.')}</p>}
         <ul className="list-disc ps-5 text-[var(--muted)]">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
         {/* the posting itself, as the server will record it, so a person checks the real change, not Flo's words (Codex #1075) */}
@@ -117,7 +151,7 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
             <bdi>{line.accountName || line.accountId}</bdi><span className="tabular-nums">{currency ? formatCurrency(line.amountCents, currency) : 'Currency unavailable'}</span></li>)}
         </ul> : null}
         <div className="mt-2 flex flex-wrap gap-2">
-          {step.state !== 'failed' && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {t('Accept')}</button>}
+          {acceptable(step) && <button type="button" className={button} disabled={busy || locked} onClick={() => void act('accept', [step.id])}><Check aria-hidden="true" size={16} /> {t('Accept')}</button>}
           <button type="button" className={button} disabled={busy || locked} onClick={() => void act('reject', [step.id])}><X aria-hidden="true" size={16} /> {t('Remove')}</button>
         </div>
       </li>)}

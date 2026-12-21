@@ -85,7 +85,10 @@ test('five-house case: duplicate source evidence is excluded, five ready bills t
   assert.deepEqual(plan.categories.duplicates, ['b-dup']);
   assert.equal(plan.readyStepCount, 5);
   assert.equal(plan.readyRecordCount, 5);
-  assert.deepEqual(plan.amounts, [{ currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0 }]);
+  assert.deepEqual(plan.amounts, [{
+    currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0,
+    calculatedFields: ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'], unestablishedFields: [], unestablishedStepIds: [],
+  }]);
   const dup = plan.skipped.find(row => row.stepId === 'b-dup');
   assert.equal(dup?.reason, 'duplicate');
   assert.match(dup?.message ?? '', /same evidence as step 2/);
@@ -118,7 +121,34 @@ test('a bill without a property needs input: excluded from ready and refused on 
   assert.deepEqual(plan.readyStepIds, ['ok']);
   assert.equal(plan.amounts[0].payableCents, 11_200);
   assert.equal(plan.skipped.find(row => row.stepId === 'missing')?.reason, 'property-required');
+  assert.throws(() => planSelection(steps, { stepIds: ['missing'] }, options(), gate), (err: { code?: string }) => err.code === 'SANDBOX_INPUT_REQUIRED',
+    'the selection preview refuses the same missing-property bill');
   assert.throws(() => planAcceptance(steps, { stepIds: ['missing'] }, options(), gate), (err: { code?: string }) => err.code === 'SANDBOX_INPUT_REQUIRED');
+});
+
+test('plan and receipt figures tell calculated postings apart from amounts they cannot establish', () => {
+  const bills = [
+    bill('b1', 1, { sourceRef: 'E-101', projectId: 'house-1', amountCents: 11_200 }),
+    bill('b2', 2, { sourceRef: 'E-102', projectId: 'house-2', amountCents: 14_600 }),
+    bill('b3', 3, { sourceRef: 'E-103', projectId: 'house-3', amountCents: 12_800 }),
+    bill('b4', 4, { sourceRef: 'E-104', projectId: 'house-4', amountCents: 15_400 }),
+    bill('b5', 5, { sourceRef: 'E-105', projectId: 'house-5', amountCents: 18_000 }),
+  ];
+  const billsOnly = buildReviewPlan(bills, options(), gate);
+  assert.deepEqual(billsOnly.amounts[0].unestablishedFields, []);
+  assert.deepEqual(billsOnly.amounts[0].calculatedFields, ['acceptedCents', 'payableCents', 'paidCents', 'cashCents']);
+
+  const journal = bill('journal-1', 6, { command: 'journal.create', projectId: '', amountCents: 5_000 });
+  journal.input = { transaction: { workspaceId: 'ws', date: '2026-12-02', description: 'Move cash', lines: [
+    { accountId: 'bank', amountCents: 5_000 }, { accountId: 'rent', amountCents: -5_000 }] } };
+  journal.preview = { ...journal.preview, title: 'Journal entry Move cash',
+    accounts: [{ accountId: 'bank', amountCents: 5_000 }, { accountId: 'rent', amountCents: -5_000 }] };
+  const mixed = buildReviewPlan([...bills, journal], options(), gate);
+  const usd = mixed.amounts.find(row => row.currency === 'USD')!;
+  assert.equal(usd.payableCents, 72_000, 'the calculated bills stay in the subtotal');
+  assert.deepEqual(usd.unestablishedStepIds, ['journal-1']);
+  assert.deepEqual(usd.unestablishedFields, ['acceptedCents', 'payableCents', 'paidCents', 'cashCents']);
+  assert.deepEqual(usd.calculatedFields, []);
 });
 
 test('a three-deep dependency through a duplicate parent is never silently accepted', () => {
@@ -252,5 +282,8 @@ test('payment receipts contribute their cash effect and paid amount to the summa
   const payment = bill('pay', 1, { command: paymentCommand, amountCents: 3_000, projectId: '' });
   payment.input = { customerId: 'c', amountCents: 3_000, paymentDate: '2026-12-01', cashAccountId: 'bank' };
   const plan = buildReviewPlan([payment], options(), gate);
-  assert.deepEqual(plan.amounts, [{ currency: 'USD', acceptedCents: 3_000, payableCents: 0, paidCents: 3_000, cashCents: 3_000 }]);
+  assert.deepEqual(plan.amounts, [{
+    currency: 'USD', acceptedCents: 3_000, payableCents: 0, paidCents: 3_000, cashCents: 3_000,
+    calculatedFields: ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'], unestablishedFields: [], unestablishedStepIds: [],
+  }]);
 });

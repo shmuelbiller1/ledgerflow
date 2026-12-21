@@ -22,6 +22,7 @@ const S3 = '44444444-4444-4444-8444-444444444444';
 const S4 = '55555555-5555-4555-8555-555555555555';
 const S5 = '66666666-6666-4666-8666-666666666666';
 const S6 = '77777777-7777-4777-8777-777777777777';
+const CALCULATED_FIELDS = ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'] as const;
 const trialBalance = { accounts: [{ id: 'ap', name: 'Accounts Payable', code: '2000', type: 'liability', debit: 0, credit: 72000, netSigned: -72000 }], totalDebit: 72000, totalCredit: 72000, isBalanced: true };
 
 const bill = (id: string, position: number, number: string, amountCents: number, projectId: string | null, sourceRef: string, state = 'pending') => ({
@@ -50,8 +51,8 @@ function fiveHouse(missingFixed: boolean) {
   ];
   const ready = missingFixed ? [S1, S2, S4, S5, S6] : [S1, S2, S4, S5];
   const amounts = missingFixed
-    ? [{ currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0 }]
-    : [{ currency: 'USD', acceptedCents: 54_000, payableCents: 54_000, paidCents: 0, cashCents: 0 }];
+    ? [{ currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0, calculatedFields: [...CALCULATED_FIELDS], unestablishedFields: [], unestablishedStepIds: [] }]
+    : [{ currency: 'USD', acceptedCents: 54_000, payableCents: 54_000, paidCents: 0, cashCents: 0, calculatedFields: [...CALCULATED_FIELDS], unestablishedFields: [], unestablishedStepIds: [] }];
   const skipped = [
     { stepId: S3, reason: 'duplicate', message: 'Duplicate: same evidence as step 2' },
     ...(missingFixed ? [] : [{ stepId: S6, reason: 'property-required', message: 'Choose property' }]),
@@ -117,7 +118,7 @@ describe('Editable sandbox review screen', () => {
       receipt: {
         sandboxId: SANDBOX, revision: 'rev-2', decidedBy: 'test-user', decidedAt: '2026-12-21T10:05:00Z',
         accepted: [S1, S2, S4, S5, S6], skipped: [{ stepId: S3, reason: 'duplicate', message: 'Duplicate: same evidence as step 2' }],
-        acceptedRecords: 5, acceptedSteps: 5, delivery: 'none', amounts: [{ currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0 }],
+        acceptedRecords: 5, acceptedSteps: 5, delivery: 'none', amounts: [{ currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0, calculatedFields: [...CALCULATED_FIELDS], unestablishedFields: [], unestablishedStepIds: [] }],
         outcomes: ['Bill E-101', 'Bill E-102', 'Bill E-103', 'Bill E-104', 'Bill E-105'], empty: false,
       },
     };
@@ -175,7 +176,7 @@ describe('Editable sandbox review screen', () => {
         revision: 'rev-1', readyStepIds: [S1, S2], readyRecordCount: 2, readyStepCount: 2,
         categories: { ready: [S1, S2], needsInput: [], duplicates: [S3], separateConfirmation: [], completed: [], needsRecheck: [], failed: [] },
         skipped: [{ stepId: S3, reason: 'duplicate', message: 'Duplicate: same evidence as step 2' }],
-        amounts: [{ currency: 'USD', acceptedCents: 25_800, payableCents: 25_800, paidCents: 0, cashCents: 0 }],
+        amounts: [{ currency: 'USD', acceptedCents: 25_800, payableCents: 25_800, paidCents: 0, cashCents: 0, calculatedFields: [...CALCULATED_FIELDS], unestablishedFields: [], unestablishedStepIds: [] }],
       },
     };
     let editManyBody: unknown;
@@ -188,7 +189,7 @@ describe('Editable sandbox review screen', () => {
       [`PUT /workspaces/component-workspace/sandboxes/${SANDBOX}/steps/${S1}`]: () => ({ status: 409, body: { status: 'error', code: 'SANDBOX_INVALID', message: 'The bank account is closed' } }),
       [`POST /workspaces/component-workspace/sandboxes/${SANDBOX}/plan`]: call => {
         planBody = call.body;
-        return { body: { ...review, plan: { ...review.plan, selected: { stepIds: [S1, S2], prerequisiteIds: [S1], recordCount: 1, stepCount: 2, skipped: [], amounts: [{ currency: 'USD', acceptedCents: 25_800, payableCents: 25_800, paidCents: 0, cashCents: 0 }] } } } };
+        return { body: { ...review, plan: { ...review.plan, selected: { stepIds: [S1, S2], prerequisiteIds: [S1], recordCount: 1, stepCount: 2, skipped: [], amounts: [{ currency: 'USD', acceptedCents: 25_800, payableCents: 25_800, paidCents: 0, cashCents: 0, calculatedFields: [...CALCULATED_FIELDS], unestablishedFields: [], unestablishedStepIds: [] }] } } } };
       },
       [`POST /workspaces/component-workspace/sandboxes/${SANDBOX}/steps/edit-many`]: call => {
         editManyBody = call.body;
@@ -309,7 +310,7 @@ describe('Editable sandbox review screen', () => {
     const invoiceReview = { ...initial, steps: [invoiceStep], plan: {
       ...initial.plan, readyStepIds: [S1], readyStepCount: 1, readyRecordCount: 1,
       categories: { ready: [S1], needsInput: [], duplicates: [], separateConfirmation: [], completed: [], needsRecheck: [], failed: [] },
-      skipped: [], amounts: [{ currency: 'USD', acceptedCents: 10_000, payableCents: 0, paidCents: 0, cashCents: 0 }],
+      skipped: [], amounts: [{ currency: 'USD', acceptedCents: 10_000, payableCents: 0, paidCents: 0, cashCents: 0, calculatedFields: ['acceptedCents'], unestablishedFields: ['payableCents', 'paidCents', 'cashCents'], unestablishedStepIds: [] }],
     } };
     let invoiceBody: { input: { invoice: { amountCents: number; items: Array<{ itemId: string; description: string; amountCents: number }> } } } | undefined;
     stubServer({
@@ -350,7 +351,7 @@ describe('Editable sandbox review screen', () => {
     const invoiceReview = { ...initial, steps: [invoiceStep], plan: {
       ...initial.plan, readyStepIds: [S1], readyStepCount: 1, readyRecordCount: 1,
       categories: { ready: [S1], needsInput: [], duplicates: [], separateConfirmation: [], completed: [], needsRecheck: [], failed: [] },
-      skipped: [], amounts: [{ currency: 'USD', acceptedCents: 3_000, payableCents: 0, paidCents: 0, cashCents: 0 }],
+      skipped: [], amounts: [{ currency: 'USD', acceptedCents: 3_000, payableCents: 0, paidCents: 0, cashCents: 0, calculatedFields: ['acceptedCents'], unestablishedFields: ['payableCents', 'paidCents', 'cashCents'], unestablishedStepIds: [] }],
     } };
     const calls = stubServer(baseAnswers(invoiceReview));
     render(<SandboxReviewView />);
@@ -389,6 +390,55 @@ describe('Editable sandbox review screen', () => {
     assert.equal(body?.input.bill.vendorName, 'Corrected Vendor');
     assert.deepEqual(body?.input.bill.splits, splitBill.bill.splits);
     assert.equal('description' in (body?.input.bill.splits[0] ?? {}), false);
+  });
+
+  test('five-house plan and receipt mark a non-document posting amount as not established instead of zero', async () => {
+    seedLedger();
+    const base = fiveHouse(true);
+    const journal = {
+      id: '88888888-8888-4888-8888-888888888888', position: 7, command: ['journal', 'create'].join('.'), state: 'pending', failureReason: null, inverse: null, recordIds: [], dependencies: [],
+      input: { transaction: { date: '2026-12-02', description: 'Move cash', lines: [
+        { accountId: 'bank', amountCents: 5_000 }, { accountId: 'exp', amountCents: -5_000 }] } },
+      preview: { title: 'Journal entry Move cash', lines: ['Move cash'], effects: [], allocatedIds: { 'transactions:0': 'tx-1' }, entityId: 'tx-1',
+        accounts: [{ accountId: 'bank', amountCents: 5_000 }, { accountId: 'exp', amountCents: -5_000 }] },
+    };
+    const unestablished = ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'];
+    const amount = { currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0,
+      calculatedFields: [], unestablishedFields: unestablished, unestablishedStepIds: [journal.id] };
+    const initial = {
+      ...base,
+      steps: [...base.steps, journal],
+      plan: {
+        ...base.plan, readyStepIds: [...base.plan.readyStepIds, journal.id], readyStepCount: 6, readyRecordCount: 6,
+        categories: { ...base.plan.categories, ready: [...base.plan.categories.ready, journal.id] },
+        amounts: [amount],
+      },
+    };
+    const acceptedReview = {
+      ...initial, revision: 'rev-2', outcome: 'accepted', accepted: [S1, S2, S4, S5, S6, journal.id],
+      steps: initial.steps.map(step => step.id === S3 ? step : { ...step, state: 'accepted', inverse: { command: 'bill.delete', input: {} } }),
+      receipt: {
+        sandboxId: SANDBOX, revision: 'rev-2', decidedBy: 'test-user', decidedAt: '2026-12-21T10:05:00Z',
+        accepted: [S1, S2, S4, S5, S6, journal.id], skipped: [{ stepId: S3, reason: 'duplicate', message: 'Duplicate: same evidence as step 2' }],
+        acceptedRecords: 6, acceptedSteps: 6, delivery: 'none', amounts: [amount],
+        outcomes: ['Bill E-101', 'Bill E-102', 'Bill E-103', 'Bill E-104', 'Bill E-105', 'Journal entry Move cash'], empty: false,
+      },
+    };
+    let accepted = false;
+    stubServer({
+      ...baseAnswers(initial),
+      [`GET /workspaces/component-workspace/sandboxes/${SANDBOX}`]: () => ({ body: accepted ? acceptedReview : initial }),
+      [`POST /workspaces/component-workspace/sandboxes/${SANDBOX}/accept`]: () => { accepted = true; return { body: acceptedReview }; },
+    });
+    render(<SandboxReviewView />);
+    await screen.findByRole('button', { name: 'Accept all ready steps' });
+    assert.match(document.body.textContent || '', /Payable.*Not established/);
+    assert.match(document.body.textContent || '', /Not established from these steps: 7\. Journal entry Move cash/);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Accept all ready steps' })); });
+    await screen.findByText('Receipt');
+    const receipt = screen.getByRole('heading', { name: 'Receipt' }).parentElement as HTMLElement;
+    assert.match(receipt.textContent || '', /Not established from these steps: 7\. Journal entry Move cash/);
+    assert.match(receipt.textContent || '', /Amounts are calculated from the accepted steps' postings/);
   });
 
   test('Hebrew RTL: review summary, plan counts, reasons and receipt labels are translated', async () => {

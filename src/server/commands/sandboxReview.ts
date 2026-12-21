@@ -8,7 +8,7 @@ import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { sandboxBatch, type SandboxBatch } from '../db/pg/sandboxBatch';
 import { boundWorkspace, clearDraft, createBinding, draftBytes, isUnresolved, lockBinding, MAX_PENDING_STEPS, overlayTables, ownsOpenSandbox, saveStep, stepsOf, updateBinding, type StoredStep } from '../db/pg/sandboxReviewStore';
-import { buildReviewPlan, planAcceptance, planSelection, CommandRefusalLite, type AcceptanceIntent } from './sandboxReviewPlan';
+import { buildReviewPlan, planAcceptance, planSelection, summarizeAmounts, CommandRefusalLite, type AcceptanceIntent } from './sandboxReviewPlan';
 import { protectedMetadata, withBillFields, type ReviewBulkPatch, type ReviewContext, type ReviewReceipt, type ReviewSelectionPlan, type SandboxReview as ReviewResponse } from '../../lib/sandboxReviewContract';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { assertWorkspaceActiveForCommand, CommandRefusal, runCommandAfterCommit, runRegisteredCommand, type CommandAfterCommit } from '../utils/commandExecutor';
@@ -271,7 +271,7 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
     skipped: planned.skipped,
     acceptedRecords: acceptedRows.filter(row => !['workspace', 'stages', 'alerts', 'savedlist', 'budget', 'journaltemplate'].includes(row.command.split('.')[0] ?? '')).length,
     acceptedSteps: accepted.size,
-    amounts: planned.amounts,
+    amounts: summarizeAmounts(acceptedRows, currencyOf(actor.workspace)),
     outcomes: acceptedRows.map(row => row.preview.title),
     delivery,
     empty: accepted.size === 0,
