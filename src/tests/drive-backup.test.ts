@@ -7,9 +7,14 @@ import { canonicalDataFingerprint, compareStorageLists, createDatabaseDump, post
 import { startSnapshot } from '../../scripts/drive-backup-snapshot';
 import { validateRestoreAdminUrl, validateTargetStorageUrl } from '../../scripts/drive-restore';
 import { pruneRetention } from '../../scripts/drive-backup-drive';
+import { resolveExecutable, runCommand, withSafeToolPath } from '../../scripts/drive-backup-utils';
 import { backupPeriod, completeName, computeReceipt, createBackupId, payloadName, sha256Hex } from '../../scripts/drive-backup-format';
 
 const copyEnd = `${String.fromCharCode(92)}.`;
+
+function fixtureToolEnv(directory: string): NodeJS.ProcessEnv {
+  return { PATH: `${directory}:${process.env.PATH || ''}` };
+}
 
 function fixture(rows: string[], auxiliary: string[], sequences: string[], secondRows = ['b', 'a']): string {
   return [
@@ -325,12 +330,12 @@ fs.writeFileSync(process.env.RESTORE_ARGS, JSON.stringify(args));
 fs.writeFileSync(args[args.indexOf('--file') + 1], 'plain sql');
 `, { mode: 0o755 });
     const env = {
-      PATH: `${directory}:${process.env.PATH || ''}`,
+      ...fixtureToolEnv(directory),
       DUMP_ARGS: dumpArgs,
       RESTORE_ARGS: restoreArgs,
     };
-    await createDatabaseDump('snapshot-id', dump, env);
-    await writeDatabaseDataSql(dump, dataSql, env);
+    await createDatabaseDump('snapshot-id', dump, env, directory);
+    await writeDatabaseDataSql(dump, dataSql, env, directory);
     assert.deepEqual(JSON.parse(await readFile(dumpArgs, 'utf8')), [
       '--format=custom', '--snapshot', 'snapshot-id', '--file', dump,
     ]);
@@ -374,12 +379,12 @@ process.stdin.on('end', () => {
   else process.exit(0);
 });
 `, { mode: 0o755 });
-  const env = { PATH: `${directory}:${process.env.PATH || ''}`, CAPTURE_PATH: capture };
+  const env = { ...fixtureToolEnv(directory), CAPTURE_PATH: capture };
   try {
-    const session = await startSnapshot(env);
+    const session = await startSnapshot(env, directory);
     try {
       assert.equal(session.id, 'fixture-snapshot');
-      assert.deepEqual(await queryJson('select 1 as value', env, session.id), []);
+      assert.deepEqual(await queryJson('select 1 as value', env, session.id, directory), []);
     } finally {
       await session.close();
     }
@@ -412,12 +417,29 @@ process.stdin.on('end', () => {
 `, { mode: 0o755 });
   try {
     const result = await queryJson('select 1 as value', {
-      PATH: `${directory}:${process.env.PATH || ''}`,
+      ...fixtureToolEnv(directory),
       CAPTURE_PATH: capture,
-    }, 'snapshot-id');
+    }, 'snapshot-id', directory);
     assert.deepEqual(result, []);
     const input = await readFile(capture, 'utf8');
     assert.match(input, /select 1 as value;\nCOMMIT;\n$/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('subprocess lookup ignores inherited PATH and requires an explicit fixture directory', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ledgerflow-tool-path-'));
+  const command = 'ledgerflow-fixture-tool';
+  const executable = join(directory, command);
+  try {
+    await writeFile(executable, '#!/bin/sh\nprintf "fixture\\n"\n', { mode: 0o755 });
+    const env = { PATH: directory };
+    await assert.rejects(runCommand(command, [], { env }), /not installed in a fixed executable directory/);
+    assert.equal(resolveExecutable(command, directory), executable);
+    assert.equal((await runCommand(command, [], { env, toolDirectory: directory })).stdout, 'fixture\n');
+    assert.equal(withSafeToolPath(env).PATH, '/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin');
+    assert.equal(withSafeToolPath(env, directory).PATH, `${directory}:/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin`);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -539,7 +561,7 @@ else if (args[0] === 'purge') {
   fs.rmSync(root, { recursive: true, force: true });
 } else process.exit(2);
 `, { mode: 0o755 });
-    const env = { PATH: `${bin}:${process.env.PATH || ''}`, FAKE_DRIVE_ROOT: driveRoot, FAKE_PURGE_LOG: purgeLog };
+    const env = { ...fixtureToolEnv(bin), FAKE_DRIVE_ROOT: driveRoot, FAKE_PURGE_LOG: purgeLog };
     const ids: string[] = [];
     const databaseNames: string[] = [];
     const databaseContents: Buffer[] = [];
@@ -564,13 +586,13 @@ else if (args[0] === 'purge') {
     const oldestFolder = join(driveRoot, 'monthly', backupPeriod(ids[0], true), ids[0]);
     await writeFile(join(oldestFolder, databaseNames[0]), 'corrupted ciphertext');
     await assert.rejects(
-      pruneRetention('gdrive:LedgerFlow backups', true, ids.at(-1)!, env),
+      pruneRetention('gdrive:LedgerFlow backups', true, ids.at(-1)!, env, bin),
       /remote checksum/,
     );
     assert.equal(await readFile(purgeLog, 'utf8').catch(() => ''), '', 'no folder may be purged after a checksum failure');
 
     await writeFile(join(oldestFolder, databaseNames[0]), databaseContents[0]);
-    const report = await pruneRetention('gdrive:LedgerFlow backups', true, ids.at(-1)!, env);
+    const report = await pruneRetention('gdrive:LedgerFlow backups', true, ids.at(-1)!, env, bin);
     assert.equal(report.removed, 1);
     assert.match(await readFile(purgeLog, 'utf8'), new RegExp(`${backupPeriod(ids[0], true)}/${ids[0]}`));
   } finally {

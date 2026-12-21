@@ -153,7 +153,7 @@ export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (typeof value === 'object') {
     const record = value as Record<string, unknown>;
-    return `{${Object.keys(record).sort().map(key => {
+    return `{${Object.keys(record).sort((a, b) => a.localeCompare(b)).map(key => {
       if (record[key] === undefined) throw new Error('Receipt object contains undefined values.');
       return `${JSON.stringify(key)}:${canonicalJson(record[key])}`;
     }).join(',')}}`;

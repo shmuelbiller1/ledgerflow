@@ -45,7 +45,7 @@ export function storageBucketSettings(row: StorageBucketRow): Record<string, unk
   if (limit !== null && (!Number.isSafeInteger(limit) || limit < 0)) throw new Error('Storage bucket has an invalid file size limit.');
   const mimeTypes = row.allowed_mime_types === null || row.allowed_mime_types === undefined
     ? null
-    : [...row.allowed_mime_types].sort();
+    : [...row.allowed_mime_types].sort((a, b) => a.localeCompare(b));
   return {
     id: String(row.id || row.name || ''),
     name: String(row.name || row.id || ''),
@@ -275,7 +275,7 @@ export async function regularFiles(root: string, prefix = ''): Promise<string[]>
     else if (entry.isFile()) files.push(path);
     else throw new Error(`Storage archive contains a non-regular file: ${path}.`);
   }
-  return files.sort();
+  return files.sort((a, b) => a.localeCompare(b));
 }
 
 export async function assertSafeTarArchive(archive: string): Promise<void> {
@@ -287,7 +287,11 @@ export async function assertSafeTarArchive(archive: string): Promise<void> {
     if (line.trim() && !['-', 'd'].includes(line[0])) throw new Error('Storage archive contains a link or special file.');
   }
   for (const line of listing.stdout.split('\n')) {
-    const name = line.trim().replace(/^\.\//, '').replace(/\/+$/, '');
+    let name = line.trim();
+    if (name.startsWith('./')) name = name.slice(2);
+    let end = name.length;
+    while (end > 0 && name[end - 1] === '/') end--;
+    name = name.slice(0, end);
     if (!name) continue;
     if (name.startsWith('/') || name.includes('\\') || name.split('/').some(part => !part || part === '.' || part === '..')) {
       throw new Error('Unsafe path in Storage archive.');

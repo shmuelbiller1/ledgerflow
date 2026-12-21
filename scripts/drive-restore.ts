@@ -198,7 +198,7 @@ function normalized(value: unknown): unknown {
   }
   if (value && typeof value === 'object') {
     const input = value as Record<string, unknown>;
-    return Object.fromEntries(Object.keys(input).sort().map(key => [key, normalized(input[key])]));
+    return Object.fromEntries(Object.keys(input).sort((a, b) => a.localeCompare(b)).map(key => [key, normalized(input[key])]));
   }
   return value;
 }
@@ -358,7 +358,7 @@ async function prepareRoles(manifest: BackupManifest, targetEnv: NodeJS.ProcessE
   const values = [...required].map(sqlLiteral).join(',');
   const existing = await queryJson(`select coalesce(json_agg(rolname order by rolname), '[]'::json) from pg_roles where rolname in (${values})`, targetEnv) as string[];
   const existingSet = new Set(existing);
-  const missing = [...required].filter(name => !existingSet.has(name)).sort();
+  const missing = [...required].filter(name => !existingSet.has(name)).sort((a, b) => a.localeCompare(b));
   if (missing.length) {
     throw new Error(`Restore drill requires existing PostgreSQL role(s): ${missing.join(', ')}. Refusing to create or grant cluster-wide roles.`);
   }
@@ -507,8 +507,8 @@ async function restoreStorage(manifest: BackupManifest, storageRoot: string, tar
   for (const bucket of manifest.storage.buckets) {
     const id = storageBucketId(bucket);
     const listed = await target.listObjects(id);
-    const expected = manifest.storage.objects.filter(object => storedParts(object).bucket === id).map(object => storedParts(object).path).sort();
-    const actual = listed.map(object => String(object.name || '')).sort();
+    const expected = manifest.storage.objects.filter(object => storedParts(object).bucket === id).map(object => storedParts(object).path).sort((a, b) => a.localeCompare(b));
+    const actual = listed.map(object => String(object.name || '')).sort((a, b) => a.localeCompare(b));
     assertSameJson(actual, expected, `restored Storage object list for ${id}`);
   }
   return manifest.storage.objects.length;
@@ -517,7 +517,7 @@ async function restoreStorage(manifest: BackupManifest, storageRoot: string, tar
 async function cleanupStorage(target: SupabaseStorage, createdBuckets: Set<string>): Promise<void> {
   const buckets = await target.listBuckets();
   const byId = new Map(buckets.map(bucket => [storageBucketId(bucket), bucket]));
-  const unexpected = buckets.map(storageBucketId).filter(id => !createdBuckets.has(id)).sort();
+  const unexpected = buckets.map(storageBucketId).filter(id => !createdBuckets.has(id)).sort((a, b) => a.localeCompare(b));
   let failure: unknown;
   for (const id of createdBuckets) {
     const bucket = byId.get(id);

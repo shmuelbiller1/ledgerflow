@@ -1,6 +1,6 @@
 /** Exported PostgreSQL snapshot session used by the backup capture. */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { commandError, MAX_ERROR_OUTPUT, psqlArgs } from './drive-backup-utils';
+import { commandError, MAX_ERROR_OUTPUT, psqlArgs, resolveExecutable, withSafeToolPath } from './drive-backup-utils';
 
 export interface SnapshotSession {
   id: string;
@@ -8,8 +8,8 @@ export interface SnapshotSession {
   close: () => Promise<void>;
 }
 
-export async function startSnapshot(env: NodeJS.ProcessEnv): Promise<SnapshotSession> {
-  const child = spawn('psql', psqlArgs(), { env, stdio: ['pipe', 'pipe', 'pipe'] });
+export async function startSnapshot(env: NodeJS.ProcessEnv, toolDirectory?: string): Promise<SnapshotSession> {
+  const child = spawn(resolveExecutable('psql', toolDirectory), psqlArgs(), { env: withSafeToolPath(env, toolDirectory), stdio: ['pipe', 'pipe', 'pipe'] });
   let output = '';
   let errors = '';
   let settled = false;

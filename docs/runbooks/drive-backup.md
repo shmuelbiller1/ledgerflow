@@ -17,7 +17,7 @@ Daily and monthly copies use separate Drive paths. Retention keeps at most 30 da
 
 ## Prerequisites
 
-Install and put these commands on `PATH`: Node.js/npm, `psql`, `pg_dump`, `pg_restore`, `age`, `rclone`, `tar`, and `sort`. The backup checks for them before starting.
+Install Node.js/npm, `psql`, `pg_dump`, `pg_restore`, `age`, `rclone`, `tar`, and `sort` in a fixed system location: `/usr/local/bin`, `/usr/bin`, `/bin`, or `/opt/homebrew/bin`. The backup does not inherit an arbitrary `PATH`; link commands installed elsewhere into one of these directories. The backup checks for them before starting. Credential-free tests pass an explicit fixture directory for fake tools.
 
 You need:
 

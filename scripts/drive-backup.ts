@@ -11,7 +11,6 @@
  * read by this program or stored in GitHub. Remote verification downloads and
  * hashes ciphertext; it does not claim to decrypt or restore a backup.
  */
-import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -42,7 +41,7 @@ import {
   type PayloadKind,
 } from './drive-backup-format';
 
-import { backupErrorMessage, isDriveQuotaError, psqlArgs, runCommand, toolEnvironment } from './drive-backup-utils';
+import { backupErrorMessage, isDriveQuotaError, psqlArgs, resolveExecutable, runCommand, toolEnvironment } from './drive-backup-utils';
 import { startSnapshot, type SnapshotSession } from './drive-backup-snapshot';
 import { verifyDumpList, type CatalogObject } from './drive-backup-catalog';
 import {
@@ -120,8 +119,13 @@ export interface CatalogInventory {
   storageObjects: StorageObjectRow[];
 }
 
-function hasCommand(command: string, env: NodeJS.ProcessEnv): boolean {
-  return spawnSync('which', [command], { env: toolEnvironment(env), stdio: 'ignore' }).status === 0;
+function hasCommand(command: string): boolean {
+  try {
+    resolveExecutable(command);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function sqlLiteral(value: string): string {
@@ -174,12 +178,12 @@ export function postgresEnvironment(databaseUrl: string, base: NodeJS.ProcessEnv
   return env;
 }
 
-export async function queryJson(sql: string, env: NodeJS.ProcessEnv, snapshot?: string): Promise<unknown> {
+export async function queryJson(sql: string, env: NodeJS.ProcessEnv, snapshot?: string, toolDirectory?: string): Promise<unknown> {
   const transaction = snapshot
     ? `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\nSET TRANSACTION SNAPSHOT ${sqlLiteral(snapshot)};\n`
     : '';
   const input = `${transaction}${sql}${snapshot ? ';\nCOMMIT;\n' : ''}`;
-  const result = await runCommand('psql', [...psqlArgs()], { env, input, timeoutMs: 120_000 });
+  const result = await runCommand('psql', [...psqlArgs()], { env, input, timeoutMs: 120_000, toolDirectory });
   const lines = result.stdout.split('\n').map(line => line.trim()).filter(Boolean);
   const json = lines.at(-1);
   if (!json) throw new Error('psql returned no catalog data.');
@@ -191,18 +195,20 @@ export async function queryJson(sql: string, env: NodeJS.ProcessEnv, snapshot?: 
 }
 
 /** Create the custom archive from the exact exported snapshot. */
-export async function createDatabaseDump(snapshot: string, dumpPath: string, env: NodeJS.ProcessEnv): Promise<void> {
+export async function createDatabaseDump(snapshot: string, dumpPath: string, env: NodeJS.ProcessEnv, toolDirectory?: string): Promise<void> {
   await runCommand('pg_dump', ['--format=custom', '--snapshot', snapshot, '--file', dumpPath], {
     env,
     timeoutMs: 6 * 60 * 60 * 1000,
+    toolDirectory,
   });
 }
 
 /** Extract plain SQL with pg_restore; plain output is its default, not a --format option. */
-export async function writeDatabaseDataSql(dumpPath: string, dataSqlPath: string, env: NodeJS.ProcessEnv): Promise<void> {
+export async function writeDatabaseDataSql(dumpPath: string, dataSqlPath: string, env: NodeJS.ProcessEnv, toolDirectory?: string): Promise<void> {
   await runCommand('pg_restore', ['--data-only', '--no-owner', '--no-privileges', '--file', dataSqlPath, dumpPath], {
     env,
     timeoutMs: 6 * 60 * 60 * 1000,
+    toolDirectory,
   });
 }
 
@@ -451,7 +457,7 @@ export async function runDriveBackup(options: { env?: NodeJS.ProcessEnv; fetchIm
   for (const key of required) if (!env[key]) throw new Error(`${key} is not set; see docs/runbooks/drive-backup.md.`);
   validateAgeRecipient(String(env.AGE_RECIPIENT));
   for (const tool of ['psql', 'pg_dump', 'pg_restore', 'age', 'rclone', 'tar', 'sort']) {
-    if (!hasCommand(tool, env)) throw new Error(`${tool} is not installed.`);
+    if (!hasCommand(tool)) throw new Error(`${tool} is not installed.`);
   }
   const work = await mkdtemp(join(tmpdir(), 'ledgerflow-drive-backup-'));
   let snapshot: SnapshotSession | undefined;

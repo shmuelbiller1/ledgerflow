@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { backupErrorMessage, commandError, hasControlCharacters, MAX_ERROR_OUTPUT, runCommand, toolEnvironment } from './drive-backup-utils';
+import { backupErrorMessage, commandError, hasControlCharacters, MAX_ERROR_OUTPUT, resolveExecutable, runCommand, toolEnvironment, withSafeToolPath } from './drive-backup-utils';
 import {
   DAILY_RETENTION,
   MONTHLY_RETENTION,
@@ -46,8 +46,12 @@ function parseRcloneSections(config: string): RcloneSection[] {
     }
     if (!current) continue;
     current.text += `${line}\n`;
-    const assignment = /^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
-    if (assignment) current.values.set(assignment[1], assignment[2]);
+    const trimmed = line.trim();
+    const equals = trimmed.indexOf('=');
+    if (equals <= 0) continue;
+    const key = trimmed.slice(0, equals).trim();
+    if (!/^[A-Za-z0-9_]+$/.test(key)) continue;
+    current.values.set(key, trimmed.slice(equals + 1).trim());
   }
   return sections;
 }
@@ -80,7 +84,12 @@ function validateDriveSection(section: RcloneSection): void {
 }
 
 function safeDriveFolder(value: string | undefined): string {
-  const folder = (value || 'LedgerFlow backups').trim().replace(/^\/+|\/+$/g, '');
+  let folder = (value || 'LedgerFlow backups').trim();
+  let start = 0;
+  while (folder[start] === '/') start++;
+  let end = folder.length;
+  while (end > start && folder[end - 1] === '/') end--;
+  folder = folder.slice(start, end);
   if (!folder || hasControlCharacters(folder) || folder.split('/').some(part => !part || part === '.' || part === '..')) {
     throw new Error('BACKUP_FOLDER must be a non-empty Drive folder path without dot segments or control characters.');
   }
@@ -125,9 +134,10 @@ export async function rcloneEnvironment(env: NodeJS.ProcessEnv, configPath: stri
   };
 }
 
-export async function remoteSha256(remote: string, env: NodeJS.ProcessEnv): Promise<string> {
+export async function remoteSha256(remote: string, env: NodeJS.ProcessEnv, toolDirectory?: string): Promise<string> {
+  const executable = resolveExecutable('rclone', toolDirectory);
   return new Promise((resolvePromise, reject) => {
-    const child = spawn('rclone', ['cat', remote], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(executable, ['cat', remote], { env: withSafeToolPath(env, toolDirectory), stdio: ['ignore', 'pipe', 'pipe'] });
     const hash = createHash('sha256');
     let errors = '';
     let settled = false;
@@ -152,9 +162,9 @@ export async function remoteSha256(remote: string, env: NodeJS.ProcessEnv): Prom
   });
 }
 
-export async function listRemoteFiles(remote: string, env: NodeJS.ProcessEnv, allowMissing = false): Promise<string[]> {
+export async function listRemoteFiles(remote: string, env: NodeJS.ProcessEnv, allowMissing = false, toolDirectory?: string): Promise<string[]> {
   try {
-    const result = await runCommand('rclone', ['lsf', '--recursive', '--files-only', remote], { env, timeoutMs: 120_000 });
+    const result = await runCommand('rclone', ['lsf', '--recursive', '--files-only', remote], { env, timeoutMs: 120_000, toolDirectory });
     return result.stdout.split('\n').map(line => line.trim()).filter(Boolean);
   } catch (error) {
     if (allowMissing && /not found|does not exist|no such file/i.test(backupErrorMessage(error, env))) return [];
@@ -219,9 +229,10 @@ async function verifyCandidateHashes(
   rootName: DriveRoot,
   candidate: RetentionCandidate,
   env: NodeJS.ProcessEnv,
+  toolDirectory?: string,
 ): Promise<void> {
   const folder = `${remoteRoot}/${candidate.period}/${candidate.id}`;
-  const names = (await listRemoteFiles(folder, env)).map(name => name.replace(/^(?:\.\/)+/, ''));
+  const names = (await listRemoteFiles(folder, env, false, toolDirectory)).map(name => name.replace(/^(?:\.\/)+/, ''));
   const entries: DriveFileEntry[] = names.map(name => ({ path: `${candidate.period}/${candidate.id}/${name}` }));
   const options = {
     nowMs: candidate.createdMs + 1000,
@@ -236,7 +247,7 @@ async function verifyCandidateHashes(
   for (const file of structural.candidate.files) {
     const entry = entries.find(item => item.path === file.path);
     if (!entry) throw new Error(`Retention refused: ${file.name} disappeared before pruning.`);
-    entry.sha256 = await remoteSha256(`${remoteRoot}/${file.path}`, env);
+    entry.sha256 = await remoteSha256(`${remoteRoot}/${file.path}`, env, toolDirectory);
   }
   const verified = evaluateDriveListing(entries, { ...options, requireChecksums: true });
   if (!verified.ok || verified.backupId !== candidate.id) {
@@ -249,12 +260,13 @@ export async function pruneRetention(
   monthly: boolean,
   currentId: string,
   env: NodeJS.ProcessEnv,
+  toolDirectory?: string,
 ): Promise<{ removed: number; remaining: number; warnings: string[] }> {
   const root = `${remote}/${monthly ? 'monthly' : 'daily'}`;
   const currentPeriod = backupPeriod(currentId, monthly);
   const keep = monthly ? MONTHLY_RETENTION : DAILY_RETENTION;
   const rootName = monthly ? 'monthly' : 'daily';
-  const readEntries = async (): Promise<DriveFileEntry[]> => (await listRemoteFiles(root, env)).map(path => ({ path }));
+  const readEntries = async (): Promise<DriveFileEntry[]> => (await listRemoteFiles(root, env, false, toolDirectory)).map(path => ({ path }));
 
   const before = await readEntries();
   const plan = planRetention(before, monthly, currentId, keep, rootName);
@@ -264,8 +276,8 @@ export async function pruneRetention(
   // A receipt proves name binding, not that the remote bytes are intact.
   // Verify every group before starting a multi-folder prune, then verify again
   // immediately before each individual deletion.
-  await verifyCandidateHashes(root, rootName, current, env);
-  for (const candidate of plan.remove) await verifyCandidateHashes(root, rootName, candidate, env);
+  await verifyCandidateHashes(root, rootName, current, env, toolDirectory);
+  for (const candidate of plan.remove) await verifyCandidateHashes(root, rootName, candidate, env, toolDirectory);
 
   let removed = 0;
   for (const candidate of plan.remove) {
@@ -275,8 +287,8 @@ export async function pruneRetention(
     if (latest.refused || !latest.remove.some(item => item.id === candidate.id && item.period === candidate.period)) {
       throw new Error(`Retention stopped before removing ${candidate.period}/${candidate.id}; the folder changed.`);
     }
-    await verifyCandidateHashes(root, rootName, candidate, env);
-    await runCommand('rclone', ['purge', `${root}/${candidate.period}/${candidate.id}`], { env });
+    await verifyCandidateHashes(root, rootName, candidate, env, toolDirectory);
+    await runCommand('rclone', ['purge', `${root}/${candidate.period}/${candidate.id}`], { env, toolDirectory });
     removed++;
   }
   const afterPlan = planRetention(await readEntries(), monthly, currentId, keep, rootName);

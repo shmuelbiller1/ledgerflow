@@ -1,8 +1,52 @@
 /** Shared subprocess, environment, and redaction primitives for Drive backup/restore. */
 import { spawn } from 'node:child_process';
+import { accessSync, constants } from 'node:fs';
+import { isAbsolute, join } from 'node:path';
 
 const MAX_COMMAND_OUTPUT = 64 * 1024 * 1024;
 export const MAX_ERROR_OUTPUT = 4096;
+
+// Do not let an inherited PATH choose which executable a backup runs. Tests
+// can explicitly supply one directory for fake tools; production callers do not.
+const FIXED_TOOL_DIRECTORIES = ['/usr/local/bin', '/usr/bin', '/bin', '/opt/homebrew/bin'] as const;
+const FIXED_TOOL_PATH = FIXED_TOOL_DIRECTORIES.join(':');
+
+function checkedToolDirectory(directory: string | undefined): string | undefined {
+  if (directory === undefined) return undefined;
+  if (!isAbsolute(directory) || hasControlCharacters(directory) || directory.includes(':')) {
+    throw new Error('The fixture tool directory must be one absolute, control-character-free directory.');
+  }
+  return directory;
+}
+
+export function withSafeToolPath(env: NodeJS.ProcessEnv, toolDirectory?: string): NodeJS.ProcessEnv {
+  const fixtureDirectory = checkedToolDirectory(toolDirectory);
+  return { ...env, PATH: fixtureDirectory ? `${fixtureDirectory}:${FIXED_TOOL_PATH}` : FIXED_TOOL_PATH };
+}
+
+export function resolveExecutable(command: string, toolDirectory?: string): string {
+  if (isAbsolute(command)) {
+    try {
+      accessSync(command, constants.X_OK);
+      return command;
+    } catch {
+      throw new Error(`Executable is not available: ${command}`);
+    }
+  }
+  if (!/^[A-Za-z0-9_.-]+$/.test(command)) throw new Error(`Invalid executable name: ${command}`);
+  const fixtureDirectory = checkedToolDirectory(toolDirectory);
+  const directories = fixtureDirectory ? [fixtureDirectory, ...FIXED_TOOL_DIRECTORIES] : FIXED_TOOL_DIRECTORIES;
+  for (const directory of directories) {
+    const candidate = join(directory, command);
+    try {
+      accessSync(candidate, constants.X_OK);
+      return candidate;
+    } catch {
+      // Try the next fixed location.
+    }
+  }
+  throw new Error(`${command} is not installed in a fixed executable directory.`);
+}
 
 const SECRET_ENV_KEYS = [
   'BACKUP_DATABASE_URL',
@@ -39,6 +83,8 @@ export interface RunOptions {
   env?: NodeJS.ProcessEnv;
   input?: string;
   timeoutMs?: number;
+  /** Explicit fake-tool directory for credential-free tests only. */
+  toolDirectory?: string;
 }
 
 export function commandError(command: string, code: number | null, stderr: string): Error {
@@ -49,8 +95,15 @@ export function commandError(command: string, code: number | null, stderr: strin
 /** Run a fixed executable with an argument array; never invoke a shell with secrets. */
 export function runCommand(command: string, args: readonly string[], options: RunOptions = {}): Promise<CommandResult> {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(command, [...args], {
-      env: options.env || process.env,
+    let executable: string;
+    try {
+      executable = resolveExecutable(command, options.toolDirectory);
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    const child = spawn(executable, [...args], {
+      env: withSafeToolPath(options.env || process.env, options.toolDirectory),
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     let stdout = '';
