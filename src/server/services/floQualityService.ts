@@ -308,6 +308,28 @@ export function cleanSupportNote(note: string | undefined): { text?: string; cre
 }
 
 /**
+ * The workspace's customer, vendor and account names, for the cleaner. Best effort: a read failure means
+ * the text is cleaned without them (amounts, dates, contact details and credentials are still removed);
+ * it never blocks a report the person chose to send.
+ */
+async function workspaceNamesForCleaning(db: Firestore, workspaceId: string): Promise<BookRecords | undefined> {
+  const names = async (collection: string): Promise<string[]> => {
+    const snap = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(400).get();
+    return snap.docs
+      .map(doc => String((doc.data() as Record<string, unknown>).name ?? '').trim())
+      .filter(name => name.length >= 3 && name.length <= 120);
+  };
+  try {
+    const [customers, vendors, accounts] = await Promise.all([
+      names('customers'), names('vendors'), names('chartAccounts'),
+    ]);
+    return { customers, vendors, accounts };
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Store per-answer feedback, clean whatever was shared, and open the linked support case for a report.
  * A bare rating needs no content and is always allowed.
  */
@@ -329,18 +351,22 @@ export async function recordFloFeedback(db: Firestore, user: RequestUser, reques
     throw Object.assign(new Error('This workspace or role cannot share book content with support.'), { status: 403, code: 'CONTENT_SHARING_NOT_ALLOWED' });
   }
 
+  // Names only reach the cleaner if it is given the workspace's own lists. A report may quote an answer
+  // that names a customer or an account, and the ticket is read by support: load the names first, so the
+  // cleaned text carries a placeholder instead of "Acme Ltd".
+  const books = await workspaceNamesForCleaning(db, execution.workspaceId);
   const cleanedShared: { questionAndAnswer?: string; previousMessages?: string; selectedAccountingDetails?: string } = {};
   if (request.sharedText?.questionAndAnswer && share.questionAndAnswer) {
-    const cleaned = cleanForStorage({ text: { question: request.sharedText.questionAndAnswer.question, answer: request.sharedText.questionAndAnswer.answer } });
+    const cleaned = cleanForStorage({ text: { question: request.sharedText.questionAndAnswer.question, answer: request.sharedText.questionAndAnswer.answer }, ...(books ? { books } : {}) });
     if (cleaned.mode === 'cleaned') cleanedShared.questionAndAnswer = cleaned.cleaned.text;
   }
   if (request.sharedText?.previousMessages?.length && share.previousMessages) {
-    const cleaned = cleanForStorage({ text: { previousMessages: request.sharedText.previousMessages } });
+    const cleaned = cleanForStorage({ text: { previousMessages: request.sharedText.previousMessages }, ...(books ? { books } : {}) });
     if (cleaned.mode === 'cleaned') cleanedShared.previousMessages = cleaned.cleaned.text;
   }
   if (request.sharedText?.selectedAccountingDetails && share.selectedAccountingDetails) {
     const entries = Object.entries(request.sharedText.selectedAccountingDetails).filter(([key]) => !isSensitiveField(key));
-    const cleaned = cleanForStorage({ text: { selectedAccounting: Object.fromEntries(entries.map(([k, v]) => [k, v === null ? '' : String(v)])) } });
+    const cleaned = cleanForStorage({ text: { selectedAccounting: Object.fromEntries(entries.map(([k, v]) => [k, v === null ? '' : String(v)])) }, ...(books ? { books } : {}) });
     if (cleaned.mode === 'cleaned') cleanedShared.selectedAccountingDetails = cleaned.cleaned.text;
   }
 

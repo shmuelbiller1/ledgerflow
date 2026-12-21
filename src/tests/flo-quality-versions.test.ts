@@ -8,13 +8,32 @@ import {
 } from '../lib/floQuality/versions';
 import { routeQuestion } from '../server/services/assistantRouter';
 
-/** The pinned tool-schema hash covers the declaration names only, so a description edit is not a false alarm. */
+/**
+ * The pinned tool-schema hash covers each declaration's name *and* its parameter schema, sorted, with
+ * description text left out: a renamed or re-typed argument is an incompatible declaration and must move
+ * the version, while keeping a description current must not be a false alarm.
+ */
+const canonical = (value: unknown): string => {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([key]) => key !== 'description')
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(',')}}`;
+  }
+  return JSON.stringify(value ?? null);
+};
+
 test('the tool-schema pin matches the declarations; changing them requires a version bump', () => {
-  const tools = JSON.parse(fs.readFileSync('assistant/tools.json', 'utf8')) as { functionDeclarations: Array<{ name: string }> };
-  const names = tools.functionDeclarations.map(tool => tool.name).sort();
-  const hash = createHash('sha256').update(names.join('\n')).digest('hex');
+  const tools = JSON.parse(fs.readFileSync('assistant/tools.json', 'utf8')) as {
+    functionDeclarations: Array<{ name: string; parametersJsonSchema?: unknown; parameters?: unknown }>;
+  };
+  const declarations = tools.functionDeclarations
+    .map(tool => `${tool.name}${canonical(tool.parametersJsonSchema ?? tool.parameters ?? {})}`)
+    .sort();
+  const hash = createHash('sha256').update(declarations.join('\n')).digest('hex');
   assert.equal(hash, FLO_TOOL_SCHEMA_HASH,
-    'Assistant tool declarations changed. Bump FLO_TOOL_SCHEMA_VERSION in src/lib/floQuality/versions.ts and update FLO_TOOL_SCHEMA_HASH to this value.');
+    `Assistant tool declarations changed (this build hashes to ${hash}). Bump FLO_TOOL_SCHEMA_VERSION in src/lib/floQuality/versions.ts and set FLO_TOOL_SCHEMA_HASH to this value.`);
 });
 
 /**
@@ -70,7 +89,7 @@ test('every version a turn records is present and carries no prompt or answer te
   assert.equal(versions.gitCommit, 'abcdef1234567');
   assert.match(versions.promptVersion, /^flo-prompt-[0-9a-f]{12}$/);
   assert.equal(versions.promptTemplateHash.length, 64);
-  assert.match(versions.toolSchemaVersion, /^flo-tools-3:[0-9a-f]{8}$/);
+  assert.match(versions.toolSchemaVersion, /^flo-tools-4:[0-9a-f]{8}$/);
   assert.match(versions.routingVersion, /^flo-routing-3:[0-9a-f]{8}$/);
   assert.equal(versions.verifierVersion, 'flo-verifier-2');
   assert.equal(versions.policyVersion, 'flo-policy-1');

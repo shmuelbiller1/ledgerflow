@@ -6,7 +6,7 @@ import type { FloExecutionRecord, FloTurnFacts, FloVersions } from '../lib/floQu
 
 const versions: FloVersions = {
   appVersion: '0.1.0', gitCommit: 'unknown', promptVersion: 'flo-prompt-abc', promptTemplateHash: 'c78bb3e0',
-  toolSchemaVersion: 'flo-tools-3:7dbbfd69', routingVersion: 'flo-routing-3:aaaaaaaa', verifierVersion: 'flo-verifier-2',
+  toolSchemaVersion: 'flo-tools-4:f281c11b', routingVersion: 'flo-routing-3:aaaaaaaa', verifierVersion: 'flo-verifier-2',
   policyVersion: 'flo-policy-1',
 };
 

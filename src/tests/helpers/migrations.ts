@@ -25,7 +25,7 @@ function quotedNames(list: string): string[] {
  * loop, not eight copies of the same 15 lines — so a reader that only looked for literal
  * `create table public."x"` statements would report them as missing.
  */
-function loopDeclaredTables(sql: string): Array<{ names: string[]; rules: boolean }> {
+function loopDeclaredTables(sql: string): Array<{ names: string[]; rules: boolean; allowlist: boolean }> {
   return Array.from(sql.matchAll(/do \$\$([\s\S]*?)\$\$;/g), block => block[1])
     .filter(block => /create table if not exists public\.%I/.test(block))
     .map(block => {
@@ -34,6 +34,9 @@ function loopDeclaredTables(sql: string): Array<{ names: string[]; rules: boolea
         names: declared ? quotedNames(declared[1]) : [],
         // the same loop writes the lf_rules row; without it a browser write would not be refused
         rules: /insert into public\.lf_rules/.test(block),
+        // ...and it must name the allowlist column: a row inserted without it leaves the guard's list
+        // undefined, which is not the same statement as "this table accepts no browser key".
+        allowlist: /insert into public\.lf_rules[\s\S]*?allowed_keys/.test(block),
       };
     })
     .filter(entry => entry.names.length > 0);
@@ -69,8 +72,11 @@ export function tablesWithRules(sql = migrationsSql()): string[] {
 export function ruleArrays(table: string, sql = migrationsSql()): { allowed: string[]; immutable: string[]; hasExplicitAllowlist: boolean } {
   // A table created by a loop that inserts its lf_rules row with `allowed_keys = '{}'` has an explicit
   // empty allowlist: no key may be written from the browser.
-  if (loopDeclaredTables(sql).some(entry => entry.rules && entry.names.includes(table))) {
-    return { allowed: [], immutable: [], hasExplicitAllowlist: true };
+  const loopEntry = loopDeclaredTables(sql).find(entry => entry.names.includes(table));
+  if (loopEntry?.rules) {
+    // Only a row that actually sets `allowed_keys` is an explicit empty allowlist; a loop that forgot the
+    // column is reported as missing one, so the guard test catches it.
+    return { allowed: [], immutable: [], hasExplicitAllowlist: loopEntry.allowlist };
   }
   const row = sql.match(new RegExp(`\\(\\s*'${table}'\\s*,\\s*'\\{([^}]*)\\}'(?:\\s*,\\s*'\\{([^}]*)\\}')?`));
   const split = (s?: string) => (s ? s.split(',').map(k => k.trim()).filter(Boolean) : []);

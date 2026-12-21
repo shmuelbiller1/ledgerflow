@@ -79,6 +79,28 @@ test('a paid-plan turn stores metadata only unless the person opted in', async (
   assert.ok(!JSON.stringify(record).includes('Acme'));
 });
 
+test('a shared answer carries the workspace’s names as placeholders, not as words', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  // The books' own list is what lets the cleaner recognise a name; without it "Acme Ltd" is just text.
+  await db.collection('customers').doc('c1').set({ workspaceId: 'w', name: 'Acme Ltd' });
+  await db.collection('chartAccounts').doc('a1').set({ workspaceId: 'w', name: 'Consulting Income' });
+  await recordFloExecution(db, {
+    executionId: 'flo-exec-names', workspaceId: 'w', uid: 'owner', plan: 'free', scope: 'sandbox', facts, metric,
+    versions: floVersions({}), consent: { level: 'metadata', source: 'default', policyVersion: 'flo-policy-1' },
+  });
+  const result = await recordFloFeedback(db, user, {
+    workspaceId: 'w', executionId: 'flo-exec-names', rating: 'down', categories: ['wrong_calculation'],
+    share: { diagnostics: true, questionAndAnswer: true, previousMessages: false, selectedAccountingDetails: false },
+    sharedText: { questionAndAnswer: { question: 'How much does Acme Ltd owe?', answer: 'Acme Ltd owes 1,250.00 under Consulting Income.' } },
+  });
+  const shared = String((rows('floFeedback').get(result.feedbackId)!.shared as Row).questionAndAnswer);
+  assert.ok(!shared.includes('Acme Ltd'), 'the customer name is replaced, not copied into the case');
+  assert.ok(!shared.includes('Consulting Income'), 'and so is the account name');
+  assert.match(shared, /\[CUSTOMER_1\]/);
+  assert.match(shared, /\[ACCOUNT_1\]/);
+});
+
 test('a report creates the feedback row and a linked support case, with only cleaned shared text', async () => {
   const { db, rows } = memoryDb();
   await seedWorkspace(db);

@@ -37,6 +37,13 @@ function check(): void {
     if (parsed.status !== 'approved') missing.push(`${file} (not approved)`);
     if (JSON.stringify(parsed.expected) !== JSON.stringify(case_.expected)) missing.push(`${file} (expected values drifted)`);
     if (parsed.question !== case_.question) missing.push(`${file} (question drifted)`);
+    // The fixture is part of what the case means: an expectation of "64 days" over a fixture whose `today`
+    // moved no longer describes it. Compare every seeded field, not only the two above.
+    if (JSON.stringify(parsed.fixture) !== JSON.stringify(case_.fixture)) missing.push(`${file} (fixture drifted)`);
+    if (parsed.title !== case_.title) missing.push(`${file} (title drifted)`);
+    if (parsed.severity !== case_.severity) missing.push(`${file} (severity drifted)`);
+    if ((parsed.signal ?? null) !== (case_.signal ?? null)) missing.push(`${file} (signal drifted)`);
+    if (JSON.stringify(parsed.createdFrom) !== JSON.stringify(case_.createdFrom)) missing.push(`${file} (origin drifted)`);
   }
   if (missing.length) {
     console.error('Flo regression suite is out of date:\n' + missing.map(line => `  - ${line}`).join('\n'));
@@ -55,6 +62,20 @@ function gate(files: readonly string[]): void {
 }
 
 const args = process.argv.slice(2);
+const changedArgument = (): string[] => {
+  // Both forms the usage line offers: `--gate a.ts,src/b.ts` and `--gate --changed=a.ts,src/b.ts`.
+  const inline = args.find(arg => arg.startsWith('--changed='))?.slice('--changed='.length);
+  if (inline) return inline.split(',').filter(Boolean);
+  const at = args.indexOf('--gate');
+  const following = at >= 0 ? args.slice(at + 1).filter(arg => !arg.startsWith('--')) : [];
+  return following.flatMap(arg => arg.split(',')).filter(Boolean);
+};
 if (args.includes('--write')) write();
-else if (args.includes('--gate')) gate((args.find(arg => arg.startsWith('--changed='))?.slice('--changed='.length) ?? '').split(',').filter(Boolean));
-else check();
+else if (args.includes('--gate')) {
+  const files = changedArgument();
+  // An empty list is not a pass: it means the caller passed no files, not that no change needs the suite.
+  if (!files.length) {
+    console.error('Pass the changed files after --gate, e.g. `npm run eval:regression -- --gate src/lib/floQuality/metrics.ts`.');
+    process.exitCode = 2;
+  } else gate(files);
+} else check();
