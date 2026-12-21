@@ -146,6 +146,17 @@
     --chart-axis: #4D6564; --chart-gridline: rgba(77, 101, 100, 0.22);
     color-scheme: light;
   }
+  /* High contrast preference (Settings → Appearance): stronger text, boundary and focus tokens in
+     both themes. Applied by App.tsx as html.high-contrast; .light.high-contrast wins over both
+     base blocks and the dark high-contrast defaults. */
+  html.high-contrast {
+    --text: #FFFFFF; --muted: #D8E6E4; --faint: #C2D5D4;
+    --line: #7FA2A5; --focus: #B3ECFF;
+  }
+  html.light.high-contrast {
+    --text: #000000; --muted: #16302F; --faint: #294746;
+    --line: #42605E; --focus: #003E5C;
+  }
 
   * {
     @apply transition-colors duration-150 outline-none;
@@ -429,6 +440,13 @@
   outline-offset: 2px;
 }
 
+/* Phase 11: high contrast thickens the shared keyboard ring and text-link underline. */
+html.high-contrast :where(a, button, input, select, textarea, summary, [tabindex], [role="button"], [role="switch"]):focus-visible {
+  outline-width: 3px !important;
+  outline-offset: 3px !important;
+}
+html.high-contrast .link-affordance { text-decoration-thickness: 2px; }
+
 /* Q-3: the ring above sits 2px outside the control, so a parent with overflow hidden or auto cuts it
    off when the control fills that parent. A control that does (add .focus-ring-inset) and a focusable
    scroll region (it scrolls inside a clipping parent by definition) draw the ring inside their edge.
@@ -592,6 +610,25 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .option-state:where([aria-pressed="true"], [aria-selected="true"], [aria-checked="true"], [aria-current]:not([aria-current="false"])):hover {
   background-color: var(--brass-soft);
   border-color: var(--brass);
+}
+
+/* Toast states use the app's paired surface/foreground tokens instead of the library's
+   fixed light-only red/green/amber tints, which drop below 4.5:1 in light and stay pale in dark.
+   Unlayered so it wins over Sonner's own runtime-injected styles. */
+html [data-sonner-toast][data-rich-colors='true'][data-type] {
+  background: var(--panel); border-color: var(--line); color: var(--text);
+}
+html [data-sonner-toast][data-rich-colors='true'][data-type='success'] {
+  border-color: var(--pos); color: var(--pos);
+}
+html [data-sonner-toast][data-rich-colors='true'][data-type='warning'] {
+  border-color: var(--warn); color: var(--warn);
+}
+html [data-sonner-toast][data-rich-colors='true'][data-type='error'] {
+  border-color: var(--neg); color: var(--neg);
+}
+html [data-sonner-toast][data-rich-colors='true'][data-type] [data-close-button] {
+  background: var(--panel); border-color: var(--line); color: var(--text);
 }
 
 /* A drag in progress and a hover wash are screen furniture: neither belongs on paper. */

@@ -1,7 +1,6 @@
-import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { installFinalQueueBooks } from './helpers/finalQueueBooks';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { installSmallSample } from './helpers/sampleFixture';
-import { scrollBoxProblems } from './helpers/phoneGeometry';
+import { initGuest, runMatrix } from './helpers/phase9Matrix';
 
 /**
  * Phase 9 + phase 11 design-system matrix:
@@ -18,27 +17,6 @@ import { scrollBoxProblems } from './helpers/phoneGeometry';
  *  - phone navigation targets remain at least 44px on phone widths.
  * The checked cells are attached as JSON evidence. A failure names the exact width/theme/language.
  */
-
-const WIDTHS = [320, 390, 768, 1024, 1280, 1440, 1920] as const;
-const THEMES = ['light', 'dark'] as const;
-const LANGUAGES = ['en', 'he'] as const;
-const HEIGHT_FOR = (width: number) => (width <= 390 ? 844 : width < 1024 ? 900 : 850);
-
-type Theme = (typeof THEMES)[number];
-type Language = (typeof LANGUAGES)[number];
-
-interface MatrixSurface {
-  /** Locator that must be visible for the whole matrix cell. */
-  surface: Locator;
-  /** Main app shell gives us phone navigation targets to measure. */
-  checkPhoneNav?: boolean;
-  /** Customer portal is intentionally English LTR whatever the app language is. */
-  forceLtr?: boolean;
-  /** Customer portal's invoices table has a documented pre-existing phone-width document scroll. */
-  allowPhoneDocumentOverflow?: boolean;
-  /** Re-opens a shell overlay that a viewport change closes (for example the mobile sheet). */
-  prepareCell?: (page: Page, width: number) => Promise<void>;
-}
 
 interface Phase9Screen {
   id: string;
@@ -98,95 +76,6 @@ const SCREENS: Phase9Screen[] = [
   { id: 'flo-copilot-screen', url: '/#copilot' },
   { id: 'help', url: '/#help' },
 ];
-
-async function setThemeAndLanguage(page: Page, theme: Theme, language: Language): Promise<void> {
-  await page.evaluate(async ({ theme: nextTheme, language: nextLanguage }) => {
-    const mod = '/src/stores/useUIStore.ts';
-    const { useUIStore } = await import(/* @vite-ignore */ mod) as typeof import('../src/stores/useUIStore');
-    useUIStore.getState().setTheme(nextTheme);
-    useUIStore.getState().setLanguage(nextLanguage);
-  }, { theme, language });
-}
-
-async function assertCell(
-  page: Page,
-  surfaceState: MatrixSurface,
-  width: number,
-  theme: Theme,
-  language: Language,
-  label: string,
-): Promise<void> {
-  await page.setViewportSize({ width, height: HEIGHT_FOR(width) });
-  await setThemeAndLanguage(page, theme, language);
-  if (surfaceState.prepareCell) await surfaceState.prepareCell(page, width);
-  const html = page.locator('html');
-  await expect(html, `${label} ${width} ${theme} ${language}: theme class`).toHaveClass(theme === 'dark' ? /\bdark\b/ : /\blight\b/);
-  await expect(html, `${label} ${width} ${theme} ${language}: language tag`).toHaveAttribute('lang', language);
-  await expect(html, `${label} ${width} ${theme} ${language}: page direction`).toHaveAttribute('dir', language === 'he' ? 'rtl' : 'ltr');
-  await expect(surfaceState.surface, `${label} ${width} ${theme} ${language}: surface visible`).toBeVisible({ timeout: 15_000 });
-  const heading = surfaceState.surface.getByRole('heading').first();
-  if (await heading.count()) await expect(heading, `${label} ${width} ${theme} ${language}: heading visible`).toBeVisible();
-  if (surfaceState.forceLtr) {
-    await expect(surfaceState.surface, `${label} ${width} ${theme} ${language}: portal stays English LTR`).toHaveCSS('direction', 'ltr');
-  }
-  await page.evaluate(() => document.fonts.ready);
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  if (!(surfaceState.allowPhoneDocumentOverflow && width <= 390)) {
-    await expect
-      .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${label} ${width} ${theme} ${language}: document horizontal overflow`)
-      .toBeLessThanOrEqual(1);
-  }
-  const boxIssues = await scrollBoxProblems(surfaceState.surface);
-  expect(boxIssues, `${label} ${width} ${theme} ${language}: unbounded horizontal scroll boxes`).toEqual([]);
-  if (surfaceState.checkPhoneNav && width <= 390) {
-    const phoneNav = page.getByRole('navigation', { name: 'Phone navigation' });
-    if (await phoneNav.count()) {
-      const targets = await phoneNav.evaluate((nav) => {
-        const undersized: string[] = [];
-        for (const button of nav.querySelectorAll<HTMLElement>('button')) {
-          const rect = button.getBoundingClientRect();
-          if (!rect.width || !rect.height) continue;
-          if (rect.width < 43.5 || rect.height < 43.5) {
-            undersized.push(`${button.getAttribute('aria-label') || button.textContent?.trim() || 'button'}: ${Math.round(rect.width)}x${Math.round(rect.height)}`);
-          }
-        }
-        return undersized;
-      });
-      expect(targets, `${label} ${width} ${theme} ${language}: phone nav targets`).toEqual([]);
-    }
-  }
-}
-
-async function runMatrix(page: Page, testInfo: TestInfo, id: string, surfaceState: MatrixSurface): Promise<void> {
-  const checked: string[] = [];
-  for (const width of WIDTHS) {
-    for (const theme of THEMES) {
-      for (const language of LANGUAGES) {
-        await test.step(`${width} ${theme} ${language}`, async () => {
-          await assertCell(page, surfaceState, width, theme, language, id);
-        });
-        checked.push(`${width}-${theme}-${language}`);
-      }
-    }
-  }
-  expect(checked.length).toBe(WIDTHS.length * THEMES.length * LANGUAGES.length);
-  await testInfo.attach(`phase9-${id}-matrix.json`, {
-    body: JSON.stringify({ screen: id, widths: WIDTHS, themes: THEMES, languages: LANGUAGES, checked }, null, 2),
-    contentType: 'application/json',
-  });
-}
-
-async function initGuest(page: Page, withBooks = true): Promise<void> {
-  if (withBooks) await installFinalQueueBooks(page);
-  await page.addInitScript(() => {
-    localStorage.setItem('isGuest', 'true');
-    localStorage.setItem('has_seen_onboarding', 'true');
-    localStorage.setItem('ledgerflow-cookie-consent', 'essential');
-    localStorage.setItem('lf_theme', 'light');
-    localStorage.setItem('lf_language', 'en');
-  });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-}
 
 test.describe.configure({ mode: 'parallel' });
 
@@ -273,7 +162,22 @@ test.describe('Phase 9 viewport matrix: public, onboarding and shell overlays', 
     await page.goto('/c/portal-token', { waitUntil: 'domcontentloaded' });
     const main = page.locator('main').first();
     await expect(main.getByRole('heading', { name: /Invoices for/ })).toBeVisible({ timeout: 30_000 });
-    await runMatrix(page, testInfo, 'customer-portal', { surface: main, forceLtr: true, allowPhoneDocumentOverflow: true });
+    await runMatrix(page, testInfo, 'customer-portal', { surface: main, forceLtr: true });
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const scroller = page.getByRole('region', { name: 'Your invoices' });
+      await expect(scroller).toHaveAttribute('tabindex', '0');
+      const lastLink = scroller.getByRole('link', { name: /View and pay invoice INV-2026-0271/ });
+      await lastLink.focus();
+      await expect(lastLink).toBeFocused();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+      const linkBox = await lastLink.boundingBox();
+      expect(linkBox, `portal final column reachable at ${width}px`).not.toBeNull();
+      expect(linkBox!.x).toBeGreaterThanOrEqual(-1);
+      expect(linkBox!.x + linkBox!.width).toBeLessThanOrEqual(width + 1);
+      const scroll = await scroller.evaluate(el => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
+      if (scroll.scrollWidth > scroll.clientWidth) expect(scroll.scrollWidth - scroll.clientWidth).toBeGreaterThan(0);
+    }
   });
 
   test('feedback dialog across all widths, themes and languages', async ({ page }, testInfo) => {

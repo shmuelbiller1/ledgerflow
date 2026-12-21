@@ -122,7 +122,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
   const passwordRule = onboardingText('auth.passwordRule', language);
 
   return (
-    <main lang={language} dir={directionOf(language)} className="min-h-screen grid lg:grid-cols-2 bg-[var(--muted)]" aria-label={t('auth.page')}>
+    <main lang={language} dir={directionOf(language)} className="min-h-screen grid lg:grid-cols-2 bg-[var(--surface)]" aria-label={t('auth.page')}>
       {/* Left visual: 100% offline-first self-contained architectural ledger backdrop */}
       <section className="relative hidden w-full h-full lg:flex flex-col justify-between p-12 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] overflow-hidden" aria-hidden="true">
         {/* Subtle decorative geometric coordinate grid */}
@@ -134,14 +134,14 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
         <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-[var(--muted)]/15 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex items-center gap-2.5">
-          <div className="w-10 h-10 bg-[var(--panel)] flex items-center justify-center rounded-xl shadow-lg">
-            <ShieldCheck size={20} className="text-[var(--contrast-fg)]/75" />
+          <div className="w-10 h-10 bg-[var(--contrast-fg)]/10 border border-[var(--contrast-fg)]/20 flex items-center justify-center rounded-xl shadow-lg">
+            <ShieldCheck size={20} className="text-[var(--contrast-fg)]" />
           </div>
           <span className="font-display font-extrabold text-xl tracking-tight text-[var(--contrast-fg)]">{BRAND_NAME}</span>
         </div>
 
         <div className="relative z-10 max-w-md my-auto py-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--brass)]/10 border border-[var(--brass-line)]/20 text-[var(--brass)] text-xs font-semibold tracking-wide mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--brass)]/20 border border-[var(--contrast-fg)]/25 text-[var(--contrast-fg)] text-xs font-semibold tracking-wide mb-6">
             {t('auth.badge')}
           </div>
           <h1 className="font-display font-black text-4xl leading-[1.15] tracking-tight mb-6 text-[var(--contrast-fg)]">
@@ -152,13 +152,13 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
           </p>
         </div>
 
-        <div className="relative z-10 font-mono text-xs font-bold text-[var(--contrast-fg)]/50 tracking-[0.2em] uppercase">
+        <div className="relative z-10 font-mono text-xs font-bold text-[var(--contrast-fg)]/70 tracking-[0.2em] uppercase">
           {t('auth.hero.footer')}
         </div>
       </section>
 
       {/* Right Form */}
-      <section className="flex items-center justify-center p-8 xs:p-12 relative overflow-hidden bg-[var(--panel)] lg:bg-[var(--muted)]" aria-label={isRegistering ? t('auth.section.register') : t('auth.section.signin')}>
+      <section className="flex items-center justify-center p-8 xs:p-12 relative overflow-hidden bg-[var(--panel)]" aria-label={isRegistering ? t('auth.section.register') : t('auth.section.signin')}>
         <div className="absolute inset-0 technical-grid opacity-[0.03] lg:hidden" />
         
         <div className="w-full max-w-sm relative z-10">
@@ -171,7 +171,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
             >
               <header className="lg:hidden flex items-center gap-2.5 mb-8">
                 <div className="w-10 h-10 bg-[var(--text)] flex items-center justify-center rounded-xl shadow-lg">
-                  <ShieldCheck size={20} className="text-[var(--contrast-fg)]" />
+                  <ShieldCheck size={20} className="text-[var(--ink)]" />
                 </div>
                 <span className="font-display font-extrabold text-xl text-[var(--text)] tracking-tight">{BRAND_NAME}</span>
               </header>
@@ -249,7 +249,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                         <button type="button" onClick={() => { setLegalTab('privacy'); setLegalModalOpen(true); }} className="font-semibold text-[var(--text)] underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] rounded-sm">{t('auth.privacy')}</button>.
                       </label>
                     </div>
-                    {agreeError && <p id="auth-agree-error" role="alert" className="mt-1 text-xs text-[var(--muted)]">{agreeError}</p>}
+                    {agreeError && <p id="auth-agree-error" role="alert" className="mt-1 text-xs text-[var(--neg)]">{agreeError}</p>}
                   </div>
                 )}
 
@@ -258,7 +258,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   disabled={isSubmitting || (isRegistering && !registrationAllowed)}
                   loading={isSubmitting}
                   loadingText={isRegistering ? t('auth.loading.register') : t('auth.loading.signin')}
-                  className="w-full h-12 mt-2 bg-[var(--text)] hover:bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
+                  className="w-full h-12 mt-2 bg-[var(--text)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] text-[var(--ink)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
                   aria-label={isRegistering ? t('auth.aria.submitRegister') : t('auth.aria.submitLogin')}
                 >
                   {isRegistering ? <UserPlus size={18} aria-hidden="true" /> : <Mail size={18} aria-hidden="true" />}
@@ -270,7 +270,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                     type="button"
                     onClick={handlePasswordReset}
                     disabled={isSubmitting}
-                    className="mt-4 text-xs font-semibold text-[var(--muted)] hover:text-[var(--text)] transition-colors focus:outline-none"
+                    className="mt-4 inline-flex min-h-11 items-center rounded-sm text-xs font-semibold text-[var(--muted)] underline underline-offset-2 hover:text-[var(--text)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                   >
                     {t('auth.forgot')}
                   </button>
@@ -279,7 +279,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
 
               <div className="relative my-6 text-center" aria-hidden="true">
                 <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-[var(--line)]"></div></div>
-                <div className="relative"><span className="bg-[var(--panel)] lg:bg-[var(--muted)] px-4 text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{t('auth.or')}</span></div>
+                <div className="relative"><span className="bg-[var(--panel)] px-4 text-xs font-bold text-[var(--muted)] uppercase tracking-widest">{t('auth.or')}</span></div>
               </div>
 
               <div className="flex flex-col gap-3">
@@ -287,7 +287,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   onClick={handleGoogleLogin}
                   type="button"
                   loadingText={t('auth.connecting')}
-                  className="h-12 bg-[var(--panel)] hover:bg-white border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
+                  className="h-12 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                   aria-label={t('auth.aria.google')}
                 >
                   <LogIn size={18} className="text-[var(--brass)]" aria-hidden="true" />
@@ -299,7 +299,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                     onClick={handleMicrosoftLogin}
                     type="button"
                     loadingText={t('auth.connecting')}
-                    className="h-12 bg-[var(--panel)] hover:bg-white border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
+                    className="h-12 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                   >
                     <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="var(--muted)" /><rect x="11" y="1" width="9" height="9" fill="var(--muted)" /><rect x="1" y="11" width="9" height="9" fill="var(--muted)" /><rect x="11" y="11" width="9" height="9" fill="var(--muted)" /></svg>
                     {t('auth.microsoft')}
@@ -311,7 +311,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                     onClick={onPasskeyLogin}
                     type="button"
                     loadingText={t('auth.passkey.waiting')}
-                    className="h-12 bg-[var(--panel)] hover:bg-white border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
+                    className="h-12 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                   >
                     <KeyRound size={18} className="text-[var(--brass)]" aria-hidden="true" />
                     {t('auth.passkey')}
@@ -322,13 +322,13 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   onClick={onGuest}
                   type="button"
                   disabled={isSubmitting}
-                  className="h-12 bg-transparent text-[var(--muted)] hover:text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
+                  className="h-12 border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] hover:border-[var(--brass-line)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2"
                   aria-label={t('auth.aria.guest')}
                 >
                   {t('auth.guest')}
                 </button>
                 {/* EU-I3: write one invoice without an account */}
-                <a href="/make-invoice" className="h-11 text-[var(--muted)] hover:text-[var(--text)] rounded-xl font-semibold text-sm flex items-center justify-center underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2">
+                <a href="/make-invoice" className="h-11 text-[var(--text)] hover:text-[var(--brass-text)] rounded-xl font-semibold text-sm flex items-center justify-center underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--text)] focus-visible:ring-offset-2">
                   {t('auth.freeInvoice')}
                 </a>
               </div>
@@ -349,7 +349,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                 <button
                   type="button"
                   onClick={() => { setLegalTab('terms'); setLegalModalOpen(true); }}
-                  className="hover:text-[var(--text)] underline underline-offset-2 transition-colors"
+                  className="inline-flex min-h-11 items-center rounded-sm hover:text-[var(--text)] underline underline-offset-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                 >
                   {t('auth.terms')}
                 </button>
@@ -357,7 +357,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                 <button
                   type="button"
                   onClick={() => { setLegalTab('privacy'); setLegalModalOpen(true); }}
-                  className="hover:text-[var(--text)] underline underline-offset-2 transition-colors"
+                  className="inline-flex min-h-11 items-center rounded-sm hover:text-[var(--text)] underline underline-offset-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                 >
                   {t('auth.privacy')}
                 </button>

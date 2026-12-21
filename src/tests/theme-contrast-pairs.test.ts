@@ -51,7 +51,7 @@ function parseTheme(css: string, selector: string): Theme {
   const match = css.match(new RegExp(`${selector.replace(/[.*]/g, (m) => `\\${m}`)}[^:}\\n]*\\{([^}]*)\\}`));
   if (!match) throw new Error(`theme block ${selector} not found in index.css`);
   const out: Theme = {};
-  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|text|muted|faint|brass-hover|brass-text|on-brass|on-pos|on-neg|on-warn|paper-ink|paper|brass|pos|neg|warn|focus):\s*(#[0-9A-Fa-f]{6})/g)) {
+  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|line|text|muted|faint|brass-hover|brass-text|on-brass|on-pos|on-neg|on-warn|paper-ink|paper|brass|pos|neg|warn|focus):\s*(#[0-9A-Fa-f]{6})/g)) {
     out[decl[1]] = decl[2].toUpperCase();
   }
   return out;
@@ -209,6 +209,32 @@ describe('theme background/foreground pairs (A-260)', () => {
   test('#1333 P1 focus remains visible and reduced motion is respected globally', () => {
     assert.match(css, /:where\(a, button, input, select, textarea, summary, \[tabindex\], \[role="button"\], \[role="switch"\]\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--focus\)/s);
     assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)/);
+  });
+
+  test('high contrast preference strengthens text, boundaries and focus in both themes', () => {
+    const high = {
+      dark: parseTheme(css, 'html.high-contrast'),
+      light: parseTheme(css, 'html.light.high-contrast'),
+    };
+    for (const themeName of ['dark', 'light'] as const) {
+      const base = themes[themeName];
+      const hc = high[themeName];
+      for (const token of ['text', 'muted', 'faint', 'line', 'focus'] as const) {
+        assert.ok(hc[token], `${themeName} high contrast defines --${token}`);
+        assert.notEqual(hc[token], base[token], `${themeName} high contrast overrides --${token}`);
+      }
+      for (const surface of ['ink', 'surface', 'panel', 'elevated'] as const) {
+        const background = base[surface];
+        assert.ok(contrastRatio(hc.text, background) >= 7, `${themeName} high contrast text on ${surface} misses AAA`);
+        assert.ok(contrastRatio(hc.muted, background) >= 7, `${themeName} high contrast muted on ${surface} misses AAA`);
+        assert.ok(contrastRatio(hc.faint, background) >= 4.5, `${themeName} high contrast faint on ${surface} misses AA`);
+        assert.ok(contrastRatio(hc.focus, background) >= 3, `${themeName} high contrast focus on ${surface} misses 3:1`);
+        assert.ok(contrastRatio(hc.line, background) >= 3, `${themeName} high contrast boundary on ${surface} misses 3:1`);
+      }
+    }
+    assert.match(css, /html\.high-contrast :where\([^)]*\):focus-visible\s*\{[^}]*outline-width:\s*3px/s);
+    const settings = readFileSync(new URL('../components/platform/settings/AppearanceSettings.tsx', import.meta.url), 'utf8');
+    assert.ok(!settings.includes('bg-black'), 'switch knobs use semantic tokens, never a hardcoded black');
   });
 
   test('every pair used as text meets AA or is one of the two documented offenders', () => {

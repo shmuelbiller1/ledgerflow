@@ -65,7 +65,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
       <div className="flex items-center gap-3 flex-1 min-w-0">
         <button aria-label="Open navigation menu"
           onClick={() => setSidebarOpen(true)}
-          className="lg:hidden p-2 -ms-2 text-[var(--muted)] hover:text-[var(--text)] transition-colors"
+          className="lg:hidden btn-quiet btn-icon -ms-2"
         >
           <Menu aria-hidden="true" size={20} />
         </button>
@@ -107,7 +107,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
       <div className="flex items-center gap-4 flex-1 min-w-0 justify-center max-w-xl w-full hidden md:flex">
         <button 
           onClick={() => setCommandPaletteOpen(true)}
-          className="w-full flex items-center gap-2.5 bg-[var(--panel)] hover:bg-[var(--elevated)] text-[var(--muted)] px-3.5 py-2 rounded-lg text-[0.8125rem] border border-[var(--line)] shadow-sm transition-all group"
+          className="w-full min-h-11 flex items-center gap-2.5 bg-[var(--panel)] hover:bg-[var(--elevated)] text-[var(--muted)] px-3.5 py-2 rounded-lg text-[0.8125rem] border border-[var(--line)] shadow-sm transition-all group"
         >
           <Search aria-hidden="true" size={15} className="text-[var(--faint)] group-hover:text-[var(--brass-text)] transition-colors" />
           <span className="font-mono text-xs text-[var(--faint)] truncate">
@@ -127,7 +127,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         */}
         <button
           onClick={() => setCommandPaletteOpen(true)}
-          className="md:hidden -ms-1 w-11 h-11 inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
+          className="md:hidden btn-quiet btn-icon -ms-1"
           title="Search, or type what you want to do"
           aria-label="Search, or type what you want to do"
         >
@@ -137,7 +137,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         {/* Help & Guide Button */}
         <button
           onClick={() => setActiveTab('help' as unknown as string)}
-          className="p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
+          className="btn-quiet btn-icon"
           title="Open Help & Operational Guide"
           aria-label="Open Help & Operational Guide"
         >
@@ -150,7 +150,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
             type="button"
             onClick={() => setActiveTab('support' as unknown as string)}
             // phones keep the header's existing buttons within the width; there Support stays in the menu
-            className="hidden sm:inline-flex p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
+            className="hidden sm:inline-flex btn-quiet btn-icon"
             title={isAdmin ? 'Support inbox: messages from all users' : 'Contact support'}
             aria-label={isAdmin ? 'Support inbox' : 'Contact support'}
           >
@@ -161,7 +161,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         {/* Notification Bell */}
         <button
           onClick={() => setDrawerOpen(true)}
-          className="p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors relative cursor-pointer"
+          className="btn-quiet btn-icon relative"
           title="Open Notifications"
           aria-label={unread > 0 ? `Open Notifications (${unread} unread)` : 'Open Notifications'}
         >
@@ -178,7 +178,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
         {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
-          className="hidden sm:inline-flex p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
+          className="hidden sm:inline-flex btn-quiet btn-icon"
           title="Toggle light/dark map view"
          aria-label="Toggle light/dark map view">
           {isDark ? <Sun aria-hidden="true" size={17} /> : <Moon aria-hidden="true" size={17} />}
@@ -192,7 +192,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
               <button
                 onClick={() => setActiveTab('system-command-center' as unknown as string)}
                 title="Open Admin Control Panel"
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-bold text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] border border-[var(--brass-line)] rounded-md transition-colors cursor-pointer"
+                className="hidden sm:inline-flex min-h-9 items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-bold text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] border border-[var(--brass-line)] rounded-md transition-colors cursor-pointer"
               >
                 <ShieldCheck aria-hidden="true" size={12} />
                 <span>ADMIN PANEL</span>
@@ -203,7 +203,7 @@ const Header = React.memo(function Header({ onLogout, onLoginPrompt }: HeaderPro
               onClick={onLogout}
               aria-label={`Logged in as ${user.email || 'user'}${isAdmin ? ' (Administrator)' : ''}. Click to Log Out.`}
               title={`Logged in as ${user.email}${isAdmin ? ' (Administrator)' : ''}. Click to Log Out.`}
-              className="h-8 w-8 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] text-xs font-mono font-bold cursor-pointer hover:bg-[var(--brass)] hover:text-[var(--on-brass)] transition-colors"
+              className="h-11 w-11 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] text-xs font-mono font-bold cursor-pointer hover:bg-[var(--brass)] hover:text-[var(--on-brass)] transition-colors"
             >
               <span aria-hidden="true">{user.email?.[0]?.toUpperCase() || 'S'}</span>
             </button>

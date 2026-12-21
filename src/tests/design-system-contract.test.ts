@@ -142,6 +142,26 @@ test('legacy conventions stay retired across all components', () => {
   assert.match(css, /\.btn-danger\s*\{[^}]*var\(--neg\)/s, 'destructive buttons use the semantic negative token');
 });
 
+test('shell overlays and navigation use logical RTL-safe utilities and semantic action tokens', () => {
+  const shellFiles = [
+    'src/components/layout/CommandPalette.tsx', 'src/components/layout/NotificationDrawer.tsx',
+    'src/components/layout/WorkspaceSwitcher.tsx', 'src/components/layout/BookmarksGroup.tsx',
+    'src/components/layout/Header.tsx', 'src/components/layout/PinnedPagesBar.tsx', 'src/core/layout/RootLayout.tsx',
+  ];
+  const physical = /\b(?:ml|mr|pl|pr)-[0-9]|\bleft-[0-9]|\bright-[0-9]|\btext-left\b|\btext-right\b|\bborder-l\b|\bborder-r\b/;
+  for (const file of shellFiles) {
+    const source = read(file);
+    assert.doesNotMatch(source, physical, `${file} uses logical start/end utilities for RTL`);
+    assert.doesNotMatch(source, /\bbg-white\b|\bbg-black\b/, `${file} uses semantic surface/ink tokens, not white/black literals`);
+    assert.doesNotMatch(source, /\brounded-2xl\b/, `${file} uses approved control/card radii`);
+  }
+  const palette = read('src/components/layout/CommandPalette.tsx');
+  assert.ok(palette.includes('bg-[var(--on-brass)]/20'), 'command palette badge tints the on-brass foreground');
+  assert.doesNotMatch(palette, /text-\[var\(--brass-text\)\]">Instant Command Execution/, 'typed-entry copy on brass uses --on-brass');
+  assert.match(css, /html\.high-contrast :where\([^)]*\):focus-visible\s*\{[^}]*outline-width:\s*3px/s,
+    'high contrast thickens the shared keyboard focus ring');
+});
+
 test('financial figures keep tabular alignment and shared report rules', () => {
   assert.match(css, /td, th, input, output, \.font-mono\s*\{[^}]*font-variant-numeric:\s*tabular-nums/s);
   assert.match(css, /\.report-schedule td\.text-right, \.report-schedule tfoot td\s*\{[^}]*font-variant-numeric:\s*tabular-nums/s);

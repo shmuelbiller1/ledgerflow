@@ -130,7 +130,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
             </div>
             <button
               onClick={onClose}
-              className="p-2 text-[var(--muted)] hover:text-[var(--muted)] hover:bg-[var(--surface)] rounded-lg transition-colors"
+              className="min-h-11 min-w-11 inline-flex items-center justify-center p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
               aria-label="Close modal"
             >
               <X size={18} />

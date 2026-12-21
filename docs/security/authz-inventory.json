@@ -51895,7 +51895,7 @@
       "id": "outbound-call-candidate:src/components/platform/settings/BrandingSettings.tsx:fetch#1",
       "kind": "outbound-call-candidate",
       "source": "src/components/platform/settings/BrandingSettings.tsx",
-      "line": 37,
+      "line": 38,
       "operation": "fetch",
       "fingerprint": "bb4eb0f5076b5d6730b765fb277bb300499adedaf6350290f4ab59b44fe3d721",
       "policy": "outbound-unreviewed",
