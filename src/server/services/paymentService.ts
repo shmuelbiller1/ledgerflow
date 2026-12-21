@@ -9,7 +9,7 @@ import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { writeServerAuditLog } from './auditLogService';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import type { ChartAccount } from '../../types';
-import { assertPostingOpen, workspaceRole } from '../../lib/periodLock';
+import { assertPostingOpen, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { isIsoDate } from '../../lib/warehouseRecordUtils';
 
 /** who may record a payment (the same roles the payment route checks), and the system actor of online payments */
@@ -184,7 +184,6 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       // the code is what a route answers with (AI #1: no route reads the words of a message to pick a status)
       throw Object.assign(new Error('Forbidden: requires owner, accountant, or bookkeeper role'), { status: 403, code: 'FORBIDDEN' });
     }
-    assertPostingOpen(paymentDate, wsData, uid);
 
     // 2. Validate cash account exists and belongs to workspace
     const cashAccRef = db.collection('chartAccounts').doc(cashAccountId);
@@ -494,6 +493,8 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
         }] : [])
       ])
     };
+    // A payment may carry a world through the documents it pays (their labels are copied to its lines).
+    assertPostingOpen(paymentDate, wsData, uid, worldValuesOfEntry(ledgerTxData as never, wsData as never));
 
     Object.assign(paymentData, { unappliedBaseCents: unmatchedBaseCents });
     if (hasDayRate || realizedFxCents !== 0) Object.assign(paymentData, { paymentExchangeRate: settlementRate });

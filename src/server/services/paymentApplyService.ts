@@ -6,7 +6,7 @@ import { calculateAmountDue, settledStatus } from '../../lib/documentMath';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { writeServerAuditLog } from './auditLogService';
 import type { ChartAccount, Transaction as LedgerTransaction } from '../../types';
-import { assertPostingOpen, workspaceRole } from '../../lib/periodLock';
+import { assertPostingOpen, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import type { DocumentReference, Firestore, Transaction as DbTransaction } from '../db/firestore';
 import {
@@ -62,11 +62,6 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     if (!wsSnap.exists) throw new PaymentApplyError(404, 'Workspace not found');
     const wsData = wsSnap.data() || {};
     if (!['owner', 'accountant', 'bookkeeper'].includes(workspaceRole(wsData, uid))) throw new PaymentApplyError(403, 'Only owners, accountants and bookkeepers apply payments');
-    try {
-      assertPostingOpen(date, wsData, uid);
-    } catch (err) {
-      throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
-    }
     const paymentRef = db.collection('payments').doc(paymentId);
     const payment = (await tx.get(paymentRef)).data();
     if (!payment || payment.workspaceId !== workspaceId) throw new PaymentApplyError(404, 'Payment not found');
@@ -95,11 +90,13 @@ export async function applyUnappliedPayment(db: Firestore, input: {
     const labelWeights: Array<{ cents: number; dimensions?: Record<string, string> }> = [];
     const allocDocs: Array<{ partyId: string | null; dueCents: number }> = [];
     const clearedByAlloc: number[] = [];
+    const worldSources: Array<Record<string, unknown>> = [payment as Record<string, unknown>];
     for (const alloc of allocations) {
       if (alloc.documentType !== wanted) throw new PaymentApplyError(400, `A payment ${received ? 'received' : 'made'} is applied to ${wanted}s`);
       const ref = db.collection(received ? 'invoices' : 'bills').doc(alloc.documentId);
       const doc = (await tx.get(ref)).data();
       if (!doc || doc.workspaceId !== workspaceId) throw new PaymentApplyError(404, `Document ${alloc.documentId} not found`);
+      worldSources.push(doc as Record<string, unknown>);
       if (doc.status === 'void' || doc.status === 'draft') throw new PaymentApplyError(409, `Cannot apply a payment to a ${doc.status} document`);
       if (!received && billAwaitsApproval(doc, wsData)) throw new PaymentApplyError(409, BILL_PAID_BEFORE_APPROVAL);
       if (partyId && (received ? doc.customerId : doc.vendorId) !== partyId) throw new PaymentApplyError(400, `${doc.number || alloc.documentId} belongs to another ${received ? 'customer' : 'vendor'}`);
@@ -126,6 +123,11 @@ export async function applyUnappliedPayment(db: Firestore, input: {
       } });
     }
 
+    try {
+      assertPostingOpen(date, wsData, uid, worldSources.flatMap(source => worldValuesOfEntry(source as never, wsData as never)));
+    } catch (err) {
+      throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
+    }
     // the money waited in Customer Deposits / Vendor Prepayments: move it to A/R or A/P now
     const heldIn = String(payment.advanceAccountId || payment.offsetAccountId || '');
     const offset = String(payment.offsetAccountId || '');

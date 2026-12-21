@@ -26787,7 +26787,7 @@
       "operation": "period.balancesrebuild",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "072b91f925bb7e1613f5a1b424a3a584275ad02f1152888b48226d9254292a89",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26822,7 +26822,7 @@
       "operation": "period.close",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "072b91f925bb7e1613f5a1b424a3a584275ad02f1152888b48226d9254292a89",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26864,7 +26864,7 @@
       "operation": "period.closesteps",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "072b91f925bb7e1613f5a1b424a3a584275ad02f1152888b48226d9254292a89",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26900,7 +26900,7 @@
       "operation": "period.depreciation",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "072b91f925bb7e1613f5a1b424a3a584275ad02f1152888b48226d9254292a89",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26939,7 +26939,7 @@
       "operation": "period.fxrevaluation",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "072b91f925bb7e1613f5a1b424a3a584275ad02f1152888b48226d9254292a89",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26977,7 +26977,7 @@
       "operation": "period.fxrevaluationundo",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "072b91f925bb7e1613f5a1b424a3a584275ad02f1152888b48226d9254292a89",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27013,7 +27013,7 @@
       "operation": "period.relock",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "072b91f925bb7e1613f5a1b424a3a584275ad02f1152888b48226d9254292a89",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27054,7 +27054,7 @@
       "operation": "period.reopen",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "072b91f925bb7e1613f5a1b424a3a584275ad02f1152888b48226d9254292a89",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27093,7 +27093,7 @@
       "operation": "period.signoff",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "072b91f925bb7e1613f5a1b424a3a584275ad02f1152888b48226d9254292a89",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27130,7 +27130,7 @@
       "operation": "period.unlock",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "072b91f925bb7e1613f5a1b424a3a584275ad02f1152888b48226d9254292a89",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27171,7 +27171,7 @@
       "operation": "period.yearclose",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "072b91f925bb7e1613f5a1b424a3a584275ad02f1152888b48226d9254292a89",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -56856,6 +56856,66 @@
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261221130000_per_world_period_locks.sql:private.lf_period_open_row#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261221130000_per_world_period_locks.sql",
+      "line": 80,
+      "operation": "private.lf_period_open_row",
+      "fingerprint": "1e432d859f3c375b7401cb8fc93f22d82fd9c251ea722ffcc8bc2101a884fc66",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261221130000_per_world_period_locks.sql:private.lf_row_world_values#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261221130000_per_world_period_locks.sql",
+      "line": 11,
+      "operation": "private.lf_row_world_values",
+      "fingerprint": "f84af2cccb67ab636e632d9d4cfdc9f79aed6a40994405af5d035db8cf465f9c",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261221130000_per_world_period_locks.sql:private.lf_world_period_open#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261221130000_per_world_period_locks.sql",
+      "line": 57,
+      "operation": "private.lf_world_period_open",
+      "fingerprint": "447c2fccc0f6761e90d8a2a24d8238a6d684562f9843d0d5a0fd5545430d38c6",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261221130000_per_world_period_locks.sql:public.lf_guard#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261221130000_per_world_period_locks.sql",
+      "line": 95,
+      "operation": "public.lf_guard",
+      "fingerprint": "e4dfd1ad94e1a4ab114f02632bb418c2bcf78add34e0d8f2c54034e4a17eb0ab",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "relatedTests": [],

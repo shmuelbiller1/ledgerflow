@@ -1,6 +1,6 @@
 import type { DocumentReference, Firestore } from '../db/firestore';
 import { WORKSPACE_PURGE_ORDER } from '../../constants/collections';
-import { CLOSE_ROLES, postingLock, workspaceRole } from '../../lib/periodLock';
+import { CLOSE_ROLES, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import type { PeriodLockSettings } from '../../lib/periodLock';
 import { mergedAccount, mergeProblem, replaceAccountId } from '../../lib/accountMerge';
 import type { ChartAccount } from '../../types';
@@ -92,7 +92,7 @@ async function mergeOnce(db: Firestore, input: Input, apply: boolean): Promise<M
       if (!n) return;
       const table = candidates[i].table;
       const date = typeof data.date === 'string' ? data.date : '';
-      if (POSTED.has(table) && postingLock(date, ws, input.uid)) closed.push(`${table === 'transactions' ? 'entry' : table.replace(/s$/, '')} ${String(data.number || data.description || snap.id)} (${date.slice(0, 10)})`);
+      if (POSTED.has(table) && postingLock(date, ws, input.uid, worldValuesOfEntry(data as never, ws))) closed.push(`${table === 'transactions' ? 'entry' : table.replace(/s$/, '')} ${String(data.number || data.description || snap.id)} (${date.slice(0, 10)})`);
       changes[table] = (changes[table] || 0) + 1;
       writes.push({ ref: refs[i], data: value as Record<string, unknown> });
     });

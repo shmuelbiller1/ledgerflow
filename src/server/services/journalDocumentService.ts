@@ -98,8 +98,6 @@ export async function prepareJournalDocument<Schema extends ZodType>(
   const txDate = sentDate && /^\d{4}-\d{2}-\d{2}$/.test(sentDate) ? sentDate : getDateInTimezoneISO(new Date(), wsTimezone);
 
   // 2. Validate period lock
-  await assertPeriodOpen(db, workspaceId, txDate, caller.uid);
-
   const wsCurrency = typeof wsData?.currency === 'string' && wsData.currency ? wsData.currency : 'USD';
   const totalAmountCents = spec.totalAmountCents(input);
   const tx = {
@@ -116,6 +114,7 @@ export async function prepareJournalDocument<Schema extends ZodType>(
     createdAt: new Date().toISOString(),
     lines: spec.lines(input).map((line, i) => ({ id: `line-${i + 1}`, ...line })),
   };
+  await assertPeriodOpen(db, workspaceId, txDate, caller.uid, worldValuesOfEntry(tx as never, wsData as never));
 
   // 3. Validate through canonical validator (#102-R)
   const validatedTx = await TransactionValidator.validateAndPrepare(tx, {

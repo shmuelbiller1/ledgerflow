@@ -4,7 +4,7 @@ import { workspaceMissing } from './sharedRefusals';
 
 import { calculateNetIncome, transactionDate } from '../../lib/txFilters';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
-import { lockMessage, monthCloseState, monthEnd, postingLock, type PeriodLockSettings } from '../../lib/periodLock';
+import { lockMessage, monthCloseState, monthEnd, postingLock, WORLDS_UNKNOWN, type PeriodLockSettings } from '../../lib/periodLock';
 import { closeStepsProblem } from '../../lib/closeSteps';
 import { addDaysYMD, daysInMonth, formatTzDate } from '../../lib/calendarDate';
 import { periodBalancesReady, readSnapshotInputs, rebuildSnapshots, rebuildSnapshotsInTransaction, snapshotRebuildPlan, snapshotFromEntries, writeSnapshot } from '../services/balanceService';
@@ -589,7 +589,7 @@ export const periodDepreciationCommand: CommandDefinition<typeof periodDepreciat
     const workspace = ctx.workspace as PeriodLockSettings & { timezone?: unknown };
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     if (date > today) throw new DepreciationError(400, `${input.month} hasn't ended yet`);
-    const lock = postingLock(date, workspace, ctx.actor);
+    const lock = postingLock(date, workspace, ctx.actor, WORLDS_UNKNOWN);
     if (lock) throw new DepreciationError(409, lockMessage(date, lock));
     return {
       title: `Run depreciation for ${input.month}`,

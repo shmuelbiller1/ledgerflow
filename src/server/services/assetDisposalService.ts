@@ -3,7 +3,7 @@ import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { depreciationThrough } from '../../lib/depreciationEngine';
-import { postingLock, lockMessage, workspaceRole } from '../../lib/periodLock';
+import { postingLock, lockMessage, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { disposalGainLoss, disposalLines, disposalProblem, partialDisposalInput, portionOf, portionProblem, retainedCostAdditions, type DisposalAccounts } from '../../lib/assetDisposal';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
@@ -171,8 +171,6 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
     if (asset.status !== 'disposed' && shares.length) {
       // X-04: take back the latest share sold, while nothing was posted for the asset after it
       const last = shares[shares.length - 1];
-      const shareLock = postingLock(last.date, workspace as never, input.uid);
-      if (shareLock) throw new DisposalError(409, lockMessage(last.date, shareLock));
       if (asset.depreciatedThrough && asset.depreciatedThrough > last.date.slice(0, 7)) {
         throw new DisposalError(409, `Depreciation for ${String(asset.name)} was posted after this sale (through ${String(asset.depreciatedThrough)}); undo that first`);
       }
@@ -189,6 +187,8 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
       if (shareEntry && (shareEntry.metadata?.assetId !== input.assetId || shareEntry.metadata?.type !== 'asset-partial-disposal')) {
         throw new DisposalError(409, 'The entry for that sale is not this asset\'s; nothing was undone');
       }
+      const shareLock = postingLock(last.date, workspace as never, input.uid, worldValuesOfEntry(shareEntry as never, workspace as never));
+      if (shareLock) throw new DisposalError(409, lockMessage(last.date, shareLock));
       if (shareEntry && shareEntry.status !== 'void') ledgerMark(t, shareTx, { status: 'void', voidedReason: 'Partial disposal undone', voidedAt: now, updatedAt: now });
       // restore the original cost additions too, so undo undoes the scaled additions
       const { originalCostAdditions: restoredAdditions, ...restored } = last.before;
@@ -210,7 +210,7 @@ export async function undoDisposal(db: Firestore, input: Actor & { assetId: stri
     if (entry && (entry.metadata?.assetId !== input.assetId || entry.metadata?.type !== 'asset-disposal')) {
       throw new DisposalError(409, 'The disposal entry is not this asset\'s; nothing was undone');
     }
-    const lock = postingLock(String(entry?.date || asset.disposedOn || ''), workspace as never, input.uid);
+    const lock = postingLock(String(entry?.date || asset.disposedOn || ''), workspace as never, input.uid, worldValuesOfEntry(entry as never, workspace as never));
     if (lock) throw new DisposalError(409, lockMessage(String(entry?.date || asset.disposedOn), lock));
     const before = (entry?.metadata?.before || {}) as Record<string, unknown>;
     const now = new Date().toISOString();

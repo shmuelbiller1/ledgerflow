@@ -25,7 +25,7 @@
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { postingLock } from '../../lib/periodLock';
+import { postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { isPostable } from '../../lib/txFilters';
 import { formatTzDate } from '../../lib/calendarDate';
 import { INVOICE_COGS_TYPE } from '../../services/invoiceCogs';
@@ -311,7 +311,7 @@ async function repostStockCost(db: Firestore, t: DbTransaction, input: RepostRun
     const sign = Math.sign(moved);
     // in the entry's own line order
     const lines = original.filter(l => l === stockLine || l === offsetLine).map(l => line(l, (l === stockLine ? sign : -sign) * deltaCents));
-    const lock = postingLock(v.date, ws as never, user.uid);
+    const lock = postingLock(v.date, ws as never, user.uid, worldValuesOfEntry(v.entry as never, ws as never));
     result.corrections.push({
       entryId: repostEntryId(STOCK_COST_KIND, itemId, v.entry.id, prior.count), correctsTxId: v.entry.id, of: v.of, entryDate: v.date,
       date: lock ? today : v.date, movedToOpenDay: Boolean(lock),

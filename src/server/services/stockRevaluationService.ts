@@ -2,6 +2,7 @@ import { ledgerWrite } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { assertPeriodOpen, validateWorkspaceAccounts } from '../db/firestore';
+import { WORLDS_UNKNOWN } from '../../lib/periodLock';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import type { ValidationContext } from '../../kernel/validation/TransactionValidator';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
@@ -105,7 +106,7 @@ export async function prepareRevalueStock(db: Firestore, input: StockRevaluation
   if (!Number.isInteger(input.newUnitCostCents) || input.newUnitCostCents < 0) throw new StockRevaluationError(400, 'The new cost must be whole cents, zero or more');
   if (!input.reason.trim()) throw new StockRevaluationError(400, 'Say why the cost changes');
   if (input.inventoryAccountId === input.offsetAccountId) throw new StockRevaluationError(400, 'Choose an offset account other than the Inventory account');
-  await assertPeriodOpen(db, workspaceId, date, input.user.uid);
+  await assertPeriodOpen(db, workspaceId, date, input.user.uid, WORLDS_UNKNOWN);
   const accounts = await validateWorkspaceAccounts(db, workspaceId, [input.inventoryAccountId, input.offsetAccountId]);
   const inventoryAcc = accounts.get(input.inventoryAccountId);
   const offsetAcc = accounts.get(input.offsetAccountId);

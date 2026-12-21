@@ -65,11 +65,18 @@ export function isLockedDate(date: string | null | undefined, lockDate: string |
 }
 
 export interface PostingLock {
-  kind: 'hard' | 'soft';
+  kind: 'hard' | 'soft' | 'world-unknown';
   through: string;
   /** The world value whose own lock refused the posting, when a per-world lock (not the whole book) did. */
   world?: string;
 }
+
+/**
+ * A caller that has only a date and cannot tell which world an entry belongs to must pass this
+ * sentinel. In a workspace with per-world locks, such a posting is refused (never treated as open).
+ */
+export const WORLDS_UNKNOWN = Symbol('worlds-unknown');
+export type PostingWorlds = readonly string[] | string | null | undefined | typeof WORLDS_UNKNOWN;
 
 export type WorldLockMap = Record<string, WorldPeriodLockSettings> | null | undefined;
 
@@ -81,8 +88,13 @@ export function worldAxisIdOf(ws: Pick<PeriodLockSettings, 'dimensions'> | null 
   return String((worlds.find(d => String(d.id || '') === 'world') || worlds[0]).id || '') || null;
 }
 
-/** The world value ids an entry carries on its header or its lines (empty when untagged or no world axis). */
-export function worldValuesOfEntry(entry: { dimensions?: Record<string, unknown>; lines?: Array<{ dimensions?: Record<string, unknown> }> } | null | undefined, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): string[] {
+/** The world value ids an entry carries on its header, lines, items or splits (empty when untagged or no world axis). */
+export function worldValuesOfEntry(entry: {
+  dimensions?: Record<string, unknown>;
+  lines?: Array<{ dimensions?: Record<string, unknown> }>;
+  items?: Array<{ dimensions?: Record<string, unknown> }>;
+  splits?: Array<{ dimensions?: Record<string, unknown> }>;
+} | null | undefined, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): string[] {
   // (line dimensions are the source of truth; the header map is included for header-only drafts)
   const axis = worldAxisIdOf(ws);
   if (!entry || !axis) return [];
@@ -92,8 +104,50 @@ export function worldValuesOfEntry(entry: { dimensions?: Record<string, unknown>
     if (typeof raw === 'string' && raw.trim() && raw.trim() !== 'Unassigned') values.add(raw.trim());
   };
   add(entry.dimensions as Record<string, unknown> | undefined);
-  for (const line of entry.lines || []) add(line?.dimensions as Record<string, unknown> | undefined);
+  for (const list of [entry.lines, entry.items, entry.splits]) {
+    for (const line of list || []) add(line?.dimensions as Record<string, unknown> | undefined);
+  }
   return [...values].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/**
+ * World values from a request or command payload. Returns WORLDS_UNKNOWN when the payload carries
+ * no entry-like object, so the caller refuses the posting in a workspace with per-world locks.
+ * This is for prechecks and other callers that do not yet hold the final journal entry.
+ */
+export function worldValuesOfPayload(value: unknown, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): readonly string[] | typeof WORLDS_UNKNOWN {
+  const axis = worldAxisIdOf(ws);
+  if (!axis) return [];
+  const values = new Set<string>();
+  let sawEntry = false;
+  const add = (dims: unknown) => {
+    if (!dims || typeof dims !== 'object') return;
+    const raw = (dims as Record<string, unknown>)[axis];
+    if (typeof raw === 'string' && raw.trim() && raw.trim() !== 'Unassigned') values.add(raw.trim());
+  };
+  const visit = (node: unknown, depth: number) => {
+    if (!node || typeof node !== 'object' || depth > 6) return;
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item, depth + 1);
+      return;
+    }
+    const obj = node as Record<string, unknown>;
+    if ('dimensions' in obj) {
+      sawEntry = true;
+      add(obj.dimensions);
+    }
+    for (const key of ['lines', 'items', 'splits'] as const) {
+      if (Array.isArray(obj[key])) {
+        sawEntry = true;
+        for (const line of obj[key] as unknown[]) visit(line, depth + 1);
+      }
+    }
+    for (const key of ['entry', 'transaction', 'invoice', 'bill', 'creditNote', 'vendorCredit', 'payment', 'document', 'rows', 'entries', 'transactions', 'allocations', 'documents', 'credits'] as const) {
+      if (key in obj) visit(obj[key], depth + 1);
+    }
+  };
+  visit(value, 0);
+  return sawEntry ? [...values].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) : WORLDS_UNKNOWN;
 }
 
 function lockForSettings(date: string | null | undefined, settings: PeriodLockSettings, uid: string): PostingLock | null {
@@ -110,14 +164,17 @@ function lockForSettings(date: string | null | undefined, settings: PeriodLockSe
  * each named world value's own lock (workspace.worldPeriodLocks[world]) applies to any entry that
  * touches that world. An entry with no world values is checked against the whole-book lock only.
  */
-export function postingLock(date: string | null | undefined, ws: PeriodLockSettings | null | undefined, uid: string, worlds?: readonly string[] | string | null): PostingLock | null {
+export function postingLock(date: string | null | undefined, ws: PeriodLockSettings | null | undefined, uid: string, worlds: PostingWorlds): PostingLock | null {
   if (!ws) return null;
   const bookLock = lockForSettings(date, ws, uid);
   if (bookLock) return bookLock;
+  const locks = ws.worldPeriodLocks && typeof ws.worldPeriodLocks === 'object' ? ws.worldPeriodLocks : null;
+  const hasWorldLocks = Boolean(locks && Object.keys(locks).length > 0);
+  if (worlds === WORLDS_UNKNOWN) return hasWorldLocks ? { kind: 'world-unknown', through: '' } : null;
   const list = Array.isArray(worlds) ? worlds : worlds ? [worlds] : [];
-  if (!list.length || !ws.worldPeriodLocks || typeof ws.worldPeriodLocks !== 'object') return null;
+  if (!list.length || !hasWorldLocks) return null;
   for (const world of [...new Set(list)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
-    const own = ws.worldPeriodLocks[world];
+    const own = locks![world];
     if (!own || typeof own !== 'object') continue;
     // Carries the workspace's owner/roles: a per-world soft close blocks bookkeepers/viewers, not owners/accountants.
     const lock = lockForSettings(date, { ...own, uid: ws.uid, roles: ws.roles }, uid);
@@ -127,6 +184,9 @@ export function postingLock(date: string | null | undefined, ws: PeriodLockSetti
 }
 
 export function lockMessage(date: string | null | undefined, lock: PostingLock): string {
+  if (lock.kind === 'world-unknown') {
+    return 'Period Locked: this posting does not say which world it belongs to, and this workspace has per-world period locks. Add the world value or ask an owner to reopen that world.';
+  }
   const when = date ? `${date.slice(0, 10)} is` : 'The date is';
   const where = lock.world ? ` for world ${lock.world}` : '';
   return lock.kind === 'hard'
@@ -135,7 +195,7 @@ export function lockMessage(date: string | null | undefined, lock: PostingLock):
 }
 
 /** Throws the "Period Locked" error when the date is closed for this user (and any named world). */
-export function assertPostingOpen(date: string | null | undefined, ws: PeriodLockSettings | null | undefined, uid: string, worlds?: readonly string[] | string | null): void {
+export function assertPostingOpen(date: string | null | undefined, ws: PeriodLockSettings | null | undefined, uid: string, worlds: PostingWorlds): void {
   const lock = postingLock(date, ws, uid, worlds);
   if (lock) throw new Error(lockMessage(date, lock));
 }
