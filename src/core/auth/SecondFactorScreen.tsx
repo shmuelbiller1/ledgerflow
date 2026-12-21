@@ -28,7 +28,7 @@ export function SecondFactorScreen({ onVerify, onCancel, onRecover }: SecondFact
 
   if (recovering) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[var(--muted)] p-6" aria-label="Use a recovery code">
+      <main className="min-h-screen flex items-center justify-center bg-[var(--surface)] p-6" aria-label="Use a recovery code">
         <form onSubmit={recover} className="w-full max-w-sm bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-sm p-8 space-y-5">
           <div className="flex items-center gap-3">
             <ShieldCheck className="w-6 h-6 text-[var(--pos)]" aria-hidden="true" />
@@ -69,7 +69,7 @@ export function SecondFactorScreen({ onVerify, onCancel, onRecover }: SecondFact
   };
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[var(--muted)] p-6" aria-label="Two-step verification">
+    <main className="min-h-screen flex items-center justify-center bg-[var(--surface)] p-6" aria-label="Two-step verification">
       <form onSubmit={submit} className="w-full max-w-sm bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-sm p-8 space-y-5">
         <div className="flex items-center gap-3">
           <ShieldCheck className="w-6 h-6 text-[var(--pos)]" aria-hidden="true" />

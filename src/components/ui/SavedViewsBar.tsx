@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useSavedViewsStore, computeSavedViewMetrics } from '../../stores/useSavedViewsStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { formatCurrency } from '../../lib/utils';
 import { 
   Wallet, TrendingUp, TrendingDown, Tag, Clock, ShieldAlert, 
-  Building, FolderKanban, DollarSign, Sparkles, Filter, Plus, Star, SlidersHorizontal
+  Building, FolderKanban, DollarSign, Sparkles, Filter, Plus, Star, SlidersHorizontal, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import SavedViewsManagerModal from './SavedViewsManagerModal';
@@ -51,8 +51,11 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
   const [isManagerOpen, setIsManagerOpen] = useState(false);
   const [isSavePromptOpen, setIsSavePromptOpen] = useState(false);
   const [newViewName, setNewViewName] = useState('');
+  const [viewsExpanded, setViewsExpanded] = useState(false);
+  const chipsId = useId();
 
   const displayViews = views.filter(v => v.isPinned || v.isDefault);
+  const activeView = views.find(v => v.id === activeViewId);
 
   const handleQuickSaveCurrent = () => {
     if (!newViewName.trim()) return;
@@ -74,9 +77,36 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
   return (
     <div className={cn(compact ? "w-full" : "w-full bg-[var(--surface-card)] border border-[var(--line)] rounded-xl p-3 shadow-xs transition-all", className)}>
       <div className={cn(compact ? "flex flex-wrap items-center gap-2" : "flex flex-col gap-3 md:flex-row md:items-start md:justify-between")}>
-        
+        {!compact && (
+          <div className="flex items-center justify-between gap-2 md:hidden">
+            <div className="flex min-w-0 items-center gap-1.5 text-xs">
+              <Filter aria-hidden="true" size={14} className="shrink-0 text-[var(--muted)]" />
+              <span className="shrink-0 font-semibold uppercase tracking-wider text-[var(--muted)]">Views</span>
+              <span className="truncate font-medium text-[var(--text)]">
+                {activeView ? activeView.name : `${displayViews.length} saved`}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setViewsExpanded(open => !open)}
+              aria-expanded={viewsExpanded}
+              aria-controls={chipsId}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+            >
+              {viewsExpanded ? <ChevronUp aria-hidden="true" size={14} /> : <ChevronDown aria-hidden="true" size={14} />}
+              {viewsExpanded ? 'Hide views' : `Show views (${displayViews.length})`}
+            </button>
+          </div>
+        )}
+
         {/* Left: View Chips */}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 py-0.5">
+        <div
+          id={`saved-views-chips-${chipsId}`}
+          className={cn(
+            "min-w-0 flex-1 flex-wrap items-center gap-2 py-0.5",
+            compact || viewsExpanded ? "flex" : "hidden md:flex"
+          )}
+        >
           <div className="flex min-h-9 items-center gap-1 border-e border-[var(--line)] pe-2 shrink-0">
             <Filter aria-hidden="true" size={14} className="text-[var(--muted)]" />
             <span className="text-xs font-semibold text-[var(--muted)] uppercase tracking-wider">Views</span>
@@ -134,7 +164,7 @@ export default function SavedViewsBar({ currentSearchTerm, className, compact = 
                     togglePinView(view.id);
                   }}
                   title={view.isPinned ? "Unpin view" : "Pin view"}
-                  className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 p-0.5 text-[var(--muted)] hover:text-[var(--warn)] transition-opacity"
+                  className="min-h-11 min-w-11 inline-flex items-center justify-center p-1.5 text-[var(--muted)] hover:text-[var(--warn)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
                 >
                   <Star aria-hidden="true" size={12} className={cn(view.isPinned && "border-[var(--warn-line)] text-[var(--warn)] opacity-100")} />
                 </button>

@@ -481,8 +481,8 @@ export default function AppearanceSettings() {
               )}
             >
               <div className={cn(
-                "w-5 h-5 rounded-full bg-black transition-transform",
-                highContrast ? "translate-x-6 rtl:-translate-x-6" : "translate-x-0"
+                "w-5 h-5 rounded-full transition-transform",
+                highContrast ? "bg-[var(--on-brass)] translate-x-6 rtl:-translate-x-6" : "bg-[var(--muted)] translate-x-0"
               )} />
             </button>
           </div>
@@ -506,8 +506,8 @@ export default function AppearanceSettings() {
               )}
             >
               <div className={cn(
-                "w-5 h-5 rounded-full bg-black transition-transform",
-                reduceMotion ? "translate-x-6 rtl:-translate-x-6" : "translate-x-0"
+                "w-5 h-5 rounded-full transition-transform",
+                reduceMotion ? "bg-[var(--on-brass)] translate-x-6 rtl:-translate-x-6" : "bg-[var(--muted)] translate-x-0"
               )} />
             </button>
           </div>
