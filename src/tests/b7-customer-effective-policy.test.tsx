@@ -64,6 +64,9 @@ describe('B7: the billing status endpoint reports the effective policy', { skip:
   after(async () => {
     await closeServer(server);
     if (db) {
+      for (const table of ['auditLogs', 'idempotencyKeys', 'notifications']) {
+        await db.pool.query(`delete from public."${table}" where workspace_id = $1`, [ws]);
+      }
       await db.pool.query('delete from public.workspaces where id = $1', [ws]);
       await db.pool.query('delete from public."platformGrants" where data->>\'uid\' = $1', [owner]);
       await db.pool.query('delete from public.users where id = $1', [owner]);
@@ -137,6 +140,25 @@ describe('B7: the billing status endpoint reports the effective policy', { skip:
     const inviteBody = await inviteRes.json() as Record<string, unknown>;
     assert.equal(inviteRes.status, 402, JSON.stringify(inviteBody));
     assert.match(String(inviteBody.message || ''), /1\/1 seats used/, 'the invitation is refused at the effective 1-seat limit');
+
+    // Direct adds use the same seat policy at the transaction boundary (CR5, carried over from #1480).
+    // Two requests racing for the last seat must not both commit after passing the friendly preflight.
+    // An explicit maxSeats of 3 leaves exactly one free seat beside the owner and one member.
+    await db.collection('workspaces').doc(ws).update({ members: [owner, 'm1'], maxSeats: 3 });
+    const addMember = (memberUid: string, key: string) => fetch(`${base}/api/v1/commands/workspace.addmember`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'idempotency-key': key },
+      body: JSON.stringify({ workspaceId: ws, input: { memberUid } }),
+    });
+    const racedAdds = await Promise.all([
+      addMember('race-a', `b7-seat-race-a-${ws}`),
+      addMember('race-b', `b7-seat-race-b-${ws}`),
+    ]);
+    const statuses = racedAdds.map(response => response.status);
+    assert.deepEqual([...statuses].sort(), [200, 402], `only one direct add may take the last seat; statuses ${statuses}`);
+    const afterRace = (await db.collection('workspaces').doc(ws).get()).data()!;
+    assert.equal(new Set(afterRace.members as string[]).size, 3);
+    assert.equal(['race-a', 'race-b'].filter(uid => (afterRace.members as string[]).includes(uid)).length, 1);
   });
 });
 
