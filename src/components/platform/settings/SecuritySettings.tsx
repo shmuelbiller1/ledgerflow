@@ -146,7 +146,8 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
     codesInFlight.current = true;
     // Same account and page as when it started: never send or show anything for a different signed-in account.
     const version = generation.current;
-    setError(''); setCodesStep('checking');
+    // Hold the setup gate from the start: Continue must not be possible while the status is still being read.
+    setError(''); setCodesStep('checking'); setCodesPending(true); onRecoveryCodesPending?.(true);
     try {
       let left: number;
       try {

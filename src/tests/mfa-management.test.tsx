@@ -172,6 +172,18 @@ test('if recovery codes cannot be made after setup, it says so and offers a retr
   assert.equal(pending.at(-1), false);
 });
 
+test('the setup gate is held while the recovery-code status is still being read', async () => {
+  const pending: boolean[] = [];
+  render(<TwoStepLoginSettings onRecoveryCodesPending={p => pending.push(p)} />); await loaded(); await click('Add authenticator');
+  let release!: () => void;
+  recoveryApi(method => method === 'GET' ? new Promise(r => { release = () => r({ status: 200, body: { status: 'success', left: 4 } }); }) : { status: 500, body: {} });
+  enter('123456'); await click('Verify and add');
+  await screen.findByRole('button', { name: 'Checking…' });
+  assert.equal(pending.at(-1), true);
+  await act(async () => { release(); });
+  await waitFor(() => assert.equal(pending.at(-1), false));
+});
+
 test('codes stored by a failed request were never shown, so the retry replaces them instead of finishing', async () => {
   const pending: boolean[] = [];
   render(<TwoStepLoginSettings onRecoveryCodesPending={p => pending.push(p)} />); await loaded(); await click('Add authenticator');
