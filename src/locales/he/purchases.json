@@ -1,0 +1,12 @@
+{
+  "billApproval.heading": "החלטה על החשבונית",
+  "billApproval.approve": "אישור",
+  "billApproval.reject": "דחייה",
+  "billApproval.reasonLabel": "מדוע היא נדחית?",
+  "billApproval.reasonHint": "מי שהזין את החשבונית יראה את הסיבה.",
+  "billApproval.reasonMissing": "כתבו סיבה לפני דחיית החשבונית.",
+  "billApproval.confirmReject": "דחייה עם הסיבה הזו",
+  "billApproval.cancel": "ביטול",
+  "billApproval.sending": "שומר את ההחלטה…",
+  "billApproval.notChanged": "דבר לא השתנה: החשבונית עדיין ממתינה לאישור."
+}

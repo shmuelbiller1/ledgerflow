@@ -5,6 +5,10 @@ place. Instead: one table of all text, one row per text with an ID, one column p
 on the site asks for an ID and gets the column of the chosen language. Adding a language = adding one
 column (translate the list).
 
+**In place (I18N-1, AI #3):** the file format, `t()`, the per-area download, `i18n:export` /
+`i18n:import`, the Hebrew ratchet (7,475 lines when the item began) and the worked example. How it
+works, and how to add a row or a language: [`../I18N.md`](../I18N.md).
+
 ## Where we are (measured 21 Dec on `main`)
 
 | What | Count |
