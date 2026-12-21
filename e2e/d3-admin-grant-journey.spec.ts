@@ -7,6 +7,8 @@
 import { test, expect } from '@playwright/test';
 
 test('D3: admin previews credits, is refused without step-up, then uses canonical grant, plan and role paths', async ({ page }) => {
+  // The spec imports the admin panel through the Vite dev server; cold module compilation can exceed the default timeout.
+  test.setTimeout(90_000);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.addInitScript(() => localStorage.setItem('ledgerflow-cookie-consent', 'accepted'));
   await page.route('**/d3-admin-fixture', route => route.fulfill({
