@@ -15,6 +15,10 @@ removed from this list.
 Last updated: 2026-12-18 (verified live migration history after PR #1444).
 
 
+## 21 Dec — #1466 Flo quality database changes: applied (done)
+
+Applied live after #1466 merged, with the owner present: `flo_quality`, `flo_attempt_id`, `flo_access_log_pin`, `flo_access_log_purge`, `flo_quality_sandbox_overlay`. Live history now has 115 = 115 files on `main`. Checked: all 8 `flo*` tables have RLS on, no permissive policy, the guard trigger and a sandbox overlay; anonymous users cannot read them, signed-in browsers cannot write, and the sandbox cannot read the live tables. The access-log guard has a pinned `search_path`, and `sandboxSteps.attempt_id` exists.
+
 ## 21 Dec — #1467 database changes: applied (done)
 
 Applied live after #1467 merged, with the owner present: `seller_billing_metering`, `admin_operations`, `admin_grants_credits`, `public_free_invoices`, `public_free_invoices_select_grant`. Live history now matches all 110 files on `main`. Checked: all 8 new tables have RLS on, no permissive policy, the guard trigger and an empty `lf_rules` row; anonymous users cannot read them and signed-in browsers cannot write. The existing platform grant has no `aiCredits`, so the new credit check applied cleanly.
