@@ -15,6 +15,20 @@ removed from this list.
 Last updated: 2026-12-18 (verified live migration history after PR #1444).
 
 
+## 21 Dec — Field-encryption key: temporary key set (replace it later)
+
+`FIELD_ENCRYPTION_KEY` was missing on Vercel, so field encryption (bank tokens, app logins, webhook
+secrets) fell back to `SYSTEM_SALT`. On 21 Dec Claude added a temporary `FIELD_ENCRYPTION_KEY`
+(normal, not Sensitive; production + preview) and redeployed, with your OK. Its value is in that chat's
+history, so it is temporary. Nothing was encrypted at the time (0 bank/app connections).
+
+- [ ] **You, when your PC can reach Vercel:** replace it with a value only you have seen (32+ random
+  characters, e.g. from Proton Pass). Do this **before** any bank or app connection is saved: then you
+  can just edit the value and redeploy. If something has been saved by then, follow
+  `docs/runbooks/key-rotation.md` (add `FIELD_ENCRYPTION_KEY_V3`, re-encrypt, keep the old one until done).
+- Never delete this variable once data is encrypted. `SYSTEM_SALT` and `INVITE_SECRET` stay as they are
+  (your decision, 21 Dec: you are the only Vercel team member).
+
 ## 21 Dec — #1466 Flo quality database changes: applied (done)
 
 Applied live after #1466 merged, with the owner present: `flo_quality`, `flo_attempt_id`, `flo_access_log_pin`, `flo_access_log_purge`, `flo_quality_sandbox_overlay`. Live history now has 115 = 115 files on `main`. Checked: all 8 `flo*` tables have RLS on, no permissive policy, the guard trigger and a sandbox overlay; anonymous users cannot read them, signed-in browsers cannot write, and the sandbox cannot read the live tables. The access-log guard has a pinned `search_path`, and `sandboxSteps.attempt_id` exists.
