@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-21 · Rows scanned: 2771 · Open: 730 (source-stated P0–P2: 110, unrated: 542, backlog P3: 78) · Decided: 29 · Done: 556 · Duplicates merged: 363
+Generated: 2026-12-21 · Rows scanned: 2846 · Open: 805 (source-stated P0–P2: 110, unrated: 617, backlog P3: 78) · Decided: 29 · Done: 556 · Duplicates merged: 363
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-21 · Rows scanned: 2771 · Open: 730 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 331 | listed and unticked in the source file |
+| Still open in its source | 406 | listed and unticked in the source file |
 | In progress | 103 | started, not finished ([~]) |
 | Waiting for an owner | 173 | questions/decisions that need the owner first |
 | Needs re-verification | 85 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **730** | sum of the rows above |
+| **Total open** | **805** | sum of the rows above |
 
-Severity coverage of those 730: **542 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
+Severity coverage of those 805: **617 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 31 still open in the code, 12 fixed in code (close candidates), 50 unclear; 0 cited rows not yet read. The other 637 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 31 still open in the code, 12 fixed in code (close candidates), 50 unclear; 0 cited rows not yet read. The other 712 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 31 code-verified-still-open rows are, judged from the code: 21 none · 1 P2 · 9 P3.
 
@@ -56,11 +56,11 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 38 |
 | P2 | 70 |
 | P3 | 78 |
-| unrated | 542 |
+| unrated | 617 |
 
 | Owner | Open |
 |---|---|
-| unassigned | 183 |
+| unassigned | 258 |
 | Owner | 176 |
 | AI #1 | 157 |
 | AI #4 | 116 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 103 |
 | needs-owner | 173 |
 | needs-verification | 85 |
-| open | 331 |
+| open | 406 |
 | parked | 38 |
 
 ## Code check — 93 open rows read against the code (31 still open · 12 fixed · 50 unclear)
@@ -293,7 +293,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (542): the source states no severity — assign it in the check pass
+## Open — unrated (617): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -395,6 +395,81 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3218 | unrated | unassigned | open | Three modes: standard diagnostics (metadata), shared support case (only what the customer shared), and emergency access (exceptional). | GitHub #1456 | no code cited | GitHub #1456:0 |
 | OPEN-3219 | unrated | unassigned | open | Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record | GitHub #1456 | no code cited | GitHub #1456:0 |
 | OPEN-3220 | unrated | unassigned | open | Log every admin view of customer data (not only grants). Add an access-history view. | GitHub #1456 | no code cited | GitHub #1456:0 |
+| OPEN-3223 | unrated | unassigned | open | A01 Record current main, affected branches and owners. Coordinate #1466 and #1467 before touching shared files. | GitHub #1470 (A01) | no code cited | GitHub #1470:0 · source ID A01 · #1466, #1467 |
+| OPEN-3224 | unrated | unassigned | open | A02 Run live-read, sandbox, editing, selection, rejection, replay, rollback and high-risk tests against a disposable database. Record executed and skipped counts. | GitHub #1470 (A02) | no code cited | GitHub #1470:0 · source ID A02 |
+| OPEN-3225 | unrated | unassigned | open | A03 Reconcile #1371 against migration definitions and a working authenticated turn. Check #1345 with a health refresh and a genuine financial change. Avoid blindly replaying migrations. | GitHub #1470 (A03) | no code cited | GitHub #1470:0 · source ID A03 · #1371, #1345 |
+| OPEN-3226 | unrated | unassigned | open | A04 Capture a fictional-data browser baseline and document remaining gaps across desktop, mobile, English, Hebrew RTL and both themes. | GitHub #1470 (A04) | no code cited | GitHub #1470:0 · source ID A04 |
+| OPEN-3227 | unrated | unassigned | open | B01 Extend the current review page and shared safe review contract. Reuse the existing control family. | GitHub #1470 (B01) | no code cited | GitHub #1470:0 · source ID B01 |
+| OPEN-3228 | unrated | unassigned | open | B02 Open the intended draft from Flo, sidebar and notifications. Verify scope after account changes and show pending counts. | GitHub #1470 (B02) | no code cited | GitHub #1470:0 · source ID B02 |
+| OPEN-3229 | unrated | unassigned | open | B03 Show evidence, submitting app, company, date, currency, before and after, paid amount, liabilities and source freshness. | GitHub #1470 (B03) | no code cited | GitHub #1470:0 · source ID B03 |
+| OPEN-3230 | unrated | unassigned | open | B04 Separate ready items, missing information, probable duplicates, separate confirmations and completed items. | GitHub #1470 (B04) | no code cited | GitHub #1470:0 · source ID B04 |
+| OPEN-3231 | unrated | unassigned | open | B05 Add a typed bill proposal editor using the existing sandbox PUT route. Preserve untouched fields, original suggestions and source identity. | GitHub #1470 (B05) | no code cited | GitHub #1470:0 · source ID B05 |
+| OPEN-3232 | unrated | unassigned | open | B06 Support cancel, reload, keyboard editing, error recovery and unsaved input. Disable approval during pending edits. | GitHub #1470 (B06) | no code cited | GitHub #1470:0 · source ID B06 |
+| OPEN-3233 | unrated | unassigned | open | B07 Rebuild the financial preview and affected dependencies on the server after edits. Require a fresh decision when effects change. | GitHub #1470 (B07) | no code cited | GitHub #1470:0 · source ID B07 |
+| OPEN-3234 | unrated | unassigned | open | B08 Wire up reorder with keyboard controls and dependency validation. Preserve existing drag-and-drop behavior. | GitHub #1470 (B08) | no code cited | GitHub #1470:0 · source ID B08 |
+| OPEN-3235 | unrated | unassigned | open | B09 Provide bulk property, project and category edits with one revision and atomic validation. | GitHub #1470 (B09) | no code cited | GitHub #1470:0 · source ID B09 |
+| OPEN-3236 | unrated | unassigned | open | B10 Share one server selection algorithm between displayed counts and acceptance. Show implicit prerequisites and test transitive exclusions. | GitHub #1470 (B10) | no code cited | GitHub #1470:0 · source ID B10 |
+| OPEN-3237 | unrated | unassigned | open | B11 Distinguish all ready in the draft, selected records and all filter matches across pages. Display record counts separately from internal steps. | GitHub #1470 (B11) | no code cited | GitHub #1470:0 · source ID B11 |
+| OPEN-3238 | unrated | unassigned | open | B12 Preserve human-only approval, separate high-risk confirmation, two-step verification, explicit rechecks and existing role restrictions. | GitHub #1470 (B12) | no code cited | GitHub #1470:0 · source ID B12 |
+| OPEN-3239 | unrated | unassigned | open | B13 Provide remove selected, reject remaining, safe undo or correction, and receipts with accepted and skipped reasons. | GitHub #1470 (B13) | no code cited | GitHub #1470:0 · source ID B13 |
+| OPEN-3240 | unrated | unassigned | open | B14 Prove five-house fixture with a duplicate exclusion and one property correction. Accept five bills in one action for $720 payable and $0 paid. | GitHub #1470 (B14) | no code cited | GitHub #1470:0 · source ID B14 |
+| OPEN-3241 | unrated | unassigned | open | B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands. | GitHub #1470 (B15) | no code cited | GitHub #1470:0 · source ID B15 |
+| OPEN-3242 | unrated | unassigned | open | C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. | GitHub #1470 (C01) | no code cited | GitHub #1470:0 · source ID C01 |
+| OPEN-3243 | unrated | unassigned | open | C02 Derive allowed operations from current command definitions, runtime role, grant, policy, plan and sandbox admission. Recheck every call. | GitHub #1470 (C02) | no code cited | GitHub #1470:0 · source ID C02 |
+| OPEN-3244 | unrated | unassigned | open | C03 Keep discovery, direct calls, batch calls, edits and replay consistent. Exclude prohibited operations from generated partner tools. | GitHub #1470 (C03) | no code cited | GitHub #1470:0 · source ID C03 |
+| OPEN-3245 | unrated | unassigned | open | C04 Label posted versus draft-inclusive figures with dates and scope. Verify record links in the current workspace. | GitHub #1470 (C04) | no code cited | GitHub #1470:0 · source ID C04 |
+| OPEN-3246 | unrated | unassigned | open | C05 Complete the #1029 field review across results, previews, documents, free text, filters, errors, links and caches using synthetic fixtures. | GitHub #1470 (C05) | no code cited | GitHub #1470:0 · source ID C05 · #1029 |
+| OPEN-3247 | unrated | unassigned | open | C06 Partition cached reads by effective access and revision. Recheck permissions on hits and invalidate on revocation. | GitHub #1470 (C06) | no code cited | GitHub #1470:0 · source ID C06 |
+| OPEN-3248 | unrated | unassigned | open | C07 Validate the same question through Flo and a test client. Preserve older clients until parity and migration are proven. | GitHub #1470 (C07) | no code cited | GitHub #1470:0 · source ID C07 |
+| OPEN-3249 | unrated | unassigned | open | D01 Distinguish Vault evidence, sandbox proposals, live draft records, posted bills, payments and delivery effects. | GitHub #1470 (D01) | no code cited | GitHub #1470:0 · source ID D01 |
+| OPEN-3250 | unrated | unassigned | open | D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. | GitHub #1470 (D02) | no code cited | GitHub #1470:0 · source ID D02 |
+| OPEN-3251 | unrated | unassigned | open | D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills at different properties distinct. | GitHub #1470 (D03) | no code cited | GitHub #1470:0 · source ID D03 |
+| OPEN-3252 | unrated | unassigned | open | D04 Prevent a manual save and an automated proposal from posting the same source twice. Return the original receipt on retry. | GitHub #1470 (D04) | no code cited | GitHub #1470:0 · source ID D04 |
+| OPEN-3253 | unrated | unassigned | open | D05 Prepare bills from authorized Gmail Vault references. Retain existing manual staging and guest behavior. | GitHub #1470 (D05) | no code cited | GitHub #1470:0 · source ID D05 |
+| OPEN-3254 | unrated | unassigned | open | D06 Separate mapping from live ingestion for existing integrations. Keep assistant input on the draft path. | GitHub #1470 (D06) | no code cited | GitHub #1470:0 · source ID D06 |
+| OPEN-3255 | unrated | unassigned | open | D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill. | GitHub #1470 (D07) | no code cited | GitHub #1470:0 · source ID D07 |
+| OPEN-3256 | unrated | unassigned | open | D08 Implement one reusable durable job runner using the F-24 design, workspace-scoped storage, access rules and additive migrations. | GitHub #1470 (D08) | no code cited | GitHub #1470:0 · source ID D08 |
+| OPEN-3257 | unrated | unassigned | open | D09 Persist run limits, checkpoints, item versions, idempotency keys, leases, bounded retries and exceptions. Make stale workers harmless. | GitHub #1470 (D09) | no code cited | GitHub #1470:0 · source ID D09 |
+| OPEN-3258 | unrated | unassigned | open | D10 Run independent work past uncertain items. Validate source content and keep provider calls outside database transactions. | GitHub #1470 (D10) | no code cited | GitHub #1470:0 · source ID D10 |
+| OPEN-3259 | unrated | unassigned | open | D11 Expose Run now, progress, pause, resume, stop, budget expiry and actionable failures. Test with the browser closed. | GitHub #1470 (D11) | no code cited | GitHub #1470:0 · source ID D11 |
+| OPEN-3260 | unrated | unassigned | open | D12 Materialize candidates in a human-owned sandbox with fresh access. Handle expired drafts and occupied slots without losing work. | GitHub #1470 (D12) | no code cited | GitHub #1470:0 · source ID D12 |
+| OPEN-3261 | unrated | unassigned | open | D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications. | GitHub #1470 (D13) | no code cited | GitHub #1470:0 · source ID D13 |
+| OPEN-3262 | unrated | unassigned | open | D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. | GitHub #1470 (D14) | no code cited | GitHub #1470:0 · source ID D14 |
+| OPEN-3263 | unrated | unassigned | open | D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas. | GitHub #1470 (D15) | no code cited | GitHub #1470:0 · source ID D15 |
+| OPEN-3264 | unrated | unassigned | open | E01 Implement client registration and explicit, expiring per-workspace consent with source, field, purpose, operation and budget limits. | GitHub #1470 (E01) | no code cited | GitHub #1470:0 · source ID E01 |
+| OPEN-3265 | unrated | unassigned | open | E02 Validate OAuth identity, audience, scope, current membership and grant lifecycle. Keep developer, human and sandbox credentials separate. | GitHub #1470 (E02) | no code cited | GitHub #1470:0 · source ID E02 |
+| OPEN-3266 | unrated | unassigned | open | E03 Expose versioned HTTP capabilities, scoped reports, evidence submission, work requests, drafting, review links and status. | GitHub #1470 (E03) | no code cited | GitHub #1470:0 · source ID E03 |
+| OPEN-3267 | unrated | unassigned | open | E04 Verify a partner can submit evidence using its own authorized sources without sharing mailbox credentials or reconnecting the source. | GitHub #1470 (E04) | no code cited | GitHub #1470:0 · source ID E04 |
+| OPEN-3268 | unrated | unassigned | open | E05 Provide a thin remote MCP adapter over the same services, with runtime discovery and version negotiation. | GitHub #1470 (E05) | no code cited | GitHub #1470:0 · source ID E05 |
+| OPEN-3269 | unrated | unassigned | open | E06 Publish filtered schemas, sample client, error contracts, retry behavior, pagination and compatibility fixtures. | GitHub #1470 (E06) | no code cited | GitHub #1470:0 · source ID E06 |
+| OPEN-3270 | unrated | unassigned | open | E07 Add connected-app settings with last access, usage, schedules, errors and immediate revocation. Block further access through caches and workers. | GitHub #1470 (E07) | no code cited | GitHub #1470:0 · source ID E07 |
+| OPEN-3271 | unrated | unassigned | open | E08 Prove a real partner can submit and track work while approval, live posting and payment remain unavailable to its credentials. | GitHub #1470 (E08) | no code cited | GitHub #1470:0 · source ID E08 |
+| OPEN-3272 | unrated | unassigned | open | E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. | GitHub #1470 (E09) | no code cited | GitHub #1470:0 · source ID E09 |
+| OPEN-3273 | unrated | unassigned | open | E10 Support accountant handoff with explicit review authority, separate projections and a single active decision claim. | GitHub #1470 (E10) | no code cited | GitHub #1470:0 · source ID E10 |
+| OPEN-3274 | unrated | unassigned | open | F01 Persist immutable candidate versions and bounded previews without raising the current sandbox limits. | GitHub #1470 (F01) | no code cited | GitHub #1470:0 · source ID F01 |
+| OPEN-3275 | unrated | unassigned | open | F02 Partition by workspace, dependencies and shared writes. Keep inseparable groups together or block with a reason. | GitHub #1470 (F02) | no code cited | GitHub #1470:0 · source ID F02 |
+| OPEN-3276 | unrated | unassigned | open | F03 Freeze the precise selection, versions, source, order, amounts, effects, policy, identities and expiry. Exclude late arrivals. | GitHub #1470 (F03) | no code cited | GitHub #1470:0 · source ID F03 |
+| OPEN-3277 | unrated | unassigned | open | F04 Authorize exact groups from one signed-in decision after independent review of the new authorization boundary. | GitHub #1470 (F04) | no code cited | GitHub #1470:0 · source ID F04 |
+| OPEN-3278 | unrated | unassigned | open | F05 Revalidate access, source, period, limits, dependencies and preview before each apply. Pause changed or revoked work. | GitHub #1470 (F05) | no code cited | GitHub #1470:0 · source ID F05 |
+| OPEN-3279 | unrated | unassigned | open | F06 Commit records, source claims, audit, outbox and receipts atomically per group. Resolve uncertain commits by receipt. | GitHub #1470 (F06) | no code cited | GitHub #1470:0 · source ID F06 |
+| OPEN-3280 | unrated | unassigned | open | F07 Show partial completion and cancellation clearly. Retry delivery independently and require normal corrections for completed postings. | GitHub #1470 (F07) | no code cited | GitHub #1470:0 · source ID F07 |
+| OPEN-3281 | unrated | unassigned | open | F08 Pass the 1,200-item recovery scenario with a late 1,201st item, interrupted workers, expired overlay and stale group. | GitHub #1470 (F08) | no code cited | GitHub #1470:0 · source ID F08 |
+| OPEN-3282 | unrated | unassigned | open | F09 Extend to named workspaces only after single-workspace proof. Verify authority and report independent results per company. | GitHub #1470 (F09) | no code cited | GitHub #1470:0 · source ID F09 |
+| OPEN-3283 | unrated | unassigned | open | G01 Share budget and actual calculations with journal-line evidence. Preserve current sign conventions and posting rules. | GitHub #1470 (G01) | no code cited | GitHub #1470:0 · source ID G01 |
+| OPEN-3284 | unrated | unassigned | open | G02 Return period, basis, currency, budget, actual, variance and authorized source links. Retain exact totals across pages. | GitHub #1470 (G02) | no code cited | GitHub #1470:0 · source ID G02 |
+| OPEN-3285 | unrated | unassigned | open | G03 Attribute actuals by property, project and entity using saved allocations. Report unassigned amounts and missing budgets honestly. | GitHub #1470 (G03) | no code cited | GitHub #1470:0 · source ID G03 |
+| OPEN-3286 | unrated | unassigned | open | G04 Build independently authorized read-only group reporting while preserving sandbox and developer-key restrictions. | GitHub #1470 (G04) | no code cited | GitHub #1470:0 · source ID G04 |
+| OPEN-3287 | unrated | unassigned | open | G05 Reconcile translated member contributions, eliminations, missing members and incomplete results. Refuse unsupported financial conclusions. | GitHub #1470 (G05) | no code cited | GitHub #1470:0 · source ID G05 |
+| OPEN-3288 | unrated | unassigned | open | G06 Prove $600 budget, $720 actual, −$120 variance and $70 month-over-month increase as different figures. Repeat with credits, split lines, FX and revoked access. | GitHub #1470 (G06) | no code cited | GitHub #1470:0 · source ID G06 |
+| OPEN-3289 | unrated | unassigned | open | H01 Run the test matrix below on the current head. Include real disposable PostgreSQL evidence, browser journeys, accessibility and visual checks. | GitHub #1470 (H01) | no code cited | GitHub #1470:0 · source ID H01 |
+| OPEN-3290 | unrated | unassigned | open | H02 Verify restoration and isolation with fictional data before enabling real records. | GitHub #1470 (H02) | no code cited | GitHub #1470:0 · source ID H02 |
+| OPEN-3291 | unrated | unassigned | open | H03 Test upgrades with an older client and outstanding drafts. Regenerate derived artifacts and reject incompatible silent changes. | GitHub #1470 (H03) | no code cited | GitHub #1470:0 · source ID H03 |
+| OPEN-3292 | unrated | unassigned | open | H04 Roll out review, ingestion, jobs, one external client and bulk approval independently with workspace controls. | GitHub #1470 (H04) | no code cited | GitHub #1470:0 · source ID H04 |
+| OPEN-3293 | unrated | unassigned | open | H05 Monitor duplicate attempts, preview mismatches, job age, retries, correction rates, usage and cost without exposing sensitive records. | GitHub #1470 (H05) | no code cited | GitHub #1470:0 · source ID H05 |
+| OPEN-3294 | unrated | unassigned | open | H06 Exercise stop switches, revoke outstanding authority, reconcile uncertain outcomes and preserve receipts during rollback. | GitHub #1470 (H06) | no code cited | GitHub #1470:0 · source ID H06 |
+| OPEN-3295 | unrated | unassigned | open | H07 Add each new source, model, command or partner through its shared owner. Retire redundant paths after migration evidence. | GitHub #1470 (H07) | no code cited | GitHub #1470:0 · source ID H07 |
+| OPEN-3296 | unrated | unassigned | open | H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. | GitHub #1470 (H08) | no code cited | GitHub #1470:0 · source ID H08 |
+| OPEN-3297 | unrated | unassigned | open | H09 Link merged PRs, test evidence, release status, remaining exclusions and independent review before closing the tracker. | GitHub #1470 (H09) | no code cited | GitHub #1470:0 · source ID H09 |
 | OPEN-608 | unrated | unassigned | in-progress | AF-002: by-label rounding on invoice/bill tax/discount/receivable allocation; payment/credit/FX extensions. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: payment/credit/FX extensions named in the box not  | GitHub #150 (AF-002) | no code cited | GitHub #150:0 · source ID AF-002 |
 | OPEN-612 | unrated | unassigned | in-progress | AF-006: restore races, report-cache authorization freshness and remote database TLS. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: without DATABASE_CA_CERT the pool connects unauthenticated (warning only) | GitHub #150 (AF-006) | no code cited | GitHub #150:0 · source ID AF-006 |
 | OPEN-613 | unrated | unassigned | open | Complete the remaining full subsystem/function audit and regression ledger. | GitHub #150 | no code cited | GitHub #150:0 |
@@ -2984,6 +3059,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 |---|---|
 | docs/FOR_YOU.md | 172 |
 | docs/TRACKER.md | 156 |
+| GitHub #1470 | 75 |
 | FINDINGS.md | 60 |
 | docs/BUG_PATTERNS.md | 44 |
 | GitHub #1333 | 38 |
@@ -3023,4 +3099,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-8.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-20T20:35:34.919Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-21T17:01:05.316Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
