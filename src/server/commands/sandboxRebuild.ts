@@ -67,7 +67,7 @@ async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: Store
       throw new CommandRefusal('Editing a step cannot change its record id', 409, 'SANDBOX_STEP_ID_CHANGED');
     }
     await phase.runner.query('release savepoint draft_replay_step');
-    return rebuilt;
+    return { ...rebuilt, preview: step.preview.originalInput === undefined ? rebuilt.preview : { ...rebuilt.preview, originalInput: step.preview.originalInput } };
   } catch (err) {
     const failure = stepFailure(err, step);
     if (strict) throw failure;
@@ -75,6 +75,19 @@ async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: Store
     await phase.runner.query('release savepoint draft_replay_step');
     return { ...step, state: 'failed', failureReason: failure.message };
   }
+}
+
+/** True when an edit changes only the bill's property, leaving every other proposed field alone. */
+function propertyOnlyEdit(step: StoredStep, fresh: StoredStep): boolean {
+  if (step.command !== 'bill.create' || fresh.command !== 'bill.create') return false;
+  const withoutProject = (input: unknown) => {
+    const wrapper = input && typeof input === 'object' && !Array.isArray(input) ? { ...(input as Record<string, unknown>) } : undefined;
+    const bill = wrapper && wrapper.bill && typeof wrapper.bill === 'object' && !Array.isArray(wrapper.bill) ? { ...(wrapper.bill as Record<string, unknown>) } : undefined;
+    if (!wrapper || !bill) return input;
+    delete bill.projectId;
+    return { ...wrapper, bill };
+  };
+  return requestPayloadHash(withoutProject(step.input)) === requestPayloadHash(withoutProject(fresh.input));
 }
 
 /** Re-run commands, never copy overlay rows, even for a human edit or a version recheck. */
@@ -86,10 +99,19 @@ export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps:
   for (const step of steps) {
     const parents = parentsOf(step, steps);
     const fresh = await retryDraftStep(phase, actor, step, strict, parents.some(id => failed.has(id)));
-    const stale = edited.has(step.id) || basis(step) !== basis(fresh) || parents.some(id => changed.has(id)) || (step.state === 'failed' && fresh.state !== 'failed');
+    const editedHere = edited.has(step.id);
+    const liveChanged = basis(step) !== basis(fresh) || parents.some(id => changed.has(id)) || (step.state === 'failed' && fresh.state !== 'failed') || (step.state !== 'failed' && fresh.state === 'failed');
     if (fresh.state === 'failed') failed.add(step.id);
-    if (stale || (step.state !== fresh.state && fresh.state === 'failed')) changed.add(step.id);
-    if (fresh.state !== 'failed' && (stale || step.state === 'needs-recheck')) fresh.state = 'needs-recheck';
+    if (!editedHere && liveChanged) changed.add(step.id);
+    if (fresh.state !== 'failed') {
+      if (editedHere) {
+        // A person already saw the new preview for this edit. A property-only change keeps every
+        // recorded figure, so the step is ready; any other edit asks for a fresh explicit decision.
+        fresh.state = propertyOnlyEdit(step, fresh) || step.state === 'failed' ? 'pending' : 'needs-recheck';
+      } else if (liveChanged || step.state === 'needs-recheck') {
+        fresh.state = 'needs-recheck';
+      }
+    }
     await saveStep(phase.runner, actor.sandboxId, fresh);
     rows.push(fresh);
   }

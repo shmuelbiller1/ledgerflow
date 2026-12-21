@@ -41,12 +41,14 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
       if (otherWorkspace) await live.doc(`workspaces/${other}`).delete();
     });
     await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Sandbox test', members: [owner.uid, editor.uid, viewer.uid],
-      roles: { [editor.uid]: 'bookkeeper', [viewer.uid]: 'viewer' }, currency: 'USD', timezone: 'UTC', reminderSettings: { thankYou: true } });
+      roles: { [editor.uid]: 'bookkeeper', [viewer.uid]: 'viewer' }, currency: 'USD', timezone: 'UTC', reminderSettings: { thankYou: true },
+      defaultAccountMappings: { ap: id('ap'), expense: id('exp') } });
     if (otherWorkspace) await live.doc(`workspaces/${other}`).create({ uid: editor.uid, currency: 'USD' });
     await live.doc(`users/${editor.uid}`).create({ uid: editor.uid, email: 'teammate@example.test', notificationEmail: 'immediate' });
     for (const [key, name, type, category] of [
       ['bank', 'Bank', 'asset', 'Cash'], ['ar', 'Receivables', 'asset', 'Receivables'], ['sales', 'Sales', 'revenue', 'Revenue'],
       ['inventory', 'Inventory', 'asset', 'Inventory'], ['cogs', 'Cost of Goods Sold', 'expense', 'COGS'],
+      ['ap', 'Accounts Payable', 'liability', 'Payables'], ['exp', 'Office Expense', 'expense', 'Operating'],
     ]) {
       await live.doc(`chartAccounts/${id(key)}`).create({ id: id(key), workspaceId, name, type, category });
     }
@@ -495,5 +497,146 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     } finally { release.resolve(); await staged; }
     assert.equal((await live.doc(`customers/${target}`).get()).data()?.name, 'Live save');
     assert.equal((await f.draft.doc(`customers/${target}`).get()).data()?.name, 'Draft');
+  });
+
+  const billStep = (f: Awaited<ReturnType<typeof setup>>, number: string, house: number | null, amountCents: number, sourceRef: string) => ({
+    command: 'bill.create',
+    input: { bill: {
+      vendorId: f.id('vendor'), vendorName: 'Northwind Supplies', number, date: '2026-12-01', dueDate: '2026-12-31',
+      status: 'pending', currency: 'USD', amountCents, taxAmountCents: 0,
+      ...(house === null ? {} : { projectId: f.id(`house-${house}`) }),
+      splits: [{ accountId: f.id('exp'), amountCents, description: 'Materials' }],
+      metadata: { sourceRef },
+    } },
+  });
+  const seedHouses = async (f: Awaited<ReturnType<typeof setup>>) => {
+    for (let n = 1; n <= 5; n += 1) {
+      await live.doc(`projects/${f.id(`house-${n}`)}`).create({ id: f.id(`house-${n}`), workspaceId: f.scope.workspaceId, name: `House ${n}` });
+    }
+  };
+
+  test('five-house proof: duplicate stays excluded, fixing one property makes 5 ready, accepting all records $720 payable and $0 paid with a receipt', { timeout: 20_000 }, async t => {
+    const f = await setup(t);
+    await seedHouses(f);
+    const baseline = await f.fingerprint();
+    const added = await f.change({ kind: 'add-batch', steps: [
+      billStep(f, 'E-101', 1, 11_200, 'E-101'),
+      billStep(f, 'E-102', 2, 14_600, 'E-102'),
+      billStep(f, 'E-102', 2, 14_600, 'E-102'),
+      billStep(f, 'E-103', 3, 12_800, 'E-103'),
+      billStep(f, 'E-104', 4, 15_400, 'E-104'),
+      billStep(f, 'E-105', null, 18_000, 'E-105'),
+    ] });
+    const [h1, h2, dup, h3, h4, h5] = added.steps;
+    assert.equal(added.plan?.readyStepCount, 4);
+    assert.deepEqual(added.plan?.categories.needsInput, [h5.id]);
+    assert.deepEqual(added.plan?.categories.duplicates, [dup.id]);
+    assert.deepEqual(added.plan?.amounts, [{ currency: 'USD', acceptedCents: 54_000, payableCents: 54_000, paidCents: 0, cashCents: 0 }]);
+    assert.ok(added.plan?.skipped.find(row => row.stepId === h5.id && row.reason === 'property-required'));
+    assert.ok(added.plan?.skipped.find(row => row.stepId === dup.id && row.reason === 'duplicate'));
+    assert.equal(added.context?.submittedBy, f.owner.email);
+    assert.equal(added.context?.currency, 'USD');
+    assert.ok(added.steps.every(step => step.state === 'pending'));
+    assert.deepEqual(await f.fingerprint(), baseline, 'drafting six bills writes nothing to the live books');
+    assert.equal(await f.count('bills'), 0);
+    assert.equal(await f.count('payments'), 0);
+    assert.equal(await f.count('transactions'), 0);
+
+    // Correct the missing property of E-105 through the single typed edit route.
+    const h5Input = billStep(f, 'E-105', 5, 18_000, 'E-105').input;
+    const corrected = await f.change({ kind: 'edit', revision: added.revision, stepId: h5.id, input: h5Input });
+    assert.equal(corrected.steps.find(step => step.id === h5.id)?.state, 'pending');
+    assert.deepEqual(corrected.steps.find(step => step.id === h5.id)?.preview.originalInput, billStep(f, 'E-105', null, 18_000, 'E-105').input);
+    assert.equal(corrected.plan?.readyStepCount, 5);
+    assert.deepEqual(corrected.plan?.categories.ready, [h1.id, h2.id, h3.id, h4.id, h5.id]);
+    assert.deepEqual(corrected.plan?.categories.duplicates, [dup.id]);
+    assert.deepEqual(corrected.plan?.amounts, [{ currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0 }]);
+    assert.deepEqual(await f.fingerprint(), baseline, 'editing the draft writes nothing to the live books');
+
+    const accepted = await f.change({ kind: 'accept', revision: corrected.revision });
+    assert.equal(accepted.outcome, 'accepted');
+    assert.deepEqual(accepted.accepted, [h1.id, h2.id, h3.id, h4.id, h5.id]);
+    assert.deepEqual(accepted.receipt?.accepted, [h1.id, h2.id, h3.id, h4.id, h5.id]);
+    assert.deepEqual(accepted.receipt?.amounts, [{ currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0 }]);
+    assert.equal(accepted.receipt?.acceptedRecords, 5);
+    assert.equal(accepted.receipt?.acceptedSteps, 5);
+    assert.equal(accepted.receipt?.outcomes.length, 5);
+    assert.equal(accepted.receipt?.empty, false);
+    assert.equal(accepted.receipt?.decidedBy, f.owner.uid);
+    assert.equal(accepted.receipt?.skipped.find(row => row.stepId === dup.id)?.reason, 'duplicate');
+    assert.equal(accepted.steps.find(step => step.id === dup.id)?.state, 'pending', 'the duplicate stays in the draft, never accepted');
+    assert.equal(await f.count('bills'), 5);
+    assert.equal(await f.count('transactions'), 5);
+    assert.equal(await f.count('payments'), 0);
+    assert.equal(await f.count('auditLogs'), 5);
+    const liveBills = await live.collection('bills').where('workspaceId', '==', f.scope.workspaceId).get();
+    assert.equal(liveBills.docs.reduce((sum, doc) => sum + Number(doc.data().amountCents), 0), 72_000);
+    const liveTxs = await live.collection('transactions').where('workspaceId', '==', f.scope.workspaceId).get();
+    const apCents = liveTxs.docs.flatMap(doc => (doc.data().lines as Array<{ accountId: string; amountCents: number }>) ?? [])
+      .filter(line => line.accountId === f.id('ap')).reduce((sum, line) => sum + line.amountCents, 0);
+    const cashCents = liveTxs.docs.flatMap(doc => (doc.data().lines as Array<{ accountId: string; amountCents: number }>) ?? [])
+      .filter(line => line.accountId === f.id('bank')).reduce((sum, line) => sum + line.amountCents, 0);
+    assert.equal(apCents, -72_000, 'Accounts Payable is credited $720');
+    assert.equal(cashCents, 0, 'no payment is made by accepting the bills');
+
+    // Interrupted response: the commit happened but the caller did not see the receipt. A retry with
+    // the old revision is refused without recording anything twice; a reload still shows the truth.
+    const retried = await f.change({ kind: 'accept', revision: corrected.revision });
+    assert.equal(retried.outcome, 'review-changed');
+    assert.equal(retried.receipt, undefined);
+    assert.equal(await f.count('bills'), 5);
+    assert.equal(await f.count('transactions'), 5);
+    assert.equal(await f.count('auditLogs'), 5);
+    const reloaded = await f.change({ kind: 'review' });
+    assert.deepEqual(reloaded.steps.filter(step => step.state === 'accepted').map(step => step.id), [h1.id, h2.id, h3.id, h4.id, h5.id]);
+    assert.equal(reloaded.steps.find(step => step.id === dup.id)?.state, 'pending');
+  });
+
+  test('bulk property edit is atomic, property-only edits become ready, and protected fields refuse without changing the draft', { timeout: 15_000 }, async t => {
+    const f = await setup(t);
+    await seedHouses(f);
+    const added = await f.change({ kind: 'add-batch', steps: [
+      billStep(f, 'B-201', null, 5_000, 'E-201'),
+      billStep(f, 'B-202', null, 7_000, 'E-202'),
+    ] });
+    const [first, second] = added.steps;
+    const task = (await f.add('tasks.create', f.task())).steps[2];
+    const draftBefore = await f.change({ kind: 'review' });
+    await assert.rejects(f.change({ kind: 'edit-many', revision: draftBefore.revision, stepIds: [first.id, task.id], patch: { projectId: f.id('house-1') } }), { code: 'SANDBOX_EDIT_UNSUPPORTED' });
+    await assert.rejects(f.change({ kind: 'edit-many', revision: draftBefore.revision, stepIds: [first.id, second.id], patch: { projectId: f.id('missing-house') } }), { code: 'SANDBOX_LINK_NOT_FOUND' });
+    await assert.rejects(f.change({ kind: 'edit-many', revision: draftBefore.revision, stepIds: [first.id, second.id], patch: {} }), { code: 'SANDBOX_EDIT_FIELDS' });
+    const unchanged = await f.change({ kind: 'review' });
+    assert.deepEqual(unchanged.steps.map(step => step.input), draftBefore.steps.map(step => step.input), 'refused bulk edits leave both bills untouched');
+
+    const patched = await f.change({ kind: 'edit-many', revision: draftBefore.revision, stepIds: [first.id, second.id], patch: { projectId: f.id('house-2') } });
+    assert.equal(patched.steps.find(step => step.id === first.id)?.state, 'pending');
+    assert.equal(patched.steps.find(step => step.id === second.id)?.state, 'pending');
+    assert.deepEqual(patched.steps.slice(0, 2).map(step => (step.input as { bill: { projectId: string } }).bill.projectId), [f.id('house-2'), f.id('house-2')]);
+    assert.equal(patched.plan?.readyStepCount, 3, 'both bills and the task are ready; no task was changed by the bulk edit');
+
+    // A failed single edit rolls back; source identity and record ids cannot be edited.
+    await assert.rejects(f.change({ kind: 'edit', revision: patched.revision, stepId: first.id, input: { bill: { ...(billStep(f, 'B-201', 2, 5_000, 'E-201').input.bill), amountCents: -1 } } }));
+    await assert.rejects(f.change({ kind: 'edit', revision: patched.revision, stepId: first.id, input: billStep(f, 'B-201', 2, 5_000, 'CHANGED-SOURCE').input }), { code: 'SANDBOX_PROTECTED_FIELD' });
+    const afterFailures = await f.change({ kind: 'review' });
+    assert.deepEqual(afterFailures.steps.map(step => step.input), patched.steps.map(step => step.input));
+    assert.equal(await f.count('bills'), 0);
+  });
+
+  test('#1345: ledger-health refresh keeps a pending bill review valid; a genuine workspace currency change invalidates it', { timeout: 10_000 }, async t => {
+    const f = await setup(t);
+    await seedHouses(f);
+    const added = await f.add('bill.create', billStep(f, 'E-301', 1, 12_000, 'E-301').input);
+    assert.equal(added.steps[0].state, 'pending');
+    const workspacePath = `workspaces/${f.scope.workspaceId}`;
+    await live.doc(workspacePath).update({ ledgerHealth: { checkedAt: new Date().toISOString(), findings: 3, status: 'healthy' } });
+    const afterHealth = await f.change({ kind: 'review' });
+    assert.equal(afterHealth.revision, added.revision, 'a background ledger-health row write does not invalidate the pending bill review');
+    assert.equal(afterHealth.steps[0].state, 'pending');
+    assert.equal(await f.count('bills'), 0);
+    await live.doc(workspacePath).update({ currency: 'EUR' });
+    const afterCurrency = await f.change({ kind: 'review' });
+    assert.notEqual(afterCurrency.revision, added.revision, 'a real workspace setting change invalidates the review');
+    assert.notEqual(afterCurrency.steps[0].state, 'pending');
+    assert.equal(await f.count('bills'), 0);
   });
 });

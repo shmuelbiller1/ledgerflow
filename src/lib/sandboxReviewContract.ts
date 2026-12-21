@@ -1,0 +1,297 @@
+/**
+ * The safe shared contract between the sandbox review service and the review screen.
+ * The server computes every count, eligibility answer and amount; the screen only displays them.
+ * Nothing in this file touches the database, the live books or the command registry.
+ */
+
+export type StepState = 'pending' | 'accepted' | 'rejected' | 'needs-recheck' | 'failed' | 'undone';
+
+export interface StepPreviewAccount {
+  accountId: string;
+  accountName?: string;
+  amountCents: number;
+  description?: string;
+}
+
+export interface StepPreview {
+  title: string;
+  lines: string[];
+  accounts?: StepPreviewAccount[];
+  effects?: unknown[];
+  entityId?: string;
+  ledgerHash?: string;
+  postingBasis?: string;
+  effectiveDate?: string;
+  provisionalNumber?: string;
+  allocatedIds?: Record<string, string>;
+  /** The input the assistant first proposed, kept after a person edits the step. */
+  originalInput?: unknown;
+}
+
+export interface ReviewStep {
+  id: string;
+  position: number;
+  command: string;
+  input: unknown;
+  preview: StepPreview;
+  state: StepState;
+  failureReason: string | null;
+  inverse: { command: string; input: unknown } | null;
+  recordIds?: Array<{ collectionId: string; id: string }>;
+}
+
+export type StepCategory = 'ready' | 'needsInput' | 'duplicates' | 'separateConfirmation' | 'completed' | 'needsRecheck' | 'failed';
+
+export type SkipReason =
+  | 'property-required' | 'duplicate' | 'high-risk' | 'needs-recheck' | 'failed'
+  | 'dependency' | 'not-selected' | 'accepted' | 'rejected' | 'undone';
+
+export interface SkippedStep {
+  stepId: string;
+  reason: SkipReason;
+  message: string;
+}
+
+export interface MoneySummary {
+  currency: string;
+  acceptedCents: number;
+  payableCents: number;
+  paidCents: number;
+  cashCents: number;
+}
+
+export interface ReviewSelectionPlan {
+  stepIds: string[];
+  /** Earlier steps the server will include because the selection depends on them. */
+  prerequisiteIds: string[];
+  recordCount: number;
+  stepCount: number;
+  skipped: SkippedStep[];
+  amounts: MoneySummary[];
+}
+
+export interface ReviewPlan {
+  revision: string;
+  readyStepIds: string[];
+  readyRecordCount: number;
+  readyStepCount: number;
+  categories: {
+    ready: string[];
+    needsInput: string[];
+    duplicates: string[];
+    separateConfirmation: string[];
+    completed: string[];
+    needsRecheck: string[];
+    failed: string[];
+  };
+  skipped: SkippedStep[];
+  amounts: MoneySummary[];
+  selected?: ReviewSelectionPlan;
+}
+
+export interface ReviewReceipt {
+  sandboxId: string;
+  revision: string;
+  decidedBy: string;
+  decidedAt: string;
+  accepted: string[];
+  skipped: SkippedStep[];
+  acceptedRecords: number;
+  acceptedSteps: number;
+  amounts: MoneySummary[];
+  outcomes: string[];
+  /** True when the books were not changed because nothing was eligible. */
+  empty: boolean;
+}
+
+export interface ReviewContext {
+  workspaceName: string | null;
+  currency: string;
+  submittedBy: string | null;
+  source: 'assistant' | 'person';
+  freshAt: string;
+}
+
+export interface SandboxReview {
+  id: string;
+  revision: string;
+  steps: ReviewStep[];
+  accepted: string[];
+  skipped: string[];
+  outcome: 'review' | 'review-changed' | 'accepted' | 'closed';
+  plan?: ReviewPlan;
+  receipt?: ReviewReceipt;
+  context?: ReviewContext;
+}
+
+export interface ReviewBulkPatch {
+  projectId?: string;
+  accountId?: string;
+}
+
+/** Fields a person may change on a proposed bill; everything else stays as the assistant sent it. */
+export interface BillProposalFields {
+  vendorName: string;
+  number: string;
+  date: string;
+  dueDate: string;
+  amountCents: number;
+  currency: string;
+  projectId: string;
+  accountId: string;
+}
+
+/** Fields a person may change on a proposed invoice. */
+export interface InvoiceProposalFields {
+  customerName: string;
+  number: string;
+  date: string;
+  dueDate: string;
+  amountCents: number;
+  currency: string;
+}
+
+/** Fields a person may change on a proposed journal entry. */
+export interface JournalProposalFields {
+  date: string;
+  description: string;
+  lines: Array<{ accountId: string; amountCents: number; description: string }>;
+}
+
+export type EditableKind = 'bill' | 'invoice' | 'journal';
+
+export function editableKind(command: string): EditableKind | null {
+  if (command === 'bill.create') return 'bill';
+  if (command === 'invoice.create') return 'invoice';
+  if (command === 'journal.create') return 'journal';
+  return null;
+}
+
+type Json = Record<string, unknown>;
+
+function asObject(value: unknown): Json | null {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as Json : null;
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
+}
+
+function cents(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : 0;
+}
+
+/** Text identity keys that belong to the evidence, never to a person's edit. */
+export const PROTECTED_METADATA_PREFIXES = ['source', 'evidence', 'receipt', 'import', 'origin', 'external'];
+
+export function isProtectedMetadataKey(key: string): boolean {
+  const lower = key.toLowerCase();
+  return PROTECTED_METADATA_PREFIXES.some(prefix => lower.startsWith(prefix));
+}
+
+export function billFieldsOf(input: unknown): BillProposalFields | null {
+  const bill = asObject(asObject(input)?.bill);
+  if (!bill) return null;
+  const splits = Array.isArray(bill.splits) ? bill.splits.map(asObject).filter((row): row is Json => row !== null) : [];
+  return {
+    vendorName: text(bill.vendorName),
+    number: text(bill.number),
+    date: text(bill.date ?? bill.issueDate),
+    dueDate: text(bill.dueDate),
+    amountCents: cents(bill.amountCents),
+    currency: text(bill.currency),
+    projectId: text(bill.projectId),
+    accountId: text(splits[0]?.accountId),
+  };
+}
+
+/** Merge edited fields into the full command input, keeping every untouched field, source identity and ID. */
+export function withBillFields(input: unknown, fields: Partial<BillProposalFields>): unknown {
+  const wrapper = asObject(input);
+  const bill = asObject(wrapper?.bill);
+  if (!wrapper || !bill) return input;
+  const next: Json = { ...bill };
+  if (fields.vendorName !== undefined) next.vendorName = fields.vendorName;
+  if (fields.number !== undefined) next.number = fields.number;
+  if (fields.date !== undefined) next.date = fields.date;
+  if (fields.dueDate !== undefined) next.dueDate = fields.dueDate;
+  if (fields.amountCents !== undefined) next.amountCents = fields.amountCents;
+  if (fields.currency !== undefined && fields.currency.trim()) next.currency = fields.currency.trim();
+  if (fields.projectId !== undefined) {
+    if (fields.projectId.trim()) next.projectId = fields.projectId.trim();
+    else delete next.projectId;
+  }
+  if (fields.accountId !== undefined && fields.accountId.trim()) {
+    const splits = Array.isArray(bill.splits) ? bill.splits.map(asObject).filter((row): row is Json => row !== null) : [];
+    next.splits = splits.length > 0
+      ? splits.map(row => ({ ...row, accountId: fields.accountId!.trim() }))
+      : [{ accountId: fields.accountId.trim(), amountCents: cents(bill.amountCents), description: text(bill.vendorName) || text(bill.number) }];
+  }
+  return { ...wrapper, bill: next };
+}
+
+export function invoiceFieldsOf(input: unknown): InvoiceProposalFields | null {
+  const invoice = asObject(asObject(input)?.invoice);
+  if (!invoice) return null;
+  return {
+    customerName: text(invoice.customerName),
+    number: text(invoice.number),
+    date: text(invoice.date),
+    dueDate: text(invoice.dueDate),
+    amountCents: cents(invoice.amountCents),
+    currency: text(invoice.currency),
+  };
+}
+
+export function withInvoiceFields(input: unknown, fields: Partial<InvoiceProposalFields>): unknown {
+  const wrapper = asObject(input);
+  const invoice = asObject(wrapper?.invoice);
+  if (!wrapper || !invoice) return input;
+  const next: Json = { ...invoice };
+  if (fields.customerName !== undefined) next.customerName = fields.customerName;
+  if (fields.number !== undefined) next.number = fields.number;
+  if (fields.date !== undefined) next.date = fields.date;
+  if (fields.dueDate !== undefined) next.dueDate = fields.dueDate;
+  if (fields.amountCents !== undefined) next.amountCents = fields.amountCents;
+  if (fields.currency !== undefined && fields.currency.trim()) next.currency = fields.currency.trim();
+  return { ...wrapper, invoice: next };
+}
+
+export function journalFieldsOf(input: unknown): JournalProposalFields | null {
+  const transaction = asObject(asObject(input)?.transaction);
+  if (!transaction) return null;
+  const lines = Array.isArray(transaction.lines) ? transaction.lines.map(asObject).filter((row): row is Json => row !== null) : [];
+  return {
+    date: text(transaction.date),
+    description: text(transaction.description),
+    lines: lines.map(line => ({
+      accountId: text(line.accountId),
+      amountCents: cents(line.amountCents),
+      description: text(line.description),
+    })),
+  };
+}
+
+export function withJournalFields(input: unknown, fields: Partial<JournalProposalFields>): unknown {
+  const wrapper = asObject(input);
+  const transaction = asObject(wrapper?.transaction);
+  if (!wrapper || !transaction) return input;
+  const next: Json = { ...transaction };
+  if (fields.date !== undefined) next.date = fields.date;
+  if (fields.description !== undefined) next.description = fields.description;
+  if (fields.lines !== undefined) {
+    const lines = Array.isArray(transaction.lines) ? transaction.lines.map(asObject) : [];
+    next.lines = lines.map((line, index) => {
+      const edit = fields.lines![index];
+      if (!line || !edit) return line;
+      return { ...line, accountId: edit.accountId || line.accountId, amountCents: edit.amountCents, description: edit.description };
+    });
+  }
+  return { ...wrapper, transaction: next };
+}
+
+/** Protected source identity values in a document's metadata, for the server's edit guard. */
+export function protectedMetadata(metadata: unknown): Record<string, unknown> {
+  const object = asObject(metadata) ?? {};
+  return Object.fromEntries(Object.entries(object).filter(([key]) => isProtectedMetadataKey(key)));
+}

@@ -1,0 +1,240 @@
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import AsyncButton from '../ui/AsyncButton';
+import { MoneyInput } from '../ui/MoneyInput';
+import ExpandableSection from '../ui/ExpandableSection';
+import { useAssistantText } from '../intelligence/assistantText';
+import {
+  billFieldsOf, editableKind, invoiceFieldsOf, journalFieldsOf, withBillFields, withInvoiceFields, withJournalFields,
+  type BillProposalFields, type InvoiceProposalFields, type JournalProposalFields, type ReviewStep,
+} from '../../lib/sandboxReviewContract';
+import { formatCurrency } from '../../lib/moneyFormat';
+
+interface NamedRecord { id: string; name?: string; type?: string; category?: string; code?: string }
+
+export interface SandboxStepEditorProps {
+  step: ReviewStep;
+  currency: string;
+  projects: NamedRecord[];
+  accounts: NamedRecord[];
+  busy: boolean;
+  onDirtyChange: (dirty: boolean) => void;
+  onSave: (input: unknown) => Promise<void>;
+  onCancel: () => void;
+}
+
+/**
+ * The typed proposal editor. It edits only the input held in the sandbox and sends it to the existing
+ * sandbox step route; it never writes to a live entity. Untouched fields, source identity and IDs stay
+ * as the assistant sent them because every save merges the edited fields into the full command input.
+ */
+export default function SandboxStepEditor({ step, currency, projects, accounts, busy, onDirtyChange, onSave, onCancel }: SandboxStepEditorProps) {
+  const t = useAssistantText();
+  const baseId = useId();
+  const kind = editableKind(step.command);
+  const billInitial = useMemo(() => billFieldsOf(step.input), [step.input]);
+  const invoiceInitial = useMemo(() => invoiceFieldsOf(step.input), [step.input]);
+  const journalInitial = useMemo(() => journalFieldsOf(step.input), [step.input]);
+  const originalBill = useMemo(() => billFieldsOf(step.preview.originalInput), [step.preview.originalInput]);
+  const [bill, setBill] = useState<BillProposalFields>(() => billInitial ?? { vendorName: '', number: '', date: '', dueDate: '', amountCents: 0, currency, projectId: '', accountId: '' });
+  const [invoice, setInvoice] = useState<InvoiceProposalFields>(() => invoiceInitial ?? { customerName: '', number: '', date: '', dueDate: '', amountCents: 0, currency });
+  const [journal, setJournal] = useState<JournalProposalFields>(() => journalInitial ?? { date: '', description: '', lines: [] });
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const firstField = useRef<HTMLInputElement | HTMLSelectElement | null>(null);
+
+  const initial = JSON.stringify(kind === 'bill' ? billInitial : kind === 'invoice' ? invoiceInitial : journalInitial);
+  const current = JSON.stringify(kind === 'bill' ? bill : kind === 'invoice' ? invoice : journal);
+  const dirty = initial !== current;
+
+  useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
+  useEffect(() => { firstField.current?.focus(); }, [step.id]);
+
+  if (!kind) {
+    return (
+      <div className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
+        <p className="text-sm text-[var(--muted)]">{t('No editor is available for this step yet. Remove it, or ask the assistant to draft it again.')}</p>
+        <button type="button" className="btn-tonal" onClick={onCancel}>{t('Close')}</button>
+      </div>
+    );
+  }
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (saving || busy) return;
+    setError(null);
+    setSaving(true);
+    try {
+      if (kind === 'bill') await onSave(withBillFields(step.input, bill));
+      else if (kind === 'invoice') await onSave(withInvoiceFields(step.input, invoice));
+      else await onSave(withJournalFields(step.input, journal));
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : t('Save failed; your text is kept.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const keyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      onCancel();
+    }
+  };
+
+  const fieldLabel = (id: string, label: string) => <label htmlFor={id} className="block text-xs font-medium text-[var(--muted)] mb-1">{label}</label>;
+
+  return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape closes the inline editor from any field
+    <form onSubmit={e => void submit(e)} onKeyDown={keyDown} className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-3" aria-label={t('Edit {title}', { title: step.preview.title })}>
+      <fieldset className="border-0 p-0 m-0 space-y-3">
+        <legend className="sr-only">{t('Edit {title}', { title: step.preview.title })}</legend>
+      {kind === 'bill' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            {fieldLabel(`${baseId}-vendor`, t('Vendor'))}
+            <input ref={el => { if (el) firstField.current = el; }} id={`${baseId}-vendor`} className="input-field w-full" value={bill.vendorName} onChange={e => setBill({ ...bill, vendorName: e.target.value })} />
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-number`, t('Bill number'))}
+            <input id={`${baseId}-number`} className="input-field w-full" value={bill.number} onChange={e => setBill({ ...bill, number: e.target.value })} />
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-date`, t('Bill date'))}
+            <input id={`${baseId}-date`} type="date" className="input-field w-full" value={bill.date.slice(0, 10)} onChange={e => setBill({ ...bill, date: e.target.value })} />
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-due`, t('Due date'))}
+            <input id={`${baseId}-due`} type="date" className="input-field w-full" value={bill.dueDate.slice(0, 10)} onChange={e => setBill({ ...bill, dueDate: e.target.value })} />
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-amount`, t('Amount'))}
+            <MoneyInput id={`${baseId}-amount`} value={bill.amountCents} currency={bill.currency || currency} onChange={amountCents => setBill({ ...bill, amountCents })} />
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-currency`, t('Currency'))}
+            <input id={`${baseId}-currency`} className="input-field w-full" maxLength={10} value={bill.currency} onChange={e => setBill({ ...bill, currency: e.target.value.toUpperCase() })} />
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-project`, t('Property'))}
+            {projects.length > 0 ? (
+              <select id={`${baseId}-project`} className="input-field w-full" value={bill.projectId} onChange={e => setBill({ ...bill, projectId: e.target.value })}>
+                <option value="">{t('Choose property')}</option>
+                {projects.map(project => <option key={project.id} value={project.id}>{project.name || project.id}</option>)}
+              </select>
+            ) : (
+              <input id={`${baseId}-project`} className="input-field w-full" value={bill.projectId} onChange={e => setBill({ ...bill, projectId: e.target.value })} />
+            )}
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-account`, t('Category'))}
+            {accounts.length > 0 ? (
+              <select id={`${baseId}-account`} className="input-field w-full" value={bill.accountId} onChange={e => setBill({ ...bill, accountId: e.target.value })}>
+                <option value="">—</option>
+                {accounts.map(account => <option key={account.id} value={account.id}>{[account.code, account.name || account.id].filter(Boolean).join(' ')}</option>)}
+              </select>
+            ) : (
+              <input id={`${baseId}-account`} className="input-field w-full" value={bill.accountId} onChange={e => setBill({ ...bill, accountId: e.target.value })} />
+            )}
+          </div>
+        </div>
+      )}
+
+      {kind === 'invoice' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            {fieldLabel(`${baseId}-customer`, t('Customer'))}
+            <input ref={el => { if (el) firstField.current = el; }} id={`${baseId}-customer`} className="input-field w-full" value={invoice.customerName} onChange={e => setInvoice({ ...invoice, customerName: e.target.value })} />
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-number`, t('Invoice number'))}
+            <input id={`${baseId}-number`} className="input-field w-full" value={invoice.number} onChange={e => setInvoice({ ...invoice, number: e.target.value })} />
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-date`, t('Bill date'))}
+            <input id={`${baseId}-date`} type="date" className="input-field w-full" value={invoice.date.slice(0, 10)} onChange={e => setInvoice({ ...invoice, date: e.target.value })} />
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-due`, t('Due date'))}
+            <input id={`${baseId}-due`} type="date" className="input-field w-full" value={invoice.dueDate.slice(0, 10)} onChange={e => setInvoice({ ...invoice, dueDate: e.target.value })} />
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-amount`, t('Amount'))}
+            <MoneyInput id={`${baseId}-amount`} value={invoice.amountCents} currency={invoice.currency || currency} onChange={amountCents => setInvoice({ ...invoice, amountCents })} />
+          </div>
+          <div>
+            {fieldLabel(`${baseId}-currency`, t('Currency'))}
+            <input id={`${baseId}-currency`} className="input-field w-full" maxLength={10} value={invoice.currency} onChange={e => setInvoice({ ...invoice, currency: e.target.value.toUpperCase() })} />
+          </div>
+        </div>
+      )}
+
+      {kind === 'journal' && (
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              {fieldLabel(`${baseId}-date`, t('Journal date'))}
+              <input ref={el => { if (el) firstField.current = el; }} id={`${baseId}-date`} type="date" className="input-field w-full" value={journal.date.slice(0, 10)} onChange={e => setJournal({ ...journal, date: e.target.value })} />
+            </div>
+            <div>
+              {fieldLabel(`${baseId}-description`, t('Description'))}
+              <input id={`${baseId}-description`} className="input-field w-full" value={journal.description} onChange={e => setJournal({ ...journal, description: e.target.value })} />
+            </div>
+          </div>
+          <div className="space-y-2">
+            {journal.lines.map((line, index) => (
+              // eslint-disable-next-line react/no-array-index-key -- journal lines have no id and may repeat
+              <div key={`${line.accountId}:${line.amountCents}:${line.description}:${index}`} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+                <div>
+                  {fieldLabel(`${baseId}-line-${index}-account`, t('Line {number}', { number: index + 1 }))}
+                  <select id={`${baseId}-line-${index}-account`} className="input-field w-full" value={line.accountId} onChange={e => {
+                    const lines = journal.lines.map((row, i) => i === index ? { ...row, accountId: e.target.value } : row);
+                    setJournal({ ...journal, lines });
+                  }}>
+                    <option value="">—</option>
+                    {accounts.map(account => <option key={account.id} value={account.id}>{[account.code, account.name || account.id].filter(Boolean).join(' ')}</option>)}
+                  </select>
+                </div>
+                <div>
+                  {fieldLabel(`${baseId}-line-${index}-amount`, t('Debit or credit amount'))}
+                  <MoneyInput id={`${baseId}-line-${index}-amount`} value={line.amountCents} currency={currency} onChange={amountCents => {
+                    const lines = journal.lines.map((row, i) => i === index ? { ...row, amountCents } : row);
+                    setJournal({ ...journal, lines });
+                  }} />
+                </div>
+                <div>
+                  {fieldLabel(`${baseId}-line-${index}-description`, t('Description'))}
+                  <input id={`${baseId}-line-${index}-description`} className="input-field w-full" value={line.description} onChange={e => {
+                    const lines = journal.lines.map((row, i) => i === index ? { ...row, description: e.target.value } : row);
+                    setJournal({ ...journal, lines });
+                  }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
+      <p className="text-xs text-[var(--muted)]">{t('The source reference is kept as it was.')}</p>
+
+      {originalBill && <ExpandableSection title={t('Original suggestion')} className="text-xs text-[var(--muted)]">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
+          <div><dt className="font-medium">{t('Vendor')}</dt><dd>{originalBill.vendorName}</dd></div>
+          <div><dt className="font-medium">{t('Bill number')}</dt><dd>{originalBill.number}</dd></div>
+          <div><dt className="font-medium">{t('Bill date')}</dt><dd>{originalBill.date}</dd></div>
+          <div><dt className="font-medium">{t('Due date')}</dt><dd>{originalBill.dueDate}</dd></div>
+          <div><dt className="font-medium">{t('Amount')}</dt><dd className="tabular-nums"><bdi>{formatCurrency(originalBill.amountCents, originalBill.currency || currency)}</bdi></dd></div>
+          <div><dt className="font-medium">{t('Property')}</dt><dd>{projects.find(project => project.id === originalBill.projectId)?.name || originalBill.projectId || t('Unassigned')}</dd></div>
+        </dl>
+      </ExpandableSection>}
+
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" className="btn-tonal" onClick={onCancel} disabled={saving}>{t('Cancel')}</button>
+        <AsyncButton type="submit" variant="primary" size="sm" loading={saving || busy} loadingText={t('Saving…')}>{t('Save changes')}</AsyncButton>
+      </div>
+      </fieldset>
+    </form>
+  );
+}
