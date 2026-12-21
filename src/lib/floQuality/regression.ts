@@ -79,8 +79,9 @@ export class FictionViolation extends Error {
   }
 }
 
-const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu;
-const PHONE = /(?:\+\d{1,3}[\s-]?)?(?:\(?\d{2,4}\)?[\s.-]?){2,5}\d{2,4}/g;
+const EMAIL = /[\p{L}\p{N}._%+-]+@(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}/gu;
+// Each repetition consumes digits and a separator, so nothing can be re-split (Sonar: slow regex).
+const PHONE = /(?:\+\d{1,3}[\s-]?)?\(?\d{1,4}\)?(?:[\s.-]\(?\d{1,4}\)?){2,5}/g;
 const IBAN = /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g;
 const GOVERNMENT_ID = /(?<!\d)\d{9}(?!\d)|\d{3}-\d{2}-\d{4}/g;
 
@@ -158,9 +159,27 @@ export interface BuildRegressionCaseInput {
  * `amount-mismatch`, because a signal code is upper-case with underscores and a case id may not be.
  */
 export function caseIdFromSignal(code: unknown, suffix: string): string {
-  const slug = String(code ?? 'signal').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'signal';
-  const tail = String(suffix).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20) || '0';
-  return `${slug}-${tail}`;
+  return `${slugOf(code, 60, 'signal')}-${slugOf(suffix, 20, '0')}`;
+}
+
+/**
+ * Lower-case letters and digits, with one hyphen between runs and no hyphen at either end. Written as a
+ * single pass rather than `replace()` chains: there is no regex to backtrack, and the cut is exact.
+ */
+function slugOf(value: unknown, max: number, fallback: string): string {
+  let out = '';
+  let gap = false;
+  for (const char of String(value ?? '').toLowerCase()) {
+    if ((char >= 'a' && char <= 'z') || (char >= '0' && char <= '9')) {
+      if (gap && out) out += '-';
+      gap = false;
+      out += char;
+      if (out.length >= max) break;
+    } else {
+      gap = true;
+    }
+  }
+  return out || fallback;
 }
 
 /**
@@ -304,7 +323,7 @@ export function parseCaseYaml(source: string): RegressionCase {
     while (cursor < lines.length && lines[cursor].indent === indent) {
       const { text, line } = lines[cursor];
       if (text.startsWith('-')) throw new Error(`Unexpected list item at line ${line}`);
-      const match = /^([A-Za-z0-9_]+):\s*(.*)$/.exec(text);
+      const match = /^([A-Za-z0-9_]+):[ \t]*(.*)$/.exec(text);
       if (!match) throw new Error(`Cannot read YAML at line ${line}: ${text.slice(0, 40)}`);
       const [, key, rest] = match;
       cursor += 1;

@@ -2,7 +2,7 @@
  * SEC-13 Slice (m) — Per-Job `scheduled-job` / `cron-endpoint` Execution & Per-Tool `assistant-read-tool` Isolation
  *
  * Deepens behavioral verification across:
- *   1. `cron-endpoint` (`GET /api/cron/daily`) + all 17 `scheduled-job` handlers in `BACKGROUND_JOBS`:
+ *   1. `cron-endpoint` (`GET /api/cron/daily`) + all 18 `scheduled-job` handlers in `BACKGROUND_JOBS`:
  *      - Constant-time `CRON_SECRET` Bearer gate (refuses missing header, query-string secret, wrong-length
  *        token, same-length wrong token, and unset `CRON_SECRET` fail-closed).
  *      - Exact 1-to-1 parity across `authz-inventory.json`, `BACKGROUND_JOBS`, and `DAILY_JOBS` (`jobSchedule.ts`).
@@ -450,7 +450,7 @@ describe('SEC-13(m) Part 2 — All 15 assistant-read-tool schemas, redaction, & 
         }
       });
 
-      test('live GET /api/cron/daily rejects bad secret with 401, returns 200 with all 17 jobs ok, and enforces durable recurring-invoice replay idempotency', async () => {
+      test('live GET /api/cron/daily rejects bad secret with 401, returns 200 with every job ok, and enforces durable recurring-invoice replay idempotency', async () => {
         const cronSecret = process.env.CRON_SECRET!;
         const rBad = await fetch(`${ctx.base}/api/cron/daily`, {
           headers: { Authorization: 'Bearer wrong-cron-secret-for-live-suite!!' },
@@ -493,7 +493,7 @@ describe('SEC-13(m) Part 2 — All 15 assistant-read-tool schemas, redaction, & 
           const body1 = (await r1.json()) as { status?: string; results?: Record<string, string> };
           assert.equal(r1.status, 200, `Expected 200 from first /api/cron/daily call, got ${r1.status}: ${JSON.stringify(body1)}`);
           assert.equal(body1.status, 'ok');
-          assert.equal(Object.keys(body1.results ?? {}).length, 17, 'All 17 scheduled jobs must report in results');
+          assert.equal(Object.keys(body1.results ?? {}).length, BACKGROUND_JOBS.length, `All ${BACKGROUND_JOBS.length} scheduled jobs must report in results`);
           for (const [jobId, jobStatus] of Object.entries(body1.results ?? {})) {
             assert.equal(jobStatus, 'ok', `Expected scheduled job ${jobId} to report 'ok', got ${jobStatus}`);
           }
@@ -533,7 +533,7 @@ describe('SEC-13(m) Part 2 — All 15 assistant-read-tool schemas, redaction, & 
           const body2 = (await r2.json()) as { status?: string; results?: Record<string, string> };
           assert.equal(r2.status, 200, `Expected 200 from second /api/cron/daily call, got ${r2.status}: ${JSON.stringify(body2)}`);
           assert.equal(body2.status, 'ok');
-          assert.equal(Object.keys(body2.results ?? {}).length, 17);
+          assert.equal(Object.keys(body2.results ?? {}).length, BACKGROUND_JOBS.length);
           for (const [jobId, jobStatus] of Object.entries(body2.results ?? {})) {
             assert.equal(jobStatus, 'ok', `Expected scheduled job ${jobId} on replay to report 'ok', got ${jobStatus}`);
           }

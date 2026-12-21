@@ -64,7 +64,7 @@ function severityFor(code: FloSignalCode, raise?: FloSignalSeverity): FloSignalS
 /** Stable evidence key: only the fields that make two occurrences "the same problem". */
 export function signalFingerprint(signal: Pick<FloSignal, 'code' | 'evidence'>): string {
   const evidence = signal.evidence || {};
-  const shape = Object.keys(evidence).sort()
+  const shape = Object.keys(evidence).sort((a, b) => a.localeCompare(b))
     .filter(key => ['tool', 'code', 'category', 'monthCount', 'path'].includes(key))
     .map(key => `${key}=${String(evidence[key]).slice(0, 40)}`)
     .join('|');

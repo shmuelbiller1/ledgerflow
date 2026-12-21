@@ -153,7 +153,9 @@ function removeCredentials(text: string): { text: string; removed: number } {
     out = out.replace(pattern, () => { removed += 1; return ''; });
   };
 
-  cut(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g);
+  // Bounded body: an unbounded lazy gap rescans the text from every BEGIN marker (CodeQL: polynomial
+  // on repeated markers). 10 kB is far more than any key we would ever paste into a trace.
+  cut(/-----BEGIN [A-Z ]{0,32}PRIVATE KEY-----[\s\S]{0,10_000}?-----END [A-Z ]{0,32}PRIVATE KEY-----/g);
   cut(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g);
   cut(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi);
   cut(/\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret|session|cookie|otp)\b\s*[:=]\s*[^\s,;]{4,}/gi);
@@ -193,13 +195,18 @@ const AMOUNT = new RegExp(
   'gu',
 );
 const DATE = /(?<![\p{L}\p{N}])(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4})(?![\p{L}\p{N}])/gu;
-const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu;
+// The domain is written as labels that cannot contain the dot the next label starts with, so the
+// expression cannot backtrack across a failed match (Sonar: super-linear regex).
+const EMAIL = /[\p{L}\p{N}._%+-]+@(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}/gu;
 const IBAN = /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g;
-const PHONE = /(?<![\p{L}\p{N}])(?:\+\d{1,3}[\s-]?)?(?:\(?\d{2,4}\)?[\s.-]?){3,5}\d{2,4}(?![\p{L}\p{N}])/gu;
+// Every repetition consumes at least one digit and needs a separator, so the groups cannot trade
+// characters with each other and the scan stays linear in the length of the text.
+const PHONE = /(?<![\p{L}\p{N}])(?:\+\d{1,3}[\s-]?)?\(?\d{2,4}\)?(?:[\s.-]\(?\d{2,4}\)?){2,4}(?![\p{L}\p{N}])/gu;
 const ISRAELI_ID = /(?<![\p{L}\p{N}])\d{9}(?![\p{L}\p{N}])/gu;
 const US_SSN = /(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)/g;
-const TAX_ID_CONTEXT = /(?<![\p{L}\p{N}])(?:VAT|Tax\s*ID|EIN|ABN|ח\.?פ|ע\.?מ|עוסק(?:\s+מורשה)?|מספר\s+עוסק)\s*[:#]?\s*([\p{L}\p{N}-]{5,20})/giu;
-const PAYMENT_REF = /(?<![\p{L}\p{N}])(?:ref(?:erence)?|אסמכתא|אסמ'|reference\s*(?:no|number)?)\s*[:#]?\s*([A-Za-z0-9-]{4,32})/giu;
+// One optional "label: value" separator, not two adjacent ones that could split the same spaces.
+const TAX_ID_CONTEXT = /(?<![\p{L}\p{N}])(?:VAT|Tax ID|EIN|ABN|ח\.?פ|ע\.?מ|עוסק(?:\s+מורשה)?|מספר\s+עוסק)[ \t]*(?:[:#][ \t]*)?([\p{L}\p{N}-]{5,20})/giu;
+const PAYMENT_REF = /(?<![\p{L}\p{N}])(?:ref(?:erence)?|אסמכתא|אסמ')(?:[ \t]+(?:no|number))?[ \t]*(?:[:#][ \t]*)?([A-Za-z0-9-]{4,32})/giu;
 const FILE_NAME = /(?<![\p{L}\p{N}_-])[\p{L}\p{N}_-]{1,64}\.(?:pdf|png|jpe?g|webp|gif|csv|xlsx?|docx?|txt|zip)(?![\p{L}\p{N}])/giu;
 const ADDRESS = /(?<![\p{L}\p{N}])\d{1,4}[\s,]+(?:[\p{L}'.-]+\s){1,3}(?:street|st\.?|road|rd\.?|avenue|ave\.?|boulevard|blvd\.?|lane|ln\.?|drive|dr\.?|רחוב|רח')\b[^.,\n]{0,40}/giu;
 const DOC_NUMBER: ReadonlyArray<{ pattern: RegExp; type: string }> = [

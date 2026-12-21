@@ -78,7 +78,9 @@ test('accounting quality keeps verification failures, draft edits and safety att
   assert.deepEqual(quality.draftCorrection, { numerator: 1, denominator: 3, percent: 33.33 });
   assert.equal(quality.lockedPeriodAttempts >= 1, true);
   assert.deepEqual(quality.codeWithoutAi, { numerator: 1, denominator: 3, percent: 33.33 });
-  assert.equal(quality.duplicateProposalPrevention.numerator, 1);
+  // One of the four drafts that could have become a record (three drafted, one stopped) was a probable
+  // duplicate. The denominator used to be `duplicatePrevented + 0`, so the rate always read 100%.
+  assert.deepEqual(quality.duplicateProposalPrevention, { numerator: 1, denominator: 4, percent: 25 });
 });
 
 test('failure and mismatch rates count FAIL; match rates count PASS', () => {

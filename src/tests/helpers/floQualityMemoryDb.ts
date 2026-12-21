@@ -109,7 +109,8 @@ export function floQualityMemoryDb(): FloQualityMemoryDb {
     delete: async () => { rows(collection).delete(id); },
   });
 
-  const query = (collection: string, state: QueryState = { filters: [] }) => {
+  const query = (collection: string, incoming?: QueryState) => {
+    const state: QueryState = incoming ?? { filters: [] };
     const api = {
       where: (field: string, op: string, value: unknown) => query(collection, { ...state, filters: [...state.filters, { field, op, value }] }),
       orderBy: (field: string, direction: 'asc' | 'desc' = 'asc') => query(collection, { ...state, order: { field, direction } }),

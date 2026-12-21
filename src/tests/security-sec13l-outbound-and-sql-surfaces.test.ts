@@ -490,7 +490,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
         if (ctx) await ctx.close();
       });
 
-      test('migrated pg_proc keyed by (schema, name, identity_args) matches all 54 routines, pins approved search_path ("" or public), and enforces PUBLIC/anon/authenticated EXECUTE revocations', async () => {
+      test('migrated pg_proc keyed by (schema, name, identity_args) matches all 55 routines, pins approved search_path ("" or public), and enforces PUBLIC/anon/authenticated EXECUTE revocations', async () => {
         const sqlSurfaces = ALL_SURFACES.filter((entry) => entry.kind === 'sql-function-definition');
         const expectedFinalSchemaByOp = new Map<string, { schema: string; name: string; definer: boolean }>();
         const grouped = new Map<string, typeof sqlSurfaces>();
@@ -514,7 +514,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
             });
           }
         }
-        assert.equal(expectedFinalSchemaByOp.size, 54, `Expected 54 deployed routines, got ${expectedFinalSchemaByOp.size}`);
+        assert.equal(expectedFinalSchemaByOp.size, 55, `Expected 55 deployed routines, got ${expectedFinalSchemaByOp.size}`);
 
         const APPROVED_SEARCH_PATHS = new Set(['', 'public']);
         const REVOKED_PUBLIC_NON_TRIGGER_SIGS = [
