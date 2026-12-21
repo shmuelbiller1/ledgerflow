@@ -29,7 +29,7 @@ beforeEach(() => {
   mock.method(auth.mfa, 'challengeAndVerify', async ({ factorId, code }: { factorId: string; code: string }) => { calls.push({ action: 'verify-removal', factorId, code }); return { data: {}, error: failure === 'verify' ? new Error('Wrong code') : null }; });
   mock.method(auth.mfa, 'unenroll', async ({ factorId }: { factorId: string }) => { calls.push({ action: 'unenroll', factorId }); if (failure !== 'remove') factors = factors.filter(f => f.id !== factorId); return { data: { id: factorId }, error: failure === 'remove' ? new Error('Removal refused') : null }; });
 });
-afterEach(async () => { cleanup(); mock.restoreAll(); await auth.dispose(); });
+afterEach(async () => { cleanup(); try { localStorage.clear(); } catch { /* none */ } mock.restoreAll(); await auth.dispose(); });
 const click = async (name: string) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
 const enter = (value: string) => fireEvent.change(screen.getByLabelText('Current 6-digit authenticator code'), { target: { value } });
 const loaded = async () => waitFor(() => assert.ok(screen.queryByText(/Two-step login is (on|off)/)));
@@ -182,6 +182,22 @@ test('the setup gate is held while the recovery-code status is still being read'
   assert.equal(pending.at(-1), true);
   await act(async () => { release(); });
   await waitFor(() => assert.equal(pending.at(-1), false));
+});
+
+test('codes shown but not confirmed before a reload are replaced on the next visit', async () => {
+  const first = render(<TwoStepLoginSettings />); await loaded(); await click('Add authenticator');
+  let stored = 0;
+  const methods = recoveryApi(method => { if (method === 'GET') return { status: 200, body: { status: 'success', left: stored } }; stored = 10; return { status: 200, body: { status: 'success', codes: ['abcde-fghjk'] } }; });
+  enter('123456'); await click('Verify and add');
+  await waitFor(() => assert.equal(screen.getAllByRole('listitem').length, 1));
+  first.unmount();
+  render(<TwoStepLoginSettings />); await loaded();
+  await waitFor(() => assert.match(screen.getByRole('alert').textContent || '', /not confirmed as saved/));
+  await click('Make recovery codes');
+  await waitFor(() => assert.equal(methods.filter(m => m === 'POST').length, 2));
+  fireEvent.click(await screen.findByLabelText('I saved these codes somewhere safe, away from this device.'));
+  await click('Done');
+  assert.equal(localStorage.getItem(`ledgerflow:recovery-codes-unsaved:${useAuthStore.getState().user?.uid}`), null);
 });
 
 test('codes stored by a failed request were never shown, so the retry replaces them instead of finishing', async () => {

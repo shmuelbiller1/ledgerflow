@@ -121,6 +121,12 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
   // A creation request that failed may still have stored codes the person never saw; the next try replaces them.
   const unseenBatch = useRef(false);
   const generation = useRef(0);
+  // Survives a reload or closed tab between "codes shown" and "Done" (a flag only, never the codes).
+  const unsavedKey = user?.uid ? `ledgerflow:recovery-codes-unsaved:${user.uid}` : '';
+  const markUnsaved = (on: boolean) => {
+    if (!unsavedKey) return;
+    try { if (on) localStorage.setItem(unsavedKey, '1'); else localStorage.removeItem(unsavedKey); } catch { /* storage blocked: the in-page gate still holds */ }
+  };
   const running = useRef(false);
   const codeRef = useRef<HTMLInputElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -130,10 +136,19 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
   useEffect(() => {
     const version = ++generation.current;
     if (available && user) {
-      void multiFactor(user).getFactors().then(list => { if (current(version)) setFactors(list); }).catch(e => { if (current(version)) setError(e instanceof Error ? e.message : 'Could not load authenticators.'); });
+      void multiFactor(user).getFactors().then(list => {
+        if (!current(version)) return;
+        setFactors(list);
+        let unsaved = false;
+        try { unsaved = !!unsavedKey && localStorage.getItem(unsavedKey) === '1'; } catch { /* storage blocked */ }
+        if (unsaved) {
+          unseenBatch.current = true; setCodesPending(true);
+          setError('Your last recovery codes were shown but not confirmed as saved. Make new ones now; the old ones stop working.');
+        }
+      }).catch(e => { if (current(version)) setError(e instanceof Error ? e.message : 'Could not load authenticators.'); });
     }
     return () => { generation.current = version + 1; };
-  }, [user, available, current]);
+  }, [user, available, current, unsavedKey]);
 
   useEffect(() => { if (secret || removing) codeRef.current?.focus(); }, [secret, removing]);
 
@@ -166,7 +181,7 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
       }
       setCodesPending(true); onRecoveryCodesPending?.(true); setCodesStep('making');
       setNotice('Authenticator added. Two-step login is on. Now save your recovery codes.');
-      unseenBatch.current = true;
+      unseenBatch.current = true; markUnsaved(true);
       try {
         const made = await recoveryCodesCall('POST');
         if (!current(version)) return;
@@ -183,6 +198,7 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
     }
   };
   const finishCodes = () => {
+    unseenBatch.current = false; markUnsaved(false);
     setFreshCodes(null); setCodesPending(false); setNotice('Two-step login is on and your recovery codes are saved.');
     onRecoveryCodesPending?.(false);
     statusRef.current?.focus();
