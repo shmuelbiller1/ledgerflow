@@ -4,20 +4,23 @@ This file records the Section A baseline and the Section B proof for the bluepri
 "LedgerFlow as the accounting system for AI agents" (tracking issue #1470). It is documentation of
 local evidence only: no production database, hosted deployment, Stripe, price or permission change.
 
-Validated code revision: `3b526114f50b0884259711f03c6013d048710be5` (21 Dec 2026, after the final
-rebase onto `main` at `35fd026ee4d715965d297fd341e179a3abf79638`). GitHub CI run
-[`50881939247`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50881939247) completed
-successfully: 27 CI jobs passed, 4 skipped, 0 failed; all 37 PR check runs: 32 passed, 5 skipped,
-0 failed. Earlier run [`50878998801`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50878998801)
-was green on commit `4407c01a1` before that rebase. The first CI run on `87ecc5a75` exposed an
+Validated code revision: `cd6fca9b7394065786eebfd6179823d8c4fdc382` (21 Dec 2026, after the final
+rebase onto `main` at `3e37e75e3e87e7d359914d00783a008a5eec3e31`, which includes merged PR #1466).
+GitHub CI run [`50893484647`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50893484647)
+completed successfully: 25 CI jobs passed, 3 skipped, 0 failed; CodeQL, Schemathesis and SBOM checks
+also succeeded. Earlier run [`50881939247`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50881939247)
+was green on commit `3b526114f` before that rebase. The first CI run on `87ecc5a75` exposed an
 array-index key, two lint suppressions, two raw document SQL queries, one unreviewed read-only POST
-route and raw stored dates in the editor; commit `bc1af246b` fixed those causes. The 14 CodeRabbit
-findings were fixed in `3b526114f` and each comment was answered on PR #1476.
+route and raw stored dates in the editor; commit `bc1af246b` fixed those causes. The 14 original
+CodeRabbit findings were fixed in `3b526114f`; the re-review follow-ups (stable editor across
+review-changed moves, split/item line controls, Chromium Escape coverage, delivery fallback, and
+failed-bill effect edits staying in recheck) were fixed in `cd6fca9b7`, and each comment was answered
+on PR #1476. The authz inventory was regenerated after the rebase with the repository recipe.
 
 ## A01 — baseline and branch coordination
 
-- Base `main` at the start of this branch: `67b27a2900f537a2c879000009f894156a904763`; rebased onto `ed16351c0f7f2f790fc03573b5a1d2e4c8834cb6`, then `608f04b91397954932f218e9ea1406133438954c` (PR #1475 and #1474), and finally `35fd026ee4d715965d297fd341e179a3abf79638` (PR #1478, docs/OPEN refresh) with no conflicts.
-- Validated tests/CI code revision: `3b526114f50b0884259711f03c6013d048710be5` (CI run `50881939247` green). No PR #1466 or #1467 branch was touched.
+- Base `main` at the start of this branch: `67b27a2900f537a2c879000009f894156a904763`; rebased onto `ed16351c0f7f2f790fc03573b5a1d2e4c8834cb6`, then `608f04b91397954932f218e9ea1406133438954c` (PR #1475 and #1474), then `35fd026ee4d715965d297fd341e179a3abf79638` (PR #1478, docs/OPEN refresh) and finally `3e37e75e3e87e7d359914d00783a008a5eec3e31` (after merged PR #1466 and docs refresh) with no remaining conflicts. The only rebase conflict was `docs/security/authz-inventory.json`, resolved by regenerating the inventory from the rebased tree with the documented recipe.
+- Validated tests/CI code revision: `cd6fca9b7394065786eebfd6179823d8c4fdc382` (CI run `50893484647` green). No PR #1466 or #1467 branch was touched.
 - PR #1466 (`arena/0a2c8194-ledgerflow`, Flo quality) belongs to an external agent and was not
   messaged, pushed to, or conflict-resolved. Its fetched head is
   `40223657fc2fa9f97bf4d6bcd70c8f1a5293e418` (the blueprint/issue text names `8ea37313`; this
@@ -40,17 +43,18 @@ Baseline before edits (disposable embedded PostgreSQL 19 at `127.0.0.1:55432`, m
 with `npm run db:test-setup`): 43 executed, 43 passed, 0 failed, 0 skipped across the focused
 sandbox review/DB/route/admission/FLO-15/screen files.
 
-Final focused unit/DB suite at `3b526114f` (including the new pure planner/contract tests, the
-five-house DB proof, the edit-many/rollback proof, the #1345 regression and the new review-screen
-editor tests): **92 executed, 92 passed, 0 failed, 0 skipped**.
+Final focused unit/DB suite at `cd6fca9b7` (including the new pure planner/contract tests, the
+five-house DB proof, the edit-many/rollback proof, the #1345 regression, the failed-bill recheck
+regression and the new review-screen editor tests): **95 executed, 95 passed, 0 failed, 0 skipped**.
 
-Final browser suite at `3b526114f` (Chromium headless shell, Vite dev server, fictional data):
+Final browser suite at `cd6fca9b7` (Chromium headless shell, Vite dev server, fictional data):
 `e2e/sandbox-review-five-houses.spec.ts` (9 tests, including the five-house scenario and the 8-cell
 baseline matrix), `e2e/sandbox-review-flo15.spec.ts` (4 tests) and
-`e2e/sandbox-review-keyboard.spec.ts` (2 tests): **15 executed, 15 passed, 0 failed, 0 skipped**.
+`e2e/sandbox-review-keyboard.spec.ts` (4 tests, including Preview over a dirty editor and Escape
+and Cancel locked during a pending save): **17 executed, 17 passed, 0 failed, 0 skipped**.
 
-Verify/ratchet set at `3b526114f` (quality, commands baseline, sandbox SQL baseline, H-8 date display
-guard and editor): **17 passed**. Authz/inventory/ratchet/frontend-inventory suite, run together with
+Verify/ratchet set at `cd6fca9b7` (quality, commands baseline, sandbox SQL baseline, H-8 date display
+guard and editor): **19 passed**. Authz/inventory/ratchet/frontend-inventory suite, run together with
 the planner test: **52 passed total** (44 authz/inventory plus 8 planner), 0 failed, 0 skipped.
 `npm run lint:types` passed and focused ESLint reported 0 errors and 0 warnings.
 
@@ -119,7 +123,7 @@ protected source evidence. `E-105` starts without a property.
   test (`src/tests/sandbox-review.test.ts`: "five-house proof: duplicate stays excluded, fixing one
   property makes 5 ready, accepting all records $720 payable and $0 paid with a receipt") and browser
   test (`e2e/sandbox-review-five-houses.spec.ts`: "five-house case: correct one property, accept all
-  five, $720 payable / $0 paid receipt, no live write before acceptance"). All passed at `3b526114f`.
+  five, $720 payable / $0 paid receipt, no live write before acceptance"). All passed at `cd6fca9b7`.
 
 ## B01–B15 — five-house proof and implementation map
 
@@ -128,13 +132,16 @@ protected source evidence. `E-105` starts without a property.
   closures and amounts, and builds both the display plan and the explicit selection plan. The
   review screen and `applySelection` use the same function.
 - **Typed editor:** `src/components/ledger/SandboxStepEditor.tsx` edits bill, invoice and journal
-  proposals using shared controls and the shared money input. It sends the merged full input and
-  revision only to `PUT /api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId`; protected
-  source identity, workspace and record IDs are refused, and the original proposal is kept in
-  `preview.originalInput`.
+  proposals using shared controls and the shared money input, including explicit split-line controls
+  for multi-split bills and item-line controls for invoices. It stays mounted in one stable slot
+  across category moves so a `review-changed` refresh keeps unsaved text. It sends the merged full
+  input and revision only to `PUT /api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/steps/:stepId`;
+  protected source identity, workspace and record IDs are refused, and the original proposal is kept
+  in `preview.originalInput`.
 - **Fresh decisions:** a property-only bill edit (compared with the input it replaces) keeps the
-  recorded figures and becomes ready; other edits that can change effects stay `needs-recheck`.
-  Live changes still require explicit confirmation.
+  recorded figures and becomes ready; other edits that can change effects stay `needs-recheck`,
+  including an effect-changing edit to a previously failed bill or invoice. Live changes still
+  require explicit confirmation.
 - **Bulk edit and reorder:** `POST .../steps/edit-many` edits only proposed bills' `projectId` /
   `accountId` in one draft transaction and refuses atomically; `PUT .../steps/order` uses the
   existing draft order route. The screen's bulk bar states which selected rows change and which are
@@ -144,7 +151,7 @@ protected source evidence. `E-105` starts without a property.
   selected `needs-recheck` steps. Approval buttons are disabled while busy, dirty or the editor is
   open; fields lock while a save is pending.
 - **Receipt:** an acceptance response carries accepted IDs, skipped reasons, record/step counts,
-  amounts, outcomes, delivery state (`none`/`pending`/`unknown` from recorded effects),
-  `decidedBy`/`decidedAt`, and `empty`; the screen labels proposal amounts as not posted totals.
-  No live write occurs before acceptance; a repeated accept with the old revision returns
-  `review-changed` and writes nothing twice.
+  amounts, outcomes, delivery state (`none`/`pending`/`unknown` from recorded effects; a missing
+  field renders as unavailable, never as no delivery), `decidedBy`/`decidedAt`, and `empty`; the
+  screen labels proposal amounts as not posted totals. No live write occurs before acceptance; a
+  repeated accept with the old revision returns `review-changed` and writes nothing twice.
