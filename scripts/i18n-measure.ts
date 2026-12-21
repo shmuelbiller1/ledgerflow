@@ -160,7 +160,7 @@ function classify(node: ts.Node, rel: string, sf: ts.SourceFile): PatternKey | u
 
 export function measure(rootDir = process.cwd()): MeasureResult {
   const srcDir = path.join(rootDir, 'src');
-  const files = walkFiles(srcDir).sort();
+  const files = walkFiles(srcDir).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const buckets: Record<PatternKey, PatternBucket> = {
     'a-objectPair': { strings: 0, lines: 0, files: 0, samples: [] },
     'b-ternary': { strings: 0, lines: 0, files: 0, samples: [] },

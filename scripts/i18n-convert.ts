@@ -83,7 +83,7 @@ const SLUG_STOP_WORDS = new Set(['a', 'an', 'the', 'of', 'to', 'for', 'on', 'in'
 
 function slugWords(text: string, maxWords = 5): string {
   const words = text
-    .replace(/\{(\w+)\}/g, ' $1 ')
+    .replace(/[{}]/g, ' ')
     .replace(/[^A-Za-z0-9 ]+/g, ' ')
     .trim()
     .split(/\s+/)
@@ -105,10 +105,11 @@ function lowerFirst(text: string): string {
 }
 
 function sanitiseId(id: string): string {
-  return id
-    .replace(/[^A-Za-z0-9_.-]+/g, '')
-    .replace(/\.+$/g, '')
-    .replace(/^\.+/g, '');
+  const clean = id.replace(/[^A-Za-z0-9_.-]+/g, '');
+  let start = 0, end = clean.length;
+  while (start < end && clean.charCodeAt(start) === 46) start++;
+  while (end > start && clean.charCodeAt(end - 1) === 46) end--;
+  return clean.slice(start, end);
 }
 
 function uniqueId(state: AreaState, candidate: string, en: string, he: string): string {
@@ -137,28 +138,21 @@ function walkFiles(dir: string, out: string[] = []): string[] {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       if (!['tests', 'node_modules', 'dist', '.git', 'coverage'].includes(entry.name)) walkFiles(full, out);
-    } else if (/\.tsx?$/.test(entry.name) && !entry.name.includes('.test.') && !entry.name.endsWith('.d.ts')) {
-      out.push(full);
-    }
+    } else if (/\.tsx?$/.test(entry.name) && !entry.name.includes('.test.') && !entry.name.endsWith('.d.ts')) out.push(full);
   }
   return out;
 }
 
 function propertyNameText(prop: ts.ObjectLiteralElementLike): string | undefined {
-  if (ts.isPropertyAssignment(prop) || ts.isShorthandPropertyAssignment(prop)) {
-    const name = prop.name;
-    if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)) return name.text;
-  }
-  return undefined;
+  if (!ts.isPropertyAssignment(prop) && !ts.isShorthandPropertyAssignment(prop)) return undefined;
+  const name = prop.name;
+  return ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name) ? name.text : undefined;
 }
 
 function unwrap(expr: ts.Expression): ts.Expression {
   let cur = expr;
-  for (;;) {
-    if (ts.isParenthesizedExpression(cur) || ts.isAsExpression(cur) || ts.isSatisfiesExpression(cur) || ts.isNonNullExpression(cur)) {
-      cur = cur.expression;
-    } else return cur;
-  }
+  while (ts.isParenthesizedExpression(cur) || ts.isAsExpression(cur) || ts.isSatisfiesExpression(cur) || ts.isNonNullExpression(cur)) cur = cur.expression;
+  return cur;
 }
 
 type LiteralPair = { en: string; he: string; decl: ts.VariableDeclaration; statement: ts.Statement; name: string };
@@ -172,10 +166,8 @@ function pairFromDeclaration(node: ts.VariableDeclaration): LiteralPair | undefi
   for (const prop of init.properties) {
     if (!ts.isPropertyAssignment(prop)) continue;
     const name = propertyNameText(prop);
-    if ((name === 'en' || name === 'he') && ts.isStringLiteralLike(prop.initializer)) {
-      if (name === 'en') en = prop.initializer.text;
-      else he = prop.initializer.text;
-    }
+    if (!/^(en|he)$/.test(name ?? '') || !ts.isStringLiteralLike(prop.initializer)) continue;
+    if (name === 'en') en = prop.initializer.text; else he = prop.initializer.text;
   }
   if (en === undefined || he === undefined) return undefined;
   let statement: ts.Node | undefined = node.parent;
@@ -215,10 +207,7 @@ function nearestName(node: ts.Node): string {
       if (lowerFirst(cur.name.text) !== fallback) return cur.name.text;
     }
     if (ts.isMethodDeclaration(cur) && ts.isIdentifier(cur.name)) return cur.name.text;
-    if (ts.isPropertyAssignment(cur)) {
-      const name = propertyNameText(cur);
-      if (name) return name;
-    }
+    if (ts.isPropertyAssignment(cur)) { const name = propertyNameText(cur); if (name) return name; }
     cur = cur.parent;
   }
   return 'screen';
@@ -254,11 +243,20 @@ function placeholderName(exprText: string, used: Map<string, string>): string {
   return name;
 }
 
+function isStringConcat(expr: ts.Expression): boolean {
+  const cur = unwrap(expr);
+  if (ts.isStringLiteralLike(cur) || ts.isTemplateExpression(cur)) return true;
+  return ts.isBinaryExpression(cur) && cur.operatorToken.kind === ts.SyntaxKind.PlusToken && (isStringConcat(cur.left) || isStringConcat(cur.right));
+}
+
 function flattenConcat(expr: ts.Expression): ts.Expression[] | undefined {
   const cur = unwrap(expr);
   if (ts.isBinaryExpression(cur) && cur.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-    const left = flattenConcat(cur.left);
-    const right = flattenConcat(cur.right);
+    const leftIsConcat = isStringConcat(cur.left);
+    const rightIsConcat = isStringConcat(cur.right);
+    if (!leftIsConcat && !rightIsConcat) return [expr];
+    const left = leftIsConcat ? flattenConcat(cur.left) : [cur.left];
+    const right = rightIsConcat ? flattenConcat(cur.right) : [cur.right];
     if (!left || !right) return undefined;
     return [...left, ...right];
   }
@@ -344,11 +342,24 @@ function languageCondition(cond: ts.Expression, sf: ts.SourceFile): 'heTrue' | '
   return undefined;
 }
 
-function pairAccess(node: ts.Expression, pairs: Map<string, LiteralPair>): { pair: LiteralPair; lang: 'en' | 'he' } | undefined {
+function resolvePair(name: string, at: ts.Node, pairsByName: Map<string, LiteralPair[]>): LiteralPair | undefined {
+  const candidates = pairsByName.get(name);
+  if (!candidates?.length) return undefined;
+  for (let scope: ts.Node | undefined = at.parent; scope && !ts.isSourceFile(scope); scope = scope.parent) {
+    if (!ts.isBlock(scope) && !ts.isModuleBlock(scope) && !ts.isCaseClause(scope)) continue;
+    const inScope = candidates.filter(pair => pair.statement.parent === scope);
+    if (inScope.length > 1) return undefined;
+    if (inScope.length === 1) return inScope[0].statement.getStart() > at.getStart() ? undefined : inScope[0];
+  }
+  const topLevel = candidates.filter(pair => ts.isSourceFile(pair.statement.parent));
+  return topLevel.length === 1 ? topLevel[0] : undefined;
+}
+
+function pairAccess(node: ts.Expression, pairsByName: Map<string, LiteralPair[]>): { pair: LiteralPair; lang: 'en' | 'he' } | undefined {
   const cur = unwrap(node);
   if (!ts.isPropertyAccessExpression(cur) || !ts.isIdentifier(cur.expression)) return undefined;
   if (cur.name.text !== 'en' && cur.name.text !== 'he') return undefined;
-  const pair = pairs.get(cur.expression.text);
+  const pair = resolvePair(cur.expression.text, cur, pairsByName);
   if (!pair) return undefined;
   return { pair, lang: cur.name.text };
 }
@@ -357,11 +368,11 @@ function evalText(
   expr: ts.Expression,
   chooseHebrew: boolean,
   sf: ts.SourceFile,
-  pairs: Map<string, LiteralPair>,
+  pairsByName: Map<string, LiteralPair[]>,
   used: Map<string, string>
 ): TemplateResult | undefined {
   const cur = unwrap(expr);
-  const access = pairAccess(cur, pairs);
+  const access = pairAccess(cur, pairsByName);
   if (access) {
     return { template: access.lang === 'he' ? access.pair.he : access.pair.en, values: [] };
   }
@@ -369,7 +380,7 @@ function evalText(
     const cond = languageCondition(cur.condition, sf);
     if (!cond) return undefined;
     const goTrue = (cond === 'heTrue') === chooseHebrew;
-    return evalText(goTrue ? cur.whenTrue : cur.whenFalse, chooseHebrew, sf, pairs, used);
+    return evalText(goTrue ? cur.whenTrue : cur.whenFalse, chooseHebrew, sf, pairsByName, used);
   }
   return exprToTemplate(cur, sf, used);
 }
@@ -477,30 +488,36 @@ function convertFile(
   const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
 
-  const pairs = new Map<string, LiteralPair>();
-  const pairReferences = new Map<string, ts.Node[]>();
-  const collect = (node: ts.Node) => {
+  const pairsByName = new Map<string, LiteralPair[]>();
+  const allPairs: LiteralPair[] = [];
+  const collectDeclarations = (node: ts.Node) => {
     if (ts.isVariableDeclaration(node)) {
       const pair = pairFromDeclaration(node);
-      if (pair && HEBREW.test(pair.he)) pairs.set(pair.name, pair);
-    }
-    if (ts.isIdentifier(node) && pairs.has(node.text) && node.parent) {
-      const p = node.parent;
-      const isAccess = ts.isPropertyAccessExpression(p) && p.expression === node && (p.name.text === 'en' || p.name.text === 'he');
-      if (isAccess) {
-        const list = pairReferences.get(node.text) ?? [];
-        list.push(p);
-        pairReferences.set(node.text, list);
-      } else if (!(ts.isVariableDeclaration(p) && p.initializer && p.name === node && pairs.has(node.text))) {
-        // A reference to the pair object itself means we cannot remove its declaration safely.
-        const list = pairReferences.get(node.text) ?? [];
-        list.push(p);
-        pairReferences.set(node.text, list);
+      if (pair) {
+        allPairs.push(pair);
+        pairsByName.set(pair.name, [...(pairsByName.get(pair.name) ?? []), pair]);
       }
     }
-    ts.forEachChild(node, collect);
+    ts.forEachChild(node, collectDeclarations);
   };
-  collect(sf);
+  collectDeclarations(sf);
+
+  const pairReferences = new Map<LiteralPair, ts.Node[]>();
+  const collectReferences = (node: ts.Node) => {
+    if (ts.isIdentifier(node)) {
+      const candidates = pairsByName.get(node.text);
+      if (candidates && !candidates.some(pair => pair.decl.name === node)) {
+        const pair = resolvePair(node.text, node, pairsByName);
+        if (pair) {
+          const parent = node.parent;
+          const isAccess = ts.isPropertyAccessExpression(parent) && parent.expression === node && (parent.name.text === 'en' || parent.name.text === 'he');
+          pairReferences.set(pair, [...(pairReferences.get(pair) ?? []), isAccess ? parent : node]);
+        }
+      }
+    }
+    ts.forEachChild(node, collectReferences);
+  };
+  collectReferences(sf);
 
   const edits: Edit[] = [];
   const convertedRanges: { start: number; end: number }[] = [];
@@ -513,14 +530,14 @@ function convertFile(
     const polarity = languageCondition(node.condition, sf);
     if (!polarity) return false;
     const used = new Map<string, string>();
-    const heTemplate = evalText(node, true, sf, pairs, used);
-    const enTemplate = evalText(node, false, sf, pairs, used);
+    const heTemplate = evalText(node, true, sf, pairsByName, used);
+    const enTemplate = evalText(node, false, sf, pairsByName, used);
     if (!heTemplate || !enTemplate) return false;
     if (!HEBREW.test(heTemplate.template)) return false;
     if (!heTemplate.template.trim() && !enTemplate.template.trim()) return false;
     if (heTemplate.template === enTemplate.template) return false;
-    const enNames = enTemplate.values.map(v => v.name).sort().join(',');
-    const heNames = heTemplate.values.map(v => v.name).sort().join(',');
+    const enNames = enTemplate.values.map(v => v.name).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(',');
+    const heNames = heTemplate.values.map(v => v.name).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(',');
     if (enNames !== heNames) return false;
     const enExprs = enTemplate.values.map(v => v.expr).join('\u0000');
     const heExprs = heTemplate.values.map(v => v.expr).join('\u0000');
@@ -560,16 +577,15 @@ function convertFile(
   };
 
   const visitForConversion = (node: ts.Node) => {
-    if (ts.isConditionalExpression(node)) {
-      convertConditional(node);
-    }
+    if (ts.isConditionalExpression(node)) convertConditional(node);
     ts.forEachChild(node, visitForConversion);
   };
   visitForConversion(sf);
 
   // Remove a `const X = { en, he }` declaration only when every access was converted.
-  for (const [name, pair] of pairs) {
-    const refs = pairReferences.get(name) ?? [];
+  for (const pair of allPairs) {
+    if (!HEBREW.test(pair.he)) continue;
+    const refs = pairReferences.get(pair) ?? [];
     const inlineObject = ts.isObjectLiteralExpression(unwrap(pair.decl.initializer!));
     if (!inlineObject) continue;
     const unconverted = refs.filter(ref => !inRanges(ref, convertedRanges));
@@ -776,7 +792,7 @@ export function convertFolder(options: ConvertOptions, rootDir = process.cwd()):
   const rawArea = path.basename(folderAbs).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
   const area = rawArea === 'components' || rawArea === 'src' ? 'common' : rawArea;
   const state = loadArea(rootDir, area);
-  const files = walkFiles(folderAbs).sort();
+  const files = walkFiles(folderAbs).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const review: ReviewRow[] = [];
   let filesWithHebrew = 0;
   let convertedExpressions = 0;

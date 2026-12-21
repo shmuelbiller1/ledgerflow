@@ -124,6 +124,54 @@ describe('i18n:export and i18n:import', () => {
     assert.match(heading[4], /src\/components\/purchases\/BillApprovalDecision\.tsx/);
   });
 
+  test('export lists every configured language, even before its folder exists', () => {
+    withTempTree(
+      {
+        'src/locales/en/box.json': '{\n  "box.save": "Save"\n}\n',
+      },
+      dir => {
+        const table = readTable(dir);
+        assert.deepEqual(table.languages, ['en', 'he'], 'columns come from LANGUAGES, not only existing folders');
+        const rows = parseCsv(toCsv(table));
+        assert.deepEqual(rows[0], ['id', 'area', 'en', 'he', 'usedIn']);
+        assert.equal(rows[1][3], '', 'a language without a folder exports as blank cells');
+        const filled = '\ufeffid,area,en,he,usedIn\nbox.save,box,Save,שמור,\n';
+        const result = checkImport(dir, filled, 'he');
+        assert.deepEqual(result.problems, []);
+        assert.equal(result.changed, 1);
+        const written = applyImport(dir, result);
+        assert.equal(written.length, 1);
+        assert.deepEqual(readAreaFile(dir, 'he', 'box'), { 'box.save': 'שמור' });
+        const roundTrip = checkImport(dir, filled, 'he');
+        assert.deepEqual(roundTrip.problems, []);
+        assert.equal(roundTrip.changed, 0);
+      }
+    );
+  });
+
+  test('the same ID in two areas is imported by (area, id)', () => {
+    withTempTree(
+      {
+        'src/locales/en/one.json': '{\n  "cancel": "Cancel"\n}\n',
+        'src/locales/en/two.json': '{\n  "cancel": "Cancel"\n}\n',
+      },
+      dir => {
+        const exported = parseCsv(toCsv(readTable(dir)));
+        assert.equal(exported.filter(row => row[0] === 'cancel').length, 2, 'export keeps both areas');
+        const filled = '\ufeffid,area,en,he,usedIn\ncancel,one,Cancel,בטל,\ncancel,two,Cancel,בטל שני,\n';
+        const result = checkImport(dir, filled, 'he');
+        assert.deepEqual(result.problems, []);
+        assert.equal(result.changed, 2);
+        applyImport(dir, result);
+        assert.deepEqual(readAreaFile(dir, 'he', 'one'), { cancel: 'בטל' });
+        assert.deepEqual(readAreaFile(dir, 'he', 'two'), { cancel: 'בטל שני' });
+        const withoutArea = checkImport(dir, '\ufeffid,en,he\ncancel,Cancel,בטל\n', 'he');
+        assert.equal(withoutArea.problems.length, 1);
+        assert.match(withoutArea.problems[0], /more than one area/);
+      }
+    );
+  });
+
   test('a filled-in column is written to that language only', () => {
     withTempTree(
       {

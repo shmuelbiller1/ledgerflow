@@ -93,7 +93,7 @@ export function writeAreaFile(rootDir: string, language: string, area: string, t
 
 /** Every row of the table, area by area, ID by ID, with every existing language's cell. */
 export function readTable(rootDir = process.cwd()): LocaleTable {
-  const languages = languageDirs(rootDir);
+  const languages = [BASE_LANGUAGE, ...LANGUAGES.filter(language => language !== BASE_LANGUAGE)];
   const areas = areaNames(rootDir, BASE_LANGUAGE);
   const columns = new Map<string, Record<string, string>>();
   for (const language of languages) {
@@ -240,7 +240,7 @@ export function checkImport(rootDir: string, csvText: string, language: string):
     problems.push(`"${language}" is not a language this app can show. Add it to LANGUAGES in src/locales/config.ts first (${LANGUAGES.join(', ')}).`);
     return result;
   }
-  if (!table.languages.includes(BASE_LANGUAGE)) {
+  if (!fs.existsSync(path.join(rootDir, LOCALES_DIR, BASE_LANGUAGE))) {
     problems.push(`There is no ${LOCALES_DIR}/${BASE_LANGUAGE} folder: the English column is the one every other column is checked against.`);
     return result;
   }
@@ -264,30 +264,50 @@ export function checkImport(rootDir: string, csvText: string, language: string):
     return result;
   }
 
-  const byId = new Map(table.rows.map(row => [`${row.area}/${row.id}`, row]));
-  const englishById = new Map(table.rows.map(row => [row.id, row]));
+  const byKey = new Map(table.rows.map(row => [`${row.area}/${row.id}`, row]));
+  const byId = new Map<string, LocaleRow[]>();
+  for (const row of table.rows) {
+    const list = byId.get(row.id) ?? [];
+    list.push(row);
+    byId.set(row.id, list);
+  }
   const seen = new Set<string>();
 
   rows.slice(1).forEach((cells, index) => {
     const line = index + 2;
     const id = (cells[idColumn] ?? '').trim();
     if (!id) return;
-    const english = englishById.get(id);
-    if (!english) {
-      problems.push(`line ${line}: "${id}" is not a row of the table (nothing would show it).`);
-      return;
-    }
-    if (seen.has(id)) {
-      problems.push(`line ${line}: "${id}" appears twice; the later row would win silently.`);
-      return;
-    }
-    seen.add(id);
-    const row = byId.get(`${english.area}/${id}`) as LocaleRow;
     const area = areaColumn === -1 ? '' : (cells[areaColumn] ?? '').trim();
-    if (area && area !== row.area) {
-      problems.push(`line ${line}: "${id}" is in area "${row.area}", not "${area}".`);
+    const candidates = byId.get(id) ?? [];
+    let row: LocaleRow | undefined;
+    if (area) {
+      row = byKey.get(`${area}/${id}`);
+      if (!row) {
+        if (candidates.length === 0) {
+          problems.push(`line ${line}: "${id}" is not a row of the table (nothing would show it).`);
+        } else {
+          const actual = candidates.map(candidate => candidate.area).join(', ');
+          problems.push(`line ${line}: "${id}" is in area "${actual}", not "${area}".`);
+        }
+        return;
+      }
+    } else {
+      if (candidates.length === 0) {
+        problems.push(`line ${line}: "${id}" is not a row of the table (nothing would show it).`);
+        return;
+      }
+      if (candidates.length > 1) {
+        problems.push(`line ${line}: "${id}" is in more than one area (${candidates.map(candidate => candidate.area).join(', ')}); fill in the area column.`);
+        return;
+      }
+      row = candidates[0];
+    }
+    const rowKey = `${row.area}/${id}`;
+    if (seen.has(rowKey)) {
+      problems.push(`line ${line}: "${id}" in area "${row.area}" appears twice; the later row would win silently.`);
       return;
     }
+    seen.add(rowKey);
     const importedEnglish = cells[enColumn] ?? '';
     if (importedEnglish !== row.cells[BASE_LANGUAGE]) {
       problems.push(`line ${line}: the English of "${id}" changed since the export ("${row.cells[BASE_LANGUAGE]}" → "${importedEnglish}"). Export again and check the translation against the new English.`);
