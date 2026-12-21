@@ -149,7 +149,7 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
   const adminSection = page.locator('section', { hasText: 'Platform admins' });
   await adminSection.getByLabel(/^Email$/i).fill('new@example.com');
   await adminSection.getByRole('button', { name: 'Make admin' }).click();
-  await expect(adminSection.getByText('new@example.com')).toBeVisible({ timeout: 10_000 });
+  await expect(adminSection.getByText('new@example.com').first()).toBeVisible({ timeout: 10_000 });
   await adminSection.getByRole('button', { name: /Remove dana@example\.com/i }).click();
   await expect(adminSection.getByText('dana@example.com')).toHaveCount(0, { timeout: 10_000 });
 
