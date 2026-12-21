@@ -105,7 +105,10 @@
     "20261216110000_sandbox_ghost_trigger_parity.sql",
     "20261216120000_preflight_existing_ghost_metadata.sql",
     "20261216130000_sandbox_ignore_ledger_health_in_content_version.sql",
-    "20261218120000_custom_fields_document_types_and_scopes.sql"
+    "20261218120000_custom_fields_document_types_and_scopes.sql",
+    "20261220120000_flo_quality.sql",
+    "20261220130000_flo_attempt_id.sql",
+    "20261220140000_flo_access_log_pin.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -212,6 +215,9 @@
     "20261216110000_sandbox_ghost_trigger_parity.sql": "766acbc61868309a4da5debeca89e128ba25958d78a6668f57411bcb69f8df5c",
     "20261216120000_preflight_existing_ghost_metadata.sql": "d3f6b6497ecec1f1cf1fb46b5c5a684044b23b45a153045c390e7660fa38b847",
     "20261216130000_sandbox_ignore_ledger_health_in_content_version.sql": "9ec7f67839b348c6d40f708c1c3c0c6109855f32cd0b35e006b9795c300884d3",
-    "20261218120000_custom_fields_document_types_and_scopes.sql": "afd17a234af3ae85cae645c650fad4c36f5799fe32454976e2502b262869fb6a"
+    "20261218120000_custom_fields_document_types_and_scopes.sql": "afd17a234af3ae85cae645c650fad4c36f5799fe32454976e2502b262869fb6a",
+    "20261220120000_flo_quality.sql": "163024bfb6e018962ba0c152186c77cdfe9a8a2c378660a49a4f1e2e7b2c81de",
+    "20261220130000_flo_attempt_id.sql": "597a498a445ebcd5321add174581bb2b32ef8e45e4dad8565e5cb3c231cebf25",
+    "20261220140000_flo_access_log_pin.sql": "4bc6df42a7c9c7ab9dbf26fd0730786fe8834b2eac45c45462da0c0c852d7682"
   }
 }

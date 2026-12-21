@@ -287,7 +287,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
     if (intent.kind === 'add') {
       if (active.length >= MAX_PENDING_STEPS) throw new CommandRefusal(`This sandbox has ${MAX_PENDING_STEPS} unresolved steps`, 409, 'SANDBOX_STEP_LIMIT');
       await batch.draft(id, async phase => {
-        const step = { id: addId, position: (all.at(-1)?.position ?? 0) + 1, command: intent.command, input: intent.input };
+        const step = { id: addId, position: (all.at(-1)?.position ?? 0) + 1, command: intent.command, input: intent.input, attemptId: execution?.attemptId ?? null };
         try { await saveStep(phase.runner, id, await saveDraftStep(phase, actor, step, ids)); }
         catch (err) { throw stepFailure(err, step); }
       });
@@ -298,7 +298,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       // nothing behind, exactly like a single add
       await batch.draft(id, async phase => {
         for (const [index, entry] of intent.steps.entries()) {
-          const step = { id: randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input };
+          const step = { id: randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
           // each entry allocates its own new record ids: the slot map is per step, so two entries of the
           // same command never propose the same new document id
           try { await saveStep(phase.runner, id, await saveDraftStep(phase, actor, step, new Map())); }

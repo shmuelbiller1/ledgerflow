@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  allowlistMetadata, cleanForStorage, cleanTrace, placeholdersIn, sanitizeTraceEvent,
+} from '../lib/floQuality/cleaner';
+
+const books = {
+  customers: ['Acme Ltd', 'Beta Corp'],
+  vendors: ['Office Mart'],
+  accounts: ['Cash', 'Bank', 'Office costs'],
+  projects: ['Website rebuild'],
+  documentNumbers: ['INV-1003', 'B-203'],
+};
+
+test('places the books’ own records first, then patterns, in English', () => {
+  const cleaned = cleanTrace({
+    text: {
+      question: 'Did Acme Ltd pay INV-1003 for $4,500.00 on 2026-09-19?',
+      answer: 'Yes — email billing@acme.test or call +1 415-555-0134.',
+    },
+    books,
+    amountCents: [450_000],
+        currency: 'USD',
+  });
+  assert.match(cleaned.text, /\[CUSTOMER_1\]/);
+  assert.match(cleaned.text, /\[INVOICE_1\]/);
+  assert.match(cleaned.text, /\[AMOUNT_1\]/);
+  assert.match(cleaned.text, /\[DATE_1\]/);
+  assert.match(cleaned.text, /\[EMAIL_1\]/);
+  assert.match(cleaned.text, /\[PHONE_1\]/);
+  for (const raw of ['Acme Ltd', 'INV-1003', '4,500.00', '2026-09-19', 'billing@acme.test', '415-555-0134']) {
+    assert.ok(!cleaned.text.includes(raw), `raw value leaked: ${raw}`);
+  }
+});
+
+test('keeps one placeholder per distinct value inside a trace, so arithmetic stays readable', () => {
+  const cleaned = cleanTrace({
+    text: { answer: 'Office costs rose: 1,800.00 - 800.00 = 1,000.00, then 1,800.00 again.' },
+    amountCents: [180_000, 80_000, 100_000],
+    currency: 'USD',
+  });
+  assert.match(cleaned.text, /\[AMOUNT_1\] - \[AMOUNT_2\] = \[AMOUNT_3\], then \[AMOUNT_1\] again/);
+  assert.deepEqual(cleaned.placeholdersByType, { AMOUNT: 3 });
+});
+
+test('removes credentials and payment cards entirely — they never become placeholders', () => {
+  const cleaned = cleanTrace({
+    text: {
+      answer: 'Use api_key=sk_live_51H8xyzABCdef123456 and card 4111 1111 1111 1111. Bearer abcdefghijklmnop1234567890.',
+    },
+  });
+  assert.equal(cleaned.credentialsRemoved, 3);
+  assert.doesNotMatch(cleaned.text, /sk_live|4111|Bearer|abcdefghijklmnop/);
+  assert.equal(placeholdersIn(cleaned.text).length, 0, 'a credential must not leave a placeholder behind');
+});
+
+test('cleans Hebrew and mixed Hebrew/English text', () => {
+  const cleaned = cleanTrace({
+    text: {
+      question: 'האם Acme Ltd שילמה את INV-1003 בסך 4,500.00 ₪? הטלפון 050-123-4567 ות.ז 123456782.',
+      answer: 'כן. Office Mart שלחה חשבונית B-203. חשבון Bank מושפע.',
+    },
+    books,
+    amountCents: [450_000],
+    currency: 'ILS',
+  });
+  assert.match(cleaned.text, /\[CUSTOMER_1\]/);
+  assert.match(cleaned.text, /\[INVOICE_1\]/);
+  assert.match(cleaned.text, /\[AMOUNT_1\]/);
+  assert.match(cleaned.text, /\[PHONE_1\]/);
+  assert.match(cleaned.text, /\[GOV_ID_1\]/);
+  assert.match(cleaned.text, /\[VENDOR_1\]/);
+  assert.match(cleaned.text, /\[BILL_1\]/);
+  assert.match(cleaned.text, /\[ACCOUNT_1\]/);
+  for (const raw of ['Acme Ltd', 'INV-1003', '4,500.00', '050-123-4567', '123456782', 'Office Mart', 'B-203']) {
+    assert.ok(!cleaned.text.includes(raw), `raw value leaked: ${raw}`);
+  }
+  assert.match(cleaned.text, /האם/, 'ordinary Hebrew words stay readable');
+});
+
+test('a cleaner failure means metadata only, never raw text', () => {
+  const ok = cleanForStorage({ text: { question: 'hello' }, books });
+  assert.equal(ok.mode, 'cleaned');
+  if (ok.mode === 'cleaned') assert.equal(ok.cleaned.text, 'Question: hello');
+  const failed = cleanForStorage({ text: { question: 42 as unknown as string } });
+  assert.deepEqual(failed, { mode: 'metadata-only', errorCode: 'CLEANING_FAILED' });
+});
+
+test('tools never hand their arguments or results to storage', () => {
+  const sanitized = sanitizeTraceEvent({
+    executionId: 'exec-1',
+    toolCalls: [{ name: 'get_record', arguments: { id: 'inv_1' }, result: { totalCents: 450_000 } }],
+    arguments: { question: 'secret' },
+    result: 'customer name',
+    apiKey: 'sk_live_123',
+    nested: { token: 'abc', model: 'gpt-6-luna' },
+  });
+  assert.deepEqual(sanitized, { executionId: 'exec-1', nested: { model: 'gpt-6-luna' } });
+  assert.equal(JSON.stringify(sanitized).includes('450000'), false);
+});
+
+test('the metadata allowlist keeps only known keys and primitives', () => {
+  const allowed = allowlistMetadata({
+    executionId: 'exec-1', path: 'model', modelCalls: 2, toolsCalled: ['run_report'],
+    question: 'what are my sales?', answerCents: 120_000, nested: { a: 1 }, token: 'abc',
+  });
+  assert.deepEqual(allowed, { executionId: 'exec-1', path: 'model', modelCalls: 2, toolsCalled: ['run_report'] });
+});

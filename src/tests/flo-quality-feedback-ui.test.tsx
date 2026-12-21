@@ -1,0 +1,73 @@
+import './helpers/dom';
+import test, { afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { AssistantMessage } from '../components/intelligence/AssistantMessage';
+
+afterEach(() => cleanup());
+
+const options = {
+  categories: [
+    { id: 'wrong_calculation', label: 'Wrong calculation', he: 'חישוב שגוי' },
+    { id: 'wrong_period', label: 'Wrong period', he: 'תקופה שגויה' },
+  ],
+  decision: { allowed: true, reason: 'allowed', policy: 'members' },
+  retention: {
+    en: { training: 'Your content is never used to train a model.', retention: 'Support content is kept 30 days after the case closes.' },
+    he: { training: 'התוכן שלכם אינו משמש לאימון מודל.', retention: 'תוכן התמיכה נשמר 30 יום אחרי סגירת הפנייה.' },
+  },
+  plan: 'free',
+  diagnosticsPreference: 'default',
+  explanation: { en: 'Anyone in this workspace with a writing role may share content.', he: 'כל מי שיש לו תפקיד כתיבה יכול לשתף תוכן.' },
+};
+
+function stubFetch(decision = options.decision) {
+  const calls: Array<{ path: string; body?: Record<string, unknown> }> = [];
+  globalThis.fetch = (async (input, init) => {
+    const path = String(input);
+    calls.push({ path, body: init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : undefined });
+    if (path.endsWith('/flo/feedback/options')) return Response.json({ ...options, decision });
+    if (path.endsWith('/flo/feedback')) return Response.json({ feedbackId: 'flo-feedback-1', ticketId: 'feedback-abcd1234', reference: 'ABCD1234' }, { status: 201 });
+    return Response.json({ message: 'missing' }, { status: 404 });
+  }) as typeof fetch;
+  return calls;
+}
+
+const answer = { id: 1, role: 'assistant' as const, text: 'Yes — INV-1003 was paid.', executionId: 'flo-exec-9' };
+
+test('an answer with an execution id can be rated; the dialog sends only what was ticked', async () => {
+  const calls = stubFetch();
+  render(<AssistantMessage message={answer} question="Was INV-1003 paid?" workspaceId="w" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Not helpful' }));
+  assert.ok(await screen.findByRole('dialog'));
+  await waitFor(() => assert.ok(screen.getByText('Wrong calculation')));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Wrong calculation' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /Your question and Flo’s answer/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  assert.ok(await screen.findByText(/ABCD1234/));
+  const post = calls.find(call => call.path.endsWith('/flo/feedback') && call.body);
+  assert.ok(post?.body);
+  assert.equal(post.body.executionId, 'flo-exec-9');
+  assert.equal(post.body.rating, 'down');
+  assert.deepEqual(post.body.categories, ['wrong_calculation']);
+  assert.deepEqual(post.body.share, { diagnostics: true, questionAndAnswer: true, previousMessages: false, selectedAccountingDetails: false });
+  assert.deepEqual(post.body.sharedText, { questionAndAnswer: { question: 'Was INV-1003 paid?', answer: 'Yes — INV-1003 was paid.' } });
+});
+
+test('an answer with no execution id has no thumbs: there is nothing to attach a rating to', () => {
+  render(<AssistantMessage message={{ id: 2, role: 'assistant', text: 'Hello' }} workspaceId="w" />);
+  assert.equal(screen.queryByRole('button', { name: 'Helpful' }), null);
+  assert.equal(screen.queryByRole('button', { name: 'Not helpful' }), null);
+});
+
+test('a workspace policy that forbids sharing disables the content box and says why', async () => {
+  stubFetch({ allowed: false, reason: 'policy-off', policy: 'off' });
+  render(<AssistantMessage message={answer} question="Was INV-1003 paid?" workspaceId="w" />);
+  fireEvent.click(screen.getByRole('button', { name: 'Not helpful' }));
+  assert.ok(await screen.findByRole('dialog'));
+  await waitFor(() => assert.ok(screen.getByText(/does not allow sharing book content/i)));
+  const box = screen.getByRole('checkbox', { name: /Your question and Flo’s answer/ }) as HTMLInputElement;
+  assert.equal(box.disabled, true);
+  assert.equal(box.checked, false);
+});

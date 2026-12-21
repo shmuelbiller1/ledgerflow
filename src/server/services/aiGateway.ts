@@ -33,6 +33,10 @@ export function allowedPayload(task: string, payload: Record<string, unknown>): 
 
 export interface AiCallTrace {
   model: string;
+  /** The model the caller asked for (equal to `model` unless a client maps one name to another). */
+  requestedModel?: string;
+  /** Provider-reported model revision, when the provider returns one (e.g. an OpenAI `model` field). */
+  providerRevision?: string;
   inputTokens: number;
   outputTokens: number;
   /** Input tokens the provider served from its prompt cache (part of inputTokens) */
@@ -59,7 +63,7 @@ export function tracedClient<T extends object>(client: T | null, traces: AiCallT
     async generateContent(req) {
       const started = now();
       try {
-        const result = await inner.generateContent(req) as GenerateResult;
+        const result = await inner.generateContent(req) as GenerateResult & { model?: unknown };
         const usage = result?.usageMetadata;
         const tokenCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
         const inputTokens = tokenCount(usage?.promptTokenCount) ? usage.promptTokenCount : 0;
@@ -71,7 +75,9 @@ export function tracedClient<T extends object>(client: T | null, traces: AiCallT
         const cost = complete ? callCostCents(req.model, new Date().toISOString().slice(0, 10), inputTokens, outputTokens, cachedInputTokens) : undefined;
         const reported = result?.providerCostCents;
         const providerCost = typeof reported === 'number' && Number.isFinite(reported) && reported >= 0 ? reported : undefined;
-        traces.push({ model: req.model, inputTokens, outputTokens, ...(cachedInputTokens && complete ? { cachedInputTokens } : {}),
+        const revision = typeof result?.model === 'string' && result.model ? result.model : undefined;
+        traces.push({ model: req.model, requestedModel: req.model, ...(revision ? { providerRevision: revision } : {}),
+          inputTokens, outputTokens, ...(cachedInputTokens && complete ? { cachedInputTokens } : {}),
           ...(!complete ? { tokenUsageIncomplete: true as const } : {}),
           ...(providerCost === undefined ? {} : { providerCostCents: providerCost }),
           ms: Math.round(now() - started), ...(cost === undefined ? {} : { costCents: cost }), ok: true });
@@ -79,7 +85,7 @@ export function tracedClient<T extends object>(client: T | null, traces: AiCallT
       } catch (err) {
         const reported = err && typeof err === 'object' && 'providerCostCents' in err ? err.providerCostCents : undefined;
         const providerCost = typeof reported === 'number' && Number.isFinite(reported) && reported >= 0 ? reported : undefined;
-        traces.push({ model: req.model, inputTokens: 0, outputTokens: 0, tokenUsageIncomplete: true, ms: Math.round(now() - started), ok: false,
+        traces.push({ model: req.model, requestedModel: req.model, inputTokens: 0, outputTokens: 0, tokenUsageIncomplete: true, ms: Math.round(now() - started), ok: false,
           ...(providerCost === undefined ? {} : { providerCostCents: providerCost }) });
         throw err;
       }

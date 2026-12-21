@@ -84,7 +84,7 @@ function useSystemCommandCenterModel() {
   // Directory query generation (review P2): a filter change supersedes every in-flight page, so a
   // slow older response may neither overwrite the list/cursor nor append stale rows.
   const usersFetchSeq = useRef(0);
-  const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit'>('workspaces');
+  const [activeMainTab, setActiveMainTab] = useState<'workspaces' | 'users' | 'global' | 'lexicon' | 'audit' | 'flo'>('workspaces');
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [savingUser, setSavingUser] = useState(false);
   // #1335 E15: the editor only carries operations that are actually enforced (role; suspension and

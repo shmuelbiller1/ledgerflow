@@ -262,6 +262,50 @@
       "path": "/api/v1/admin/error-logs"
     },
     {
+      "method": "GET",
+      "path": "/api/v1/admin/flo/access-log"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/flo/emergency"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/flo/emergency"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/flo/emergency/:grantId/revoke"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/flo/executions/:executionId"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/flo/executions/:executionId/diagnostics"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/flo/feedback"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/flo/feedback/:feedbackId/content"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/flo/opportunities/:id/decision"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/flo/opportunities/:id/regression"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/flo/overview"
+    },
+    {
       "method": "POST",
       "path": "/api/v1/admin/give-access"
     },
@@ -1327,6 +1371,26 @@
     },
     {
       "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/flo/feedback"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/workspaces/:workspaceId/flo/feedback/options"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/flo/preferences/content-sharing"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/flo/preferences/diagnostics"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/flo/proposals/outcome"
+    },
+    {
+      "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/import-maps"
     },
     {
@@ -1782,7 +1846,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "bff9b9af966422b342bb3b027db01d33351c2362",
+  "sourceRevision": "0288735d3607dd997a1c6e8e311c25b9f608a033",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -12656,6 +12720,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -13039,6 +13105,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -13422,6 +13490,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -13805,6 +13875,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -14188,6 +14260,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -14571,6 +14645,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -14954,6 +15030,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -15337,6 +15415,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -15720,6 +15800,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -16103,6 +16185,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -17410,6 +17494,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -17793,6 +17879,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -18176,6 +18264,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -18559,6 +18649,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -18942,6 +19034,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -19325,6 +19419,8 @@
         "src/tests/extensibility-guardrails.test.ts",
         "src/tests/f12-f31-listener-and-dashboard-leak.test.tsx",
         "src/tests/flo-day-plan.test.ts",
+        "src/tests/flo-quality-routes.test.ts",
+        "src/tests/flo-quality-store.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo11-other-record-links.test.tsx",
         "src/tests/flo11-party-direct-lookup.test.tsx",
@@ -32905,6 +33001,30 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/server/routes/floQualityRoutes.ts:app.use '/api/v1/workspaces/:workspaceId/flo'#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 404,
+      "operation": "app.use '/api/v1/workspaces/:workspaceId/flo'",
+      "fingerprint": "eb3710855cc033d9260f960a10216208a16667486695c770a334eb75af7aaeb1",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/api/v1/workspaces/:workspaceId/flo'",
+        "middleware": [
+          "signIn",
+          "createFloQualityPersonRouter(live)"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/routes/inventoryRoutes.ts:router.use '/landed-cost'#1",
       "kind": "express-mount",
       "source": "src/server/routes/inventoryRoutes.ts",
@@ -33308,7 +33428,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 503,
+      "line": 524,
       "operation": "app.use '/api/v1/sandboxes'",
       "fingerprint": "40725a598bbd841983cdccd49fb9088585d637f5a2a24f62d801b670fd3d27b2",
       "policy": "route-unreviewed",
@@ -33345,7 +33465,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:app.use '/api/v1/workspaces/:workspaceId/sandboxes'#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 502,
+      "line": 523,
       "operation": "app.use '/api/v1/workspaces/:workspaceId/sandboxes'",
       "fingerprint": "9fedfa198d042844fcdc53a016d8b679360e6f057c3c32ecd43cd55239ee15d6",
       "policy": "route-unreviewed",
@@ -33383,7 +33503,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use (pathless middleware)#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 392,
+      "line": 407,
       "operation": "router.use (pathless middleware)",
       "fingerprint": "b4e1cd4b65e4449b6f71a54f8f92c1ee8c45ca63fc05d2f6ebed79a80f37fbb3",
       "policy": "route-unreviewed",
@@ -33416,7 +33536,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 490,
+      "line": 511,
       "operation": "router.use (pathless middleware)",
       "fingerprint": "99391b4e123fd6a6fc4e31955eeafb5c76b8afc8ddf9dab03fc1e679ec4ba371",
       "policy": "route-unreviewed",
@@ -33451,7 +33571,7 @@
       "id": "express-mount:src/server/routes/sandboxRoutes.ts:router.use `/:sandboxId/${source}`#1",
       "kind": "express-mount",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 150,
+      "line": 165,
       "operation": "router.use `/:sandboxId/${source}`",
       "fingerprint": "d6d30c22d037d1ed5281b1ad25c4beb187c0cbf0406ce3e41ae0e1c4824bd788",
       "policy": "route-unreviewed",
@@ -41282,6 +41402,409 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/access-log'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 285,
+      "operation": "app.get '/api/v1/admin/flo/access-log'",
+      "fingerprint": "33b96630b7dab9827f50855110d8b1e84c421a4ec9c9869bc3f46624fd6b7a46",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/flo/access-log'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "listAccessLog",
+          "logFloAccess",
+          "verifyAccessLogChain"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/emergency'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 295,
+      "operation": "app.get '/api/v1/admin/flo/emergency'",
+      "fingerprint": "f9eb820ee13b6322e2006eee4340a029f2d5338c7ad4a81a938d3cc6090ad569",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/flo/emergency'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/executions/:executionId'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 220,
+      "operation": "app.get '/api/v1/admin/flo/executions/:executionId'",
+      "fingerprint": "a243eb344841ee86acff904077ac123b627031830a3bc610a8b3caf156dfc52c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/flo/executions/:executionId'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "logFloAccess"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/executions/:executionId/diagnostics'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 239,
+      "operation": "app.get '/api/v1/admin/flo/executions/:executionId/diagnostics'",
+      "fingerprint": "dca52a637f4726bdd955ea505dc54f0be3beecaca570954f63c15eec024e97bf",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/flo/executions/:executionId/diagnostics'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/feedback'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 252,
+      "operation": "app.get '/api/v1/admin/flo/feedback'",
+      "fingerprint": "712969925eb1c84574722f78021e0136e7a290cbcc9adddba8e63cd515f52328",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/flo/feedback'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "logFloAccess"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/feedback/:feedbackId/content'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 272,
+      "operation": "app.get '/api/v1/admin/flo/feedback/:feedbackId/content'",
+      "fingerprint": "db3056b32d6e358b39b17d7d38abe7c323dc4beae92669dc4ae02169a1edfce2",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/flo/feedback/:feedbackId/content'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/overview'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 197,
+      "operation": "app.get '/api/v1/admin/flo/overview'",
+      "fingerprint": "f6174f2b4fc77a6c6913c33356aeda27f44c5cd094d02f14f19014cd7ca6054d",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/api/v1/admin/flo/overview'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "logFloAccess"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:app.post '/api/v1/admin/flo/emergency'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 302,
+      "operation": "app.post '/api/v1/admin/flo/emergency'",
+      "fingerprint": "e0aee02821fc07956ca6354b6077481221c59f1be483fe3182b42cdcef2c1198",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/flo/emergency'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "new Date(user.auth_time * 1000).toISOString",
+          "z.object({ workspaceId: z.string().min(1).max(128), ticket: z.string().min(3).max(200), reason: z.string().min(3).max(40), justification: z.string().min(30).max(2000), minutes: z.union([z.literal(5), z.literal(15), z.literal(30)]), resource: z.string().min(1).max(200).optional(), approverUid: z.string().min(1).max(128), authenticatedAt: z.string().max(40).optional(), }).strict",
+          "z.object({ workspaceId: z.string().min(1).max(128), ticket: z.string().min(3).max(200), reason: z.string().min(3).max(40), justification: z.string().min(30).max(2000), minutes: z.union([z.literal(5), z.literal(15), z.literal(30)]), resource: z.string().min(1).max(200).optional(), approverUid: z.string().min(1).max(128), authenticatedAt: z.string().max(40).optional(), }).strict().safeParse"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:app.post '/api/v1/admin/flo/emergency/:grantId/revoke'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 329,
+      "operation": "app.post '/api/v1/admin/flo/emergency/:grantId/revoke'",
+      "fingerprint": "fa07849778ed8c5938da9501bc3519e92798147c97d841c93d089b22468c43c6",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/flo/emergency/:grantId/revoke'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:app.post '/api/v1/admin/flo/opportunities/:id/decision'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 340,
+      "operation": "app.post '/api/v1/admin/flo/opportunities/:id/decision'",
+      "fingerprint": "898d4b1837d187e146386eb4a0c7d6e4c17d035a484eac07d24e8eca117a2972",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/flo/opportunities/:id/decision'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "logFloAccess"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:app.post '/api/v1/admin/flo/opportunities/:id/regression'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 363,
+      "operation": "app.post '/api/v1/admin/flo/opportunities/:id/regression'",
+      "fingerprint": "b279274b27aba26430fa25f7bcc7c604fa3ec265a1ff3ef2ee77b326337e5ef2",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/api/v1/admin/flo/opportunities/:id/regression'",
+        "middleware": [
+          "authenticate",
+          "requireAdmin"
+        ],
+        "guardCallCandidates": [
+          "logFloAccess"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:router.get '/feedback/options'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 106,
+      "operation": "router.get '/feedback/options'",
+      "fingerprint": "5ad6a0bb767023deb6ce17621338a72e8bbc8f2ce7d9c6ad33cdbb3cb194418c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "GET",
+        "pathExpression": "'/feedback/options'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "memberWorkspace"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:router.post '/feedback'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 125,
+      "operation": "router.post '/feedback'",
+      "fingerprint": "e6c7ff2b3bfed582844457d41accb17609a9ce5062d417d55a36735e9f0504fc",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/feedback'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "memberWorkspace"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:router.post '/preferences/content-sharing'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 160,
+      "operation": "router.post '/preferences/content-sharing'",
+      "fingerprint": "b8fd2607c38d271ba6add6dc2edd4c8ebd48374f787afc997dc50722649ecbc9",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/preferences/content-sharing'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "auditFloAccess",
+          "auditFloAccess(live, { actorUid: uid, actorEmail: requestUser(req).email ?? '', action: 'flo.content_sharing_policy', workspaceId, details: `Flo content sharing set to ${parsed.data.value}`, }).catch",
+          "memberWorkspace",
+          "z.object({ value: z.enum(['members', 'managers', 'off']) }).strict",
+          "z.object({ value: z.enum(['members', 'managers', 'off']) }).strict().safeParse"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:router.post '/preferences/diagnostics'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 145,
+      "operation": "router.post '/preferences/diagnostics'",
+      "fingerprint": "a7c98eb09adb6c51a6d035491c5a749d9a57bee30cba7300c035bf53c42eee25",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/preferences/diagnostics'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "auditFloAccess",
+          "auditFloAccess(live, { actorUid: uid, actorEmail: requestUser(req).email ?? '', action: 'flo.diagnostics_preference', workspaceId, details: `Diagnostics preference set to ${parsed.data.value}`, }).catch",
+          "memberWorkspace"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/floQualityRoutes.ts:router.post '/proposals/outcome'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/floQualityRoutes.ts",
+      "line": 179,
+      "operation": "router.post '/proposals/outcome'",
+      "fingerprint": "9a4b3dbdd3079b053836a4b526a34604d8d42df3db3739aea91bfb9f7997ce1a",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/proposals/outcome'",
+        "middleware": [],
+        "guardCallCandidates": [
+          "memberWorkspace"
+        ],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/flo-quality-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-route:src/server/routes/fxRoutes.ts:fxRouter.get '/rate'#1",
       "kind": "express-route",
       "source": "src/server/routes/fxRoutes.ts",
@@ -45126,7 +45649,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.delete '/:sandboxId/steps/:stepId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 372,
+      "line": 387,
       "operation": "router.delete '/:sandboxId/steps/:stepId'",
       "fingerprint": "c311b8a6b6582c2fba102d1853aefbb75182a93bca189c444a73525843f38096",
       "policy": "route-unreviewed",
@@ -45164,7 +45687,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 399,
+      "line": 414,
       "operation": "router.get '/'",
       "fingerprint": "a0814d94812b74e4f092f0698f085e9aacb596f5674eb7b928c8083b052f5b9a",
       "policy": "route-unreviewed",
@@ -45202,7 +45725,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 347,
+      "line": 362,
       "operation": "router.get '/:sandboxId'",
       "fingerprint": "a4dc583c173271cf148a495a8ee0b6c08e0275d90be52c10cb8a43d31856a6c5",
       "policy": "route-unreviewed",
@@ -45240,7 +45763,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/assistant/turn/:turnId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 459,
+      "line": 474,
       "operation": "router.get '/:sandboxId/assistant/turn/:turnId'",
       "fingerprint": "8431cfc5376e198bab5173dbe63025f6ffc44350e91d26fb4bf8e9b7548c2be8",
       "policy": "route-unreviewed",
@@ -45276,7 +45799,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/commands'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 349,
+      "line": 364,
       "operation": "router.get '/:sandboxId/commands'",
       "fingerprint": "08cdd2f62010c569dd28ec738274a85879d4fac9b0a0926d3eedc7930eb8f7fd",
       "policy": "route-unreviewed",
@@ -45314,7 +45837,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/records/:collection'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 162,
+      "line": 177,
       "operation": "router.get '/:sandboxId/records/:collection'",
       "fingerprint": "bac7e3a9119ee5a98ead12e031188087669a8f59a9bc3f596aa3a4c7f763bdd8",
       "policy": "route-unreviewed",
@@ -45352,7 +45875,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/records/:collection/:recordId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 179,
+      "line": 194,
       "operation": "router.get '/:sandboxId/records/:collection/:recordId'",
       "fingerprint": "9bc297104e75057d981a196c83b7afd2112e350b965361632b0ce6af51208240",
       "policy": "route-unreviewed",
@@ -45390,7 +45913,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/:sandboxId/tools'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 185,
+      "line": 200,
       "operation": "router.get '/:sandboxId/tools'",
       "fingerprint": "2cab2763600ea9cae09a312a0eff63b114f98cf10edb9eb7811002406d80e3e7",
       "policy": "route-unreviewed",
@@ -45427,7 +45950,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/assistant/turn/:turnId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 458,
+      "line": 473,
       "operation": "router.get '/assistant/turn/:turnId'",
       "fingerprint": "8cd77be84a6e5d02e3d644f43e98c3f1f01afd1c74c781589c2652bd368484eb",
       "policy": "route-unreviewed",
@@ -45463,7 +45986,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/memory'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 423,
+      "line": 438,
       "operation": "router.get '/memory'",
       "fingerprint": "536ad612793c0d82ef22cc44be7b1197b4e74cd8ad22e7fb1eee40c05cf1bcab",
       "policy": "route-unreviewed",
@@ -45501,7 +46024,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/memory/export'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 431,
+      "line": 446,
       "operation": "router.get '/memory/export'",
       "fingerprint": "b4c5f2bed92c825df3a31c9fdd061a9f835bf6df363198193e5ed102d0ca9caf",
       "policy": "route-unreviewed",
@@ -45539,7 +46062,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.get '/remembered'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 418,
+      "line": 433,
       "operation": "router.get '/remembered'",
       "fingerprint": "123ab1593bf114d04315f2d8923470c62882f054d90b26a0e46a237e13a6a9bf",
       "policy": "route-unreviewed",
@@ -45577,7 +46100,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 440,
+      "line": 455,
       "operation": "router.post '/'",
       "fingerprint": "f32a71d18864053d3c61e51dccf6d0fd872e61d4a46a68e8c1a99f3011f7e85f",
       "policy": "route-unreviewed",
@@ -45615,15 +46138,15 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/accept'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 470,
+      "line": 485,
       "operation": "router.post '/:sandboxId/accept'",
-      "fingerprint": "ce7e85467304e03b608809ccbd9a5bb13e2190e3565490f082973e1baeee4a21",
+      "fingerprint": "4c8e4c5e9c07f92d4ae69b9ed36a40ae503b2c9ee3f2fd01748ddecdf10533de",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:sandboxId/accept'",
         "middleware": [
-          "guarded(async (req, res) => { const body = parse(acceptBody, req.body); res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'accept', ...body }, live)); })"
+          "guarded(async (req, res) => { const body = parse(acceptBody, req.body); const { workspaceId } = sandboxScope(req); const review = await reviewSandbox(req, sandboxScope(req), { kind: 'accept', ...body }, live); await recordStepOutcomes(live, workspaceId, review.steps); res.json(review); })"
         ],
         "guardCallCandidates": [
           "reviewSandbox",
@@ -45653,7 +46176,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 461,
+      "line": 476,
       "operation": "router.post '/:sandboxId/assistant/turn'",
       "fingerprint": "d25a2c6634dd7819c1f106aa6b01cb6074503f8cc0ed27b305a0f162b968aa8b",
       "policy": "route-unreviewed",
@@ -45692,15 +46215,15 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 474,
+      "line": 492,
       "operation": "router.post '/:sandboxId/reject'",
-      "fingerprint": "09e2476fa91a4be01ac005b8ebb9461b6c83339833bcc7a81fbc9922cbfccd7d",
+      "fingerprint": "b2fa5b923c0bd7271d668b26675571ee1bd9be1b2e6709e166ffc0a22c5d55f4",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:sandboxId/reject'",
         "middleware": [
-          "guarded(async (req, res) => { const body = parse(rejectBody, req.body); res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'reject', ...body }, live)); })"
+          "guarded(async (req, res) => { const body = parse(rejectBody, req.body); const { workspaceId } = sandboxScope(req); const review = await reviewSandbox(req, sandboxScope(req), { kind: 'reject', ...body }, live); await recordStepOutcomes(live, workspaceId, review.steps); res.json(review); })"
         ],
         "guardCallCandidates": [
           "reviewSandbox",
@@ -45730,7 +46253,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 355,
+      "line": 370,
       "operation": "router.post '/:sandboxId/steps'",
       "fingerprint": "3f0876ce91c3a0a77dead294f509babca738c2852f37136cbee6c49574acd152",
       "policy": "route-unreviewed",
@@ -45768,7 +46291,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/:stepId/undo'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 478,
+      "line": 499,
       "operation": "router.post '/:sandboxId/steps/:stepId/undo'",
       "fingerprint": "1430d5c70c5bcae47620f900df25ea735359c0d0fe24fc95a95c089131419c47",
       "policy": "route-unreviewed",
@@ -45806,7 +46329,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps/batch'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 360,
+      "line": 375,
       "operation": "router.post '/:sandboxId/steps/batch'",
       "fingerprint": "c79db00a8e8978de326a5e386636f4d589fe3c5ee1e5a056a7db97312a56897c",
       "policy": "route-unreviewed",
@@ -45844,7 +46367,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/token'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 446,
+      "line": 461,
       "operation": "router.post '/:sandboxId/token'",
       "fingerprint": "4b4848863c69be85277f00f934569bbdc4f45f77b80ffe3fe766c2a05adb4869",
       "policy": "route-unreviewed",
@@ -45882,7 +46405,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/tools/:tool'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 191,
+      "line": 206,
       "operation": "router.post '/:sandboxId/tools/:tool'",
       "fingerprint": "90256104e8138a9ca5e294cd11d89e52f6900b58506f2422f8387d1ee6b3de88",
       "policy": "route-unreviewed",
@@ -45920,7 +46443,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/assistant/turn'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 451,
+      "line": 466,
       "operation": "router.post '/assistant/turn'",
       "fingerprint": "e2d868c7a3728e43f69c1be7601b76af533923766cf3a3cd31846096c7523352",
       "policy": "route-unreviewed",
@@ -45957,7 +46480,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.put '/:sandboxId/steps/:stepId'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 368,
+      "line": 383,
       "operation": "router.put '/:sandboxId/steps/:stepId'",
       "fingerprint": "482ee66a6b4870667b92b8894f19f5a90b8cb1cf2fe6ac56e7e6c97f9915598f",
       "policy": "route-unreviewed",
@@ -45995,7 +46518,7 @@
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.put '/:sandboxId/steps/order'#1",
       "kind": "express-route",
       "source": "src/server/routes/sandboxRoutes.ts",
-      "line": 364,
+      "line": 379,
       "operation": "router.put '/:sandboxId/steps/order'",
       "fingerprint": "e16ba548d56c0996fe141451a663849af237f5f1201de7051952ec92ee0afe13",
       "policy": "route-unreviewed",
@@ -52307,7 +52830,7 @@
       "id": "outbound-call-candidate:src/server/services/aiGateway.ts:inner.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiGateway.ts",
-      "line": 62,
+      "line": 66,
       "operation": "inner.generateContent",
       "fingerprint": "068102ec2fe0b1bc780a5588ea2c641ee18485379d45b5e7c333c1998077dd2b",
       "policy": "outbound-unreviewed",
@@ -52329,7 +52852,7 @@
       "id": "outbound-call-candidate:src/server/services/aiGateway.ts:inner.generateContent#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/aiGateway.ts",
-      "line": 107,
+      "line": 113,
       "operation": "inner.generateContent",
       "fingerprint": "dc04477686c6dc7a35581b1551e0ec36b6f1389c3ec8ae558c8b23c55d20819f",
       "policy": "outbound-unreviewed",
@@ -52370,7 +52893,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurn.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurn.ts",
-      "line": 266,
+      "line": 324,
       "operation": "client.models.generateContent",
       "fingerprint": "c90b09f796f4ecba33211677d8cdd5f8ed980a6d41c043ae572357d50048680c",
       "policy": "outbound-unreviewed",
@@ -52387,6 +52910,7 @@
         "src/tests/assistant-turn-metric-sbx2.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/figure-check.test.ts",
+        "src/tests/flo-quality-logging-audit.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-bank-match-batch.test.ts"
       ],
@@ -52396,7 +52920,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurn.ts:client.models.generateContent#2",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurn.ts",
-      "line": 301,
+      "line": 387,
       "operation": "client.models.generateContent",
       "fingerprint": "6aa4f83903c230acf56114c21473687eb7e4d06b367e54421d751cac3f8871ee",
       "policy": "outbound-unreviewed",
@@ -52413,6 +52937,7 @@
         "src/tests/assistant-turn-metric-sbx2.test.ts",
         "src/tests/cr7-unpriced-credit.test.ts",
         "src/tests/figure-check.test.ts",
+        "src/tests/flo-quality-logging-audit.test.ts",
         "src/tests/flo11-answer-record-links.test.tsx",
         "src/tests/flo12-bank-match-batch.test.ts"
       ],
@@ -52422,7 +52947,7 @@
       "id": "outbound-call-candidate:src/server/services/assistantTurnHandler.ts:client.models.generateContent#1",
       "kind": "outbound-call-candidate",
       "source": "src/server/services/assistantTurnHandler.ts",
-      "line": 377,
+      "line": 448,
       "operation": "client.models.generateContent",
       "fingerprint": "5743ebae0e94b745e697e15bf6e976e690787c75fb6ca0801cf958453e742ad0",
       "policy": "outbound-unreviewed",
@@ -54411,6 +54936,36 @@
       "line": 18,
       "operation": "public.lf_valid_custom_fields",
       "fingerprint": "ab93d398417eed02db7acc2a1211744cfbca023506c052820ec3889a6b2fa791",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261220120000_flo_quality.sql:public.lf_flo_access_log_immutable#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261220120000_flo_quality.sql",
+      "line": 68,
+      "operation": "public.lf_flo_access_log_immutable",
+      "fingerprint": "6a0ffc5ed82e30a64cf4cdd6f5358fffb2280bfa9feedc93b6aba6058db499be",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261220140000_flo_access_log_pin.sql:public.lf_flo_access_log_immutable#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261220140000_flo_access_log_pin.sql",
+      "line": 7,
+      "operation": "public.lf_flo_access_log_immutable",
+      "fingerprint": "6fa6e1c73813b322d31268c933f85e5ae1ee44614ceeccb393f43631a2034071",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,

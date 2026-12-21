@@ -63,7 +63,18 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   // runner's validation, prepare, handler and audit path (`replayReviewedStep`), and undo calls
   // `runRegisteredCommand` on the step's recorded inverse. They are the proposal door of CMD-1 part 3, not a
   // second way to write the books.
-  const commandRunners = new Set(['executeCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep']);
+  //
+  // `recordFloFeedback`, `writeContentSharingPolicy`, `writeDiagnosticsPreference` and `recordProposalOutcome`
+  // are the FLO-Q (#1456) quality service's single write door (src/server/services/floQualityService.ts).
+  // They write the quality projection — a feedback row with its support case, one preference flag on the
+  // person or the workspace, one proposal outcome — never a ledger, bank or document record, so there is no
+  // book command for them to run through, no period lock and no accounting audit: a command transaction
+  // around them would promise an atomicity with the books that does not exist. They keep their own
+  // execution-keyed identity (a repeated report answers the case it already opened) and every admin read of
+  // what they store writes its own access-log line. The routes that call them are covered by
+  // src/tests/flo-quality-routes.test.ts.
+  const commandRunners = new Set(['executeCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
+    'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome']);
   const visit = (child: ts.Node) => {
     if (ts.isCallExpression(child) && commandRunners.has(callName(child) || '')) found = true;
     if (!found) ts.forEachChild(child, visit);

@@ -27,6 +27,7 @@ import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
 import { createBalanceRouter } from './balanceRoutes';
 import { createReportRouter } from './reportRoutes';
 import { assistantTurnHandler, assistantTurnResultHandler, type TurnDependencies } from '../services/assistantTurnHandler';
+import { recordProposalOutcome } from '../services/floQualityService';
 import { brainRateLimiter, floRouteLimiter } from '../middleware/rateLimiters';
 
 /**
@@ -77,6 +78,20 @@ const guarded = (handler: Handler): express.RequestHandler => async (req, res) =
 };
 
 const param = (req: express.Request, name: string) => String((req.params as Record<string, string>)[name] ?? '');
+
+/**
+ * FLO-Q Phase 3: a step that came from a claimed turn carries that turn's `attemptId`. Once the person
+ * accepts or rejects it, the quality record learns the outcome. A failure here never affects the review.
+ */
+async function recordStepOutcomes(live: Firestore, workspaceId: string,
+  steps: ReadonlyArray<{ id: string; attemptId?: string | null; state: string }>): Promise<void> {
+  for (const step of steps) {
+    if (!step.attemptId) continue;
+    const outcome = step.state === 'accepted' ? 'accepted_unchanged' : step.state === 'rejected' ? 'rejected' : null;
+    if (!outcome) continue;
+    await recordProposalOutcome(live, { workspaceId, executionId: step.attemptId, stepId: step.id, outcome }).catch(() => {});
+  }
+}
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   const parsed = schema.safeParse(body);
@@ -469,11 +484,17 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
   toolRoutes(router, live);
   router.post('/:sandboxId/accept', guarded(async (req, res) => {
     const body = parse(acceptBody, req.body);
-    res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'accept', ...body }, live));
+    const { workspaceId } = sandboxScope(req);
+    const review = await reviewSandbox(req, sandboxScope(req), { kind: 'accept', ...body }, live);
+    await recordStepOutcomes(live, workspaceId, review.steps);
+    res.json(review);
   }));
   router.post('/:sandboxId/reject', guarded(async (req, res) => {
     const body = parse(rejectBody, req.body);
-    res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'reject', ...body }, live));
+    const { workspaceId } = sandboxScope(req);
+    const review = await reviewSandbox(req, sandboxScope(req), { kind: 'reject', ...body }, live);
+    await recordStepOutcomes(live, workspaceId, review.steps);
+    res.json(review);
   }));
   router.post('/:sandboxId/steps/:stepId/undo', guarded(async (req, res) => {
     const { step, outcome } = await undoSandboxStep(req, sandboxScope(req), param(req, 'stepId'), live);

@@ -92,7 +92,8 @@ test('live-book assistant enforces membership, second factor and read-only tools
   assert.match(followup, /Acme/);
   assert.doesNotMatch(followup, /hidden/);
   assert.deepEqual(reads, [{ collection: 'customers', workspace: 'w' }]);
-  assert.deepEqual(writes, ['billingLedgerTraces']);
+  // The turn's financial ledger row and its content-free Flo-Q record; nothing else may be written.
+  assert.deepEqual(writes, ['billingLedgerTraces', 'floExecutions']);
   assert.ok(queries.some(sql => sql.includes('billingLedgerTraces')));
   // Losing membership is checked on every turn, not just when the UI mounts.
   workspace.members = ['owner'];

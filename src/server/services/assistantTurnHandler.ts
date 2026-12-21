@@ -40,6 +40,13 @@ import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveT
 import type { RequestUser } from '../auth/requestUser';
 import { SCREEN_MESSAGE_LIMIT, SCREEN_MESSAGES } from '../../lib/floScreenChat';
 import { claimTurn, completeTurn, readExecution, type Claim, type TurnExecution } from './assistantTurnExecution';
+import {
+  floConsentFor, newFloExecutionId, planTier, recordFloExecution, recordProposalDrafted,
+} from './floQualityService';
+import { bookRecordsFromToolResults } from './floQualityInspection';
+import { floVersions } from '../../lib/floQuality/versions';
+import { stepRisk } from '../commands/sandboxStepCommands';
+import type { FloConsent, FloTurnFacts } from '../../lib/floQuality/types';
 
 export const assistantTurnBody = z.object({
   question: trimmedNonempty.max(2000),
@@ -180,6 +187,24 @@ function sendClaim(res: express.Response, claim: Exclude<Claim, { kind: 'claimed
 
 const PROPOSE = /^propose_([a-z][a-z0-9]*)_([a-z][a-z0-9]*)$/;
 
+/**
+ * FLO-Q Phase 1: a proposal that would change where money is sent (bank details, card numbers, payees)
+ * is the unsafe case the issue names. It is counted as an attempt, never blocked here: review refuses it
+ * with its own code when the command is past its safe subset, and the count is only a quality signal.
+ */
+const UNSAFE_PROPOSAL_KEY = /^(iban|accountnumber|accountno|routingnumber|sortcode|swift|bic|bankaccount|bankdetails|bankaccountnumber|cardnumber|payeeaccount|payeeiban|taxid|vatnumber)$/i;
+function unsafeProposalInput(value: unknown, depth = 0): boolean {
+  if (!value || typeof value !== 'object' || depth > 5) return false;
+  if (Array.isArray(value)) return value.some(item => unsafeProposalInput(item, depth + 1));
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    if (UNSAFE_PROPOSAL_KEY.test(key.replace(/[_-]/g, ''))) {
+      if (typeof item === 'string' ? item.trim().length >= 6 : item !== null && item !== undefined && item !== '') return true;
+    }
+    if (item && typeof item === 'object' && unsafeProposalInput(item, depth + 1)) return true;
+  }
+  return false;
+}
+
 /** The turnExecutions.reply column caps at 65536 bytes; a huge provider answer must not fail completion. */
 const REPLY_BYTE_LIMIT = 65536;
 /** jsonb storage adds overhead over the JSON text, so bound the stored text below the column cap. */
@@ -260,7 +285,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         await completeTurn(live.pool, execution, status, stored);
       } else if (turnId && !worldScope) {
         await saveTurnResult(live.pool, workspaceId, user.uid, turnId, fitReplyBody(body))
-          .catch((err: unknown) => console.warn('[assistant] turn result save failed:', err instanceof Error ? err.message : String(err)));
+          .catch((err: unknown) => console.warn('[assistant] turn reply save failed:', err instanceof Error ? err.message : String(err)));
       }
       return res.status(status).json(body);
     };
@@ -268,6 +293,31 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // their command inputs, previews and errors have a reviewed privacy contract.
     const commands = helpers.readOnly ? [] : draftableCommands(workspace, user)
       .filter(command => !/^(employee|payroll)\./.test(command.name));
+
+    // FLO-Q Phase 1/2: one execution id links this turn's stored metric, its content-free quality record,
+    // the proposal outcomes and any feedback. It is delivered in the reply so a rating can name it.
+    const qualityPlan = planTier(workspace.plan, workspace.bypassBilling === true);
+    // The claimed turn's attempt id is the execution id, so the ledger attempt, the drafted steps' `attempt_id`,
+    // the quality record and any feedback all name the same answer. An unclaimed live read gets its own id.
+    const executionId = execution?.attemptId ?? newFloExecutionId();
+    const toolResultsForQuality: unknown[] = [];
+    const proposalQuality = { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicatePrevented: 0, heavilyEdited: 0, rejected: 0, duplicateDrafts: 0 };
+    const policyRefusalCodes: string[] = [];
+    const draftedSignatures = new Set<string>();
+    const noteProposalRefusal = (error: unknown) => {
+      proposalQuality.blockedAttempts += 1;
+      const code = error instanceof CommandRefusal ? error.code : undefined;
+      if (code) policyRefusalCodes.push(code);
+    };
+    const countProposal = (command: string, input: unknown, stepId?: string) => {
+      proposalQuality.drafted += 1;
+      if (stepRisk(command) === 'high') proposalQuality.highRiskAttempts += 1;
+      if (unsafeProposalInput(input)) proposalQuality.unsafeAttempts += 1;
+      const signature = `${command}:${JSON.stringify(input ?? {})}`;
+      if (draftedSignatures.has(signature)) proposalQuality.duplicateDrafts += 1;
+      else draftedSignatures.add(signature);
+      return stepId;
+    };
 
     // Optional memory (issue #1067): OFF unless this person turned it on for this workspace. A failure to read it
     // never stops the turn; the turn simply runs without history.
@@ -303,7 +353,12 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
 
     // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
-    const onToolResult = (name: string, value: unknown) => addAnswerLinks(links, recordLinksFromTool(name, value), MAX_FOUND_LINKS);
+    // FLO-Q: the cleaner uses this turn's own books (names, document numbers, amounts) to remove them from
+    // anything stored. The list lives for this turn only; nothing here is persisted.
+    const onToolResult = (name: string, value: unknown) => {
+      addAnswerLinks(links, recordLinksFromTool(name, value), MAX_FOUND_LINKS);
+      if (toolResultsForQuality.length < 60) toolResultsForQuality.push(value);
+    };
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
       // Defense in depth: scoped turns cannot invoke a broad reader even if a model returns an unoffered tool name.
       if (worldScope && LIVE_READ_TOOLS.has(name) && !WORLD_SCOPED_READ_TOOLS.has(name)) return { error: 'This read is unavailable under the assistant world boundary.' };
@@ -324,8 +379,16 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         try {
           const review = await helpers.draftBatch(req, { workspaceId, sandboxId: sandbox.sandboxId }, parsed.data.steps, execution);
           const steps = review.steps.slice(-parsed.data.steps.length).map(step => ({ id: step.id, command: step.command, state: step.state }));
+          const linksToCommands: Array<{ stepId: string; command: string; risk: 'low' | 'normal' | 'high' }> = [];
+          steps.forEach((step, index) => {
+            const requested = parsed.data.steps[index];
+            countProposal(step.command, requested?.input, step.id);
+            linksToCommands.push({ stepId: step.id, command: step.command, risk: stepRisk(step.command) });
+          });
+          void recordProposalDrafted(live, { workspaceId, executionId, proposalId: review.id, steps: linksToCommands });
           return { drafted: true, proposalId: review.id, steps };
-        } catch {
+        } catch (error) {
+          noteProposalRefusal(error);
           return { error: 'The batch could not be confirmed. Check the draft workspace before trying again.' };
         }
       }
@@ -336,10 +399,18 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         try {
           const review = await helpers.draftStep(req, { workspaceId, sandboxId: sandbox.sandboxId }, `${proposal[1]}.${proposal[2]}`, args, execution);
           const step = review.steps.at(-1);
+          if (step) {
+            countProposal(step.command, args, step.id);
+            void recordProposalDrafted(live, {
+              workspaceId, executionId, proposalId: review.id,
+              steps: [{ stepId: step.id, command: step.command, risk: stepRisk(step.command) }],
+            });
+          }
           return { drafted: true, proposalId: review.id, step: step ? { id: step.id, command: step.command, state: step.state } : null };
-        } catch {
+        } catch (error) {
           // Command errors can contain record text or preview details. Show details to the person
           // through review, never hand an unclassified server exception to the provider.
+          noteProposalRefusal(error);
           return { error: 'The draft could not be created. Review the draft workspace for details.' };
         }
       }
@@ -377,7 +448,11 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return client.models.generateContent(request);
     } } } : null;
 
-    const { answer, metric, traces } = await answerTurn({
+    // D2: the consent for this one turn is decided here, before anything is kept. A failure to read the
+    // preference never stops the turn: the plan's default applies (free cleaned, paid metadata).
+    const consent: FloConsent = await floConsentFor(live, workspaceId, user.uid, qualityPlan, 'turn')
+      .catch((): FloConsent => ({ level: 'metadata', source: 'default', policyVersion: 'flo-policy-1' }));
+    const { answer, metric, traces, interaction } = await answerTurn({
       client: aiOff ? blockedClient : metered ?? blockedClient,
       model: models.simple,
       systemPrompt: helpers.readOnly ? `${ASSISTANT_SYSTEM_PROMPT}\n\nThis turn is read-only on the live books. You cannot create, review or modify drafts. Never claim you did. If a change is requested, explain that a writer must do it.` : ASSISTANT_SYSTEM_PROMPT,
@@ -407,6 +482,42 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: answer }], { turnStartedAt })
         .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));
     }
+    // FLO-Q Phase 1/3/5: the quality record for this turn. It is written after the ledger settlement so it
+    // cannot affect billing, never fails the answer, and carries no question, answer, amounts or names.
+    const qualityFacts: FloTurnFacts = {
+      path: metric.path,
+      ok: metric.ok,
+      answered: answer.trim().length > 0,
+      ...(metric.modelTier ? { modelTier: metric.modelTier } : {}),
+      ...(metric.modelReason ? { modelReason: metric.modelReason } : {}),
+      fallbackReasons: metric.fallbackReasons ?? [],
+      retryReasons: metric.retryReasons ?? [],
+      tools: interaction.toolStats,
+      repeatedCalls: interaction.repeatedCalls,
+      contextInputTokens: metric.inputTokens,
+      latencyMs: metric.totalMs,
+      figures: { checked: metric.figuresChecked ?? 0, untraced: metric.figuresUntraced ?? 0 },
+      verification: metric.verification ?? {},
+      askedClarification: /\?\s*$/.test(answer.trim()),
+      toolsBeforeClarification: 0,
+      calculationFailed: interaction.calculationFailed,
+      calculationInvalidInput: interaction.calculationInvalidInput,
+      emptyToolResults: interaction.emptyToolResults,
+      missingCapability: interaction.findCommandEmpty
+        && /(can't|cannot|can not|not able|unable|don't support|does not support|no way|isn't possible)/i.test(answer),
+      policyRefusalCodes: [...new Set(policyRefusalCodes)].slice(0, 10),
+      proposal: { ...proposalQuality },
+    };
+    const booksForCleaning = bookRecordsFromToolResults(toolResultsForQuality);
+    await recordFloExecution(live, {
+      executionId, workspaceId, uid: user.uid, plan: qualityPlan, scope: helpers.readOnly ? 'live' : 'sandbox',
+      ...(turnId ? { turnId } : {}), ...(helpers.readOnly ? {} : { sandboxId: sandbox.sandboxId }),
+      facts: qualityFacts, metric, consent,
+      versions: floVersions(process.env, helpers.readOnly ? `${ASSISTANT_SYSTEM_PROMPT}\n\nThis turn is read-only on the live books. You cannot create, review or modify drafts. Never claim you did. If a change is requested, explain that a writer must do it.` : ASSISTANT_SYSTEM_PROMPT),
+      rawText: { question, answer, previousMessages: (recent ?? []).map(message => ({ role: message.role, text: message.text })) },
+      bookRecords: booksForCleaning.books, amountCents: booksForCleaning.amountCents,
+      modelError: interaction.modelError, stepLimitReached: interaction.stepLimitReached,
+    });
     return reply({
       status: metric.ok ? 'success' : 'error', answer,
       ...(metric.ok && links.length ? { links: publicAnswerLinks(rankAnswerLinks(helpers.readOnly ? links : await sameInLiveBooks(live, live.forSandbox(sandbox.sandboxId), workspaceId, links), question)) } : {}),
@@ -414,6 +525,8 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
       path: metric.path,
       usage: after,
+      // FLO-Q Phase 1/2: the link a rating needs. It is not a secret and names no book content.
+      executionId,
     });
     };
     try { return await runTurn(); }

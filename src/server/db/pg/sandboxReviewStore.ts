@@ -19,6 +19,8 @@ export interface StoredStep {
   id: string;
   position: number;
   command: string;
+  /** FLO-Q: the turn attempt that drafted this step, when a claimed assistant turn did. */
+  attemptId?: string | null;
   input: unknown;
   recordIds: RecordRef[];
   dependencies: RecordVersion[];
@@ -52,19 +54,21 @@ export async function lockBinding(runner: Runner, binding: SandboxBinding): Prom
 
 export async function stepsOf(runner: Runner, id: string): Promise<StoredStep[]> {
   return (await runner.query<StoredStep>(`select id, position, command_name as command, input, state, preview, inverse,
-    record_ids as "recordIds", dependencies, failure_reason as "failureReason"
+    record_ids as "recordIds", dependencies, failure_reason as "failureReason", attempt_id as "attemptId"
     from sandbox."sandboxSteps" where sandbox_id = $1 order by position`, [id])).rows;
 }
 
 export async function saveStep(runner: Runner, id: string, step: StoredStep): Promise<void> {
   await runner.query(`insert into sandbox."sandboxSteps"
-    (sandbox_id, id, position, command_name, input, record_ids, dependencies, preview, state, failure_reason, inverse)
-    values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+    (sandbox_id, id, position, command_name, input, record_ids, dependencies, preview, state, failure_reason, inverse, attempt_id)
+    values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
     on conflict (sandbox_id, id) do update set position = excluded.position, input = excluded.input,
       record_ids = excluded.record_ids, dependencies = excluded.dependencies, preview = excluded.preview,
-      state = excluded.state, failure_reason = excluded.failure_reason, inverse = excluded.inverse`, [id, step.id,
+      state = excluded.state, failure_reason = excluded.failure_reason, inverse = excluded.inverse,
+      attempt_id = coalesce(excluded.attempt_id, sandbox."sandboxSteps".attempt_id)`, [id, step.id,
     step.position, step.command, JSON.stringify(step.input), JSON.stringify(step.recordIds), JSON.stringify(step.dependencies),
-    JSON.stringify(step.preview), step.state, step.failureReason, step.inverse ? JSON.stringify(step.inverse) : null]);
+    JSON.stringify(step.preview), step.state, step.failureReason, step.inverse ? JSON.stringify(step.inverse) : null,
+    step.attemptId ?? null]);
 }
 
 /** All physical writes come from reviewed steps. Clear just the manifest's collections. */

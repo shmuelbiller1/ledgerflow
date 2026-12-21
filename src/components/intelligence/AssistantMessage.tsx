@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import Markdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { BookOpenCheck, Check, Copy, ExternalLink, Sparkles } from 'lucide-react';
+import { BookOpenCheck, Check, Copy, ExternalLink, Sparkles, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { ASSISTANT_NAME, sourceLabel, type AnswerSource } from '../../config/assistantIdentity';
 import { useAssistantText, type AssistantString } from './assistantText';
 import { answerLinkHash, type AnswerLink } from '../../lib/assistantRecordLinks';
+import { FloFeedbackDialog } from './FloFeedbackDialog';
 
-export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; links?: AnswerLink[] }
+export interface ChatMessage { id: number; role: 'user' | 'assistant'; text: string; source?: AnswerSource; page?: string; links?: AnswerLink[]; executionId?: string }
 
 /**
  * A-287: the model's Markdown, rendered safely. Raw HTML in an answer is never rendered (react-markdown drops it
@@ -53,8 +54,10 @@ export function AnswerBadge({ source }: { source: AnswerSource }) {
 }
 
 /** One message: the person's on the right, the assistant's on the left with its source badge and a copy button. */
-export function AssistantMessage({ message }: { message: ChatMessage }) {
+export function AssistantMessage({ message, question, workspaceId }: { message: ChatMessage; question?: string; workspaceId?: string }) {
   const [copied, setCopied] = useState(false);
+  const [rating, setRating] = useState<'up' | 'down' | null>(null);
+  const [feedback, setFeedback] = useState<'up' | 'down' | null>(null);
   const t = useAssistantText();
   if (message.role === 'user') {
     return <div className="flex justify-end">
@@ -79,12 +82,28 @@ export function AssistantMessage({ message }: { message: ChatMessage }) {
         {message.links?.map(l => <a key={`${l.type}:${l.id}`} href={`${window.location.pathname}${answerLinkHash(l)}`} target="_blank" rel="noopener noreferrer" className="block">{(() => { const [before, after] = t('Open {record} in a new tab').split('{record}'); return <>{before}<bdi>{l.label}</bdi>{after}</>; })()}</a>)}</div>
       <div className="flex flex-wrap items-end justify-between gap-2">
         {message.source && <AnswerBadge source={message.source} />}
-        <button type="button" onClick={() => void copy()} aria-label={t('Copy this answer')} title={t('Copy this answer')}
-          className="mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]">
-          {copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}
-          <span className="sr-only" aria-live="polite">{copied ? t('Copied') : ''}</span>
-        </button>
+        <div className="flex items-center gap-1">
+          {message.executionId && workspaceId && <>
+            <button type="button" onClick={() => setFeedback('up')} aria-label={t('Helpful')} title={t('Helpful')} aria-pressed={rating === 'up'}
+              className={`option-state mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)] ${rating === 'up' ? 'text-emerald-700 dark:text-emerald-300' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}>
+              <ThumbsUp aria-hidden="true" size={16} />
+            </button>
+            <button type="button" onClick={() => setFeedback('down')} aria-label={t('Not helpful')} title={t('Not helpful')} aria-pressed={rating === 'down'}
+              className={`option-state mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-[var(--elevated)] ${rating === 'down' ? 'text-red-700 dark:text-red-300' : 'text-[var(--muted)] hover:text-[var(--text)]'}`}>
+              <ThumbsDown aria-hidden="true" size={16} />
+            </button>
+          </>}
+          <button type="button" onClick={() => void copy()} aria-label={t('Copy this answer')} title={t('Copy this answer')}
+            className="mt-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:bg-[var(--elevated)] hover:text-[var(--text)]">
+            {copied ? <Check aria-hidden="true" size={16} /> : <Copy aria-hidden="true" size={16} />}
+            <span className="sr-only" aria-live="polite">{copied ? t('Copied') : ''}</span>
+          </button>
+        </div>
       </div>
+      {feedback && message.executionId && workspaceId && <FloFeedbackDialog
+        workspaceId={workspaceId} executionId={message.executionId} rating={feedback}
+        {...(question ? { question } : {})} answer={message.text}
+        onClose={() => setFeedback(null)} onSubmitted={value => setRating(value)} />}
     </div>
   </div>;
 }

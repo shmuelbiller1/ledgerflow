@@ -25665,13 +25665,13 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/accept'#1",
-      "fingerprint": "ce7e85467304e03b608809ccbd9a5bb13e2190e3565490f082973e1baeee4a21",
+      "fingerprint": "4c8e4c5e9c07f92d4ae69b9ed36a40ae503b2c9ee3f2fd01748ddecdf10533de",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:sandboxId/accept'",
         "middleware": [
-          "guarded(async (req, res) => { const body = parse(acceptBody, req.body); res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'accept', ...body }, live)); })"
+          "guarded(async (req, res) => { const body = parse(acceptBody, req.body); const { workspaceId } = sandboxScope(req); const review = await reviewSandbox(req, sandboxScope(req), { kind: 'accept', ...body }, live); await recordStepOutcomes(live, workspaceId, review.steps); res.json(review); })"
         ],
         "guardCallCandidates": [
           "reviewSandbox",
@@ -25685,7 +25685,7 @@
         "src/tests/security-sec4-sandbox-agents.test.ts"
       ],
       "assertions": "SEC-2a: A owner accepting B sandbox via A path (404) and B path (403) is refused; B owner reading own sandbox succeeds. SEC-4 (DEF-136/AUTH-09): a stale revision accepts NOTHING (review-changed, drafts pending, live rows unchanged); the current revision applies exactly the selected proposal (live row matches); the assistant router has no accept route and the person route rejects the assistant token (401/403); a replayed accept on the closed binding is 404 and writes nothing; high-risk steps need their own confirmed selection (see the undo pin's suite for the flow).",
-      "reviewedAtRevision": "1847d0f235ba90f886229a6558d43aac156f1084"
+      "reviewedAtRevision": "0288735d3607dd997a1c6e8e311c25b9f608a033"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/assistant/turn'#1",
@@ -25718,13 +25718,13 @@
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/reject'#1",
-      "fingerprint": "09e2476fa91a4be01ac005b8ebb9461b6c83339833bcc7a81fbc9922cbfccd7d",
+      "fingerprint": "b2fa5b923c0bd7271d668b26675571ee1bd9be1b2e6709e166ffc0a22c5d55f4",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:sandboxId/reject'",
         "middleware": [
-          "guarded(async (req, res) => { const body = parse(rejectBody, req.body); res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'reject', ...body }, live)); })"
+          "guarded(async (req, res) => { const body = parse(rejectBody, req.body); const { workspaceId } = sandboxScope(req); const review = await reviewSandbox(req, sandboxScope(req), { kind: 'reject', ...body }, live); await recordStepOutcomes(live, workspaceId, review.steps); res.json(review); })"
         ],
         "guardCallCandidates": [
           "reviewSandbox",
@@ -25737,7 +25737,7 @@
         "src/tests/security-sec4-sandbox-agents.test.ts"
       ],
       "assertions": "SEC-4 (DEF-136): the person's reject-all closes the binding after acceptance; the closed sandbox refuses further accepts.",
-      "reviewedAtRevision": "b0de0463f035df9f36fb269a5e33bdd95ca8421e"
+      "reviewedAtRevision": "0288735d3607dd997a1c6e8e311c25b9f608a033"
     },
     {
       "id": "express-route:src/server/routes/sandboxRoutes.ts:router.post '/:sandboxId/steps'#1",
