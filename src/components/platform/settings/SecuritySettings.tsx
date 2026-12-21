@@ -114,6 +114,10 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
   // Recovery codes made right after an authenticator is verified: setup is not finished until they are saved.
   const [freshCodes, setFreshCodes] = useState<string[] | null>(null);
   const [codesPending, setCodesPending] = useState(false);
+  // 'checking' / 'making' while a request runs (one at a time: two POSTs would end each other's codes);
+  // 'unknown' when the status could not be read (never treated as "no codes", which would replace saved ones).
+  const [codesStep, setCodesStep] = useState<'idle' | 'checking' | 'making' | 'unknown'>('idle');
+  const codesInFlight = useRef(false);
   const generation = useRef(0);
   const running = useRef(false);
   const codeRef = useRef<HTMLInputElement>(null);
@@ -131,14 +135,40 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
 
   useEffect(() => { if (secret || removing) codeRef.current?.focus(); }, [secret, removing]);
 
-  const makeFreshCodes = async () => {
-    setError('');
+  /**
+   * After an authenticator is verified: keep codes the person already saved (adding a backup app), else
+   * make the first ones. One request at a time, and an unreadable status is never read as "none".
+   */
+  const startCodesStep = async () => {
+    if (codesInFlight.current) return;
+    codesInFlight.current = true;
+    setError(''); setCodesStep('checking');
     try {
-      const made = await recoveryCodesCall('POST');
-      if (!made.codes?.length) throw new Error('No recovery codes came back.');
-      setFreshCodes(made.codes);
-    } catch (e) {
-      setError(`Recovery codes could not be made: ${e instanceof Error ? e.message : 'please retry'}. Two-step login is on; make the codes before you leave this page.`);
+      let left: number;
+      try {
+        left = (await recoveryCodesCall('GET')).left ?? 0;
+      } catch (e) {
+        setCodesPending(true); onRecoveryCodesPending?.(true); setCodesStep('unknown');
+        setError(`Could not check your recovery codes: ${e instanceof Error ? e.message : 'please retry'}. Two-step login is on.`);
+        return;
+      }
+      if (left > 0) {
+        setCodesPending(false); onRecoveryCodesPending?.(false); setCodesStep('idle');
+        setNotice('Authenticator added. Your saved recovery codes still work.');
+        return;
+      }
+      setCodesPending(true); onRecoveryCodesPending?.(true); setCodesStep('making');
+      setNotice('Authenticator added. Two-step login is on. Now save your recovery codes.');
+      try {
+        const made = await recoveryCodesCall('POST');
+        if (!made.codes?.length) throw new Error('No recovery codes came back.');
+        setFreshCodes(made.codes); setCodesStep('idle');
+      } catch (e) {
+        setCodesStep('idle');
+        setError(`Recovery codes could not be made: ${e instanceof Error ? e.message : 'please retry'}. Two-step login is on; make the codes before you leave this page.`);
+      }
+    } finally {
+      codesInFlight.current = false;
     }
   };
   const finishCodes = () => {
@@ -166,16 +196,7 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
         await mfa.enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret, code));
         if (!current(version)) return;
         setSecret(null); setCode('');
-        // Recovery codes are made with the first authenticator. Adding a backup app keeps the codes already
-        // saved (making new ones would silently end them); a status that cannot be read is treated as none.
-        const existing = await recoveryCodesCall('GET').then(r => r.left ?? 0).catch(() => 0);
-        if (!current(version)) return;
-        if (existing > 0) setNotice('Authenticator added. Your saved recovery codes still work.');
-        else {
-          setNotice('Authenticator added. Two-step login is on. Now save your recovery codes.');
-          setCodesPending(true); onRecoveryCodesPending?.(true);
-          void makeFreshCodes();
-        }
+        void startCodesStep();
         // window.Event, not the bare global: a test document rejects an Event from another realm.
         window.dispatchEvent(new window.Event(TWO_STEP_CHANGED));
       } else if (action === 'remove' && removing) {
@@ -217,7 +238,9 @@ function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?
         <p className="text-xs text-[var(--muted)]">If you lose the device with your authenticator, one of these codes lets you sign in. Without them, a lost phone can lock you out.</p>
         {freshCodes
           ? <RecoveryCodesList codes={freshCodes} onDone={finishCodes} requireConfirm />
-          : <AsyncButton type="button" variant="primary" className={buttonClass} onClick={makeFreshCodes}>Make recovery codes</AsyncButton>}
+          : <AsyncButton type="button" variant="primary" className={buttonClass} disabled={codesStep === 'checking' || codesStep === 'making'} onClick={startCodesStep}>
+            {codesStep === 'checking' ? 'Checking…' : codesStep === 'making' ? 'Making codes…' : codesStep === 'unknown' ? 'Check recovery codes again' : 'Make recovery codes'}
+          </AsyncButton>}
       </div>}
       {available && !setup && !codesPending && <>
         <ul className="space-y-3">{factors?.map(factor => <li key={factor.id} className="flex flex-wrap items-center justify-between gap-3">

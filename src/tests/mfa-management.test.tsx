@@ -145,19 +145,59 @@ test('a sign-in change during code verification prevents the subsequent deletion
   assert.equal(calls.filter(c => c.action === 'unenroll').length, 0);
 });
 
+const recoveryApi = (handler: (method: string) => { status: number; body: unknown } | Promise<{ status: number; body: unknown }>) => {
+  const methods: string[] = [];
+  globalThis.fetch = (async (_i: RequestInfo | URL, init?: RequestInit) => {
+    const method = init?.method || 'GET'; methods.push(method);
+    const r = await handler(method);
+    return new Response(JSON.stringify(r.body), { status: r.status, headers: { 'Content-Type': 'application/json' } });
+  }) as typeof fetch;
+  return methods;
+};
+
 test('if recovery codes cannot be made after setup, it says so and offers a retry instead of finishing silently', async () => {
   const pending: boolean[] = [];
   render(<TwoStepLoginSettings onRecoveryCodesPending={p => pending.push(p)} />); await loaded(); await click('Add authenticator');
-  stubFetch(503, { status: 'error', message: 'Recovery codes are not set up on the server yet' });
+  let fail = true;
+  recoveryApi(method => method === 'GET' ? { status: 200, body: { status: 'success', left: 0 } }
+    : fail ? { status: 503, body: { status: 'error', message: 'Recovery codes are not set up on the server yet' } }
+      : { status: 200, body: { status: 'success', codes: ['abcde-fghjk'] } });
   enter('123456'); await click('Verify and add');
   await waitFor(() => assert.match(screen.getByRole('alert').textContent || '', /Recovery codes could not be made/));
-  assert.deepEqual(pending, [true]);
-  stubFetch(200, { status: 'success', codes: ['abcde-fghjk'] });
+  fail = false;
   await click('Make recovery codes');
   await waitFor(() => assert.equal(screen.getAllByRole('listitem').length, 1));
   fireEvent.click(screen.getByLabelText('I saved these codes somewhere safe, away from this device.'));
   await click('Done');
-  assert.deepEqual(pending, [true, false]);
+  assert.equal(pending.at(-1), false);
+});
+
+test('an unreadable recovery-code status never makes new codes (saved ones would end); it offers a re-check', async () => {
+  factors = [factor()];
+  render(<TwoStepLoginSettings />); await loaded(); await click('Add authenticator');
+  let readable = false;
+  const methods = recoveryApi(() => readable ? { status: 200, body: { status: 'success', left: 6 } } : { status: 500, body: { status: 'error', message: 'Temporary failure' } });
+  enter('123456'); await click('Verify and add');
+  await waitFor(() => assert.match(screen.getByRole('alert').textContent || '', /Could not check your recovery codes/));
+  assert.equal(methods.includes('POST'), false);
+  readable = true;
+  await click('Check recovery codes again');
+  await waitFor(() => assert.ok(screen.getByText('Authenticator added. Your saved recovery codes still work.')));
+  assert.equal(methods.includes('POST'), false);
+});
+
+test('while recovery codes are being made the button is locked, so a second request cannot end the first batch', async () => {
+  render(<TwoStepLoginSettings />); await loaded(); await click('Add authenticator');
+  let release!: () => void;
+  const methods = recoveryApi(method => method === 'GET' ? { status: 200, body: { status: 'success', left: 0 } }
+    : new Promise(r => { release = () => r({ status: 200, body: { status: 'success', codes: ['abcde-fghjk'] } }); }));
+  enter('123456'); await click('Verify and add');
+  const busy = await screen.findByRole('button', { name: 'Making codes…' }) as HTMLButtonElement;
+  assert.equal(busy.disabled, true);
+  fireEvent.click(busy);
+  await act(async () => { release(); });
+  await waitFor(() => assert.equal(screen.getAllByRole('listitem').length, 1));
+  assert.equal(methods.filter(m => m === 'POST').length, 1);
 });
 
 test('a new setup first clears an abandoned unfinished one, so they never pile up', async () => {
