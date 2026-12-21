@@ -135,7 +135,7 @@ export async function receiveVendorUpload(db: Firestore, link: VendorPortalLink,
     try {
       await assertStorageCapacity(tx, db, link.workspaceId, (vendorWs.data() || {}) as Record<string, unknown>, bytes.length, 0, now);
     } catch (err) {
-      if (err instanceof PlanLimitError) throw new VendorUploadError(err.message, err.status, err.code);
+      if (err instanceof PlanLimitError) throw new VendorUploadError('This link cannot accept more files right now. Contact the workspace owner.', err.status, err.code);
       throw err;
     }
 
