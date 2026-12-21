@@ -4,23 +4,28 @@ This file records the Section A baseline and the Section B proof for the bluepri
 "LedgerFlow as the accounting system for AI agents" (tracking issue #1470). It is documentation of
 local evidence only: no production database, hosted deployment, Stripe, price or permission change.
 
-Validated code revision: `cd6fca9b7394065786eebfd6179823d8c4fdc382` (21 Dec 2026, after the final
-rebase onto `main` at `3e37e75e3e87e7d359914d00783a008a5eec3e31`, which includes merged PR #1466).
-GitHub CI run [`50893484647`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50893484647)
-completed successfully: 25 CI jobs passed, 3 skipped, 0 failed; CodeQL, Schemathesis and SBOM checks
-also succeeded. Earlier run [`50881939247`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50881939247)
-was green on commit `3b526114f` before that rebase. The first CI run on `87ecc5a75` exposed an
-array-index key, two lint suppressions, two raw document SQL queries, one unreviewed read-only POST
-route and raw stored dates in the editor; commit `bc1af246b` fixed those causes. The 14 original
-CodeRabbit findings were fixed in `3b526114f`; the re-review follow-ups (stable editor across
-review-changed moves, split/item line controls, Chromium Escape coverage, delivery fallback, and
-failed-bill effect edits staying in recheck) were fixed in `cd6fca9b7`, and each comment was answered
-on PR #1476. The authz inventory was regenerated after the rebase with the repository recipe.
+Validated code revision: `43f335fa89e73690694da64294074aa648600f57` (21 Dec 2026, after the final
+rebase onto `main` at `e55c2b459d1ad51c948be78bbe04542ccf74e723`, which includes merged PR #1466,
+the docs refreshes and the final re-review follow-up fix).
+GitHub CI run [`50907571603`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50907571603)
+completed successfully: 27 CI jobs passed, 4 skipped, 0 failed; CodeQL, Schemathesis and SBOM checks
+also succeeded. Earlier runs
+[`50898387020`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50898387020) and
+[`50893484647`](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50893484647) were green
+before the final rebases. The first CI run on `744ca5692` exposed an array-index key, two lint
+suppressions, two raw document SQL queries, one unreviewed read-only POST route and raw stored dates
+in the editor; commit `f254940e2` fixed those causes. The 14 original CodeRabbit findings were fixed
+in `1b931a2f5`; the re-review follow-ups (stable editor across review-changed moves, split/item line
+controls, Chromium Escape coverage, delivery fallback, and failed-bill effect edits staying in
+recheck) were fixed in `edfaae031`; the line-control follow-ups (invoice quantity/rate consistency,
+untouched unnamed splits, and preserving inventory item quantity with a whole-cent refusal) were
+fixed in `7e5641b51` and `43f335fa8`. Each comment was answered on PR #1476. The authz inventory was
+regenerated after the #1466 rebase with the repository recipe.
 
 ## A01 — baseline and branch coordination
 
-- Base `main` at the start of this branch: `67b27a2900f537a2c879000009f894156a904763`; rebased onto `ed16351c0f7f2f790fc03573b5a1d2e4c8834cb6`, then `608f04b91397954932f218e9ea1406133438954c` (PR #1475 and #1474), then `35fd026ee4d715965d297fd341e179a3abf79638` (PR #1478, docs/OPEN refresh) and finally `3e37e75e3e87e7d359914d00783a008a5eec3e31` (after merged PR #1466 and docs refresh) with no remaining conflicts. The only rebase conflict was `docs/security/authz-inventory.json`, resolved by regenerating the inventory from the rebased tree with the documented recipe.
-- Validated tests/CI code revision: `cd6fca9b7394065786eebfd6179823d8c4fdc382` (CI run `50893484647` green). No PR #1466 or #1467 branch was touched.
+- Base `main` at the start of this branch: `67b27a2900f537a2c879000009f894156a904763`; rebased onto `ed16351c0f7f2f790fc03573b5a1d2e4c8834cb6`, then `608f04b91397954932f218e9ea1406133438954c` (PR #1475 and #1474), then `35fd026ee4d715965d297fd341e179a3abf79638` (PR #1478, docs/OPEN refresh), then `3e37e75e3e87e7d359914d00783a008a5eec3e31` (after merged PR #1466 and docs refresh) and finally `e55c2b459d1ad51c948be78bbe04542ccf74e723` (docs-only main refreshes #1486/#1488/#1490, I18N plans and TRACKER) with no remaining conflicts. The only rebase conflict was `docs/security/authz-inventory.json`, resolved by regenerating the inventory from the rebased tree with the documented recipe; the final docs-only rebase did not change code or the inventory. After that rebase, `main` advanced only by the docs/OPEN refresh #1491 (`f6f5cba96`), which touches no code and creates no conflict.
+- Validated tests/CI code revision: `43f335fa89e73690694da64294074aa648600f57`. No PR #1466 or #1467 branch was touched.
 - PR #1466 (`arena/0a2c8194-ledgerflow`, Flo quality) belongs to an external agent and was not
   messaged, pushed to, or conflict-resolved. Its fetched head is
   `40223657fc2fa9f97bf4d6bcd70c8f1a5293e418` (the blueprint/issue text names `8ea37313`; this
@@ -43,18 +48,20 @@ Baseline before edits (disposable embedded PostgreSQL 19 at `127.0.0.1:55432`, m
 with `npm run db:test-setup`): 43 executed, 43 passed, 0 failed, 0 skipped across the focused
 sandbox review/DB/route/admission/FLO-15/screen files.
 
-Final focused unit/DB suite at `cd6fca9b7` (including the new pure planner/contract tests, the
+Final focused unit/DB suite at `43f335fa8` (including the new pure planner/contract tests, the
 five-house DB proof, the edit-many/rollback proof, the #1345 regression, the failed-bill recheck
-regression and the new review-screen editor tests): **95 executed, 95 passed, 0 failed, 0 skipped**.
+regression, the invoice quantity/rate consistency and inventory-linked item refusal tests, the
+unnamed-split property-only edit test, and the review-screen editor tests): **98 executed, 98 passed,
+0 failed, 0 skipped**.
 
-Final browser suite at `cd6fca9b7` (Chromium headless shell, Vite dev server, fictional data):
+Final browser suite at `43f335fa8` (Chromium headless shell, Vite dev server, fictional data):
 `e2e/sandbox-review-five-houses.spec.ts` (9 tests, including the five-house scenario and the 8-cell
 baseline matrix), `e2e/sandbox-review-flo15.spec.ts` (4 tests) and
 `e2e/sandbox-review-keyboard.spec.ts` (4 tests, including Preview over a dirty editor and Escape
 and Cancel locked during a pending save): **17 executed, 17 passed, 0 failed, 0 skipped**.
 
-Verify/ratchet set at `cd6fca9b7` (quality, commands baseline, sandbox SQL baseline, H-8 date display
-guard and editor): **19 passed**. Authz/inventory/ratchet/frontend-inventory suite, run together with
+Verify/ratchet set at `43f335fa8` (quality, commands baseline, sandbox SQL baseline, H-8 date display
+guard and editor): **21 passed**. Authz/inventory/ratchet/frontend-inventory suite, run together with
 the planner test: **52 passed total** (44 authz/inventory plus 8 planner), 0 failed, 0 skipped.
 `npm run lint:types` passed and focused ESLint reported 0 errors and 0 warnings.
 
@@ -123,7 +130,7 @@ protected source evidence. `E-105` starts without a property.
   test (`src/tests/sandbox-review.test.ts`: "five-house proof: duplicate stays excluded, fixing one
   property makes 5 ready, accepting all records $720 payable and $0 paid with a receipt") and browser
   test (`e2e/sandbox-review-five-houses.spec.ts`: "five-house case: correct one property, accept all
-  five, $720 payable / $0 paid receipt, no live write before acceptance"). All passed at `cd6fca9b7`.
+  five, $720 payable / $0 paid receipt, no live write before acceptance"). All passed at `43f335fa8`.
 
 ## B01–B15 — five-house proof and implementation map
 
