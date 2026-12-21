@@ -73,7 +73,7 @@ export function grantPreviewToken(input: PreviewGrantInput, ok: boolean): string
     level: input.kind === 'complimentary' ? input.level ?? null : null,
     scope: input.scope || 'all_owned_workspaces',
     workspaceIds: (input.scope || 'all_owned_workspaces') === 'selected_workspaces'
-      ? [...(input.workspaceIds || [])].map(String).sort()
+      ? [...(input.workspaceIds || [])].map(String).sort((a, b) => a.localeCompare(b))
       : [],
     durationDays: input.durationDays ?? null,
     expiresAt: input.durationDays ? null : (input.expiresAt ?? null),
