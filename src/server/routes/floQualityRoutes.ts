@@ -31,10 +31,12 @@ import { DEFAULT_SHARE, FEEDBACK_CATEGORIES, contentSharingDecision, sharingExpl
 import { verifyAccessLogChain, type AccessLogEntry, type EmergencyMinutes, type EmergencyReason } from '../../lib/floQuality/access';
 import { buildRegressionCase, caseIdFromSignal, renderCaseYaml } from '../../lib/floQuality/regression';
 import {
-  approveEmergencyGrant, createEmergencyGrant, listAccessLog, listEmergencyGrants, logFloAccess,
-  readFloContent, recordFloFeedback, revokeEmergencyGrant,
+  listAccessLog, logFloAccess, readFloContent, recordFloFeedback,
   workspaceQualitySettings, writeContentSharingPolicy, writeDiagnosticsPreference,
 } from '../services/floQualityService';
+import {
+  approveEmergencyGrant, createEmergencyGrant, listEmergencyGrants, revokeEmergencyGrant,
+} from '../services/floEmergencyAccess';
 import {
   decideOpportunity, getFloExecution, listFloExecutionsWindow, listFloFeedback, listFloFeedbackWindow,
   listFloOpportunities, listProposalOutcomes, opportunitiesFrom,

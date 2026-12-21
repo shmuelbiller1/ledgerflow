@@ -166,8 +166,11 @@ async function redactTicketMessages(db: Firestore, ticketId: string): Promise<bo
   const placeholder = '[removed after the 30-day support retention]';
   let redacted = false;
   for (let skip = 0; skip < 10_000; skip += SWEEP_PAGE) {
+    // Order by the document key, not by a `data.id` field: a support message written by the support
+    // command does not carry one, and a field that is absent sorts as null, so paging on it can skip
+    // rows and leave a message body in place after the retention deadline.
     const page = await db.collection('supportMessages').where('ticketId', '==', ticketId)
-      .orderBy('id', 'asc').offset(skip).limit(SWEEP_PAGE).get();
+      .orderBy('__name__', 'asc').offset(skip).limit(SWEEP_PAGE).get();
     if (!page.docs.length) break;
     for (const message of page.docs) {
       if (message.data()?.body === placeholder) continue;

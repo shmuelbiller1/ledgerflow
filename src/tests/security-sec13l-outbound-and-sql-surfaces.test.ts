@@ -14,7 +14,7 @@
  *      - Behavioral SSRF, DNS-rebinding, redirect, slowloris/oversized body, `runCommandStage`
  *        transaction-stage refusal, browser `fetchWithTimeout` stream deadline, and `runCommand`
  *        `x-request-id` capture tests.
- *   2. `sql-function-definition` (95 surfaces across 42 migration files -> 55 deployed routines):
+ *   2. `sql-function-definition` (95 surfaces across 43 migration files -> 55 deployed routines):
  *      - Migration-chain resolution across all 95 definitions (57 declared `schema.name` pairs ->
  *        55 deployed routines after `20261013030000_private_helpers.sql` moves `lf_ws_role`,
  *        `lf_mfa_ok`, and `lf_assert_table` out of `public` into `private`).
@@ -573,7 +573,7 @@ function extractSqlFunctionAttributes(fileText: string, startLine: number): stri
           }
 
           // 2. Every expected routine has an exact single overload with matching prosecdef and approved search_path ('' or 'public')
-          assert.equal(overloadsByBaseName.size, 54, `Expected 54 distinct routine base names in pg_proc, got ${overloadsByBaseName.size}`);
+          assert.equal(overloadsByBaseName.size, 55, `Expected 55 distinct routine base names in pg_proc, got ${overloadsByBaseName.size}`);
           for (const [key, expected] of expectedFinalSchemaByOp.entries()) {
             const overloads = overloadsByBaseName.get(key);
             assert.ok(overloads && overloads.length > 0, `Missing deployed SQL function in pg_proc: ${key}`);

@@ -14,9 +14,10 @@ import { floQualityMemoryDb as memoryDb, type Row } from './helpers/floQualityMe
 import { verifyAccessLogChain, type AccessLogEntry } from '../lib/floQuality/access';
 import type { FloTurnFacts } from '../lib/floQuality/types';
 import {
-  approveEmergencyGrant, createEmergencyGrant, floConsentFor, logFloAccess, readFloContent, recordFloExecution,
+  floConsentFor, logFloAccess, readFloContent, recordFloExecution,
   recordFloFeedback, recordProposalDrafted, recordProposalOutcome,
 } from '../server/services/floQualityService';
+import { approveEmergencyGrant, createEmergencyGrant, revokeEmergencyGrant } from '../server/services/floEmergencyAccess';
 import { sweepFloRetention } from '../server/services/floRetentionService';
 
 
@@ -193,6 +194,33 @@ test('emergency access needs a second admin, expires on its own, and logs the re
   }), /not active for you/);
 });
 
+test('a revoke that lands between the read and the write is not overwritten by an approval', async () => {
+  const { db, rows } = memoryDb();
+  await seedWorkspace(db);
+  const pending = await createEmergencyGrant(db, {
+    workspaceId: 'w', ticket: 'SUP-43', reason: 'bug_investigation' as const,
+    justification: 'The customer asked us to inspect this answer for a billing dispute.',
+    minutes: 15 as const, actorUid: 'admin1', actorEmail: 'a@ledgerflow.test', aal: 'aal2',
+    authenticatedAt: new Date().toISOString(),
+  });
+  // The approval reads and writes in one transaction; anything that commits before it runs is seen by
+  // that read. Here a second admin revokes the request first, exactly as a concurrent request would.
+  const racing = Object.create(db) as Firestore;
+  Object.defineProperty(racing, 'runTransaction', {
+    value: async (work: (tx: unknown) => Promise<unknown>) => {
+      await revokeEmergencyGrant(db, { id: pending.id, actorUid: 'admin3', actorEmail: 'c@ledgerflow.test', reason: 'no longer needed' });
+      return db.runTransaction(work as never);
+    },
+  });
+  await assert.rejects(
+    approveEmergencyGrant(racing, { id: pending.id, approverUid: 'admin2', approverEmail: 'b@ledgerflow.test' }),
+    /revoked/i,
+  );
+  const stored = rows('floEmergencyAccess').get(pending.id)!;
+  assert.equal(stored.status, 'revoked', 'the approval did not resurrect a revoked grant');
+  assert.equal(stored.approvedByUid, undefined);
+});
+
 test('a grant scoped to one answer cannot read another answer in the same workspace', async () => {
   const { db } = memoryDb();
   await seedWorkspace(db);
@@ -305,8 +333,13 @@ test('a case with more than one page of messages is redacted completely', async 
   });
   const ticketId = result.ticketId!;
   for (let index = 0; index < 260; index += 1) {
+    // No `data.id`: a message written by the support command has none, so an ordering on that field
+    // sorts every row to null and paging over it can miss one.
     await db.collection('supportMessages').doc(`${ticketId}-m${index}`).set({ ticketId, body: `message ${index}` });
   }
+  // And one that does carry an unrelated `id` field: the sweep orders by the document key, so this row
+  // is neither skipped nor visited twice because its field sorts elsewhere.
+  await db.collection('supportMessages').doc(`${ticketId}-with-id`).set({ ticketId, id: 'zzz-unrelated', body: 'carries an id field' });
   const created = new Date(String(rows('floFeedback').get(result.feedbackId)!.createdAt));
   const sharedDue = new Date(new Date(String(rows('floFeedback').get(result.feedbackId)!.contentExpiresAt)).getTime() + 60_000);
   // The case closed 10 days after the person shared: the content's window moves to 30 days after the close.
@@ -321,7 +354,7 @@ test('a case with more than one page of messages is redacted completely', async 
   assert.equal(sweep.feedbackRedacted, 1);
   assert.equal(sweep.ticketsRedacted, 1);
   const messages = [...rows('supportMessages').values()];
-  assert.equal(messages.length, 261);
+  assert.equal(messages.length, 262);
   for (const message of messages) {
     assert.equal(message.body, '[removed after the 30-day support retention]', 'every page of the conversation is redacted');
   }

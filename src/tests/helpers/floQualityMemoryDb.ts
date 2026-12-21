@@ -131,8 +131,11 @@ export function floQualityMemoryDb(): FloQualityMemoryDb {
           .filter(([, row]) => state.filters.every(filter => matchesValue(readPath(row, filter.field), filter.op, filter.value)));
         if (state.order) {
           const { field, direction } = state.order;
-          docs = docs.sort(([, left], [, right]) => {
-            const order = compare(readPath(left, field), readPath(right, field));
+          docs = docs.sort(([leftId, left], [rightId, right]) => {
+            // `__name__` is the document key, as it is in Firestore and in the PostgreSQL layer.
+            const order = field === '__name__'
+              ? compare(leftId, rightId)
+              : compare(readPath(left, field), readPath(right, field));
             return direction === 'desc' ? -order : order;
           });
         }

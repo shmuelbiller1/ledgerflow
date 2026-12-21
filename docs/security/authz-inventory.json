@@ -1391,10 +1391,6 @@
     },
     {
       "method": "POST",
-      "path": "/api/v1/workspaces/:workspaceId/flo/proposals/outcome"
-    },
-    {
-      "method": "POST",
       "path": "/api/v1/workspaces/:workspaceId/import-maps"
     },
     {
@@ -1850,7 +1846,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "0288735d3607dd997a1c6e8e311c25b9f608a033",
+  "sourceRevision": "8ea373130f7b342aa418f0d69395f9fb5e0dadb4",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -33008,7 +33004,7 @@
       "id": "express-mount:src/server/routes/floQualityRoutes.ts:app.use '/api/v1/workspaces/:workspaceId/flo'#1",
       "kind": "express-mount",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 426,
+      "line": 425,
       "operation": "app.use '/api/v1/workspaces/:workspaceId/flo'",
       "fingerprint": "eb3710855cc033d9260f960a10216208a16667486695c770a334eb75af7aaeb1",
       "policy": "route-unreviewed",
@@ -41409,9 +41405,9 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/access-log'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 293,
+      "line": 279,
       "operation": "app.get '/api/v1/admin/flo/access-log'",
-      "fingerprint": "33b96630b7dab9827f50855110d8b1e84c421a4ec9c9869bc3f46624fd6b7a46",
+      "fingerprint": "7441d2522dc1a6d8b5df00614c15e61de424bb14c250718852eb3d5969a0599c",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -41437,9 +41433,9 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/emergency'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 303,
+      "line": 297,
       "operation": "app.get '/api/v1/admin/flo/emergency'",
-      "fingerprint": "f9eb820ee13b6322e2006eee4340a029f2d5338c7ad4a81a938d3cc6090ad569",
+      "fingerprint": "fb2500fcf919ca5cbb038f22f7ca0027e7853e4eb4a550d0c1542ec89897e068",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -41448,7 +41444,9 @@
           "authenticate",
           "requireAdmin"
         ],
-        "guardCallCandidates": [],
+        "guardCallCandidates": [
+          "logFloAccess"
+        ],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -41461,7 +41459,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/executions/:executionId'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 228,
+      "line": 214,
       "operation": "app.get '/api/v1/admin/flo/executions/:executionId'",
       "fingerprint": "a243eb344841ee86acff904077ac123b627031830a3bc610a8b3caf156dfc52c",
       "policy": "route-unreviewed",
@@ -41487,7 +41485,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/executions/:executionId/diagnostics'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 247,
+      "line": 233,
       "operation": "app.get '/api/v1/admin/flo/executions/:executionId/diagnostics'",
       "fingerprint": "dca52a637f4726bdd955ea505dc54f0be3beecaca570954f63c15eec024e97bf",
       "policy": "route-unreviewed",
@@ -41511,7 +41509,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/feedback'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 260,
+      "line": 246,
       "operation": "app.get '/api/v1/admin/flo/feedback'",
       "fingerprint": "712969925eb1c84574722f78021e0136e7a290cbcc9adddba8e63cd515f52328",
       "policy": "route-unreviewed",
@@ -41537,7 +41535,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/feedback/:feedbackId/content'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 280,
+      "line": 266,
       "operation": "app.get '/api/v1/admin/flo/feedback/:feedbackId/content'",
       "fingerprint": "db3056b32d6e358b39b17d7d38abe7c323dc4beae92669dc4ae02169a1edfce2",
       "policy": "route-unreviewed",
@@ -41561,7 +41559,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.get '/api/v1/admin/flo/overview'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 200,
+      "line": 186,
       "operation": "app.get '/api/v1/admin/flo/overview'",
       "fingerprint": "eb879ba97ba9901423ffcef432a85bc200cc34338c8ede00f247cf0171a9ec0b",
       "policy": "route-unreviewed",
@@ -41587,7 +41585,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.post '/api/v1/admin/flo/emergency'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 310,
+      "line": 309,
       "operation": "app.post '/api/v1/admin/flo/emergency'",
       "fingerprint": "b61d5099a6edf0dcf4e724d42c7dff3eafda5db3748fab9ba966761e8d3c2f13",
       "policy": "route-unreviewed",
@@ -41613,7 +41611,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.post '/api/v1/admin/flo/emergency/:grantId/approve'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 341,
+      "line": 340,
       "operation": "app.post '/api/v1/admin/flo/emergency/:grantId/approve'",
       "fingerprint": "cbf4118b55548381dd0ec22c2c6df7de33a3b06f8d81f25495b67a8527901f73",
       "policy": "route-unreviewed",
@@ -41637,7 +41635,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.post '/api/v1/admin/flo/emergency/:grantId/revoke'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 351,
+      "line": 350,
       "operation": "app.post '/api/v1/admin/flo/emergency/:grantId/revoke'",
       "fingerprint": "fa07849778ed8c5938da9501bc3519e92798147c97d841c93d089b22468c43c6",
       "policy": "route-unreviewed",
@@ -41661,7 +41659,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.post '/api/v1/admin/flo/opportunities/:id/decision'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 362,
+      "line": 361,
       "operation": "app.post '/api/v1/admin/flo/opportunities/:id/decision'",
       "fingerprint": "898d4b1837d187e146386eb4a0c7d6e4c17d035a484eac07d24e8eca117a2972",
       "policy": "route-unreviewed",
@@ -41687,7 +41685,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:app.post '/api/v1/admin/flo/opportunities/:id/regression'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 385,
+      "line": 384,
       "operation": "app.post '/api/v1/admin/flo/opportunities/:id/regression'",
       "fingerprint": "d3eed09d1e7fd3b154db255f4f8ed61de2cd6802d236fab446c2642dd2bc3818",
       "policy": "route-unreviewed",
@@ -41713,7 +41711,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:router.get '/feedback/options'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 109,
+      "line": 107,
       "operation": "router.get '/feedback/options'",
       "fingerprint": "5ad6a0bb767023deb6ce17621338a72e8bbc8f2ce7d9c6ad33cdbb3cb194418c",
       "policy": "route-unreviewed",
@@ -41736,7 +41734,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:router.post '/feedback'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 128,
+      "line": 126,
       "operation": "router.post '/feedback'",
       "fingerprint": "e6c7ff2b3bfed582844457d41accb17609a9ce5062d417d55a36735e9f0504fc",
       "policy": "route-unreviewed",
@@ -41759,7 +41757,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:router.post '/preferences/content-sharing'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 163,
+      "line": 161,
       "operation": "router.post '/preferences/content-sharing'",
       "fingerprint": "b8fd2607c38d271ba6add6dc2edd4c8ebd48374f787afc997dc50722649ecbc9",
       "policy": "route-unreviewed",
@@ -41786,7 +41784,7 @@
       "id": "express-route:src/server/routes/floQualityRoutes.ts:router.post '/preferences/diagnostics'#1",
       "kind": "express-route",
       "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 148,
+      "line": 146,
       "operation": "router.post '/preferences/diagnostics'",
       "fingerprint": "a7c98eb09adb6c51a6d035491c5a749d9a57bee30cba7300c035bf53c42eee25",
       "policy": "route-unreviewed",
@@ -41797,29 +41795,6 @@
         "guardCallCandidates": [
           "auditFloAccess",
           "auditFloAccess(live, { actorUid: uid, actorEmail: requestUser(req).email ?? '', action: 'flo.diagnostics_preference', workspaceId, details: `Diagnostics preference set to ${parsed.data.value}`, }).catch",
-          "memberWorkspace"
-        ],
-        "pathResolution": "literal-local-path",
-        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
-      },
-      "relatedTests": [
-        "src/tests/flo-quality-routes.test.ts"
-      ],
-      "evidence": "SOURCE_PATTERN"
-    },
-    {
-      "id": "express-route:src/server/routes/floQualityRoutes.ts:router.post '/proposals/outcome'#1",
-      "kind": "express-route",
-      "source": "src/server/routes/floQualityRoutes.ts",
-      "line": 182,
-      "operation": "router.post '/proposals/outcome'",
-      "fingerprint": "9a4b3dbdd3079b053836a4b526a34604d8d42df3db3739aea91bfb9f7997ce1a",
-      "policy": "route-unreviewed",
-      "details": {
-        "method": "POST",
-        "pathExpression": "'/proposals/outcome'",
-        "middleware": [],
-        "guardCallCandidates": [
           "memberWorkspace"
         ],
         "pathResolution": "literal-local-path",
@@ -55013,6 +54988,21 @@
       "line": 7,
       "operation": "public.lf_flo_access_log_immutable",
       "fingerprint": "6fa6e1c73813b322d31268c933f85e5ae1ee44614ceeccb393f43631a2034071",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261221090000_flo_access_log_purge.sql:public.lf_flo_access_log_immutable#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261221090000_flo_access_log_purge.sql",
+      "line": 11,
+      "operation": "public.lf_flo_access_log_immutable",
+      "fingerprint": "407ab3799c6b2a1dcec4f286e391efcc8d21ea88b8f47b2205849b094b681f70",
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,
