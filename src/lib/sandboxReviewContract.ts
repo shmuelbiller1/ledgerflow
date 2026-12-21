@@ -312,12 +312,21 @@ export function invoiceFieldsOf(input: unknown): InvoiceProposalFields | null {
   };
 }
 
-/** Keep an edited item amount consistent with the quantity and rate that the invoice record shows. */
+/** Keep the quantity and derive the whole-cent rate for an edited item amount. Never changes the quantity. */
 export function withInvoiceItemAmount<T extends { quantity?: unknown; rateCents?: unknown; amountCents?: unknown }>(item: T, amountCents: number): T {
   const current = typeof item.quantity === 'number' && Number.isFinite(item.quantity) && item.quantity > 0 ? item.quantity : 1;
-  const rate = Math.round(amountCents / current);
-  if (Math.round(current * rate) === amountCents) return { ...item, amountCents, quantity: current, rateCents: rate };
-  return { ...item, amountCents, quantity: 1, rateCents: amountCents };
+  return { ...item, amountCents, quantity: current, rateCents: Math.round(amountCents / current) };
+}
+
+/** Refuse an amount that quantity times a whole-cent rate cannot represent. */
+function requireWholeCentRate<T extends { quantity?: unknown; rateCents?: unknown; amountCents?: unknown }>(item: T): T {
+  const qty = quantity(item.quantity);
+  const rate = cents(item.rateCents);
+  const amount = cents(item.amountCents);
+  if (qty <= 0 || Math.round(qty * rate) !== amount) {
+    throw new Error('This item amount cannot be split across its quantity at a whole-cent rate. Change the amount or quantity.');
+  }
+  return item;
 }
 
 export function withInvoiceFields(input: unknown, fields: Partial<InvoiceProposalFields>): unknown {
@@ -338,7 +347,7 @@ export function withInvoiceFields(input: unknown, fields: Partial<InvoiceProposa
       const row = items[index];
       if (!row) return { description: edit.description, quantity: edit.quantity, rateCents: edit.rateCents, amountCents: edit.amountCents };
       const nextRow = { ...row, description: edit.description, quantity: edit.quantity, amountCents: edit.amountCents, rateCents: edit.rateCents };
-      if (edit.amountCents !== cents(row.amountCents)) return withInvoiceItemAmount(nextRow, edit.amountCents);
+      if (edit.amountCents !== cents(row.amountCents)) return requireWholeCentRate(withInvoiceItemAmount(nextRow, edit.amountCents));
       return nextRow;
     });
     itemsChanged = true;
@@ -354,7 +363,7 @@ export function withInvoiceFields(input: unknown, fields: Partial<InvoiceProposa
         throw new Error('This invoice has line items. Change the line amounts before changing the total.');
       }
       if (items.length === 1 && !lineAmountsChanged) {
-        items = [withInvoiceItemAmount(items[0]!, fields.amountCents)];
+        items = [requireWholeCentRate(withInvoiceItemAmount(items[0]!, fields.amountCents))];
         itemsChanged = true;
       }
     }

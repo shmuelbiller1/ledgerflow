@@ -335,6 +335,34 @@ describe('Editable sandbox review screen', () => {
     ]);
   });
 
+  test('an inventory-linked item quantity is kept and an indivisible amount is refused before save', async () => {
+    seedLedger();
+    const initial = fiveHouse(true);
+    const invoiceStep = {
+      id: S1, position: 1, command: ['invoice', 'create'].join('.'), state: 'pending', failureReason: null, inverse: null, recordIds: [], dependencies: [],
+      input: { invoice: { customerId: 'customer-1', customerName: 'Acme', number: 'INV-2', date: '2026-12-01', dueDate: '2026-12-31',
+        status: 'sent', currency: 'USD', amountCents: 3_000, items: [
+          { itemId: 'item-1', description: 'Widgets', quantity: 3, rateCents: 1_000, amountCents: 3_000 },
+        ] } },
+      preview: { title: 'Invoice INV-2', lines: ['Invoice INV-2'], effects: [], allocatedIds: { 'invoices:0': 'inv-2' }, entityId: 'inv-2',
+        accounts: [{ accountId: 'ar', accountName: 'Receivables', amountCents: 3_000 }] },
+    };
+    const invoiceReview = { ...initial, steps: [invoiceStep], plan: {
+      ...initial.plan, readyStepIds: [S1], readyStepCount: 1, readyRecordCount: 1,
+      categories: { ready: [S1], needsInput: [], duplicates: [], separateConfirmation: [], completed: [], needsRecheck: [], failed: [] },
+      skipped: [], amounts: [{ currency: 'USD', acceptedCents: 3_000, payableCents: 0, paidCents: 0, cashCents: 0 }],
+    } };
+    const calls = stubServer(baseAnswers(invoiceReview));
+    render(<SandboxReviewView />);
+    await screen.findByRole('button', { name: 'Accept all ready steps' });
+    fireEvent.click(screen.getByLabelText('Edit Invoice INV-2'));
+    const form = await screen.findByRole('form', { name: 'Edit Invoice INV-2' });
+    fireEvent.change(within(form).getByLabelText('Item 1 amount'), { target: { value: '100' } });
+    await act(async () => { fireEvent.click(within(form).getByRole('button', { name: 'Save changes' })); });
+    await screen.findByText(/whole-cent rate/);
+    assert.equal(calls.some(call => call.method === 'PUT'), false, 'refused item amount never reaches the server');
+  });
+
   test('an untouched split without a description keeps its exact shape when another bill field changes', async () => {
     seedLedger();
     const initial = fiveHouse(true);

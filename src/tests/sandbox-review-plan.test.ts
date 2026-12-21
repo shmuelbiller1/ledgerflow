@@ -8,7 +8,7 @@ import test from 'node:test';
 import type { StoredStep } from '../server/db/pg/sandboxReviewStore';
 import type { CommandRisk } from '../server/commands/types';
 import { buildReviewPlan, classifySteps, planAcceptance, planSelection, type PlanOptions } from '../server/commands/sandboxReviewPlan';
-import { billFieldsOf, withBillFields, withInvoiceFields } from '../lib/sandboxReviewContract';
+import { billFieldsOf, withBillFields, withInvoiceFields, withInvoiceItemAmount } from '../lib/sandboxReviewContract';
 
 type Extra = {
   sourceRef?: string;
@@ -234,11 +234,13 @@ test('bill edits preserve split accounts and update a single split amount; item 
   ] } }, { amountCents: 7_000, items: [{ description: 'A', quantity: 2, rateCents: 3_000, amountCents: 7_000 }] }) as { invoice: { items: Array<Record<string, unknown>> } };
   assert.deepEqual(repriced.invoice.items[0], { itemId: 'i3', description: 'A', quantity: 2, rateCents: 3_500, amountCents: 7_000 },
     'an amount edit keeps quantity x rate equal to the amount');
-  const indivisible = withInvoiceFields({ invoice: { customerName: 'C', amountCents: 10_000, items: [
-    { itemId: 'i4', description: 'A', quantity: 3, rateCents: 1_000, amountCents: 3_000 },
-  ] } }, { amountCents: 10_000, items: [{ description: 'A', quantity: 3, rateCents: 1_000, amountCents: 10_000 }] }) as { invoice: { items: Array<Record<string, unknown>> } };
-  assert.deepEqual(indivisible.invoice.items[0], { itemId: 'i4', description: 'A', quantity: 1, rateCents: 10_000, amountCents: 10_000 },
-    'an amount that cannot keep a whole-cent rate becomes one unit at that amount');
+  const inventoryItem = { itemId: 'i4', description: 'Widgets', quantity: 3, rateCents: 1_000, amountCents: 3_000 };
+  const preserved = withInvoiceItemAmount(inventoryItem, 10_000);
+  assert.deepEqual(preserved, { itemId: 'i4', description: 'Widgets', quantity: 3, rateCents: 3_333, amountCents: 10_000 },
+    'an inventory-linked item keeps its quantity when only the amount is edited');
+  assert.throws(() => withInvoiceFields({ invoice: { customerName: 'C', amountCents: 10_000, items: [inventoryItem] } },
+    { amountCents: 10_000, items: [{ description: 'Widgets', quantity: 3, rateCents: 1_000, amountCents: 10_000 }] }),
+  /whole-cent rate/, 'an amount that needs a fractional rate is refused instead of changing quantity');
   assert.throws(() => withInvoiceFields(invoiced, { amountCents: 12_000, items: invoiced.invoice.items.map(row => ({
     description: row.description, quantity: row.quantity, rateCents: row.rateCents, amountCents: row.amountCents,
   })) }), /line items/, 'a total change still needs the item lines changed');
