@@ -35,18 +35,18 @@ Generated: 2026-12-21 · Rows scanned: 2846 · Open: 805 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 406 | listed and unticked in the source file |
+| Still open in its source | 405 | listed and unticked in the source file |
 | In progress | 103 | started, not finished ([~]) |
 | Waiting for an owner | 173 | questions/decisions that need the owner first |
-| Needs re-verification | 85 | evidence may be stale — includes code-fingerprint drift |
+| Needs re-verification | 86 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
 | **Total open** | **805** | sum of the rows above |
 
 Severity coverage of those 805: **617 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 31 still open in the code, 12 fixed in code (close candidates), 50 unclear; 0 cited rows not yet read. The other 712 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 30 still open in the code, 12 fixed in code (close candidates), 51 unclear; 0 cited rows not yet read. The other 712 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
-How bad the 31 code-verified-still-open rows are, judged from the code: 21 none · 1 P2 · 9 P3.
+How bad the 30 code-verified-still-open rows are, judged from the code: 20 none · 1 P2 · 9 P3.
 
 Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the files that share these IDs, so they stay separate instead of merging by guess. Add the files to mergeIds in docs/open-registry-overrides.json once the identity is confirmed.
 
@@ -74,11 +74,11 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 |---|---|
 | in-progress | 103 |
 | needs-owner | 173 |
-| needs-verification | 85 |
-| open | 406 |
+| needs-verification | 86 |
+| open | 405 |
 | parked | 38 |
 
-## Code check — 93 open rows read against the code (31 still open · 12 fixed · 50 unclear)
+## Code check — 93 open rows read against the code (30 still open · 12 fixed · 51 unclear)
 
 Each row was read at the cited location in the current code. **assessed** is how bad the bug looks from the code itself (judgement from this review, separate from the source-stated Sev column). **fixed in code** = the cited condition is gone — source file still lists it, so it is a close candidate, not silently closed here.
 
@@ -110,7 +110,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-066 | still-open | none | P1 | supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:24 | lf_is_client() guard present (supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:24): intentional trusted-server exemption — lf_is_client tests the JWT role (authenticated/anon), so browser clients cannot take this path; bug-patterns.ts documents it as a review ratchet, 'NOT itself a database security flaw'. |
 | OPEN-209 | still-open | none | P2 | src/components/assets/ConstructionActions.tsx:64 | ConstructionActions placeInService: setState after await addAssetCost with no workspace guard — but the store map is keyed by asset.id, so after a workspace switch it matches nothing (no-op); the server write itself targeted workspaceId. Harmless stale toast only. |
 | OPEN-218 | still-open | none | P2 | src/components/platform/settings/BlueprintSettings.tsx:130 | BlueprintSettings awaits txActions.handleCloseMonth, which runs its own toast.loading -> toast.success/error (workspaceActions:160-181) — the callee reports the outcome; the caller adds no false success. |
-| OPEN-219 | still-open | none | P2 | src/components/platform/settings/SecuritySettings.tsx:223 | SecuritySettings awaits the same handleCloseMonth with its own loader/success/error toasts — outcome reported by the action itself. |
 | OPEN-222 | still-open | none | P2 | src/hooks/transactionActions/integrityActions.ts:51 | handleIntegrityAction awaits handleBulkRepair, which toasts "Ledger chain cryptographically certified" on success and "Sync failed: ..." in its own catch (integrityActions:31-35) — the outcome is reported by the callee. |
 | OPEN-242 | still-open | none | P2 | src/components/intelligence/DiagnosticConsole.tsx:54 | src/components/intelligence/DiagnosticConsole.tsx handleCommand: catch body -> newHistory.pop(); newHistory.push('Error: AI service unavailable. Please check your connection.'); — the failure is surfaced to the user, but the catch does not rethrow and the function returns no result, so any caller awaiting it observes success (structural swallow; no current data loss). |
 | OPEN-317 | still-open | none | P2 | src/services/bulkDocumentActions.ts:33 | bulkDocumentActions payment loop: each POST has try/catch pushing done/failed and an idempotency operationId (retries reuse the same key) — per-item failures are returned to the caller and exactly-once is protected. |
@@ -151,6 +150,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-086 | unclear | none | P2 | components/platform/settings/AuditEvidencePackPanel.tsx:161 | lenderReadyPackage: every book figure written with csvMoneyForBook(workspace currency) in the currency own minor units (comment line216) + convertMinorUnits — no forced two-decimal certification. — VERDICT STALE: code file components/platform/settings/AuditEvidencePackPanel.tsx not found — moved or deleted, verify by hand |
 | OPEN-089 | unclear | none | P2 | layout/CommandPortal.tsx:91 | nl-parser parseNaturalLanguageEntry(text, currency): MU-01 — the amount is read in currency minor units, parseAmountToCents(full, {currency}) + currencyDigits places. — VERDICT STALE: code file layout/CommandPortal.tsx not found — moved or deleted, verify by hand |
 | OPEN-217 | unclear | none | P2 | src/components/inventory/Inventory.tsx:218 | Inventory recordOpeningStock: its own try/catch toasts either "added with N in stock" or warning "added with no stock — Opening stock not recorded: <reason>" (lines194-199); the caller check saved?.id plus that warning means every path reports — no silent success. — VERDICT STALE: code check FAILED: src/components/inventory/Inventory.tsx:218 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
+| OPEN-219 | unclear | none | P2 | src/components/platform/settings/SecuritySettings.tsx:223 | SecuritySettings awaits the same handleCloseMonth with its own loader/success/error toasts — outcome reported by the action itself. — VERDICT STALE: code check FAILED: src/components/platform/settings/SecuritySettings.tsx:223 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-323 | unclear | none | P3 | usNexus.ts:57 | usNexus now carries dated Indiana rows: simple(IN, validFrom 2024-01-01, 200-transaction test removed) plus either200(IN, validTo 2023-12-31) — the history PR-003 asked for. — VERDICT STALE: code file usNexus.ts not found — moved or deleted, verify by hand |
 | OPEN-324 | unclear | none | P3 | sandboxTools.ts:41-79 | sandboxTools LIVE_SENSITIVE_KEY blocks bankRouting/bankAccount/salaryCents (and SSN/tax ids) with normalized-key matching on top of HIDDEN_KEY — the PR-004 leak names are covered. — VERDICT STALE: code file sandboxTools.ts not found — moved or deleted, verify by hand |
 | OPEN-328 | unclear | none | P3 | resolveLineTax.ts:101,129 | profile.ts resolveSellerProfile inherits locality fields (county/city/district/postalCode) only when the less specific profile is in the same state — comment: a Texas branch never picks up a California city. — VERDICT STALE: code file resolveLineTax.ts not found — moved or deleted, verify by hand |
@@ -275,7 +275,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-216 | P2 | AI #4 | needs-verification | stale-async src/components/platform/SystemCommandCenter.tsx:336 — fetchGlobalConfig | docs/BUG_PATTERNS.md | unclear — needs a human | docs/BUG_PATTERNS.md:65 · src/components/platform/SystemCommandCenter.tsx:336 · code check FAILED: src/components/platform/SystemCommandCenter.tsx:336 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-217 | P2 | AI #4 | needs-verification | success-after-call src/components/inventory/Inventory.tsx:218 — recordOpeningStock | docs/BUG_PATTERNS.md | unclear — needs a human | docs/BUG_PATTERNS.md:66 · src/components/inventory/Inventory.tsx:218 · code check FAILED: src/components/inventory/Inventory.tsx:218 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-218 | P2 | AI #4 | open | success-after-call src/components/platform/settings/BlueprintSettings.tsx:130 — handleCloseMonth | docs/BUG_PATTERNS.md | **still open** (assessed none) | docs/BUG_PATTERNS.md:67 · src/components/platform/settings/BlueprintSettings.tsx:130 |
-| OPEN-219 | P2 | AI #4 | open | success-after-call src/components/platform/settings/SecuritySettings.tsx:223 — handleCloseMonth | docs/BUG_PATTERNS.md | **still open** (assessed none) | docs/BUG_PATTERNS.md:68 · src/components/platform/settings/SecuritySettings.tsx:223 |
+| OPEN-219 | P2 | AI #4 | needs-verification | success-after-call src/components/platform/settings/SecuritySettings.tsx:223 — handleCloseMonth | docs/BUG_PATTERNS.md | unclear — needs a human | docs/BUG_PATTERNS.md:68 · src/components/platform/settings/SecuritySettings.tsx:223 · code check FAILED: src/components/platform/settings/SecuritySettings.tsx:223 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-220 | P2 | AI #4 | needs-verification | success-after-call src/hooks/transactionActions/entryActions.ts:607 — recordAudit | docs/BUG_PATTERNS.md | unclear — needs a human | docs/BUG_PATTERNS.md:69 · src/hooks/transactionActions/entryActions.ts:607 · code check FAILED: src/hooks/transactionActions/entryActions.ts:607 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-221 | P2 | AI #4 | needs-verification | success-after-call src/hooks/transactionActions/entryActions.ts:694 — recordAudit | docs/BUG_PATTERNS.md | unclear — needs a human | docs/BUG_PATTERNS.md:70 · src/hooks/transactionActions/entryActions.ts:694 · code check FAILED: src/hooks/transactionActions/entryActions.ts:694 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-222 | P2 | AI #4 | open | success-after-call src/hooks/transactionActions/integrityActions.ts:51 — handleBulkRepair | docs/BUG_PATTERNS.md | **still open** (assessed none) | docs/BUG_PATTERNS.md:71 · src/hooks/transactionActions/integrityActions.ts:51 |
@@ -1905,7 +1905,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-270 | P2 | AI #4 | swallowing-action src/components/platform/settings/DimensionsSettings.tsx:384 — handleRunBackfillOnly | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). DimensionsSettings.tsx shows "Backfill failed" toast |
 | OPEN-271 | P2 | AI #4 | swallowing-action src/components/platform/settings/RulesSettings.tsx:91 — handleToggleGroup | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). RulesSettings.tsx calls setGroupError with the message |
 | OPEN-272 | P2 | AI #4 | swallowing-action src/components/platform/settings/RulesSettings.tsx:286 — handleGenerateAiRule | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). RulesSettings.tsx:~401 calls setAiError |
-| OPEN-273 | P2 | AI #4 | swallowing-action src/components/platform/settings/SecuritySettings.tsx:233 — handleSystemPurge | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). SecuritySettings.tsx and workspaceActions both show the described error |
+| OPEN-273 | P2 | AI #4 | swallowing-action src/components/platform/settings/SecuritySettings.tsx:233 — handleSystemPurge | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). SecuritySettings.tsx and workspaceActions both show the described error · code check FAILED: src/components/platform/settings/SecuritySettings.tsx:233 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-274 | P2 | AI #4 | swallowing-action src/components/platform/settings/TeamSettings.tsx:110 — handleRemoveMember | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). TeamSettings.tsx:~141 calls setRemoveError(message); the user sees it · code check FAILED: src/components/platform/settings/TeamSettings.tsx:110 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-275 | P2 | AI #4 | swallowing-action src/components/platform/settings/TeamSettings.tsx:122 — handleRevokeInvite | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). TeamSettings.tsx shows "Error revoking invite" toast · code check FAILED: src/components/platform/settings/TeamSettings.tsx:122 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
 | OPEN-276 | P2 | AI #4 | swallowing-action src/components/platform/settings/TeamSettings.tsx:137 — handleOpenMemberActivity | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). TeamSettings.tsx shows "Failed to load member activity history" toast · code check FAILED: src/components/platform/settings/TeamSettings.tsx:137 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
