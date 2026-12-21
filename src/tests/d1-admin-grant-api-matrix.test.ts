@@ -68,7 +68,7 @@ describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && '
     await db.collection('workspaces').doc(wsMember).set({ currency: 'USD', uid: 'other-owner', name: 'D1 Member', plan: 'pro', members: ['other-owner', targetUid], roles: { 'other-owner': 'owner', [targetUid]: 'member' }, createdAt: new Date().toISOString() });
     await db.collection('workspaces').doc(wsSelectedA).set({ currency: 'USD', uid: selectedUid, name: 'D1 Selected A', plan: 'free', members: [selectedUid], roles: { [selectedUid]: 'owner' }, createdAt: new Date().toISOString() });
     await db.collection('workspaces').doc(wsSelectedB).set({ currency: 'USD', uid: selectedUid, name: 'D1 Selected B', plan: 'free', members: [selectedUid], roles: { [selectedUid]: 'owner' }, createdAt: new Date().toISOString() });
-    adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', appMetadata: { admin: true, role: 'admin' } });
+    adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', authTimeOffsetSec: 0, appMetadata: { admin: true, role: 'admin' } });
     targetToken = await signTestJwt({ uid: targetUid, email: targetEmail, aal: 'aal2', appMetadata: {} });
     selectedToken = await signTestJwt({ uid: selectedUid, email: selectedEmail, aal: 'aal2', appMetadata: {} });
     ({ server, base } = await listenOnRandomPort(await createApp()));
@@ -213,7 +213,7 @@ describe('D1: admin grant/effective-entitlement API matrix', { skip: !hasDb && '
       const appMeta = { admin: true, role: 'admin' };
       const stale = await signTestJwt({ uid: id, email, aal: 'aal2', authTimeOffsetSec: -3600, appMetadata: appMeta });
       const passwordOnly = await signTestJwt({ uid: id, email, aal: 'aal1', appMetadata: appMeta });
-      const fresh = await signTestJwt({ uid: id, email, aal: 'aal2', appMetadata: appMeta });
+      const fresh = await signTestJwt({ uid: id, email, aal: 'aal2', authTimeOffsetSec: 0, appMetadata: appMeta });
       const before = (await db.collection('platformGrants').where('uid', '==', targetUid).get()).docs.filter(d => d.data().status === 'active').length;
       const body = { uid: targetUid, kind: 'tester', scope: 'all_owned_workspaces', reason: 'Step-up must refuse stale and password-only sessions' };
       for (const [token, reason] of [[stale, 'stale_auth'], [passwordOnly, 'mfa_required']] as const) {

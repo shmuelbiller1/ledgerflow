@@ -578,14 +578,17 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
   let tokBookkeeperA = '';
   let tokViewerA = '';
 
-  const mintPlatformAdminJwt = async (uid: string, email: string) =>
-    new SignJWT({
+  const mintPlatformAdminJwt = async (uid: string, email: string) => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    return new SignJWT({
       email,
       email_verified: true,
       aal: 'aal2',
       role: 'authenticated',
       app_metadata: { admin: true, role: 'admin', provider: 'email' },
       user_metadata: { email_verified: true },
+      auth_time: nowSec,
+      amr: [{ method: 'password', timestamp: nowSec }],
     })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(uid)
@@ -594,6 +597,7 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
       .setIssuedAt()
       .setExpirationTime('1h')
       .sign(new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!));
+  };
 
   before(async () => {
     savedEnv = saveEnv();

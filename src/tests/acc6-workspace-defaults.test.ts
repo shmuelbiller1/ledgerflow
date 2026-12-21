@@ -50,7 +50,7 @@ describe('ACC-6 B5: workspace detail and global defaults', { skip: !hasDb && 'ne
     await db.collection('users').doc(targetUid).set({ uid: targetUid, email: targetEmail, role: 'client', updatedAt: new Date().toISOString() });
     await db.collection('workspaces').doc(wsOwned).set({ currency: 'USD', uid: targetUid, name: 'Defaults Owned', plan: 'free', members: [targetUid], createdAt: new Date().toISOString() });
     await db.collection('workspaces').doc(wsStranger).set({ currency: 'USD', uid: 'stranger', name: 'Defaults Stranger', plan: 'free', members: ['stranger'], createdAt: new Date().toISOString() });
-    adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', appMetadata: { admin: true, role: 'admin' } });
+    adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', authTimeOffsetSec: 0, appMetadata: { admin: true, role: 'admin' } });
     targetToken = await signTestJwt({ uid: targetUid, email: targetEmail, aal: 'aal2', appMetadata: {} });
     ({ server, base } = await listenOnRandomPort(await createApp()));
   });
