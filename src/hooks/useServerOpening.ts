@@ -32,7 +32,7 @@ export function useServerOpening(transactions: Transaction[]): ServerOpening | n
         path: `/api/v1/balances?${query}`,
       }) ?? {};
       if (!body.accounts || typeof body.accounts !== 'object') throw new Error('balances: no accounts in the answer');
-      return { workspaceId, asOf, accounts: body.accounts };
+      return { workspaceId, asOf, accounts: body.accounts, dayFingerprint: cutoffDay };
     })().then(opening => {
       if (live && scope.isCurrent()) setAnswer({ key, opening });
     }).catch(() => {
@@ -40,7 +40,7 @@ export function useServerOpening(transactions: Transaction[]): ServerOpening | n
       if (live && scope.isCurrent()) setAnswer({ key, opening: null });
     });
     return () => { live = false; };
-  }, [key, workspaceId, asOf]);
+  }, [key, workspaceId, asOf, cutoffDay]);
 
   return answer && answer.key === key ? answer.opening : null;
 }

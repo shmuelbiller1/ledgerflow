@@ -69,6 +69,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | Route | Parameters | Dates | Basis | Figures | Opening balances | Labels | Same as |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | GET `/` | `asOf`, `byLabel` | as-of | accrual | balance | n/a | ⛔ refused |  |
+| GET `/dashboard-snapshot` | `includeScenarios` | none | accrual | activity | n/a | ⛔ refused |  |
 | GET `/closed-through` | — | none | accrual | balance | n/a | ⛔ refused |  |
 | GET `/activity` | `from`, `to`, `excludeDocumentId` | period | accrual | activity | n/a | ⛔ refused |  |
 | GET `/top-lines` | `from`, `to`, `limit` | period | accrual | activity | n/a | ⛔ refused |  |
@@ -94,6 +95,7 @@ Never a filter: `workspaceId` (every route) and `_read` (cache bypass, on every 
 | GET `/entry-years` | — | none | accrual | activity | n/a | ⛔ refused |  |
 
 - GET `/`: Per-account cents of every postable entry to asOf, without the accounts' own opening balances; byLabel=1 adds label → value → account, never a filter.
+- GET `/dashboard-snapshot`: Raw workspace-scoped dashboard collections (accounts, transactions, invoices, bills, customers, vendors; includeScenarios=1 adds scenarios) read in one serializable read-only transaction for Dashboard Refresh, with the browser caps.
 - GET `/tag-breakdown`: Split by every tag; a filter by label is refused.
 - GET `/profitability`: by=project groups by the project label; it is a breakdown, never a filter.
 - GET `/registration-threshold`: entity and activity name the labels to group by, not values to filter on.

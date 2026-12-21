@@ -16,6 +16,8 @@ export interface ServerOpening {
   workspaceId: string;
   asOf: string;
   accounts: Record<string, number>;
+  /** Fingerprint of the loaded entries on `asOf` when the server answer was read (AUP-22); a changed day makes it stale. */
+  dayFingerprint?: string;
 }
 
 let closedThroughFallback = '';
@@ -108,6 +110,7 @@ export function balanceEntries(transactions: Transaction[], opening: ServerOpeni
 /** Whether `balanceEntries` folds the server's answer in for these arguments. */
 export function opensFromServer(transactions: Transaction[], opening: ServerOpening | null, asOfDate?: string, workspaceId?: string): opening is ServerOpening {
   if (!opening || opening.asOf !== openingCutoff(transactions || [])) return false;
+  if (opening.dayFingerprint && opening.dayFingerprint !== openingDayFingerprint(transactions || [], opening.asOf)) return false;
   if (workspaceId && opening.workspaceId !== workspaceId) return false;
   return !(asOfDate && asOfDate < opening.asOf);
 }
