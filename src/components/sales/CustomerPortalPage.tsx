@@ -153,7 +153,7 @@ export default function CustomerPortalPage() {
             {filteredInvoices.length === 0 ? (
               <p className="text-sm text-[var(--muted)]">No invoices match this filter.</p>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)]" role="region" aria-label="Your invoices" tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+              <div className="relative overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)]" role="region" aria-label="Your invoices" tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
                 <RowTable
 caption={<>Invoices from {data.business} for {data.customer}</>}
 captionClassName={"sr-only"}
@@ -185,7 +185,7 @@ columns={[
             {quoteRows.length > 0 && (
               <section aria-label="Quotes and proposals" className="space-y-2 pt-2">
                 <h2 className="text-lg font-bold">Estimates &amp; proposals</h2>
-                <div className="overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+                <div className="relative overflow-x-auto rounded-2xl border border-[var(--line)] bg-[var(--surface)]" role="region" aria-label="Quotes and proposals" tabIndex={0}>{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
                   <RowTable
                     rowHeaderColumn={false}
                     rowClassName="border-t border-[var(--line)]"

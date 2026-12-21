@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-20T20:35:34.919Z",
+  "generatedAt": "2026-12-21T17:12:44.744Z",
   "issues": [
     {
       "number": 150,
@@ -2665,6 +2665,389 @@
           "id": null,
           "checked": false,
           "text": "Log every admin view of customer data (not only grants). Add an access-history view."
+        }
+      ]
+    },
+    {
+      "number": 1470,
+      "title": "[Master checklist] Flo and external agents — editable review, Accept all, background work and shared integrations",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "A01",
+          "checked": false,
+          "text": "A01 Record current main, affected branches and owners. Coordinate #1466 and #1467 before touching shared files."
+        },
+        {
+          "id": "A02",
+          "checked": false,
+          "text": "A02 Run live-read, sandbox, editing, selection, rejection, replay, rollback and high-risk tests against a disposable database. Record executed and skipped counts."
+        },
+        {
+          "id": "A03",
+          "checked": false,
+          "text": "A03 Reconcile #1371 against migration definitions and a working authenticated turn. Check #1345 with a health refresh and a genuine financial change. Avoid blindly replaying migrations."
+        },
+        {
+          "id": "A04",
+          "checked": false,
+          "text": "A04 Capture a fictional-data browser baseline and document remaining gaps across desktop, mobile, English, Hebrew RTL and both themes."
+        },
+        {
+          "id": "B01",
+          "checked": false,
+          "text": "B01 Extend the current review page and shared safe review contract. Reuse the existing control family."
+        },
+        {
+          "id": "B02",
+          "checked": false,
+          "text": "B02 Open the intended draft from Flo, sidebar and notifications. Verify scope after account changes and show pending counts."
+        },
+        {
+          "id": "B03",
+          "checked": false,
+          "text": "B03 Show evidence, submitting app, company, date, currency, before and after, paid amount, liabilities and source freshness."
+        },
+        {
+          "id": "B04",
+          "checked": false,
+          "text": "B04 Separate ready items, missing information, probable duplicates, separate confirmations and completed items."
+        },
+        {
+          "id": "B05",
+          "checked": false,
+          "text": "B05 Add a typed bill proposal editor using the existing sandbox PUT route. Preserve untouched fields, original suggestions and source identity."
+        },
+        {
+          "id": "B06",
+          "checked": false,
+          "text": "B06 Support cancel, reload, keyboard editing, error recovery and unsaved input. Disable approval during pending edits."
+        },
+        {
+          "id": "B07",
+          "checked": false,
+          "text": "B07 Rebuild the financial preview and affected dependencies on the server after edits. Require a fresh decision when effects change."
+        },
+        {
+          "id": "B08",
+          "checked": false,
+          "text": "B08 Wire up reorder with keyboard controls and dependency validation. Preserve existing drag-and-drop behavior."
+        },
+        {
+          "id": "B09",
+          "checked": false,
+          "text": "B09 Provide bulk edits of any dimension (location, project, department, vehicle, client job or whatever the workspace defines) and category with one revision and atomic validation."
+        },
+        {
+          "id": "B10",
+          "checked": false,
+          "text": "B10 Share one server selection algorithm between displayed counts and acceptance. Show implicit prerequisites and test transitive exclusions."
+        },
+        {
+          "id": "B11",
+          "checked": false,
+          "text": "B11 Distinguish all ready in the draft, selected records and all filter matches across pages. Display record counts separately from internal steps."
+        },
+        {
+          "id": "B12",
+          "checked": false,
+          "text": "B12 Preserve human-only approval, separate high-risk confirmation, two-step verification, explicit rechecks and existing role restrictions."
+        },
+        {
+          "id": "B13",
+          "checked": false,
+          "text": "B13 Provide remove selected, reject remaining, safe undo or correction, and receipts with accepted and skipped reasons."
+        },
+        {
+          "id": "B14",
+          "checked": false,
+          "text": "B14 Prove the five-location fixture with a duplicate exclusion and one dimension correction. Accept five bills in one action for $720 payable and $0 paid."
+        },
+        {
+          "id": "B15",
+          "checked": false,
+          "text": "B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands."
+        },
+        {
+          "id": "C01",
+          "checked": false,
+          "text": "C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity."
+        },
+        {
+          "id": "C02",
+          "checked": false,
+          "text": "C02 Derive allowed operations from current command definitions, runtime role, grant, policy, plan and sandbox admission. Recheck every call."
+        },
+        {
+          "id": "C03",
+          "checked": false,
+          "text": "C03 Keep discovery, direct calls, batch calls, edits and replay consistent. Exclude prohibited operations from generated partner tools."
+        },
+        {
+          "id": "C04",
+          "checked": false,
+          "text": "C04 Label posted versus draft-inclusive figures with dates and scope. Verify record links in the current workspace."
+        },
+        {
+          "id": "C05",
+          "checked": false,
+          "text": "C05 Complete the #1029 field review across results, previews, documents, free text, filters, errors, links and caches using synthetic fixtures."
+        },
+        {
+          "id": "C06",
+          "checked": false,
+          "text": "C06 Partition cached reads by effective access and revision. Recheck permissions on hits and invalidate on revocation."
+        },
+        {
+          "id": "C07",
+          "checked": false,
+          "text": "C07 Validate the same question through Flo and a test client. Preserve older clients until parity and migration are proven."
+        },
+        {
+          "id": "D01",
+          "checked": false,
+          "text": "D01 Distinguish Vault evidence, sandbox proposals, live draft records, posted bills, payments and delivery effects."
+        },
+        {
+          "id": "D02",
+          "checked": false,
+          "text": "D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document."
+        },
+        {
+          "id": "D03",
+          "checked": false,
+          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct."
+        },
+        {
+          "id": "D04",
+          "checked": false,
+          "text": "D04 Prevent a manual save and an automated proposal from posting the same source twice. Return the original receipt on retry."
+        },
+        {
+          "id": "D05",
+          "checked": false,
+          "text": "D05 Prepare bills from authorized Gmail Vault references. Retain existing manual staging and guest behavior."
+        },
+        {
+          "id": "D06",
+          "checked": false,
+          "text": "D06 Separate mapping from live ingestion for existing integrations. Keep assistant input on the draft path."
+        },
+        {
+          "id": "D07",
+          "checked": false,
+          "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill."
+        },
+        {
+          "id": "D08",
+          "checked": false,
+          "text": "D08 Implement one reusable durable job runner using the F-24 design, workspace-scoped storage, access rules and additive migrations."
+        },
+        {
+          "id": "D09",
+          "checked": false,
+          "text": "D09 Persist run limits, checkpoints, item versions, idempotency keys, leases, bounded retries and exceptions. Make stale workers harmless."
+        },
+        {
+          "id": "D10",
+          "checked": false,
+          "text": "D10 Run independent work past uncertain items. Validate source content and keep provider calls outside database transactions."
+        },
+        {
+          "id": "D11",
+          "checked": false,
+          "text": "D11 Expose Run now, progress, pause, resume, stop, budget expiry and actionable failures. Test with the browser closed."
+        },
+        {
+          "id": "D12",
+          "checked": false,
+          "text": "D12 Materialize candidates in a human-owned sandbox with fresh access. Handle expired drafts and occupied slots without losing work."
+        },
+        {
+          "id": "D13",
+          "checked": false,
+          "text": "D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications."
+        },
+        {
+          "id": "D14",
+          "checked": false,
+          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements."
+        },
+        {
+          "id": "D15",
+          "checked": false,
+          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas."
+        },
+        {
+          "id": "E01",
+          "checked": false,
+          "text": "E01 Implement client registration and explicit, expiring per-workspace consent with source, field, purpose, operation and budget limits."
+        },
+        {
+          "id": "E02",
+          "checked": false,
+          "text": "E02 Validate OAuth identity, audience, scope, current membership and grant lifecycle. Keep developer, human and sandbox credentials separate."
+        },
+        {
+          "id": "E03",
+          "checked": false,
+          "text": "E03 Expose versioned HTTP capabilities, scoped reports, evidence submission, work requests, drafting, review links and status."
+        },
+        {
+          "id": "E04",
+          "checked": false,
+          "text": "E04 Verify a partner can submit evidence using its own authorized sources without sharing mailbox credentials or reconnecting the source."
+        },
+        {
+          "id": "E05",
+          "checked": false,
+          "text": "E05 Provide a thin remote MCP adapter over the same services, with runtime discovery and version negotiation."
+        },
+        {
+          "id": "E06",
+          "checked": false,
+          "text": "E06 Publish filtered schemas, sample client, error contracts, retry behavior, pagination and compatibility fixtures."
+        },
+        {
+          "id": "E07",
+          "checked": false,
+          "text": "E07 Add connected-app settings with last access, usage, schedules, errors and immediate revocation. Block further access through caches and workers."
+        },
+        {
+          "id": "E08",
+          "checked": false,
+          "text": "E08 Prove a real partner can submit and track work while approval, live posting and payment remain unavailable to its credentials."
+        },
+        {
+          "id": "E09",
+          "checked": false,
+          "text": "E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable."
+        },
+        {
+          "id": "E10",
+          "checked": false,
+          "text": "E10 Support accountant handoff with explicit review authority, separate projections and a single active decision claim."
+        },
+        {
+          "id": "F01",
+          "checked": false,
+          "text": "F01 Persist immutable candidate versions and bounded previews without raising the current sandbox limits."
+        },
+        {
+          "id": "F02",
+          "checked": false,
+          "text": "F02 Partition by workspace, dependencies and shared writes. Keep inseparable groups together or block with a reason."
+        },
+        {
+          "id": "F03",
+          "checked": false,
+          "text": "F03 Freeze the precise selection, versions, source, order, amounts, effects, policy, identities and expiry. Exclude late arrivals."
+        },
+        {
+          "id": "F04",
+          "checked": false,
+          "text": "F04 Authorize exact groups from one signed-in decision after independent review of the new authorization boundary."
+        },
+        {
+          "id": "F05",
+          "checked": false,
+          "text": "F05 Revalidate access, source, period, limits, dependencies and preview before each apply. Pause changed or revoked work."
+        },
+        {
+          "id": "F06",
+          "checked": false,
+          "text": "F06 Commit records, source claims, audit, outbox and receipts atomically per group. Resolve uncertain commits by receipt."
+        },
+        {
+          "id": "F07",
+          "checked": false,
+          "text": "F07 Show partial completion and cancellation clearly. Retry delivery independently and require normal corrections for completed postings."
+        },
+        {
+          "id": "F08",
+          "checked": false,
+          "text": "F08 Pass the 1,200-item recovery scenario with a late 1,201st item, interrupted workers, expired overlay and stale group."
+        },
+        {
+          "id": "F09",
+          "checked": false,
+          "text": "F09 Extend to named workspaces only after single-workspace proof. Verify authority and report independent results per company."
+        },
+        {
+          "id": "G01",
+          "checked": false,
+          "text": "G01 Share budget and actual calculations with journal-line evidence. Preserve current sign conventions and posting rules."
+        },
+        {
+          "id": "G02",
+          "checked": false,
+          "text": "G02 Return period, basis, currency, budget, actual, variance and authorized source links. Retain exact totals across pages."
+        },
+        {
+          "id": "G03",
+          "checked": false,
+          "text": "G03 Attribute actuals by any dimension and by entity using saved allocations. Report unassigned amounts and missing budgets honestly."
+        },
+        {
+          "id": "G04",
+          "checked": false,
+          "text": "G04 Build independently authorized read-only group reporting while preserving sandbox and developer-key restrictions."
+        },
+        {
+          "id": "G05",
+          "checked": false,
+          "text": "G05 Reconcile translated member contributions, eliminations, missing members and incomplete results. Refuse unsupported financial conclusions."
+        },
+        {
+          "id": "G06",
+          "checked": false,
+          "text": "G06 Prove $600 budget, $720 actual, −$120 variance and $70 month-over-month increase as different figures. Repeat with credits, split lines, FX and revoked access."
+        },
+        {
+          "id": "H01",
+          "checked": false,
+          "text": "H01 Run the test matrix below on the current head. Include real disposable PostgreSQL evidence, browser journeys, accessibility and visual checks."
+        },
+        {
+          "id": "H02",
+          "checked": false,
+          "text": "H02 Verify restoration and isolation with fictional data before enabling real records."
+        },
+        {
+          "id": "H03",
+          "checked": false,
+          "text": "H03 Test upgrades with an older client and outstanding drafts. Regenerate derived artifacts and reject incompatible silent changes."
+        },
+        {
+          "id": "H04",
+          "checked": false,
+          "text": "H04 Roll out review, ingestion, jobs, one external client and bulk approval independently with workspace controls."
+        },
+        {
+          "id": "H05",
+          "checked": false,
+          "text": "H05 Monitor duplicate attempts, preview mismatches, job age, retries, correction rates, usage and cost without exposing sensitive records."
+        },
+        {
+          "id": "H06",
+          "checked": false,
+          "text": "H06 Exercise stop switches, revoke outstanding authority, reconcile uncertain outcomes and preserve receipts during rollback."
+        },
+        {
+          "id": "H07",
+          "checked": false,
+          "text": "H07 Add each new source, model, command or partner through its shared owner. Retire redundant paths after migration evidence."
+        },
+        {
+          "id": "H08",
+          "checked": false,
+          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled."
+        },
+        {
+          "id": "H09",
+          "checked": false,
+          "text": "H09 Link merged PRs, test evidence, release status, remaining exclusions and independent review before closing the tracker."
         }
       ]
     }

@@ -487,11 +487,11 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
             initial={{ opacity: 0, scale: 0.95, y: -20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -20 }}
-            className="fixed z-[201] top-[10%] left-1/2 -translate-x-1/2 w-full max-w-3xl bg-[var(--surface)] rounded-xl shadow-2xl overflow-hidden border border-[var(--line)]"
+            className="fixed z-[201] top-[10%] inset-x-0 mx-auto w-full max-w-3xl bg-[var(--surface)] rounded-xl shadow-2xl overflow-hidden border border-[var(--line)]"
           >
             <h2 id={titleId} className="sr-only">Command palette</h2>
             <div className="flex items-center px-6 py-5 border-b border-[var(--line)]">
-              <Search aria-hidden="true" className="text-[var(--brass-text)] mr-4" size={24} />
+              <Search aria-hidden="true" className="text-[var(--brass-text)] me-4" size={24} />
               <input aria-label="Search commands or enter a transaction"
                 ref={focusOnMount}
                 className="input-field flex-1 bg-transparent border-none outline-none text-[var(--text)] placeholder:text-[var(--faint)] text-xl font-medium"
@@ -516,23 +516,23 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                 <div className="p-3 bg-[var(--brass-soft)] border-b border-[var(--brass-line)]">
                   <button
                     onClick={handleExecuteIntent}
-                    className="w-full flex items-center justify-between p-4 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-2xl transition-all shadow-md group text-left cursor-pointer"
+                    className="w-full flex items-center justify-between p-4 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-xl transition-all shadow-md group text-start cursor-pointer"
                    aria-label="Instant Command Execution (Press Enter) Execute">
                     <div className="flex items-center gap-3">
-                      <div className="p-2.5 bg-white/20 rounded-xl">
+                      <div className="p-2.5 bg-[var(--on-brass)]/20 rounded-xl">
                         {parsedIntent.type === 'project' ? <FolderPlus aria-hidden="true" size={20} /> : <Zap aria-hidden="true" size={20} />}
                       </div>
                       <div>
-                        <p className="text-sm font-bold tracking-wide uppercase text-[var(--brass-text)]">Instant Command Execution (Press Enter)</p>
+                        <p className="text-sm font-bold tracking-wide uppercase text-[var(--on-brass)]">Instant Command Execution (Press Enter)</p>
                         <p className="text-base font-semibold" data-testid="typed-entry-preview">{plan ? plan.preview : parsedIntent.displaySummary}</p>
                         {plan && (plan.because || plan.question || plan.unknownLabels.length > 0) && (
-                          <p className="text-xs text-[var(--brass-text)]">{plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}${plan.unknownLabels.length ? ` · no label value "${plan.unknownLabels.join('", "')}"` : ''}${confirming ? ' · press Enter again to post' : ''}`}</p>
+                          <p className="text-xs text-[var(--on-brass)]">{plan.question || `${plan.because}${plan.cashBecause ? ` · ${plan.cashAccountName}: ${plan.cashBecause}` : ''}${plan.unknownLabels.length ? ` · no label value "${plan.unknownLabels.join('", "')}"` : ''}${confirming ? ' · press Enter again to post' : ''}`}</p>
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 text-xs font-bold bg-white/20 px-3 py-1.5 rounded-lg group-hover:bg-white/30 transition-colors">
+                    <div className="flex items-center gap-2 text-xs font-bold bg-[var(--on-brass)]/20 px-3 py-1.5 rounded-lg group-hover:bg-[var(--on-brass)]/30 transition-colors">
                       <span>{plan ? (confirming ? 'Confirm' : 'Check') : 'Execute'}</span>
-                      <ArrowRight aria-hidden="true" size={14} />
+                      <ArrowRight aria-hidden="true" size={14} className="rtl:rotate-180" />
                     </div>
                   </button>
                   {/* a chooser stays while its choice is in use, so a wrong pick can be changed before posting */}
@@ -574,9 +574,9 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                     <button
                       key={item.id}
                       onClick={() => handleSelect(item)}
-                      className="w-full flex items-center justify-between px-5 py-4 hover:bg-[var(--surface)] hover:shadow-sm rounded-2xl transition-all group text-left border border-transparent hover:border-[var(--line)]"
+                      className="w-full flex items-center justify-between px-5 py-4 hover:bg-[var(--surface)] hover:shadow-sm rounded-xl transition-all group text-start border border-transparent hover:border-[var(--line)]"
                     >
-                      <div className="flex items-center gap-4 min-w-0 flex-1 mr-4">
+                      <div className="flex items-center gap-4 min-w-0 flex-1 me-4">
                         <div className="p-2 bg-[var(--surface)] rounded-lg group-hover:bg-[var(--brass-soft)] group-hover:text-[var(--brass-text)] transition-colors shrink-0">
                           {item.icon}
                         </div>
@@ -586,8 +586,8 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                         </div>
                       </div>
                       <div className="opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity flex items-center shrink-0">
-                         <span className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] mr-2 hidden sm:inline">Jump</span>
-                         <ArrowRight aria-hidden="true" size={16} className="text-[var(--brass-text)] inline-block -translate-x-2 group-hover:translate-x-0 transition-all shrink-0" />
+                         <span className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] me-2 hidden sm:inline">Jump</span>
+                         <ArrowRight aria-hidden="true" size={16} className="text-[var(--brass-text)] inline-block -translate-x-2 group-hover:translate-x-0 rtl:translate-x-0 rtl:rotate-180 transition-all shrink-0" />
                       </div>
                     </button>
                       ))}

@@ -28,9 +28,12 @@ describe('Recovery codes on screen', () => {
     assert.ok(await screen.findByText('No recovery codes yet.'));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Make recovery codes' })); });
     await waitFor(() => assert.equal(screen.getAllByRole('listitem').length, 10));
-    assert.ok(screen.getByText('Save these now: they are not shown again.'));
+    assert.ok(screen.getByText(/^Save these now: they are not shown again\./));
     assert.ok(screen.getByText('10 unused recovery codes left.'));
-    fireEvent.click(screen.getByRole('button', { name: 'I saved them' }));
+    const done = screen.getByRole('button', { name: 'Done' }) as HTMLButtonElement;
+    assert.equal(done.disabled, true, 'the codes stay until the person confirms they saved them');
+    fireEvent.click(screen.getByLabelText('I saved these codes somewhere safe, away from this device.'));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     assert.equal(screen.queryAllByRole('listitem').length, 0);
     assert.deepEqual(calls, ['GET', 'POST']);
   });

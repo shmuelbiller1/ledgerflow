@@ -27,7 +27,7 @@ export function PinPageButton() {
     <button type="button" onClick={onClick} aria-pressed={isPinned}
       aria-label={isPinned ? 'Unpin this page' : 'Pin this page'}
       title={`${isPinned ? 'Unpin' : 'Pin'} this page (${shortcutLabel('alt+p', mac)})`}
-      className={cn('option-state min-h-11 min-w-11 rounded-lg transition-colors hover:bg-[var(--elevated)]', isPinned ? 'text-[var(--brass-text)]' : 'text-[var(--muted)] hover:text-[var(--text)]')}>
+      className={cn('option-state btn-quiet btn-icon', isPinned ? '' : 'text-[var(--muted)]')}>
       {isPinned ? <PinOff aria-hidden="true" size={17} /> : <Pin aria-hidden="true" size={17} />}
     </button>
   );
@@ -52,15 +52,14 @@ export default function PinnedPagesBar() {
         const label = pageLabel(page, language);
         const active = pageKey(page) === here;
         return (
-          <span key={pageKey(page)} className={cn('group inline-flex items-center rounded-md border text-xs shrink-0',
-            active ? 'border-[var(--brass-line)] bg-[var(--brass-soft)] text-[var(--text)]' : 'border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]')}>
+          <span key={pageKey(page)} className="group inline-flex items-center text-xs shrink-0">
             <button type="button" onClick={() => goToPage(page)} aria-current={active ? 'page' : undefined}
-              title={`${label} (${shortcutLabel(`alt+${i + 1}`, mac)})`} className="option-state min-h-11 px-2 py-1 flex items-center gap-1.5">
+              title={`${label} (${shortcutLabel(`alt+${i + 1}`, mac)})`} className={cn('option-state min-h-11 px-2 py-1 flex items-center gap-1.5 rounded-lg border border-transparent', active ? '' : 'text-[var(--muted)] hover:text-[var(--text)]')}>
               <kbd className="font-mono text-xs text-[var(--faint)]">{i + 1}</kbd>
               <span className="whitespace-nowrap">{label}</span>
             </button>
-            <button type="button" onClick={() => toggle(page)} aria-label={`Unpin ${label}`} className="pe-1.5 ps-0.5 py-1 opacity-60 hover:opacity-100">
-              <PinOff aria-hidden="true" size={11} />
+            <button type="button" onClick={() => toggle(page)} aria-label={`Unpin ${label}`} className="btn-quiet btn-icon">
+              <PinOff aria-hidden="true" size={14} />
             </button>
           </span>
         );
