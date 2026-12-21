@@ -22,7 +22,7 @@ import { assertPeriodOpen, FieldValue, isWorkspaceMemberData, validateWorkspaceM
 import type { Firestore, Transaction } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
-import { lockMessage, postingLock } from '../../lib/periodLock';
+import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { mayPostEntries } from '../http/ledgerWriter';
 import { ledgerCreate } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
@@ -147,7 +147,7 @@ export async function postJournalDocumentInTransaction<Schema extends ZodType>(
   if (!isWorkspaceMemberData(wsNow, caller, workspaceId) || !mayPostEntries(wsNow, caller)) {
     throw Object.assign(new Error(POST_REFUSAL), { status: 403 });
   }
-  const lock = postingLock(prepared.txDate, wsNow as never, caller.uid);
+  const lock = postingLock(prepared.txDate, wsNow as never, caller.uid, worldValuesOfEntry(prepared.transaction as never, wsNow as never));
   if (lock) throw Object.assign(new Error(lockMessage(prepared.txDate, lock)), { status: 409 });
   const txRef = db.collection('transactions').doc(prepared.result.transactionId);
   ledgerCreate(t as never, txRef, { ...prepared.transaction, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });

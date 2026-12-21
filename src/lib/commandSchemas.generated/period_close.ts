@@ -4,13 +4,8 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "mode": {
-      "type": "string",
-      "enum": [
-        "soft",
-        "hard"
-      ]
-    },
+    "mode": COMMAND_SCHEMA_PARTS.part_b1834c0fcb57307011caf0e3ae0b22a4435b9f228f1896183a01a4d2eedabf0d,
+    "world": COMMAND_SCHEMA_PARTS.part109,
     "month": COMMAND_SCHEMA_PARTS.part138
   },
   "required": [

@@ -16,9 +16,17 @@ import {
   type TranslationRates,
 } from '../reports/groupReport';
 import type { EntityProfiles } from '../../lib/entityProfiles';
+import { monthCloseState, type MonthCloseState, type PeriodLockSettings } from '../../lib/periodLock';
 
-export const GROUP_DASHBOARD_MAX_ENTITIES = 15;
+export const GROUP_DASHBOARD_MAX_ENTITIES = 50;
 export const GROUP_DASHBOARD_LIMIT_MESSAGE = `This dashboard shows up to ${GROUP_DASHBOARD_MAX_ENTITIES} entities in one group. Remove members or use Group Summary for a larger group.`;
+
+export interface GroupDashboardCloseStatus {
+  month: string;
+  /** `worlds-closed`: the workspace itself is open, but at least one Path B world value is closed for the month. */
+  state: MonthCloseState | 'worlds-closed';
+  closedThrough: string;
+}
 
 export interface GroupDashboardProfile {
   legalName?: string;
@@ -38,6 +46,7 @@ export interface GroupDashboardMember {
   share: number;
   associate?: boolean;
   profile: GroupDashboardProfile | null;
+  closeStatus?: GroupDashboardCloseStatus;
 }
 
 export interface GroupDashboard {
@@ -57,7 +66,7 @@ export interface GroupDashboard {
   warnings: string[];
 }
 
-/** The dashboard is bound to 15 entities; larger groups stay on Group Summary. */
+/** The dashboard supports up to 50 entities (covering 15+ groups); larger groups stay on Group Summary. */
 export function groupDashboardProblem(entityCount: number): string | null {
   if (!Number.isInteger(entityCount) || entityCount < 1) return 'Choose a group with at least one entity';
   if (entityCount > GROUP_DASHBOARD_MAX_ENTITIES) return GROUP_DASHBOARD_LIMIT_MESSAGE;
@@ -80,12 +89,31 @@ export function dashboardProfileOf(profiles: EntityProfiles | undefined): GroupD
 }
 
 /** Pure mapping from the existing group summary and member profiles to the dashboard answer. */
+function dashboardCloseState(month: string, locks: PeriodLockSettings): MonthCloseState | 'worlds-closed' {
+  const base = monthCloseState(month, locks);
+  if (base !== 'open') return base;
+  const worldLocks = Object.values(locks.worldPeriodLocks || {});
+  const anyWorldClosed = worldLocks.some(own => own && monthCloseState(month, {
+    uid: locks.uid, roles: locks.roles,
+    lockDate: own.lockDate ?? null, softLockDate: own.softLockDate ?? null, lockException: own.lockException ?? null,
+  }) !== 'open');
+  return anyWorldClosed ? 'worlds-closed' : base;
+}
+
 export function buildGroupDashboard(
   summary: GroupSummary,
   profiles: Readonly<Record<string, GroupDashboardProfile | null | undefined>> = {},
   reportingCurrency: string | null = null,
+  workspaceLocks: Readonly<Record<string, PeriodLockSettings | undefined>> = {},
+  closeMonth?: string,
 ): GroupDashboard {
-  const members: GroupDashboardMember[] = summary.members.map(m => ({
+  const month = closeMonth || summary.endDate.slice(0, 7);
+  const members: GroupDashboardMember[] = summary.members.map(m => {
+    const locks = workspaceLocks[m.workspaceId];
+    const closedThrough = locks
+      ? [locks.lockDate || '', locks.softLockDate || '', ...Object.values(locks.worldPeriodLocks || {}).flatMap(w => [w?.lockDate || '', w?.softLockDate || ''])].sort().pop() || ''
+      : '';
+    return {
     workspaceId: m.workspaceId,
     name: m.name,
     currency: m.currency,
@@ -104,7 +132,9 @@ export function buildGroupDashboard(
     share: m.share,
     ...(m.associate ? { associate: true } : {}),
     profile: profiles[m.workspaceId] ?? null,
-  }));
+    ...(locks ? { closeStatus: { month, state: dashboardCloseState(month, locks), closedThrough } } : {}),
+    };
+  });
   const warnings: string[] = [];
   if (summary.notIncluded > 0) {
     warnings.push(`${summary.notIncluded} group member(s) are not open to you and are left out of these figures.`);
@@ -151,7 +181,7 @@ export interface GroupDashboardInput {
 
 /**
  * Load the dashboard for a group the caller may read, under the caller's own access to each book.
- * Refuses groups over 15 entities before reading any member books.
+ * Refuses groups over the dashboard bound (50 entities) before reading any member books.
  */
 export async function loadGroupDashboard(db: Firestore, input: GroupDashboardInput): Promise<GroupDashboard> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(input.endDate)) {
@@ -175,10 +205,12 @@ export async function loadGroupDashboard(db: Firestore, input: GroupDashboardInp
   const memberIds = summary.members.map(m => m.workspaceId);
   const snapshots = memberIds.length ? await db.getAll(...memberIds.map(id => db.collection('workspaces').doc(id))) : [];
   const profiles: Record<string, GroupDashboardProfile | null> = {};
+  const locks: Record<string, PeriodLockSettings> = {};
   snapshots.forEach((snap, i) => {
     if (!snap?.exists) return;
-    const data = snap.data() as { entityProfiles?: EntityProfiles } | undefined;
+    const data = snap.data() as (PeriodLockSettings & { entityProfiles?: EntityProfiles }) | undefined;
     profiles[memberIds[i]] = dashboardProfileOf(data?.entityProfiles);
+    if (data) locks[memberIds[i]] = data;
   });
-  return buildGroupDashboard(summary, profiles, input.reportCurrency ? input.reportCurrency.toUpperCase() : null);
+  return buildGroupDashboard(summary, profiles, input.reportCurrency ? input.reportCurrency.toUpperCase() : null, locks, input.endDate.slice(0, 7));
 }

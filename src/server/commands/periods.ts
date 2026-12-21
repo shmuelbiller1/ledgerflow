@@ -315,7 +315,10 @@ export const periodFxRevaluationUndoCommand: CommandDefinition<typeof periodFxRe
 };
 
 /** Body-only schemas are shared with the legacy routes so their request contract cannot drift. */
-export const periodCloseBodySchema = z.object({ mode: z.enum(['soft', 'hard']) }).strict();
+const worldValue = z.string().trim().min(1).max(120).optional();
+
+/** `world` closes or reopens one world value inside a Path B workspace; omit it for the whole workspace. */
+export const periodCloseBodySchema = z.object({ mode: z.enum(['soft', 'hard']), world: worldValue }).strict();
 export const periodCloseInput = periodCloseBodySchema.extend({ month: monthInput }).strict();
 type PeriodCloseInput = z.output<typeof periodCloseInput>;
 type PeriodCloseResult = Awaited<ReturnType<typeof closePeriod>>;
@@ -333,8 +336,11 @@ export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, Peri
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     if (end > today) throw new PeriodCloseError(400, `${input.month} hasn't ended yet (today is ${today})`);
     return {
-      title: `${input.mode === 'hard' ? 'Hard-close' : 'Soft-close'} ${input.month}`,
+      title: `${input.mode === 'hard' ? 'Hard-close' : 'Soft-close'} ${input.month}${input.world ? ` for world ${input.world}` : ''}`,
       lines: [
+        input.world
+          ? `Only entries tagged with world ${input.world} are locked; other worlds in this workspace stay open.`
+          : `The close covers the whole workspace ledger through ${end}.`,
         `The close covers the ledger through ${end}.`,
         `Current period state: ${monthCloseState(input.month, workspace)}.`,
         `Current hard lock: ${workspace.lockDate || 'none'}; soft lock: ${workspace.softLockDate || 'none'}.`,
@@ -362,7 +368,7 @@ export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, Peri
   },
 };
 
-export const periodReopenBodySchema = z.object({ reason: z.string().min(5).max(500) }).strict();
+export const periodReopenBodySchema = z.object({ reason: z.string().min(5).max(500), world: worldValue }).strict();
 export const periodReopenInput = periodReopenBodySchema.extend({ month: monthInput }).strict();
 type PeriodReopenInput = z.output<typeof periodReopenInput>;
 type PeriodReopenResult = Awaited<ReturnType<typeof reopenPeriod>>;
@@ -378,7 +384,7 @@ export const periodReopenCommand: CommandDefinition<typeof periodReopenInput, Pe
     checkedMonthEnd(input.month);
     const state = monthCloseState(input.month, ctx.workspace as PeriodLockSettings);
     return {
-      title: `Reopen ${input.month}`,
+      title: `Reopen ${input.month}${input.world ? ` for world ${input.world}` : ''}`,
       lines: [`Current period state: ${state}.`, `Reason: ${input.reason.trim()}`],
     };
   },
@@ -396,7 +402,7 @@ export const periodReopenCommand: CommandDefinition<typeof periodReopenInput, Pe
   },
 };
 
-export const periodUnlockBodySchema = z.object({ fromDate: z.string(), toDate: z.string(), reason: z.string().min(5).max(500) }).strict();
+export const periodUnlockBodySchema = z.object({ fromDate: z.string(), toDate: z.string(), reason: z.string().min(5).max(500), world: worldValue }).strict();
 export const periodUnlockInput = periodUnlockBodySchema;
 type PeriodUnlockInput = z.output<typeof periodUnlockInput>;
 type PeriodUnlockResult = Awaited<ReturnType<typeof partialUnlock>>;
@@ -410,7 +416,7 @@ export const periodUnlockCommand: CommandDefinition<typeof periodUnlockInput, Pe
   },
   async preview(_ctx, input) {
     return {
-      title: `Unlock ${input.fromDate} through ${input.toDate}`,
+      title: `Unlock ${input.fromDate} through ${input.toDate}${input.world ? ` for world ${input.world}` : ''}`,
       lines: [`Reason: ${input.reason.trim()}`, 'The unlocked dates remain open until they are explicitly re-locked.'],
     };
   },
@@ -428,7 +434,7 @@ export const periodUnlockCommand: CommandDefinition<typeof periodUnlockInput, Pe
   },
 };
 
-export const periodRelockInput = z.object({}).strict();
+export const periodRelockInput = z.object({ world: worldValue }).strict();
 type PeriodRelockResult = Awaited<ReturnType<typeof relock>>;
 
 export const periodRelockCommand: CommandDefinition<typeof periodRelockInput, PeriodRelockResult> = {
@@ -447,7 +453,7 @@ export const periodRelockCommand: CommandDefinition<typeof periodRelockInput, Pe
   async preview(ctx) {
     const exception = (ctx.workspace as PeriodLockSettings).lockException;
     return {
-      title: 'Re-lock the temporarily unlocked dates',
+    title: 'Re-lock the temporarily unlocked dates',
       lines: exception
         ? [`Close ${exception.fromDate} through ${exception.toDate} again.`, `Original reason: ${exception.reason || 'not recorded'}.`]
         : ['No dates are currently unlocked.'],

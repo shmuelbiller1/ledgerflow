@@ -61,7 +61,7 @@ export default function GroupDashboardView() {
             <Layers aria-hidden="true" size={18} className="text-[var(--brass-text)]" /> Group dashboard
           </h2>
           <p className="text-sm text-[var(--muted)]">
-            Up to 15 entities side by side: figures, entity profile, eliminations and intercompany status. Read-only.
+            Up to 50 entities side by side (including 15+ groups): figures, close status, entity profile, eliminations and intercompany status. The overview is read-only; bulk close actions run only on workspaces where you have the close role.
           </p>
         </div>
         <button type="button" onClick={() => void load()} disabled={busy || !groupId} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">
@@ -91,8 +91,8 @@ export default function GroupDashboardView() {
       </div>
 
       {groups && groups.length === 0 && <p className="text-sm text-[var(--muted)]">Create a group of books in Settings → Groups of books to use the dashboard.</p>}
-      {selectedGroup && selectedGroup.workspaceIds.length > 15 && (
-        <p className="text-sm text-[var(--neg)]">This group has {selectedGroup.workspaceIds.length} entities; the dashboard shows up to 15. Remove members or use Group Summary.</p>
+      {selectedGroup && selectedGroup.workspaceIds.length > 50 && (
+        <p className="text-sm text-[var(--neg)]">This group has {selectedGroup.workspaceIds.length} entities; the dashboard shows up to 50. Remove members or use Group Summary.</p>
       )}
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
 
@@ -122,6 +122,7 @@ export default function GroupDashboardView() {
               columns={[
                 { header: reportText('r.group-entity', 'Entity'), headClassName: 'text-start p-2', className: 'p-2', cell: m => (<><span className="font-medium">{m.name}</span><span className="block text-xs text-[var(--muted)]">{m.workspaceId}{m.associate ? ' · associate' : ''}{m.share !== 100 ? ` · ${m.share}%` : ''}</span></>) },
                 { header: reportText('r.group-profile', 'Profile'), headClassName: 'text-start p-2', className: 'p-2 text-xs text-[var(--muted)]', cell: m => m.profile ? (<><span className="block text-[var(--text)]">{m.profile.legalName || 'No legal name'}</span><span className="block">{m.profile.jurisdiction || 'No jurisdiction'}{m.profile.taxIds?.length ? ` · ${m.profile.taxIds.length} tax id(s)` : ''}</span></>) : 'No entity profile' },
+                { header: 'Close status', headClassName: 'text-start p-2', className: 'p-2 text-xs', cell: m => m.closeStatus ? (<><span className="block font-medium">{m.closeStatus.state === 'hard' ? 'Closed' : m.closeStatus.state === 'soft' ? 'Soft-closed' : m.closeStatus.state === 'partly-open' ? 'Closed, with dates unlocked' : m.closeStatus.state === 'worlds-closed' ? 'Some worlds closed' : 'Open'}</span><span className="block text-[var(--muted)]">{m.closeStatus.month}{m.closeStatus.closedThrough ? ` · through ${m.closeStatus.closedThrough}` : ''}</span></>) : '—' },
                 { header: reportText('r.group-income', 'Income'), align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).income, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
                 { header: reportText('r.group-expense', 'Expense'), align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).expense, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
                 { header: reportText('r.group-net-income', 'Net income'), align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).netIncome, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },

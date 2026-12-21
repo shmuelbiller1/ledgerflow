@@ -31,6 +31,8 @@ import { forgetMemoryCommand, setMemoryCommand } from '../floMemory';
 import {
   groupCreateCommand,
   groupDeleteCommand,
+  groupClosePeriodCommand,
+  groupCloseStatusCommand,
   groupKeepRatesCommand,
   groupSetLineMergesCommand,
   groupShareCommand,
@@ -167,6 +169,8 @@ export const WORKSPACE_AND_PLATFORM_COMMANDS: readonly AnyCommandDefinition[] = 
   groupUnshareCommand,
   groupSetLineMergesCommand,
   groupKeepRatesCommand,
+  groupCloseStatusCommand,
+  groupClosePeriodCommand,
   workspaceApplyTemplateCommand,
   workspaceSaveTemplateCommand,
   workspaceImportRecordsCommand,

@@ -18,12 +18,23 @@ export interface LockException {
   at?: string;
 }
 
+export interface WorldPeriodLockSettings {
+  lockDate?: string | null;
+  softLockDate?: string | null;
+  lockException?: LockException | null;
+  updatedAt?: string;
+  closedBy?: string;
+}
+
 export interface PeriodLockSettings {
   uid?: unknown;
   roles?: unknown;
   lockDate?: string | null;
   softLockDate?: string | null;
   lockException?: LockException | null;
+  /** Path B: per-world lock dates inside one workspace, keyed by the world value (dimension node id). */
+  worldPeriodLocks?: Record<string, WorldPeriodLockSettings> | null;
+  dimensions?: unknown;
 }
 
 /** Roles that close and reopen periods and may post into a soft-closed period. */
@@ -56,28 +67,75 @@ export function isLockedDate(date: string | null | undefined, lockDate: string |
 export interface PostingLock {
   kind: 'hard' | 'soft';
   through: string;
+  /** The world value whose own lock refused the posting, when a per-world lock (not the whole book) did. */
+  world?: string;
 }
 
-/** Why this user may not post on this date, or null when the date is open for them. */
-export function postingLock(date: string | null | undefined, ws: PeriodLockSettings | null | undefined, uid: string): PostingLock | null {
+export type WorldLockMap = Record<string, WorldPeriodLockSettings> | null | undefined;
+
+/** The workspace's world axis id (the first dimension marked isWorld, preferring id `world`), or null. */
+export function worldAxisIdOf(ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): string | null {
+  const dims = Array.isArray(ws?.dimensions) ? ws!.dimensions as Array<{ id?: unknown; isWorld?: unknown }> : [];
+  const worlds = dims.filter(d => d && typeof d === 'object' && d.isWorld === true);
+  if (!worlds.length) return null;
+  return String((worlds.find(d => String(d.id || '') === 'world') || worlds[0]).id || '') || null;
+}
+
+/** The world value ids an entry carries on its header or its lines (empty when untagged or no world axis). */
+export function worldValuesOfEntry(entry: { dimensions?: Record<string, unknown>; lines?: Array<{ dimensions?: Record<string, unknown> }> } | null | undefined, ws: Pick<PeriodLockSettings, 'dimensions'> | null | undefined): string[] {
+  // (line dimensions are the source of truth; the header map is included for header-only drafts)
+  const axis = worldAxisIdOf(ws);
+  if (!entry || !axis) return [];
+  const values = new Set<string>();
+  const add = (dims: Record<string, unknown> | undefined) => {
+    const raw = dims?.[axis];
+    if (typeof raw === 'string' && raw.trim() && raw.trim() !== 'Unassigned') values.add(raw.trim());
+  };
+  add(entry.dimensions as Record<string, unknown> | undefined);
+  for (const line of entry.lines || []) add(line?.dimensions as Record<string, unknown> | undefined);
+  return [...values].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+function lockForSettings(date: string | null | undefined, settings: PeriodLockSettings, uid: string): PostingLock | null {
+  if (settings.lockDate && isLockedDate(date, settings.lockDate, settings.lockException)) return { kind: 'hard', through: settings.lockDate };
+  const lockDate = effectiveLockDate(settings, uid);
+  if (lockDate && isLockedDate(date, lockDate, settings.lockException)) return { kind: 'soft', through: lockDate };
+  return null;
+}
+
+/**
+ * Why this user may not post on this date, or null when the date is open for them.
+ *
+ * Path B: pass the entry's world values as `worlds`. The whole-book lock always applies; in addition
+ * each named world value's own lock (workspace.worldPeriodLocks[world]) applies to any entry that
+ * touches that world. An entry with no world values is checked against the whole-book lock only.
+ */
+export function postingLock(date: string | null | undefined, ws: PeriodLockSettings | null | undefined, uid: string, worlds?: readonly string[] | string | null): PostingLock | null {
   if (!ws) return null;
-  const exception = ws.lockException;
-  if (ws.lockDate && isLockedDate(date, ws.lockDate, exception)) return { kind: 'hard', through: ws.lockDate };
-  const lockDate = effectiveLockDate(ws, uid);
-  if (lockDate && isLockedDate(date, lockDate, exception)) return { kind: 'soft', through: lockDate };
+  const bookLock = lockForSettings(date, ws, uid);
+  if (bookLock) return bookLock;
+  const list = Array.isArray(worlds) ? worlds : worlds ? [worlds] : [];
+  if (!list.length || !ws.worldPeriodLocks || typeof ws.worldPeriodLocks !== 'object') return null;
+  for (const world of [...new Set(list)].sort()) {
+    const own = ws.worldPeriodLocks[world];
+    if (!own || typeof own !== 'object') continue;
+    const lock = lockForSettings(date, own as PeriodLockSettings, uid);
+    if (lock) return { ...lock, world };
+  }
   return null;
 }
 
 export function lockMessage(date: string | null | undefined, lock: PostingLock): string {
   const when = date ? `${date.slice(0, 10)} is` : 'The date is';
+  const where = lock.world ? ` for world ${lock.world}` : '';
   return lock.kind === 'hard'
-    ? `Period Locked: ${when} in a closed period (closed through ${lock.through}).`
-    : `Period Locked: ${when} in a soft-closed period (through ${lock.through}); only owners and accountants can post there.`;
+    ? `Period Locked: ${when} in a closed period${where} (closed through ${lock.through}).`
+    : `Period Locked: ${when} in a soft-closed period${where} (through ${lock.through}); only owners and accountants can post there.`;
 }
 
-/** Throws the "Period Locked" error when the date is closed for this user. */
-export function assertPostingOpen(date: string | null | undefined, ws: PeriodLockSettings | null | undefined, uid: string): void {
-  const lock = postingLock(date, ws, uid);
+/** Throws the "Period Locked" error when the date is closed for this user (and any named world). */
+export function assertPostingOpen(date: string | null | undefined, ws: PeriodLockSettings | null | undefined, uid: string, worlds?: readonly string[] | string | null): void {
+  const lock = postingLock(date, ws, uid, worlds);
   if (lock) throw new Error(lockMessage(date, lock));
 }
 
@@ -98,12 +156,24 @@ export function dayBefore(date: string): string {
 
 export type MonthCloseState = 'open' | 'soft' | 'hard' | 'partly-open';
 
-/** How a month looks under the current lock settings (the lock dates are cumulative). */
-export function monthCloseState(month: string, ws: PeriodLockSettings | null | undefined): MonthCloseState {
-  if (!ws) return 'open';
+function stateOf(month: string, settings: PeriodLockSettings): MonthCloseState {
   const end = monthEnd(month);
-  const state: MonthCloseState = ws.lockDate && ws.lockDate >= end ? 'hard' : ws.softLockDate && ws.softLockDate >= end ? 'soft' : 'open';
-  const ex = ws.lockException;
+  const state: MonthCloseState = settings.lockDate && settings.lockDate >= end ? 'hard' : settings.softLockDate && settings.softLockDate >= end ? 'soft' : 'open';
+  const ex = settings.lockException;
   if (state !== 'open' && ex?.fromDate && ex?.toDate && ex.fromDate <= end && ex.toDate >= `${month}-01`) return 'partly-open';
   return state;
+}
+
+/** How a month looks under the current lock settings (the lock dates are cumulative); with `world`, includes that world's own lock. */
+export function monthCloseState(month: string, ws: PeriodLockSettings | null | undefined, world?: string | null): MonthCloseState {
+  if (!ws) return 'open';
+  const book = stateOf(month, ws);
+  if (!world) return book;
+  const own = ws.worldPeriodLocks?.[world];
+  if (!own || typeof own !== 'object') return book;
+  const local = stateOf(month, own as PeriodLockSettings);
+  if (book === 'hard' || local === 'hard') return 'hard';
+  if (book === 'partly-open' || local === 'partly-open') return 'partly-open';
+  if (book === 'soft' || local === 'soft') return 'soft';
+  return 'open';
 }

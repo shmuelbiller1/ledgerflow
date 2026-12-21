@@ -367,7 +367,7 @@ Default until then: I don't start INT-1.
 
 ## 29 Nov — ready to start testing: database, Vercel settings, and keys to back up
 
-**Live database (Supabase project `ledgerflow`, `sbxxbbscuwmlkvcvkbxi`): up to date.** Five merged changes had not been
+**Live database (Supabase project `ledgerflow`, `<hosted-supabase-project-ref>`): up to date.** Five merged changes had not been
 applied; applied 29 Nov: restore keeps stock-move order, invoice unit cost precision, purchase-order approval details,
 payroll hidden from view-only members, standard costing. The other four the code lists were already there under other names.
 

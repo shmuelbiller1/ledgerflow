@@ -19,7 +19,7 @@ import { TransactionTemplates } from '../../kernel/templates/TransactionTemplate
 import type { Transaction } from '../../types';
 import { getAbsoluteTotal, isPostable } from '../../lib/txFilters';
 import { LedgerPostingError, prepareStockMoves } from '../services/cogsStockService';
-import { lockMessage, postingLock } from '../../lib/periodLock';
+import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../utils/formatTzDate';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
@@ -102,7 +102,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
 
     // Validate reversal date against period lock (must land in an open period)
     const revDate = reversalDate || formatTzDate(new Date(), wsData?.timezone);
-    const revLock = postingLock(revDate, wsData, user.uid);
+    const revLock = postingLock(revDate, wsData, user.uid, worldValuesOfEntry(origData, wsData as never));
     if (revLock) {
       throw new HttpError(`${lockMessage(revDate, revLock)} Choose a reversal date in an open period.`, 400);
     }
@@ -110,7 +110,7 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     // Validate replacement date against period lock (must land in an open period)
     if (replacement) {
       const replDate = replacement.date || revDate;
-      const replLock = postingLock(replDate, wsData, user.uid);
+      const replLock = postingLock(replDate, wsData, user.uid, worldValuesOfEntry(replacement, wsData as never));
       if (replLock) {
         throw new HttpError(`${lockMessage(replDate, replLock)} Choose a replacement date in an open period.`, 400);
       }

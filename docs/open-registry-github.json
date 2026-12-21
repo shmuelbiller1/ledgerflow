@@ -2285,14 +2285,14 @@
     },
     {
       "number": 1371,
-      "title": "Hosted DB (sbxxbbscuwmlkvcvkbxi) is missing the 4 assistant.turnExecutions migrations from #1327 — Flo turns fail there",
+      "title": "Hosted DB (<hosted-supabase-project-ref>) is missing the 4 assistant.turnExecutions migrations from #1327 — Flo turns fail there",
       "state": "open",
       "owner": "unassigned",
       "checkboxes": [
         {
           "id": null,
           "checked": true,
-          "text": "Apply `20261210100000` → `20261210130000` in order on `sbxxbbscuwmlkvcvkbxi`, then re-run: `select to_regclass('assistant.\"turnExecutions\"')` and check that the `scope` and `abandoned_at` columns exist. — done (verified live 16 Dec by AI #1: table exists with both columns; Flo answers again)"
+          "text": "Apply `20261210100000` → `20261210130000` in order on `<hosted-supabase-project-ref>`, then re-run: `select to_regclass('assistant.\"turnExecutions\"')` and check that the `scope` and `abandoned_at` columns exist. — done (verified live 16 Dec by AI #1: table exists with both columns; Flo answers again)"
         },
         {
           "id": null,
