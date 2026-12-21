@@ -271,7 +271,7 @@ export function GrantManagementPanel() {
     email: grantEmail.trim().toLowerCase(), kind: grantKind,
     level: grantKind === 'complimentary' ? grantLevel : undefined,
     scope: grantScope,
-    workspaceIds: grantScope === 'selected_workspaces' ? [...selectedWorkspaceIds].sort() : [],
+    workspaceIds: grantScope === 'selected_workspaces' ? [...selectedWorkspaceIds].sort((a, b) => a.localeCompare(b)) : [],
     durationDays: grantDuration ? Number(grantDuration) : undefined,
   });
 
