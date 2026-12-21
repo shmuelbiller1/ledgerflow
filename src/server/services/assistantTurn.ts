@@ -17,6 +17,9 @@ import type { Firestore } from '../db/firestore';
 import { tracedClient, type AiCallTrace } from './aiGateway';
 import type { ToolCache } from './assistantReadCache';
 import { creditsForCostCents } from '../../lib/aiCredits';
+import { createHash } from 'node:crypto';
+import { invalidCalculationInput } from '../../lib/floQuality/signals';
+import type { FloFailureCode, FloVerification, FloToolFact } from '../../lib/floQuality/types';
 
 export type AnswerPath = 'code' | 'memory' | 'cache' | 'model';
 
@@ -73,12 +76,32 @@ export interface AssistantTurnMetric {
   /** Amounts in the answer checked against the tool results, and how many of them no tool result explains */
   figuresChecked?: number;
   figuresUntraced?: number;
+  /** FLO-Q Phase 1: the execution id that links this metric, its quality record, proposals and feedback. */
+  executionId?: string;
+  /** The model the router asked for, before a fallback resolved a different one. */
+  requestedModel?: string;
+  /** Per-tool duration and status. Tool names only — never their arguments or results. */
+  toolStats?: FloToolFact[];
+  /** How many tool calls repeated an earlier call's name and arguments (compared by hash, not stored). */
+  repeatedToolCalls?: number;
+  retryCount?: number;
+  retryReasons?: string[];
+  fallbackCount?: number;
+  fallbackReasons?: string[];
+  /** FLO-Q Phase 3: verification is recorded per check so one percentage cannot hide a wrong figure. */
+  verification?: FloVerification;
+  /** Structured, content-free failure codes for this turn. */
+  failureCodes?: FloFailureCode[];
 }
 
 /** Builds the metric from the model calls the turn made. With no calls the cost is zero, not unknown. */
 export function turnMetric(input: {
   path: AnswerPath; traces: readonly AiCallTrace[]; toolsOffered: number; toolsCalled: readonly string[];
   answerMs: number; totalMs: number; ok: boolean; toolCacheHits?: number;
+  /** FLO-Q Phase 1: optional telemetry appended without changing the existing metric's meaning. */
+  executionId?: string; requestedModel?: string; toolStats?: FloToolFact[]; repeatedToolCalls?: number;
+  retryReasons?: readonly string[]; fallbackReasons?: readonly string[]; verification?: FloVerification;
+  failureCodes?: readonly FloFailureCode[];
 }): AssistantTurnMetric {
   const { traces } = input;
   const unpriced = traces.some(t => t.costCents === undefined);
@@ -102,6 +125,14 @@ export function turnMetric(input: {
     ...(traces.length ? { providerCostByModel: mergeModelCostCoverage(traces.map(t => ({ model: t.model, calls: 1, reportedCalls: t.providerCostCents === undefined ? 0 : 1, ...(t.providerCostCents === undefined ? {} : { reportedCostCents: t.providerCostCents }) }))) } : {}),
     ...(reported.length ? { providerCostCents: reported.reduce((sum, t) => sum + t.providerCostCents!, 0), providerCostCalls: reported.length } : {}),
     ok: input.ok,
+    ...(input.executionId ? { executionId: input.executionId } : {}),
+    ...(input.requestedModel ? { requestedModel: input.requestedModel } : {}),
+    ...(input.toolStats?.length ? { toolStats: input.toolStats } : {}),
+    ...(input.repeatedToolCalls ? { repeatedToolCalls: input.repeatedToolCalls } : {}),
+    ...(input.retryReasons?.length ? { retryCount: input.retryReasons.length, retryReasons: [...input.retryReasons] } : {}),
+    ...(input.fallbackReasons?.length ? { fallbackCount: input.fallbackReasons.length, fallbackReasons: [...input.fallbackReasons] } : {}),
+    ...(input.verification ? { verification: input.verification } : {}),
+    ...(input.failureCodes?.length ? { failureCodes: [...input.failureCodes] } : {}),
   };
 }
 
@@ -227,6 +258,11 @@ export interface AssistantTurnInput {
   onToolResult?: (name: string, value: unknown) => void;
   maxSteps?: number;
   now?: () => number;
+  /** FLO-Q: recorded with the turn so its metric, quality record, proposals and feedback share one id. */
+  executionId?: string;
+  /** Reasons this turn is a retry/fallback (filled by the router) so the metric records them. */
+  retryReasons?: readonly string[];
+  fallbackReasons?: readonly string[];
 }
 
 /** Runs one tool through the turn's cache when there is one; `hit` says the result came from the cache. */
@@ -244,7 +280,20 @@ export async function cachedToolCall(input: Pick<AssistantTurnInput, 'callTool' 
 export const FINAL_STEP = 'You have used all your steps. Do not call any more tools. Answer the question now from what the tools returned above, and say briefly what you could not check.';
 
 /** The turn's answer, metric, non-sensitive call traces and tool results (tool results stay in memory for the figure check). */
-export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ answer: string; metric: AssistantTurnMetric; toolResults: unknown[]; traces: AiCallTrace[] }> {
+export interface AssistantTurnInteraction {
+  /** Per-tool timing/status; a tool's arguments and result never enter this shape. */
+  toolStats: FloToolFact[];
+  repeatedCalls: number;
+  emptyToolResults: number;
+  calculationFailed: boolean;
+  calculationInvalidInput: boolean;
+  /** `find_command` returned no matches: a possible missing capability (decided by the caller with the answer). */
+  findCommandEmpty: boolean;
+  modelError: boolean;
+  stepLimitReached: boolean;
+}
+
+export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ answer: string; metric: AssistantTurnMetric; toolResults: unknown[]; traces: AiCallTrace[]; interaction: AssistantTurnInteraction }> {
   const now = input.now ?? (() => performance.now());
   const started = now();
   const traces: AiCallTrace[] = [];
@@ -252,6 +301,15 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
   const toolsCalled: string[] = [];
   let toolCacheHits = 0;
   const toolResults: unknown[] = [];
+  const toolStats: FloToolFact[] = [];
+  const callSignatures = new Set<string>();
+  let repeatedCalls = 0;
+  let emptyToolResults = 0;
+  let calculationFailed = false;
+  let calculationInvalidInput = false;
+  let findCommandEmpty = false;
+  let modelError = false;
+  let stepLimitReached = false;
   // Only the offered tools run; any other name the model returns is refused and recorded as 'unknown',
   // so a made-up or injected name never reaches callTool or the stored metric.
   const declarations = [...input.tools];
@@ -277,18 +335,45 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
       for (const call of calls) {
         const name = String(call.name ?? '');
         toolsCalled.push(offered.has(name) ? name : 'unknown');
+        const args = (call.args ?? {}) as Record<string, unknown>;
+        const toolStarted = now();
         let response: Record<string, unknown>;
-        if (!offered.has(name)) response = { error: 'This tool was not offered.' };
-        else {
+        let status: FloToolFact['status'] = 'ok';
+        if (!offered.has(name)) {
+          response = { error: 'This tool was not offered.' };
+          status = 'refused';
+          toolStats.push({ name: 'unknown', ms: Math.round(now() - toolStarted), status, code: 'NOT_OFFERED' });
+        } else {
           try {
-            const { value: result, hit } = await cachedToolCall(input, name, (call.args ?? {}) as Record<string, unknown>);
+            // Repeated calls are compared by a one-way hash of name + arguments; neither is stored.
+            const signature = createHash('sha256').update(`${name}:${JSON.stringify(args)}`).digest('hex');
+            if (callSignatures.has(signature)) repeatedCalls += 1;
+            else callSignatures.add(signature);
+            if (name === 'calculate') {
+              if (invalidCalculationInput(args.expression)) calculationInvalidInput = true;
+              const expression = String(args.expression ?? '');
+              if (!/^[\d\s.,+*/()%^-]+$/.test(expression)) calculationFailed = true;
+            }
+            const { value: result, hit } = await cachedToolCall(input, name, args);
             if (hit) toolCacheHits++;
             response = { result };
             toolResults.push(result);
+            if (isEmptyToolResult(result)) emptyToolResults += 1;
+            if (name === 'find_command' && Array.isArray((result as { matches?: unknown[] })?.matches)
+              && ((result as { matches: unknown[] }).matches.length === 0)) findCommandEmpty = true;
             for (const found of input.discover?.(name, result) ?? []) {
               if (found.name && !offered.has(String(found.name))) { offered.add(String(found.name)); declarations.push(found); }
             }
-          } catch (err) { response = { error: err instanceof Error ? err.message : 'tool failed' }; }
+          } catch (err) {
+            response = { error: err instanceof Error ? err.message : 'tool failed' };
+            status = 'error';
+            if (name === 'calculate') calculationFailed = true;
+          }
+        }
+        // A tool the model was not offered is recorded as `unknown` already; its raw name is text the
+        // model wrote and must not reach the stored metric.
+        if (offered.has(name)) {
+          toolStats.push({ name, ms: Math.round(now() - toolStarted), status, ...(hitCode(response) ? { code: hitCode(response)! } : {}) });
         }
         parts.push({ functionResponse: { name, response } });
       }
@@ -297,6 +382,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
     // Out of steps with no answer: one last call that may not use tools, so the person gets what was
     // found instead of nothing (every miss in the 23 Nov model runs was a turn that ran out of steps).
     if (answered === undefined && contents.length > 1) {
+      stepLimitReached = true;
       contents.push({ role: 'user', parts: [{ text: FINAL_STEP }] });
       const res = await client.models.generateContent({ model: input.model, contents,
         config: { ...config, toolConfig: { functionCallingConfig: { mode: 'NONE' } } } }) as GenerateResponse;
@@ -306,6 +392,7 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
     }
   } catch (err) {
     ok = false;
+    modelError = true;
     // the provider's reason (status code or SDK message; never the key) so a failed turn can be diagnosed
     console.error('[assistant model call failed]', { model: input.model, reason: redactProviderError(err) });
   }
@@ -314,7 +401,35 @@ export async function runAssistantTurn(input: AssistantTurnInput): Promise<{ ans
     answer,
     toolResults,
     traces: [...traces],
+    interaction: { toolStats, repeatedCalls, emptyToolResults, calculationFailed, calculationInvalidInput, findCommandEmpty, modelError, stepLimitReached },
     metric: turnMetric({ path: 'model', traces, toolsOffered: declarations.length, toolsCalled, toolCacheHits,
-      answerMs: (answered ?? ended) - started, totalMs: ended - started, ok }),
+      answerMs: (answered ?? ended) - started, totalMs: ended - started, ok,
+      ...(input.executionId ? { executionId: input.executionId } : {}),
+      requestedModel: input.model, toolStats, repeatedToolCalls: repeatedCalls,
+      ...(input.retryReasons?.length ? { retryReasons: input.retryReasons } : {}),
+      ...(input.fallbackReasons?.length ? { fallbackReasons: input.fallbackReasons } : {}) }),
   };
+}
+
+/** True when a tool returned nothing the model can use (an empty array, object or row set). */
+function isEmptyToolResult(value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  if (Array.isArray(value)) return value.length === 0;
+  if (typeof value === 'object') {
+    const record = value as Record<string, unknown>;
+    if (record.error) return false;
+    if (Array.isArray(record.rows)) return record.rows.length === 0;
+    if (Array.isArray(record.matches)) return record.matches.length === 0;
+    if (Array.isArray(record.steps)) return record.steps.length === 0;
+    return Object.keys(record).length === 0;
+  }
+  return false;
+}
+
+/** A structured refusal/error code from a tool result, never its message. */
+function hitCode(response: Record<string, unknown>): string | undefined {
+  const result = response.result as { code?: unknown; error?: unknown } | undefined;
+  if (result && typeof result.code === 'string' && /^[A-Z0-9_]{3,60}$/.test(result.code)) return result.code;
+  if (result && typeof result.error === 'string' && /^[A-Z0-9_]{3,60}$/.test(result.error)) return result.error;
+  return undefined;
 }

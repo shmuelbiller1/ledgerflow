@@ -31,9 +31,12 @@ id = "generic-api-key"
   regexes = ['''^r\.ye-[a-z0-9-]+$''']
 
 [allowlist]
-description = "Public Supabase anon config and deterministic test fixtures"
+description = "Public Supabase anon config, the migration checksum manifest and deterministic test fixtures"
 paths = [
   '''^supabase-config\.json$''',
+  # A content-hash manifest: every value is the SHA-256 of a migration file, never a credential. The
+  # generic-api-key rule reads `..._flo_access_log_pin.sql": "<64 hex>` as keyword + secret.
+  '''^supabase/migration-checksums\.json$''',
   '''^src/tests/''',
   '''^e2e/''',
   '''^audit/''',

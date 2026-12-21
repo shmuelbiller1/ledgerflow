@@ -3303,5 +3303,21 @@
   "github:1477:Q5": "OPEN-3302",
   "github:1477:Q6": "OPEN-3303",
   "github:1477:Q7": "OPEN-3304",
-  "github:1477:Q8": "OPEN-3305"
+  "github:1477:Q8": "OPEN-3305",
+  "docs/FOR_YOU.md:21 Dec — #1467 database changes: applied (done)": "OPEN-3306",
+  "GitHub #1456:An execution ID on every turn, linking model attempts, tool calls, verification, proposal outcome and feedback. — fixed in #1466 (265c6a1)": "OPEN-3307",
+  "GitHub #1456:Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes. — b": "OPEN-3308",
+  "GitHub #1456:👍 / 👎 on each Flo answer; a bare rating with no content is always allowed. — fixed in #1466 (265c6a1)": "OPEN-3309",
+  "GitHub #1456:Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't. — built in #1466 (265c6": "OPEN-3310",
+  "GitHub #1456:Respect workspace policy: a role that can't disclose books externally (e.g. at an accounting firm) can't tick the content boxes. — fixed in #1466 (265c6a1)": "OPEN-3311",
+  "GitHub #1456:Reuse the existing support/feedback system and link each report to its execution ID. Add a developer feedback inbox. — built in #1466 (265c6a1); check the details before ticking": "OPEN-3312",
+  "GitHub #1456:Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved. — built in #1466 (265c6a1); check the details before ticking": "OPEN-3313",
+  "GitHub #1456:One shared collection boundary: structured event → metadata allowlist → sensitive-field removal → content cleaning → sharing authorization → retention class → storage. Tools never log their own arguments or results. — fi": "OPEN-3314",
+  "GitHub #1456:Overview: questions, completion %, average latency, provider cost, positive %, fallbacks, warnings, reports, and routing share (deterministic code / Luna / Terra). — built in #1466 (265c6a1); check the details before tic": "OPEN-3315",
+  "GitHub #1456:Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs. — built in #1466 (265c6a1); check the details before ticking": "OPEN-3316",
+  "GitHub #1456:Prompt/model comparison table across versions (with sample sizes). — built in #1466 (265c6a1); check the details before ticking": "OPEN-3317",
+  "GitHub #1456:From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite. — bui": "OPEN-3318",
+  "GitHub #1456:Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project. — built in #1466 (265c6a1); check": "OPEN-3319",
+  "GitHub #1456:Three modes: standard diagnostics (metadata), shared support case (only what the customer shared), and emergency access (exceptional). — fixed in #1466 (265c6a1)": "OPEN-3320",
+  "GitHub #1456:Log every admin view of customer data (not only grants). Add an access-history view. — fixed in #1466 (265c6a1)": "OPEN-3321"
 }

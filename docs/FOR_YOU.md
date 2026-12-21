@@ -15,6 +15,10 @@ removed from this list.
 Last updated: 2026-12-18 (verified live migration history after PR #1444).
 
 
+## 21 Dec — #1466 Flo quality database changes: applied (done)
+
+Applied live after #1466 merged, with the owner present: `flo_quality`, `flo_attempt_id`, `flo_access_log_pin`, `flo_access_log_purge`, `flo_quality_sandbox_overlay`. Live history now has 115 = 115 files on `main`. Checked: all 8 `flo*` tables have RLS on, no permissive policy, the guard trigger and a sandbox overlay; anonymous users cannot read them, signed-in browsers cannot write, and the sandbox cannot read the live tables. The access-log guard has a pinned `search_path`, and `sandboxSteps.attempt_id` exists.
+
 ## 21 Dec — #1467 database changes: applied (done)
 
 Applied live after #1467 merged, with the owner present: `seller_billing_metering`, `admin_operations`, `admin_grants_credits`, `public_free_invoices`, `public_free_invoices_select_grant`. Live history now matches all 110 files on `main`. Checked: all 8 new tables have RLS on, no permissive policy, the guard trigger and an empty `lf_rules` row; anonymous users cannot read them and signed-in browsers cannot write. The existing platform grant has no `aiCredits`, so the new credit check applied cleanly.
@@ -1329,6 +1333,7 @@ When done, tell Claude; nothing else needs to change in the app.
 - **Already there:** an owner can require two-step sign-in (an authenticator app code) for everyone in their workspace: Settings → Security → "Require two-step login". The server then refuses a password-only sign-in on every screen and route until that person sets up an authenticator app.
 - **The question:** should new workspaces start with it **on**? Safer (a stolen password alone can no longer open the books), but every new owner — your first testers too — would have to set up an authenticator app at their first sign-in.
 - **Default used:** **off** for now, so testers are not stopped at the door. **Recommendation:** turn it on for your own workspace today, and make it on-by-default before the first paying customer. Say "turn it on by default" and an agent will change it.
+- **Owner, 21 Dec:** keep it **off by default** until LedgerFlow has its own email and text-message sending (a person who loses their phone needs a working way back in). Your own account has two-step on and was tested (owner, 21 Dec). Making admin two-step optional is a later PR (owner on #1467); the four Flo admin routes that open customer content require it (owner on #1466).
 
 ## Done 3 Dec: accounts locked and `main` protected
 Two-step login is on for your accounts (you, 3 Dec). The GitHub ruleset "protect main" is active: nobody can delete `main` or rewrite its history (AI #1 checked it through the API). Nothing else is needed from you here.

@@ -27,6 +27,8 @@ import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
 import { createBalanceRouter } from './balanceRoutes';
 import { createReportRouter } from './reportRoutes';
 import { assistantTurnHandler, assistantTurnResultHandler, type TurnDependencies } from '../services/assistantTurnHandler';
+import { recordProposalOutcome } from '../services/floQualityService';
+import { proposalInputFingerprint } from '../../lib/floQuality/fingerprint';
 import { brainRateLimiter, floRouteLimiter } from '../middleware/rateLimiters';
 
 /**
@@ -77,6 +79,29 @@ const guarded = (handler: Handler): express.RequestHandler => async (req, res) =
 };
 
 const param = (req: express.Request, name: string) => String((req.params as Record<string, string>)[name] ?? '');
+
+/**
+ * FLO-Q Phase 3: a step that came from a claimed turn carries that turn's `attemptId`. Once the person
+ * accepts or rejects it, the quality record learns the outcome. A failure here never affects the review.
+ *
+ * Only the transitions this action committed are emitted (`committed`): a decision already recorded is
+ * not re-sent by a later accept, and the individual DELETE is not silent about the step it removed. The
+ * input is passed to the service as a fingerprint, and the service compares it with the drafted one, so
+ * "accepted unchanged" and "edited" are told apart without the input ever reaching a quality record.
+ */
+async function recordStepOutcomes(live: Firestore, workspaceId: string,
+  steps: ReadonlyArray<{ id: string; attemptId?: string | null; state: string; input?: unknown }>,
+  committed?: ReadonlySet<string>): Promise<void> {
+  for (const step of steps) {
+    if (!step.attemptId || (committed && !committed.has(step.id))) continue;
+    const outcome = step.state === 'accepted' ? 'accepted_unchanged' : step.state === 'rejected' ? 'rejected' : null;
+    if (!outcome) continue;
+    await recordProposalOutcome(live, {
+      workspaceId, executionId: step.attemptId, stepId: step.id, outcome,
+      ...(outcome === 'accepted_unchanged' && step.input !== undefined ? { acceptedInputHash: proposalInputFingerprint(step.input) } : {}),
+    }).catch(() => {});
+  }
+}
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   const parsed = schema.safeParse(body);
@@ -371,7 +396,11 @@ function draftRoutes(router: express.Router, live: Firestore) {
   }));
   router.delete('/:sandboxId/steps/:stepId', guarded(async (req, res) => {
     const body = parse(removeBody, req.body);
-    res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'reject', stepIds: [param(req, 'stepId')], revision: body.revision }, live));
+    const { workspaceId } = sandboxScope(req);
+    const review = await reviewSandbox(req, sandboxScope(req), { kind: 'reject', stepIds: [param(req, 'stepId')], revision: body.revision }, live);
+    // Removing one step is a rejection of that step, and the quality record hears about it exactly once.
+    await recordStepOutcomes(live, workspaceId, review.steps, new Set([param(req, 'stepId')]));
+    res.json(review);
   }));
 }
 
@@ -469,11 +498,18 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
   toolRoutes(router, live);
   router.post('/:sandboxId/accept', guarded(async (req, res) => {
     const body = parse(acceptBody, req.body);
-    res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'accept', ...body }, live));
+    const { workspaceId } = sandboxScope(req);
+    const review = await reviewSandbox(req, sandboxScope(req), { kind: 'accept', ...body }, live);
+    await recordStepOutcomes(live, workspaceId, review.steps, new Set(review.accepted));
+    res.json(review);
   }));
   router.post('/:sandboxId/reject', guarded(async (req, res) => {
     const body = parse(rejectBody, req.body);
-    res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'reject', ...body }, live));
+    const { workspaceId } = sandboxScope(req);
+    const review = await reviewSandbox(req, sandboxScope(req), { kind: 'reject', ...body }, live);
+    // Only the steps this request named (or, for "everything", those it actually rejected).
+    await recordStepOutcomes(live, workspaceId, review.steps, body.stepIds ? new Set(body.stepIds) : undefined);
+    res.json(review);
   }));
   router.post('/:sandboxId/steps/:stepId/undo', guarded(async (req, res) => {
     const { step, outcome } = await undoSandboxStep(req, sandboxScope(req), param(req, 'stepId'), live);

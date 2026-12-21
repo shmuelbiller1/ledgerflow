@@ -32,7 +32,7 @@ afterEach(async () => { cleanup(); auth.currentUser = null; await getSupabase().
 const upload = async (name: string, text: string) => {
   const input = document.querySelector('input[type=file]') as HTMLInputElement;
   await act(async () => {
-    fireEvent.change(input, { target: { files: [{ name, type: 'text/plain', text: async () => text }] } });
+    fireEvent.change(input, { target: { files: [{ name, type: 'text/plain', text: async () => text, arrayBuffer: async () => new TextEncoder().encode(text).buffer }] } });
   });
 };
 

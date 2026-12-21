@@ -57,9 +57,9 @@ test('E-53 the file is exact QuickBooks Desktop IIF: header, four sections, tab-
     'CUST\tAcme Ltd\t1 Herzl St, Tel Aviv\t+972-3-555-0101\tacme@example.com\tVIP\t',
     '!VEND\tNAME\tBADDR1\tPHONE1\tEMAIL\tVTYPE',
     'VEND\tOffice Supplies Ltd\t5 Haifa Rd\t03-555-0303\tsupplies@example.com\tSupplier',
-    '!ITEM\tNAME\tINVITEMTYPE\tDESC\tSALESDESC\tPRICE\tCOST\tSKU',
-    'ITEM\tConsulting hour\tSERV\tHourly consulting\tHourly consulting\t150.00\t0.00\tCONS-1',
-    'ITEM\tPaper box\tINVENTORY\t\t\t40.00\t25.00\tPAP-1',
+    '!INVITEM\tNAME\tINVITEMTYPE\tDESC\tSALESDESC\tPRICE\tCOST\tSKU',
+    'INVITEM\tConsulting hour\tSERV\tHourly consulting\tHourly consulting\t150.00\t0.00\tCONS-1',
+    'INVITEM\tPaper box\tINVENTORY\t\t\t40.00\t25.00\tPAP-1',
     '',
   ].join('\n'));
 
