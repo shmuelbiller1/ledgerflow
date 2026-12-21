@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T20:00:31.584Z",
+  "generatedAt": "2026-12-21T20:19:00.423Z",
   "issues": [
     {
       "number": 150,
@@ -2526,18 +2526,20 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "An execution ID on every turn, linking model attempts, tool calls, verification, proposal outcome and feedback."
+          "checked": true,
+          "text": "An execution ID on every turn, linking model attempts, tool calls, verification, proposal outcome and feedback. — fixed in #1466 (265c6a1)"
         },
         {
           "id": null,
           "checked": false,
-          "text": "Record: app version / git commit, prompt version + hash of the static template (never the assembled prompt), tool-schema version, routing version, verifier version, policy version, requested vs resolved model (and provider model revision where available)."
+          "partial": true,
+          "text": "Record: app version / git commit, prompt version + hash of the static template (never the assembled prompt), tool-schema version, routing version, verifier version, policy version, requested vs resolved model (and provider model revision where available). — built in #1466 (265c6a1); check the details before ticking"
         },
         {
           "id": null,
           "checked": false,
-          "text": "Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes."
+          "partial": true,
+          "text": "Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes. — built in #1466 (265c6a1); check the details before ticking"
         },
         {
           "id": null,
@@ -2546,28 +2548,31 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "👍 / 👎 on each Flo answer; a bare rating with no content is always allowed."
+          "checked": true,
+          "text": "👍 / 👎 on each Flo answer; a bare rating with no content is always allowed. — fixed in #1466 (265c6a1)"
         },
         {
           "id": null,
           "checked": false,
-          "text": "👎 / \"Report a problem\" dialog with accounting categories: incorrect financial info, misunderstood question, wrong customer/document, wrong period, missing info, wrong calculation, inappropriate action, too slow, unhelpful, language/translation, other. Plus an optional text box."
+          "partial": true,
+          "text": "👎 / \"Report a problem\" dialog with accounting categories: incorrect financial info, misunderstood question, wrong customer/document, wrong period, missing info, wrong calculation, inappropriate action, too slow, unhelpful, language/translation, other. Plus an optional text box. — built in #1466 (265c6a1); check the details before ticking"
         },
         {
           "id": null,
           "checked": false,
-          "text": "Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't."
+          "partial": true,
+          "text": "Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't. — built in #1466 (265c6a1); check the details before ticking"
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Respect workspace policy: a role that can't disclose books externally (e.g. at an accounting firm) can't tick the content boxes. — fixed in #1466 (265c6a1)"
         },
         {
           "id": null,
           "checked": false,
-          "text": "Respect workspace policy: a role that can't disclose books externally (e.g. at an accounting firm) can't tick the content boxes."
-        },
-        {
-          "id": null,
-          "checked": false,
-          "text": "Reuse the existing support/feedback system and link each report to its execution ID. Add a developer feedback inbox."
+          "partial": true,
+          "text": "Reuse the existing support/feedback system and link each report to its execution ID. Add a developer feedback inbox. — built in #1466 (265c6a1); check the details before ticking"
         },
         {
           "id": null,
@@ -2582,7 +2587,8 @@
         {
           "id": null,
           "checked": false,
-          "text": "Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved."
+          "partial": true,
+          "text": "Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved. — built in #1466 (265c6a1); check the details before ticking"
         },
         {
           "id": null,
@@ -2591,8 +2597,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "One shared collection boundary: structured event → metadata allowlist → sensitive-field removal → content cleaning → sharing authorization → retention class → storage. Tools never log their own arguments or results."
+          "checked": true,
+          "text": "One shared collection boundary: structured event → metadata allowlist → sensitive-field removal → content cleaning → sharing authorization → retention class → storage. Tools never log their own arguments or results. — fixed in #1466 (265c6a1)"
         },
         {
           "id": null,
@@ -2612,27 +2618,32 @@
         {
           "id": null,
           "checked": false,
-          "text": "Overview: questions, completion %, average latency, provider cost, positive %, fallbacks, warnings, reports, and routing share (deterministic code / Luna / Terra)."
+          "partial": true,
+          "text": "Overview: questions, completion %, average latency, provider cost, positive %, fallbacks, warnings, reports, and routing share (deterministic code / Luna / Terra). — built in #1466 (265c6a1); check the details before ticking"
         },
         {
           "id": null,
           "checked": false,
-          "text": "Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs."
+          "partial": true,
+          "text": "Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs. — built in #1466 (265c6a1); check the details before ticking"
         },
         {
           "id": null,
           "checked": false,
-          "text": "Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period attempts, duplicate-proposal prevention, unnecessary clarification rate, receipt field correction rate, and the share of answers handled by code without AI."
+          "partial": true,
+          "text": "Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period attempts, duplicate-proposal prevention, unnecessary clarification rate, receipt field correction rate, and the share of answers handled by code without AI. — built in #1466 (265c6a1); check the details before ticking"
         },
         {
           "id": null,
           "checked": false,
-          "text": "Prompt/model comparison table across versions (with sample sizes)."
+          "partial": true,
+          "text": "Prompt/model comparison table across versions (with sample sizes). — built in #1466 (265c6a1); check the details before ticking"
         },
         {
           "id": null,
           "checked": false,
-          "text": "From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite."
+          "partial": true,
+          "text": "From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite. — built in #1466 (265c6a1); check the details before ticking"
         },
         {
           "id": null,
@@ -2642,22 +2653,23 @@
         {
           "id": null,
           "checked": false,
-          "text": "Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project."
+          "partial": true,
+          "text": "Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project. — built in #1466 (265c6a1); check the details before ticking"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Three modes: standard diagnostics (metadata), shared support case (only what the customer shared), and emergency access (exceptional)."
+          "checked": true,
+          "text": "Three modes: standard diagnostics (metadata), shared support case (only what the customer shared), and emergency access (exceptional). — fixed in #1466 (265c6a1)"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record. It may only reveal data that already exists; it never switches on recording. Reuse the admin-grant infrastructure."
+          "checked": true,
+          "text": "Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record. It may only reveal data that already exists; it never switches on recording. Reuse the admin-grant infrastructure. — fixed in #1466 (265c6a1)"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Log every admin view of customer data (not only grants). Add an access-history view."
+          "checked": true,
+          "text": "Log every admin view of customer data (not only grants). Add an access-history view. — fixed in #1466 (265c6a1)"
         }
       ]
     },
