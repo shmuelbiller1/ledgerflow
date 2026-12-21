@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T18:56:23.182Z",
+  "generatedAt": "2026-12-21T19:45:12.638Z",
   "issues": [
     {
       "number": 150,
@@ -2426,7 +2426,7 @@
       "number": 1423,
       "title": "Cost and pricing review (17 Dec): money leaks, unenforced limits, Gemini defaults",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #1",
       "checkboxes": [
         {
           "id": "CR-D1",
@@ -2513,23 +2513,23 @@
       "checkboxes": [
         {
           "id": "D1",
-          "checked": false,
-          "text": "D1 Retention: technical metadata 90 days; cleaned diagnostics 30 days; customer-shared support content 30 days after the case closes; synthetic tests and prompt versions kept while useful; the accounting audit follows statutory retention. Deleting a chat never deletes ledger or accounting-audit records. These rules also cover backups, error monitoring and AI providers."
+          "checked": true,
+          "text": "D1 Retention: technical metadata 90 days; cleaned diagnostics 30 days; customer-shared support content 30 days after the case closes; synthetic tests and prompt versions kept while useful; the accounting audit follows statutory retention. Deleting a chat never deletes ledger or accounting-audit records. These rules also cover backups, error monitoring and AI providers. i confirm"
         },
         {
           "id": "D2",
-          "checked": false,
-          "text": "D2 Who gets cleaned diagnostics (Level 2): on by default for Free plan users; on paid plans only when the customer presses 👎 / Report or opts in. Paid plans can turn it off in Settings. *Condition before shipping:* the privacy policy and sign-up terms must say this plainly (what is collected, cleaned, for how long, and why), and Free users must also be able to see and turn it off. If cleaning fails for a turn, store metadata only."
+          "checked": true,
+          "text": "D2 Who gets cleaned diagnostics (Level 2): on by default for Free plan users; on paid plans only when the customer presses 👎 / Report or opts in. Paid plans can turn it off in Settings. *Condition before shipping:* the privacy policy and sign-up terms must say this plainly (what is collected, cleaned, for how long, and why), and Free users must also be able to see and turn it off. If cleaning fails for a turn, store metadata only. i confirm"
         },
         {
           "id": "D3",
-          "checked": false,
-          "text": "D3 Shared full conversations: stored only when the user ticks \"include my question and Flo's answer\", and deleted 30 days after the case closes."
+          "checked": true,
+          "text": "D3 Shared full conversations: stored only when the user ticks \"include my question and Flo's answer\", and deleted 30 days after the case closes. i confirm"
         },
         {
           "id": "D4",
-          "checked": false,
-          "text": "D4 Training: customer content (even cleaned) is not used to train or fine-tune models. Improvement comes from tests, prompts, tools and routing. A separate owner decision is needed before changing this."
+          "checked": true,
+          "text": "D4 Training: customer content (even cleaned) is not used to train or fine-tune models. Improvement comes from tests, prompts, tools and routing. A separate owner decision is needed before changing this. i confirm"
         },
         {
           "id": null,
@@ -3234,6 +3234,10 @@
       "state": "merged"
     },
     "1444": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1467": {
       "type": "pr",
       "state": "merged"
     }
