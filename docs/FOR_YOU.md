@@ -14,6 +14,11 @@ removed from this list.
 
 Last updated: 2026-12-18 (verified live migration history after PR #1444).
 
+
+## 21 Dec — #1467 database changes: applied (done)
+
+Applied live after #1467 merged, with the owner present: `seller_billing_metering`, `admin_operations`, `admin_grants_credits`, `public_free_invoices`, `public_free_invoices_select_grant`. Live history now matches all 110 files on `main`. Checked: all 8 new tables have RLS on, no permissive policy, the guard trigger and an empty `lf_rules` row; anonymous users cannot read them and signed-in browsers cannot write. The existing platform grant has no `aiCredits`, so the new credit check applied cleanly.
+
 ## 18 Dec — #1444 custom-fields migration: applied (done)
 
 Applied `supabase/migrations/20261218120000_custom_fields_document_types_and_scopes.sql` to the live `ledgerflow` project after #1444 merged. Verified that live migration history matches all 105 migration files on `main`, with no pending or live-only migrations. Checks confirmed the custom-field validator accepts the intended document scopes and rejects invalid kinds and duplicate keys; RLS and user update privileges are unchanged. This only updates validation rules; it does not alter ledger entries.
