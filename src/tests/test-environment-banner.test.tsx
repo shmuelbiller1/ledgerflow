@@ -1,5 +1,5 @@
 /**
- * First-tester gate G-05: the built app says it is a test environment for made-up books; G-06: "Report a problem"
+ * First-tester gate G-05: the built app says it is a private beta and to keep original records; G-06: "Report a problem"
  * opens the feedback form, and a sent report gives the tester a reference to quote.
  */
 import './helpers/dom';
@@ -20,15 +20,16 @@ test('shown in the built app, hidden by the dev server and when switched off', (
   assert.equal(testEnvironmentBannerShown({ PROD: false }), false, 'the dev server (browser tests, screenshots) shows none');
 });
 
-test('the banner names the test environment and "Report a problem" opens the feedback form', () => {
+test('the banner says private beta and "Report a problem" opens the feedback form', () => {
   let opened = 0;
   const open = () => { opened += 1; };
   window.addEventListener('ledgerflow:feedback', open);
   try {
     render(<TestEnvironmentBanner shown />);
-    const note = screen.getByRole('note', { name: 'Test environment' });
-    assert.match(note.textContent || '', /made-up books only/);
-    assert.match(note.textContent || '', /no real customers, payments or tax filings/);
+    const note = screen.getByRole('note', { name: 'Private beta' });
+    assert.match(note.textContent || '', /Private beta\./);
+    assert.match(note.textContent || '', /is under active development/);
+    assert.match(note.textContent || '', /Keep your original records and verify financial results before relying on them/);
     fireEvent.click(screen.getByRole('button', { name: 'Report a problem' }));
     assert.equal(opened, 1);
   } finally {

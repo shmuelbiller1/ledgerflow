@@ -32,7 +32,7 @@ export default function TaxRuleTrailLink({ kind, id, date }: { kind: 'invoice' |
   };
   return (
     <div className="space-y-1">
-      <a href={href} onClick={open} className="min-h-11 inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 underline">
+      <a href={href} onClick={open} className="min-h-11 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] underline">
         <Scale aria-hidden="true" size={14} />
         {text('r.rov.link', 'Why this tax? See the rules found for this document')}
       </a>

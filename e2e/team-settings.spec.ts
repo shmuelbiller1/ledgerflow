@@ -10,6 +10,7 @@ test('team inline edits and named removal work by keyboard on a phone', async ({
     if (request.method() !== 'GET' && url.includes('/api/v1/workspaces/')) writes.push({ url, method: request.method() });
     const data = url.endsWith('/members') ? { status: 'success', members: ['member-א'], ownerUid: 'test-user' }
       : url.endsWith('/roles') ? { status: 'success', roles: { 'member-א': 'viewer' } }
+      : url.includes('/api/v1/billing/status') ? { effectivePlan: 'growth', effectiveSeatLimit: 5, effectiveBillingBypassed: false, hasSubscription: false }
       : { status: 'success', invites: [] };
     return route.fulfill({ status: 200, json: data });
   });

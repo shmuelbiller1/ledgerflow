@@ -42,7 +42,7 @@ export default function ClosingBalanceCheck({ workspaceId, month, currency }: { 
     return () => { live = false; };
   }, [workspaceId, month]);
 
-  if (error) return <p role="alert" className="text-sm text-rose-600">{error}</p>;
+  if (error) return <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>;
   if (!result?.snapshot) return null;
   const { snapshot, changes } = result;
 
@@ -68,7 +68,7 @@ export default function ClosingBalanceCheck({ workspaceId, month, currency }: { 
         </p>
       ) : (
         <>
-          <p className="text-sm text-amber-700 dark:text-amber-400 flex items-start gap-2">
+          <p className="text-sm text-[var(--warn)] dark:text-[var(--warn)] flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
             <span>
               {changes.length} {changes.length === 1 ? 'account has' : 'accounts have'} a different balance on {snapshot.asOfDate} than when {month} was closed on {closedOn}

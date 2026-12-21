@@ -7,7 +7,7 @@ import { collectionList, type LedgerKey, isCollectionCapped } from '../../lib/le
  * so when the loaded entries are capped, so a short list is not read as the whole ledger. Nothing when every entry
  * is loaded. `className` lets a dark panel keep the text readable.
  */
-export function LoadedEntriesOnlyNote({ testId, what, className = 'text-xs text-neutral-600' }: { testId: string; what: string; className?: string }) {
+export function LoadedEntriesOnlyNote({ testId, what, className = 'text-xs text-[var(--muted)]' }: { testId: string; what: string; className?: string }) {
   const capped = useLedgerStore(s => Boolean(s.truncatedCollections?.transactions));
   if (!capped) return null;
   return (

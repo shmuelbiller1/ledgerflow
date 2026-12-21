@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import ExpandableSection from '../ui/ExpandableSection';
 import { getLocalDateISO } from '../../lib/utils';
 import { downloadCsv } from '../../lib/csvExport';
 import { taxCapabilityCsvValue } from '../../lib/tax/capability';
@@ -74,15 +75,15 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1">{reportText('r.as-of-2', 'As of')}
-        <input aria-label={reportText('r.holiday-checker-date', 'Holiday checker date')} type="date" className={field} value={asOf} onChange={event => setAsOf(event.target.value)} />
+        <input aria-label={reportText('r.holiday-checker-date', 'Holiday checker date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={asOf} onChange={event => setAsOf(event.target.value)} />
       </label>
       <label className="flex flex-col gap-1">{reportText('r.state', 'State')}
-        <select aria-label={reportText('r.holiday-state-filter', 'Holiday state filter')} className={field} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
+        <select aria-label={reportText('r.holiday-state-filter', 'Holiday state filter')} className={['input-field', field].filter(Boolean).join(' ')} value={stateFilter} onChange={event => setStateFilter(event.target.value)}>
           <option value="all">{reportText('r.all-states-in-this-table', 'All states in this table')}</option>
           {holidayStates().map(entry => <option key={entry.state} value={entry.state}>{entry.stateName} ({entry.state})</option>)}
         </select>
       </label>
-      <button type="button" className="btn-secondary min-h-11 px-3" disabled={!rows.length} onClick={() => downloadCsv(
+      <button type="button" className="btn-tonal min-h-11 px-3" disabled={!rows.length} onClick={() => downloadCsv(
         `sales-tax-holidays.csv`, [...HOLIDAY_CSV_HEADERS, 'Capability'], holidayCsvRows(rows).map(row => [...row, taxCapabilityCsvValue('sales-tax-holidays')]),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
@@ -97,7 +98,7 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1">{reportText('r.checker-state', 'Checker state')}
-        <select aria-label={reportText('r.checker-state', 'Checker state')} className={field} value={checkState} onChange={event => {
+        <select aria-label={reportText('r.checker-state', 'Checker state')} className={['input-field', field].filter(Boolean).join(' ')} value={checkState} onChange={event => {
           setCheckState(event.target.value);
           const first = holidayRowsInForce(event.target.value, asOf)[0]?.bands[0];
           if (first) setCheckBand(first.id);
@@ -106,13 +107,13 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
         </select>
       </label>
       <label className="flex flex-col gap-1">{reportText('r.item-band', 'Item band')}
-        <select aria-label={reportText('r.checker-band', 'Checker band')} className={field} value={checkBand} onChange={event => setCheckBand(event.target.value)} disabled={!checkBands.length}>
+        <select aria-label={reportText('r.checker-band', 'Checker band')} className={['input-field', field].filter(Boolean).join(' ')} value={checkBand} onChange={event => setCheckBand(event.target.value)} disabled={!checkBands.length}>
           {checkBands.length === 0 && <option value="">{reportText('r.no-band-no-holiday-in-force', 'No band — no holiday in force')}</option>}
           {checkBands.map(band => <option key={band.id} value={band.id}>{band.label.split(' (')[0]}</option>)}
         </select>
       </label>
       <label className="flex flex-col gap-1">{reportText('r.item-sales-price-major-units', 'Item sales price (major units)')}
-        <input aria-label={reportText('r.checker-price', 'Checker price')} type="number" min="0" step="0.01" className={field} value={checkPrice} onChange={event => setCheckPrice(event.target.value)} />
+        <input aria-label={reportText('r.checker-price', 'Checker price')} type="number" min="0" step="0.01" className={['input-field', field].filter(Boolean).join(' ')} value={checkPrice} onChange={event => setCheckPrice(event.target.value)} />
       </label>
     </div>
     {answer && <p role="status" className="text-sm" data-testid="holiday-answer">
@@ -150,7 +151,7 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
     </p>
     <div className="flex flex-wrap items-end gap-3">
       <label className="flex flex-col gap-1 text-sm">{reportText('r.calendar-year', 'Calendar year')}
-        <select aria-label={reportText('r.calendar-year', 'Calendar year')} className={field} value={String(calYear)} onChange={e => setCalYear(Number(e.target.value))}>
+        <select aria-label={reportText('r.calendar-year', 'Calendar year')} className={['input-field', field].filter(Boolean).join(' ')} value={String(calYear)} onChange={e => setCalYear(Number(e.target.value))}>
           {holidayCalendarYears().map(y => <option key={y} value={String(y)}>{y}</option>)}
         </select>
       </label>
@@ -171,12 +172,15 @@ export default function SalesTaxHolidaysReportView({ today = '' }: { today?: str
       </div>)}
       {calendarMonths.length === 0 ? <p className="text-sm">{reportText('r.no-window-of-this-calendar-falls-in', 'No window of this calendar falls in')} {calYear}.</p> : null}
     </div>
-    <details data-calendar-gaps>
-      <summary className="text-sm">{reportText('r.what-this-calendar-does-not-state', 'What this calendar does not state (')}{HOLIDAY_CALENDAR_NOT_STATED.length} {reportText('r.things', 'things)')}</summary>
+    <ExpandableSection
+      className="text-sm"
+      dataAttributes={{ 'data-calendar-gaps': '' }}
+      title={<>{reportText('r.what-this-calendar-does-not-state', 'What this calendar does not state (')}{HOLIDAY_CALENDAR_NOT_STATED.length} {reportText('r.things', 'things)')}</>}
+    >
       <ul className="text-sm list-disc ps-5 space-y-1">
         {HOLIDAY_CALENDAR_NOT_STATED.map(gap => <li key={gap.row}><b>{gap.row}</b> — {gap.reason}</li>)}
       </ul>
-    </details>
+    </ExpandableSection>
     <p className="text-xs text-[var(--muted)]">
       {reportText('r.every-calendar-row-was-read-on', 'Every calendar row was read on')} {US_SALES_TAX_HOLIDAY_CALENDAR[0].source.retrieved} {reportText('r.from-the-federation-of-tax-administrators-dated', 'from the Federation of Tax Administrators\' dated state-by-state table, which lists each state\'s own page beside it; those pages are linked above and only the ones marked as opened were read for this table.')} {US_SALES_TAX_HOLIDAY_CALENDAR.filter(r => r.statePageRead).length} {reportText('r.of', 'of')} {US_SALES_TAX_HOLIDAY_CALENDAR.length} {reportText('r.rows-are-read-from-the-state-s-own-page-a-commer', 'rows are read from the state\'s own page. A commercial calendar listing Virginia\'s 2026 window as August 1-3 is wrong — the Department says August 7-9 and gives the rule that fixes it.')}
     </p>

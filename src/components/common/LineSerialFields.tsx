@@ -56,9 +56,9 @@ export function LineSerialFields({ index, quantity, serialNumbers, lotNumber, on
             setTyped({ text, forValue: joined(serials) });
             onChange({ serialNumbers: serials.length ? serials : undefined });
           }}
-          className="w-full min-h-11 px-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl"
+          className="input-field w-full min-h-11 px-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl"
         />
-        {serialError && <p id={`${serialId}-error`} role="alert" className="text-rose-600 dark:text-rose-400">{serialError}</p>}
+        {serialError && <p id={`${serialId}-error`} role="alert" className="text-[var(--neg)]">{serialError}</p>}
       </div>
       <div className="flex flex-col gap-1 min-w-0">
         <label htmlFor={lotId} className="text-[var(--muted)]">Lot (optional)</label>
@@ -76,9 +76,9 @@ export function LineSerialFields({ index, quantity, serialNumbers, lotNumber, on
             const clean = normalizeLot(event.target.value);
             if (clean !== event.target.value) onChange({ lotNumber: clean || undefined });
           }}
-          className="w-full min-h-11 px-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl"
+          className="input-field w-full min-h-11 px-3 py-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl"
         />
-        {lotError && <p id={`${lotId}-error`} role="alert" className="text-rose-600 dark:text-rose-400">{lotError}</p>}
+        {lotError && <p id={`${lotId}-error`} role="alert" className="text-[var(--neg)]">{lotError}</p>}
       </div>
       <p className="sm:col-span-2 text-[var(--muted)]">Kept on the line for the serial and lot lookup; they change no stock, cost or posting.</p>
     </div>

@@ -24,6 +24,7 @@ export const COMMAND_INPUT_SCHEMA = {
               "self-balancing"
             ]
           },
+          "enforceOnPost": COMMAND_SCHEMA_PARTS.part30,
           "requiredOn": {
             "type": "object",
             "properties": {

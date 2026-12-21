@@ -4,6 +4,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import { evaluateIlForeignResidentService } from '../../lib/tax/ilForeignResidentServices';
+import ExpandableSection from '../ui/ExpandableSection';
 
 const pct = (rate: number) => `${Math.round(rate * 100000) / 1000}%`;
 
@@ -56,11 +57,8 @@ export function IlForeignResidentServiceCheck({
   const hasZeroCode = !salesTreatments || salesTreatments.includes('zero_rated');
 
   return (
-    <details className="mt-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2.5 text-xs text-[var(--muted)]">
-      <summary className="cursor-pointer font-semibold text-[var(--text)]">
-        Check §30(a)(5) / Reg. §12A zero-rating for services to a foreign resident
-      </summary>
-      <div className="mt-2 space-y-1.5">
+    <ExpandableSection title="Check §30(a)(5) / Reg. §12A zero-rating for services to a foreign resident" className="mt-1.5 bg-[var(--panel)] text-xs text-[var(--muted)]">
+      <div className="space-y-1.5">
         <label className="flex items-start gap-2">
           <input
             type="checkbox"
@@ -126,7 +124,7 @@ export function IlForeignResidentServiceCheck({
             </p>
           ) : (
             <div className="space-y-1">
-              <p className="text-amber-600 font-medium">
+              <p className="text-[var(--warn)] font-medium">
                 Calculation: §30(a)(5) zero-rating blocked — standard VAT{' '}
                 {result.ordinaryRate !== undefined ? pct(result.ordinaryRate) : ''} applies:
               </p>
@@ -148,6 +146,6 @@ export function IlForeignResidentServiceCheck({
           )}
         </div>
       </div>
-    </details>
+    </ExpandableSection>
   );
 }

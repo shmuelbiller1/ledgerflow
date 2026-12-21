@@ -68,7 +68,7 @@ export default function PeriodClosingPanel({ workspaceId, currency, onOpenMonth 
       </div>
       <div data-print-hide className="flex items-end gap-2 print:hidden">
         <label className="text-xs font-semibold text-[var(--muted)]">Document
-          <select value={doc.id} onChange={e => setChosen(e.target.value)} className="block mt-1 px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
+          <select value={doc.id} onChange={e => setChosen(e.target.value)} className="input-field block mt-1 px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
             {closings.map(c => <option key={c.id} value={c.id}>{c.yearEnd} · version {c.version}{c.status === 'superseded' ? ' (superseded)' : ''}</option>)}
           </select>
         </label>
@@ -126,7 +126,7 @@ export default function PeriodClosingPanel({ workspaceId, currency, onOpenMonth 
       Agrees with balance snapshot {doc.snapshot.id} ({doc.snapshot.entryCount} entries, checksum {doc.snapshot.checksum.slice(0, 16)}…).
     </p>
     <p data-print-hide className="text-sm print:hidden">
-      <button type="button" onClick={() => onOpenMonth?.(month)} className="text-xs font-semibold text-[var(--brass)] hover:underline">
+      <button type="button" onClick={() => onOpenMonth?.(month)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
         Open the close checklist and close package for {month}
       </button>
       <span className="text-xs text-[var(--muted)]"> ({doc.links.closePackage.file})</span>

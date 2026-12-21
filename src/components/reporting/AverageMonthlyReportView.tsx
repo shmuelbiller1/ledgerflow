@@ -34,27 +34,27 @@ const LoadedReport: React.FC<Props> = ({
      * because sorting the printed name put April, August and December before January.
      */
     { id: 'month', accessorFn: row => `${row.monthName} ${selectedYear}`, sortingFn: (a, b) => a.original.month - b.original.month, header: reportText('r.month', 'Month'), cell: info => <span className="font-semibold">{String(info.getValue())}</span> },
-    { id: 'income', accessorFn: row => row.incomeCents, header: reportText('r.revenue', 'Revenue'), cell: info => <span className="font-mono text-emerald-600 dark:text-emerald-400">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
-    { id: 'expense', accessorFn: row => row.expenseCents, header: reportText('r.expense-burn', 'Expense / Burn'), cell: info => <span className="font-mono text-rose-600 dark:text-rose-400">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
+    { id: 'income', accessorFn: row => row.incomeCents, header: reportText('r.revenue', 'Revenue'), cell: info => <span className="font-mono text-[var(--pos)]">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
+    { id: 'expense', accessorFn: row => row.expenseCents, header: reportText('r.expense-burn', 'Expense / Burn'), cell: info => <span className="font-mono text-[var(--neg)]">{formatCurrency(Number(info.getValue()), bookCurrency)}</span> },
     { id: 'net', accessorFn: row => row.incomeCents - row.expenseCents, header: reportText('r.net-cash-flow', 'Net Cash Flow'), cell: info => (
-      <span className={`font-mono font-bold ${Number(info.getValue()) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>{formatCurrency(Number(info.getValue()), bookCurrency)}</span>
+      <span className={`font-mono font-bold ${Number(info.getValue()) >= 0 ? 'text-[var(--pos)]' : 'text-[var(--neg)]'}`}>{formatCurrency(Number(info.getValue()), bookCurrency)}</span>
     ) },
     { id: 'status', accessorFn: row => (row.isExpenseAnomaly || row.isIncomeAnomaly ? reportText('r.variance-spike', 'Variance spike') : reportText('r.normal', 'Normal')), header: reportText('r.status-anomaly', 'Status / Anomaly'), cell: info => (
       info.row.original.isExpenseAnomaly || info.row.original.isIncomeAnomaly
-        ? <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-full text-xs font-semibold"><AlertTriangle className="w-3 h-3 text-amber-600" aria-hidden="true" />{reportText('r.variance-spike', 'Variance spike')}</span>
-        : <span className="text-neutral-400 text-xs font-medium">{reportText('r.normal', 'Normal')}</span>
+        ? <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-line)] rounded-full text-xs font-semibold"><AlertTriangle className="w-3 h-3 text-[var(--warn)]" aria-hidden="true" />{reportText('r.variance-spike', 'Variance spike')}</span>
+        : <span className="text-[var(--faint)] text-xs font-medium">{reportText('r.normal', 'Normal')}</span>
     ) },
   ];
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto p-4 sm:p-6" id="monthly-averages-report">
-      <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
+      <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
         <div>
-          <h2 className="text-lg font-bold text-neutral-900 flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="text-lg font-bold text-[var(--text)] flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
             {reportText('r.monthly-averages-outlier-forensics', 'Monthly Averages & Outlier Forensics (')}{selectedYear})
           </h2>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+          <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-0.5">
             {reportText('r.baseline-run-rate-averages-with-automated-statis', 'Baseline run-rate averages with automated statistical anomaly detection (>50% variance).')}
           </p>
         </div>
@@ -65,25 +65,25 @@ const LoadedReport: React.FC<Props> = ({
 
         {/* Summary KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-4 bg-[var(--panel)] rounded-lg border border-neutral-200 shadow-xs">
+          <div className="p-4 bg-[var(--panel)] rounded-lg border border-[var(--line)] shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase">{reportText('r.monthly-average-revenue', 'Monthly Average Revenue')}</span>
-              <TrendingUp className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span className="text-xs font-semibold text-[var(--muted)] dark:text-[var(--faint)] uppercase">{reportText('r.monthly-average-revenue', 'Monthly Average Revenue')}</span>
+              <TrendingUp className="w-4 h-4 text-[var(--pos)]" />
             </div>
-            <div className="text-xl font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-2">
+            <div className="text-xl font-mono font-bold text-[var(--pos)] mt-2">
               {formatCurrency(summary.monthlyAverageIncomeCents, bookCurrency)}
-              <span className="text-xs text-neutral-400 font-normal"> {reportText('r.mo', '/ mo')}</span>
+              <span className="text-xs text-[var(--faint)] font-normal"> {reportText('r.mo', '/ mo')}</span>
             </div>
           </div>
 
-          <div className="p-4 bg-[var(--panel)] rounded-lg border border-neutral-200 shadow-xs">
+          <div className="p-4 bg-[var(--panel)] rounded-lg border border-[var(--line)] shadow-xs">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase">{reportText('r.monthly-average-burn-expense', 'Monthly Average Burn / Expense')}</span>
-              <TrendingDown className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+              <span className="text-xs font-semibold text-[var(--muted)] dark:text-[var(--faint)] uppercase">{reportText('r.monthly-average-burn-expense', 'Monthly Average Burn / Expense')}</span>
+              <TrendingDown className="w-4 h-4 text-[var(--neg)]" />
             </div>
-            <div className="text-xl font-mono font-bold text-rose-600 dark:text-rose-400 mt-2">
+            <div className="text-xl font-mono font-bold text-[var(--neg)] mt-2">
               {formatCurrency(summary.monthlyAverageExpenseCents, bookCurrency)}
-              <span className="text-xs text-neutral-400 font-normal"> {reportText('r.mo', '/ mo')}</span>
+              <span className="text-xs text-[var(--faint)] font-normal"> {reportText('r.mo', '/ mo')}</span>
             </div>
           </div>
         </div>

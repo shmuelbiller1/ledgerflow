@@ -7,7 +7,6 @@ import { useUIStore } from '../../stores/useUIStore';
 import { formatDate } from '../../lib/utils';
 import { practiceWork, type PracticeRow } from '../../lib/practice';
 import { computeCloseReadiness, computeFirmNoTouchSummary } from '../../lib/practiceAutomation';
-import { PLAN_ADD_ON_PRICING } from '../../lib/plans';
 import type { PinnedPage } from '../../lib/pinnedPages';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
@@ -45,7 +44,7 @@ export default function PracticeView() {
   }))), [shown]);
   const open = (r: PracticeRow, page: PinnedPage) => { setCurrentWorkspaceId(r.workspaceId); goToPage(page); };
   const count = (r: PracticeRow, n: number, label: string, page: PinnedPage) => (n > 0
-    ? <button type="button" onClick={() => open(r, page)} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">{n}<span className="sr-only"> {label} in {r.name}: open</span></button>
+    ? <button type="button" onClick={() => open(r, page)} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">{n}<span className="sr-only"> {label} in {r.name}: open</span></button>
     : <span className="text-[var(--muted)]">0</span>);
 
   return (
@@ -70,9 +69,9 @@ export default function PracticeView() {
               <span className="font-mono font-bold text-sm text-[var(--text)]">{firmSummary.averageCloseReadiness}/100</span>
             </div>
             <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3 py-2">
-              <span className="block text-[var(--muted)]">Client books</span>
+              <span className="block text-[var(--muted)]">Books shown</span>
               <span className="font-mono font-bold text-sm text-[var(--text)]">
-                {firmSummary.totalClients} (${PLAN_ADD_ON_PRICING.extraFirmClientMonthlyUsd}/mo extra)
+                {firmSummary.totalClients}
               </span>
             </div>
           </div>
@@ -80,18 +79,18 @@ export default function PracticeView() {
       </div>
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1 text-[var(--muted)]">Find
-          <input value={find} onChange={e => setFind(e.target.value)} placeholder="Part of a name" className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
+          <input value={find} onChange={e => setFind(e.target.value)} placeholder="Part of a name" className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
         </label>
         {groups.length > 0 && (
           <label className="flex flex-col gap-1 text-[var(--muted)]">Group
-            <select value={group} onChange={e => setGroup(e.target.value)} className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
+            <select value={group} onChange={e => setGroup(e.target.value)} className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
               <option value="">All</option>
               {groups.map(g => <option key={g} value={g}>{g}</option>)}
             </select>
           </label>
         )}
       </div>
-      {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       {rows === null ? <p className="text-sm text-[var(--muted)]">Loading…</p> : (
         <div className="overflow-x-auto">
           <TanStackDataGrid
@@ -122,11 +121,11 @@ columns={[
                     ) : (
                       <span className="text-[var(--muted)]">—</span>
                     )}</div>) },
-{ id: 'close-ready', header: "Close ready", enableSorting: false, cell: ({ row: { original: { readiness } } }) => (<div className="text-end tabular-nums">{<span className={readiness.grade === 'ready' ? 'text-emerald-700 dark:text-emerald-400 font-semibold' : readiness.grade === 'almost_ready' ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--muted)]'}>
+{ id: 'close-ready', header: "Close ready", enableSorting: false, cell: ({ row: { original: { readiness } } }) => (<div className="text-end tabular-nums">{<span className={readiness.grade === 'ready' ? 'text-[var(--pos)] dark:text-[var(--pos)] font-semibold' : readiness.grade === 'almost_ready' ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]'}>
                       {readiness.score}%
                     </span>}</div>) },
 { id: 'last-month', header: "Last month", enableSorting: false, cell: ({ row: { original: { r } } }) => (r.lastMonthClosed ? <span className="text-[var(--muted)]">{monthName(r.lastMonth)} closed</span>
-                      : <button type="button" onClick={() => open(r, { tab: 'month-end-close' })} className="text-amber-700 dark:text-amber-400 hover:underline">{monthName(r.lastMonth)} open<span className="sr-only"> in {r.name}: close it</span></button>) },
+                      : <button type="button" onClick={() => open(r, { tab: 'month-end-close' })} className="text-[var(--warn)] dark:text-[var(--warn)] hover:underline">{monthName(r.lastMonth)} open<span className="sr-only"> in {r.name}: close it</span></button>) },
 { id: 'next-recurring', header: "Next recurring", enableSorting: false, cell: ({ row: { original: { r } } }) => (r.nextRecurring ? <button type="button" onClick={() => open(r, { tab: 'recurring' })} className="hover:underline">{formatDate(r.nextRecurring.date)}: <bdi>{r.nextRecurring.description}</bdi></button> : <span className="text-[var(--muted)]">—</span>) }
 ]}
 />

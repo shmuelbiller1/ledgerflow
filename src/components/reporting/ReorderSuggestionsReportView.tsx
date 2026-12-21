@@ -163,7 +163,7 @@ export default function ReorderSuggestionsReportView({ loadItemMoves }: { loadIt
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.suggest-by', 'Suggest by')}
         <select aria-label={reportText('r.suggest-by', 'Suggest by')} value={mode} onChange={e => setMode(e.target.value as typeof mode)}
-          className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]">
+          className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]">
           <option value="total">{reportText('r.total-stock-reorder-point', 'Total stock (reorder point)')}</option>
           <option value="location">{reportText('r.location-minimum-maximum', 'Location (minimum / maximum)')}</option>
         </select>
@@ -181,7 +181,7 @@ export default function ReorderSuggestionsReportView({ loadItemMoves }: { loadIt
 
     {(loading || ordersLoading) && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-items-vendors-and-purchases', 'Loading items, vendors and purchases…')}</p>}
     {movesLoading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.reading-where-the-stock-sits', 'Reading where the stock sits…')}</p>}
-    {movesError && <p role="alert" className="text-sm text-amber-700">{reportText('r.the-stock-history-could-not-be-read', 'The stock history could not be read:')} {movesError}</p>}
+    {movesError && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.the-stock-history-could-not-be-read', 'The stock history could not be read:')} {movesError}</p>}
     {partial && <p role="alert" className="text-sm text-[var(--muted)]">{reportText('r.some-loaded-lists-are-capped-or-failed-at-the-da', 'Some loaded lists are capped or failed at the database. Suggestions may be incomplete.')}</p>}
     {mode === 'total' && !loading && !shown.length && <p className="text-sm text-[var(--muted)]">{reportText('r.nothing-is-below-its-reorder-point-reorder-point', 'Nothing is below its reorder point. Reorder points are set on the items in Inventory.')}</p>}
     {mode === 'location' && !movesLoading && !leveledItems.length && <p className="text-sm text-[var(--muted)]">{reportText('r.no-item-has-stock-levels-per-location-yet-set-a', 'No item has stock levels per location yet. Set a minimum and maximum per location on the item in Inventory.')}</p>}

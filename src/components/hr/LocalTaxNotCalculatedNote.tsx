@@ -9,7 +9,7 @@ export function LocalTaxNotCalculatedNote({ people }: { people: ReadonlyArray<{ 
   const missing = people.filter(p => (p.notCalculated || []).length > 0);
   if (missing.length === 0) return null;
   return (
-    <div role="note" data-testid="local-tax-not-calculated" className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+    <div role="note" data-testid="local-tax-not-calculated" className="rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] px-3 py-2 text-xs text-[var(--warn)] dark:text-[var(--warn)]">
       <p className="font-semibold">Local tax not included in these figures</p>
       <ul className="mt-1 list-disc ps-4">
         {missing.map(p => <li key={p.id}><bdi>{p.name}</bdi>: {(p.notCalculated || []).join('; ')}</li>)}

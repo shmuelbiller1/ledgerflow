@@ -55,7 +55,7 @@ export default function SampleYearBenchmarkReportView() {
           {reportText('r.volume-scale', 'Volume scale')}
           <select
             aria-label={reportText('r.volume-scale', 'Volume scale')}
-            className={controlClass}
+            className={['input-field', controlClass].filter(Boolean).join(' ')}
             value={scale}
             onChange={e => setScale(Number(e.target.value))}
           >

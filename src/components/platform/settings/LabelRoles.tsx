@@ -23,14 +23,14 @@ export function LabelRoles({ dimensions, onSaved }: { dimensions: DimensionDefin
   const [error, setError] = useState('');
   const axes = dimensions.filter(d => d.id !== 'category');
 
-  const save = async (axis: DimensionDefinition, next: LabelRole) => {
+  const save = async (axis: DimensionDefinition, next: LabelRole, enforceOnPost = Boolean(axis.enforceOnPost)) => {
     if (!workspace) return;
     const saved = workspace.dimensions || DEFAULT_WORKSPACE_DIMENSIONS;
     if (!saved.some(d => d.id === axis.id)) { setError(`Save the labels first, then set the role of ${displayDimensionName(axis)}.`); return; }
     setBusy(axis.id);
     setError('');
     try {
-      const updated = withLabelRole(saved, axis.id, next);
+      const updated = withLabelRole(saved, axis.id, next).map(d => d.id === axis.id ? { ...d, enforceOnPost } : d);
       await saveWorkspaceAxes(workspace.id, updated);
       setWorkspaces(useAuthStore.getState().workspaces.map(w => (w.id === workspace.id ? { ...w, dimensions: updated } : w)));
       onSaved(updated);
@@ -43,12 +43,12 @@ export function LabelRoles({ dimensions, onSaved }: { dimensions: DimensionDefin
   };
 
   return (
-    <section aria-labelledby="label-roles-title" className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] space-y-3">
+    <section aria-labelledby="label-roles-title" className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl space-y-3">
       <h3 id="label-roles-title" className="text-sm font-bold text-[var(--text)]">Label roles</h3>
       <p className="text-xs text-[var(--muted)]">
         Choose how much each label must add up. Informational labels only describe lines. A fully attributed label must be on every line of every entry. A self-balancing label must also balance for each value, so each property or project has a balance sheet of its own. Entries that do not meet the role are listed in Data Health.
       </p>
-      {error && <p role="alert" className="text-xs text-rose-600">{error}</p>}
+      {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
       <ul className="space-y-2">
         {axes.map(axis => (
           <li key={axis.id} className="flex flex-wrap items-center gap-3 text-xs">
@@ -56,11 +56,12 @@ export function LabelRoles({ dimensions, onSaved }: { dimensions: DimensionDefin
             {canChange ? (
               <select aria-label={`Role of ${displayDimensionName(axis)}`} value={labelRole(axis)} disabled={busy === axis.id}
                 onChange={e => { void save(axis, e.target.value as LabelRole); }}
-                className="px-2 py-1 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]">
+                className="input-field px-2 py-1 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-[var(--text)]">
                 {(Object.keys(LABEL_ROLES) as LabelRole[]).map(r => <option key={r} value={r}>{LABEL_ROLES[r].name}</option>)}
               </select>
             ) : <span>{LABEL_ROLES[labelRole(axis)].name}</span>}
             <span className="text-[var(--muted)]">{LABEL_ROLES[labelRole(axis)].hint}</span>
+            <label className="inline-flex items-center gap-1.5"><input type="checkbox" aria-label={`Enforce ${displayDimensionName(axis)} on post`} checked={Boolean(axis.enforceOnPost)} disabled={!canChange || busy === axis.id} onChange={e => { void save(axis, labelRole(axis), e.target.checked); }} />Strictly enforce at posting</label>
           </li>
         ))}
       </ul>

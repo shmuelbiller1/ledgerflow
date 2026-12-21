@@ -9,6 +9,7 @@ import { AuthError, authAdmin } from '../auth/supabaseAuth';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import { countWorkspaceOwners } from '../services/workspaceOwners';
+import { resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
 import { restoreWorkspaceBackup, type RestoreResult } from '../services/workspaceRestoreService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
@@ -36,7 +37,16 @@ export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput,
     const uid = ctx.prepared as string;
     const memberList: string[] = Array.isArray(data.members) ? [...data.members] : [];
     const changed = !memberList.includes(uid);
-    if (changed) { memberList.push(uid); tx.update(ref, { members: memberList, updatedAt: new Date().toISOString() }); }
+    if (changed) {
+      // CR5: the capacity gate is the friendly early answer; this commit-boundary check is the
+      // one that holds under concurrency and uses the same effective-plan and seat-count rule.
+      const seat = await resolveWorkspaceSeatPolicy(ctx.db, ctx.workspaceId, data, new Date(), tx);
+      if (!seat.bypassed && seat.usedSeats >= seat.maxSeats) {
+        throw new CommandRefusal(`Payment Required: Plan user seat limit reached (${seat.usedSeats}/${seat.maxSeats}). Upgrade workspace plan to invite more team members.`, 402, 'SEAT_CAPACITY_EXCEEDED');
+      }
+      memberList.push(uid);
+      tx.update(ref, { members: memberList, updatedAt: new Date().toISOString() });
+    }
     return { workspaceId: ctx.workspaceId, memberUid: uid, members: memberList, changed };
   },
   async preview(_ctx, input) { return { title: 'Add a workspace member', lines: [input.memberUid || input.email!, 'The member list changes; no role is assigned'] }; },

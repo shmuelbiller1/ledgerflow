@@ -106,7 +106,7 @@ export default function PriceListImportView() {
 
     <div className="space-y-2">
       <label className="flex flex-col gap-1 text-sm">CSV text (or choose a file below)
-        <textarea aria-label="CSV to import" rows={7} className="border rounded p-2 bg-[var(--panel)] text-[var(--text)] font-mono text-xs"
+        <textarea aria-label="CSV to import" rows={7} className="input-field border rounded p-2 bg-[var(--panel)] text-[var(--text)] font-mono text-xs"
           placeholder={example} value={text} onChange={event => { setText(event.target.value); setRead(null); setUndoPlan(null); }} />
       </label>
       <input type="file" accept=".csv,text/csv,text/plain" aria-label="Choose a CSV file"

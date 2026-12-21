@@ -46,12 +46,12 @@ export default function DepreciationLedgerReportView() {
     <section aria-labelledby="depreciation-ledger-title" className="space-y-4">
       <h2 id="depreciation-ledger-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.asset-depreciation-ledger', 'Asset depreciation ledger')}</h2>
       <div className="flex flex-wrap items-end gap-3 text-sm">
-        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={from} onChange={e => setFrom(e.target.value)} className={field} /></label>
-        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={field} /></label>
+        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={from} onChange={e => setFrom(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
       </div>
       {ledger && !ledger.pending && <RangeReportSourceNote source={ledger.source} testId="depreciation-ledger-source" what={reportText('r.these-figures', 'these figures')} />}
       {ready && ledger?.source !== 'server' && <CappedCollectionsNote testId="depreciation-ledger-capped" keys={['assets', 'transactions']} what={reportText('r.this-ledger', 'this ledger')} />}
-      {from > to && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
+      {from > to && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
       {current && <ScreenDataNotice failedKeys={health.failedKeys} message={health.message} onRetry={health.retry} what={reportText('r.this-ledger', 'this ledger')} />}
       {(!current || (!health.failedKeys.length && (loading || !health.ready || ledger?.pending))) && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
       {ready && from <= to && !ledger?.pending && ledger?.source !== 'loaded-incomplete' && rows.length === 0 && <ReportEmptyState

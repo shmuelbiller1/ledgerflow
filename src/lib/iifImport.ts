@@ -57,15 +57,36 @@ const ACCOUNT_TYPES: Record<string, string> = {
   EXPENSE: 'Expense',
   OTHINCOME: 'Other Income',
   OTHEXPENSE: 'Other Expense',
+  // Short codes QuickBooks Desktop writes in its own exports and Intuit's IIF Import Kit examples.
+  INC: 'Income',
+  EXP: 'Expense',
+  EXINC: 'Other Income',
+  EXEXP: 'Other Expense',
+  OTHEXP: 'Other Expense',
+  OTHINC: 'Other Income',
 };
 
-const SECTION_KIND: Record<string, IifKind> = { ACCNT: 'accounts', CUST: 'customers', VEND: 'vendors', ITEM: 'items' };
+const SECTION_KIND: Record<string, IifKind> = { ACCNT: 'accounts', CUST: 'customers', VEND: 'vendors', ITEM: 'items', INVITEM: 'items' };
+// QuickBooks names the item list INVITEM; ITEM is accepted for files from older LedgerFlow exports.
 const TRANSACTION_SECTIONS = new Set(['TRNS', 'SPL', 'ENDTRNS']);
 
 const clean = (value: string | undefined): string => String(value ?? '').replace(/^"|"$/g, '').trim();
 
 /** One IIF line → its cells, tab-separated (QuickBooks does not quote; a stray quote is trimmed). */
 const cells = (line: string): string[] => line.split('\t');
+
+/**
+ * Turns an uploaded IIF file's bytes into text. QuickBooks Desktop writes Windows-1252
+ * ("Café" is the single byte E9), which a UTF-8 read turns into "Caf\uFFFD"; other tools write UTF-8.
+ * Valid UTF-8 is read as UTF-8; anything else is read as Windows-1252, so no name is garbled.
+ */
+export function decodeIifBytes(bytes: ArrayBuffer | Uint8Array): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes);
+  }
+}
 
 /**
  * Reads an IIF file into import tables.
@@ -85,6 +106,7 @@ export function readIif(content: string): IifReadResult {
   const unknownSections: string[] = [];
   let transactionsRefused = 0;
   let sawHeader = false;
+  let sawTransactionSection = false;
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
@@ -98,7 +120,7 @@ export function readIif(content: string): IifReadResult {
     // QuickBooks writes one record per transaction line: `TRNS` for the header, `SPL` for each split.
     // The `!TRNS`/`!SPL`/`!ENDTRNS` lines are only markers, so only real records are counted.
     if (type === 'TRNS' || type === 'SPL') { transactionsRefused++; continue; }
-    if (TRANSACTION_SECTIONS.has(type.replace(/^!/, ''))) continue;
+    if (TRANSACTION_SECTIONS.has(type.replace(/^!/, ''))) { sawTransactionSection = true; continue; }
 
     if (type.startsWith('!')) {
       const name = type.slice(1);
@@ -169,7 +191,7 @@ export function readIif(content: string): IifReadResult {
     ]);
   }
 
-  if (!sawHeader && ![...headers.keys()].length) {
+  if (!sawHeader && !sawTransactionSection && !transactionsRefused && ![...headers.keys()].length) {
     throw new Error('This does not look like a QuickBooks IIF file: no !HDR and no list sections were found.');
   }
 

@@ -85,7 +85,7 @@ export function Vendor1099ReadinessPanel({ report, currency = 'USD', taxYearText
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.tax-year', 'Tax year')}
-        <input aria-label={reportText('r.tax-year', 'Tax year')} className={field} inputMode="numeric" value={taxYearText} onChange={event => onTaxYearChange(event.target.value)} />
+        <input aria-label={reportText('r.tax-year', 'Tax year')} className={['input-field', field].filter(Boolean).join(' ')} inputMode="numeric" value={taxYearText} onChange={event => onTaxYearChange(event.target.value)} />
       </label>
       <label className="min-h-11 flex items-center gap-2 text-sm">
         <input type="checkbox" checked={needsAttention} onChange={event => setNeedsAttention(event.target.checked)} />

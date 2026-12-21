@@ -7,6 +7,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import { useButtonOrder } from '../../hooks/useButtonOrder';
 import { useDragReorder } from '../../hooks/useDragReorder';
 import ButtonOrderNote from '../ui/ButtonOrderNote';
+import ExpandableSection from '../ui/ExpandableSection';
 
 /** The product's own order of every tool; each person may drag the list into their own. */
 const ALL_TOOL_IDS = APP_TABS.map(tab => tab.id);
@@ -29,23 +30,22 @@ export default function AllToolsMenu({ onSelect, activeTab }: { onSelect: (id: s
   });
   const toolIds = tools.map(tab => tab.id);
   const reorder = useDragReorder({ ids: toolIds, labelFor: labelOf, onMove: order.move, onStep: (id, delta) => order.step(id, delta, toolIds) });
-  return <details className="border-t border-[var(--line)] pt-2">
-    <summary className="min-h-11 cursor-pointer rounded-lg px-3 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--brass)]">Show all tools</summary>
-    <div className="space-y-2 py-2">
+  return <ExpandableSection title="Show all tools" className="rounded-lg border-x-0 border-b-0 bg-transparent" bodyClassName="px-0 pb-2 pt-2">
+    <div className="space-y-2">
       <label className="block text-xs px-1">Find a tool
-        <input type="search" className="mt-1 w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm" value={query} onChange={event => setQuery(event.target.value)} />
+        <input type="search" className="input-field mt-1 w-full min-w-0 min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-sm" value={query} onChange={event => setQuery(event.target.value)} />
       </label>
       <p className="text-xs text-[var(--muted)] px-1">Business type and Pro mode do not hide tools here. Disabled modules stay in Settings → Modules. Drag a tool to put the list in your own order.</p>
       <div role="navigation" aria-label="All tools" className="space-y-1">
         {tools.map(tab => {
           const isActive = activeTab === tab.id;
           return <button key={tab.id} type="button" {...reorder.itemProps(tab.id)} aria-current={isActive ? 'page' : undefined}
-            className={cn("option-state w-full min-h-11 rounded-lg border px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-[var(--brass)]", isActive ? "border-[var(--brass-line)] bg-[var(--brass-soft)] font-semibold text-[var(--text)]" : "border-transparent hover:bg-[var(--elevated)]")}
+            className={cn("option-state w-full min-h-11 rounded-lg border px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus)]", isActive ? "" : "border-transparent hover:bg-[var(--elevated)]")}
             onClick={() => onSelect(tab.id)}>{tab.label[language] || tab.label.en}</button>;
         })}
       </div>
       <ButtonOrderNote listName="all tools" isCustom={order.isCustom} onReset={order.reset} status={reorder.status} storageError={order.storageError} />
       {!tools.length && <p role="status" className="text-xs px-1">No tools matched. Try another name.</p>}
     </div>
-  </details>;
+  </ExpandableSection>;
 }

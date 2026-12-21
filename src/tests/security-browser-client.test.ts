@@ -55,6 +55,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/lib/columnLayout.ts', // layout helper over the caller-pinned keys
   'src/lib/compareLayouts.ts', // per-person comparison layouts
   'src/lib/db/guestDatabase.ts', // demo sample data in sessionStorage
+  'src/lib/recoveryCodesReminder.ts', // a per-account "codes shown, not confirmed" flag; never the codes
   'src/lib/feedbackTriage.ts', // per-workspace feedback tag state
   'src/lib/firstMonthChecklist.ts', // per-person checklist state
   'src/lib/firstWeekChecklist.ts', // per-person checklist state

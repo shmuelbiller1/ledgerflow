@@ -21,7 +21,7 @@ export function dashboardFigures(accounts: ChartAccount[], transactions: Transac
   const bs = computeBalanceSheet(accounts, transactions, period.endDate);
   const cashAccounts = accounts.filter(account => resolveAccountRole(account) === 'cash');
   const banks = cashAccounts.map(account => ({ id: account.id, name: account.name, cents: bs.assets[account.id] ?? 0 }));
-  return { networth: bs.totalAssets - bs.totalLiabilities, revenue: pl.income.total, expenses: pl.cogs.total + pl.expense.total, profit: pl.netIncome, cash: banks.reduce((sum, bank) => sum + bank.cents, 0), banks, summary: [{ label: 'Assets', cents: bs.totalAssets, scope: 'As of date' }, { label: 'Liabilities', cents: bs.totalLiabilities, scope: 'As of date' }, { label: 'Equity accounts', cents: bs.totalEquity, scope: 'As of date' }, { label: 'Income', cents: pl.income.total, scope: 'Period activity' }, { label: 'Costs and expenses', cents: pl.cogs.total + pl.expense.total, scope: 'Period activity' }], balanced: bs.isBalanced, orphanCount: bs.orphanedLines.length };
+  return { networth: bs.totalAssets - bs.totalLiabilities, revenue: pl.income.total, expenses: pl.cogs.total + pl.expense.total, profit: pl.netIncome, cash: banks.reduce((sum, bank) => sum + bank.cents, 0), banks, summary: [{ label: 'Assets', cents: bs.totalAssets, scope: 'As of date' }, { label: 'Liabilities', cents: bs.totalLiabilities, scope: 'As of date' }, { label: 'Equity accounts', cents: bs.totalEquity, scope: 'As of date' }, { label: 'Profit not yet closed into equity', cents: bs.netIncome, scope: 'As of date' }, { label: 'Income', cents: pl.income.total, scope: 'Period activity' }, { label: 'Costs and expenses', cents: pl.cogs.total + pl.expense.total, scope: 'Period activity' }], balanced: bs.isBalanced, orphanCount: bs.orphanedLines.length };
 }
 export function dashboardComparison(accounts: ChartAccount[], transactions: Transaction[], period: DashboardPeriod) {
   const previousPeriod = getComparePeriod(period.startDate, period.endDate, 'previous')!;
@@ -99,8 +99,8 @@ export function billsDueThisWeek(bills: readonly Bill[], asOfDate: string, fallb
   return { count: matching.length, totalCents, bills: matching.slice(0, 5) };
 }
 
-/** D-85: the first row answers the owner's questions in order — cash, owed to you, you owe, profit. */
-export const DASHBOARD_WIDGETS = ['cash', 'receivables', 'payables', 'profit', 'billsDue', 'networth', 'revenue', 'expenses', 'banks', 'feeds', 'recent', 'integrity', 'summary', 'scenario'] as const;
+/** Step 4: primary rows first (Cash | Profit, Owed to you | You owe, Bank and cash accounts | Bills due + Recent), then More. */
+export const DASHBOARD_WIDGETS = ['cash', 'profit', 'receivables', 'payables', 'banks', 'billsDue', 'recent', 'networth', 'revenue', 'expenses', 'integrity', 'summary', 'scenario', 'feeds'] as const;
 export type DashboardWidget = typeof DASHBOARD_WIDGETS[number];
 export interface DashboardLayout { order: DashboardWidget[]; hidden: DashboardWidget[] }
 export function dashboardLayout(value?: unknown): DashboardLayout {

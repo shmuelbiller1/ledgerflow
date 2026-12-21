@@ -101,8 +101,8 @@ export default function AskLoop() {
       <div className="space-y-4 tabular-nums">
         {pendingTransactions.length === 0 ? (
           <div className="bg-[var(--ink)] border border-[var(--line)]/80 rounded-2xl p-12 flex flex-col items-center justify-center text-center">
-            <div className="w-14 h-14 bg-emerald-100/80 rounded-2xl flex items-center justify-center mb-4">
-              <CheckCircle2 aria-hidden="true" className="h-8 w-8 text-emerald-600" />
+            <div className="w-14 h-14 bg-[var(--pos)]/10 rounded-2xl flex items-center justify-center mb-4">
+              <CheckCircle2 aria-hidden="true" className="h-8 w-8 text-[var(--pos)]" />
             </div>
             <h2 className="font-bold text-[var(--text)] text-lg mb-1">Inbox Zero — All Caught Up!</h2>
             <p className="text-[var(--muted)] text-sm max-w-md">
@@ -129,7 +129,7 @@ export default function AskLoop() {
                         {tx.date} • <span className="font-mono text-[var(--text)] font-bold">{formattedAmt}</span>
                       </p>
                     </div>
-                    <div className="bg-amber-100/80 text-amber-800 text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1.5">
+                    <div className="bg-[var(--warn-soft)] text-[var(--warn)] text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1.5">
                       <MessageSquare aria-hidden="true" className="w-3.5 h-3.5" /> Needs Action
                     </div>
                   </div>
@@ -142,14 +142,14 @@ export default function AskLoop() {
                     <div className="flex flex-col sm:flex-row gap-2.5">
                       <button 
                         onClick={() => handleResolve(tx.id, defaultExpenseAccount.id, defaultExpenseAccount.name, 'Business Expense')} 
-                        className="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/80 transition-colors shadow-sm"
+                        className="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center bg-[var(--brass-soft)] text-[var(--brass-text)] hover:bg-[var(--brass-soft)] border border-[var(--brass-line)]/80 transition-colors shadow-sm"
                       >
                         <Building2 aria-hidden="true" className="w-4 h-4 mr-2" /> Business Expense
                       </button>
 
                       <button 
                         onClick={() => handleResolve(tx.id, ownerDrawAccount.id, ownerDrawAccount.name, 'Personal Draw')} 
-                        className="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center bg-slate-100 text-slate-700 hover:bg-slate-200 border border-[var(--line)] transition-colors shadow-sm"
+                        className="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] border border-[var(--line)] transition-colors shadow-sm"
                       >
                         <User aria-hidden="true" className="w-4 h-4 mr-2" /> Personal (Owner Draw)
                       </button>
@@ -160,7 +160,7 @@ export default function AskLoop() {
                       <span className="text-xs font-semibold text-[var(--muted)]">Or assign account:</span>
                       <div className="relative flex-1">
                         <select aria-label="Assign account"
-                          className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-600 focus:bg-[var(--surface)]"
+                          className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-1.5 text-xs font-semibold text-[var(--text)] outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)]"
                           value={selectedAccounts[tx.id] || ''}
                           onChange={(e) => {
                             const accId = e.target.value;

@@ -3,7 +3,9 @@ import { runCommand, ServerCommandError } from './lib/runCommand';
 import { useState, useEffect, useMemo, useCallback, useRef, useTransition, lazy, Suspense } from 'react';
 import { usePerformanceTrace } from './hooks/usePerformanceTrace';
 import { auth } from './firebase';
-import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewPassword, verifySecondFactor, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signInWithPasskey, passkeysOff, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification } from './lib/db/auth';
+import { onAuthStateChanged, onSecondFactorRequired, onPasswordRecovery, setNewPassword, verifySecondFactor, signOut, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signInWithPasskey, passkeysOff, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, recordPolicyAcceptance } from './lib/db/auth';
+import { hasAcceptedCurrentPolicy } from './lib/legal/policy';
+import { PolicyAcceptanceScreen } from './components/legal/PolicyAcceptanceScreen';
 import { Toaster, toast } from 'sonner';
 import { motion } from 'motion/react';
 
@@ -207,6 +209,7 @@ export default function App() {
     const resolvedTheme = theme === 'system'
       ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
       : theme;
+    // Accent palette data (user preference): each pair must keep 4.5:1 or more for text on --brass.
     const accentMap: Record<string, { dark: string; light: string }> = {
       emerald: { dark: '#D6A852', light: '#7A550E' },
       indigo: { dark: '#818CF8', light: '#4F46E5' },
@@ -399,6 +402,12 @@ const shortcutMap = useMemo(() => {
   }, [user, isGuest]);
   // Y-30: a workspace this person is in may require two-step login this session has not passed
   const twoStep = useTwoStepSetup(user?.uid ?? null, !user || user.isAnonymous || isGuest || Boolean(pendingSecondFactor));
+  // The account must have accepted the current Terms and Privacy Policy (src/lib/legal/policy.ts).
+  // Every account loaded from sign-in carries `policyAcceptance` (null when none is recorded); a user
+  // object without the field did not come from sign-in (local fixtures), so it is not asked.
+  const [policyAcceptedFor, setPolicyAcceptedFor] = useState<string | null>(null);
+  const needsPolicyAcceptance = Boolean(user && !user.isAnonymous && !isGuest && policyAcceptedFor !== user.uid
+    && 'policyAcceptance' in user && !hasAcceptedCurrentPolicy(user.policyAcceptance));
 
   const handleGuest = () => {
     setIsGuest(true);
@@ -554,7 +563,9 @@ const shortcutMap = useMemo(() => {
   }
 
   const isInviteRoute = window.location.pathname.startsWith('/invite/');
-  if (isInviteRoute) {
+  // A signed-in account that has not accepted the current policy sees the accept screen first
+  // (below); the invite opens once it has accepted.
+  if (isInviteRoute && !needsPolicyAcceptance) {
     return (
       <>
         <Suspense fallback={<InitializationScreen language={language} />}>
@@ -603,6 +614,20 @@ const shortcutMap = useMemo(() => {
     );
   }
 
+  if (needsPolicyAcceptance && user) {
+    const uid = user.uid;
+    return (
+      <>
+        <PolicyAcceptanceScreen
+          language={language}
+          onAccept={async () => { await recordPolicyAcceptance(); setPolicyAcceptedFor(uid); }}
+          onSignOut={() => { void signOut(auth); }}
+        />
+        <Toaster theme="light" position="top-right" expand={false} richColors closeButton />
+      </>
+    );
+  }
+
   if (!user && !isGuest) {
     // the sign-in screen shows its own messages (failed sign-in, reset email sent, passkey not turned on)
     return (
@@ -621,7 +646,7 @@ const shortcutMap = useMemo(() => {
         {isPending && (
           <div className="fixed top-0 left-0 right-0 h-1 z-[1000] overflow-hidden">
               <motion.div 
-                className="h-full bg-emerald-500 shadow-[0_0_15px_#10b981]"
+                className="h-full bg-[var(--pos)] shadow-[0_0_15px_var(--muted)]"
                 initial={{ x: '-100%' }}
                 animate={{ x: '100%' }}
                 transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}

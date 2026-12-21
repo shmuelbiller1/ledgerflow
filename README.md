@@ -1,147 +1,100 @@
 # LedgerFlow
 [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
+[![Lines of code](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=ncloc)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
+[![Duplicated Lines (%)](https://sonarcloud.io/api/project_badges/measure?project=shmuelbiller1_ledgerflow&metric=duplicated_lines_density)](https://sonarcloud.io/summary/new_code?id=shmuelbiller1_ledgerflow)
+
+Double-entry bookkeeping for small businesses and their accountants, in **English and Hebrew (עברית)**. Follow a sale from the invoice to the bank statement, see what customers still owe, and trace a report total back to the entries behind it.
+
+[Try the sample books](#try-the-sample-books) · [Screen guides in both languages](docs/help/README.md) · [Features and limits](docs/CAPABILITIES.md) · [Developer setup](docs/GETTING_STARTED.md) · [License](#license)
+
+![Sample company dashboard showing cash, receivables, payables, profit and items needing review](public/help/overview.webp)
+
+*Sample books from the [Overview guide](docs/help/overview.md). Cash is the balance at the end of the selected period. Profit covers the whole period.*
+
+## Try the sample books
+
+With **Node.js 24** and **npm** installed, run these commands from the repository root.
+
+```bash
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000) and choose **Continue as Guest**. With no Supabase settings, local development opens sample books in the browser. Use fictional data here. To sign in and keep your own books, follow the [Supabase setup guide](docs/GETTING_STARTED.md).
+
+### Follow a partial payment
+
+1. In [Sales](docs/help/sales.md), create a new sample customer and issue a **$1,000** invoice with no tax or discounts.
+2. Open the unpaid invoice and choose the option to [record a payment](docs/help/cash-and-credit.md). Change the suggested amount to **$400** and apply it to this invoice.
+3. Reopen the invoice. **$600 should still be outstanding.** Check the customer's statement to see the invoice and payment together.
+4. Open [Transactions](docs/help/transactions.md) to inspect the entries. In [Reports](docs/help/reports.md), compare the unpaid balance with the cash received.
+
+With a configured workspace and bank import permissions, you can continue by matching the $400 bank deposit to the payment you already recorded. Recording the deposit as another sale would count the revenue twice.
+
+## What you can do
+
+| Task | Where to start |
+| --- | --- |
+| Run the daily books | [Overview](docs/help/overview.md) shows cash, receivables, payables, profit and work that needs attention. Use saved views to return to common filters. |
+| Sell and collect | [Sales](docs/help/sales.md) covers customers, estimates, invoices and outstanding amounts. Allocate receipts across invoices, track deposits and issue credits. |
+| Buy and pay | [Purchases](docs/help/purchases.md) covers suppliers, purchase orders and bills. Split expenses across lines, attach receipts and track what is due. |
+| Reconcile the bank | [Import a statement](docs/help/banking.md), review suggested matches and [reconcile](docs/help/reconciliation.md) the closing balance. You confirm the matches. |
+| Track costs by property or project | Label individual invoice and bill lines. Filter supported reports by label and compare [budgets with actual spending](docs/help/planning.md). Project cost totals depend on how you label expenses. |
+| Manage stock and equipment | [Inventory and fixed assets](docs/help/inventory-and-assets.md) covers stock counts, movements between locations, depreciation and maintenance records. |
+| Read and explain the numbers | Compare periods in [financial reports](docs/help/reports.md). Use **Explain this number** on supported figures in Profit & Loss, Balance Sheet, Trial Balance, aging and budget reports. |
+| Plan cash needs | Review the [13-week forecast](docs/help/planning.md) based on starting cash, open invoices, bills and recurring activity. Payment dates are projections. |
+| Close a period | Review [data checks and the audit trail](docs/help/forensics.md), attach workpapers and lock the period. Use **Reverse & Correct** to keep a history of corrections. |
+| Manage several companies | Switch between separate books, group companies and review a combined summary in one currency. Full consolidation and intercompany eliminations have [limits](docs/CAPABILITIES.md). |
+| Manage access and backups | Use [workspace settings](docs/help/settings.md) to manage roles, two-step sign-in, backups and exports. |
+
+### Assistance, integrations and limits
+
+- **Flo and Ask the books.** [Assistant tools](docs/help/system-and-data.md) help with questions and draft entries. Ask the books recognizes account names, label values and common periods. Check the interpretation and underlying records before acting. Model-powered features require server configuration.
+- **Banking and payments.** Statement imports work independently of a live bank feed. Plaid feeds depend on the bank and provider setup. Online card payments require Stripe configuration.
+- **Taxes and payroll.** [Tax worksheets](docs/help/taxes.md) and the [Israel VAT report](docs/help/israel-vat-report.md) support calculation and review. Filing with the authorities is a separate step. LedgerFlow can post approved pay runs, but live country-specific payroll calculation is limited to internal testing and demos.
+
+The [capability register](docs/CAPABILITIES.md) identifies which workflows are available, limited, partial or planned and links to their evidence. Use it to check a specific requirement before relying on a feature.
+
+For release history, open **Help → What's new** or browse the [bilingual release notes](src/content/whats-new.json) and [earlier changelog](src/lib/changelogEntries.ts).
+
+## Development
+
+
+
+### Code map
+
+| Area | Starting point |
+| --- | --- |
+| Interface | React 19, TypeScript, Vite and Tailwind CSS. The [view registry](src/config/registry.tsx) connects navigation to screens. See the [UI guide](docs/UI_GUIDE.md) for interaction conventions. |
+| Data and access | [Zustand ledger store](src/stores/useLedgerStore.ts) for browser state, Supabase Auth and PostgreSQL with row-level security for persisted workspace data. The [server database adapter](src/server/db/pgFirestore.ts) exposes a Firestore-style API over Postgres. |
+| Posting and analysis | Start with the [ledger posting service](src/services/LedgerPostService.ts) for financial documents and the [algorithm registry](src/lib/algorithms/index.ts) for analytical tools. |
+| Server and integrations | Node.js 24 and Express. See [environment settings](.env.example) for Supabase and optional providers. Keep service-role keys and provider secrets on the server. |
+
+### Checks and local services
+
+Run checks from a second terminal if the development server is running. The [setup guide](docs/GETTING_STARTED.md) covers prerequisites and troubleshooting.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run lint` | Type-check and run ESLint. |
+| `npm test` | Run automated tests. Database-dependent tests need a configured test database. |
+| `npx playwright install chromium` then `npm run test:e2e` | Install the browser once and run browser tests. |
+| `npm run ui:inventory` | Generate the frontend control inventory. |
+| `npm run build` then `npm start` | Build and run the production bundle. Check the target Supabase project first. |
+| `docker compose up --build` | Start local Postgres and the development server using [Docker Compose](docker-compose.yml). |
+
+For database tests, use an **empty, disposable local PostgreSQL database**. Never point the test setup at a live workspace. The example assumes a local PostgreSQL user named `postgres` with the example password below.
+
+```bash
+createdb -h localhost -U postgres lf_test
+export LF_TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/lf_test
+npm run db:test-setup
+npm run test:rules
+npm test
+```
+
+For authorized maintenance, [package.json](package.json) lists the `grant-admin` and `scaffold:*` scripts. Review the target database before granting platform access.
+
 ## License
 
 LedgerFlow is **source-available, not open source**. It is licensed under the [PolyForm Strict License 1.0.0](LICENSE.md), which permits limited noncommercial use but does **not** permit distribution, modifications, or commercial deployment. Commercial use, resale, managed hosting, or other public business offerings require separate written permission from the copyright holder. The public repository is not permission to commercialize LedgerFlow.
-
-
-LedgerFlow is double-entry bookkeeping for small businesses and their accountants, built with TypeScript, React 19 and Vite, in English and Hebrew. It covers the main path: books, bank, money in and out, labels, payments, reconciliation (LedgerFlow suggests matches, a person confirms), reports that explain each figure, period close, and backup and restore. Several companies can be grouped and seen side by side; full consolidation is not there yet.
-
-**What changed, by date:** in the app under Help → What's new, newest first. Recent releases, in English and Hebrew, are in [`src/content/whats-new.json`](src/content/whats-new.json) (the newest one also shows on the Overview card); earlier weeks, in English, are in [`src/lib/changelogEntries.ts`](src/lib/changelogEntries.ts).
-
-**What works today, with its limits and the tests behind it: [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md).** Where this README says more than that table, the table is right.
-
----
-## 🛠 Tech Stack & Environment
-
-- **Runtime:** Node.js `24.x` (`engines` in `package.json`)
-- **Frontend:** React `^19.0.0`, Vite `^6.4.6`, TypeScript `~5.9.3`, Tailwind CSS `^4.1.14`
-- **State Management:** Zustand `^5.1.0`
-- **Database & Auth:** Supabase — Postgres with row level security, Supabase Auth (email + password, Google, passkeys, authenticator-app two-step login), Realtime. The app keeps a Firestore-style data API on top (`src/lib/db/` in the browser, `src/server/db/pgFirestore.ts` on the server).
-- **Backend Server:** Express `^5.3.0`, Node.js (TypeScript via `tsx` and bundled with `esbuild`)
-- **Payments & Billing:** Stripe `^22.2.1`
-- **Banking Integrations:** Plaid `^42.2.0`, `react-plaid-link` `^4.1.1`
-- **Document Generation:** PDFKit `0.20.2`, pinned (custom native PDF stream engine with `/api/v1/workspaces/:workspaceId/documents/:type/:id/pdf`)
-- **Email:** Resend (`RESEND_API_KEY`)
-- **AI (optional):** the Flo assistant and receipt reading call a model from the server: Google Gemini through `@google/genai` (`GEMINI_API_KEY`), or an OpenAI-compatible endpoint
-- **Visualization:** Recharts `^2.15.1`, `d3-shape` `^3.2.1` and `d3-hierarchy` `^3.1.3`
-- **Animations:** Motion `^12.23.24` (`motion/react`)
-
----
-
-## 🏛 Three-Layer System Architecture
-
-LedgerFlow strictly separates data, computation, and rendering into three decoupled layers:
-
-### Layer 1: Data Source of Truth (Zustand & Supabase Postgres)
-- All client-side runtime ledger state is managed via `useLedgerStore` (`src/stores/useLedgerStore.ts`).
-- Canonical data lives in **top-level collections** (`transactions`, `chartAccounts`, `invoices`, `bills`, `projects`, `recurring`, `bankLines`, `auditLogs`), one Postgres table each (`supabase/migrations/`), scoped strictly by `workspaceId`.
-- No nested subcollections are used.
-
-### Layer 2: Pure Math Financial Algorithms (`src/lib/algorithms/`)
-- Financial formulas are 100% pure math functions that never fetch external data or mutate state.
-- Each algorithm implements the `AlgorithmDefinition` interface, taking `AlgorithmContext` (`transactions`, `accounts`, `period`, `asOfDate`, `reportingCurrency`) and inputs to produce `{ metrics, charts, insights }`.
-- Central registry: `FINANCIAL_ALGORITHMS` (`src/lib/algorithms/index.ts`).
-
-### Layer 3: Dynamic Views, Registries & Plugins (`src/config/registry.tsx`)
-- Views are modular React components registered lazily in `VIEW_COMPONENTS` and categorized under `NAV_GROUPS`.
-- Zero-configuration plugin discovery via `src/plugins/*.tsx` using `import.meta.glob` (`src/config/pluginDiscovery.ts`); no plugins ship today.
-- Interactive operational documentation available via the Help Guide (`help` tab / top-bar `?` icon).
-
----
-
-## 🚀 Core Features & Modules
-
-1. **Continuous Double-Entry Ledger:**
-   - Strict debit/credit equilibrium on every transaction.
-   - Dynamic account role resolution (`resolveAccountRole`) — no hardcoded accounts.
-   - Absolute transaction totals (`totalAmountCents`) with directionality defined strictly by line items.
-   - Filtered via `isPostable()` to exclude non-posting drafts or rejected lines.
-
-2. **Closed-Period Governance ("Reverse & Correct"):**
-   - Locked fiscal periods strictly reject direct edits or deletions.
-   - A correction posts an equal-and-opposite reversal (in the original's month while it is open, otherwise today) linked to the replacement entry, with its audit trail.
-
-3. **Sales & Customer Invoicing:**
-   - Invoicing with tax-inclusive or tax-exclusive calculations, discounts, and retainage.
-   - Real-time PDF document preview and generation with native streaming endpoints.
-   - Bad debt write-off modal for overdue balances.
-
-4. **Purchases & Accounts Payable:**
-   - Vendor bill tracking, multi-category split allocation, and receipt attachments.
-   - Settlement payment processing with automated oldest-first allocation across open bills/invoices.
-
-5. **Banking & Zero-Variance Reconciliation:**
-   - Bank feeds via Plaid (needs Plaid credentials and a check per bank).
-   - Bank statement imports (CSV, OFX/QFX, QBO, MT940, CAMT.053).
-   - Zero-variance statement balancing before finalizing reconciliation statements.
-
-6. **Financial Statements & Analytics:**
-   - Balance Sheet, Profit & Loss (P&L), Cash Flow Statement, A/R & A/P Aging, and Tax Liability reports.
-   - Monte Carlo cash flow forecasting and runway simulator.
-
----
-
-## ⚡ Quick Start & CLI Scripts
-
-**New here? Follow [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md)**: Node version, settings, the test
-database, running the app safely (without settings, local development stays in isolated guest mode;
-configure your own Supabase project to sign in) and a full bookkeeping round to check it all works. The commands below are the
-short version.
-
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. Start local development server (binds on port 3000)
-npm run dev
-
-# 3. Execute full TypeScript typecheck & ESLint validation
-npm run lint
-
-# 4. Run automated test suite
-npm test
-
-# 4b. Database tests (needs a local Postgres and an empty database; CI starts one automatically)
-createdb -h localhost -U postgres lf_test
-export LF_TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/lf_test
-npm run db:test-setup   # apply supabase/migrations to the test database
-npm run test:rules      # row level security tests
-npm test                # now also runs the database layer and sign-in tests
-
-# 5. Build for production (bundles Vite client + standalone server.cjs)
-npm run build
-
-# 6. Start production server
-npm start
-
-# 7. Grant platform admin privileges to a user (DATABASE_URL = Supabase connection string)
-npm run grant-admin -- <uid-or-email>
-
-# 8. Scaffold new tools
-npm run scaffold:plugin <name>
-npm run scaffold:algo <name>
-```
-
----
-
-### 🔒 Security & Verification Standards
-
-- **Server-Side API Keys:** All third-party secrets (`GEMINI_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, Plaid, Resend and Composio credentials, `SUPABASE_SERVICE_ROLE_KEY`) reside exclusively server-side (see `.env.example`).
-- **Data Encryption:** Sensitive fields are encrypted using AES-256-GCM.
-- **PII Scrubbing:** Automated sanitization of SSNs, credit card numbers, and secret tokens in logs.
-- **Role-Based Access Control:** Postgres row level security (`supabase/migrations/`, tested by `supabase/tests/rls.test.sql`) enforces workspace boundaries, roles, allowed fields, closed-period write lockdown and two-step login.
-
----
-
-### 🐳 Local Development with Docker Compose (D-24)
-
-Run Postgres and the Ledgerflow dev server in one command:
-
-```bash
-docker compose up --build
-```
-
-- App & API: `http://localhost:3000` (Vite HMR on `5173`)
-- Postgres: `postgresql://ledgerflow:ledgerflow_dev_password@localhost:5432/ledgerflow`
-

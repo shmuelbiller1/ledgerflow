@@ -72,7 +72,7 @@ export default function Settings() {
         </div>
         <div className="w-full md:w-72 shrink-0">
           <label htmlFor="settings-search" className="block text-sm font-medium mb-1">{settingsText('settings.searchLabel', 'Search settings')}</label>
-          <input id="settings-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={settingsText('settings.searchPlaceholder', 'Find a setting')} className="w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3" />
+          <input id="settings-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder={settingsText('settings.searchPlaceholder', 'Find a setting')} className="input-field w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3" />
         </div>
       </header>
       <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={settingsText('settings.whatBooks', 'settings that read your books')} />
@@ -82,7 +82,7 @@ export default function Settings() {
           {groups.filter(group => group.tabs.length).map(group => <section key={group.name} aria-label={group.title} className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3">
             <h2 className="text-sm font-semibold mb-2">{group.title}</h2>
             <div className="flex flex-wrap gap-1">
-              {group.tabs.map(tab => <button type="button" key={tab.id} aria-current={activeSubTab === tab.id ? 'page' : undefined} onClick={() => chooseSection(tab.id)} className={cn('min-h-11 max-w-full inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-start', activeSubTab === tab.id ? 'bg-[var(--brass-soft)] text-[var(--text)] ring-1 ring-[var(--brass-line)] font-semibold' : 'text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]')}>
+              {group.tabs.map(tab => <button type="button" key={tab.id} aria-current={activeSubTab === tab.id ? 'page' : undefined} onClick={() => chooseSection(tab.id)} className={cn('option-state min-h-11 max-w-full inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-start border', activeSubTab === tab.id ? '' : 'border-transparent text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--text)]')}>
                 <tab.icon size={16} aria-hidden="true" className="shrink-0" />
                 <span className="min-w-0 break-words">{tab.label[language] || tab.label.en}</span>
               </button>)}

@@ -206,7 +206,7 @@ export default function RuleOutcomeViewerReportView({
         aria-label={reportText('r.rov.filter-kind', 'Entry type')}
         value={kindFilter}
         onChange={e => setKindFilter(e.target.value as typeof kindFilter)}
-        className="min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
+        className="input-field min-h-11 rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]"
       >
         <option value="all">{reportText('r.all', 'All')}</option>
         <option value="entity">{reportText('r.rov.kind.entity', 'Entity profile')}</option>
@@ -221,7 +221,7 @@ export default function RuleOutcomeViewerReportView({
       sheetId="rule-outcomes-sheet"
       headingId="rule-outcomes-heading"
       embedded={embedded}
-      icon={<Scale aria-hidden="true" size={18} className="text-[var(--brass)]" />}
+      icon={<Scale aria-hidden="true" size={18} className="text-[var(--brass-text)]" />}
       title={reportText('r.rov.title', 'Rule outcome viewer')}
       subtitle={reportText(
         'r.rov.subtitle',
@@ -274,7 +274,7 @@ export default function RuleOutcomeViewerReportView({
                     type="button"
                     onClick={() => choose(e.id)}
                     className={`text-start font-semibold underline-offset-2 hover:underline ${
-                      selected?.id === e.id ? 'text-[var(--brass)]' : 'text-[var(--text)]'
+                      selected?.id === e.id ? 'text-[var(--brass-text)]' : 'text-[var(--text)]'
                     }`}
                   >
                     {e.label}
@@ -324,7 +324,7 @@ export default function RuleOutcomeViewerReportView({
           />
 
           {focusMissing && dataHealth.ready && (
-            <p role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
+            <p role="status" className="rounded-xl border border-[var(--warn-line)]/35 bg-[var(--warn)]/10 px-4 py-3 text-xs text-[var(--text)]">
               {reportText('r.rov.focus-missing', 'The document from the link is not among the entries for these dates, or it is not loaded.')}
             </p>
           )}
@@ -370,7 +370,7 @@ export default function RuleOutcomeViewerReportView({
               )}
 
               {selected.composed.conflicts.length > 0 && (
-                <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
+                <div role="status" className="rounded-xl border border-[var(--warn-line)]/35 bg-[var(--warn)]/10 px-4 py-3 text-xs text-[var(--text)]">
                   {fill(
                     reportText(
                       'r.rov.conflicts',
@@ -479,7 +479,7 @@ export default function RuleOutcomeViewerReportView({
                         href={i.rule.source.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass)] hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] hover:underline"
                       >
                         <span>{i.rule.source.authority}</span>
                         <ExternalLink aria-hidden="true" size={12} />
@@ -598,7 +598,7 @@ function LineRules({ items, names, why = false }: { items: OutcomeRuleItem[]; na
         <li key={i.key}>
           <span className="font-semibold">{i.rule.name}</span> · {i.effectSummary}
           {why && <div><RuleWhy item={i} items={names} /></div>}
-          <a href={i.rule.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass)] hover:underline">
+          <a href={i.rule.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
             <span>{i.rule.source.authority}</span>
             <ExternalLink aria-hidden="true" size={12} />
           </a>

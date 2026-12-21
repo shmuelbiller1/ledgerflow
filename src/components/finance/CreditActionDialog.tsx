@@ -95,7 +95,7 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
         {target.mode === 'apply' ? (
           <div className="space-y-1">
             <label htmlFor="credit-document" className="text-xs font-bold">Open {documentLabel}</label>
-            <select id="credit-document" value={documentId} onChange={e => setDocumentId(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
+            <select id="credit-document" value={documentId} onChange={e => setDocumentId(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
               <option value="">Choose…</option>
               {openDocuments.map(d => <option key={d.id} value={d.id}>{d.label} · {showMoney(d.dueCents)} due</option>)}
             </select>
@@ -105,25 +105,25 @@ export default function CreditActionDialog({ target, onClose }: { target: Credit
           <>
             <div className="space-y-1">
               <label htmlFor="credit-cash" className="text-xs font-bold">{target.kind === 'customer' ? 'Paid from' : 'Received into'}</label>
-              <select id="credit-cash" value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
+              <select id="credit-cash" value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
                 <option value="">Choose a bank or cash account…</option>
                 {cashAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             </div>
             <div className="space-y-1">
               <label htmlFor="credit-date" className="text-xs font-bold">Date</label>
-              <input id="credit-date" type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm" />
+              <input id="credit-date" type="date" value={date} onChange={e => setDate(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm" />
             </div>
           </>
         )}
-        {!currency && <p role="alert" className="text-sm text-rose-700">Set the workspace currency before applying or refunding this credit.</p>}
+        {!currency && <p role="alert" className="text-sm text-[var(--neg)]">Set the workspace currency before applying or refunding this credit.</p>}
         <div className="space-y-1">
           <label htmlFor="credit-amount" className="text-xs font-bold">Amount</label>
-          <input id="credit-amount" inputMode="decimal" disabled={!currency} value={amount} onChange={e => setAmount(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-sm" />
+          <input id="credit-amount" inputMode="decimal" disabled={!currency} value={amount} onChange={e => setAmount(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 font-mono text-sm" />
         </div>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={guardedClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">Cancel</button>
-          <button type="submit" disabled={busy || !currency} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? 'Saving…' : title}</button>
+          <button type="submit" disabled={busy || !currency} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? 'Saving…' : title}</button>
         </div>
       </form>
     </div>

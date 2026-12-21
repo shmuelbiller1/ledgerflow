@@ -31,10 +31,10 @@ const STATE_LABEL: Record<ComponentState, string> = {
 };
 
 const STATE_STYLE: Record<ComponentState, string> = {
-  operational: 'bg-emerald-100 text-emerald-900',
-  degraded: 'bg-amber-100 text-amber-900',
-  down: 'bg-red-100 text-red-900',
-  not_configured: 'bg-gray-100 text-gray-800',
+  operational: 'bg-[var(--pos)]/10 text-[var(--pos)]',
+  degraded: 'bg-[var(--warn-soft)] text-[var(--warn)]',
+  down: 'bg-[var(--neg)]/10 text-[var(--neg)]',
+  not_configured: 'bg-[var(--surface)] text-[var(--text)]',
 };
 
 const HEADLINE: Record<SystemStatus['state'], string> = {
@@ -84,33 +84,33 @@ export default function StatusPage() {
   const checkedCount = status?.components.filter(c => !CONFIGURATION_ONLY.has(c.id)).length ?? 0;
 
   return (
-    <main className="min-h-screen bg-gray-50 text-gray-900 py-12 px-4">
+    <main className="min-h-screen bg-[var(--surface)] text-[var(--text)] py-12 px-4">
       <div className="max-w-2xl mx-auto space-y-6">
         <header className="space-y-1">
-          <p className="text-sm font-semibold text-gray-700">{BRAND_NAME}</p>
+          <p className="text-sm font-semibold text-[var(--text)]">{BRAND_NAME}</p>
           <h1 className="text-2xl font-bold">System status</h1>
-          <p className="text-xs text-gray-700">Automatic health check every 60 seconds · No sign-in required</p>
-          <p className="text-xs text-gray-700">Sign-in, email, card payments and bank feeds are checked for configuration only, not live provider availability. Scheduled jobs report their most recent recorded run.</p>
+          <p className="text-xs text-[var(--text)]">Automatic health check every 60 seconds · No sign-in required</p>
+          <p className="text-xs text-[var(--text)]">Sign-in, email, card payments and bank feeds are checked for configuration only, not live provider availability. Scheduled jobs report their most recent recorded run.</p>
         </header>
 
-        <section aria-live="polite" className="bg-white rounded-xl border border-gray-200 p-6">
+        <section aria-live="polite" className="bg-[var(--panel)] rounded-xl border border-[var(--line)] p-6">
           {overall === null ? (
-            <p className="text-gray-700">Checking…</p>
+            <p className="text-[var(--text)]">Checking…</p>
           ) : (
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className={`text-lg font-semibold ${overall === 'operational' ? 'text-emerald-800' : overall === 'degraded' ? 'text-amber-800' : 'text-red-800'}`}>
+                <p className={`text-lg font-semibold ${overall === 'operational' ? 'text-[var(--pos)]' : overall === 'degraded' ? 'text-[var(--warn)]' : 'text-[var(--neg)]'}`}>
                   {unreachable ? 'Status is unavailable' : HEADLINE[overall]}
                 </p>
                 {status && !unreachable && (
-                  <p className="text-sm text-gray-700 mt-1">
+                  <p className="text-sm text-[var(--text)] mt-1">
                     Checked {new Date(status.checkedAt).toLocaleString()}
                     {latencyMs !== null ? ` · ${latencyMs} ms` : ''}
                   </p>
                 )}
               </div>
               {status && !unreachable && (
-                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-gray-100 text-gray-800 tabular-nums">
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[var(--surface)] text-[var(--text)] tabular-nums">
                   {workingCount}/{checkedCount} checks reporting operational
                 </span>
               )}
@@ -119,12 +119,12 @@ export default function StatusPage() {
         </section>
 
         {status && !unreachable && (
-          <ul className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100" aria-label={`Parts of ${BRAND_NAME}`}>
+          <ul className="bg-[var(--panel)] rounded-xl border border-[var(--line)] divide-y divide-[var(--line)]" aria-label={`Parts of ${BRAND_NAME}`}>
             {status.components.map(c => (
               <li key={c.id} className="flex items-start justify-between gap-4 p-4">
                 <div>
                   <p className="font-medium">{c.name}</p>
-                  <p className="text-sm text-gray-700">{c.detail}</p>
+                  <p className="text-sm text-[var(--text)]">{c.detail}</p>
                 </div>
                 <span className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold ${STATE_STYLE[c.state]}`}>{CONFIGURATION_ONLY.has(c.id) && c.state === 'operational' ? 'Set up (not live-tested)' : STATE_LABEL[c.state]}</span>
               </li>
@@ -132,17 +132,17 @@ export default function StatusPage() {
           </ul>
         )}
 
-        <div className="flex items-center justify-between text-sm text-gray-700">
+        <div className="flex items-center justify-between text-sm text-[var(--text)]">
           <button
             type="button"
             onClick={() => setCheck(n => n + 1)}
-            className="underline text-gray-900 font-medium min-h-11 px-2 inline-flex items-center"
+            className="underline text-[var(--text)] font-medium min-h-11 px-2 inline-flex items-center"
           >
             Check again
           </button>
           <a
             href="/"
-            className="underline text-gray-900 font-medium min-h-11 px-2 inline-flex items-center"
+            className="underline text-[var(--text)] font-medium min-h-11 px-2 inline-flex items-center"
           >
             Back to {BRAND_NAME}
           </a>

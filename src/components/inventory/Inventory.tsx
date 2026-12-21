@@ -340,7 +340,7 @@ function InventoryForSession() {
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 py-6 px-2 border-b border-[var(--line)]/30">
         <div className="space-y-4">
           <div className="flex items-center gap-5">
-            <div className="w-14 h-14 rounded-[28px] bg-slate-900 flex items-center justify-center text-emerald-400 shadow-[0_0_30px_rgba(16,185,129,0.2)] border border-white/5 shrink-0">
+            <div className="w-14 h-14 rounded-[28px] bg-[var(--surface)] flex items-center justify-center text-[var(--pos)] shadow-[0_0_30px_rgba(16,185,129,0.2)] border border-white/5 shrink-0">
               <Package aria-hidden="true" size={28} />
             </div>
             <div>
@@ -386,7 +386,7 @@ function InventoryForSession() {
           <button
             type="button"
             onClick={() => setIsAdding(true)}
-            className="min-h-11 px-6 py-2.5 bg-slate-900 text-white rounded-2xl text-xs font-bold uppercase tracking-wider shadow-md hover:opacity-95 transition-all flex items-center gap-2 border border-white/10 active:scale-95"
+            className="min-h-11 px-6 py-2.5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-2xl text-xs font-bold uppercase tracking-wider shadow-md hover:opacity-95 transition-all flex items-center gap-2 border border-white/10 active:scale-95"
           >
             <Plus aria-hidden="true" size={18} />
             Enlist Asset
@@ -395,39 +395,39 @@ function InventoryForSession() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-        <div className="xl:col-span-3 bg-zinc-950 p-6 sm:p-10 rounded-[32px] text-white flex flex-col md:flex-row items-center justify-between gap-8 border border-white/5 relative overflow-hidden">
+        <div className="xl:col-span-3 bg-[var(--contrast-bg)] p-6 sm:p-10 rounded-xl text-[var(--contrast-fg)] flex flex-col md:flex-row items-center justify-between gap-8 border border-white/5 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-10 opacity-[0.03] pointer-events-none">
             <Database aria-hidden="true" size={200} />
           </div>
           <div className="relative z-10 w-full md:w-2/3">
             <div className="flex items-center gap-5 mb-4">
-              <div className="w-12 h-12 bg-[var(--surface)]/10 rounded-2xl flex items-center justify-center text-white border border-white/5">
+              <div className="w-12 h-12 bg-[var(--surface)]/10 rounded-2xl flex items-center justify-center text-[var(--contrast-fg)] border border-white/5">
                 <Zap aria-hidden="true" size={24} />
               </div>
               <div>
                 <h2 className="text-2xl font-black uppercase tracking-tighter">Rule Inventory Core</h2>
-                <p className="text-xs font-bold text-white/75 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
+                <p className="text-xs font-bold text-[var(--contrast-fg)]/75 uppercase tracking-widest truncate italic font-mono">Real-time Data Chain Synthesis Enabled</p>
               </div>
             </div>
-            <p className="text-sm text-white/80 leading-relaxed font-medium">
-              Synthesizing <span className="text-white font-black">{activeTransactions.length}</span> transaction nodes for <span className="text-white font-black">{items.length}</span> SKUs.
+            <p className="text-sm text-[var(--contrast-fg)]/80 leading-relaxed font-medium">
+              Synthesizing <span className="text-[var(--contrast-fg)] font-black">{activeTransactions.length}</span> transaction nodes for <span className="text-[var(--contrast-fg)] font-black">{items.length}</span> SKUs.
               The &ldquo;Core Integrity&rdquo; engine has cross-referenced historical sourcing, overhead vectors, and market arbitrage with weighted recency bias.
             </p>
           </div>
           <div className="relative z-10 flex flex-col items-center md:items-end w-full md:w-1/3">
             <div className="flex flex-col items-center">
               <div className="flex items-baseline gap-3">
-                <span className="text-6xl font-black tracking-tighter text-white">{avgIntegrity}</span>
+                <span className="text-6xl font-black tracking-tighter text-[var(--contrast-fg)]">{avgIntegrity}</span>
                 <div className="flex flex-col">
-                  <span className="text-xs font-black text-indigo-300 uppercase tracking-widest">Avg. Integrity</span>
-                  <span className="text-xs font-bold text-white/75 uppercase tracking-tighter">Confidence Index</span>
+                  <span className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest">Avg. Integrity</span>
+                  <span className="text-xs font-bold text-[var(--contrast-fg)]/75 uppercase tracking-tighter">Confidence Index</span>
                 </div>
               </div>
               <div className="w-48 h-1.5 bg-[var(--surface)]/10 rounded-full mt-4 overflow-hidden">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={percentWidthStyle(avgIntegrity)}
-                  className="h-full bg-indigo-500"
+                  className="h-full bg-[var(--brass)]"
                   transition={{ duration: 1.5, ease: 'easeOut' }}
                 />
               </div>
@@ -435,23 +435,23 @@ function InventoryForSession() {
           </div>
         </div>
 
-        <div className="bg-[var(--surface)] p-6 sm:p-8 rounded-[32px] border border-[var(--line)] flex flex-col justify-between shadow-sm">
+        <div className="bg-[var(--surface)] p-6 sm:p-8 rounded-xl border border-[var(--line)] flex flex-col justify-between shadow-sm">
           <div>
             <div className="flex items-center gap-4 mb-4">
-              <div className={cn('w-11 h-11 rounded-2xl flex items-center justify-center border', atRiskCount > 0 ? 'bg-rose-50 text-rose-500 border-rose-100' : 'bg-[var(--ink)] text-[var(--muted)] border-[var(--line)]')}>
+              <div className={cn('w-11 h-11 rounded-2xl flex items-center justify-center border', atRiskCount > 0 ? 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30' : 'bg-[var(--ink)] text-[var(--muted)] border-[var(--line)]')}>
                 <ShieldAlert aria-hidden="true" size={22} />
               </div>
               <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">Asset Risk</span>
             </div>
             <div className="flex items-baseline gap-3">
               <span className="text-3xl md:text-5xl font-black text-[var(--text)]">{atRiskCount}</span>
-              <span className={cn('text-xs font-black uppercase tracking-widest', atRiskCount > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-[var(--muted)]')}>At Risk</span>
+              <span className={cn('text-xs font-black uppercase tracking-widest', atRiskCount > 0 ? 'text-[var(--neg)] dark:text-[var(--neg)]' : 'text-[var(--muted)]')}>At Risk</span>
             </div>
           </div>
           <div className="pt-4 border-t border-[var(--line)]/50">
             <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-2">Primary Risk Vector</p>
             <div className="flex items-center gap-2">
-              <div className={cn('w-2 h-2 rounded-full', economicItems.some(i => i.anomaly) ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500')} />
+              <div className={cn('w-2 h-2 rounded-full', economicItems.some(i => i.anomaly) ? 'bg-[var(--neg)] animate-pulse' : 'bg-[var(--pos)]')} />
               <span className="text-xs font-black text-[var(--text)] uppercase">
                 {economicItems.some(i => i.anomaly) ? 'Anomalous Price Drift' : 'Optimal Sourcing'}
               </span>
@@ -490,7 +490,7 @@ function InventoryForSession() {
                 </button>
               ))}
               {canChangeStock && (
-                <button type="button" onClick={() => setIsManagingCategories(true)} className="px-3 py-1.5 rounded-full text-xs font-semibold text-emerald-700 hover:underline">
+                <button type="button" onClick={() => setIsManagingCategories(true)} className="px-3 py-1.5 rounded-full text-xs font-semibold text-[var(--pos)] hover:underline">
                   Manage categories
                 </button>
               )}
@@ -508,7 +508,7 @@ function InventoryForSession() {
         />
       )}
 
-      <div className="bg-[var(--surface)] rounded-[32px] border border-[var(--line)] p-3 sm:p-4 overflow-hidden shadow-sm">
+      <div className="bg-[var(--surface)] rounded-xl border border-[var(--line)] p-3 sm:p-4 overflow-hidden shadow-sm">
         <TanStackDataGrid
           caption="Inventory items"
           data={displayItems}
@@ -552,8 +552,8 @@ function InventoryForSession() {
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">{formatCurrency(item.unitPriceCents, baseCurrency)}</div>
-                  <div className={cn('text-xs font-mono font-bold', item.quantityAtHand <= item.reorderPoint ? 'text-rose-700 dark:text-rose-400' : 'text-[var(--muted)]')}>
+                  <div className="text-sm font-black text-[var(--pos)] dark:text-[var(--pos)] font-mono tabular-nums">{formatCurrency(item.unitPriceCents, baseCurrency)}</div>
+                  <div className={cn('text-xs font-mono font-bold', item.quantityAtHand <= item.reorderPoint ? 'text-[var(--neg)] dark:text-[var(--neg)]' : 'text-[var(--muted)]')}>
                     Qty: {item.quantityAtHand}
                   </div>
                 </div>
@@ -563,7 +563,7 @@ function InventoryForSession() {
                   <button
                     type="button"
                     onClick={() => setCogsItem(item)}
-                    className="min-h-11 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg border border-emerald-200 text-xs font-semibold inline-flex items-center gap-1.5"
+                    className="min-h-11 px-3 py-1.5 bg-[var(--pos)]/10 hover:bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg border border-[var(--pos)]/30 text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <ShoppingCart aria-hidden="true" size={14} />
                     COGS
@@ -600,7 +600,7 @@ function InventoryForSession() {
                   aria-label={`Delete ${item.name}`}
                   onConfirm={async () => handleDelete(item.id)}
                   confirmMessage="Are you sure you want to delete this inventory item?"
-                  className="min-h-11 min-w-11 p-2 hover:bg-rose-50 rounded-xl border border-[var(--line)] text-rose-500 inline-flex items-center justify-center"
+                  className="min-h-11 min-w-11 p-2 hover:bg-[var(--neg)]/10 rounded-xl border border-[var(--line)] text-[var(--neg)] inline-flex items-center justify-center"
                 >
                   <Trash2 aria-hidden="true" size={16} />
                 </ConfirmButton>
@@ -608,7 +608,7 @@ function InventoryForSession() {
             </div>
           )}
           focusRowId={focusedItem}
-          getRowProps={item => ({ id: recordElementId('item', item.id), className: cn('group', focusedItem === item.id && 'ring-2 ring-inset ring-[var(--brass)]') })}
+          getRowProps={item => ({ id: recordElementId('item', item.id), className: cn('group', focusedItem === item.id && 'ring-2 ring-inset ring-[var(--focus)]') })}
           emptyState={!loadFailed && !focusedItem ? (
             <EmptyState
               title="No items yet"

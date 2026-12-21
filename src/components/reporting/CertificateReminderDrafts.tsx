@@ -52,7 +52,7 @@ export default function CertificateReminderDrafts({ rows, today, entityName, ema
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="certificate-reminders-title" className="text-sm font-bold">{reportText('r.reminder-drafts', 'Reminder drafts')}</h2>
         <label className="text-xs">{reportText('r.letter-language', 'Letter language')}{' '}
-          <select className="min-h-11 border rounded px-2 bg-[var(--panel)]" value={language} onChange={event => changeLanguage(event.target.value === 'he' ? 'he' : 'en')}>
+          <select className="input-field min-h-11 border rounded px-2 bg-[var(--panel)]" value={language} onChange={event => changeLanguage(event.target.value === 'he' ? 'he' : 'en')}>
             <option value="en">{reportText('r.english', 'English')}</option>
             <option value="he">{reportText('r.x-12', 'עברית')}</option>
           </select>
@@ -81,7 +81,7 @@ export default function CertificateReminderDrafts({ rows, today, entityName, ema
             </div>
             <p className="text-xs font-semibold"><bdi dir="auto">{draft.subject}</bdi></p>
             <pre className="text-xs whitespace-pre-wrap break-words bg-[var(--ink)]/40 rounded-lg p-3" dir={draft.language === 'he' ? 'rtl' : 'ltr'}><bdi dir="auto">{draft.body}</bdi></pre>
-            {copied === draft.id && <p role="status" className="text-xs text-emerald-700 dark:text-emerald-400">{reportText('r.the-letter-is-on-the-clipboard', 'The letter is on the clipboard.')}</p>}
+            {copied === draft.id && <p role="status" className="text-xs text-[var(--pos)] dark:text-[var(--pos)]">{reportText('r.the-letter-is-on-the-clipboard', 'The letter is on the clipboard.')}</p>}
             {failed === draft.id && <p role="alert" className="text-xs text-[var(--neg)]">{reportText('r.your-browser-refused-the-clipboard-select-the-le', 'Your browser refused the clipboard: select the letter above and copy it by hand.')}</p>}
           </li>
         ))}

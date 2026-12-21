@@ -41,7 +41,7 @@ import type { Loan } from '../lib/loans';
 
 import { DoubleEntryValidator } from '../kernel/validation/DoubleEntryValidator';
 import type { LockException } from '../lib/periodLock';
-import { entriesAfter, openingCutoff, setOpeningCutoffFallback, type ServerOpening } from '../lib/serverBalances';
+import { entriesAfter, openingCutoff, openingDayFingerprint, setOpeningCutoffFallback, type ServerOpening } from '../lib/serverBalances';
 declare global {
   interface Window {
     _recomputeTimer?: ReturnType<typeof setTimeout>;
@@ -355,7 +355,7 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
       // L-123 step 3b: with the server's answer for the current cut-off, every reader of computedAccounts (the
       // Sidebar, the widgets, the health checks) gets the server's balance plus the loaded entries after its day
       const opening = get().serverOpening;
-      const useOpening = !!opening && opening.asOf === openingCutoff(transactions);
+      const useOpening = !!opening && opening.asOf === openingCutoff(transactions) && (!opening.dayFingerprint || opening.dayFingerprint === openingDayFingerprint(transactions, opening.asOf));
       const balances = LedgerEngine.computeDimensionalBalances(accounts, useOpening ? entriesAfter(transactions, opening.asOf) : transactions);
       let totalBal = 0;
       let changed = false;
@@ -399,7 +399,7 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
 
   setServerOpening: (opening) => {
     const current = get().serverOpening;
-    if (current === opening || (current && opening && current.workspaceId === opening.workspaceId && current.asOf === opening.asOf && JSON.stringify(current.accounts) === JSON.stringify(opening.accounts))) return;
+    if (current === opening || (current && opening && current.workspaceId === opening.workspaceId && current.asOf === opening.asOf && current.dayFingerprint === opening.dayFingerprint && JSON.stringify(current.accounts) === JSON.stringify(opening.accounts))) return;
     set({ serverOpening: opening });
     get().recomputeBalances();
   },

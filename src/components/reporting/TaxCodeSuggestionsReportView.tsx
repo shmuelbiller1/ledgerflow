@@ -1,4 +1,5 @@
 import { usePartialReportInputs } from '../../hooks/usePartialReportInputs';
+import ExpandableSection from '../ui/ExpandableSection';
 import { useReportDates } from './useReportDates';
 import React, { useMemo, useState } from 'react';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -100,19 +101,19 @@ export default function TaxCodeSuggestionsReportView() {
 
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3 rounded-lg border border-[var(--line)] bg-[var(--surface)]">
       <label className="block text-sm">{reportText('r.customer-vendor-id-contact', 'Customer/Vendor ID (contact)')}
-        <input className={field + ' w-full mt-1'} value={contactId} onChange={e => setContactId(e.target.value)} placeholder={CODE_NAMES.c1} autoComplete="off" />
+        <input className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={contactId} onChange={e => setContactId(e.target.value)} placeholder={CODE_NAMES.c1} autoComplete="off" />
       </label>
       <label className="block text-sm">{reportText('r.item-id', 'Item ID')}
-        <input className={field + ' w-full mt-1'} value={itemId} onChange={e => setItemId(e.target.value)} placeholder={CODE_NAMES.c2} autoComplete="off" />
+        <input className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={itemId} onChange={e => setItemId(e.target.value)} placeholder={CODE_NAMES.c2} autoComplete="off" />
       </label>
       <label className="block text-sm">{reportText('r.entity-label-value', 'Entity label value')}
-        <input className={field + ' w-full mt-1'} value={entity} onChange={e => setEntity(e.target.value)} placeholder={CODE_NAMES.c3} autoComplete="off" />
+        <input className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={entity} onChange={e => setEntity(e.target.value)} placeholder={CODE_NAMES.c3} autoComplete="off" />
       </label>
       <label className="block text-sm">{reportText('r.today-for-weighting', 'Today (for weighting)')}
-        <input type="date" className={field + ' w-full mt-1'} value={today} onChange={e => setToday(e.target.value)} />
+        <input type="date" className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={today} onChange={e => setToday(e.target.value)} />
       </label>
       <label className="block text-sm">{reportText('r.half-life-days', 'Half-life (days)')}
-        <input inputMode="numeric" className={field + ' w-full mt-1'} value={halfLife} onChange={e => setHalfLife(e.target.value)} placeholder="180" />
+        <input inputMode="numeric" className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={halfLife} onChange={e => setHalfLife(e.target.value)} placeholder="180" />
       </label>
       <div className="flex items-end">
         <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!history.length || partial && loading} onClick={() => history.length && downloadCsv(`tax-history-${workspace?.id || 'books'}`, [...TAX_CODE_CSV_HEADERS, 'Capability'], csvRows(history).map(row => [...row, taxCapabilityCsvValue('tax-code-suggestions')]))}>{reportText('r.export-history-csv', 'Export history CSV')}</button>
@@ -122,7 +123,7 @@ export default function TaxCodeSuggestionsReportView() {
     <div className="rounded border border-[var(--line)] p-3 space-y-2 bg-[var(--panel)]">
       <h3 className="font-semibold">{reportText('r.what-would-be-suggested', 'What would be suggested?')}</h3>
       {!query.contactId && !query.itemId && !query.entity && <p className="text-sm text-[var(--muted)]">{reportText('r.enter-at-least-one-of-contact-item-or-entity-to', 'Enter at least one of contact, item or entity to see a suggestion. The most specific match that has history wins: contact+item+entity → contact+item → contact → item → entity.')}</p>}
-      {suggestionError && <p role="alert" className="text-sm text-amber-700">{reportText('r.could-not-compute-a-suggestion', 'Could not compute a suggestion:')} <bdi>{suggestionError}</bdi>{reportText('r.this-is', '. This is')} <b>{reportText('r.not', 'not')}</b> {reportText('r.a-statement-that-there-is-no-history-the-suggest', 'a statement that there is no history — the suggestion was not calculated.')}</p>}
+      {suggestionError && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.could-not-compute-a-suggestion', 'Could not compute a suggestion:')} <bdi>{suggestionError}</bdi>{reportText('r.this-is', '. This is')} <b>{reportText('r.not', 'not')}</b> {reportText('r.a-statement-that-there-is-no-history-the-suggest', 'a statement that there is no history — the suggestion was not calculated.')}</p>}
       {(query.contactId || query.itemId || query.entity) && !suggestion && !suggestionError && !loading && !partial && <p className="text-sm">{reportText('r.no-history-for', 'No history for')} <bdi>{JSON.stringify(query)}</bdi> {reportText('r.on-or-before', 'on or before')} {dates.dateText(today)}{reportText('r.try-a-contact-or-item-that-has-a-past-invoice-bi', '. Try a contact or item that has a past invoice/bill, or clear filters to the least specific.')}</p>}
       {suggestion && <div className="text-sm space-y-1">
         <p><b>{reportText('r.suggested-code', 'Suggested code:')}</b> <code className="px-1 py-0.5 rounded bg-[var(--surface)] border border-[var(--line)]"><bdi>{suggestion.taxCodeId}</bdi></code> · <b>{reportText('r.share-2', 'Share:')}</b> {(suggestion.share * 100).toFixed(0)}% · <b>{reportText('r.based-on', 'Based on:')}</b> {suggestion.basedOn} {reportText('r.document-s', 'document(s) ·')} <b>{reportText('r.match', 'Match:')}</b> {suggestion.match}</p>
@@ -135,20 +136,19 @@ export default function TaxCodeSuggestionsReportView() {
       <p className="text-xs text-[var(--muted)]">{reportText('r.checks-a-draft-line-against-history', 'Checks a draft line against history')} <i>{reportText('r.before', 'before')}</i> {reportText('r.it-if-the-same-customer-item-entity-got-another', 'it: if the same customer/item/entity got another code in at least 80% of at least 3 earlier documents, it is flagged.')}</p>
       <div className="flex flex-wrap gap-3 items-end">
         <label className="block text-sm">{reportText('r.draft-date', 'Draft date')}
-          <input type="date" className={field + ' mt-1'} value={checkDate} onChange={e => setCheckDate(e.target.value)} />
+          <input type="date" className={['input-field', field + ' mt-1'].filter(Boolean).join(' ')} value={checkDate} onChange={e => setCheckDate(e.target.value)} />
         </label>
         <label className="block text-sm">{reportText('r.draft-tax-code', 'Draft tax code')}
-          <input className={field + ' mt-1'} value={checkTaxCode} onChange={e => setCheckTaxCode(e.target.value)} placeholder={CODE_NAMES.c4} />
+          <input className={['input-field', field + ' mt-1'].filter(Boolean).join(' ')} value={checkTaxCode} onChange={e => setCheckTaxCode(e.target.value)} placeholder={CODE_NAMES.c4} />
         </label>
       </div>
       {!checkTaxCode.trim() && <p className="text-sm text-[var(--muted)]">{reportText('r.enter-a-draft-code-to-check', 'Enter a draft code to check.')}</p>}
-      {unusualError && <p role="alert" className="text-sm text-amber-700">{reportText('r.could-not-check-this-code', 'Could not check this code:')} <bdi>{unusualError}</bdi>{reportText('r.not-a-statement-that-the-code-is-usual', '. Not a statement that the code is usual.')}</p>}
+      {unusualError && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.could-not-check-this-code', 'Could not check this code:')} <bdi>{unusualError}</bdi>{reportText('r.not-a-statement-that-the-code-is-usual', '. Not a statement that the code is usual.')}</p>}
       {checkTaxCode.trim() && !unusual && !unusualError && <p className="text-sm">{reportText('r.not-flagged-as-unusual-usual-is', 'Not flagged as unusual (usual is')} {suggestion?.taxCodeId || reportText('r.none-3', 'none')} {reportText('r.with-share', 'with share')} {suggestion ? fill(reportText('r.0-on-1', '{0}% on {1}'), { 0: (suggestion.share*100).toFixed(0), 1: suggestion.basedOn }) : reportText('r.insufficient-history', 'insufficient history')}{reportText('r.needs-3-docs-and-80-share', '; needs 3+ docs and 80% share).')}</p>}
-      {unusual && <p className="text-sm"><span className="font-semibold text-amber-700">{reportText('r.unusual', 'Unusual:')}</span> {reportText('r.this-draft-uses', 'this draft uses')} <code>{checkTaxCode.trim()}</code> {reportText('r.but-the-same-customer-item-entity-usually-got', 'but the same customer/item/entity usually got')} <code>{unusual.taxCodeId}</code> ({(unusual.share*100).toFixed(0)}{reportText('r.on-3', '% on')} {unusual.basedOn} {reportText('r.docs-via', 'docs, via')} {unusual.match}{reportText('r.review-whether-the-unusual-code-is-intended', '). Review whether the unusual code is intended.')}</p>}
+      {unusual && <p className="text-sm"><span className="font-semibold text-[var(--warn)]">{reportText('r.unusual', 'Unusual:')}</span> {reportText('r.this-draft-uses', 'this draft uses')} <code>{checkTaxCode.trim()}</code> {reportText('r.but-the-same-customer-item-entity-usually-got', 'but the same customer/item/entity usually got')} <code>{unusual.taxCodeId}</code> ({(unusual.share*100).toFixed(0)}{reportText('r.on-3', '% on')} {unusual.basedOn} {reportText('r.docs-via', 'docs, via')} {unusual.match}{reportText('r.review-whether-the-unusual-code-is-intended', '). Review whether the unusual code is intended.')}</p>}
     </div>
 
-    <details className="rounded border border-[var(--line)] p-2">
-      <summary className="min-h-11 cursor-pointer content-center font-semibold">{reportText('r.how-history-is-built-for-review', 'How history is built (for review)')}</summary>
+    <ExpandableSection title={reportText('r.how-history-is-built-for-review', 'How history is built (for review)')} className="text-sm">
       <p className="text-sm text-[var(--muted)]">{reportText('r.each-saved-invoice-contributes-one-row-per-docum', 'Each saved invoice contributes one row per document (date = invoice date or dueDate, taxCodeId from the invoice, contactId = customerId, itemId = first line item, entity = none in this view). Bills do the same with vendorId. The store cap (10,000) keeps recent documents; a capped store makes this screen provisional.')}</p>
       <ReportSchedule
         columnControls
@@ -169,7 +169,7 @@ export default function TaxCodeSuggestionsReportView() {
         ]} />
       {history.length > 50 && <p className="text-xs text-[var(--muted)]">{reportText('r.showing-50-of', 'Showing 50 of')} {history.length} {reportText('r.rows-export-for-the-full-list', 'rows; export for the full list.')}</p>}
       {!history.length && !loading && !partial && <p className="text-sm text-[var(--muted)]">{reportText('r.no-history-rows-yet', 'No history rows yet.')}</p>}
-    </details>
+    </ExpandableSection>
 
     <p className="text-xs text-[var(--muted)]">{reportText('r.capability', 'Capability:')} <b>{reportText('r.calculation-only', 'Calculation only')}</b> {reportText('r.help-text-only-no-tax-advice-see-docs-capabiliti', '— help text only, no tax advice. See docs/CAPABILITIES #143-era notes; this report does not post, file or verify a tax treatment.')}</p>
   </section>;

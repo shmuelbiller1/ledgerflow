@@ -2,10 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { runRegisteredCommand, previewCommand, withLegacyInputIdempotencyHash } from '../server/utils/commandExecutor';
 import { workspaceMemberAddCommand, workspaceMemberRemoveCommand, workspaceRestoreBackupCommand, workspaceApiCreateCommand, WORKSPACE_API_COMMANDS } from '../server/commands/workspaceApi';
+import { taxProfilesSaveCommand } from '../server/commands/savedLists';
+import { entityProfilesSaveCommand } from '../server/commands/entityProfiles';
+import { dimensionAxesCommand, dimensionNodeCommand } from '../server/commands/dimensions';
 import type { AnyCommandDefinition } from '../server/commands/types';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 
-function setup() { const db = new MemoryDb(); seedWorkspace(db, workspaceId, { members: [owner.uid, 'staff'], roles: { staff: 'bookkeeper' } }); return db; }
+function setup() { const db = new MemoryDb(); seedWorkspace(db, workspaceId, { plan: 'growth', members: [owner.uid, 'staff'], roles: { staff: 'bookkeeper' } }); return db; }
 function run(db: MemoryDb, definition: AnyCommandDefinition, input: unknown, key?: string, user = owner, legacyRoute = false) {
   return runRegisteredCommand(fakeRequest(user, input, key), { definition, workspaceId, input, legacyRoute }, runnerDependencies(db));
 }
@@ -159,9 +162,29 @@ test('API workspace creation owns privileged fields, refuses scoped keys and ret
 });
 
 
+test('a workspace-scoped API key provisions a Path B world with its tax and legal-entity profiles', async () => {
+  const db = setup();
+  const keyOwner = { ...owner, usedApiKeyId: 'seller-key', developerWorkspaceId: workspaceId };
+  const axes = await run(db, dimensionAxesCommand, { dimensions: [{ id: 'world', name: 'Legal entity', isWorld: true }] }, 'world-axis', keyOwner);
+  assert.equal(axes.ok, true, !axes.ok ? axes.message : '');
+  const node = await run(db, dimensionNodeCommand, { node: { id: 'llc-tx', dimensionId: 'world', description: 'Texas LLC' }, createOnly: true }, 'world-node', keyOwner);
+  assert.equal(node.ok, true, !node.ok ? node.message : '');
+  const profiles = { labels: { 'world:llc-tx': { name: 'Texas LLC', place: { country: 'US', state: 'TX' }, registrations: [{ kind: 'sales_tax', number: 'TX-123', place: { country: 'US', state: 'TX' } }] } } };
+  const result = await run(db, taxProfilesSaveCommand as AnyCommandDefinition, { profiles }, 'tax-profile-1', keyOwner);
+  assert.equal(result.ok, true, !result.ok ? result.message : '');
+  assert.deepEqual(db.read(`workspaces/${workspaceId}`)?.taxProfiles, profiles);
+  assert.equal(db.entries('auditLogs').filter(row => row.data.action === 'TAX_PROFILES_SET').length, 1);
+  const entityProfiles = { labels: { 'world:llc-tx': { legalName: 'Texas LLC', taxIds: [{ country: 'US', kind: 'tax', value: 'EIN-TEST' }] } } };
+  const identity = await run(db, entityProfilesSaveCommand as AnyCommandDefinition, { profiles: entityProfiles }, 'entity-profile-1', keyOwner);
+  assert.equal(identity.ok, true, !identity.ok ? identity.message : '');
+  assert.deepEqual(db.read(`workspaces/${workspaceId}`)?.entityProfiles, entityProfiles);
+  assert.equal(db.entries('auditLogs').filter(row => row.data.action === 'ENTITY_PROFILES_SET').length, 1);
+});
+
 test('the seat-cap gate runs for a new add, but not for the replay that filled the last seat', async () => {
   const db = setup();
-  seedWorkspace(db, workspaceId, { members: [] });
+  // explicit two-seat override: this test proves the replay/capacity gate, not the Free 1-seat limit
+  seedWorkspace(db, workspaceId, { members: [], maxSeats: 2 });
   let checks = 0;
   const deps = { ...runnerDependencies(db), async checkCapacity() {
     checks++;

@@ -49,10 +49,10 @@ export const SlowMovingStockView: React.FC = () => {
         <h2 id="slow-moving-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.slow-moving-items', 'Slow-moving items')}</h2>
       </div>
       <div className="flex flex-wrap gap-4 items-end">
-        <label className="flex flex-col gap-1 text-sm text-[var(--muted)] w-fit">{reportText('r.as-of-2', 'As of')}<input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className={field} /></label>
+        <label className="flex flex-col gap-1 text-sm text-[var(--muted)] w-fit">{reportText('r.as-of-2', 'As of')}<input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
         <label className="flex flex-col gap-1 text-sm text-[var(--muted)] w-fit">{reportText('r.only-items-with-no-sale-in-days', 'Only items with no sale in (days)')}
           <input type="number" min={0} step={1} value={noSaleDays} placeholder={reportText('r.all', 'All')} aria-describedby="slow-moving-help"
-            onChange={e => setNoSaleDays(e.target.value === '' ? '' : Math.max(0, Math.floor(Number(e.target.value))))} className={`${field} w-28`} />
+            onChange={e => setNoSaleDays(e.target.value === '' ? '' : Math.max(0, Math.floor(Number(e.target.value))))} className={`input-field ${field} w-28`} />
         </label>
         <button type="button" onClick={exportCsv} disabled={shown.length === 0}
           className="min-h-[44px] px-4 py-2 rounded border border-[var(--line)] text-sm text-[var(--text)] disabled:opacity-50">{reportText('r.export-csv', 'Export CSV')}</button>
@@ -60,7 +60,7 @@ export const SlowMovingStockView: React.FC = () => {
       <p id="slow-moving-help" className="text-xs text-[var(--muted)]">
         {reportText('r.value-units-on-hand-the-item-s-unit-cost-last-so', 'Value = units on hand × the item\'s unit cost. Last sold = the latest issued invoice line for the item on or before the day (drafts, estimates and voided documents do not count; credit notes do not reduce it). Never sold is listed first.')}
       </p>
-      {!validDay && <p role="alert" className="text-sm text-rose-600">{reportText('r.enter-a-valid-date', 'Enter a valid date.')}</p>}
+      {!validDay && <p role="alert" className="text-sm text-[var(--neg)]">{reportText('r.enter-a-valid-date', 'Enter a valid date.')}</p>}
       {validDay && shown.length === 0 && <ReportEmptyState
         title={reportText('r.no-stock-items-match', 'No stock items match.')}
         description={reportText('r.no-item-on-hand-has-been-idle-for-that-long-ch', 'No item on hand has been idle for that long: choose a shorter idle period, or widen the search.')}

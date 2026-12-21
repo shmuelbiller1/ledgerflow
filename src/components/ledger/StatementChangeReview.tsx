@@ -60,7 +60,7 @@ function ChangeSelection({ column, chartSections, rows, accounts, transactions, 
   const period = (p: typeof now) => asOf ? dates.dateText(p.endDate) : dates.periodText(p.startDate, p.endDate);
   return <>
     <label className="flex flex-wrap items-center gap-2 text-sm">{text('r.change-total', 'Report total')}
-      <select className="min-h-11 rounded border bg-[var(--surface)] px-2" value={rowId} onChange={e => setRowId(e.target.value)}>
+      <select className="input-field min-h-11 rounded border bg-[var(--surface)] px-2" value={rowId} onChange={e => setRowId(e.target.value)}>
         {rows.filter(r => groups[r.id]).map(r => <option key={r.id} value={r.id}>{r.label}</option>)}
       </select>
     </label>

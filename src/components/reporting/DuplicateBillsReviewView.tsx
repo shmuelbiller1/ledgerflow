@@ -92,14 +92,14 @@ export function DuplicateBillsReviewPanel({ review, currency = 'USD', loading = 
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.evidence', 'Evidence')}
-        <select aria-label={reportText('r.evidence', 'Evidence')} className={field} value={strength} onChange={event => setStrength(event.target.value as typeof strength)}>
+        <select aria-label={reportText('r.evidence', 'Evidence')} className={['input-field', field].filter(Boolean).join(' ')} value={strength} onChange={event => setStrength(event.target.value as typeof strength)}>
           <option value="all">{reportText('r.all-suggestions', 'All suggestions')}</option>
           <option value="documented">{reportText('r.shared-document-evidence', 'Shared document evidence')}</option>
           <option value="date-window">{reportText('r.date-window-only', 'Date window only')}</option>
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.find-a-bill-or-vendor', 'Find a bill or vendor')}
-        <input aria-label={reportText('r.find-a-bill-or-vendor', 'Find a bill or vendor')} className={field} value={search} onChange={event => setSearch(event.target.value)} placeholder={reportText('r.number-vendor-or-bill-id', 'Number, vendor or bill id')} />
+        <input aria-label={reportText('r.find-a-bill-or-vendor', 'Find a bill or vendor')} className={['input-field', field].filter(Boolean).join(' ')} value={search} onChange={event => setSearch(event.target.value)} placeholder={reportText('r.number-vendor-or-bill-id', 'Number, vendor or bill id')} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!visible.length || loading || partial || review.truncated}
         onClick={() => downloadCsv('duplicate-bill-review', DUPLICATE_BILL_CSV_HEADERS, duplicateBillCsvRows(visible, currency))}>{reportText('r.export-csv', 'Export CSV')}</button>

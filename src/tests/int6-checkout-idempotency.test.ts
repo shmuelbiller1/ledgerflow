@@ -110,6 +110,39 @@ describe('Checkout sessions with a mocked Stripe', { skip: !url && 'LF_TEST_DATA
     assert.equal(calls[2].params.line_items[0].price_data.unit_amount, 60_000);
   });
 
+  test('the selected rail, quoted fee and Stripe application fee agree; invalid rails never open a session', async () => {
+    calls.length = 0;
+    const card = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'card' });
+    const bank = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'us_bank_account' });
+    assert.equal(card.status, 200);
+    assert.equal(bank.status, 200);
+    // Remaining USD 600.00 = 60,000 cents, free plan: card 50bp = 300 cents; ACH 25bp = 150 cents.
+    assert.deepEqual(calls.map(c => c.params.payment_method_types), [['card'], ['us_bank_account']]);
+    assert.deepEqual(calls.map(c => c.params.metadata.rail), ['card', 'us_bank_account']);
+    assert.deepEqual(calls.map(c => c.params.metadata.railSelectionVersion), ['1', '1']);
+    assert.deepEqual(calls.map(c => c.params.payment_intent_data.application_fee_amount), [300, 150]);
+    assert.deepEqual(calls.map(c => c.params.metadata.platformFeeCents), ['300', '150']);
+    assert.notEqual(calls[0].key, calls[1].key);
+    assert.equal((await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'other' })).status, 400);
+    assert.equal(calls.length, 2);
+  });
+
+  test('a JPY invoice refuses US bank transfer before Stripe and still permits a card session', async () => {
+    calls.length = 0;
+    await db.collection('invoices').doc(invoiceId).update({ currency: 'JPY' });
+    try {
+      const bank = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'us_bank_account' });
+      assert.equal(bank.status, 400);
+      assert.equal(calls.length, 0);
+      const card = await post(`/api/v1/invoices/public/${token}/pay`, { paymentMethod: 'card' });
+      assert.equal(card.status, 200, JSON.stringify(card.body));
+      assert.deepEqual(calls[0].params.payment_method_types, ['card']);
+      assert.equal(calls[0].params.line_items[0].price_data.currency, 'jpy');
+    } finally {
+      await db.collection('invoices').doc(invoiceId).update({ currency: 'USD' });
+    }
+  });
+
   test('the money goes to the business\'s own Stripe account, with only the platform fee kept', () => {
     const intent = calls[0].params.payment_intent_data as { transfer_data?: { destination?: string } };
     assert.equal(intent?.transfer_data?.destination, 'acct_test_business');

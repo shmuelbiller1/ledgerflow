@@ -160,7 +160,8 @@ export async function runDunningReminders(db: Firestore, now = new Date(), baseU
 export async function runDailyReminders() {
   const { getDb } = await import('../db/firestore');
   const db = getDb();
-  const [reminders, dunning] = await Promise.all([runReminders(db), runDunningReminders(db)]);
+  const reminders = await runReminders(db);
+  const dunning = await runDunningReminders(db);
   return { sent: reminders.sent + dunning.sent, failed: reminders.failed + dunning.failed };
 }
 

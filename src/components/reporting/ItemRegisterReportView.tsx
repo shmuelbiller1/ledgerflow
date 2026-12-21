@@ -51,19 +51,19 @@ export default function ItemRegisterReportView() {
       <h2 id="item-register-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.item-wise-register', 'Item-wise register')}</h2>
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.lines', 'Lines')}
-          <select value={side} onChange={e => setSide(e.target.value === 'purchases' ? 'purchases' : 'sales')} className={field}>
+          <select value={side} onChange={e => setSide(e.target.value === 'purchases' ? 'purchases' : 'sales')} className={['input-field', field].filter(Boolean).join(' ')}>
             <option value="sales">{reportText('r.sold-invoices', 'Sold (invoices)')}</option>
             <option value="purchases">{reportText('r.bought-bills', 'Bought (bills)')}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.item', 'Item')}
-          <select value={itemId} onChange={e => setItemId(e.target.value)} className={field}>
+          <select value={itemId} onChange={e => setItemId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
             <option value="">{reportText('r.every-item', 'Every item')}</option>
             {[...(items || [])].sort((a, b) => a.name.localeCompare(b.name)).map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={from} onChange={e => setFrom(e.target.value)} className={field} /></label>
-        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={field} /></label>
+        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={from} onChange={e => setFrom(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+        <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={to} onChange={e => setTo(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
       </div>
       {loading && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
       {!loading && <CappedCollectionsNote testId="item-register-capped" keys={capped} what={reportText('r.this-item-register', 'this item register')} />}
@@ -105,7 +105,7 @@ export default function ItemRegisterReportView() {
               ))}
             columns={[
               { header: reportText('r.date-2', 'Date'), className: "py-1 px-2 font-mono text-xs", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => formatDate(r.date) },
-              { header: side === 'sales' ? reportText('r.invoice-2', 'Invoice') : reportText('r.bill-2', 'Bill'), className: "py-1 px-2", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => <button type="button" className="font-mono text-indigo-600 dark:text-indigo-400 hover:underline" onClick={() => openRecord({ type: r.documentType, id: r.documentId })}>
+              { header: side === 'sales' ? reportText('r.invoice-2', 'Invoice') : reportText('r.bill-2', 'Bill'), className: "py-1 px-2", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => <button type="button" className="font-mono text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => openRecord({ type: r.documentType, id: r.documentId })}>
                       {r.number}<span className="sr-only">{reportText('r.open-it', ': open it')}</span>
                     </button> },
               { header: side === 'sales' ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor'), className: "py-1 px-2", headClassName: "text-left font-semibold py-1 px-2", cell: (r) => <bdi>{r.party}</bdi> },

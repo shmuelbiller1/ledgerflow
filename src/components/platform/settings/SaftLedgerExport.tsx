@@ -112,7 +112,7 @@ function SaftLedgerExportBody() {
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
       <div className="mb-4 flex items-center gap-3">
-        <FileCode2 aria-hidden="true" className="text-sky-600" size={24} />
+        <FileCode2 aria-hidden="true" className="text-[var(--brass-text)]" size={24} />
         <h3 className="font-bold text-[var(--text)]">General Ledger XML (SAF-T)</h3>
       </div>
       <p className="mb-3 text-sm text-[var(--muted)]">
@@ -127,7 +127,7 @@ function SaftLedgerExportBody() {
             aria-label="SAF-T start date"
             value={fromDate}
             onChange={e => setFromDate(e.target.value)}
-            className="min-h-9 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-[var(--text)]"
+            className="input-field min-h-9 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-[var(--text)]"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -137,7 +137,7 @@ function SaftLedgerExportBody() {
             aria-label="SAF-T end date"
             value={toDate}
             onChange={e => setToDate(e.target.value)}
-            className="min-h-9 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-[var(--text)]"
+            className="input-field min-h-9 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 text-[var(--text)]"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -150,7 +150,7 @@ function SaftLedgerExportBody() {
             value={countryOverride}
             list={countryListId}
             onChange={e => setCountryOverride(e.target.value.toUpperCase())}
-            className="min-h-9 w-24 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 uppercase text-[var(--text)]"
+            className="input-field min-h-9 w-24 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1 uppercase text-[var(--text)]"
           />
           <datalist id={countryListId}>
             {ISO_COUNTRIES.map(c => <option key={c.alpha2} value={c.alpha2} label={isoCountryOptionLabel(c, language === 'he' ? 'he' : 'en')} data-suggested={c.alpha2 === booksCountry ? 'true' : undefined} />)}

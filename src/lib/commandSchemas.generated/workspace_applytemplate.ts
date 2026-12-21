@@ -4,11 +4,7 @@ export const COMMAND_INPUT_SCHEMA = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
-    "templateId": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 100
-    },
+    "templateId": COMMAND_SCHEMA_PARTS.part_0eb2e3b6e08c031d561e617da88331cbd7d5e2e9c5db1648dfaa11b45b3e81f0,
     "accounts": {
       "maxItems": 500,
       "type": "array",

@@ -36,7 +36,7 @@ export default function ExchangeDifferenceReview({ fxPreview, fxAccounts, fxAcco
       <label className="block text-sm">Exchange gain/loss account
         <select aria-label="Exchange gain/loss account" value={fxAccountId}
           onChange={event => { setFxAccountId(event.target.value); setFxApprovedKey(''); }}
-          className="block min-h-11 w-full border rounded px-3 bg-[var(--surface)]">
+          className="input-field block min-h-11 w-full border rounded px-3 bg-[var(--surface)]">
           <option value="">Choose an account</option>
           {fxAccounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
         </select>
@@ -66,7 +66,7 @@ export default function ExchangeDifferenceReview({ fxPreview, fxAccounts, fxAcco
                     setFxApprovedKey('');
                   }}
                   placeholder={`Type or select ${dim.name.toLowerCase()}`}
-                  className="block min-h-11 w-full border rounded px-3 bg-[var(--surface)]" />
+                  className="input-field block min-h-11 w-full border rounded px-3 bg-[var(--surface)]" />
                 <datalist id={`${formId}-fx-dim-${dim.id}`}>{options.map(o => <option key={o} value={o}>{o}</option>)}</datalist>
               </label>
             );

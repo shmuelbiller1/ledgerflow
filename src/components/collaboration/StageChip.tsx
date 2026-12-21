@@ -21,7 +21,7 @@ export function StageChip({ kind, id, label }: { kind: StageKind; id: string; la
   if (!['owner', 'accountant', 'bookkeeper'].includes(role)) return current ? <div className="mt-1 text-xs text-[var(--muted)]"><bdi>{current}</bdi></div> : null;
   return (
     <select value={current} aria-label={`Stage of ${label}`} onChange={e => { setStage(workspaceId, kind, id, e.target.value).catch(err => toast.error(err instanceof Error ? err.message : String(err))); }}
-      className="mt-1 max-w-[9rem] px-1 py-0.5 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
+      className="input-field mt-1 max-w-[9rem] px-1 py-0.5 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
       <option value="">No stage</option>
       {loaded.stages.map(s => <option key={s} value={s}>{s}</option>)}
     </select>

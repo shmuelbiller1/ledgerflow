@@ -136,13 +136,13 @@ export default function TemplateSelector({
         className="bg-[var(--surface)] rounded-[40px] max-w-[1450px] w-full h-[90dvh] shadow-2xl border border-[var(--line)] overflow-hidden relative flex flex-col"
       >
         {/* Glow Header Accent Bar */}
-        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-500 via-ledger-ink to-emerald-500" />
+        <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-[var(--pos)] via-ledger-ink to-[var(--pos)]" />
         
         {/* Header Section */}
         <div className="flex items-center justify-between px-10 pt-10 pb-6 shrink-0 border-b border-[var(--line)] relative z-10">
           <div>
             <div className="flex items-center gap-3">
-              <span className="px-2.5 py-1 bg-slate-900 text-emerald-400 font-mono text-xs font-medium uppercase tracking-wider rounded-lg">
+              <span className="px-2.5 py-1 bg-[var(--surface)] text-[var(--pos)] font-mono text-xs font-medium uppercase tracking-wider rounded-lg">
                 Chart of accounts
               </span>
               <span className="text-xs text-[var(--muted)] font-black uppercase tracking-[0.2em]">
@@ -156,7 +156,7 @@ export default function TemplateSelector({
           </div>
           <button 
             onClick={onClose}
-            className="w-12 h-12 flex items-center justify-center bg-[var(--ink)] hover:bg-slate-900 hover:text-white text-slate-500 rounded-[32px] transition-all cursor-pointer active:scale-95"
+            className="w-12 h-12 flex items-center justify-center bg-[var(--ink)] hover:brightness-95 hover:text-[var(--text)] text-[var(--muted)] rounded-xl transition-all cursor-pointer active:scale-95"
             aria-label="Close modal"
           >
             <Plus className="rotate-45" size={20} />
@@ -171,22 +171,22 @@ export default function TemplateSelector({
             
             {/* AI Custom Builder Card */}
             <div className="space-y-6">
-              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-slate-500/40 flex items-center gap-3">
+              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--muted)]/40 flex items-center gap-3">
                 Custom build
-                <div className="h-px bg-slate-200 flex-grow" />
+                <div className="h-px bg-[var(--elevated)] flex-grow" />
               </h3>
               <div className="grid grid-cols-1 gap-6">
                 <motion.div
                   whileHover={{ scale: 1.005, y: -2 }}
                   whileTap={{ scale: 0.995 }}
                   onClick={onOpenAI}
-                  className="p-4 md:p-8 rounded-[36px] border-2 border-emerald-500/20 bg-emerald-500/[0.02] hover:border-emerald-500/50 hover:bg-emerald-500/[0.04] transition-all duration-300 cursor-pointer group relative overflow-hidden shadow-sm"
+                  className="p-4 md:p-8 rounded-[36px] border-2 border-[var(--pos)]/30/20 bg-[var(--pos)]/[0.02] hover:border-[var(--pos)]/30/50 hover:bg-[var(--pos)]/[0.04] transition-all duration-300 cursor-pointer group relative overflow-hidden shadow-sm"
                 >
                   <div className="absolute top-0 right-0 p-4 md:p-8 opacity-5 group-hover:scale-110 transition-transform">
-                    <Sparkles size={120} className="text-emerald-500" />
+                    <Sparkles size={120} className="text-[var(--pos)]" />
                   </div>
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 relative z-10">
-                    <div className="w-16 h-16 bg-slate-900 text-emerald-400 rounded-[32px] flex items-center justify-center shadow-lg group-hover:bg-emerald-500 group-hover:text-white transition-all">
+                    <div className="w-16 h-16 bg-[var(--contrast-bg)] text-[var(--pos)] rounded-xl flex items-center justify-center shadow-lg group-hover:bg-[var(--pos)] group-hover:text-[var(--contrast-fg)] transition-all">
                       <Wand2 size={32} />
                     </div>
                     <div className="flex-grow">
@@ -195,7 +195,7 @@ export default function TemplateSelector({
                         Describe your business and get a chart of accounts built for it. Review every account before applying it to your books.
                       </p>
                     </div>
-                    <div className="w-12 h-12 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-slate-500 group-hover:bg-slate-900 group-hover:text-white transition-all shadow-md mt-4 sm:mt-0">
+                    <div className="w-12 h-12 rounded-full bg-[var(--contrast-bg)] border border-[var(--line)] flex items-center justify-center text-[var(--muted)] group-hover:brightness-95 group-hover:text-[var(--contrast-fg)] transition-all shadow-md mt-4 sm:mt-0">
                       <ArrowRight size={20} />
                     </div>
                   </div>
@@ -205,9 +205,9 @@ export default function TemplateSelector({
 
             {/* Standard Protocols List */}
             <div className="space-y-6">
-              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-slate-500/40 flex items-center gap-3">
+              <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--muted)]/40 flex items-center gap-3">
                 Ready-made templates
-                <div className="h-px bg-slate-200 flex-grow" />
+                <div className="h-px bg-[var(--elevated)] flex-grow" />
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {Object.values(BUSINESS_TEMPLATES).map((template) => {
@@ -225,24 +225,24 @@ export default function TemplateSelector({
                       className={cn(
                         "p-6 rounded-[30px] border-2 transition-all cursor-pointer relative overflow-hidden group flex flex-col justify-between shadow-sm",
                         isActive 
-                          ? "border-emerald-500 bg-emerald-50/[0.15] shadow-lg shadow-emerald-500/5" 
+                          ? "border-[var(--pos)]/30 bg-[var(--pos)]/10/[0.15] shadow-lg shadow-emerald-500/5" 
                           : isInspected
-                            ? "border-slate-800 bg-[var(--ink)]/30"
-                            : "border-[var(--line)] bg-[var(--surface)] hover:border-slate-800/50"
+                            ? "border-[var(--line)] bg-[var(--ink)]/30"
+                            : "border-[var(--line)] bg-[var(--surface)] hover:border-[var(--line)]/50"
                       )}
                     >
                       {isActive && (
-                        <div className="absolute top-5 right-5 px-2.5 py-1 bg-emerald-500 text-white rounded-lg text-xs font-medium uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
+                        <div className="absolute top-5 right-5 px-2.5 py-1 bg-[var(--pos)] text-[var(--on-pos)] rounded-lg text-xs font-medium uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
                           <Check size={10} /> Active
                         </div>
                       )}
                       
                       <div>
                         <div className={cn(
-                          "w-12 h-12 rounded-[32px] flex items-center justify-center mb-6 transition-all shadow-sm border",
+                          "w-12 h-12 rounded-xl flex items-center justify-center mb-6 transition-all shadow-sm border",
                           isActive 
-                            ? "bg-emerald-500 text-white border-emerald-600" 
-                            : "bg-[var(--ink)] text-[var(--text)] border-[var(--line)] group-hover:bg-slate-900 group-hover:text-white"
+                            ? "bg-[var(--pos)] text-[var(--on-pos)] border-[var(--pos)]/30" 
+                            : "bg-[var(--ink)] text-[var(--text)] border-[var(--line)] group-hover:brightness-95 group-hover:text-[var(--contrast-fg)]"
                         )}>
                           <Icon size={22} />
                         </div>
@@ -255,7 +255,7 @@ export default function TemplateSelector({
 
                       <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider mt-auto border-t border-[var(--line)]/50 pt-4">
                         <span className={cn(
-                          isActive ? "text-emerald-600" : isInspected ? "text-[var(--text)]" : "text-[var(--muted)]"
+                          isActive ? "text-[var(--pos)]" : isInspected ? "text-[var(--text)]" : "text-[var(--muted)]"
                         )}>
                           {isActive ? 'In use' : isInspected ? 'Selected' : 'Select template'}
                         </span>
@@ -265,7 +265,7 @@ export default function TemplateSelector({
                               e.stopPropagation();
                               onSelect(template.id);
                             }}
-                            className="px-3.5 py-1.5 bg-slate-900 text-white hover:bg-emerald-500 transition-all text-xs font-medium uppercase tracking-wider rounded-lg flex items-center gap-1.5"
+                            className="px-3.5 py-1.5 bg-[var(--surface)] text-[var(--on-pos)] hover:bg-[var(--pos)] transition-all text-xs font-medium uppercase tracking-wider rounded-lg flex items-center gap-1.5"
                           >
                             Use template
                           </button>
@@ -280,22 +280,22 @@ export default function TemplateSelector({
             {/* Custom Blueprints */}
             {(customTemplates.length > 0 || onSaveCurrent) && (
               <div className="space-y-6">
-                <h3 className="text-xs font-black uppercase tracking-[0.3em] text-slate-500/40 flex items-center gap-3">
+                <h3 className="text-xs font-black uppercase tracking-[0.3em] text-[var(--muted)]/40 flex items-center gap-3">
                   Saved templates
-                  <div className="h-px bg-slate-200 flex-grow" />
+                  <div className="h-px bg-[var(--elevated)] flex-grow" />
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {onSaveCurrent && (
                     <motion.div
                       whileHover={{ y: -4 }}
                       onClick={onSaveCurrent}
-                      className="p-6 rounded-[30px] border-2 border-dashed border-[var(--line)] bg-[var(--ink)]/20 hover:border-slate-800 hover:bg-slate-900 hover:text-white transition-all cursor-pointer group flex flex-col items-center justify-center text-center min-h-[180px] shadow-sm"
+                      className="p-6 rounded-[30px] border-2 border-dashed border-[var(--line)] bg-[var(--ink)]/20 hover:border-[var(--line)] hover:brightness-95 hover:text-[var(--text)] transition-all cursor-pointer group flex flex-col items-center justify-center text-center min-h-[180px] shadow-sm"
                     >
                       <div className="w-10 h-10 rounded-xl bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center mb-4 group-hover:bg-[var(--surface)] group-hover:text-[var(--text)] transition-all shadow-sm">
                         <Plus size={18} />
                       </div>
-                      <h3 className="text-sm font-black text-[var(--text)] group-hover:text-white mb-1 uppercase tracking-wider">Save current chart</h3>
-                      <p className="text-xs font-bold text-slate-500 group-hover:text-white/60 uppercase tracking-widest">Save as a template</p>
+                      <h3 className="text-sm font-black text-[var(--text)] group-hover:text-[var(--text)] mb-1 uppercase tracking-wider">Save current chart</h3>
+                      <p className="text-xs font-bold text-[var(--muted)] group-hover:text-[var(--muted)] uppercase tracking-widest">Save as a template</p>
                     </motion.div>
                   )}
 
@@ -304,10 +304,10 @@ export default function TemplateSelector({
                       key={template.id}
                       whileHover={{ y: -4 }}
                       onClick={() => onSelect(template.id)}
-                      className="p-6 rounded-[30px] border-2 border-[var(--line)] bg-[var(--surface)] hover:border-slate-800/50 transition-all cursor-pointer group flex flex-col justify-between shadow-sm"
+                      className="p-6 rounded-[30px] border-2 border-[var(--line)] bg-[var(--surface)] hover:border-[var(--line)]/50 transition-all cursor-pointer group flex flex-col justify-between shadow-sm"
                     >
                       <div>
-                        <div className="w-10 h-10 rounded-xl bg-[var(--ink)] text-[var(--text)] flex items-center justify-center mb-6 group-hover:bg-slate-900 group-hover:text-white transition-all border border-[var(--line)]">
+                        <div className="w-10 h-10 rounded-xl bg-[var(--ink)] text-[var(--text)] flex items-center justify-center mb-6 group-hover:brightness-95 group-hover:text-[var(--contrast-fg)] transition-all border border-[var(--line)]">
                           <Sparkles size={18} />
                         </div>
                         <h3 className="text-lg font-black text-[var(--text)] mb-2 uppercase tracking-tight italic">{template.name}</h3>
@@ -332,11 +332,11 @@ export default function TemplateSelector({
               {/* Inspected Icon & Headline */}
               <div className="space-y-2">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-slate-900 text-white rounded-xl flex items-center justify-center shadow-lg">
+                  <div className="w-10 h-10 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-center shadow-lg">
                     {React.createElement(icons[activeInspected.id] || Briefcase, { size: 20 })}
                   </div>
                   <div>
-                    <span className="text-xs font-black tracking-widest text-emerald-600 bg-emerald-500/5 border border-emerald-500/10 px-2 py-0.5 rounded uppercase">
+                    <span className="text-xs font-black tracking-widest text-[var(--pos)] bg-[var(--pos)]/5 border border-[var(--pos)]/30/10 px-2 py-0.5 rounded uppercase">
                       GAAP-based
                     </span>
                     <h3 className="text-xl font-black text-[var(--text)] uppercase tracking-tight italic mt-1 leading-none">
@@ -350,12 +350,12 @@ export default function TemplateSelector({
               </div>
 
               {/* SECTION 1: THE MATHEMATICAL INVARIANT INTEGRITY EQUATION */}
-              <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] shadow-sm space-y-3">
+              <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-sm space-y-3">
                 <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
-                  <Cpu size={12} className="text-indigo-500" /> Key equation
+                  <Cpu size={12} className="text-[var(--brass-text)]" /> Key equation
                 </span>
                 
-                <div className="p-3 bg-slate-900 text-slate-100 rounded-xl font-mono text-xs leading-relaxed break-words border border-slate-800">
+                <div className="p-3 bg-[var(--surface)] text-[var(--faint)] rounded-xl font-mono text-xs leading-relaxed break-words border border-[var(--line)]">
                   {TEMPLATE_FORMULAS[activeInspected.id] || "Ledger Balance EQ : Assets (Σ Debit) = Liabilities (Σ Credit) + Owner's Equity"}
                 </div>
                 
@@ -367,14 +367,14 @@ export default function TemplateSelector({
               {/* SECTION 2: CHARTS OF ACCOUNTS TARGET LIST */}
               <div className="space-y-4">
                 <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
-                  <Layers size={12} className="text-emerald-500" /> Accounts in this template
+                  <Layers size={12} className="text-[var(--pos)]" /> Accounts in this template
                 </span>
 
-                <div className="space-y-2 max-h-56 overflow-y-auto custom-scrollbar pr-2 bg-[var(--surface)]/40 p-3 rounded-[32px] border border-[var(--line)]/60">
+                <div className="space-y-2 max-h-56 overflow-y-auto custom-scrollbar pr-2 bg-[var(--surface)]/40 p-3 rounded-xl border border-[var(--line)]/60">
                   {withOccurrenceKeys(activeInspected.accounts, acc => JSON.stringify([acc.code, acc.name, acc.type, acc.category])).map(({ item: acc, key }) => (
                     <div 
                       key={key}
-                      className="px-3.5 py-2 bg-[var(--surface)] border border-[var(--line)] hover:border-slate-800/20 rounded-xl flex items-center justify-between transition-all"
+                      className="px-3.5 py-2 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line)]/20 rounded-xl flex items-center justify-between transition-all"
                     >
                       <div className="flex items-center gap-3">
                         <span className="font-mono text-xs font-black text-[var(--text)] bg-[var(--ink)] px-2 py-0.5 rounded border border-[var(--line)]/50">
@@ -395,11 +395,11 @@ export default function TemplateSelector({
               {/* SECTION 3: CORE WORKSPACE FLOW GRAPH SCHEMATIC */}
               <div className="space-y-4">
                 <span className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] flex items-center gap-2">
-                  <Network size={12} className="text-amber-500" /> How the accounts connect
+                  <Network size={12} className="text-[var(--warn)]" /> How the accounts connect
                 </span>
 
                 {activeInspected.topology?.nodes ? (
-                  <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] flex flex-wrap items-center justify-center gap-x-3 gap-y-2 shrink-0">
+                  <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl flex flex-wrap items-center justify-center gap-x-3 gap-y-2 shrink-0">
                     {activeInspected.topology.nodes.map((node, index) => (
                       <div key={node.id} className="flex items-center gap-2">
                         <div 
@@ -409,13 +409,13 @@ export default function TemplateSelector({
                           {node.label}
                         </div>
                         {index < (activeInspected.topology.nodes?.length ?? 0) - 1 && (
-                          <span className="text-slate-500/30 text-xs">→</span>
+                          <span className="text-[var(--muted)]/30 text-xs">→</span>
                         )}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="p-4 bg-[var(--surface)]/50 border border-[var(--line)] border-dashed rounded-[32px] text-xs text-[var(--muted)] text-center italic">
+                  <div className="p-4 bg-[var(--surface)]/50 border border-[var(--line)] border-dashed rounded-xl text-xs text-[var(--muted)] text-center italic">
                     No connection map for this template
                   </div>
                 )}
@@ -425,19 +425,19 @@ export default function TemplateSelector({
 
             {/* Verification Absolute Guarantee Block */}
             <div className="pt-6 border-t border-[var(--line)]/50 space-y-3 shrink-0">
-              <div className="p-4 bg-emerald-500/5 text-emerald-800 border border-emerald-500/10 rounded-[32px] space-y-2">
+              <div className="p-4 bg-[var(--pos)]/5 text-[var(--pos)] border border-[var(--pos)]/30/10 rounded-xl space-y-2">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck size={14} className="text-emerald-500 inline shrink-0" />
+                  <ShieldCheck size={14} className="text-[var(--pos)] inline shrink-0" />
                   <span className="text-xs font-black uppercase tracking-wider leading-none">Balanced books, enforced</span>
                 </div>
-                <p className="text-xs font-medium leading-relaxed text-emerald-700">
+                <p className="text-xs font-medium leading-relaxed text-[var(--pos)]">
                   Unlike spreadsheets, {BRAND_NAME} only posts balanced double entries, so the books cannot drift out of balance.
                 </p>
               </div>
 
               <button
                 onClick={() => onSelect(activeInspected.id)}
-                className="w-full h-12 bg-slate-900 hover:bg-emerald-500 text-white rounded-[32px] text-xs font-black uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg hover:-translate-y-0.5"
+                className="w-full h-12 bg-[var(--surface)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-xl text-xs font-black uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg hover:-translate-y-0.5"
               >
                 Use this template <ArrowRight size={14} />
               </button>

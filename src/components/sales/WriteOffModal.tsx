@@ -62,49 +62,49 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl max-w-md w-full border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800 bg-amber-50 dark:bg-amber-950/30">
+      <div className="bg-[var(--panel)] rounded-xl shadow-xl max-w-md w-full border border-[var(--line)] overflow-hidden">
+        <div className="flex items-center justify-between p-6 border-b border-[var(--line)] bg-[var(--warn-soft)]">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <div className="p-2 rounded-lg bg-[var(--warn)]/10 text-[var(--warn)] dark:text-[var(--warn)]">
               <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
-              <h2 id={titleId} className="text-lg font-bold text-slate-900 dark:text-white">
+              <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">
                 Bad Debt Write-off
               </h2>
-              <p className="text-xs text-[var(--muted)] dark:text-slate-400">
+              <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
                 Invoice #{invoice.number || invoice.id}
               </p>
             </div>
           </div>
-          <button type="button" onClick={guardedClose} aria-label="Close" className="text-[var(--muted)] hover:text-slate-600 p-1 rounded-lg">
+          <button type="button" onClick={guardedClose} aria-label="Close" className="text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleWriteOff} className="p-6 space-y-4">
-          <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-lg text-xs space-y-1">
-            <div className="flex justify-between text-slate-600 dark:text-slate-400">
+          <div className="p-3 bg-[var(--surface)]/50 rounded-lg text-xs space-y-1">
+            <div className="flex justify-between text-[var(--muted)]">
               <span>Customer:</span>
-              <strong className="text-slate-900 dark:text-white">{invoice.customerName || 'Customer'}</strong>
+              <strong className="text-[var(--text)]">{invoice.customerName || 'Customer'}</strong>
             </div>
-            <div className="flex justify-between text-slate-600 dark:text-slate-400">
+            <div className="flex justify-between text-[var(--muted)]">
               <span>Outstanding Balance:</span>
-              <strong className="font-mono text-amber-600 dark:text-amber-400 font-bold">
+              <strong className="font-mono text-[var(--warn)] dark:text-[var(--warn)] font-bold">
                 {formatCurrency(remainingCents, invoice.currency)}
               </strong>
             </div>
           </div>
 
           <div>
-            <label htmlFor="write-off-account" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor="write-off-account" className="block text-xs font-semibold text-[var(--text)] mb-1">
               Bad Debt Expense Account
             </label>
             <select
               id="write-off-account"
               value={badDebtAccountId}
               onChange={e => setBadDebtAccountId(e.target.value)}
-              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+              className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
             >
               {!badDebtAccountId && <option value="">Choose the bad debt account…</option>}
               {expenseAccounts.map(acc => (
@@ -116,7 +116,7 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
           </div>
 
           <div>
-            <label htmlFor="write-off-reason" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            <label htmlFor="write-off-reason" className="block text-xs font-semibold text-[var(--text)] mb-1">
               Write-off Reason / Notes
             </label>
             <textarea
@@ -125,11 +125,11 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
               onChange={e => setReason(e.target.value)}
               rows={3}
               required
-              className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+              className="input-field w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
             />
           </div>
 
-          <p className="text-xs text-[var(--muted)] dark:text-slate-400">
+          <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
             Debits the bad debt expense account and credits Accounts Receivable for what is still due. The sale stays in your reports. If the customer pays later, reverse the write-off first.
           </p>
 
@@ -137,14 +137,14 @@ export default function WriteOffModal({ isOpen, onClose, invoice }: WriteOffModa
             <button
               type="button"
               onClick={guardedClose}
-              className="px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+              className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !badDebtAccountId}
-              className="px-4 py-2 text-sm font-semibold bg-amber-600 hover:bg-amber-700 text-white rounded-lg disabled:opacity-50"
+              className="px-4 py-2 text-sm font-semibold bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] rounded-lg disabled:opacity-50"
             >
               {isSubmitting ? 'Writing off...' : 'Confirm Bad Debt Write-off'}
             </button>

@@ -23,7 +23,7 @@ type HealthText = ReturnType<typeof useScreenText>;
 
 const SEVERITY: Record<CheckSeverity, { className: string }> = {
   high: { className: 'text-[var(--neg)] border-[var(--neg)]' },
-  medium: { className: 'text-[var(--brass)] border-[var(--brass)]' },
+  medium: { className: 'text-[var(--brass-text)] border-[var(--brass)]' },
   low: { className: 'text-[var(--muted)] border-[var(--line)]' },
 };
 
@@ -81,7 +81,7 @@ export default function DataHealthView() {
   return (
     <div className="p-6 md:p-8 space-y-6 max-w-5xl mx-auto text-[var(--text)]">
       <div className="flex items-center gap-4 pb-4 border-b border-[var(--line)]">
-        <Activity size={24} className="text-[var(--brass)]" aria-hidden="true" />
+        <Activity size={24} className="text-[var(--brass-text)]" aria-hidden="true" />
         <div>
           <h1 className="text-2xl font-bold">{healthText('health.title', 'Data health')}</h1>
           <p className="text-xs text-[var(--muted)]">{healthText('health.subtitle', '{count} checks on your books: entries that don\'t balance, duplicate numbers, missing accounts, wrong dates and more. Updated as you work.', { count: DATA_CHECKS.length })}</p>
@@ -101,10 +101,10 @@ export default function DataHealthView() {
       </div>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label={healthText('health.show', 'Show')}>
-        <button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')} className={`px-3 py-1.5 text-xs font-semibold rounded-lg border ${only === 'all' ? 'border-[var(--brass)]' : 'border-[var(--line)] text-[var(--muted)]'}`}>{healthText('health.all', 'All ({count})', { count: findings.length })}</button>
+        <button type="button" aria-pressed={only === 'all'} onClick={() => setOnly('all')} className="option-state px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]">{healthText('health.all', 'All ({count})', { count: findings.length })}</button>
         {byCheck.filter(g => g.findings.length > 0).map(g => (
           <button key={g.check.id} type="button" aria-pressed={only === g.check.id} onClick={() => setOnly(g.check.id)}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg border ${only === g.check.id ? 'border-[var(--brass)]' : 'border-[var(--line)] text-[var(--muted)]'}`}>
+            className="option-state px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]">
             {g.check.label} ({g.findings.length})
           </button>
         ))}

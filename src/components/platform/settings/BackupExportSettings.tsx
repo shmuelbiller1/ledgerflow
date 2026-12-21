@@ -25,7 +25,7 @@ import { BRAND } from '../../../config/brand';
 
 interface RestoreFile { name: string; text: string }
 
-const outlineAction = 'min-h-11 hover:bg-[var(--brass-soft)] hover:text-[var(--brass)]';
+const outlineAction = 'min-h-11 hover:bg-[var(--brass-soft)] hover:text-[var(--brass-text)]';
 
 function isObject(value: unknown): value is JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -289,19 +289,19 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
         </div>, document.body,
       )}
       <div className="flex items-center gap-4 border-b border-[var(--line)] pb-6">
-        <div className="h-12 w-12 bg-indigo-500/10 text-indigo-500 rounded-xl flex items-center justify-center">
+        <div className="h-12 w-12 bg-[var(--brass)]/10 text-[var(--brass-text)] rounded-xl flex items-center justify-center">
           <Database aria-hidden="true" size={24} />
         </div>
         <div>
           <h2 className="text-xl font-bold text-[var(--text)]">Backup & Export</h2>
-          <p className="text-zinc-600 dark:text-zinc-300">Securely export your data for backups, accountants, or migration.</p>
+          <p className="text-[var(--muted)] dark:text-[var(--faint)]">Securely export your data for backups, accountants, or migration.</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <section aria-label="Full Workspace Backup" className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-6">
           <div className="flex items-center gap-3 mb-4">
-            <Archive aria-hidden="true" className="text-zinc-400" size={24} />
+            <Archive aria-hidden="true" className="text-[var(--faint)]" size={24} />
             <h3 className="font-bold text-[var(--text)]">Full Workspace Backup</h3>
           </div>
           <p className="mb-4 text-sm text-[var(--muted)]">
@@ -325,15 +325,15 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
 
         <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-6">
           <div className="flex items-center gap-3 mb-4">
-            <FileSpreadsheet aria-hidden="true" className="text-green-500" size={24} />
+            <FileSpreadsheet aria-hidden="true" className="text-[var(--pos)]" size={24} />
             <h3 className="font-bold text-[var(--text)]">Data exports</h3>
           </div>
-          <p className="text-sm text-zinc-600 dark:text-zinc-300 mb-6 min-h-[40px]">
+          <p className="text-sm text-[var(--muted)] dark:text-[var(--faint)] mb-6 min-h-[40px]">
             Choose posted ledger lines, complete record fields or one bank account, with period and format controls.
           </p>
           <button 
             onClick={() => setExportOpen(true)}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-green-700 hover:bg-green-800 text-white rounded-lg text-sm font-medium transition-colors"
+            className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg text-sm font-medium transition-colors"
           >
             <Download aria-hidden="true" size={16} />
             Choose export
@@ -351,7 +351,7 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
 
         <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl p-6">
           <div className="flex items-center gap-3 mb-4">
-            <Upload aria-hidden="true" className="text-rose-500" size={24} />
+            <Upload aria-hidden="true" className="text-[var(--neg)]" size={24} />
             <h3 className="font-bold text-[var(--text)]">Restore Backup</h3>
           </div>
           <p className="mb-4 text-sm text-[var(--muted)]">
@@ -379,11 +379,11 @@ function BackupExportSettingsBody({ workspaceId, identity, canRestore }: {
         </div>
       </div>
 
-      <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 flex gap-4">
-        <AlertCircle aria-hidden="true" className="text-amber-500 shrink-0 mt-0.5" size={20} />
+      <div className="bg-[var(--warn)]/10 border border-[var(--warn-line)]/20 rounded-xl p-4 flex gap-4">
+        <AlertCircle aria-hidden="true" className="text-[var(--warn)] shrink-0 mt-0.5" size={20} />
         <div>
-          <h4 className="font-bold text-amber-500 text-sm">Accountant Access & QBO Export</h4>
-          <p className="text-sm text-amber-500/80 mt-1">
+          <h4 className="font-bold text-[var(--warn)] text-sm">Accountant Access & QBO Export</h4>
+          <p className="text-sm text-[var(--warn)]/80 mt-1">
             Need a direct IIF or QuickBooks-formatted file? The CSV export can be imported into most major accounting systems. A direct QBO integration is coming in Q4.
           </p>
         </div>

@@ -292,13 +292,14 @@ test('ARCH-3: a sale on a day the entity’s facts conflict is undecided, not "d
     'activity:uk_vat_taxable_turnover': [{ ...fact('country', 'IE'), validTo: '2026-03-31' }],
   } };
   const transactions = [
-    sale('conflict-day', '2026-02-10', -2_000_000, { world: 'UKCO', activity: 'UKTURN' }),
+    sale('conflict-day', '2026-02-10', -10_000_000, { world: 'UKCO', activity: 'UKTURN' }),
     sale('clear-day', '2026-05-10', -1_000_000, { world: 'UKCO', activity: 'UKTURN' }),
   ];
   const rows = registrationThresholdWatch({
     accounts, transactions, facts, dimensionNodes: nodes,
     entityDimensionId: 'world', activityDimensionId: 'activity', asOf: '2026-10-12', baseCurrency: 'GBP',
   }).rows;
-  // counted £10,000; undecided £20,000; nothing "did not meet"; the three add up to the period's £30,000
-  assert.deepEqual(rows.map(row => [row.salesCents, row.undecidedCents, row.notCountedCents, row.remainingCents]), [[1_000_000, 2_000_000, 0, 8_000_000]]);
+  // counted £10,000; undecided £100,000; together they cross the £90,000 registration threshold.
+  assert.deepEqual(rows.map(row => [row.salesCents, row.undecidedCents, row.notCountedCents, row.remainingCents]), [[1_000_000, 10_000_000, 0, 8_000_000]]);
+  assert.equal(rows[0].result, 'potentially-over', 'undecided sales can push the entity over, but are not treated as confirmed threshold sales');
 });

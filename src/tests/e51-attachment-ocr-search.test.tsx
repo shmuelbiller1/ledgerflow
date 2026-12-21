@@ -238,6 +238,15 @@ describe('E-51: <Vault /> scan -> real document.save -> reload round-trip and sa
     setComponentWorkspace('owner');
     const db = seedVaultDb();
     let nextReceiptCurrency: 'JPY' | 'KWD' = 'JPY';
+    const oldModels = { simple: process.env.ASSISTANT_MODEL_SIMPLE, strong: process.env.ASSISTANT_MODEL_STRONG, ocr: process.env.ASSISTANT_MODEL_OCR };
+    process.env.ASSISTANT_MODEL_SIMPLE = 'gemini-3.5-flash-lite';
+    process.env.ASSISTANT_MODEL_STRONG = 'gemini-3.8-flash';
+    process.env.ASSISTANT_MODEL_OCR = 'gemini-3.5-flash-lite';
+    t.after(() => {
+      for (const [key, value] of Object.entries({ ASSISTANT_MODEL_SIMPLE: oldModels.simple, ASSISTANT_MODEL_STRONG: oldModels.strong, ASSISTANT_MODEL_OCR: oldModels.ocr })) {
+        if (value === undefined) delete process.env[key]; else process.env[key] = value;
+      }
+    });
     const aiTarget = AIBackendService as unknown as { getAiClient: () => unknown };
     const origGetAiClient = aiTarget.getAiClient;
     aiTarget.getAiClient = () => ({

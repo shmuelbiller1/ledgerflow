@@ -94,8 +94,8 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
         <div className="min-w-40">
           <div className="font-bold break-all">{row.email || row.uid}</div>
           {row.email && <div className="text-xs text-[var(--muted)] break-all">{row.uid}</div>}
-          {row.isSelf && <span className="text-xs font-bold text-[var(--brass)]">You</span>}
-          {row.roleOnly && <div className="text-xs text-amber-400">Role on record; not in the workspace member list — this person still has access, review it</div>}
+          {row.isSelf && <span className="text-xs font-bold text-[var(--brass-text)]">You</span>}
+          {row.roleOnly && <div className="text-xs text-[var(--warn)]">Role on record; not in the workspace member list — this person still has access, review it</div>}
         </div>
       );
     } },
@@ -128,7 +128,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1 min-w-0">
           <h2 id="access-review-title" className="text-base font-black text-[var(--text)] flex items-center gap-2">
-            <Users aria-hidden="true" size={18} className="text-[var(--brass)]" /> Access review
+            <Users aria-hidden="true" size={18} className="text-[var(--brass-text)]" /> Access review
           </h2>
           <p className="text-xs text-[var(--muted)] max-w-2xl">
             Who can open this workspace, what each person may do, when they last signed in, whether two-step login covers
@@ -161,14 +161,14 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
           data-print-hide
           className={`p-4 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${
             reminder.status === 'ok'
-              ? 'border-emerald-500/25 bg-emerald-500/5'
-              : 'border-amber-500/35 bg-amber-500/10'
+              ? 'border-[var(--pos)]/30/25 bg-[var(--pos)]/5'
+              : 'border-[var(--warn-line)]/35 bg-[var(--warn)]/10'
           }`}
         >
           <div className="flex items-start gap-2.5 min-w-0">
             {reminder.status === 'ok'
-              ? <CheckCircle2 aria-hidden="true" size={16} className="text-emerald-500 mt-0.5 shrink-0" />
-              : <CalendarClock aria-hidden="true" size={16} className="text-amber-500 mt-0.5 shrink-0" />}
+              ? <CheckCircle2 aria-hidden="true" size={16} className="text-[var(--pos)] mt-0.5 shrink-0" />
+              : <CalendarClock aria-hidden="true" size={16} className="text-[var(--warn)] mt-0.5 shrink-0" />}
             <div className="space-y-0.5 text-xs">
               <div className="font-bold text-[var(--text)]">Monthly access review cadence</div>
               <p className="text-[var(--muted)]">{reminder.summary}</p>
@@ -188,7 +188,7 @@ function ScopedAccessReview({ workspaceId }: { workspaceId: string }) {
       {review.status === 'loading' && <LoadingState what="the workspace people" />}
 
       {review.status === 'error' && (
-        <div role="alert" className="p-4 border border-rose-500/30 bg-rose-500/5 rounded-xl space-y-2">
+        <div role="alert" className="p-4 border border-[var(--neg)]/30/30 bg-[var(--neg)]/5 rounded-xl space-y-2">
           <p className="text-sm text-[var(--text)]">The access review could not be loaded: {review.error}</p>
           <button type="button" onClick={() => review.reload()} className="min-h-11 px-4 border border-[var(--line)] rounded-xl text-xs font-bold">Try again</button>
         </div>

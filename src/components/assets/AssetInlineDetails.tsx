@@ -21,7 +21,7 @@ export function AssetInlineDetails({ asset, currency = 'USD' }: { asset: FixedAs
           <RecordInlineField collection="assets" record={asset} field={field} kind="date" label={`${label} for ${asset.name}`} placeholder={placeholder} />
         </div>
       ))}
-      {due.map(r => <p key={r.kind} className="text-xs font-semibold text-amber-700">{reminderText(asset.name, r)}</p>)}
+      {due.map(r => <p key={r.kind} className="text-xs font-semibold text-[var(--warn)]">{reminderText(asset.name, r)}</p>)}
       <MaintenanceLog asset={asset} currency={currency} />
     </div>
   );

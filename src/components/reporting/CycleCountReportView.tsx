@@ -136,24 +136,24 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
     {/* R-11 / #926: when the item list is capped in this browser a sheet could leave stock out, so say so */}
     <CappedCollectionsNote testId="cycle-count-capped" keys={['inventory']} what={reportText('r.this-count-sheet', 'this count sheet')} />
     <p className="text-sm text-[var(--muted)]">{reportText('r.a-row-left-blank-is-never-read-as-zero-it-is-lis', 'A row left blank is never read as zero — it is listed as not counted. A row whose stock history does not explain its quantity is marked, so a difference is not blamed on the count before the history is checked. Expected quantities come from the stock-moves ledger (per Location); an item with no history uses its own quantity on hand and says so.')}</p>
-    {readProblem && <p role="status" className="text-sm text-[var(--warning,#b45309)]">{reportText('r.the-stock-moves-ledger-could-not-be-read', 'The stock-moves ledger could not be read (')}{readProblem}{reportText('r.expected-quantities-fall-back-to-each-item-s-own', '); expected quantities fall back to each item\'s own quantity on hand.')}</p>}
+    {readProblem && <p role="status" className="text-sm text-[var(--warning,var(--muted))]">{reportText('r.the-stock-moves-ledger-could-not-be-read', 'The stock-moves ledger could not be read (')}{readProblem}{reportText('r.expected-quantities-fall-back-to-each-item-s-own', '); expected quantities fall back to each item\'s own quantity on hand.')}</p>}
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1">{reportText('r.place', 'Place')}
-        <select aria-label={reportText('r.count-place', 'Count place')} className={field} value={locationId} onChange={event => setLocationId(event.target.value)}>
+        <select aria-label={reportText('r.count-place', 'Count place')} className={['input-field', field].filter(Boolean).join(' ')} value={locationId} onChange={event => setLocationId(event.target.value)}>
           <option value={NO_LOCATION}>{reportText('r.no-location', 'No location')}</option>
           {locations.map(node => <option key={node.id} value={node.id}>{node.description || node.id}</option>)}
         </select>
       </label>
       <label className="flex flex-col gap-1">{reportText('r.count-date', 'Count date')}
-        <input aria-label={reportText('r.count-date', 'Count date')} type="date" className={field} value={date} onChange={event => setDate(event.target.value)} />
+        <input aria-label={reportText('r.count-date', 'Count date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={date} onChange={event => setDate(event.target.value)} />
       </label>
       <label className="flex items-center gap-2 min-h-11 text-sm text-[var(--text)]">
         <input aria-label={reportText('r.include-every-item', 'Include every item')} type="checkbox" checked={includeZero} onChange={event => setIncludeZero(event.target.checked)} />
         {reportText('r.list-every-item-a-full-count', 'List every item (a full count)')}
       </label>
       <label className="flex flex-col gap-1">{reportText('r.note', 'Note')}
-        <input aria-label={reportText('r.count-note', 'Count note')} className={field} value={note} onChange={event => setNote(event.target.value)} placeholder={reportText('r.why-this-count', 'Why this count')} />
+        <input aria-label={reportText('r.count-note', 'Count note')} className={['input-field', field].filter(Boolean).join(' ')} value={note} onChange={event => setNote(event.target.value)} placeholder={reportText('r.why-this-count', 'Why this count')} />
       </label>
       <button type="button" onClick={begin} disabled={!canCount} className="min-h-11 px-4 rounded bg-[var(--text)] text-[var(--surface)] disabled:opacity-50">{reportText('r.open-the-count-sheet', 'Open the count sheet')}</button>
     </div>
@@ -198,7 +198,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
           <input
             aria-label={reportText('r.scan-item-barcode', 'Scan item barcode')}
             type="text"
-            className={field}
+            className={['input-field', field].filter(Boolean).join(' ')}
             placeholder={reportText('r.scan-or-type-sku', 'Scan or type SKU')}
             value={scanInput}
             disabled={marked}
@@ -237,7 +237,7 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
           columns={[
             { header: reportText('r.item', 'Item'), cell: row => <>{row.itemName}{row.sku ? <span className="text-[var(--muted)]"> ({row.sku})</span> : null}</> },
             { header: reportText('r.expected', 'Expected'), align: 'right', cell: row => row.expected },
-            { header: reportText('r.counted-2', 'Counted'), cell: row => <input aria-label={fill(reportText('r.counted-quantity-for-0', 'Counted quantity for {0}'), { 0: row.itemName })} inputMode="decimal" className={field} value={row.counted === undefined ? '' : String(row.counted)}
+            { header: reportText('r.counted-2', 'Counted'), cell: row => <input aria-label={fill(reportText('r.counted-quantity-for-0', 'Counted quantity for {0}'), { 0: row.itemName })} inputMode="decimal" className={['input-field', field].filter(Boolean).join(' ')} value={row.counted === undefined ? '' : String(row.counted)}
                     onChange={event => {
                       const problem = countInputProblem(event.target.value);
                       if (problem) { toast.error(problem); return; }
@@ -246,13 +246,13 @@ export default function CycleCountReportView({ endDate = '', loadMoves = loadWor
             { header: reportText('r.col-difference', 'Difference'), align: 'right', cell: row => row.counted === undefined ? '—' : row.variance?.difference ?? 0 },
             { header: reportText('r.unit-cost', 'Unit cost'), align: 'right', cell: row => formatCurrency(row.unitCostCents, currency) },
             { header: reportText('r.value', 'Value'), align: 'right', cell: row => row.counted === undefined ? '—' : formatCurrency(row.variance?.valueCents ?? 0, currency) },
-            { header: reportText('r.expected-figure', 'Expected figure'), cellProps: row => ({ className: row.unexplained ? 'text-[var(--warning,#b45309)]' : '' }), cell: row => row.unexplained ? row.unexplainedReason || reportText('r.no-check-the-history', 'No — check the history') : reportText('r.yes', 'Yes') },
+            { header: reportText('r.expected-figure', 'Expected figure'), cellProps: row => ({ className: row.unexplained ? 'text-[var(--warning,var(--muted))]' : '' }), cell: row => row.unexplained ? row.unexplainedReason || reportText('r.no-check-the-history', 'No — check the history') : reportText('r.yes', 'Yes') },
           ]} />
       </div>
 
       {problem && !marked && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.not-ready-to-mark', 'Not ready to mark:')} {problem}.</p>}
       {variance.notCounted.length > 0 && <p className="text-sm text-[var(--muted)]">{reportText('r.not-counted-yet', 'Not counted yet (')}{variance.notCounted.length}): {variance.notCounted.map(r => r.itemName).join(', ')} {reportText('r.a-blank-row-is-not-zero', '— a blank row is not zero.')}</p>}
-      {variance.unexplained.length > 0 && <p className="text-sm text-[var(--warning,#b45309)]">{reportText('r.the-history-does-not-explain-the-expected-figure', 'The history does not explain the expected figure for')} {variance.unexplained.map(r => r.itemName).join(', ')}{reportText('r.the-sheet-cannot-be-marked-ready-until-someone-c', '; the sheet cannot be marked ready until someone checks it or records the missing movement.')}</p>}
+      {variance.unexplained.length > 0 && <p className="text-sm text-[var(--warning,var(--muted))]">{reportText('r.the-history-does-not-explain-the-expected-figure', 'The history does not explain the expected figure for')} {variance.unexplained.map(r => r.itemName).join(', ')}{reportText('r.the-sheet-cannot-be-marked-ready-until-someone-c', '; the sheet cannot be marked ready until someone checks it or records the missing movement.')}</p>}
     </div>}
     </section>}
     </div>

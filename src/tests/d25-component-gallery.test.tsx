@@ -7,7 +7,7 @@ import test, { afterEach, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import React from 'react';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import ComponentGallery from '../components/dev/ComponentGallery';
 import { GALLERY_PIECES } from '../components/dev/galleryPieces';
 
@@ -24,14 +24,103 @@ describe('D-25 component gallery', () => {
     const dark = screen.getByTestId('gallery-dark');
     assert.ok(light.classList.contains('light'), 'the light half overrides the colours');
     assert.ok(dark.classList.contains('dark'), 'the dark half carries the dark: variant');
-    for (const half of [light, dark]) {
+    for (const [theme, half] of [['light', light], ['dark', dark]] as const) {
       for (const piece of GALLERY_PIECES) assert.ok(within(half).getByRole('region', { name: piece }), piece);
       // money in three decimal sizes, drawn by the shared Money piece
       const money = within(half).getByRole('region', { name: 'Money' }).textContent || '';
       for (const figure of ['$1,234.56', '¥98,765', '12.345']) assert.ok(money.includes(figure), figure);
       assert.equal(within(half).getByRole('region', { name: 'Chart palette' }).querySelectorAll('span').length, 10);
+      assert.ok(within(within(half).getByRole('region', { name: 'InlineEdit' })).getByTitle('Click to edit description'), 'InlineEdit is shown');
+      const badges = within(half).getByRole('region', { name: 'Semantic badges' });
+      const spans = [...badges.querySelectorAll('span')];
+      for (const [bg, fg] of [
+        ['bg-[var(--pos)]', 'text-[var(--on-pos)]'],
+        ['bg-[var(--warn)]', 'text-[var(--on-warn)]'],
+        ['bg-[var(--neg)]', 'text-[var(--on-neg)]'],
+        ['bg-[var(--brass)]/20', 'text-[var(--brass-text)]'],
+        ['bg-[var(--brass)]', 'text-[var(--on-brass)]'],
+      ]) {
+        assert.ok(spans.some(span => span.classList.contains(bg) && span.classList.contains(fg)), `${theme} half shows ${bg} with ${fg}`);
+      }
     }
-    assert.equal(GALLERY_PIECES.length, 12);
+    assert.equal(GALLERY_PIECES.length, 22);
+    for (const piece of [
+      'ExpandableSection', 'Selection states', 'InlineEdit', 'Semantic badges',
+      'Financial states', 'Tabs and segmented', 'Choices', 'Form fields', 'Table actions', 'Uploads and drag controls',
+    ]) assert.ok((GALLERY_PIECES as readonly string[]).includes(piece), piece);
+
+    for (const [theme, half] of [['light', light], ['dark', dark]] as const) {
+      const tabs = within(half).getByRole('region', { name: 'Tabs and segmented' });
+      assert.equal(within(tabs).getAllByRole('tab').length, 2, `${theme}: tabs`);
+      assert.equal(within(tabs).getByRole('tab', { name: 'Summary' }).getAttribute('aria-selected'), 'true');
+      assert.equal(within(tabs).getByRole('group', { name: 'Period' }).querySelectorAll('button[aria-pressed="true"]').length, 1);
+      assert.equal(within(tabs).getAllByRole('button', { pressed: true }).filter(button => button.classList.contains('option-state')).length, 1);
+
+      const choices = within(half).getByRole('region', { name: 'Choices' });
+      assert.ok(within(choices).getByRole('checkbox', { name: 'Include unposted entries' }));
+      assert.equal(within(choices).getAllByRole('radio').length, 2, `${theme}: native radios`);
+      assert.equal(within(choices).getByRole('switch', { name: 'Email notifications' }).getAttribute('aria-checked'), 'false');
+
+      const fields = within(half).getByRole('region', { name: 'Form fields' });
+      const reference = within(fields).getByLabelText(/Transaction reference/);
+      assert.ok(reference.hasAttribute('required'));
+      assert.equal(reference.getAttribute('aria-invalid'), 'true');
+      assert.match(reference.getAttribute('aria-describedby') || '', /error$/);
+      assert.ok(within(fields).getByRole('alert').textContent?.includes('Enter a transaction reference.'));
+      assert.ok(within(fields).getByLabelText('Currency'));
+      const date = within(fields).getByLabelText('Posting date') as HTMLInputElement;
+      assert.equal(date.readOnly, true);
+
+      const table = within(half).getByRole('region', { name: 'Table actions' });
+      assert.ok(within(table).getByRole('columnheader', { name: 'Actions' }));
+      assert.ok(within(table).getByRole('button', { name: 'Edit Rent received' }));
+      assert.ok(within(table).getByRole('button', { name: 'Delete Repairs' }));
+
+      const upload = within(half).getByRole('region', { name: 'Uploads and drag controls' });
+      assert.equal((within(upload).getByLabelText('Attach a receipt') as HTMLInputElement).type, 'file');
+      assert.equal(upload.querySelectorAll('[data-reorder-item]').length, 3);
+      assert.equal(upload.querySelectorAll('[data-reorder-dragging]').length, 1);
+      assert.equal(upload.querySelectorAll('[data-reorder-drop]').length, 1);
+
+      const states = within(half).getByRole('region', { name: 'Financial states' });
+      for (const state of ['Posted', 'Pending', 'Draft', 'Overdue', 'Estimated', 'Stale']) {
+        assert.ok(within(states).getByText(state), `${theme}: ${state} state`);
+      }
+      assert.equal(states.querySelectorAll('svg[aria-hidden="true"]').length, 6, `${theme}: each state has an icon`);
+    }
+  });
+
+  test('gallery selection, tabs and choices move between states without resizing or losing labels', () => {
+    render(<ComponentGallery />);
+    const half = screen.getByTestId('gallery-light');
+    const tabs = within(half).getByRole('region', { name: 'Tabs and segmented' });
+    const quarter = within(tabs).getByRole('button', { name: 'Quarter' });
+    const month = within(tabs).getByRole('button', { name: 'Month' });
+    const before = quarter.getBoundingClientRect().width;
+    fireEvent.click(quarter);
+    assert.equal(quarter.getAttribute('aria-pressed'), 'true');
+    assert.equal(month.getAttribute('aria-pressed'), 'false');
+    assert.equal(quarter.getBoundingClientRect().width, before, 'selection keeps its dimensions');
+    assert.ok(within(tabs).getByText('Selected period: quarter'));
+
+    const aging = within(tabs).getByRole('tab', { name: 'Aging' });
+    fireEvent.click(aging);
+    assert.equal(aging.getAttribute('aria-selected'), 'true');
+    assert.equal(within(tabs).getByRole('tab', { name: 'Summary' }).getAttribute('aria-selected'), 'false');
+    assert.ok(within(tabs).getByRole('tabpanel').textContent?.includes('How much is owed'));
+
+    const choices = within(half).getByRole('region', { name: 'Choices' });
+    const notify = within(choices).getByRole('switch', { name: 'Email notifications' });
+    fireEvent.click(notify);
+    assert.equal(notify.getAttribute('aria-checked'), 'true');
+    fireEvent.click(within(choices).getByRole('radio', { name: 'Annual' }));
+    assert.equal((within(choices).getByRole('radio', { name: 'Annual' }) as HTMLInputElement).checked, true);
+
+    const fields = within(half).getByRole('region', { name: 'Form fields' });
+    const reference = within(fields).getByLabelText(/Transaction reference/);
+    fireEvent.change(reference, { target: { value: 'INV-0042' } });
+    assert.equal(reference.getAttribute('aria-invalid'), 'false');
+    assert.equal(within(fields).queryByRole('alert'), null);
   });
 
   // CodeRabbit on #1170: the app owns <html>'s theme class; the gallery scopes each half's colours itself

@@ -25,10 +25,10 @@ function KindIcon({ kind }: { kind: string }) {
   const props = { size: 16, 'aria-hidden': true as const };
   if (kind.startsWith('payment')) return <CreditCard {...props} className="text-[var(--pos)]" />;
   if (kind.startsWith('bank')) return <Landmark {...props} className="text-[var(--neg)]" />;
-  if (kind.startsWith('member')) return <Users {...props} className="text-[var(--brass)]" />;
+  if (kind.startsWith('member')) return <Users {...props} className="text-[var(--brass-text)]" />;
   if (kind.startsWith('email')) return <MailWarning {...props} className="text-[var(--neg)]" />;
-  if (kind.startsWith('query')) return <MessageCircleQuestion {...props} className="text-[var(--brass)]" />;
-  return <FileText {...props} className="text-[var(--brass)]" />;
+  if (kind.startsWith('query')) return <MessageCircleQuestion {...props} className="text-[var(--brass-text)]" />;
+  return <FileText {...props} className="text-[var(--brass-text)]" />;
 }
 
 function Preferences({ onDone }: { onDone: () => void }) {
@@ -99,8 +99,8 @@ function PreferencesForUser({ uid, isGuest, onDone }: { uid: string; isGuest: bo
   return (
     <div className="p-5 space-y-3">
       <p className="text-xs text-[var(--muted)]">Choose what you're told about in this app. This applies to all your workspaces.</p>
-      {error && <p role="alert" className="text-xs text-rose-600">{error} <button type="button" className="min-h-11 underline" onClick={() => { setError(''); setPrefs(null); setMail(null); setMailLoaded(null); setAttempt(a => a + 1); }}>Retry loading choices</button></p>}
-      {saveError && <p role="alert" className="text-xs text-rose-600">{saveError}</p>}
+      {error && <p role="alert" className="text-xs text-[var(--neg)]">{error} <button type="button" className="min-h-11 underline" onClick={() => { setError(''); setPrefs(null); setMail(null); setMailLoaded(null); setAttempt(a => a + 1); }}>Retry loading choices</button></p>}
+      {saveError && <p role="alert" className="text-xs text-[var(--neg)]">{saveError}</p>}
       {prefs === null ? <p className="text-xs text-[var(--muted)]">{error ? 'In-app choices unavailable.' : 'Loading…'}</p> : (
         <ul className="space-y-2">
           {types.map(type => (
@@ -120,15 +120,15 @@ function PreferencesForUser({ uid, isGuest, onDone }: { uid: string; isGuest: bo
         <label htmlFor={`${preferencesId}-mail`} className="block text-sm text-[var(--text)]">
           <span className="block text-xs font-semibold text-[var(--muted)] mb-1">By email too</span>
           <select id={`${preferencesId}-mail`} value={mail} onChange={e => setMail(e.target.value as NotificationEmailMode)}
-            className="w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
+            className="input-field w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
             {EMAIL_MODES.map(m => <option key={m} value={m}>{EMAIL_MODE_LABEL[m]}</option>)}
           </select>
         </label>
       )}
       <div className="flex gap-2">
         <button type="button" disabled={saving || !!error || prefs === null || (!isGuest && (mail === null || mailLoaded === null))} onClick={save}
-          className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--ink)] text-sm font-bold disabled:opacity-50">Save</button>
-        <button type="button" onClick={onDone} className="px-3 py-2 rounded-lg border border-[var(--line)] text-sm text-[var(--text)]">Back</button>
+          className="btn-primary">Save</button>
+        <button type="button" onClick={onDone} className="btn-quiet border border-[var(--line)] text-[var(--text)]">Back</button>
       </div>
     </div>
   );
@@ -170,13 +170,13 @@ export default function NotificationDrawer() {
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 overflow-hidden">
-      <button type="button" aria-label="Close notifications" onClick={() => setDrawerOpen(false)} className="absolute inset-0 bg-black/40 cursor-default" />
-      <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
+      <button type="button" aria-label="Close notifications" onClick={() => setDrawerOpen(false)} className="absolute inset-0 bg-[var(--contrast-bg)]/40 cursor-default" />
+      <div className="fixed inset-y-0 end-0 max-w-full flex ps-10">
         <div
-          className="w-screen max-w-md bg-[var(--surface)] border-l border-[var(--line)] shadow-2xl flex flex-col text-[var(--text)]">
+          className="w-screen max-w-md bg-[var(--surface)] border-s border-[var(--line)] shadow-2xl flex flex-col text-[var(--text)]">
           <div className="p-5 border-b border-[var(--line)] flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Bell size={18} className="text-[var(--brass)]" aria-hidden="true" />
+              <Bell size={18} className="text-[var(--brass-text)]" aria-hidden="true" />
               <div>
                 <h2 id={titleId} className="text-base font-bold">{choosing ? 'Choose notifications' : 'Notifications'}</h2>
                 {!choosing && <p className="text-xs text-[var(--muted)]">{unread} unread</p>}
@@ -185,16 +185,16 @@ export default function NotificationDrawer() {
             <div className="flex items-center gap-1">
               {!choosing && unread > 0 && (
                 <button type="button" onClick={() => markRead(notifications.filter(n => !n.read).map(n => n.id))}
-                  className="p-1.5 text-xs font-semibold rounded-lg hover:bg-[var(--elevated)] flex items-center gap-1">
+                  className="btn-quiet px-2 text-xs font-semibold">
                   <CheckCheck size={15} aria-hidden="true" /> Mark all read
                 </button>
               )}
               {!choosing && (
-                <button type="button" onClick={() => setChoosing(true)} className="p-1.5 rounded-lg hover:bg-[var(--elevated)]" aria-label="Choose notifications">
+                <button type="button" onClick={() => setChoosing(true)} className="btn-quiet btn-icon" aria-label="Choose notifications">
                   <Settings2 size={16} aria-hidden="true" />
                 </button>
               )}
-              <button type="button" onClick={() => setDrawerOpen(false)} className="p-1.5 rounded-lg hover:bg-[var(--elevated)]" aria-label="Close">
+              <button type="button" onClick={() => setDrawerOpen(false)} className="btn-quiet btn-icon" aria-label="Close">
                 <X size={18} aria-hidden="true" />
               </button>
             </div>
@@ -206,7 +206,7 @@ export default function NotificationDrawer() {
                 <div className="flex items-center gap-2">
                   {(['all', 'unread'] as const).map(f => (
                     <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
-                      className={`option-state px-3 py-1 min-h-11 text-xs font-bold rounded-lg ${filter === f ? '' : 'text-[var(--muted)]'}`}>
+                      className={`option-state px-3 py-1 min-h-11 text-xs font-medium rounded-lg border border-transparent ${filter === f ? '' : 'text-[var(--muted)]'}`}>
                       {f === 'all' ? `All (${notifications.length})` : `Unread (${unread})`}
                     </button>
                   ))}
@@ -215,8 +215,7 @@ export default function NotificationDrawer() {
                   type="button"
                   aria-pressed={groupedView}
                   onClick={() => setGroupedView(prev => !prev)}
-                  className={`option-state px-3 py-1 min-h-11 text-xs font-bold rounded-lg ${groupedView ? '' : 'text-[var(--muted)]'}`}
-                >
+                                    className={`option-state px-3 py-1 min-h-11 text-xs font-medium rounded-lg border border-transparent ${groupedView ? '' : 'text-[var(--muted)]'}`}>
                   Group by type
                 </button>
               </div>
@@ -235,7 +234,7 @@ export default function NotificationDrawer() {
                     <div className="space-y-2">
                       {group.items.map(n => (
                         <button key={n.id} type="button" onClick={() => open(n)}
-                          className={`w-full text-left p-4 rounded-xl border transition-colors ${n.read ? 'border-[var(--line)] opacity-80' : 'border-[var(--brass)] bg-[var(--brass-soft)]'}`}>
+                          className={`w-full text-start p-4 rounded-xl border transition-colors ${n.read ? 'border-[var(--line)] opacity-80' : 'border-[var(--brass)] bg-[var(--brass-soft)]'}`}>
                           <div className="flex items-start gap-3">
                             <span className="p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] shrink-0"><KindIcon kind={n.kind} /></span>
                             <span className="flex-1 min-w-0">
@@ -253,7 +252,7 @@ export default function NotificationDrawer() {
                 )) : shown.map(n => (
                   <li key={n.id}>
                     <button type="button" onClick={() => open(n)}
-                      className={`w-full text-left p-4 rounded-xl border transition-colors ${n.read ? 'border-[var(--line)] opacity-80' : 'border-[var(--brass)] bg-[var(--brass-soft)]'}`}>
+                      className={`w-full text-start p-4 rounded-xl border transition-colors ${n.read ? 'border-[var(--line)] opacity-80' : 'border-[var(--brass)] bg-[var(--brass-soft)]'}`}>
                       <div className="flex items-start gap-3">
                         <span className="p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] shrink-0"><KindIcon kind={n.kind} /></span>
                         <span className="flex-1 min-w-0">
@@ -264,7 +263,7 @@ export default function NotificationDrawer() {
                           <span className="block text-xs text-[var(--muted)] mt-1 leading-relaxed">{n.message}</span>
                           <span className="mt-2 flex items-center justify-between text-xs text-[var(--muted)]">
                             <span>{formatDistanceToNow(new Date(n.createdAt), { addSuffix: true })}</span>
-                            {n.linkTab && <span className="font-bold flex items-center gap-0.5">View <ArrowRight size={10} aria-hidden="true" /></span>}
+                            {n.linkTab && <span className="font-bold flex items-center gap-0.5">View <ArrowRight size={10} aria-hidden="true" className="rtl:rotate-180" /></span>}
                           </span>
                         </span>
                       </div>

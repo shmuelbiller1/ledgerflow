@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { getDb } from '../db/firestore';
 import type { Firestore, Transaction, Query } from '../db/firestore';
 import { writeAuditLogStrict } from '../http/serverKit';
-import { deriveScopedOperationKey, executeIdempotent } from '../utils/idempotency';
+import { deriveScopedOperationKey, executeIdempotent, requestPayloadHash } from '../utils/idempotency';
 import {
   platformGrantActive,
   platformGrantCoversWorkspace,
@@ -14,6 +14,7 @@ import {
   type PlatformGrantScope,
 } from '../../lib/entitlements';
 import { sortLongestFirst, mirrorForOutcome } from './platformGrantMirror';
+import { aiCreditsMirrorUpdate, validateGrantAiCredits } from './platformGrantCredits';
 export { mirrorForOutcome } from './platformGrantMirror';
 
 /**
@@ -50,6 +51,7 @@ function grantFromDoc(id: string, data: Record<string, unknown>): PlatformGrantR
     ...(Array.isArray(data.workspaceIds) ? { workspaceIds: data.workspaceIds.map(String) } : {}),
     reason: String(data.reason || ''),
     ...(typeof data.purpose === 'string' ? { purpose: data.purpose } : {}),
+    ...(typeof data.aiCredits === 'number' && Number.isSafeInteger(data.aiCredits) && data.aiCredits > 0 ? { aiCredits: data.aiCredits } : {}),
     grantedBy: (data.grantedBy as PlatformGrantActor) || { uid: '', email: '' },
     grantedAt: String(data.grantedAt || ''),
     expiresAt: typeof data.expiresAt === 'string' ? data.expiresAt : null,
@@ -198,13 +200,13 @@ export async function workspaceBillingBypassed(
   return (await workspaceGrantState(db, wsData, workspaceId, now, t)).bypassed;
 }
 
-type OwnedWorkspace = { id: string; ref: ReturnType<ReturnType<Firestore['collection']>['doc']>; data: () => Record<string, unknown> };
+export type OwnedWorkspace = { id: string; ref: ReturnType<ReturnType<Firestore['collection']>['doc']>; data: () => Record<string, unknown> };
 
 /**
  * Workspaces a person owns: created by them, or co-owned through `roles` (same rule as ACC-1).
  * Reads go through `t` when called inside a transaction.
  */
-async function ownedWorkspaces(db: Firestore, uid: string, t?: Transaction): Promise<OwnedWorkspace[]> {
+export async function ownedWorkspaces(db: Firestore, uid: string, t?: Transaction): Promise<OwnedWorkspace[]> {
   const [created, joined] = await Promise.all([
     readQuery(db, db.collection('workspaces').where('uid', '==', uid), t),
     readQuery(db, db.collection('workspaces').where('members', 'array-contains', uid), t),
@@ -217,7 +219,7 @@ async function ownedWorkspaces(db: Firestore, uid: string, t?: Transaction): Pro
   return [...byId.values()];
 }
 
-function coveredWorkspaces(
+export function coveredWorkspaces(
   owned: OwnedWorkspace[],
   scope: PlatformGrantScope,
   workspaceIds: string[] | undefined,
@@ -239,6 +241,8 @@ export interface CreateGrantInput {
   workspaceIds?: string[];
   reason: string;
   purpose?: string;
+  /** Explicit AI credits for the grant month (B3); validated against the safety ceiling. */
+  aiCredits?: number;
   expiresAt?: string | null;
   /**
    * The requested expiry POLICY, kept separate from the computed `expiresAt` (review P2): the
@@ -281,6 +285,7 @@ export async function createPlatformGrant(
 ): Promise<CreateGrantResult> {
   const reason = String(input.reason || '').trim();
   if (!reason) throw httpError(400, 'A reason is required for every access grant');
+  const aiCredits = validateGrantAiCredits(input.aiCredits);
   if (input.kind === 'complimentary' && !input.level) {
     throw httpError(400, 'Choose which plan level the complimentary grant gives');
   }
@@ -316,6 +321,7 @@ export async function createPlatformGrant(
       uid: input.uid, kind: input.kind, level: input.level ?? null, scope,
       workspaceIds: scope === 'selected_workspaces' ? (input.workspaceIds || []).map(String) : null,
       reason, purpose: input.purpose ? String(input.purpose) : null,
+      aiCredits: aiCredits ?? null,
       durationDays: input.durationDays ?? null,
       expiresAt: input.durationDays ? null : (input.expiresAt ?? null),
     })).digest('hex');
@@ -343,6 +349,7 @@ export async function stagePlatformGrant(
 ): Promise<CreateGrantResult> {
   const now = new Date();
   const nowIso = now.toISOString();
+  const aiCredits = validateGrantAiCredits(input.aiCredits);
   // CodeQL (js/unsafe-random): identifiers generated here must come from the CSPRNG even though
   // this id is a document key rather than a secret — unpredictable ids are the house rule.
   const grantId = `${GRANT_ID_PREFIX}${now.getTime().toString(36)}_${randomBytes(6).toString('hex')}`;
@@ -356,6 +363,7 @@ export async function stagePlatformGrant(
     ...(scope === 'selected_workspaces' ? { workspaceIds: (input.workspaceIds || []).map(String) } : {}),
     reason,
     ...(input.purpose ? { purpose: String(input.purpose) } : {}),
+    ...(aiCredits !== undefined ? { aiCredits } : {}),
     grantedBy: actor,
     grantedAt: nowIso,
     expiresAt: input.expiresAt ?? null,
@@ -406,6 +414,7 @@ export async function stagePlatformGrant(
       // (review P2), so it resolves exactly like the resolver.
       const coveringNow = [...coveringPerWs[i].filter(g => g.id !== grantId), grant];
       const update = mirrorForOutcome(before, coveringNow, null, nowIso);
+      Object.assign(update, aiCreditsMirrorUpdate(before, coveringNow, now));
       if (before.bypassBilling === true && !before.bypassBillingGrantId && before.legacyBypassBilling !== true) {
         // Preserve a pre-#1335 bypass across this grant's lifecycle (review): revoking the grant
         // must not silently take away access no grant ever gave.
@@ -449,9 +458,10 @@ async function endGrant(
   reason: string,
   now: Date,
   onHandled: 'throw' | 'skip' = 'throw',
+  operationId?: string,
 ): Promise<RevokeGrantResult | null> {
   const nowIso = now.toISOString();
-  return db.runTransaction(async t => {
+  const mutation = async (t: Transaction): Promise<RevokeGrantResult | null> => {
     // reads first: the grant, the owned set, the remaining active grants, then the workspace rows
     const ref = db.collection('platformGrants').doc(grantId);
     const snap = await t.get(ref);
@@ -505,12 +515,13 @@ async function endGrant(
       if (!snap2.exists) continue;
       const doc = covered[i];
       const before = snap2.data()!;
-      if (before.bypassBilling !== true && before.bypassBillingGrantId === undefined) continue;
+      if (before.bypassBilling !== true && before.bypassBillingGrantId === undefined && before.aiCreditsGrantSource !== 'platform_grant' && grant.aiCredits === undefined) continue;
       const stillCovering = coveringPerWs[i];
       // The same deterministic mirror rule as creation: bypass AND plan meter both recomputed
       // from the remaining grants (review P1: a remaining tester must not keep the ended
       // complimentary grant's Enterprise meter).
       const update2 = mirrorForOutcome(before, stillCovering, endedPlan, nowIso);
+      Object.assign(update2, aiCreditsMirrorUpdate(before, stillCovering, now, grant.aiCredits !== undefined));
       t.update(doc.ref, update2);
       await writeAuditLogStrict(actor?.uid || 'system', actor?.email || '', 'PLATFORM_GRANT_REVOKED',
         `${mode === 'expired' ? 'Expired' : 'Revoked'} grant ${grantId} for ${grant.email || grant.uid}${reason ? `: ${reason}` : ''}`,
@@ -522,7 +533,19 @@ async function endGrant(
       `${mode === 'expired' ? 'Expired' : 'Revoked'} ${grant.kind} grant for ${grant.email || grant.uid}${reason ? `: ${reason}` : ''}`,
       'system', { grant }, { ...grant, status: mode, revokeReason: reason }, t);
     return outcome;
-  });
+  };
+  if (operationId?.trim()) {
+    const operationType = mode === 'revoked' ? 'PLATFORM_GRANT_REVOKE' : 'PLATFORM_GRANT_EXPIRE';
+    return executeIdempotent(
+      deriveScopedOperationKey('system', operationType, operationId.trim()),
+      {
+        actor: actor?.uid || 'system', workspaceId: 'system', operationType, db,
+        payloadHash: requestPayloadHash({ grantId, mode, reason }),
+      },
+      mutation,
+    );
+  }
+  return db.runTransaction(mutation);
 }
 
 /** Revoke an active grant with a reason (B3: extend/expire/revoke are explicit, audited actions). */
@@ -531,10 +554,11 @@ export async function revokePlatformGrant(
   actor: PlatformGrantActor,
   grantId: string,
   reason: string,
+  operationId?: string,
 ): Promise<RevokeGrantResult> {
   const trimmed = String(reason || '').trim();
   if (!trimmed) throw httpError(400, 'A reason is required to revoke access');
-  const result = await endGrant(db, actor, grantId, 'revoked', trimmed, new Date());
+  const result = await endGrant(db, actor, grantId, 'revoked', trimmed, new Date(), 'throw', operationId);
   // `onHandled: 'throw'` guarantees a result; the guard keeps the type honest.
   if (!result) throw httpError(409, 'This grant is already ended');
   return result;
@@ -547,14 +571,17 @@ export async function extendPlatformGrant(
   grantId: string,
   expiresAt: string | null,
   reason?: string,
+  operationId?: string,
 ): Promise<PlatformGrantRecord> {
-  const end = expiresAt ? Date.parse(expiresAt) : null;
-  if (expiresAt && (!Number.isFinite(end) || end! <= Date.now())) {
-    throw httpError(400, 'The new expiry must be a valid future date (or null for no expiry)');
-  }
   const reasonSuffix = reason && String(reason).trim() ? ` (${String(reason).trim()})` : '';
   const now = new Date();
-  return db.runTransaction(async t => {
+  const mutation = async (t: Transaction): Promise<PlatformGrantRecord> => {
+    // The future-date rule applies to new executions only: a committed extension replayed after
+    // its requested expiry has passed must still return its recorded success (review P2).
+    const end = expiresAt ? Date.parse(expiresAt) : null;
+    if (expiresAt && (!Number.isFinite(end) || end! <= Date.now())) {
+      throw httpError(400, 'The new expiry must be a valid future date (or null for no expiry)');
+    }
     const ref = db.collection('platformGrants').doc(grantId);
     const snap = await t.get(ref);
     if (!snap.exists) throw httpError(404, 'No such access grant');
@@ -583,10 +610,11 @@ export async function extendPlatformGrant(
       if (!snap2.exists) continue;
       const doc = covered[i];
       const before = snap2.data()!;
-      if (before.bypassBilling !== true && before.bypassBillingGrantId === undefined) continue;
+      if (before.bypassBilling !== true && before.bypassBillingGrantId === undefined && before.aiCreditsGrantSource !== 'platform_grant' && grant.aiCredits === undefined) continue;
       const covering = [...coveringPerWs[i], after];
-      if (!covering.length && before.bypassBillingGrantId !== grantId) continue;
+      if (!covering.length && before.bypassBillingGrantId !== grantId && before.aiCreditsGrantSource !== 'platform_grant') continue;
       const update2 = mirrorForOutcome(before, covering, null, nowIso);
+      Object.assign(update2, aiCreditsMirrorUpdate(before, covering, now, grant.aiCredits !== undefined));
       t.update(doc.ref, update2);
       await writeAuditLogStrict(actor.uid, actor.email, 'PLATFORM_GRANT_EXTENDED',
         `Extended grant ${grantId} for ${grant.email || grant.uid} to ${expiresAt || 'no expiry'}${reasonSuffix}`,
@@ -596,7 +624,18 @@ export async function extendPlatformGrant(
       `Extended grant ${grantId} for ${grant.email || grant.uid} to ${expiresAt || 'no expiry'}${reasonSuffix}`,
       'system', { expiresAt: grant.expiresAt ?? null }, { expiresAt }, t);
     return after;
-  });
+  };
+  if (operationId?.trim()) {
+    return executeIdempotent(
+      deriveScopedOperationKey('system', 'PLATFORM_GRANT_EXTEND', operationId.trim()),
+      {
+        actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_GRANT_EXTEND', db,
+        payloadHash: requestPayloadHash({ grantId, expiresAt, reason: reason?.trim() || null }),
+      },
+      mutation,
+    );
+  }
+  return db.runTransaction(mutation);
 }
 
 /**
@@ -611,10 +650,11 @@ export async function applyPlanOverride(
   target: { uid: string; email: string },
   fields: { bypassBilling: boolean; plan: string },
   reason: string,
-): Promise<{ workspaces: { id: string; name: string }[]; revokedGrants: string[] }> {
+  operationId?: string,
+): Promise<{ workspaces: { id: string; name: string }[]; revokedGrants: string[]; stillBilled: string[] }> {
   const now = new Date();
   const nowIso = now.toISOString();
-  return db.runTransaction(async t => {
+  const mutation = async (t: Transaction) => {
     // reads first: the person's grants, their owned workspaces, then the workspace rows
     const grantsSnap = await readQuery(db, db.collection('platformGrants').where('uid', '==', target.uid), t);
     const active = grantsSnap.docs
@@ -641,14 +681,16 @@ export async function applyPlanOverride(
         { grant: g }, { ...g, status: 'revoked', revokeReason: reason }, t);
     }
 
-    const outcome = { workspaces: [] as { id: string; name: string }[], revokedGrants: active.map(g => g.id) };
+    const outcome = { workspaces: [] as { id: string; name: string }[], revokedGrants: active.map(g => g.id), stillBilled: [] as string[] };
     for (const [i, snap] of snaps.entries()) {
       if (!snap.exists) continue;
       const doc = owned[i];
       const before = snap.data()!;
       const lead = coveringPerWs[i][0] || null;
+      const creditUpdate = aiCreditsMirrorUpdate(before, coveringPerWs[i], now, active.some(g => g.aiCredits !== undefined));
       const update = {
         ...fields,
+        ...creditUpdate,
         // The override decides this person's access, but a co-owner's still-covering grant keeps
         // the workspace mirror bypassed — the flag TeamSettings reads must stay truthful.
         bypassBilling: fields.bypassBilling || lead !== null,
@@ -663,10 +705,23 @@ export async function applyPlanOverride(
       await writeAuditLogStrict(actor.uid, actor.email, 'ADMIN_ACCESS_GIVEN',
         `Gave ${fields.plan} access to ${target.email}: ${reason}`,
         doc.id, before, { ...before, ...update }, t);
-      outcome.workspaces.push({ id: doc.id, name: String(before.name || doc.id) });
+      const name = String(before.name || doc.id);
+      outcome.workspaces.push({ id: doc.id, name });
+      if (before.stripeSubscriptionId) outcome.stillBilled.push(name);
     }
     return outcome;
-  });
+  };
+  if (operationId?.trim()) {
+    return executeIdempotent(
+      deriveScopedOperationKey('system', 'PLATFORM_PLAN_OVERRIDE', operationId.trim()),
+      {
+        actor: actor.uid, workspaceId: 'system', operationType: 'PLATFORM_PLAN_OVERRIDE', db,
+        payloadHash: requestPayloadHash({ uid: target.uid, fields, reason }),
+      },
+      mutation,
+    );
+  }
+  return db.runTransaction(mutation);
 }
 
 /**

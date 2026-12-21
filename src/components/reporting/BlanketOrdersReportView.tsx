@@ -107,7 +107,7 @@ export function BlanketOrdersPanel({
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <p className="text-sm">{reportText('r.as-of-2', 'As of')} <b>{asOf}</b></p>
-      <button type="button" className="btn-secondary min-h-11 px-3" disabled={loading || Boolean(partial) || !review.rows.length} onClick={() => downloadCsv(
+      <button type="button" className="btn-tonal min-h-11 px-3" disabled={loading || Boolean(partial) || !review.rows.length} onClick={() => downloadCsv(
         `blanket-purchase-orders-${asOf}.csv`, BLANKET_CSV_HEADERS, blanketCsvRows(review),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
@@ -240,7 +240,7 @@ export function BlanketOrdersPanel({
               canEdit && (
                 <button
                   type="button"
-                  className="btn-secondary min-h-11 px-3"
+                  className="btn-tonal min-h-11 px-3"
                   onClick={() => {
                     const order = scopedOrders.find((o) => o.id === row.poId)!;
                     return saveBlanket(order, null, `${row.poNumber} is no longer marked as a blanket order`);
@@ -289,7 +289,7 @@ export function BlanketOrdersPanel({
             <input
               aria-label={fill(reportText('r.last-valid-day-of-0', 'Last valid day of {0}'), { 0: order.poNumber })}
               type="date"
-              className={field}
+              className={['input-field', field].filter(Boolean).join(' ')}
               value={drafts[order.id]?.validUntil || ''}
               disabled={!canEdit}
               onChange={(event) => changeDraft(order.id, 'validUntil', event.target.value)}
@@ -305,7 +305,7 @@ export function BlanketOrdersPanel({
               type="number"
               min="0"
               step="0.01"
-              className={field}
+              className={['input-field', field].filter(Boolean).join(' ')}
               placeholder={reportText('r.order-total-2', 'order total')}
               value={drafts[order.id]?.cap || ''}
               disabled={!canEdit}
@@ -320,7 +320,7 @@ export function BlanketOrdersPanel({
             <>
               <button
                 type="button"
-                className="btn-secondary min-h-11 px-3"
+                className="btn-tonal min-h-11 px-3"
                 disabled={!canEdit}
                 onClick={() => inBackground(mark(order, drafts[order.id]?.validUntil || '', drafts[order.id]?.cap || ''))}
               >

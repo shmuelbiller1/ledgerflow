@@ -101,10 +101,10 @@ export default function RecurringTransactionsView() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'active': return 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20';
-      case 'paused': return 'text-amber-500 bg-amber-500/10 border-amber-500/20';
-      case 'completed': return 'text-zinc-500 dark:text-zinc-400 bg-zinc-500/10 border-zinc-500/20';
-      default: return 'text-zinc-500 dark:text-zinc-400 bg-zinc-500/10 border-zinc-500/20';
+      case 'active': return 'text-[var(--pos)] bg-[var(--pos)]/10 border-[var(--pos)]/30/20';
+      case 'paused': return 'text-[var(--warn)] bg-[var(--warn)]/10 border-[var(--warn-line)]/20';
+      case 'completed': return 'text-[var(--muted)] dark:text-[var(--faint)] bg-[var(--muted)]/10 border-[var(--line)]/20';
+      default: return 'text-[var(--muted)] dark:text-[var(--faint)] bg-[var(--muted)]/10 border-[var(--line)]/20';
     }
   };
 
@@ -120,28 +120,28 @@ export default function RecurringTransactionsView() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between p-6 border-b border-[var(--line)] bg-[var(--surface)] gap-4">
         <div className="flex items-center gap-4">
-          <div className="h-12 w-12 bg-indigo-500/10 text-indigo-500 rounded-xl flex items-center justify-center">
+          <div className="h-12 w-12 bg-[var(--brass)]/10 text-[var(--brass-text)] rounded-xl flex items-center justify-center">
             <RefreshCw aria-hidden="true" size={24} />
           </div>
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Recurring Transactions</h1>
-            <p className="text-zinc-500 dark:text-zinc-400 text-sm">Automate your regular invoices, bills, and journal entries</p>
+            <p className="text-[var(--muted)] dark:text-[var(--faint)] text-sm">Automate your regular invoices, bills, and journal entries</p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="relative group">
-            <Search aria-hidden="true" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 group-focus-within:text-indigo-500 transition-colors" />
+            <Search aria-hidden="true" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--faint)] group-focus-within:text-[var(--brass-text)] transition-colors" />
             <input aria-label="Search recurring templates"
               type="text"
               placeholder="Search templates..."
-              className="pl-10 pr-4 py-2 bg-[var(--bg)] border border-[var(--line)] rounded-lg text-sm w-full md:w-64 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+              className="input-field pl-10 pr-4 py-2 bg-[var(--bg)] border border-[var(--line)] rounded-lg text-sm w-full md:w-64 focus:ring-2 focus:ring-[var(--focus)] focus:border-[var(--focus)] outline-none transition-all"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-[220px]">
+          <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] max-w-[220px]">
             <Plus size={12} className="inline" aria-hidden="true" /> New recurring invoice: create an invoice in Sales and choose "Recurring".
           </p>
         </div>
@@ -161,24 +161,24 @@ export default function RecurringTransactionsView() {
       {!capped && recurring.length > 0 && (
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 p-6 bg-[var(--bg)]">
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase font-bold tracking-wider mb-1">Active Rules</p>
+          <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] uppercase font-bold tracking-wider mb-1">Active Rules</p>
           <p className="text-2xl font-bold text-[var(--text)]">{recurring.filter(r => r.isActive).length}</p>
         </div>
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase font-bold tracking-wider mb-1">Monthly Volume</p>
-          <p className="text-2xl font-bold text-emerald-500">
+          <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] uppercase font-bold tracking-wider mb-1">Monthly Volume</p>
+          <p className="text-2xl font-bold text-[var(--pos)]">
             {formatCurrency(recurring.filter(r => r.isActive && r.frequency === 'monthly').reduce((acc, curr) => acc + (curr.amountCents || 0), 0))}
           </p>
         </div>
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase font-bold tracking-wider mb-1">Next 7 Days</p>
-          <p className="text-2xl font-bold text-indigo-500">
+          <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] uppercase font-bold tracking-wider mb-1">Next 7 Days</p>
+          <p className="text-2xl font-bold text-[var(--brass-text)]">
             {recurring.filter(r => r.isActive && r.nextOccurrence && new Date(r.nextOccurrence) <= addDays(new Date(), 7)).length}
           </p>
         </div>
         <div className="bg-[var(--surface)] p-4 rounded-xl border border-[var(--line)]">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 uppercase font-bold tracking-wider mb-1">Total Automated</p>
-          <p className="text-2xl font-bold text-zinc-500 dark:text-zinc-400">{recurring.length}</p>
+          <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] uppercase font-bold tracking-wider mb-1">Total Automated</p>
+          <p className="text-2xl font-bold text-[var(--muted)] dark:text-[var(--faint)]">{recurring.length}</p>
         </div>
       </div>
       )}
@@ -192,17 +192,17 @@ caption={"Recurring Transactions"}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left border-collapse"}
 headRowClassName={''}
-headerRowClassName={"bg-[var(--bg)]/50 text-xs uppercase font-bold text-zinc-500 dark:text-zinc-400 tracking-widest border-b border-[var(--line)]"}
+headerRowClassName={"bg-[var(--bg)]/50 text-xs uppercase font-bold text-[var(--muted)] dark:text-[var(--faint)] tracking-widest border-b border-[var(--line)]"}
 bodyClassName={"divide-y divide-[var(--line)]"}
 rows={filteredRecurring}
 rowKey={rule => rule.id}
 rowHeaderClassName={'font-normal text-start'}
-rowClassName={rule => cn("hover:bg-zinc-500/5 transition-colors group", focusedId === rule.id && "ring-2 ring-inset ring-[var(--brass)]")}
+rowClassName={rule => cn("hover:bg-[var(--muted)]/5 transition-colors group", focusedId === rule.id && "ring-2 ring-inset ring-[var(--brass)]")}
 rowProps={rule => ({ "id": recordElementId('recurring', rule.id), "aria-current": focusedId === rule.id ? 'true' : undefined })}
 emptyRow={<tr>
                   <td colSpan={7}>
                     {loading ? <LoadingState what="recurring schedules" /> : (
-                      <div className="px-6 py-12 text-center text-zinc-500 dark:text-zinc-400">
+                      <div className="px-6 py-12 text-center text-[var(--muted)] dark:text-[var(--faint)]">
                         <RefreshCw aria-hidden="true" size={48} className="mx-auto mb-4 opacity-10" />
                         <p className="text-sm font-medium">No schedule matches the search</p>
                         <p className="mt-2 text-xs">Try other words, or clear the search to see all {recurring.length}.</p>
@@ -212,7 +212,7 @@ emptyRow={<tr>
                 </tr>}
 columns={[
 { header: reportText('r.col-template-description', 'Template Description'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-lg bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 flex items-center justify-center shrink-0">
+                      <div className="h-8 w-8 rounded-lg bg-[var(--muted)]/10 text-[var(--muted)] dark:text-[var(--faint)] flex items-center justify-center shrink-0">
                         {(rule.type === 'invoice' || rule.invoiceTemplate || rule.template?.tags?.includes('invoice')) ? <FileText aria-hidden="true" size={16} aria-label="Invoice" />
                           : rule.type === 'bill' ? <Receipt aria-hidden="true" size={16} aria-label="Bill" /> : <DollarSign aria-hidden="true" size={16} aria-label="Entry" />}
                       </div>
@@ -221,11 +221,11 @@ columns={[
                           validate={v => (String(v).trim() ? null : 'A schedule needs a name')}
                           onSave={v => updateEntity('recurring', rule.id, { description: String(v) }, 'Name saved')}
                           className="text-sm font-semibold text-[var(--text)]" />
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400">{rule.payee || 'Internal Transfer'}</p>
+                        <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">{rule.payee || 'Internal Transfer'}</p>
                       </div>
                     </div>) },
 { header: reportText('r.frequency', 'Frequency'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm text-[var(--text)]">
-                      <Clock aria-hidden="true" size={14} className="text-zinc-400" />
+                      <Clock aria-hidden="true" size={14} className="text-[var(--faint)]" />
                       <InlineEdit kind="select" value={rule.frequency} label={`How often ${rule.description} runs`} canEdit={canEdit}
                         options={FREQUENCIES.map(f => ({ value: f, label: getFrequencyLabel(f) }))} display={getFrequencyLabel(rule.frequency)}
                         onSave={v => updateEntity('recurring', rule.id, { frequency: String(v) as RecurringTransaction['frequency'] }, 'Saved')} />
@@ -233,7 +233,7 @@ columns={[
 { header: reportText('r.col-last-run', 'Last Run'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<p className="text-sm text-[var(--text)]">
                       {rule.lastOccurrence ? format(parseISO(rule.lastOccurrence), 'MMM dd, yyyy') : 'Never'}
                     </p>) },
-{ header: reportText('r.col-next-occurrence', 'Next Occurrence'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm font-medium text-indigo-500">
+{ header: reportText('r.col-next-occurrence', 'Next Occurrence'), headClassName: "px-6 py-4", className: "px-6 py-4", cell: rule => (<div className="flex items-center gap-2 text-sm font-medium text-[var(--brass-text)]">
                       <Calendar aria-hidden="true" size={14} />
                       {/* the next date also sets the day of the month it keeps to */}
                       <InlineEdit kind="date" value={rule.nextOccurrence} label={`Next date of ${rule.description}`} canEdit={canEdit}
@@ -258,12 +258,12 @@ columns={[
 { header: <span className="sr-only">Actions</span>, headClassName: "px-6 py-4 w-20", className: "px-6 py-4", cell: rule => (canEdit && (
                       <div className="flex items-center justify-end gap-2">
                         <button type="button" onClick={() => togglePause(rule)}
-                          className="p-1.5 text-zinc-400 hover:text-indigo-500 hover:bg-indigo-500/10 rounded-lg transition-all"
+                          className="p-1.5 text-[var(--faint)] hover:text-[var(--brass-text)] hover:bg-[var(--brass)]/10 rounded-lg transition-all"
                           aria-label={rule.isActive ? `Pause ${rule.description}` : `Resume ${rule.description}`} title={rule.isActive ? 'Pause' : 'Resume'}>
                           {rule.isActive ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
                         </button>
                         <button type="button" onClick={() => remove(rule)}
-                          className="p-1.5 text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all"
+                          className="p-1.5 text-[var(--faint)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-all"
                           aria-label={`Delete ${rule.description}`} title="Delete">
                           <Trash2 size={16} aria-hidden="true" />
                         </button>

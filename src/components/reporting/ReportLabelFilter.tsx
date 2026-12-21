@@ -6,7 +6,7 @@ import type { ReportLabelFilterValue } from '../../lib/reportLabelScope';
 import { useReportText } from './useReportText';
 
 
-const field = 'bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--brass)] outline-none text-[var(--text)] normal-case tracking-normal';
+const field = 'bg-[var(--ink)] min-h-11 min-w-0 w-full border border-[var(--line)] text-xs font-semibold px-2 py-1 rounded-md focus-visible:ring-2 focus-visible:ring-[var(--focus)] outline-none text-[var(--text)] normal-case tracking-normal';
 
 /**
  * EU-E4: the label filter a report shows when it can honour it — one of the workspace's labels (not Category) and
@@ -29,13 +29,13 @@ export function useReportLabelFilter(): { filter: ReportLabelFilterValue | null;
   const control = (
     <div data-filter-group data-testid="report-label-filter" className="flex min-w-0 flex-col gap-1 text-xs font-bold text-[var(--text)]">
       <label htmlFor={`${formId}-label-kind`}>{reportText('r.label', 'Label')}</label>
-      <select id={`${formId}-label-kind`} aria-label={reportText('r.label-kind', 'Label kind')} value={dimensionId} onChange={e => { setDimensionId(e.target.value); setValue(''); }} className={field}>
+      <select id={`${formId}-label-kind`} aria-label={reportText('r.label-kind', 'Label kind')} value={dimensionId} onChange={e => { setDimensionId(e.target.value); setValue(''); }} className={['input-field', field].filter(Boolean).join(' ')}>
         <option value="">{reportText('r.all', 'All')}</option>
         {labels.map(d => <option key={d.id} value={d.id}>{displayDimensionName(d)}</option>)}
       </select>
       {label && <>
         <label htmlFor={`${formId}-label-value`}>{reportText('r.label-value', 'Label value')}</label>
-        <input id={`${formId}-label-value`} aria-label={reportText('r.label-value', 'Label value')} list={`${formId}-label-values`} value={value} onChange={e => setValue(e.target.value)} placeholder={reportText('r.e-g-tel-aviv', 'e.g. Tel Aviv')} className={field} />
+        <input id={`${formId}-label-value`} aria-label={reportText('r.label-value', 'Label value')} list={`${formId}-label-values`} value={value} onChange={e => setValue(e.target.value)} placeholder={reportText('r.e-g-tel-aviv', 'e.g. Tel Aviv')} className={['input-field', field].filter(Boolean).join(' ')} />
         <datalist id={`${formId}-label-values`}>{values.map(v => <option key={v.id} value={v.description} />)}</datalist>
       </>}
     </div>

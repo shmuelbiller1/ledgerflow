@@ -70,10 +70,10 @@ export default function IlSelfEmploymentNiReportView() {
 
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">{reportText('r.check-a-date', 'Check a date')}
-          <input aria-label={reportText('r.check-date', 'Check date')} type="date" value={date} onChange={e => setDate(e.target.value)} className="min-h-11 border rounded px-3 bg-[var(--panel)]" />
+          <input aria-label={reportText('r.check-date', 'Check date')} type="date" value={date} onChange={e => setDate(e.target.value)} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)]" />
         </label>
         <label className="flex flex-col gap-1 text-sm">{reportText('r.income-a-month', 'Income a month (₪)')}
-          <input aria-label={reportText('r.monthly-income', 'Monthly income')} inputMode="decimal" value={income} onChange={e => setIncome(e.target.value)} className="min-h-11 border rounded px-3 bg-[var(--panel)] w-40" />
+          <input aria-label={reportText('r.monthly-income', 'Monthly income')} inputMode="decimal" value={income} onChange={e => setIncome(e.target.value)} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] w-40" />
         </label>
         <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('il-self-employment-national-insurance', CSV_HEADERS, IL_SELF_EMPLOYMENT_NI_ROWS.map(r => [r.validFrom, r.validTo || '', String(r.minMonthlyIncomeCents), String(r.reducedBandCeilingCents), String(r.maxMonthlyIncomeCents), pct(r.niReducedBp), pct(r.niFullBp), pct(r.healthReducedBp), pct(r.healthFullBp), r.publishedMinMonthlyAdvanceCents === undefined ? '' : String(r.publishedMinMonthlyAdvanceCents), r.publishedMaxMonthlyAdvanceCents === undefined ? '' : String(r.publishedMaxMonthlyAdvanceCents), r.source.url, r.source.retrieved, r.note, taxCapabilityCsvValue('israel-self-employment-ni')]))}>
           {reportText('r.export-csv', 'Export CSV')}

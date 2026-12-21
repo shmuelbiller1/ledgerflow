@@ -24,8 +24,8 @@ export default function TeamSettings() {
 function ScopedTeamSettings() {
   const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
   const workspaceId = currentWorkspace?.id || 'default_workspace';
-  // same seat rule as the server (ACC-1): the plan's seats, at least 5; free access given by LedgerFlow has no cap
-  const maxSeats = currentWorkspace?.maxSeats || Math.max(5, planFor(currentWorkspace?.plan).limits.seats);
+  // same seat rule as the server (ACC-1, CR5): the plan's seats (Free 1); free access given by LedgerFlow has no cap
+  const maxSeats = currentWorkspace?.maxSeats || planFor(currentWorkspace?.plan).limits.seats;
   const unlimitedSeats = (currentWorkspace as { bypassBilling?: boolean } | undefined)?.bypassBilling === true;
 
   const [members, setMembers] = useState<string[]>([]);
@@ -115,7 +115,7 @@ function ScopedTeamSettings() {
 
   const handleSendInvite = async (next: string | number) => {
     const email = String(next).trim();
-    if (isSeatLimitReached) throw new Error(`Workspace seat limit reached (${maxSeats} seats).`);
+    if (isSeatLimitReached) throw new Error(`Workspace seat limit reached (${effectiveSeatLimit} seats).`);
     await request(`/api/v1/workspaces/${workspaceId}/invites`, {
       method: 'POST', body: JSON.stringify({ email, role: selectedRole }),
     }, true);
@@ -191,7 +191,7 @@ function ScopedTeamSettings() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[24px]">
         <div className="space-y-1">
           <h2 className="text-xl font-black text-[var(--text)] tracking-tight flex items-center gap-2">
-            <Users aria-hidden="true" size={22} className="text-indigo-600" />
+            <Users aria-hidden="true" size={22} className="text-[var(--brass-text)]" />
             Workspace Team & Role Management
           </h2>
           <p className="text-xs text-[var(--muted)] max-w-xl">
@@ -203,13 +203,13 @@ function ScopedTeamSettings() {
         <div className="p-4 bg-[var(--ink)]/50 border border-[var(--line)] rounded-2xl shrink-0 space-y-2 min-w-[200px]">
           <div className="flex items-center justify-between text-xs font-bold">
             <span className="text-[var(--muted)] uppercase tracking-wider text-xs">Seat Capacity</span>
-            <span className={isSeatLimitReached ? "text-amber-800 dark:text-amber-300 font-mono" : "text-emerald-800 dark:text-emerald-300 font-mono"}>
+            <span className={isSeatLimitReached ? "text-[var(--warn)] dark:text-[var(--warn)] font-mono" : "text-[var(--pos)] dark:text-[var(--pos)] font-mono"}>
               {activeSeatCount} / {effectiveUnlimited ? 'Unlimited' : effectiveSeatLimit} Used
             </span>
           </div>
           <div className="w-full h-2 bg-[var(--surface)] rounded-full overflow-hidden border border-[var(--line)]">
             <div
-              className={`h-full transition-all ${isSeatLimitReached ? "bg-amber-500" : "bg-indigo-600"}`}
+              className={`h-full transition-all ${isSeatLimitReached ? "bg-[var(--warn)]" : "bg-[var(--brass)]"}`}
               style={percentWidthStyle(effectiveUnlimited ? 100 : effectiveSeatLimit > 0 ? (activeSeatCount / effectiveSeatLimit) * 100 : 0)}
             />
           </div>
@@ -235,7 +235,7 @@ function ScopedTeamSettings() {
       <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can invite new members">
         <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] space-y-5">
           <div className="text-xs font-black uppercase tracking-wider text-[var(--muted)] flex items-center gap-1.5">
-            <UserPlus aria-hidden="true" size={15} className="text-indigo-500" /> Invite Team Member or Accountant
+            <UserPlus aria-hidden="true" size={15} className="text-[var(--brass-text)]" /> Invite Team Member or Accountant
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -250,17 +250,17 @@ function ScopedTeamSettings() {
             }}>
               <input type="email" aria-label="Invite team member email" value={inviteEmail} placeholder="name@example.com"
                 disabled={!canManage || saving || inviting || isSeatLimitReached} onChange={event => { setInviteEmail(event.target.value); setInviteError(''); }}
-                className="min-h-11 flex-1 min-w-0 px-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]" />
+                className="input-field min-h-11 flex-1 min-w-0 px-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]" />
               <button type="submit" disabled={!canManage || saving || inviting || isSeatLimitReached || !inviteEmail.trim()}
                 className="min-h-11 px-4 rounded-xl btn-tonal text-xs font-bold disabled:opacity-50">{inviting ? 'Sending…' : 'Send invite'}</button>
-              {inviteError && <p role="alert" className="absolute -bottom-6 left-0 text-xs text-rose-400">{inviteError}</p>}
+              {inviteError && <p role="alert" className="absolute -bottom-6 left-0 text-xs text-[var(--neg)]">{inviteError}</p>}
             </form> : <p className="sm:col-span-6 text-sm text-[var(--muted)]">Only the workspace owner can invite people.</p>}
 
             <div className="sm:col-span-4">
               <select disabled={!canManage || saving} aria-label="Role for invited team member"
                 value={selectedRole}
                 onChange={(e) => setSelectedRole(e.target.value as WorkspaceRole)}
-                className="w-full px-3 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-indigo-500 capitalize"
+                className="input-field w-full px-3 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--focus)] capitalize"
               >
                 <option value="viewer">Viewer (Read-Only)</option>
                 <option value="bookkeeper">Bookkeeper (Transactions/Invoices)</option>
@@ -274,17 +274,17 @@ function ScopedTeamSettings() {
 
           {/* Selected Role Powers Explainer */}
           <div className="p-4 bg-[var(--ink)]/40 border border-[var(--line)] rounded-2xl space-y-2">
-            <div className="flex items-center justify-between text-xs font-black text-indigo-800 dark:text-indigo-300 uppercase tracking-wider">
+            <div className="flex items-center justify-between text-xs font-black text-[var(--brass-text)] dark:text-[var(--brass-text)] uppercase tracking-wider">
               <span>Role Powers: {ROLE_DESCRIPTIONS[selectedRole].title}</span>
               <Shield aria-hidden="true" size={14} />
             </div>
-            <p className="text-xs text-slate-700 dark:text-slate-300">
+            <p className="text-xs text-[var(--text)]">
               {ROLE_DESCRIPTIONS[selectedRole].summary}
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {ROLE_DESCRIPTIONS[selectedRole].permissions.map((perm) => (
-                <span key={perm} className="px-2 py-0.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-800 dark:text-indigo-300 text-xs font-semibold rounded-md flex items-center gap-1">
-                  <Check aria-hidden="true" size={10} className="text-indigo-800 dark:text-indigo-300" /> {perm}
+                <span key={perm} className="px-2 py-0.5 bg-[var(--brass)]/10 border border-[var(--brass)]/20 text-[var(--brass-text)] dark:text-[var(--brass-text)] text-xs font-semibold rounded-md flex items-center gap-1">
+                  <Check aria-hidden="true" size={10} className="text-[var(--brass-text)] dark:text-[var(--brass-text)]" /> {perm}
                 </span>
               ))}
             </div>
@@ -295,7 +295,7 @@ function ScopedTeamSettings() {
       {/* Pending Invites Section */}
       {invites.length > 0 && (
         <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] space-y-4">
-          <div className="text-xs font-black uppercase tracking-wider text-amber-500 flex items-center gap-2">
+          <div className="text-xs font-black uppercase tracking-wider text-[var(--warn)] flex items-center gap-2">
             <Clock aria-hidden="true" size={16} /> Pending Invitations ({invites.length})
           </div>
 
@@ -305,7 +305,7 @@ function ScopedTeamSettings() {
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold font-mono text-[var(--text)]">{inv.email}</span>
-                    <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                    <span className="px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider bg-[var(--warn)]/10 text-[var(--warn)] border border-[var(--warn-line)]/20">
                       {inv.role}
                     </span>
                   </div>
@@ -317,7 +317,7 @@ function ScopedTeamSettings() {
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleCopyInviteLink(inv.token)}
-                    className="px-2.5 py-1.5 bg-[var(--surface)] border border-[var(--line)] hover:border-indigo-500 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-semibold flex items-center gap-1 transition-all"
+                    className="px-2.5 py-1.5 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-lg text-xs font-semibold flex items-center gap-1 transition-all"
                     title="Copy invite acceptance link"
                   >
                     <Copy aria-hidden="true" size={12} />
@@ -326,7 +326,7 @@ function ScopedTeamSettings() {
                   <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can revoke invites">
                     <button
                       disabled={saving} onClick={() => handleRevokeInvite(inv.id || inv.inviteId || '')}
-                      className="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
+                      className="p-1.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
                       title="Revoke invitation"
                     >
                       <Trash2 aria-hidden="true" size={14} />
@@ -344,12 +344,12 @@ function ScopedTeamSettings() {
       <div className="p-6 bg-[var(--surface)] border border-[var(--line)] rounded-[24px] space-y-4">
         <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
           <div className="text-xs font-black uppercase tracking-wider text-[var(--muted)] flex items-center gap-2">
-            <Users aria-hidden="true" size={16} className="text-indigo-500" />
+            <Users aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
             Authorized Active Workspace Members ({activeSeatCount})
           </div>
           <button
             onClick={fetchTeamData}
-            className="text-xs font-bold text-[var(--muted)] hover:text-slate-200 flex items-center gap-1"
+            className="text-xs font-bold text-[var(--muted)] hover:text-[var(--faint)] flex items-center gap-1"
           >
             <RefreshCw aria-hidden="true" size={12} className={loading ? 'animate-spin' : ''} /> Refresh
           </button>
@@ -362,18 +362,18 @@ function ScopedTeamSettings() {
             {/* Owner Row */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl bg-[var(--ink)]/40 border border-[var(--line)] gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-indigo-600/10 border border-indigo-500/30 text-indigo-800 dark:text-indigo-300 font-black flex items-center justify-center text-xs">
+                <div className="w-9 h-9 rounded-full bg-[var(--brass)]/10 border border-[var(--brass)]/30 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-black flex items-center justify-center text-xs">
                   OW
                 </div>
                 <div>
                   <div className="text-xs font-bold text-[var(--text)] font-mono flex items-center gap-2">
                     {ownerUid || currentWorkspace?.uid || 'Primary Owner'}
-                    <span className="px-1.5 py-0.5 rounded text-xs font-black uppercase tracking-widest bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 border border-indigo-500/20">
+                    <span className="px-1.5 py-0.5 rounded text-xs font-black uppercase tracking-widest bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] border border-[var(--brass)]/20">
                       Primary
                     </span>
                   </div>
                   <div className="text-xs text-[var(--muted)] flex items-center gap-1">
-                    <ShieldCheck aria-hidden="true" size={10} className="text-indigo-500" /> Workspace Creator & Owner
+                    <ShieldCheck aria-hidden="true" size={10} className="text-[var(--brass-text)]" /> Workspace Creator & Owner
                   </div>
                 </div>
               </div>
@@ -381,11 +381,11 @@ function ScopedTeamSettings() {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleOpenMemberActivity(ownerUid || currentWorkspace?.uid || '')}
-                  className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] hover:border-indigo-500 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
+                  className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
                 >
                   <Activity aria-hidden="true" size={12} /> Activity Log
                 </button>
-                <span className="text-xs font-black uppercase tracking-widest px-3 py-1 rounded-lg bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 border border-indigo-500/20">
+                <span className="text-xs font-black uppercase tracking-widest px-3 py-1 rounded-lg bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] border border-[var(--brass)]/20">
                   Owner
                 </span>
               </div>
@@ -399,13 +399,13 @@ function ScopedTeamSettings() {
               return (
                 <div key={mUid} className="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl bg-[var(--ink)]/20 border border-[var(--line)] gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-emerald-600/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300 font-bold flex items-center justify-center text-xs font-mono">
+                    <div className="w-9 h-9 rounded-full bg-[var(--pos)]/10 border border-[var(--pos)]/30/30 text-[var(--pos)] dark:text-[var(--pos)] font-bold flex items-center justify-center text-xs font-mono">
                       {currentRole.substring(0, 2).toUpperCase()}
                     </div>
                     <div>
                       <div className="text-xs font-bold text-[var(--text)] font-mono">{mUid}</div>
                       <div className="text-xs text-[var(--muted)] flex items-center gap-1">
-                        <Check aria-hidden="true" size={10} className="text-emerald-500" /> Active Member
+                        <Check aria-hidden="true" size={10} className="text-[var(--pos)]" /> Active Member
                       </div>
                     </div>
                   </div>
@@ -413,7 +413,7 @@ function ScopedTeamSettings() {
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => handleOpenMemberActivity(mUid)}
-                      className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] hover:border-indigo-500 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
+                      className="px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1 transition-all"
                     >
                       <Activity aria-hidden="true" size={12} /> Activity
                     </button>
@@ -428,7 +428,7 @@ function ScopedTeamSettings() {
                       <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can remove members">
                         <button
                           disabled={saving} onClick={() => { setRemoveError(''); setRemoveTarget(mUid); }}
-                          className="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
+                          className="p-1.5 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
                           title="Revoke workspace access"
                         >
                           <Trash2 aria-hidden="true" size={14} />
@@ -457,14 +457,14 @@ function ScopedTeamSettings() {
           <div className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[85vh]">
             <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/40">
               <div className="flex items-center gap-2">
-                <Activity aria-hidden="true" size={18} className="text-indigo-500" />
+                <Activity aria-hidden="true" size={18} className="text-[var(--brass-text)]" />
                 <h3 id={overlayTitleId} className="text-sm font-bold text-[var(--text)] uppercase tracking-wider">
                   Member Activity History — {selectedMemberForLogs.email || selectedMemberForLogs.uid}
                 </h3>
               </div>
               <button aria-label="Close member activity"
                 onClick={() => setSelectedMemberForLogs(null)}
-                className="p-1 text-[var(--muted)] hover:text-slate-100 rounded-lg"
+                className="p-1 text-[var(--muted)] hover:text-[var(--faint)] rounded-lg"
               >
                 <X aria-hidden="true" size={18} />
               </button>
@@ -482,7 +482,7 @@ function ScopedTeamSettings() {
                   <div key={log.id} className="p-3 bg-[var(--ink)]/30 border border-[var(--line)] rounded-xl flex items-center justify-between text-xs">
                     <div>
                       <div className="font-bold text-[var(--text)] uppercase tracking-tight flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded text-xs bg-indigo-500/10 text-indigo-800 dark:text-indigo-300 font-black">
+                        <span className="px-2 py-0.5 rounded text-xs bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-black">
                           {log.action}
                         </span>
                         <span>{log.entityType}</span>

@@ -12,7 +12,16 @@ is needed, it takes the default written below and moves on. When you have time, 
 as you like in one message, e.g. **"1 done, 4 yes, 11 hide, 10 keep Hebrew"**. Answered items are
 removed from this list.
 
-Last updated: 2026-12-15 (RCC-1, #1349 merged: transfers between labels and opening balances by label added; defaults stated).
+Last updated: 2026-12-18 (verified live migration history after PR #1444).
+
+
+## 21 Dec — #1467 database changes: applied (done)
+
+Applied live after #1467 merged, with the owner present: `seller_billing_metering`, `admin_operations`, `admin_grants_credits`, `public_free_invoices`, `public_free_invoices_select_grant`. Live history now matches all 110 files on `main`. Checked: all 8 new tables have RLS on, no permissive policy, the guard trigger and an empty `lf_rules` row; anonymous users cannot read them and signed-in browsers cannot write. The existing platform grant has no `aiCredits`, so the new credit check applied cleanly.
+
+## 18 Dec — #1444 custom-fields migration: applied (done)
+
+Applied `supabase/migrations/20261218120000_custom_fields_document_types_and_scopes.sql` to the live `ledgerflow` project after #1444 merged. Verified that live migration history matches all 105 migration files on `main`, with no pending or live-only migrations. Checks confirmed the custom-field validator accepts the intended document scopes and rejects invalid kinds and duplicate keys; RLS and user update privileges are unchanged. This only updates validation rules; it does not alter ledger entries.
 
 ## 17 Dec — #1392 (budget enforcement): two access/money questions (PR held until you answer)
 
@@ -27,6 +36,16 @@ Last updated: 2026-12-15 (RCC-1, #1349 merged: transfers between labels and open
 
 (Also needed before merge, for the author: location stock counts skip the budget check, and a pay run's
 check uses the preview's amounts. Details in the PR review.)
+
+## 19 Dec — one GitHub secret (needs you); the migration is done
+
+1. ~~Migration to apply~~ **Done:** `20261218120000_custom_fields_document_types_and_scopes` was already applied live on 18 Dec (08:11 UTC; see the note above). Rechecked in the live history on 21 Dec.
+2. **GitHub secret `SUPABASE_ACCESS_TOKEN` is not set.** The new daily migration drift check (#1419)
+   and the nightly backup check (S-19) both stop with "SUPABASE_ACCESS_TOKEN … is not set". So the
+   backup check has been failing since at least 16 Dec without checking anything. To fix it, create a
+   personal access token at supabase.com → Account → Access Tokens, then add it in GitHub → the
+   repository's Settings → Secrets and variables → Actions → New repository secret, named
+   `SUPABASE_ACCESS_TOKEN`. Never paste the token into a chat. Default until then: both checks stay red.
 
 ## 17 Dec — #1394 sandbox content hash migration: applied (done)
 
@@ -243,7 +262,7 @@ rewrite their work.
 Built: a cancel booked for the end of the paid month keeps the plan until then and Settings → Billing says the
 date; taking the cancel back clears it; a monthly renewal tops the plan's AI credits up again; a workspace that
 already pays can no longer start a second subscription by clicking another plan (it is sent to Manage
-subscription). **Merged (#1168). Its small migration `20261204100000_subscription_fields` is NOT applied yet:** the Supabase approval prompt was interrupted twice by session restarts. Until it runs, an owner whose plan has changed may be unable to save Settings ("Field ... is not allowed"). To apply: approve it when Claude asks next, or run the file's SQL in the Supabase SQL editor (project ledgerflow); it only adds names to a list and is safe to run twice.
+subscription). **Applied (verified 18 Dec).** The `20261204100000_subscription_fields` migration from #1168 is present in the live `ledgerflow` migration history. It was included in the all-migrations comparison after #1444; no owner action remains.
 
 1. **Unused AI credits at renewal.** Default: **topped up to the plan's amount, not added on top** (a Pro
    workspace with 250,000 left gets 1,000,000 again, not 1,250,000). Say "roll over" to add them instead.
@@ -346,6 +365,7 @@ Your key, base URL and `ASSISTANT_MODEL_SIMPLE` were already there.
 - `ADMIN_ALERT_EMAIL`: where server alerts go.
 
 **Keys to save somewhere safe (a password manager), copied from Vercel → Settings → Environment Variables:**
+*(Owner, 17 Dec 2026: `SYSTEM_SALT` is backed up in four places. Done.)*
 1. **`SYSTEM_SALT` — the important one.** Recovery codes and backup-file signatures are made with it. If it is lost or
    changed, everyone's recovery codes stop working and old backup files are refused. Never change it; copy it as-is to any
    new server.
@@ -1299,6 +1319,8 @@ Most real break-ins come from a stolen owner password, not from the code. Use an
 
 When done, tell Claude; nothing else needs to change in the app.
 
+**Owner update, 17 Dec 2026:** recovery codes saved for GitHub, Vercel and Supabase, and `SYSTEM_SALT` backed up in four places. Two-step is on for the email account (owner, 17 Dec). Not yet confirmed: Stripe, Plaid and the AI provider. GitHub's `protect main` ruleset (checked by AI #1, 17 Dec) blocks deleting `main` and force-pushing to it, but does not require a pull request. *Default:* leave it that way, because a pull-request requirement would also stop the docs-only pushes to `main` that CLAUDE.md allows, unless the AIs are given a bypass.
+
 ## Uploaded files are checked before they are kept (3 Dec 2026, PR #1144)
 - **Done:** the server now looks at the real contents of every file attached in the app (receipts, Vault, attachments) and refuses web pages, scripts, SVG images, programs, the standard antivirus test file, a "PDF" or "image" that is not one, and names that would run when opened (`.html`, `.svg`, `.js`, `.exe`, `.bat` …). PDFs, images, Excel, Word, CSV and zip files are kept as before.
 - **Not done (your choice, costs money):** a real virus scan of every file. The check above blocks the ways a file could attack this site or a person opening it from here; a virus *inside* an ordinary Office or PDF file would still need a scanning service (a ClamAV server, or a cloud scanning API, roughly $10–50/month at small volume). *Default used:* no scanning service until there are real customers; say if you want it sooner.
@@ -1307,6 +1329,7 @@ When done, tell Claude; nothing else needs to change in the app.
 - **Already there:** an owner can require two-step sign-in (an authenticator app code) for everyone in their workspace: Settings → Security → "Require two-step login". The server then refuses a password-only sign-in on every screen and route until that person sets up an authenticator app.
 - **The question:** should new workspaces start with it **on**? Safer (a stolen password alone can no longer open the books), but every new owner — your first testers too — would have to set up an authenticator app at their first sign-in.
 - **Default used:** **off** for now, so testers are not stopped at the door. **Recommendation:** turn it on for your own workspace today, and make it on-by-default before the first paying customer. Say "turn it on by default" and an agent will change it.
+- **Owner, 21 Dec:** keep it **off by default** until LedgerFlow has its own email and text-message sending (a person who loses their phone needs a working way back in). Your own account has two-step on and was tested (owner, 21 Dec). Making admin two-step optional is a later PR (owner on #1467); the four Flo admin routes that open customer content require it (owner on #1466).
 
 ## Done 3 Dec: accounts locked and `main` protected
 Two-step login is on for your accounts (you, 3 Dec). The GitHub ruleset "protect main" is active: nobody can delete `main` or rewrite its history (AI #1 checked it through the API). Nothing else is needed from you here.

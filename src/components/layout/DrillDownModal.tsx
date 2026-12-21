@@ -51,7 +51,7 @@ function Explained({ request, formatCurrency, onOpen, onFail }: { request: Expla
             : drillText('drill.summaryMany', '{range} · posted entries only · {count} entries, from the full history', { range, count: data.entries });
         })()}
       </p>
-      {differs && <p role="alert" className="text-xs text-amber-700 dark:text-amber-400">{drillText('drill.differs', 'These lines add up to {total}, not the {shown} shown: the report on screen may be from a partial list. Refresh the report.', { total: formatCurrency(total), shown: formatCurrency(request.expectedCents!) })}</p>}
+      {differs && <p role="alert" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{drillText('drill.differs', 'These lines add up to {total}, not the {shown} shown: the report on screen may be from a partial list. Refresh the report.', { total: formatCurrency(total), shown: formatCurrency(request.expectedCents!) })}</p>}
       <RowTable
         rowHeaderColumn={false}
         rowClassName="border-b border-[var(--line)]/50"
@@ -68,7 +68,7 @@ function Explained({ request, formatCurrency, onOpen, onFail }: { request: Expla
         columns={[
           { header: drillText('drill.col.date', 'Date'), className: "py-1 font-mono text-xs", headClassName: "text-left font-semibold py-1", cell: (l) => l.date ? formatDate(l.date) : '' },
           { header: drillText('drill.col.entry', 'Entry'), className: "py-1", headClassName: "text-left font-semibold py-1", cell: (l) => (<>{l.document ? (
-                  <button type="button" className="text-left text-indigo-600 dark:text-indigo-400 hover:underline"
+                  <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                     onClick={() => { onOpen(); openRecord({ type: l.document!.type, id: l.document!.id }); }}>
                     <bdi>{l.description || l.payee || drillText('drill.entry', 'Entry')}</bdi>
                     <span className="sr-only">{l.document.type === 'transaction' ? drillText('drill.openEntry', ' (open the entry)') : drillText('drill.openRecord', ' (open the {type})', { type: l.document.type })}</span>
@@ -113,7 +113,7 @@ export default function DrillDownModal({ isOpen, onClose, accountName, transacti
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
+            className="absolute inset-0 bg-[var(--surface)]/60 backdrop-blur-md"
           />
           <motion.div
             initial={{ scale: 0.95, opacity: 0, y: 20 }}
@@ -123,7 +123,7 @@ export default function DrillDownModal({ isOpen, onClose, accountName, transacti
           >
             <div className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]/50">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-slate-900 text-white rounded-[32px] flex items-center justify-center shadow-lg shadow-ledger-ink/20">
+                <div className="w-12 h-12 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-center shadow-lg shadow-ledger-ink/20">
                   <Table size={24} />
                 </div>
                 <div>
@@ -142,7 +142,7 @@ export default function DrillDownModal({ isOpen, onClose, accountName, transacti
               </div>
               <button aria-label={drillText('drill.close', 'Close')} 
                 onClick={onClose}
-                className="p-3 hover:bg-[var(--surface)] rounded-[32px] transition-all shadow-sm border border-transparent hover:border-[var(--line)]"
+                className="p-3 hover:bg-[var(--surface)] rounded-xl transition-all shadow-sm border border-transparent hover:border-[var(--line)]"
               ><X size={24} /></button>
             </div>
 
@@ -173,13 +173,13 @@ rows={transactions.slice(0, displayLimit).map((tx) => { // A statement total is 
 return { tx, amount }; })}
 rowKey={({ tx }) => tx.id}
 rowHeaderClassName={'font-normal text-start'}
-rowClassName={"group hover:bg-[var(--ink)] transition-all rounded-[32px] overflow-hidden"}
+rowClassName={"group hover:bg-[var(--ink)] transition-all rounded-xl overflow-hidden"}
 bodyEnd={transactions.length > displayLimit && (
                     <tr>
-                      <td colSpan={3} className="py-6 text-center border border-dashed border-[var(--line)] rounded-[32px]">
+                      <td colSpan={3} className="py-6 text-center border border-dashed border-[var(--line)] rounded-xl">
                         <button 
                           onClick={() => setDisplayLimit(prev => prev + 50)}
-                          className="px-6 py-2 bg-[var(--surface)] hover:bg-[var(--ink)] text-indigo-600 font-bold text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer"
+                          className="px-6 py-2 bg-[var(--surface)] hover:bg-[var(--ink)] text-[var(--brass-text)] font-bold text-xs uppercase tracking-widest rounded-xl transition-all cursor-pointer"
                         >
                           {drillText('drill.more', 'Load Next 50 (Showing {shown} of {total})', { shown: displayLimit, total: transactions.length })}
                         </button>
@@ -187,21 +187,21 @@ bodyEnd={transactions.length > displayLimit && (
                     </tr>
                   )}
 columns={[
-{ header: drillText('drill.col.date', 'Date'), headClassName: "pb-4 pl-4 font-black", className: "py-4 pl-4 text-xs font-black text-[var(--muted)] font-mono rounded-l-2xl border-y border-l border-[var(--line)] group-hover:border-slate-300", cell: ({ tx }) => (tx.date ? formatDate(tx.date) : drillText('drill.noDate', 'N/A')) },
-{ header: drillText('drill.col.description', 'Description'), rowHeader: true, headClassName: "pb-4 font-black", className: "py-4 text-sm font-bold text-[var(--text)] border-y border-[var(--line)] group-hover:border-slate-300", cell: ({ tx }) => (<div className="flex flex-col">
+{ header: drillText('drill.col.date', 'Date'), headClassName: "pb-4 pl-4 font-black", className: "py-4 pl-4 text-xs font-black text-[var(--muted)] font-mono rounded-l-2xl border-y border-l border-[var(--line)] group-hover:border-[var(--line)]", cell: ({ tx }) => (tx.date ? formatDate(tx.date) : drillText('drill.noDate', 'N/A')) },
+{ header: drillText('drill.col.description', 'Description'), rowHeader: true, headClassName: "pb-4 font-black", className: "py-4 text-sm font-bold text-[var(--text)] border-y border-[var(--line)] group-hover:border-[var(--line)]", cell: ({ tx }) => (<div className="flex flex-col">
                              <span>{tx.description}</span>
                              {tx.payee && <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider">{tx.payee}</span>}
                            </div>) },
 { header: drillText('drill.col.impact', 'Impact'), headClassName: "pb-4 text-right pr-4 font-black", cellProps: ({ amount }) => ({ "className": cn(
-                          "py-4 text-right pr-4 font-black font-mono border-y border-r border-[var(--line)] group-hover:border-slate-300 rounded-r-2xl tabular-nums",
-                          amount >= 0 ? "text-emerald-600" : "text-rose-600"
+                          "py-4 text-right pr-4 font-black font-mono border-y border-r border-[var(--line)] group-hover:border-[var(--line)] rounded-r-2xl tabular-nums",
+                          amount >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]"
                         ) }), cell: ({ amount }) => (<>{amount >= 0 ? '+' : ''}{formatCurrency(amount)}</>) }
 ]}
 /></>
 
               {transactions.length === 0 && (
                 <div className="py-20 text-center space-y-4">
-                  <div className="w-16 h-16 bg-[var(--surface)] rounded-[32px] flex items-center justify-center text-slate-300 mx-auto">
+                  <div className="w-16 h-16 bg-[var(--surface)] rounded-xl flex items-center justify-center text-[var(--faint)] mx-auto">
                     <Search size={32} />
                   </div>
                   <p className="text-sm text-[var(--muted)] font-medium italic">{drillText('drill.none', 'No underlying transactions found for this period.')}</p>
@@ -213,7 +213,7 @@ columns={[
             <div className="p-4 md:p-8 border-t border-[var(--line)] bg-[var(--surface)]/30">
                <div className="flex items-center justify-between">
                   <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">{drillText('drill.end', 'End of Drill-Down View')}</p>
-                  <button onClick={onClose} className="btn-secondary" aria-label={drillText('drill.closeReport', 'Close Report')}>{drillText('drill.closeReport', 'Close Report')}</button>
+                  <button onClick={onClose} className="btn-tonal" aria-label={drillText('drill.closeReport', 'Close Report')}>{drillText('drill.closeReport', 'Close Report')}</button>
                </div>
             </div>
           </motion.div>

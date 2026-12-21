@@ -49,7 +49,7 @@ export default function TimeByProjectReportView() {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.month', 'Month')}
-        <input type="month" aria-label={reportText('r.month', 'Month')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <input type="month" aria-label={reportText('r.month', 'Month')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={month} onChange={e => setMonth(e.target.value)} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={capped || !report.rows.length}

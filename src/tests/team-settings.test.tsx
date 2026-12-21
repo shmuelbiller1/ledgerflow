@@ -23,6 +23,7 @@ beforeEach(() => {
     const data = method !== 'GET' ? (status === 200 ? { status: 'success' } : { status: 'error', message: 'Server refused the change' })
       : url.endsWith('/members') ? { status: 'success', members: [member], ownerUid: 'test-user' }
       : url.endsWith('/roles') ? { status: 'success', roles: { [member]: 'viewer' } }
+      : url.includes('/api/v1/billing/status') ? { effectivePlan: 'growth', effectiveSeatLimit: 5, effectiveBillingBypassed: false, hasSubscription: false }
       : { status: 'success', invites: [] };
     return new Response(JSON.stringify(data), { status: method === 'GET' ? 200 : status });
   };

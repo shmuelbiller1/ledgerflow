@@ -51,15 +51,15 @@ export default function QuickCreateMenu({
         onClick={() => setIsOpen(true)}
         className={
           phone
-            ? "flex flex-1 min-w-[44px] h-16 flex-col items-center justify-center gap-1 rounded-lg text-[var(--text)] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px]"
-            : "hidden md:flex shrink-0 min-h-11 min-w-11 items-center justify-center rounded-lg text-sm font-semibold"
+            ? "flex flex-1 min-w-[44px] h-16 flex-col items-center justify-center gap-0.5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] shadow-sm disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px]"
+            : "hidden md:flex shrink-0 min-h-11 min-w-11 items-center justify-center rounded-lg text-sm font-medium"
         }
       >
         <span
           className={
             phone
               ? "contents"
-              : "inline-flex items-center gap-1.5 bg-slate-900 text-white dark:bg-white dark:text-black hover:opacity-90 px-3 py-1.5 rounded-lg shadow-sm"
+              : "inline-flex items-center gap-1.5 bg-[var(--brass)] text-[var(--on-brass)] hover:opacity-90 px-3 py-1.5 rounded-lg shadow-sm"
           }
         >
           <Plus aria-hidden="true" size={phone ? 22 : 16} />

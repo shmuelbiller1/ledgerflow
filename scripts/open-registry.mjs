@@ -620,14 +620,18 @@ export function findDuplicates(items, mergeIds = null) {
 // may already be fixed, and a done item's claim may no longer hold. Nothing is
 // auto-closed or auto-reopened; the flag asks a human to re-check, and
 // `--recheck-code` re-records fingerprints after that re-check.
-function verifyItem(item, codeChecks = null, key = null, recheckCode = false) {
+export function verifyItem(item, codeChecks = null, key = null, recheckCode = false) {
   // Returns {status, note, checkEntry?, codeDrift?}
   let checkEntry;
   let codeDrift;
   if (item.filePath) {
     const fp = item.filePath.split(':')[0];
     const exists = fs.existsSync(path.join(ROOT, fp));
-    if (!exists) return { status: 'needs-verification', note: `code file ${fp} not found — moved or deleted, verify by hand` };
+    if (!exists) {
+      const note = `code file ${fp} not found — moved or deleted, verify by hand`;
+      const prior = key && codeChecks ? codeChecks[key] : undefined;
+      return { status: 'needs-verification', note, codeDrift: note, ...(prior ? { checkEntry: prior } : {}) };
+    }
     // Start line of a range (file:12-40) or a plain file:line citation.
     const lineMatch = item.filePath.match(/:(\d+)\s*$/) || item.filePath.match(/:(\d+)/);
     const lineNum = lineMatch ? Number(lineMatch[1]) : 0;
@@ -635,7 +639,11 @@ function verifyItem(item, codeChecks = null, key = null, recheckCode = false) {
       let snippet = null;
       try {
         const content = fs.readFileSync(path.join(ROOT, fp), 'utf8').split('\n');
-        if (lineNum > content.length) return { status: 'needs-verification', note: `${fp}:${lineNum} beyond EOF (${content.length} lines) — file shrank, verify` };
+        if (lineNum > content.length) {
+          const note = `${fp}:${lineNum} beyond EOF (${content.length} lines) — file shrank, verify`;
+          const prior = key && codeChecks ? codeChecks[key] : undefined;
+          return { status: 'needs-verification', note, codeDrift: note, ...(prior ? { checkEntry: prior } : {}) };
+        }
         snippet = (content[lineNum - 1] ?? '').trim();
       } catch { /* unreadable — no fingerprint possible */ }
       if (key && snippet !== null) {

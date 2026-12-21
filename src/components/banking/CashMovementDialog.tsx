@@ -127,15 +127,15 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-md overflow-hidden rounded-xl border border-neutral-200 bg-white text-neutral-900 shadow-xl">
-        <div className="flex items-center justify-between border-b border-neutral-200 bg-neutral-50 p-4">
+      <div className="w-full max-w-md overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] shadow-xl">
+        <div className="flex items-center justify-between border-b border-[var(--line)] bg-[var(--surface)] p-4">
           <div className="flex items-center gap-2">
             {direction === 'in'
-              ? <ArrowDownToLine aria-hidden="true" className="h-4 w-4 text-emerald-700" />
-              : <ArrowUpFromLine aria-hidden="true" className="h-4 w-4 text-rose-700" />}
-            <h2 id={titleId} className="text-sm font-bold text-neutral-900">{direction === 'in' ? bankText('cash.titleIn', 'Money In') : bankText('cash.titleOut', 'Money Out')}</h2>
+              ? <ArrowDownToLine aria-hidden="true" className="h-4 w-4 text-[var(--pos)]" />
+              : <ArrowUpFromLine aria-hidden="true" className="h-4 w-4 text-[var(--neg)]" />}
+            <h2 id={titleId} className="text-sm font-bold text-[var(--text)]">{direction === 'in' ? bankText('cash.titleIn', 'Money In') : bankText('cash.titleOut', 'Money Out')}</h2>
           </div>
-          <button onClick={requestClose} aria-label={bankText('cash.close', 'Close dialog')} className="rounded-md p-1.5 text-neutral-400 hover:text-neutral-700">
+          <button onClick={requestClose} aria-label={bankText('cash.close', 'Close dialog')} className="rounded-md p-1.5 text-[var(--faint)] hover:text-[var(--text)]">
             <X aria-hidden="true" className="h-4 w-4" />
           </button>
         </div>
@@ -151,23 +151,23 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
                 value={amount}
                 onChange={e => { setAmount(e.target.value); setRefused(null); }}
                 placeholder="0.00"
-                className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm"
+                className="input-field h-9 w-full rounded-lg border border-[var(--line)] px-2 text-sm"
               />
             </Labelled>
             <Labelled label={bankText('cash.date', 'Date')}>
-              <input type="date" disabled={Boolean(posted)} value={date} onChange={e => setDate(e.target.value)} className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" />
+              <input type="date" disabled={Boolean(posted)} value={date} onChange={e => setDate(e.target.value)} className="input-field h-9 w-full rounded-lg border border-[var(--line)] px-2 text-sm" />
             </Labelled>
           </div>
 
           <Labelled label={direction === 'in' ? bankText('cash.into', 'Money goes into') : bankText('cash.outOf', 'Money comes out of')}>
-            <select disabled={Boolean(posted)} value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2 text-sm">
+            <select disabled={Boolean(posted)} value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className="input-field h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 text-sm">
               <option value="">{bankText('cash.chooseAccount', 'Choose an account…')}</option>
               {cashAccounts.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
           </Labelled>
 
           <Labelled label={direction === 'in' ? bankText('cash.whatForIn', 'What is it for?') : bankText('cash.whatForOut', 'What was it for?')}>
-            <select disabled={Boolean(posted)} value={counterAccountId} onChange={e => setCounterAccountId(e.target.value)} className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2 text-sm">
+            <select disabled={Boolean(posted)} value={counterAccountId} onChange={e => setCounterAccountId(e.target.value)} className="input-field h-9 w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-2 text-sm">
               <option value="">{bankText('cash.chooseAccount', 'Choose an account…')}</option>
               {counterAccounts.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
             </select>
@@ -176,15 +176,15 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
 
           <div className="grid grid-cols-2 gap-3">
             <Labelled label={direction === 'in' ? bankText('cash.whoPaid', 'Who paid it (optional)') : bankText('cash.youPaid', 'Who you paid (optional)')}>
-              <input disabled={Boolean(posted)} value={contactName} onChange={e => setContactName(e.target.value)} placeholder={bankText('cash.namePlaceholder', 'Acme Ltd')} className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" list="lf-cash-movement-contacts" />
+              <input disabled={Boolean(posted)} value={contactName} onChange={e => setContactName(e.target.value)} placeholder={bankText('cash.namePlaceholder', 'Acme Ltd')} className="input-field h-9 w-full rounded-lg border border-[var(--line)] px-2 text-sm" list="lf-cash-movement-contacts" />
             </Labelled>
             <Labelled label={bankText('cash.reference', 'Cheque or bank reference (optional)')}>
-              <input disabled={Boolean(posted)} value={reference} onChange={e => setReference(e.target.value)} placeholder="1042" className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" />
+              <input disabled={Boolean(posted)} value={reference} onChange={e => setReference(e.target.value)} placeholder="1042" className="input-field h-9 w-full rounded-lg border border-[var(--line)] px-2 text-sm" />
             </Labelled>
           </div>
 
           <Labelled label={bankText('cash.description', 'What to call it (optional)')}>
-            <input disabled={Boolean(posted)} value={description} onChange={e => setDescription(e.target.value)} placeholder={counterAccount ? `${labels.verb}: ${counterAccount.name}` : labels.verb} className="h-9 w-full rounded-lg border border-neutral-200 px-2 text-sm" list="lf-cash-movement-descriptions" />
+            <input disabled={Boolean(posted)} value={description} onChange={e => setDescription(e.target.value)} placeholder={counterAccount ? `${labels.verb}: ${counterAccount.name}` : labels.verb} className="input-field h-9 w-full rounded-lg border border-[var(--line)] px-2 text-sm" list="lf-cash-movement-descriptions" />
           </Labelled>
           <datalist id="lf-cash-movement-descriptions">
             {suggestions.map(s => <option key={s} value={s} />)}
@@ -194,23 +194,23 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
           </datalist>
 
           {direction === 'in' && (
-            <p className="text-xs leading-snug text-neutral-500">
+            <p className="text-xs leading-snug text-[var(--muted)]">
               {bankText('cash.depositNote', 'Money someone paid before their invoice exists goes to the customer deposits account — the invoice draws it back out, so it is counted once.')}
             </p>
           )}
 
           {problem && !posted && (
-            <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs leading-snug text-amber-900">{problem}</p>
+            <p role="status" className="rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] p-2 text-xs leading-snug text-[var(--warn)]">{problem}</p>
           )}
           {refused && !posted && (
-            <p role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-2 text-xs leading-snug text-rose-900">{refused}</p>
+            <p role="alert" className="rounded-lg border border-[var(--neg)]/30 bg-[var(--neg)]/10 p-2 text-xs leading-snug text-[var(--neg)]">{refused}</p>
           )}
           {posted && (
-            <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-2 text-xs leading-snug text-emerald-900">{posted}</p>
+            <p role="status" className="rounded-lg border border-[var(--pos)]/30 bg-[var(--pos)]/10 p-2 text-xs leading-snug text-[var(--pos)]">{posted}</p>
           )}
 
           {!canPost ? (
-            <p className="text-xs leading-snug text-neutral-500">
+            <p className="text-xs leading-snug text-[var(--muted)]">
               {bankText('cash.viewOnly', 'You can look, not post. Someone who keeps the books records money in and out.')}
             </p>
           ) : (
@@ -218,7 +218,7 @@ const CashMovementDialog: React.FC<CashMovementDialogProps> = ({ isOpen, onClose
               type="button"
               onClick={() => { void submit(); }}
               disabled={!!problem || !amountCents || Boolean(posted)}
-              className="h-9 w-full rounded-lg bg-neutral-900 text-xs font-bold text-white disabled:cursor-not-allowed disabled:bg-neutral-300"
+              className="h-9 w-full rounded-lg bg-[var(--contrast-bg)] text-xs font-bold text-[var(--contrast-fg)] disabled:cursor-not-allowed disabled:bg-[var(--muted)]"
             >
               {direction === 'in' ? bankText('cash.buttonIn', 'Record money in') : bankText('cash.buttonOut', 'Record money out')}
             </button>

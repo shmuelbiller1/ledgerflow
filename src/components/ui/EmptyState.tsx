@@ -13,7 +13,7 @@ interface EmptyStateProps {
 /** "Nothing here yet" with the one action that fills the screen. Use LoadingState while loading. */
 export function EmptyState({ title, description, actionLabel, onAction, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center p-12 text-center border-2 border-dashed border-[var(--line)] rounded-[32px] bg-[var(--ink)]">
+    <div className="flex flex-col items-center justify-center p-12 text-center border-2 border-dashed border-[var(--line)] rounded-xl bg-[var(--ink)]">
       <div className="w-16 h-16 bg-[var(--surface)] border border-[var(--line)] rounded-2xl flex items-center justify-center text-[var(--muted)] mb-6 shadow-sm">
         <Database size={32} aria-hidden="true" />
       </div>

@@ -31,7 +31,7 @@ function Sparkline({ values, currency }: { values: number[]; currency: string })
       aria-label={fill(reportText('r.trend-aria', '12-month trend: highest month {max}, latest month {last}'), { max: formatCurrency(max, currency), last: formatCurrency(last, currency) })}
       className="inline-block align-middle">
       <title>{fill(reportText('r.trend-title', 'Highest month {max} · latest month {last}'), { max: formatCurrency(max, currency), last: formatCurrency(last, currency) })}</title>
-      <polyline points={points} fill="none" stroke="var(--brass, #b08d3e)" strokeWidth="1.5" />
+      <polyline points={points} fill="none" stroke="var(--brass, var(--muted))" strokeWidth="1.5" />
     </svg>
   );
 }
@@ -95,17 +95,17 @@ export default function TopPartiesReportView() {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.show', 'Show')}
-        <select aria-label={reportText('r.customers-or-vendors', 'Customers or vendors')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <select aria-label={reportText('r.customers-or-vendors', 'Customers or vendors')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={kind} onChange={e => setKind(e.target.value as 'customer' | 'vendor')}>
           <option value="customer">{reportText('r.top-customers', 'Top customers')}</option>
           <option value="vendor">{reportText('r.top-vendors', 'Top vendors')}</option>
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.from', 'From')}
-        <input type="date" aria-label={reportText('r.period-start', 'Period start')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" value={from} onChange={e => setFrom(e.target.value)} />
+        <input type="date" aria-label={reportText('r.period-start', 'Period start')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" value={from} onChange={e => setFrom(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.to', 'To')}
-        <input type="date" aria-label={reportText('r.period-end', 'Period end')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" value={to} onChange={e => setTo(e.target.value)} />
+        <input type="date" aria-label={reportText('r.period-end', 'Period end')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" value={to} onChange={e => setTo(e.target.value)} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!health.ready || partial || !report.rows.length}
         onClick={() => downloadCsv(kind === 'customer' ? 'top-customers' : 'top-vendors', topPartiesCsvHeaders(kind, report.months), topPartiesCsvRows(report.rows))}>{reportText('r.export-csv', 'Export CSV')}</button>

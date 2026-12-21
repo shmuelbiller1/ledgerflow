@@ -34,3 +34,14 @@ test('credit-normal income and zero budget, ambiguous labels and unsupported tar
  assert.equal(computeBudgetActual({...budget,targetId:account.name},[account,{...account,id:'other'}],[],[]),null);
  assert.equal(computeBudgetActual({...budget,targetType:'project'},[account],[],[]),null);
 });
+
+test('dated budget caps do not depend on legacy creation or start dates', () => {
+ const legacy = { ...budget, startDate: undefined, createdAt: undefined } as unknown as SavedBudget;
+ const monthly = { ...legacy, period: '2026-07', amountCents: 1800 };
+ assert.equal(budgetMonthAmount(monthly, '2026-07'), 1800);
+ assert.equal(budgetMonthAmount(monthly, '2026-08'), 0);
+ const annual = { ...legacy, period: '2026', amountCents: 12001 };
+ assert.equal(budgetMonthAmount(annual, '2026-01'), 1000);
+ assert.equal(budgetMonthAmount(annual, '2026-12'), 1001);
+ assert.equal(budgetMonthAmount(annual, '2027-01'), 0);
+});

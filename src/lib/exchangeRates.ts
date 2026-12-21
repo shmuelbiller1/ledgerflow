@@ -6,6 +6,7 @@
  */
 import { runCommand } from './runCommand';
 import { keepRate } from './rateFormat';
+import { WORLD_CURRENCIES } from './currencyMinorUnits';
 
 export { formatRate, keepRate } from './rateFormat';
 
@@ -29,9 +30,8 @@ export async function fetchLiveRate(from: string, to: string): Promise<number | 
   }
 }
 
-/** Common world currencies offered on documents (ISO 4217). */
-export const WORLD_CURRENCIES = ['USD', 'EUR', 'GBP', 'ILS', 'CAD', 'AUD', 'NZD', 'JPY', 'CHF', 'CNY', 'HKD', 'SGD', 'INR', 'SEK',
-  'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'RON', 'TRY', 'ZAR', 'BRL', 'MXN', 'ARS', 'CLP', 'COP', 'AED', 'SAR', 'KRW', 'TWD', 'THB', 'PHP', 'IDR', 'MYR'] as const;
+/** Common world currencies offered on documents (ISO 4217). Defined with the currency rules. */
+export { WORLD_CURRENCIES } from './currencyMinorUnits';
 
 /**
  * Currencies to choose from on an invoice or bill (BA-06): the home currency, this document's, the

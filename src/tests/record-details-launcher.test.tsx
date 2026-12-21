@@ -20,3 +20,13 @@ test('the global shortcut opens selected vendor details while retaining the pare
  await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'next', workspaces: [{ ...workspace, id: 'next' }] }); });
  assert.equal(screen.queryByRole('dialog', { name: 'Edit record details' }), null); assert.equal(useRecordDetailsStore.getState().target, undefined); assert.equal((screen.getByLabelText('Parent bill number') as HTMLInputElement).value, 'Draft 17');
 });
+test('the Customize widgets Edit details event opens the current record context without a floating button', async () => {
+ const workspace = setComponentWorkspace(); const vendor = { id: 'vendor', uid: 'test-user', workspaceId: workspace.id, name: 'ספק Supply', address: 'Old', category: 'Supplier' }; useLedgerStore.setState({ vendors: [vendor] });
+ globalThis.fetch = (async () => new Response(JSON.stringify({ id: vendor.id, data: vendor }), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+ render(<><label>Vendor<select defaultValue="vendor"><option value="vendor">ספק Supply</option></select></label><RecordDetailsLauncher /></>);
+ assert.equal(screen.queryByRole('button', { name: 'Edit record details' }), null, 'no floating Edit details button');
+ fireEvent.focusIn(screen.getByRole('combobox', { name: 'Vendor' }));
+ await act(async () => { window.dispatchEvent(new window.Event('ledgerflow:edit-details')); });
+ await waitFor(() => assert.ok(screen.getByLabelText('Address')));
+ assert.equal(useRecordDetailsStore.getState().target?.id, 'vendor');
+});

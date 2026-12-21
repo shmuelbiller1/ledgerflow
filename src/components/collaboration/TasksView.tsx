@@ -105,33 +105,33 @@ export default function TasksView() {
           <fieldset disabled={busy} className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
             <legend className="px-1 font-semibold text-[var(--text)]">New task</legend>
             <div className="flex flex-wrap gap-3">
-              <label className="flex flex-col gap-1 text-[var(--muted)] flex-1 min-w-60">What is to be done<input value={draft.title} maxLength={MAX_TASK_TITLE} onChange={e => setDraft(d => ({ ...d, title: e.target.value }))} className={field} /></label>
+              <label className="flex flex-col gap-1 text-[var(--muted)] flex-1 min-w-60">What is to be done<input value={draft.title} maxLength={MAX_TASK_TITLE} onChange={e => setDraft(d => ({ ...d, title: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')} /></label>
               <label className="flex flex-col gap-1 text-[var(--muted)]">Who does it
-                <select value={draft.assignee || uid} onChange={e => setDraft(d => ({ ...d, assignee: e.target.value }))} className={field}>
+                <select value={draft.assignee || uid} onChange={e => setDraft(d => ({ ...d, assignee: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')}>
                   {[...people].sort((a, b) => (a.uid === uid ? -1 : b.uid === uid ? 1 : nameOf(a.uid).localeCompare(nameOf(b.uid)))).map(p => <option key={p.uid} value={p.uid}>{p.uid === uid ? 'Me' : nameOf(p.uid)} ({p.role})</option>)}
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-[var(--muted)]">By<input type="date" value={draft.due} onChange={e => setDraft(d => ({ ...d, due: e.target.value }))} className={field} /></label>
+              <label className="flex flex-col gap-1 text-[var(--muted)]">By<input type="date" value={draft.due} onChange={e => setDraft(d => ({ ...d, due: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')} /></label>
             </div>
             <div className="flex flex-wrap gap-3">
               <label className="flex flex-col gap-1 text-[var(--muted)]">About
-                <select value={draft.recordType} onChange={e => setDraft(d => ({ ...d, recordType: e.target.value as RecordType | '', recordId: '' }))} className={field}>
+                <select value={draft.recordType} onChange={e => setDraft(d => ({ ...d, recordType: e.target.value as RecordType | '', recordId: '' }))} className={['input-field', field].filter(Boolean).join(' ')}>
                   <option value="">Nothing in particular</option>
                   {TASK_RECORD_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </label>
               {draft.recordType && (
                 <label className="flex flex-col gap-1 text-[var(--muted)] flex-1 min-w-60">Which one
-                  <select value={draft.recordId} onChange={e => setDraft(d => ({ ...d, recordId: e.target.value }))} className={field}>
+                  <select value={draft.recordId} onChange={e => setDraft(d => ({ ...d, recordId: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')}>
                     <option value="">Choose…</option>
                     {choices.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
                   </select>
                 </label>
               )}
             </div>
-            <label className="flex flex-col gap-1 text-[var(--muted)]">Note (optional)<textarea rows={2} placeholder="Write @name (their email before the @) to tell someone else too" maxLength={MAX_TASK_NOTE} value={draft.note} onChange={e => setDraft(d => ({ ...d, note: e.target.value }))} className={field} /></label>
-            {draft.title && problem && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{problem}</p>}
-            <button type="button" disabled={Boolean(problem) || (Boolean(draft.recordType) && !draft.recordId)} onClick={() => void give()} className="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Give the task</button>
+            <label className="flex flex-col gap-1 text-[var(--muted)]">Note (optional)<textarea rows={2} placeholder="Write @name (their email before the @) to tell someone else too" maxLength={MAX_TASK_NOTE} value={draft.note} onChange={e => setDraft(d => ({ ...d, note: e.target.value }))} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+            {draft.title && problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
+            <button type="button" disabled={Boolean(problem) || (Boolean(draft.recordType) && !draft.recordId)} onClick={() => void give()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Give the task</button>
           </fieldset>
         )}
         <WatchingPanel />
@@ -141,7 +141,7 @@ export default function TasksView() {
               className={`option-state min-h-11 px-3 py-1.5 rounded-lg border text-sm ${show === s ? '' : 'border-[var(--line)] text-[var(--muted)]'}`}>{LABELS[s]} ({count(s)})</button>
           ))}
         </div>
-        {failed && <p role="alert" className="text-sm text-rose-600">{failed}</p>}
+        {failed && <p role="alert" className="text-sm text-[var(--neg)]">{failed}</p>}
         {!tasks && !failed && <p role="status" className="text-sm text-[var(--muted)]">Loading…</p>}
         {tasks && (
           <ul className="rounded-xl border border-[var(--line)] bg-[var(--surface)] divide-y divide-[var(--line)]">
@@ -161,13 +161,13 @@ export default function TasksView() {
                   <p className={`font-semibold text-[var(--text)] ${t.status === 'done' ? 'line-through' : ''}`}><bdi>{t.title}</bdi></p>
                   <p className="text-xs text-[var(--muted)]">
                     For {nameOf(t.assignee)} · from {t.createdBy === uid ? 'you' : t.createdByEmail || nameOf(t.createdBy)}
-                    {t.due ? <> · <span className={isLate(t, today) ? 'font-semibold text-rose-600' : ''}>{isLate(t, today) ? 'late, was due' : 'by'} {formatDate(t.due)}</span></> : ''}
+                    {t.due ? <> · <span className={isLate(t, today) ? 'font-semibold text-[var(--neg)]' : ''}>{isLate(t, today) ? 'late, was due' : 'by'} {formatDate(t.due)}</span></> : ''}
                     {t.status === 'done' && t.doneAt ? ` · done ${formatDate(t.doneAt.slice(0, 10))}` : ''}
                   </p>
-                  {t.record && <button type="button" onClick={() => openRecord({ type: t.record!.type, id: t.record!.id })} className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"><bdi>{t.record.label}</bdi></button>}
+                  {t.record && <button type="button" onClick={() => openRecord({ type: t.record!.type, id: t.record!.id })} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"><bdi>{t.record.label}</bdi></button>}
                   {t.note && <p className="mt-1 whitespace-pre-line text-xs text-[var(--text)]"><bdi>{t.note}</bdi></p>}
                 </div>
-                {(role === 'owner' || t.createdBy === uid) && <button type="button" onClick={() => void remove(t)} className="text-xs text-rose-600 hover:underline">Remove<span className="sr-only"> {t.title}</span></button>}
+                {(role === 'owner' || t.createdBy === uid) && <button type="button" onClick={() => void remove(t)} className="text-xs text-[var(--neg)] hover:underline">Remove<span className="sr-only"> {t.title}</span></button>}
               </li>
             ))}
           </ul>

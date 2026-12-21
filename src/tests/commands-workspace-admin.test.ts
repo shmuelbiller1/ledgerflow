@@ -73,10 +73,23 @@ test('a workspace at its seat cap refuses an invitation before the transaction',
   assert.equal(counters.audits, 0);
 });
 
+test('a Free workspace cannot invite a second member and reports 1/1 seats used', async () => {
+  const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
+  const db = seeded({ plan: 'free', members: [owner.uid] });
+  const outcome = await run(db, counters, workspaceInviteCommand, { email: 'second@example.test', role: 'viewer' });
+  assert.equal(outcome.ok, false);
+  if (!outcome.ok) {
+    assert.equal(outcome.status, 402);
+    assert.match(outcome.message, /seat limit reached \(1\/1 seats used\)/);
+  }
+  assert.equal(db.entries('invites').length, 0);
+  assert.equal(counters.audits, 0);
+});
+
 test('an invitation stores its token, audits once and notifies the other owners once', async () => {
   const counters: TestCounters = { runs: 0, previews: 0, afterCommit: 0, audits: 0 };
   // the notice about an invitation goes to the workspace's owners, never to the one who sent it
-  const db = seeded({ members: [owner.uid, 'co-owner'], roles: { 'co-owner': 'owner' } });
+  const db = seeded({ plan: 'growth', members: [owner.uid, 'co-owner'], roles: { 'co-owner': 'owner' } });
   process.env.SYSTEM_SALT ||= 'test-ledgerflow-salt-32b-deterministic';
   const outcome = await run(db, counters, workspaceInviteCommand, { email: 'new@example.test', role: 'bookkeeper' });
   assert.equal(outcome.ok, true);

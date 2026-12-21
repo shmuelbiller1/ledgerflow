@@ -23,7 +23,7 @@ import { normalizeWaveCsv } from '../../../lib/waveImport';
 import { normalizeZohoBooksCsv } from '../../../lib/zohoBooksImport';
 import { normalizeSage50Csv } from '../../../lib/sage50Import';
 import { normalizeOdooCsv } from '../../../lib/odooImport';
-import { readIif, type IifReadResult } from '../../../lib/iifImport';
+import { decodeIifBytes, readIif, type IifReadResult } from '../../../lib/iifImport';
 import {
   contactImportDuplicates, googleContactsToContactTable, isGoogleContactsHeader, vCardToContactTable,
   type ContactFileRead,
@@ -127,7 +127,7 @@ type ReadImportFile =
 async function readImportFile(file: File, kind: ImportKind): Promise<ReadImportFile> {
   const lower = file.name.toLowerCase();
   if (lower.endsWith('.iif') || lower.endsWith('.qbi')) {
-    return { type: 'iif', iif: readIif(await file.text()) };
+    return { type: 'iif', iif: readIif(decodeIifBytes(await file.arrayBuffer())) };
   }
   const isContact = kind === 'customers' || kind === 'vendors';
   if (lower.endsWith('.vcf')) {
@@ -392,7 +392,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     <div className="space-y-8">
       <section className="ledger-card p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)] shadow-sm rounded-2xl space-y-6" aria-labelledby="import-title">
         <div className="flex items-center gap-4 border-b border-[var(--line)] pb-5">
-          <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass)] rounded-xl flex items-center justify-center">
+          <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass-text)] rounded-xl flex items-center justify-center">
             <Upload size={22} aria-hidden="true" />
           </div>
           <div>
@@ -414,7 +414,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
               const converted = normalizeSourceTable(next, kind, rawTable);
               setMapping(converted.length ? guessMapping(kind, converted[0]) : {});
               resetResults();
-            }} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-sm">
+            }} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-sm">
               <option value="generic">Standard spreadsheet / CSV template</option><option value="freshbooks">FreshBooks CSV</option><option value="quickbooks">QuickBooks Online CSV</option><option value="iif">QuickBooks Desktop IIF</option><option value="xero">Xero CSV (chart or contacts)</option><option value="wave">Wave customers CSV</option><option value="zoho">Zoho Books CSV</option><option value="sage">Sage 50 CSV</option><option value="odoo">Odoo CSV export</option>
             </select>
           </label>
@@ -433,7 +433,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                 Address book read: <strong>{contactFile.table.length - 1}</strong> contact{contactFile.table.length === 2 ? '' : 's'}. Extra email addresses and phone numbers were kept in each contact&rsquo;s notes, not dropped.
               </p>
               {contactFile.problems.length > 0 && (
-                <ul className="text-xs text-rose-600 space-y-0.5" aria-label="Contacts that were not imported">
+                <ul className="text-xs text-[var(--neg)] space-y-0.5" aria-label="Contacts that were not imported">
                   {contactFile.problems.map(problem => (
                     <li key={problem}>{problem}</li>
                   ))}
@@ -452,7 +452,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                 <p className="text-xs text-[var(--muted)]">This section was processed. Choose another section or file.</p>
               )}
               {iif.transactionsRefused > 0 && (
-                <p className="text-xs text-amber-700" role="alert">
+                <p className="text-xs text-[var(--warn)]" role="alert">
                   This file also holds <strong>{iif.transactionsRefused}</strong> transaction record{iif.transactionsRefused === 1 ? '' : 's'} (journals, invoices, bills or payments). They were <strong>not</strong> imported: this import moves lists only and never posts.
                 </p>
               )}
@@ -460,7 +460,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                 <p className="text-xs text-[var(--muted)]">Not imported (sections this import does not handle): {iif.unknownSections.join(', ')}.</p>
               )}
               {iif.skipped.length > 0 && (
-                <ul className="text-xs text-rose-600 space-y-0.5" aria-label="IIF rows that were not imported">
+                <ul className="text-xs text-[var(--neg)] space-y-0.5" aria-label="IIF rows that were not imported">
                   {iif.skipped.map(entry => (
                     <li key={`iif-${entry.line}-${entry.type}`}>Line {entry.line} ({entry.type}): {entry.reason}</li>
                   ))}
@@ -482,10 +482,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                   disabled={disabled}
                   title={disabled ? 'Only owners and accountants can change the chart of accounts' : undefined}
                   onClick={() => chooseKind(k)}
-                  className={cn(
-                    'text-left p-4 rounded-xl border transition-colors disabled:opacity-50',
-                    kind === k ? 'border-[var(--brass)] bg-[var(--brass-soft)]' : 'border-[var(--line)] bg-[var(--panel)] hover:border-[var(--brass-line)]',
-                  )}
+                  className="option-state text-start p-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] hover:border-[var(--brass-line)] transition-colors disabled:opacity-50"
                 >
                   <span className="block font-bold text-sm text-[var(--text)]">{IMPORT_DEFINITIONS[k].label}</span>
                   <span className="block text-xs text-[var(--muted)] mt-1">{KIND_HELP[k]}</span>
@@ -493,7 +490,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
               );
             })}
           </div>
-          <button type="button" onClick={() => downloadSample(kind)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass)] hover:underline">
+          <button type="button" onClick={() => downloadSample(kind)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline">
             <Download size={14} aria-hidden="true" /> Download an empty {definition.label.toLowerCase()} template
           </button>
         </fieldset>
@@ -537,7 +534,7 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
                       resetContactCleanupAcceptance();
                       resetResults();
                     }}
-                    className="w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]"
+                    className="input-field w-full px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]"
                   >
                     <option value={-1}>(not in the file)</option>
                     {columns.map(c => <option key={c.position} value={c.position}>{c.name || `Column ${c.position + 1}`}</option>)}
@@ -687,7 +684,7 @@ return (shown); } },
                   Inventory is increased and Opening Balance Equity is credited, on this date.
                 </p>
                 <label htmlFor="opening-date" className="text-xs font-semibold text-[var(--text)] mr-2">Opening stock date</label>
-                <input id="opening-date" type="date" value={openingDate} disabled={busy} onChange={e => { setOpeningDate(e.target.value); resetResults(); }} className="px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]" />
+                <input id="opening-date" type="date" value={openingDate} disabled={busy} onChange={e => { setOpeningDate(e.target.value); resetResults(); }} className="input-field px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]" />
               </div>
             )}
 
@@ -713,7 +710,7 @@ return (shown); } },
               <button type="button" disabled={!ready || busy} onClick={() => send(true)} className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
                 Check against existing {definition.label.toLowerCase()}
               </button>
-              <button type="button" disabled={!ready || busy} onClick={() => send(false)} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-black disabled:opacity-50 inline-flex items-center gap-2">
+              <button type="button" disabled={!ready || busy} onClick={() => send(false)} className="px-4 py-2 rounded-lg bg-[var(--brass)] text-sm font-bold text-[var(--on-brass)] disabled:opacity-50 inline-flex items-center gap-2">
                 {busy && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
                 Import {prepared.records.length} {definition.label.toLowerCase()}
               </button>
@@ -767,7 +764,7 @@ columns={[
               {result.skipped.length > 0 && <> Skipped {result.skipped.length} that already existed.</>}
               {result.openingStockCents > 0 && <> Opening stock of {formatCurrency(result.openingStockCents)} recorded.</>}
             </div>
-            <button type="button" disabled={busy} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass)] hover:underline disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
               <Undo2 size={14} aria-hidden="true" /> Undo this import
             </button>
           </div>
@@ -786,7 +783,7 @@ columns={[
             {recent.map(r => (
               <li key={r.batchId} className="py-2 flex items-center justify-between gap-4 text-sm">
                 <span className="text-[var(--text)]">{r.description}<span className="block text-xs text-[var(--muted)]">{r.timestamp.slice(0, 16).replace('T', ' ')}</span></span>
-                <button type="button" disabled={busy || readingFile !== null} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass)] hover:underline disabled:opacity-50">
+                <button type="button" disabled={busy || readingFile !== null} onClick={() => undo(r.batchId)} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
                   <Undo2 size={14} aria-hidden="true" /> Undo
                 </button>
               </li>

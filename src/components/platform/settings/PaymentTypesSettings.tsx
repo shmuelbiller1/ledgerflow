@@ -123,7 +123,7 @@ export function PaymentTypesSettings() {
               maxLength={MAX_PAYMENT_TYPE_NAME + 10}
               onChange={e => setName(e.target.value)}
               aria-describedby={`${id}-hint`}
-              className="w-48 bg-[var(--surface)] text-[var(--text)] text-sm p-2.5 rounded-lg border border-[var(--line)]"
+              className="input-field w-48 bg-[var(--surface)] text-[var(--text)] text-sm p-2.5 rounded-lg border border-[var(--line)]"
             />
           </div>
           <div className="space-y-1">
@@ -132,7 +132,7 @@ export function PaymentTypesSettings() {
               id={`${id}-method`}
               value={method}
               onChange={e => setMethod(e.target.value as PaymentMethod)}
-              className="bg-[var(--surface)] text-[var(--text)] text-sm p-2.5 rounded-lg border border-[var(--line)]"
+              className="input-field bg-[var(--surface)] text-[var(--text)] text-sm p-2.5 rounded-lg border border-[var(--line)]"
             >
               {(Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map(m => <option key={m} value={m}>{PAYMENT_METHOD_LABELS[m]}</option>)}
             </select>

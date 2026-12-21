@@ -344,7 +344,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
             <h2 id={overlayTitleId} className="text-xl font-black text-[var(--text)] uppercase italic tracking-tighter">Import bank feed</h2>
             <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mt-1 opacity-40">CSV import with rule-based categorization</p>
           </div>
-          <button onClick={onClose} className="w-10 h-10 bg-[var(--ink)] hover:bg-slate-200 rounded-[32px] flex items-center justify-center text-[var(--muted)] transition-all" aria-label="Close">
+          <button onClick={onClose} className="w-10 h-10 bg-[var(--ink)] hover:bg-[var(--elevated)] rounded-xl flex items-center justify-center text-[var(--muted)] transition-all" aria-label="Close">
             <AlertCircle aria-hidden="true" className="rotate-45" size={20} />
           </button>
         </div>
@@ -363,13 +363,13 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
             <div 
               {...getRootProps()} 
               className={cn(
-                "border-2 border-dashed rounded-[32px] p-20 flex flex-col items-center justify-center transition-all cursor-pointer group",
-                isDragActive ? "border-indigo-600 bg-indigo-600/5" : "border-[var(--line)] hover:border-indigo-600/30 hover:bg-[var(--ink)]/20"
+                "border-2 border-dashed rounded-xl p-20 flex flex-col items-center justify-center transition-all cursor-pointer group",
+                isDragActive ? "border-[var(--brass)] bg-[var(--brass)]/5" : "border-[var(--line)] hover:border-[var(--brass)]/30 hover:bg-[var(--ink)]/20"
               )}
             >
-              <input {...getInputProps()} aria-label="Upload bank statement" />
-              <div className="w-24 h-24 bg-[var(--ink)] rounded-[32px] flex items-center justify-center mb-8 border border-[var(--line)] group-hover:scale-110 transition-transform">
-                <Upload aria-hidden="true" className={cn("text-[var(--muted)] group-hover:text-indigo-600 transition-colors", isDragActive && "text-indigo-600")} size={40} />
+              <input className="input-field" {...getInputProps()} aria-label="Upload bank statement" />
+              <div className="w-24 h-24 bg-[var(--ink)] rounded-xl flex items-center justify-center mb-8 border border-[var(--line)] group-hover:scale-110 transition-transform">
+                <Upload aria-hidden="true" className={cn("text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors", isDragActive && "text-[var(--brass-text)]")} size={40} />
               </div>
               {file ? (
                 <div className="text-center">
@@ -385,19 +385,19 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                         disabled={isUploading}
                         aria-describedby={dayMonthProblem ? 'bank-date-order-problem' : undefined}
                         aria-invalid={dayMonthProblem ? true : undefined}
-                        className="mt-1 block w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]"
+                        className="input-field mt-1 block w-full min-h-11 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm text-[var(--text)]"
                       >
                         <option value="auto">Work it out from the file</option>
                         <option value="day">Day first (31/12/2026)</option>
                         <option value="us">Month first (12/31/2026)</option>
                       </select>
                     </label>
-                    {dayMonthProblem && <p id="bank-date-order-problem" role="alert" className="mt-2 text-sm text-amber-700 dark:text-amber-400">{dayMonthProblem}</p>}
+                    {dayMonthProblem && <p id="bank-date-order-problem" role="alert" className="mt-2 text-sm text-[var(--warn)] dark:text-[var(--warn)]">{dayMonthProblem}</p>}
                   </div>
                   <button 
                     onClick={(e) => { e.stopPropagation(); void handleUpload(); }}
                     disabled={isUploading}
-                    className="mt-10 px-10 py-3 bg-indigo-600 text-white rounded-[32px] font-black uppercase tracking-[0.2em] text-xs hover:brightness-110 transition-all flex items-center gap-3 shadow-xl shadow-ledger-accent/20"
+                    className="mt-10 px-10 py-3 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl font-black uppercase tracking-[0.2em] text-xs hover:brightness-110 transition-all flex items-center gap-3 shadow-xl shadow-ledger-accent/20"
                   >
                     {isUploading ? <Loader2 aria-hidden="true" className="animate-spin" size={18} /> : <ArrowRight aria-hidden="true" size={18} />}
                     Upload file
@@ -413,7 +413,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                     <button 
                       onClick={(e) => { e.stopPropagation(); void fetchFromPlaid(); }}
                       disabled={isUploading}
-                      className="h-12 px-6 bg-slate-900 hover:bg-black text-white font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-sm flex items-center gap-2 active:scale-95 disabled:opacity-50"
+                      className="h-12 px-6 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] font-black text-xs uppercase tracking-widest rounded-xl transition-all shadow-sm flex items-center gap-2 active:scale-95 disabled:opacity-50"
                     >
                       {isUploading ? <Loader2 aria-hidden="true" size={14} className="animate-spin" /> : <ArrowRight aria-hidden="true" size={14} />}
                       Sync from Plaid
@@ -426,7 +426,7 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
             <div className="space-y-6">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-3">
-                   <div className="w-2 h-2 rounded-full bg-indigo-600 animate-pulse" />
+                   <div className="w-2 h-2 rounded-full bg-[var(--brass)] animate-pulse" />
                    <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">
                     {isMapping ? "Categorizing with rules..." : `${mappedTransactions.length} rows ready`}
                   </p>
@@ -434,14 +434,14 @@ const BankFeedImport: React.FC<BankFeedImportProps> = ({
                 {!isMapping && (
                   <button 
                     onClick={() => setSelectedIndices(new Set(mappedTransactions.keys()))}
-                    className="text-xs text-indigo-600 font-black uppercase tracking-[0.2em] hover:underline"
+                    className="text-xs text-[var(--brass-text)] font-black uppercase tracking-[0.2em] hover:underline"
                   >
                     Select all
                   </button>
                 )}
               </div>
 
-              <div className="border border-[var(--line)] rounded-[32px] overflow-hidden bg-[var(--surface)]/50">
+              <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--surface)]/50">
                 <RowTable
 caption={"Imported bank lines"}
 captionClassName={"sr-only"}
@@ -463,7 +463,7 @@ columns={[
                             }}
                             className={cn(
                               "w-6 h-6 rounded-lg border flex items-center justify-center transition-all",
-                              selectedIndices.has(idx) ? "bg-indigo-600 border-indigo-600 text-white" : "border-[var(--line)] bg-[var(--ink)]"
+                              selectedIndices.has(idx) ? "bg-[var(--brass)] border-[var(--brass)] text-[var(--on-brass)]" : "border-[var(--line)] bg-[var(--ink)]"
                             )}
                           >
                             {selectedIndices.has(idx) && <Check aria-hidden="true" size={14} />}
@@ -476,19 +476,19 @@ columns={[
                           ) : (
                             <div className="flex flex-col gap-0.5">
                               <div className="flex items-center gap-2">
-                                <span className="px-3 py-1 bg-indigo-600/10 text-indigo-600 border border-indigo-600/20 rounded-lg text-xs font-medium uppercase tracking-wider">
+                                <span className="px-3 py-1 bg-[var(--brass)]/10 text-[var(--brass-text)] border border-[var(--brass)]/20 rounded-lg text-xs font-medium uppercase tracking-wider">
                                   {tx.category || 'PENDING'}
                                 </span>
                                 <CategoryWhyPopover 
                                   description={tx.description}
                                   accountName={tx.category}
                                 />
-                                <span className="text-xs font-mono text-slate-500/40 font-bold uppercase tracking-tighter">
+                                <span className="text-xs font-mono text-[var(--muted)]/40 font-bold uppercase tracking-tighter">
                                   {Math.round((tx.confidence || 0) * 100)}% Match
                                 </span>
                               </div>
                               {tx.matchSource && (
-                                <span className="text-xs text-emerald-600 dark:text-emerald-400 uppercase tracking-widest font-black italic mt-0.5">
+                                <span className="text-xs text-[var(--pos)] uppercase tracking-widest font-black italic mt-0.5">
                                   {tx.matchSource}
                                 </span>
                               )}
@@ -508,7 +508,7 @@ columns={[
               <select
                 value={bankAccountId}
                 onChange={e => setBankAccountId(e.target.value)}
-                className="min-h-11 normal-case tracking-normal text-xs font-semibold text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 py-2"
+                className="input-field min-h-11 normal-case tracking-normal text-xs font-semibold text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-xl px-3 py-2"
               >
                 {bankAccounts.length === 0 && <option value="">No bank account in the chart of accounts</option>}
                 {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
@@ -521,7 +521,7 @@ columns={[
           <button 
             onClick={handleConfirm}
             disabled={!selectedIndices.size || isMapping || !bankAccountId || !checkedStatement}
-            className="px-10 py-3 btn-tonal rounded-[32px] font-black uppercase tracking-[0.2em] text-xs hover:brightness-110 disabled:opacity-30 disabled:grayscale transition-all shadow-xl shadow-ledger-accent/20"
+            className="px-10 py-3 btn-tonal rounded-xl font-black uppercase tracking-[0.2em] text-xs hover:brightness-110 disabled:opacity-30 disabled:grayscale transition-all shadow-xl shadow-ledger-accent/20"
            aria-label="Import selected rows">
             Import {selectedIndices.size} rows
           </button>

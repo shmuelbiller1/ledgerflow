@@ -56,18 +56,18 @@ export default function UseTaxReportView({ endDate = '' }: { endDate?: string })
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1">{reportText('r.state-the-purchases-are-used-in', 'State the purchases are used in')}
-        <select aria-label={reportText('r.use-tax-state', 'Use tax state')} className={field} value={chosenState} onChange={event => setChosenState(event.target.value)}>
+        <select aria-label={reportText('r.use-tax-state', 'Use tax state')} className={['input-field', field].filter(Boolean).join(' ')} value={chosenState} onChange={event => setChosenState(event.target.value)}>
           <option value="">{reportText('r.choose-a-state', 'Choose a state…')}</option>
           {USE_TAX_STATES.map(code => <option key={code} value={code}>{code} — {STATE_NAMES.get(code) || code}</option>)}
         </select>
       </label>
       <label className="flex flex-col gap-1">{reportText('r.from', 'From')}
-        <input aria-label={reportText('r.use-tax-from-date', 'Use tax from date')} type="date" className={field} value={from} onChange={event => setChosenFrom(event.target.value)} />
+        <input aria-label={reportText('r.use-tax-from-date', 'Use tax from date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={from} onChange={event => setChosenFrom(event.target.value)} />
       </label>
       <label className="flex flex-col gap-1">{reportText('r.to', 'To')}
-        <input aria-label={reportText('r.use-tax-to-date', 'Use tax to date')} type="date" className={field} value={to} readOnly />
+        <input aria-label={reportText('r.use-tax-to-date', 'Use tax to date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={to} readOnly />
       </label>
-      <button type="button" className="btn-secondary min-h-11 px-3" disabled={!review.rows.length} onClick={() => downloadCsv(
+      <button type="button" className="btn-tonal min-h-11 px-3" disabled={!review.rows.length} onClick={() => downloadCsv(
         `use-tax-review-${chosenState || 'state'}-${from}-${to}.csv`, [...USE_TAX_CSV_HEADERS, 'Capability'], reviewUseTaxCsvRows(review).map(row => [...row, taxCapabilityCsvValue('use-tax-review')]),
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>

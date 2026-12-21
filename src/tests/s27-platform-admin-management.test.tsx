@@ -1,16 +1,17 @@
 /**
  * S-27 (#943 / ACC-1): Platform-admin management — list admins, grant/remove by email,
  * self-demotion guard, public.admins + users sync, and strict transactional audit rows.
+ * B6/C7 (#1335): the legacy GiveAccessPanel/route is retired; the panel renders the canonical
+ * grant management workflows and never calls the retired write path.
  */
 import './helpers/dom';
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import type { Firestore } from '../server/db/firestore';
 import { GiveAccessSchema, giveAccess, listPlatformAdmins, nextAdminCustomClaims } from '../server/routes/giveAccessRoutes';
 import { GiveAccessPanel } from '../components/platform/GiveAccessPanel';
-import { toast } from 'sonner';
 import { useAuthStore } from '../stores/useAuthStore';
 import { getSupabase } from '../lib/db/client';
 import { setComponentWorkspace } from './helpers/componentFixtures';
@@ -107,7 +108,7 @@ describe('S-27: GiveAccessSchema + listPlatformAdmins + giveAccess revoke/grant'
   });
 });
 
-describe('S-27: GiveAccessPanel lists platform admins and revokes by email', () => {
+describe('S-27/B6: GiveAccessPanel is retired and renders the canonical access panel', () => {
   const originalFetch = globalThis.fetch;
 
   afterEach(async () => {
@@ -117,151 +118,30 @@ describe('S-27: GiveAccessPanel lists platform admins and revokes by email', () 
     await getSupabase().auth.dispose();
   });
 
-  it('shows current platform admins, hides Remove on self, and revokes a co-admin with list refresh', async () => {
-    const founderUid = '11111111-1111-4111-8111-111111111111';
-    const danaUid = '22222222-2222-4222-8222-222222222222';
+  it('renders the canonical grant ledger and never calls the retired give-access endpoint', async () => {
     setComponentWorkspace('owner');
-    useAuthStore.setState(state => ({
-      user: state.user ? { ...state.user, uid: founderUid, email: 'founder@ledgerflow.test' } : state.user,
-    }));
-
-    let currentAdmins = [
-      { uid: danaUid, email: 'dana@ledgerflow.test', role: 'admin' as const },
-      { uid: founderUid, email: 'founder@ledgerflow.test', role: 'admin' as const },
-    ];
-    const postBodies: Array<Record<string, unknown>> = [];
-
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      if (url.includes('/api/v1/admin/users?role=admin')) {
-        return new Response(JSON.stringify({ status: 'success', users: currentAdmins }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
+    useAuthStore.setState(state => ({ user: state.user ? { ...state.user, uid: 'founder@ledgerflow.test' } : state.user }));
+    const calls: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes('/api/v1/admin/platform-grants')) {
+        return new Response(JSON.stringify({ status: 'success', data: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
-      if (url.includes('/api/v1/admin/give-access') && init?.method === 'POST') {
-        const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
-        postBodies.push(parsed);
-        if (parsed.removeAdmin) {
-          currentAdmins = currentAdmins.filter(a => a.email !== parsed.email);
-          return new Response(JSON.stringify({ status: 'success', workspaces: [], madeAdmin: false, removedAdmin: true, stillBilled: [] }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          });
-        }
+      if (url.includes('/api/v1/admin/users?role=admin')) {
+        return new Response(JSON.stringify({ status: 'success', users: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
       return new Response('{}', { status: 200 });
     }) as typeof fetch;
 
     render(<GiveAccessPanel />);
-
     await waitFor(() => {
-      assert.ok(screen.getAllByText('dana@ledgerflow.test').length >= 1);
-      assert.ok(screen.getByText('founder@ledgerflow.test'));
+      assert.ok(screen.getByText(/legacy Give access panel is retired/i), 'the retirement notice is shown');
+      assert.ok(screen.getByText('Access grants'), 'the canonical grant ledger is rendered');
+      assert.ok(screen.getByText('Platform admins'), 'canonical admin management is rendered');
+      assert.ok(screen.getByText('Set a commercial plan'), 'canonical plan override is rendered');
     });
-    assert.ok(screen.getByText('(you)'));
-    assert.equal(screen.queryByRole('button', { name: /Remove founder@ledgerflow\.test/i }), null, 'self has no Remove row button');
-
-    fireEvent.click(screen.getByRole('button', { name: /Remove dana@ledgerflow\.test/i }));
-    await waitFor(() => {
-      assert.equal(postBodies.length, 1);
-      assert.deepEqual(postBodies[0], { email: 'dana@ledgerflow.test', removeAdmin: true });
-      assert.equal(screen.queryAllByText('dana@ledgerflow.test').length, 0);
-    });
-    assert.ok(screen.getByRole('status').textContent?.includes('Removed platform admin rights from dana@ledgerflow.test'));
-  });
-
-  it('shows an error, not a success toast, when the server reports a revocation that did not commit (review P1)', async () => {
-    const founderUid = '11111111-1111-4111-8111-111111111111';
-    const danaUid = '22222222-2222-4222-8222-222222222222';
-    setComponentWorkspace('owner');
-    useAuthStore.setState(state => ({
-      user: state.user ? { ...state.user, uid: founderUid, email: 'founder@ledgerflow.test' } : state.user,
-    }));
-    const currentAdmins = [
-      { uid: danaUid, email: 'dana@ledgerflow.test', role: 'admin' as const },
-      { uid: founderUid, email: 'founder@ledgerflow.test', role: 'admin' as const },
-    ];
-    // Capture toasts: the failure path uses toast.error, never the success status line.
-    const said: string[] = [];
-    const realSuccess = (toast as { success: unknown }).success;
-    const realError = (toast as { error: unknown }).error;
-    (toast as { success: unknown }).success = (m: unknown) => { said.push(`ok: ${String(m)}`); return 1; };
-    (toast as { error: unknown }).error = (m: unknown) => { said.push(`error: ${String(m)}`); return 1; };
-    try {
-      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-        if (url.includes('/api/v1/admin/users?role=admin')) {
-          return new Response(JSON.stringify({ status: 'success', users: currentAdmins }), {
-            status: 200, headers: { 'Content-Type': 'application/json' },
-          });
-        }
-        if (url.includes('/api/v1/admin/give-access') && init?.method === 'POST') {
-          // res.ok true, but the directory change did NOT commit — the old panel showed a success toast.
-          return new Response(JSON.stringify({
-            status: 'success', workspaces: [], madeAdmin: false, removedAdmin: false, stillBilled: [],
-            adminError: 'directory write failed',
-          }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-        }
-        return new Response('{}', { status: 200 });
-      }) as typeof fetch;
-
-      render(<GiveAccessPanel />);
-      await waitFor(() => {
-        assert.ok(screen.getByText('founder@ledgerflow.test'));
-      });
-      fireEvent.click(screen.getByRole('button', { name: /Remove dana@ledgerflow\.test/i }));
-      await waitFor(() => {
-        assert.ok(said.some(m => m.startsWith('error: ') && m.includes('directory write failed')),
-          'the failure itself is surfaced, not swallowed');
-        assert.ok(!said.some(m => m.startsWith('ok: ')), 'no success toast for a removal that did not commit');
-        assert.ok(screen.getAllByText('dana@ledgerflow.test').length >= 1, 'the admin stays listed');
-      });
-    } finally {
-      (toast as { success: unknown }).success = realSuccess;
-      (toast as { error: unknown }).error = realError;
-    }
-  });
-
-  it('disables admin Remove buttons while a Give access grant request is pending', async () => {
-    setComponentWorkspace('owner');
-    useAuthStore.setState(state => ({
-      user: state.user ? { ...state.user, uid: 'u-self', email: 'founder@ledgerflow.test' } : state.user,
-    }));
-    let resolveGrant: ((res: Response) => void) | null = null;
-    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
-      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
-      if (url.includes('/api/v1/admin/users?role=admin')) {
-        return Promise.resolve(new Response(JSON.stringify({
-          status: 'success',
-          users: [{ uid: 'u-other', email: 'dana@ledgerflow.test', role: 'admin' }],
-        }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-      }
-      if (url.includes('/api/v1/admin/give-access') && init?.method === 'POST') {
-        return new Promise<Response>(resolve => { resolveGrant = resolve; });
-      }
-      return Promise.resolve(new Response('{}', { status: 200 }));
-    }) as typeof fetch;
-
-    render(<GiveAccessPanel />);
-    const removeBtn = await screen.findByRole('button', { name: /Remove dana@ledgerflow\.test/i });
-    assert.equal((removeBtn as HTMLButtonElement).disabled, false);
-
-    fireEvent.change(screen.getByLabelText(/^Email/i), { target: { value: 'new@ledgerflow.test' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Give access' }));
-    await waitFor(() => {
-      assert.equal((screen.getByRole('button', { name: /Remove dana@ledgerflow\.test/i }) as HTMLButtonElement).disabled, true);
-    });
-
-    await act(async () => {
-      resolveGrant?.(new Response(JSON.stringify({ status: 'success', workspaces: [], madeAdmin: false, stillBilled: [] }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }));
-    });
-    await waitFor(() => {
-      assert.equal((screen.getByRole('button', { name: /Remove dana@ledgerflow\.test/i }) as HTMLButtonElement).disabled, false);
-      assert.equal((screen.getByRole('button', { name: 'Give access' }) as HTMLButtonElement).disabled, false);
-    });
+    assert.equal(calls.some(url => url.includes('/api/v1/admin/give-access')), false,
+      'the retired give-access write path is never called');
   });
 });

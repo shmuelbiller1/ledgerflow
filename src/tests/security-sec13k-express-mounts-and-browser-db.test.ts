@@ -1,5 +1,5 @@
 /**
- * SEC-13 Slice (k) — Express Mount Inheritance (104 surfaces) & Browser DB Boundary (83 surfaces)
+ * SEC-13 Slice (k) — Express Mount Inheritance (104 surfaces) & Browser DB Boundary (84 surfaces)
  *
  * Covers two distinct inventoried trust boundaries in `docs/security/authz-inventory.json`:
  *   1. `express-mount` (104 surfaces across 15 files): verifies runtime Express mounting order,
@@ -7,7 +7,7 @@
  *      ahead of JSON route handlers, SPA static `/assets` vs `/api` 404 separation, and guard
  *      inheritance (`authenticate` / `apiAuthenticate` / `assistantAuthenticate` / `requireWorkspaceRole`)
  *      across every mounted sub-router.
- *   2. `browser-db-function` (83 surfaces across 9 `src/lib/db/*` modules): verifies that the browser
+ *   2. `browser-db-function` (84 surfaces across 9 `src/lib/db/*` modules): verifies that the browser
  *      client uses publishable credentials only, guest demo writes (`guestDatabase`, `localStore`)
  *      refuse closed/stale sessions, prototype-pollution keys, non-guest workspace IDs, and unknown
  *      RPCs, `liveQuery` enforces workspace filter predicates and safe limit reloads, `firestoreModel`
@@ -44,6 +44,7 @@ import {
   passkeyName,
   passkeysOff,
   passkeysSupported,
+  recordPolicyAcceptance,
   removePasskey,
   renamePasskey,
   sendEmailVerification,
@@ -148,15 +149,17 @@ async function closeServer(server: Server | undefined): Promise<void> {
 }
 
 const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
-  'server.ts': 34,
+  'server.ts': 35,
   'src/server/http/securityMiddleware.ts': 9,
   'src/server/http/serveApp.ts': 3,
   // RCC-1: + the report-contract check mounted first (refuses parameters a route does not take; grants nothing)
+  'src/server/routes/adminOperationsRoutes.ts': 1,
   'src/server/routes/balanceRoutes.ts': 2,
   'src/server/routes/documentRoutes.ts': 1,
   'src/server/routes/inventoryRoutes.ts': 1,
   'src/server/routes/invitePublicRoutes.ts': 1,
   'src/server/routes/payRunRoutes.ts': 1,
+  'src/server/routes/publicFreeInvoiceRoutes.ts': 1,
   'src/server/routes/publicInvoiceRoutes.ts': 2,
   'src/server/routes/reportRoutes.ts': 4,
   'src/server/routes/sandboxRoutes.ts': 5,
@@ -167,7 +170,7 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
 };
 
 const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
-  'src/lib/db/auth.ts': 23,
+  'src/lib/db/auth.ts': 24,
   'src/lib/db/client.ts': 1,
   'src/lib/db/firestore.ts': 10,
   'src/lib/db/firestoreModel.ts': 17,
@@ -180,7 +183,7 @@ const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
 
 const ALL_SURFACES = collectAuthzInventory();
 
-describe('SEC-13(k) Part 1 — All 107 express-mount surfaces & runtime guard inheritance', () => {
+describe('SEC-13(k) Part 1 — All 110 express-mount surfaces & runtime guard inheritance', () => {
   let appServer: Server | undefined;
   let baseUrl = '';
   let runtimeRoutesCount = 0;
@@ -245,9 +248,9 @@ describe('SEC-13(k) Part 1 — All 107 express-mount surfaces & runtime guard in
     await closeServer(appServer);
   });
 
-  test('all 107 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
+  test('all 110 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
     const mounts = ALL_SURFACES.filter((entry) => entry.kind === 'express-mount');
-    assert.equal(mounts.length, 107, `Expected 107 express-mount surfaces, got ${mounts.length}`);
+    assert.equal(mounts.length, 110, `Expected 110 express-mount surfaces, got ${mounts.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const m of mounts) {
@@ -281,6 +284,7 @@ describe('SEC-13(k) Part 1 — All 107 express-mount surfaces & runtime guard in
       'express-mount:server.ts:app.use "/api/v1/email-events"#1', // provider token verified inside router
       'express-mount:server.ts:app.use "/api/v1/invites"#1', // public invite lookup + accept auth inside router
       'express-mount:server.ts:app.use "/api/v1/invoices/public"#1', // publicInvoiceLimiter + payment/sign token
+      'express-mount:server.ts:app.use "/api/v1/invoices/public/free"#1', // publicInvoiceLimiter + free-invoice token capability
       "express-mount:server.ts:app.use '/api'#1", // terminal /api 404 handler
       'express-mount:server.ts:app.use (pathless middleware)#1', // csrfProtection
       'express-mount:server.ts:app.use CRON_MOUNT#1', // CRON_SECRET verified inside cronRouter
@@ -398,7 +402,7 @@ describe('SEC-13(k) Part 1 — All 107 express-mount surfaces & runtime guard in
   });
 });
 
-describe('SEC-13(k) Part 2 — All 83 browser-db-function surfaces & isolation contracts', () => {
+describe('SEC-13(k) Part 2 — All 84 browser-db-function surfaces & isolation contracts', () => {
   after(() => {
     endGuestDatabase();
     resetReadCounts();
@@ -406,7 +410,7 @@ describe('SEC-13(k) Part 2 — All 83 browser-db-function surfaces & isolation c
 
   test('all 83 browser-db-function surfaces match pinned per-module inventory counts', () => {
     const fns = ALL_SURFACES.filter((entry) => entry.kind === 'browser-db-function');
-    assert.equal(fns.length, 83, `Expected 83 browser-db-function surfaces, got ${fns.length}`);
+    assert.equal(fns.length, 84, `Expected 84 browser-db-function surfaces, got ${fns.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const fn of fns) {
@@ -567,7 +571,7 @@ describe('SEC-13(k) Part 2 — All 83 browser-db-function surfaces & isolation c
     endGuestDatabase();
   });
 
-  test('firestoreModel.ts (17 functions), liveQuery.ts (6 functions), readCounter.ts (5 functions), realtimeRecovery.ts (1), and auth.ts (23) contracts hold', () => {
+  test('firestoreModel.ts (17 functions), liveQuery.ts (6 functions), readCounter.ts (5 functions), realtimeRecovery.ts (1), and auth.ts (24) contracts hold', () => {
     // firestoreModel.ts: path validation, sentinel encoding, and RLS 42501 -> permission-denied mapping
     const fsDb = getFirestore();
     assert.throws(() => collection(fsDb, 'workspaces/ws_1/nested'), /Only top-level collections are supported/);
@@ -631,7 +635,7 @@ describe('SEC-13(k) Part 2 — All 83 browser-db-function surfaces & isolation c
     onStatus('SUBSCRIBED'); // recovered -> catch-up reload -> 2
     assert.equal(reloads, 2);
 
-    // auth.ts: verify all 23 exported auth/MFA/passkey helpers and pure sanitization/detection invariants
+    // auth.ts: verify all 24 exported auth/MFA/passkey helpers and pure sanitization/detection invariants
     assert.equal(passkeyName('    Office   MacBook   '), 'Office MacBook');
     assert.equal(passkeyName('x'.repeat(120)).length, 60);
     assert.equal(passkeyName('   ', 'Fallback Key'), 'Fallback Key');
@@ -645,7 +649,7 @@ describe('SEC-13(k) Part 2 — All 83 browser-db-function surfaces & isolation c
     const authExports = [
       addPasskey, createUserWithEmailAndPassword, listPasskeys, multiFactor,
       onAuthStateChanged, onPasswordRecovery, onSecondFactorRequired,
-      removePasskey, renamePasskey, sendEmailVerification, sendPasswordResetEmail,
+      recordPolicyAcceptance, removePasskey, renamePasskey, sendEmailVerification, sendPasswordResetEmail,
       setNewPassword, signInWithEmailAndPassword, signInWithMicrosoft,
       signInWithPasskey, signInWithPopup, signOut, verifySecondFactor,
     ];

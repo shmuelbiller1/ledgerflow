@@ -271,7 +271,7 @@ function ScopedFacts() {
     { id: 'status', header: t.status, cell: ({ row }) => {
       const { fact, index } = row.original, stamp = verifiedStamp(fact.evidence);
       return <span data-testid={`fact-status-${index}`} className="block">{stamp
-        ? <span className="font-semibold text-emerald-700 dark:text-emerald-300">{t.verified}<span className="block text-xs font-normal text-[var(--muted)]">{t.verifiedLine(stamp.verifiedBy!, stamp.verifiedAt!)}</span></span>
+        ? <span className="font-semibold text-[var(--pos)]">{t.verified}<span className="block text-xs font-normal text-[var(--muted)]">{t.verifiedLine(stamp.verifiedBy!, stamp.verifiedAt!)}</span></span>
         : <span className="text-[var(--muted)]">{t.declared}</span>}</span>;
     } },
     ...(canEdit ? [{ id: 'actions', header: t.actions, cell: ({ row }: { row: { original: FactRow } }) => {
@@ -279,12 +279,12 @@ function ScopedFacts() {
       if (isVerifying && verifying) return (
         <span className="flex flex-wrap items-end gap-1" role="group" aria-label={t.verify}>
           <label className="text-xs">{t.kind}
-            <select className={pick} value={verifying.kind} disabled={busy} onChange={event => setVerifying({ ...verifying, kind: event.target.value as Evidence['kind'] })}>
+            <select className={['input-field', pick].filter(Boolean).join(' ')} value={verifying.kind} disabled={busy} onChange={event => setVerifying({ ...verifying, kind: event.target.value as Evidence['kind'] })}>
               {EVIDENCE_KINDS.slice(1).map(kind => <option key={kind} value={kind}>{eLabel(kind)}</option>)}
             </select>
           </label>
           <label className="text-xs">{t.ref}
-            <input className={pick} value={verifying.ref} disabled={busy} maxLength={200} onChange={event => setVerifying({ ...verifying, ref: event.target.value })} />
+            <input className={['input-field', pick].filter(Boolean).join(' ')} value={verifying.ref} disabled={busy} maxLength={200} onChange={event => setVerifying({ ...verifying, ref: event.target.value })} />
           </label>
           <button type="button" className={btn} disabled={busy} onClick={confirmVerify}>{busy ? t.saving : t.markVerified}</button>
           <button type="button" className={btn} disabled={busy} onClick={() => { setVerifying(null); setError(''); }}>{t.cancel}</button>
@@ -311,7 +311,7 @@ function ScopedFacts() {
         </p>
       )}
       <label className="block text-sm">{t.target}
-        <select className={field} value={target} disabled={busy || adding || Boolean(verifying)} onChange={event => { setTarget(event.target.value); setError(''); setNotice(''); setVerifying(null); }}>
+        <select className={['input-field', field].filter(Boolean).join(' ')} value={target} disabled={busy || adding || Boolean(verifying)} onChange={event => { setTarget(event.target.value); setError(''); setNotice(''); setVerifying(null); }}>
           {targets.map(key => <option key={key} value={key}>{key === 'books' ? 'The books' : `${names.get(key) || key} (${key})`}</option>)}
         </select>
       </label>
@@ -343,25 +343,25 @@ function ScopedFacts() {
           <fieldset disabled={busy} className="space-y-3">
             <legend className="sr-only">{t.declare}</legend>
             <label className="block text-sm">{t.attribute}
-              <select ref={addFocus} className={field} value={draft.attribute} onChange={event => setDraft({ ...draft, attribute: event.target.value as FactAttribute })}>
+              <select ref={addFocus} className={['input-field', field].filter(Boolean).join(' ')} value={draft.attribute} onChange={event => setDraft({ ...draft, attribute: event.target.value as FactAttribute })}>
                 {FACT_ATTRIBUTES.map(attribute => <option key={attribute} value={attribute}>{aLabel(attribute)}</option>)}
               </select>
             </label>
             <label className="block text-sm">{t.value}
-              <input className={field} value={draft.value} maxLength={200} placeholder={t.valueHint} onChange={event => setDraft({ ...draft, value: event.target.value })} />
+              <input className={['input-field', field].filter(Boolean).join(' ')} value={draft.value} maxLength={200} placeholder={t.valueHint} onChange={event => setDraft({ ...draft, value: event.target.value })} />
             </label>
             <div className="flex flex-wrap gap-3">
-              <label className="block text-sm">{t.validFrom}<input type="date" className={field} value={draft.validFrom} onChange={event => setDraft({ ...draft, validFrom: event.target.value })} /></label>
-              <label className="block text-sm">{t.validTo}<input type="date" className={field} value={draft.validTo} onChange={event => setDraft({ ...draft, validTo: event.target.value })} /></label>
+              <label className="block text-sm">{t.validFrom}<input type="date" className={['input-field', field].filter(Boolean).join(' ')} value={draft.validFrom} onChange={event => setDraft({ ...draft, validFrom: event.target.value })} /></label>
+              <label className="block text-sm">{t.validTo}<input type="date" className={['input-field', field].filter(Boolean).join(' ')} value={draft.validTo} onChange={event => setDraft({ ...draft, validTo: event.target.value })} /></label>
             </div>
             <label className="block text-sm">{t.kind}
-              <select className={field} value={draft.kind} onChange={event => setDraft({ ...draft, kind: event.target.value as Evidence['kind'], verify: event.target.value === 'declared' ? false : draft.verify })}>
+              <select className={['input-field', field].filter(Boolean).join(' ')} value={draft.kind} onChange={event => setDraft({ ...draft, kind: event.target.value as Evidence['kind'], verify: event.target.value === 'declared' ? false : draft.verify })}>
                 {EVIDENCE_KINDS.map(kind => <option key={kind} value={kind}>{eLabel(kind)}</option>)}
               </select>
             </label>
             {draft.kind !== 'declared' && (
               <>
-                <label className="block text-sm">{t.ref}<input className={field} value={draft.ref} maxLength={200} placeholder={t.refHint} onChange={event => setDraft({ ...draft, ref: event.target.value })} /></label>
+                <label className="block text-sm">{t.ref}<input className={['input-field', field].filter(Boolean).join(' ')} value={draft.ref} maxLength={200} placeholder={t.refHint} onChange={event => setDraft({ ...draft, ref: event.target.value })} /></label>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.verify} onChange={event => setDraft({ ...draft, verify: event.target.checked })} />{t.verifyCheck}</label>
               </>
             )}
@@ -373,7 +373,7 @@ function ScopedFacts() {
         </form>
       )}
 
-      {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-300">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
       <p role="status" className="text-sm">{notice}</p>
     </section>
   );

@@ -71,6 +71,7 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
   after(async () => {
     try {
       for (const table of ['emailEvents', 'errorLogs', 'documents']) await db.pool.query(`delete from public."${table}" where id like $1`, [`%_${suffix}`]);
+      await db.pool.query('delete from public."publicFreeInvoices" where id like $1', [`pfi_${suffix}%`]);
       for (const table of ['auditLogs', 'workspaces', 'jobRuns']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[wsA, wsB]]);
     } finally {
       if (cronLockClient) {
@@ -136,6 +137,18 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
       await db.pool.query('delete from public."auditLogs" where workspace_id = $1', [wsC]);
       await db.pool.query('delete from public.workspaces where id = $1', [wsC]);
     }
+  });
+
+  test('expired public free invoices are purged by the retention job and live ones stay', async () => {
+    const expiredId = `pfi_${suffix}${'a'.repeat(16)}`;
+    const liveId = `pfi_${suffix}${'b'.repeat(16)}`;
+    const row = (expiresAt: string) => ({ from: 'Dana Design', to: 'Acme Ltd', expiresAt, document: { currency: 'USD' } });
+    await db.collection('publicFreeInvoices').doc(expiredId).set(row(daysAgo(1)));
+    await db.collection('publicFreeInvoices').doc(liveId).set(row(daysAgo(-1)));
+    const run = await svc.applyRetention(db, now);
+    assert.ok(run.publicFreeInvoices >= 1, 'the expired public free invoice is counted and removed');
+    assert.equal((await db.collection('publicFreeInvoices').doc(expiredId).get()).exists, false, 'the expired row is gone');
+    assert.equal((await db.collection('publicFreeInvoices').doc(liveId).get()).exists, true, 'the live row stays');
   });
 
   test('only owners change it; a pending deletion follows the new window; changes are audited', async () => {

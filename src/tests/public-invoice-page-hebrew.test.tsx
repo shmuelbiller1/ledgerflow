@@ -17,9 +17,9 @@ test('public invoice displays mixed-language data and uses the server balance fo
   assert.ok(view.getByText('לקוח Acme'));
   assert.ok(view.getByText('עיצוב Design — ירושלים'));
   assert.ok(calls.some(call => call.url === '/api/v1/invoices/public/public-test'));
-  fireEvent.click(view.getByRole('button', { name: 'Pay $75.00' }));
+  fireEvent.click(view.getByRole('button', { name: 'Pay $75.00 by card' }));
   await waitFor(() => assert.ok(calls.some(call => call.url === '/api/v1/invoices/public/public-test/pay' && call.method === 'POST')));
-  await waitFor(() => assert.ok(view.getByRole('button', { name: 'Pay $75.00' })));
+  await waitFor(() => assert.ok(view.getByRole('button', { name: 'Pay $75.00 by card' })));
 });
 
 test('paid public invoice shows Paid and provides no payment action', async () => {

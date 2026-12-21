@@ -56,13 +56,13 @@ export default function IntelligenceChannelGroup({ group, allItems, items, activ
                 aria-current={isActive ? 'true' : undefined}
                 onClick={() => onSelect(item.id)}
                 className={cn(
-                  "w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left border cursor-pointer text-xs",
+                  "option-state w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-start border cursor-pointer text-xs font-medium",
                   isActive
-                    ? "bg-[var(--brass)]/15 border-[var(--brass-line)] text-[var(--text)] font-bold"
+                    ? ""
                     : "bg-transparent border-transparent text-[var(--muted)] hover:bg-[var(--ink)]"
                 )}
               >
-                <IconComponent size={13} className={cn(isActive ? "text-indigo-600" : "text-[var(--muted)]")} />
+                <IconComponent size={13} className={cn(isActive ? "text-[var(--brass-text)]" : "text-[var(--muted)]")} />
                 <span>{nameOf(item, language)}</span>
               </button>
             );
@@ -93,20 +93,20 @@ export default function IntelligenceChannelGroup({ group, allItems, items, activ
               aria-current={isActive ? 'true' : undefined}
               onClick={() => onSelect(item.id)}
               className={cn(
-                "w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-left transition-all duration-150 border cursor-pointer group",
+                "option-state w-full flex items-start gap-2.5 px-3 py-2 rounded-lg text-start transition-all duration-150 border cursor-pointer group font-medium",
                 isActive
-                  ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--text)] shadow-xs font-semibold"
+                  ? ""
                   : "bg-transparent border-transparent text-[var(--muted)] hover:bg-[var(--panel)] hover:text-[var(--text)]"
               )}
             >
               <div className={cn(
                 "w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 transition-colors",
-                isActive ? "bg-[var(--brass)] text-[var(--ink)] font-bold" : "bg-[var(--surface)] border border-[var(--line)] text-[var(--muted)] group-hover:text-[var(--text)]"
+                isActive ? "bg-[var(--brass)] text-[var(--on-brass)]" : "bg-[var(--surface)] border border-[var(--line)] text-[var(--muted)] group-hover:text-[var(--text)]"
               )}>
                 <IconComponent size={12} className="stroke-[2.2px]" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className={cn("text-xs leading-none tracking-tight transition-colors", isActive ? "font-bold text-[var(--text)]" : "font-medium text-[var(--text)]")}>
+                <p className="text-xs leading-none tracking-tight transition-colors text-[var(--text)]">
                   {nameOf(item, language)}
                 </p>
                 <p className="text-xs text-[var(--muted)] mt-1 leading-normal font-medium truncate group-hover:text-[var(--text)] transition-colors">

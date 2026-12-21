@@ -48,9 +48,9 @@ export interface RecordPageProps {
 
 const METRIC_TONE: Record<NonNullable<RecordMetric['tone']>, string> = {
   default: 'text-[var(--text)]',
-  positive: 'text-emerald-600 dark:text-emerald-400',
-  warning: 'text-amber-700 dark:text-amber-300',
-  danger: 'text-rose-600 dark:text-rose-400',
+  positive: 'text-[var(--pos)]',
+  warning: 'text-[var(--warn)] dark:text-[var(--warn)]',
+  danger: 'text-[var(--neg)]',
 };
 
 /**
@@ -106,7 +106,7 @@ export function RecordPage({
           ref={backRef}
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-indigo-700 dark:text-indigo-300 hover:underline mb-3"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline mb-3"
         >
           <ArrowLeft aria-hidden="true" size={16} />
           <span>{backLabel}</span>
@@ -150,8 +150,8 @@ export function RecordPage({
                 <span
                   className={cn(
                     'w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-bold border',
-                    step.done && 'bg-emerald-600 text-white border-emerald-600',
-                    !step.done && step.current && 'bg-indigo-600 text-white border-indigo-600',
+                    step.done && 'bg-[var(--pos)] text-[var(--on-pos)] border-[var(--pos)]/30',
+                    !step.done && step.current && 'bg-[var(--brass)] text-[var(--on-brass)] border-[var(--brass)]',
                     !step.done && !step.current && 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]',
                   )}
                 >

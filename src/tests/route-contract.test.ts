@@ -51,8 +51,10 @@ describe('Route Contract Guard Suite (§0c Route Contract)', () => {
     // #1335: the user directory moved to adminDirectoryRoutes.ts — both files are registrations.
     const adminSources = ['adminRoutes.ts', 'adminDirectoryRoutes.ts']
       .map(file => fs.readFileSync(path.join(srcDir, 'server/routes', file), 'utf8'));
+    // Every HTTP method counts as a registration: an admin POST/PUT/PATCH/DELETE path that is
+    // registered on the app is a real route, exactly like a GET.
     const adminGetRoutes = new Set(adminSources.flatMap(source =>
-      Array.from(source.matchAll(/app\.get\(\s*["'](\/api\/v1\/admin\/[^"']+)["']/g), match => match[1])));
+      Array.from(source.matchAll(/app\.(?:get|post|put|patch|delete)\(\s*["'](\/api\/v1\/admin\/[^"']+)["']/g), match => match[1])));
 
     // Known server route prefixes
     const knownRoutePrefixes = [
@@ -86,6 +88,7 @@ describe('Route Contract Guard Suite (§0c Route Contract)', () => {
       '/api/v1/tax', // rates & tax data (server.ts taxDataRouter via externalDataRoutes.ts)
       '/api/v1/math',
       '/api/v1/system',
+      '/api/v1/admin/operations', // #1335 admin operations router (adminOperationsRoutes.ts), mounted with authenticate
       '/api/v1/public/status',
       '/api/v1/schedule' // Settings → Schedule (BB-06), mounted with the status router
     ];

@@ -1,18 +1,18 @@
 {
   "usd-fallback": {
-    "owner": 90,
-    "screens": 210
+    "owner": 88,
+    "screens": 203
   },
   "no-currency": {
     "owner": 4,
     "screens": 284
   },
   "fixed-hundred": {
-    "owner": 90,
+    "owner": 88,
     "screens": 64
   },
   "to-fixed-2": {
-    "owner": 49,
+    "owner": 47,
     "screens": 17
   }
 }

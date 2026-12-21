@@ -105,6 +105,75 @@ describe('B3: GrantManagementPanel grant ledger', () => {
     } finally { restore(); }
   });
 
+  it('creates a selected-workspace Growth grant and reuses the operation id on an unchanged retry', async () => {
+    setComponentWorkspace('owner');
+    useAuthStore.setState(state => ({ user: state.user ? { ...state.user, uid: 'admin-self' } : state.user }));
+    const postBodies: Array<Record<string, unknown>> = [];
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/v1/admin/platform-grants' && init?.method === 'POST') {
+        const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
+        postBodies.push(parsed);
+        if (postBodies.length === 1) {
+          return new Response(JSON.stringify({ status: 'error', message: 'Response lost before commit' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+        }
+        return new Response(JSON.stringify({
+          status: 'success',
+          data: { grant: grant({ id: 'grant-2', kind: 'complimentary', level: 'growth', scope: 'selected_workspaces', workspaceIds: ['ws-1'] }), workspaces: [{ id: 'ws-1', name: 'Acme Books' }], coversFutureWorkspaces: false, rejectedWorkspaceIds: [], stillBilled: [] },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.startsWith('/api/v1/admin/platform-grants') && !init?.method) {
+        return new Response(JSON.stringify({ status: 'success', data: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url === '/api/v1/admin/users/user-2') {
+        return new Response(JSON.stringify({ status: 'success', data: { workspaces: [
+          { id: 'ws-1', name: 'Acme Books', relationship: 'owner', plan: 'free', entitlement: { effectivePlan: 'free', planSource: 'workspace' }, subscription: { subscriptionStatus: null, paymentStatus: null } },
+          { id: 'ws-member', name: 'Member Only', relationship: 'member', plan: 'pro' },
+        ] } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.startsWith('/api/v1/admin/users?') && url.includes('search=')) {
+        return new Response(JSON.stringify({ status: 'success', users: [{ uid: 'user-2', email: 'bob@example.com', role: 'client' }], orphaned: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/api/v1/admin/users?role=admin')) {
+        return new Response(JSON.stringify({ status: 'success', users: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch;
+
+    const { said, restore } = captureToasts();
+    try {
+      render(<GrantManagementPanel />);
+      const emailInputs = screen.getAllByLabelText(/^Email$/i) as HTMLInputElement[];
+      fireEvent.change(emailInputs[0], { target: { value: 'bob@example.com' } });
+      fireEvent.change(screen.getByLabelText(/^Kind$/i), { target: { value: 'complimentary' } });
+      fireEvent.change(screen.getByLabelText(/^Plan level$/i), { target: { value: 'growth' } });
+      fireEvent.change(screen.getByLabelText(/^Scope$/i), { target: { value: 'selected_workspaces' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Load owned workspaces' }));
+      const workspaceCheckbox = await screen.findByRole('checkbox', { name: /Acme Books/ });
+      assert.equal(screen.queryByRole('checkbox', { name: /Member Only/ }), null, 'membership alone is not grantable ownership');
+      fireEvent.click(workspaceCheckbox);
+      fireEvent.change(screen.getByLabelText(/shown in the audit trail/i), { target: { value: 'Approved Growth pilot' } });
+
+      const submit = screen.getByRole('button', { name: 'Grant access' }) as HTMLButtonElement;
+      fireEvent.click(submit);
+      await waitFor(() => assert.equal(postBodies.length, 1));
+      await waitFor(() => assert.equal(submit.disabled, false));
+      assert.ok(said.some(message => message.startsWith('error: ') && message.includes('Response lost')));
+      fireEvent.click(submit);
+      await waitFor(() => assert.equal(postBodies.length, 2));
+
+      assert.equal(postBodies[0].operationId, postBodies[1].operationId, 'an unchanged retry replays the same operation identity');
+      for (const body of postBodies) {
+        assert.equal(body.kind, 'complimentary');
+        assert.equal(body.level, 'growth');
+        assert.equal(body.scope, 'selected_workspaces');
+        assert.deepEqual(body.workspaceIds, ['ws-1']);
+        assert.equal(body.reason, 'Approved Growth pilot');
+      }
+    } finally { restore(); }
+  });
+
   it('revokes a grant with a reason and surfaces still-bypassed workspaces', async () => {
     setComponentWorkspace('owner');
     useAuthStore.setState(state => ({ user: state.user ? { ...state.user, uid: 'admin-self' } : state.user }));
@@ -123,6 +192,7 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       if (url.includes('/api/v1/admin/platform-grants/grant-1/revoke') && init?.method === 'POST') {
         const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
         assert.equal(parsed.reason, 'Ran out of scope');
+        assert.ok(parsed.operationId, 'revocation carries its stable operation id');
         grants = grants.map(g => g.id === 'grant-1' ? { ...g, status: 'revoked', revokedAt: '2026-12-10T00:00:00.000Z', revokeReason: 'Ran out of scope' } : g);
         return new Response(JSON.stringify({
           status: 'success',
@@ -162,6 +232,8 @@ describe('B3: GrantManagementPanel grant ledger', () => {
         const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
         assert.ok(parsed.expiresAt, 'a new expiry is sent');
         assert.ok(Date.parse(parsed.expiresAt as string) > Date.now(), 'the expiry is in the future');
+        assert.equal(parsed.reason, 'Extended for the pilot cohort');
+        assert.ok(parsed.operationId, 'extension carries its stable operation id');
         grants = grants.map(g => g.id === 'grant-1' ? { ...g, expiresAt: parsed.expiresAt as string } : g);
         return new Response(JSON.stringify({ status: 'success', data: grants[0] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
@@ -180,12 +252,148 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       const future = new Date(Date.now() + 30 * 86400000);
       const local = future.toISOString().slice(0, 16);
       fireEvent.change(screen.getByLabelText(/New expiry date/i), { target: { value: local } });
+      fireEvent.change(screen.getByLabelText(/^Reason \(required, at least 8 characters\)$/i), { target: { value: 'Extended for the pilot cohort' } });
       // the dialog's Extend submit button (the ledger row button is now behind the dialog)
       const extendButtons = screen.getAllByRole('button', { name: 'Extend' });
       fireEvent.click(extendButtons[extendButtons.length - 1]);
       await waitFor(() => {
         assert.ok(said.some(m => m.startsWith('ok: ') && m.includes('alice@example.com')), 'extend confirms the person');
       });
+    } finally { restore(); }
+  });
+
+  it('B3/E7: previews the before/after effect before confirming and shows the tester cohort details', async () => {
+    setComponentWorkspace('owner');
+    useAuthStore.setState(state => ({ user: state.user ? { ...state.user, uid: 'admin-self' } : state.user }));
+    const previewBodies: Array<Record<string, unknown>> = [];
+    let createCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/v1/admin/platform-grants/preview' && init?.method === 'POST') {
+        previewBodies.push(JSON.parse(String(init.body || '{}')) as Record<string, unknown>);
+        return new Response(JSON.stringify({
+          status: 'success',
+          data: {
+            ok: true,
+            blockingReason: null,
+            coversFutureWorkspaces: true,
+            rejectedWorkspaceIds: [],
+            stillBilled: ['Acme'],
+            expiresAt: null,
+            workspaces: [{
+              id: 'ws-1', name: 'Acme',
+              before: { effectivePlan: 'free', planSource: 'default_free', billingBypassed: false, tester: false },
+              after: { effectivePlan: 'enterprise', planSource: 'platform_grant', billingBypassed: true, tester: false },
+              stillBilled: true,
+            }],
+          },
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url === '/api/v1/admin/platform-grants' && init?.method === 'POST') {
+        createCalls += 1;
+        return new Response(JSON.stringify({ status: 'success', data: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/api/v1/admin/platform-grants') && (!init || !init.method)) {
+        return new Response(JSON.stringify({ status: 'success', data: [grant({ purpose: 'pilot cohort', grantedAt: '2026-12-01T00:00:00.000Z' })] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/api/v1/admin/users?role=admin')) {
+        return new Response(JSON.stringify({ status: 'success', users: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch;
+
+    render(<GrantManagementPanel />);
+    await waitFor(() => assert.ok(screen.getByText('alice@example.com')));
+    assert.ok(screen.getByText('Tester cohort'), 'the tester cohort view is shown');
+    assert.ok(screen.getByText(/purpose: pilot cohort/), 'the tester purpose is shown');
+    assert.ok(screen.getByText(/live account/), 'the live-account environment label is explicit');
+
+    const emailInputs = screen.getAllByLabelText(/^Email$/i) as HTMLInputElement[];
+    fireEvent.change(emailInputs[0], { target: { value: 'bob@example.com' } });
+    fireEvent.change(screen.getByLabelText(/^Kind$/i), { target: { value: 'complimentary' } });
+    fireEvent.change(screen.getByLabelText(/^Plan level$/i), { target: { value: 'full' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview effect' }));
+
+    const previewRegion = await screen.findByRole('region', { name: 'Grant effect preview' });
+    assert.equal(previewBodies.length, 1, 'the preview endpoint is called');
+    assert.equal(previewBodies[0].kind, 'complimentary');
+    assert.equal(previewBodies[0].scope, 'all_owned_workspaces');
+    assert.match(previewRegion.textContent || '', /free \(default_free\) → enterprise \(platform_grant\), billing bypassed/);
+    assert.match(previewRegion.textContent || '', /Stripe subscriptions stay active and still bill: Acme/);
+    assert.match(previewRegion.textContent || '', /Covers all workspaces this person owns now and any workspace they own in the future/);
+    assert.equal(createCalls, 0, 'preview never creates the grant');
+  });
+
+  it('B3/B4: previews explicit AI credits, sends them on create, and surfaces a step-up refusal', async () => {
+    setComponentWorkspace('owner');
+    useAuthStore.setState(state => ({ user: state.user ? { ...state.user, uid: 'admin-self' } : state.user }));
+    const previewBodies: Array<Record<string, unknown>> = [];
+    const createBodies: Array<Record<string, unknown>> = [];
+    let grants: Array<Record<string, unknown>> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === '/api/v1/admin/platform-grants/preview' && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
+        previewBodies.push(body);
+        return new Response(JSON.stringify({ status: 'success', data: {
+          ok: true, blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: [], expiresAt: null,
+          aiCredits: { grant: 2500, month: '2026-12', appliesTo: 'each covered workspace in the grant month; not rolled over' },
+          workspaces: [{
+            id: 'ws-1', name: 'Acme',
+            before: { effectivePlan: 'free', planSource: 'default_free', billingBypassed: false, tester: false, aiCreditsGranted: 0 },
+            after: { effectivePlan: 'enterprise', planSource: 'platform_grant', billingBypassed: true, tester: false, aiCreditsGranted: 2500 },
+            stillBilled: false,
+          }],
+        } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url === '/api/v1/admin/platform-grants' && init?.method === 'POST') {
+        const body = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
+        createBodies.push(body);
+        if (body.email === 'refused@example.com') {
+          return new Response(JSON.stringify({ status: 'error', code: 'ADMIN_STEP_UP_REQUIRED', reason: 'stale_auth', message: 'Sign in again with two-step verification before this platform-admin action.' }), { status: 403, headers: { 'Content-Type': 'application/json' } });
+        }
+        const createdGrant = grant({ id: 'grant-credit', uid: 'u-9', email: body.email as string, kind: 'complimentary', level: 'growth', aiCredits: 2500 });
+        grants = [createdGrant];
+        return new Response(JSON.stringify({ status: 'success', data: { grant: createdGrant, workspaces: [{ id: 'ws-1', name: 'Acme' }], coversFutureWorkspaces: false, rejectedWorkspaceIds: [], stillBilled: [] } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.startsWith('/api/v1/admin/platform-grants') && !init?.method) {
+        return new Response(JSON.stringify({ status: 'success', data: grants }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/api/v1/admin/users?role=admin')) {
+        return new Response(JSON.stringify({ status: 'success', users: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch;
+
+    const { said, restore } = captureToasts();
+    try {
+      render(<GrantManagementPanel />);
+      const emailInput = screen.getAllByLabelText(/^Email$/i)[0] as HTMLInputElement;
+      fireEvent.change(emailInput, { target: { value: 'bob@example.com' } });
+      fireEvent.change(screen.getByLabelText(/^Kind$/i), { target: { value: 'complimentary' } });
+      fireEvent.change(screen.getByLabelText(/^Plan level$/i), { target: { value: 'growth' } });
+      fireEvent.change(screen.getByLabelText(/AI credits/i), { target: { value: '2500' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Preview effect' }));
+      const region = await screen.findByRole('region', { name: 'Grant effect preview' });
+      assert.equal(previewBodies[0].aiCredits, 2500);
+      assert.match(region.textContent || '', /AI credits 0 → 2500/);
+      assert.match(region.textContent || '', /2,500 AI credits for 2026-12/);
+      assert.equal(createBodies.length, 0, 'preview writes nothing');
+
+      // first a refused stale-session attempt, then the fresh grant
+      fireEvent.change(emailInput, { target: { value: 'refused@example.com' } });
+      fireEvent.change(screen.getByLabelText(/^Reason/i), { target: { value: 'Refused stale admin session' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Grant access' }));
+      await waitFor(() => assert.ok(said.some(m => m.startsWith('error: ') && m.includes('two-step verification'))));
+      assert.equal(createBodies[0].email, 'refused@example.com');
+      assert.equal(grants.some(g => g.email === 'refused@example.com'), false);
+
+      fireEvent.change(emailInput, { target: { value: 'bob@example.com' } });
+      fireEvent.change(screen.getByLabelText(/AI credits/i), { target: { value: '2500' } });
+      fireEvent.change(screen.getByLabelText(/^Reason/i), { target: { value: 'Approved grant with explicit AI credits' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Grant access' }));
+      await waitFor(() => assert.ok(createBodies.some(b => b.email === 'bob@example.com' && b.aiCredits === 2500)));
+      await waitFor(() => assert.ok(screen.getByText('bob@example.com')));
     } finally { restore(); }
   });
 });
@@ -212,18 +420,23 @@ describe('B4: GrantManagementPanel platform-admin management', () => {
       if (url.includes('/api/v1/admin/platform-grants') && (!init || !init.method)) {
         return new Response(JSON.stringify({ status: 'success', data: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
-      if (url.includes('/api/v1/admin/give-access') && init?.method === 'POST') {
+      if (url.includes('/api/v1/admin/users?search=') && (!init || !init.method)) {
+        return new Response(JSON.stringify({ status: 'success', users: [{ uid: 'new-uid', email: 'new@ledgerflow.test', role: 'client' }], orphaned: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/api/v1/admin/users/') && url.endsWith('/role') && init?.method === 'PUT') {
         const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
-        if (parsed.removeAdmin) {
-          return new Response(JSON.stringify({
-            status: 'success', workspaces: [], madeAdmin: false, removedAdmin: false, stillBilled: [],
-            adminError: 'directory write failed',
-          }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        const opId = (init.headers as Record<string, string> | undefined)?.['X-Operation-Id'] || (init.headers as Record<string, string> | undefined)?.['x-operation-id'];
+        assert.ok(opId, 'admin role change carries its stable operation id');
+        if (parsed.role === 'client') {
+          return new Response(JSON.stringify({ status: 'success', data: { madeAdmin: false, removedAdmin: false }, message: 'directory write failed' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
-        if (parsed.makeAdmin) {
-          admins = [...admins, { uid: 'new', email: parsed.email as string, role: 'admin' as const }];
-          return new Response(JSON.stringify({ status: 'success', workspaces: [], madeAdmin: true, removedAdmin: false, stillBilled: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        if (parsed.role === 'admin') {
+          admins = [...admins, { uid: 'new-uid', email: 'new@ledgerflow.test', role: 'admin' as const }];
+          return new Response(JSON.stringify({ status: 'success', data: { madeAdmin: true, removedAdmin: false } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
+      }
+      if (url.includes('/api/v1/admin/give-access')) {
+        throw new Error('the retired give-access endpoint must not be called');
       }
       return new Response('{}', { status: 200 });
     }) as typeof fetch;

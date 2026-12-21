@@ -99,6 +99,19 @@ test('a viewer may read the plan and cannot change it', async () => {
   assert.ok(db.read('budgets/b1'));
 });
 
+test('a bookkeeper can neither raise nor delete a budget to evade a posting block', async () => {
+  const db = new MemoryDb();
+  const bookkeeper = { ...owner, uid: 'bookkeeper-1' };
+  seedWorkspace(db, workspaceId, { uid: owner.uid, roles: { [bookkeeper.uid]: 'bookkeeper' } });
+  db.seed('budgets/b1', { id: 'b1', workspaceId, targetId: 'acct_rent', amountCents: 1000, period: 'monthly' });
+  const save = await runSave(budgetSaveInput.parse({ ...line, id: 'b1', amountCents: 900000 }), db, bookkeeper as typeof owner);
+  assert.equal(save.ok, false);
+  assert.equal(db.read('budgets/b1')!.amountCents, 1000);
+  const remove = await runDelete(budgetDeleteInput.parse({ id: 'b1' }), db, bookkeeper as typeof owner);
+  assert.equal(remove.ok, false);
+  assert.ok(db.read('budgets/b1'));
+});
+
 test('removing an objective removes the row and answers with what it was for', async () => {
   const db = new MemoryDb();
   seedWorkspace(db);

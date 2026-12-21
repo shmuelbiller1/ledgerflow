@@ -29,17 +29,17 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
       return (
         <span className="flex items-center gap-2.5">
           <span className={cn(
-            'px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider font-mono text-white',
-            row.method === 'POST' ? 'bg-emerald-500'
-              : row.method === 'PUT' ? 'bg-amber-500'
-                : row.method === 'DELETE' ? 'bg-rose-500' : 'bg-blue-500',
+            'px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider font-mono',
+            row.method === 'POST' ? 'bg-[var(--pos)] text-[var(--on-pos)]'
+              : row.method === 'PUT' ? 'bg-[var(--warn)] text-[var(--on-warn)]'
+                : row.method === 'DELETE' ? 'bg-[var(--neg)] text-[var(--on-neg)]' : 'bg-[var(--brass)] text-[var(--on-brass)]',
           )}>{row.method || 'GET'}</span>
           <span className="font-mono text-xs font-bold max-w-[200px] truncate">{row.path || '/api/v1/status'}</span>
         </span>
       );
     } },
     { id: 'cost', accessorFn: row => (row.method === 'POST' && (row.path || '').includes('brain') ? 10 : row.method === 'POST' ? 3 : 1), header: 'Key Credit Cost', cell: info => (
-      <span className="whitespace-nowrap text-xs font-mono font-bold bg-purple-50 px-2 py-0.5 rounded border border-purple-100">{String(info.getValue())} cr</span>
+      <span className="whitespace-nowrap text-xs font-mono font-bold bg-[var(--brass-soft)] px-2 py-0.5 rounded border border-[var(--brass-line)]">{String(info.getValue())} cr</span>
     ) },
     { id: 'credentials', accessorFn: row => row.apiKeyUsed || '', header: 'API Origin Credentials', cell: info => {
       const used = String(info.getValue());
@@ -48,16 +48,16 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
     { id: 'status', accessorFn: row => row.statusCode, header: 'Status', cell: info => {
       const code = Number(info.getValue());
       const ok = code >= 200 && code < 300;
-      return <span className={cn('px-2 py-0.5 rounded-full text-xs font-black tracking-wide font-mono uppercase text-white', ok ? 'bg-emerald-500' : 'bg-rose-500')}>{code} {ok ? 'Success' : 'Error'}</span>;
+      return <span className={cn('px-2 py-0.5 rounded-full text-xs font-black tracking-wide font-mono uppercase', ok ? 'bg-[var(--pos)] text-[var(--on-pos)]' : 'bg-[var(--neg)] text-[var(--on-neg)]')}>{code} {ok ? 'Success' : 'Error'}</span>;
     } },
     { id: 'details', header: 'Details', cell: info => (
       <button
         type="button"
         onClick={() => toast.info('API Frame Inspected', {
-          description: <div className="font-mono text-xs text-left overflow-x-auto max-h-[140px] bg-slate-900 text-slate-200 p-2 rounded mt-2">{JSON.stringify(info.row.original, null, 2)}</div>,
+          description: <div className="font-mono text-xs text-left overflow-x-auto max-h-[140px] bg-[var(--surface)] text-[var(--faint)] p-2 rounded mt-2">{JSON.stringify(info.row.original, null, 2)}</div>,
           duration: 6000,
         })}
-        className="text-xs font-bold text-indigo-600 hover:underline bg-transparent border-0 cursor-pointer"
+        className="text-xs font-bold text-[var(--brass-text)] hover:underline bg-transparent border-0 cursor-pointer"
       >
         Inspect Raw
       </button>
@@ -66,7 +66,7 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
  return (<div className="ledger-card p-6 space-y-6 animate-in fade-in duration-300 shadow-sm">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-indigo-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-[var(--brass-soft)] text-[var(--brass-text)] flex items-center justify-center">
                 <FileText aria-hidden="true" size={20} />
               </div>
               <div>
@@ -78,7 +78,7 @@ export function ApiHubLogs({ model }: { model: ReturnType<typeof useApiHubModel>
             <div className="flex flex-wrap gap-2 items-center">
               <button
                 onClick={fetchLogs}
-                className="p-2 bg-[var(--ink)] border border-[var(--line)] text-slate-700 rounded-lg hover:bg-slate-100 transition-all flex items-center gap-1.5 text-xs font-bold shrink-0 cursor-pointer"
+                className="p-2 bg-[var(--ink)] border border-[var(--line)] text-[var(--text)] rounded-lg hover:bg-[var(--surface)] transition-all flex items-center gap-1.5 text-xs font-bold shrink-0 cursor-pointer"
                aria-label="Sync Feed">
                 <RefreshCw aria-hidden="true" size={12} /> Sync Feed
               </button>

@@ -86,6 +86,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'estimateSignLinks', // PR-020 estimate signing tokens: server-only, absent from member-readable estimates
   'vendorUploads', // G-17 vendor bill-upload inbox: server-only, never posted on its own
   'quotaMeters', // QT1 monthly API-quota counters: server-written, goes with the workspace it meters
+  'sellerBillingRuns', // #1319 seller metering snapshots: server-written, go with the seller workspace they meter
 ] as const;
 
 /** Everything a workspace purge deletes, in order (the job resumes by position in this list). */
@@ -102,6 +103,13 @@ export const KEPT_AFTER_WORKSPACE_PURGE: Record<string, string> = {
   recoveryCodes: 'a person\'s own two-step login recovery codes, not workspace data; deleted with the account',
   workspaceGroups: 'a person\'s own groups of workspaces (DA-01), not workspace data; a purged workspace drops out of sight because nobody can open it, and the groups go with the account',
   platformGrants: 'a person\'s own complimentary/tester access records (#1335), not workspace data; a purged workspace drops out of their scope because the grant covers workspaces the person owns',
+  adminInvitations: 'platform staff invitation records (#1335 E4); security/audit record kept after a workspace purge',
+  platformStaffRoles: 'platform staff capability assignments (#1335 E6); platform-level access record, kept',
+  adminNotes: 'audited platform support notes (#1335 E13); platform operations record, kept like the audit trail',
+  testerFeedback: 'tester cohort feedback (#1335 E7); platform cohort record, kept',
+  testerEnvironmentResets: 'tester environment reset audit records (#1335 E7); platform operations record, kept',
+  dataRightsRequests: 'data-rights request records (#1335 E12); privacy compliance record, kept',
+  publicFreeInvoices: 'public free-invoice capability records have no workspace; token-gated and expire (job 1)',
   stripeProcessedEvents: 'payment webhook de-duplication across all workspaces',
   external_api_cache: 'shared cache of public data (exchange rates)',
 };

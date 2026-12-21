@@ -5,6 +5,9 @@
 import type { RefusalEntry } from './refusalCodes';
 
 export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
+  LEGACY_AI_UNAVAILABLE: {
+    en: { title: 'This AI feature is temporarily unavailable', remedy: 'No credits were charged. Try again when the feature is available.' },
+    he: { title: 'תכונת הבינה המלאכותית אינה זמינה כרגע', remedy: 'לא חויבו קרדיטים. אפשר לנסות שוב כשהתכונה תהיה זמינה.' } },
   INVALID_INPUT: { keepsServerWords: true,
     en: { title: 'Something in the form needs fixing', remedy: 'Correct it and save again.' },
     he: { title: 'יש לתקן משהו בטופס', remedy: 'יש לתקן ולשמור שוב.' } },
@@ -132,6 +135,9 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   ADMIN_REQUIRED: {
     en: { title: 'Only an admin can do this', remedy: 'Ask an owner or admin of these books.' },
     he: { title: 'רק מנהל יכול לבצע את הפעולה', remedy: 'יש לפנות לבעל העסק או למנהל.' } },
+  ADMIN_STEP_UP_REQUIRED: {
+    en: { title: 'Confirm your sign-in again', remedy: 'Use two-step verification and sign in again, then repeat this admin action.' },
+    he: { title: 'יש לאשר את הכניסה מחדש', remedy: 'יש להשתמש באימות דו-שלבי, להתחבר מחדש ולבצע שוב את פעולת הניהול.' } },
   // RCC-1: a report filter that cannot be honoured is refused rather than ignored; the server's sentence names which one
   LABEL_UNSUPPORTED: { keepsServerWords: true,
     en: { title: 'This report cannot be filtered that way', remedy: 'Remove the filter, or open a report that supports it (profit and loss, balance sheet, trial balance, cash flow or general ledger).' },
@@ -143,13 +149,16 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
     en: { title: 'No label by that name in these books', remedy: 'Check the spelling, or pick the label from the list.' },
     he: { title: 'אין תווית בשם הזה בספרים האלה', remedy: 'יש לבדוק את האיות, או לבחור את התווית מהרשימה.' } },
   LABEL_SYNTAX: { keepsServerWords: true,
-    en: { title: 'The label filter is not written in a form the report can read', remedy: 'Write it like property=House 1|House 2;project=Roof, or pick the labels from the list.' },
-    he: { title: 'מסנן התוויות לא כתוב בצורה שהדוח יכול לקרוא', remedy: 'יש לכתוב אותו כך: property=House 1|House 2;project=Roof, או לבחור את התוויות מהרשימה.' } },
+    en: { title: 'The label filter is not written in a form the report can read', remedy: 'Write it like location=North|South;project=Website, or pick the labels from the list.' },
+    he: { title: 'מסנן התוויות לא כתוב בצורה שהדוח יכול לקרוא', remedy: 'יש לכתוב אותו כך: location=North|South;project=Website, או לבחור את התוויות מהרשימה.' } },
   UNSUPPORTED_PARAMETER: { keepsServerWords: true,
     en: { title: 'This report does not take one of the settings it was given', remedy: 'Remove that setting and run the report again.' },
     he: { title: 'הדוח הזה לא מקבל אחת מההגדרות שנשלחו', remedy: 'יש להסיר את ההגדרה ולהריץ את הדוח שוב.' } },
   VERIFIED_EMAIL_REQUIRED: {
     en: { title: 'Your email is not confirmed yet', remedy: 'Open the confirmation email we sent and follow its link, then try again.' },
     he: { title: 'כתובת הדוא״ל עדיין לא אומתה', remedy: 'יש לפתוח את הודעת האימות שנשלחה וללחוץ על הקישור, ואז לנסות שוב.' } },
+  ASSISTANT_WORLD_SCOPE: {
+    en: { title: 'The assistant is limited to one world', remedy: 'Ask about that world only, or ask a workspace owner to change the assistant boundary.' },
+    he: { title: 'העוזר מוגבל לעולם אחד', remedy: 'יש לשאול רק על העולם הזה, או לבקש מבעל העסק לשנות את גבול העוזר.' } },
 };
 

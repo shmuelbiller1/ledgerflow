@@ -285,7 +285,9 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
   const appMeta = (payload.app_metadata || {}) as Record<string, unknown>;
   const isAnonymous = payload.is_anonymous === true;
   if (!opts.firstStepOnly && payload.aal !== 'aal2' && !isAnonymous) {
-    if (await hasVerifiedAuthenticator(payload.sub)) {
+    // A cached "has an authenticator" can be up to a minute old: someone who just removed their last one
+    // would be refused. Before refusing, ask the database fresh (only this rare path pays for it).
+    if (await hasVerifiedAuthenticator(payload.sub) && await hasVerifiedAuthenticator(payload.sub, { fresh: true })) {
       throw new AuthError('auth/multi-factor-auth-required', 'Two-step verification is required for this account');
     }
     if (!opts.setupCheck && (await workspacesRequiringTwoStep(payload.sub)).length > 0) {
@@ -311,6 +313,7 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
     iat: payload.iat ?? 0,
     exp: payload.exp ?? 0,
     auth_time: signInTime(payload),
+    auth_time_claim_present: hasExplicitSignInTime(payload),
     firebase: { sign_in_provider: provider, identities: {} },
   };
 }
@@ -319,6 +322,16 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
  * When the person actually signed in (#941). Supabase keeps each sign-in method's time in `amr` across
  * token refreshes, so the latest of those is the real sign-in; `iat` only says when this token was minted.
  */
+function hasExplicitSignInTime(payload: Record<string, unknown>): boolean {
+  const amr = Array.isArray(payload.amr) ? payload.amr : [];
+  const hasAmrTime = amr.some(entry => {
+    const t = Number((entry as { timestamp?: unknown } | null)?.timestamp);
+    return Number.isFinite(t) && t > 0;
+  });
+  if (hasAmrTime) return true;
+  return typeof payload.auth_time === 'number' && payload.auth_time > 0;
+}
+
 export function signInTime(payload: Record<string, unknown>): number {
   const amr = Array.isArray(payload.amr) ? payload.amr : [];
   const times = amr.map(entry => Number((entry as { timestamp?: unknown } | null)?.timestamp)).filter(n => Number.isFinite(n) && n > 0);

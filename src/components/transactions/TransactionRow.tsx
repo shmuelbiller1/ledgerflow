@@ -47,7 +47,7 @@ const HighlightMatch = ({ text, match }: { text: string; match?: string }) => {
     <>
       {withOccurrenceKeys(parts, part => part).map(({ item: p, key }) =>
         p.toLowerCase() === match.toLowerCase() ? (
-          <mark key={key} className="bg-yellow-200 text-yellow-900 rounded-[2px] px-0.5 font-bold">{p}</mark>
+          <mark key={key} className="bg-[var(--warn-soft)] text-[var(--warn)] rounded-[2px] px-0.5 font-bold">{p}</mark>
         ) : (
           <span key={key}>{p}</span>
         )
@@ -169,35 +169,35 @@ const TransactionRow = React.memo(({
         onClick={() => onSelect?.(tx.id)}
         className={cn(
           "grid w-full h-full items-center transition-all border-b border-[var(--line)] cursor-pointer relative",
-          tx.type === 'reversal' && "bg-rose-50/5",
-          tx.type === 'adjustment' && "bg-amber-50/5",
-          (anomaly || internalConflict) && "bg-indigo-600/[0.03]",
-          isSetA && "bg-amber-50/10",
-          isSetB && "bg-emerald-50/10",
+          tx.type === 'reversal' && "bg-[var(--neg)]/10",
+          tx.type === 'adjustment' && "bg-[var(--warn-soft)]",
+          (anomaly || internalConflict) && "bg-[var(--brass)]/[0.03]",
+          isSetA && "bg-[var(--warn-soft)]",
+          isSetB && "bg-[var(--pos)]/10",
           isFocused ? "bg-[var(--brass)]/[0.15]" : (isEven ? "bg-[var(--ink)]" : "bg-[var(--surface)]"),
           isSelected && "bg-[var(--brass)]/[0.2]",
-          tx.isFlagged && "bg-amber-500/5",
+          tx.isFlagged && "bg-[var(--warn)]/5",
           "hover:bg-[var(--text)] hover:text-[var(--ink)] group/active"
         )}
         style={{ gridTemplateColumns: gridColumns }}
       >
         <div className={cn("px-4 relative h-full flex items-center justify-center border-r border-[var(--line)]/50", isProMode && "px-2", isCompactMode && "px-1")}>
-          {isFocused && <div className="absolute inset-y-0 left-0 w-1 bg-slate-900 shadow-[0_0_10px_rgba(0,0,0,0.2)]" />}
+          {isFocused && <div className="absolute inset-y-0 left-0 w-1 bg-[var(--surface)] shadow-[0_0_10px_rgba(0,0,0,0.2)]" />}
           <input aria-label={`Select transaction ${tx.description}`}
             type="checkbox" 
             checked={isSelected}
             onChange={(e) => { e.stopPropagation(); onToggleSelection(tx.id); }}
             className={cn(
-              "w-4 h-4 rounded border-[var(--line)] text-[var(--text)] focus:ring-slate-900/20 cursor-pointer relative z-10 accent-ledger-ink transition-all group-hover/active:border-white/40",
+              "w-4 h-4 rounded border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)]/20 cursor-pointer relative z-10 accent-ledger-ink transition-all group-hover/active:border-[var(--ink)]/40",
               isCompactMode && "w-3.5 h-3.5"
             )}
           />
         </div>
         <div className={cn(
-          "px-4 text-slate-500 font-mono whitespace-nowrap text-xs h-full flex items-center border-r border-[var(--line)]/50 transition-colors group-hover/active:text-white/60", 
+          "px-4 text-[var(--muted)] font-mono whitespace-nowrap text-xs h-full flex items-center border-r border-[var(--line)]/50 transition-colors group-hover/active:text-[var(--ink)]/60", 
           isProMode && "px-2 text-xs",
           isCompactMode && "px-1 text-xs",
-          isFocused && focusedField === 'date' && "ring-2 ring-inset ring-indigo-600 bg-indigo-600/5"
+          isFocused && focusedField === 'date' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
         )}>
           <InlineEdit kind="date" value={displayTx.date} label={`Date of ${displayTx.description || 'this entry'}`} canEdit={canEditDate}
             display={displayTx.date ? formatDate(displayTx.date) : 'N/A'} onSave={v => onUpdate?.(tx.id, { date: String(v) })}
@@ -205,9 +205,9 @@ const TransactionRow = React.memo(({
         </div>
         <div 
           className={cn(
-            "px-4 font-bold text-[var(--text)] transition-colors text-xs h-full flex flex-col justify-center relative border-r border-[var(--line)]/50 group-hover/active:text-white", 
+            "px-4 font-bold text-[var(--text)] transition-colors text-xs h-full flex flex-col justify-center relative border-r border-[var(--line)]/50 group-hover/active:text-[var(--ink)]", 
             isProMode && "px-2 text-xs",
-            isFocused && focusedField === 'description' && "ring-2 ring-inset ring-indigo-600 bg-indigo-600/5",
+            isFocused && focusedField === 'description' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5",
             "overflow-hidden"
           )} 
           dir="auto"
@@ -225,7 +225,7 @@ const TransactionRow = React.memo(({
                     data-testid="attachment-badge"
                     title={`${displayTx.fileUrls.length} attachment${displayTx.fileUrls.length === 1 ? '' : 's'}`}
                     aria-label={`${displayTx.fileUrls.length} attachment${displayTx.fileUrls.length === 1 ? '' : 's'}`}
-                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium uppercase tracking-wider border bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20 shrink-0 select-none group-hover/active:bg-indigo-500 group-hover/active:text-white group-hover/active:border-white/20"
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium uppercase tracking-wider border bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)] border-[var(--brass)]/20 shrink-0 select-none group-hover/active:bg-[var(--brass)] group-hover/active:text-[var(--on-brass)] group-hover/active:border-[var(--ink)]/20"
                   >
                     <Paperclip aria-hidden="true" size={10} className="shrink-0" />
                     <span>{displayTx.fileUrls.length}</span>
@@ -233,14 +233,14 @@ const TransactionRow = React.memo(({
                 )}
                 {isLocked && (
                   <span title="Locked under Absolute Integrity">
-                    <Lock aria-hidden="true" className="text-amber-500 inline shrink-0 animate-pulse" size={11} />
+                    <Lock aria-hidden="true" className="text-[var(--warn)] inline shrink-0 animate-pulse" size={11} />
                   </span>
                 )}
               </div>
               {!isCompactMode && tx.verification?.hash && (
-                <span className="text-xs text-slate-500 font-mono flex items-center gap-1 transition-colors group-hover/active:text-white/40">
-                  <Zap aria-hidden="true" size={9} className={isLocked ? "text-amber-400" : "text-emerald-500"} />
-                  {tx.verification.hash.slice(0, 8)} {isLocked && <span className="text-xs font-black tracking-widest uppercase bg-amber-400/10 text-amber-500 dark:text-amber-400 px-1.5 py-0.5 border border-amber-400/20 rounded font-sans scale-90 origin-left">SEALED</span>}
+                <span className="text-xs text-[var(--muted)] font-mono flex items-center gap-1 transition-colors group-hover/active:text-[var(--ink)]/40">
+                  <Zap aria-hidden="true" size={9} className={isLocked ? "text-[var(--warn)]" : "text-[var(--pos)]"} />
+                  {tx.verification.hash.slice(0, 8)} {isLocked && <span className="text-xs font-black tracking-widest uppercase bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)] px-1.5 py-0.5 border border-[var(--warn-line)]/20 rounded font-sans scale-90 origin-left">SEALED</span>}
                 </span>
               )}
           </>
@@ -250,7 +250,7 @@ const TransactionRow = React.memo(({
             "px-4 h-full flex items-center border-r border-[var(--line)]/50", 
             isProMode && "px-2", 
             isCompactMode && "px-1",
-            isFocused && focusedField === 'category' && "ring-2 ring-inset ring-indigo-600 bg-indigo-600/5"
+            isFocused && focusedField === 'category' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-col gap-0.5 w-full min-w-0">
               {(() => {
@@ -284,7 +284,7 @@ const TransactionRow = React.memo(({
                 <span 
                   key={`tag-${tag}`}
                   dir="auto"
-                  className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-widest truncate w-full border transition-all bg-indigo-50 text-indigo-600 border-indigo-200 group-hover/active:bg-indigo-500 group-hover/active:text-white group-hover/active:border-white/20"
+                  className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-widest truncate w-full border transition-all bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)] group-hover/active:bg-[var(--brass)] group-hover/active:text-[var(--on-brass)] group-hover/active:border-[var(--ink)]/20"
                 >
                   <HighlightMatch text={tag} match={searchTerm} />
                 </span>
@@ -296,7 +296,7 @@ const TransactionRow = React.memo(({
           <div className={cn(
             "px-4 h-full flex items-center border-r border-[var(--line)]/50", 
             isProMode && "px-2",
-            isFocused && focusedField === 'project' && "ring-2 ring-inset ring-indigo-600 bg-indigo-600/5"
+            isFocused && focusedField === 'project' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
               {lineProject && (
@@ -307,7 +307,7 @@ const TransactionRow = React.memo(({
                   }}
                   aria-label={lineProject}
                   dir="auto"
-                  className="px-2 py-0.5 bg-[var(--ink)] text-slate-500 rounded text-xs font-bold border border-[var(--line)] hover:border-slate-800 transition-colors truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10"
+                  className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] hover:border-[var(--line)] transition-colors truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10"
                 >
                   <HighlightMatch text={lineProject} match={searchTerm} />
                 </button>
@@ -319,13 +319,13 @@ const TransactionRow = React.memo(({
           <div className={cn(
             "px-4 h-full flex items-center border-r border-[var(--line)]/50", 
             isProMode && "px-2",
-            isFocused && focusedField === 'class' && "ring-2 ring-inset ring-indigo-600 bg-indigo-600/5"
+            isFocused && focusedField === 'class' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
               <InlineEdit value={classText} label={`Class of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
                 placeholder="—" suggestions={classes} onSave={v => setOnLines('class', v)}
                 display={classText ? (
-                  <span className="px-2 py-0.5 bg-[var(--ink)] text-slate-500 rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10">
+                  <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
                     <HighlightMatch text={classText} match={searchTerm} />
                   </span>
                 ) : null} />
@@ -336,13 +336,13 @@ const TransactionRow = React.memo(({
           <div className={cn(
             "px-4 h-full flex items-center border-r border-[var(--line)]/50", 
             isProMode && "px-2",
-            isFocused && focusedField === 'location' && "ring-2 ring-inset ring-indigo-600 bg-indigo-600/5"
+            isFocused && focusedField === 'location' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <div className="flex flex-wrap gap-1 w-full">
               <InlineEdit value={locationText} label={`Location of ${displayTx.description || 'this entry'}`} canEdit={canEditLines}
                 placeholder="—" suggestions={locations} onSave={v => setOnLines('location', v)}
                 display={locationText ? (
-                  <span className="px-2 py-0.5 bg-[var(--ink)] text-slate-500 rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-white group-hover/active:border-white/20 group-hover/active:bg-[var(--surface)]/10">
+                  <span className="px-2 py-0.5 bg-[var(--ink)] text-[var(--muted)] rounded text-xs font-bold border border-[var(--line)] truncate uppercase group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20 group-hover/active:bg-[var(--surface)]/10">
                     <HighlightMatch text={locationText} match={searchTerm} />
                   </span>
                 ) : null} />
@@ -353,9 +353,9 @@ const TransactionRow = React.memo(({
           className={cn(
             "px-3 text-right font-black font-mono transition-colors text-sm h-full flex flex-col justify-center relative overflow-hidden border-r border-[var(--line)]/50 items-end",
             isInflow(tx, accounts)
-              ? "text-[var(--pos)] group-hover/active:text-emerald-400"
-              : "text-[var(--neg)] group-hover/active:text-rose-400",
-            isFocused && focusedField === 'amountCents' && "ring-2 ring-inset ring-indigo-600 bg-indigo-600/5"
+              ? "text-[var(--pos)] group-hover/active:text-[var(--pos)]"
+              : "text-[var(--neg)] group-hover/active:text-[var(--neg)]",
+            isFocused && focusedField === 'amountCents' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}
         >
           <span data-testid="tx-amount" className={cn("relative z-10 tabular-nums tracking-tight whitespace-nowrap", isPrivacyMode && "blur-[6px] select-none pointer-events-none opacity-20 transition-all")}>
@@ -372,7 +372,7 @@ const TransactionRow = React.memo(({
         </div>
         {!isMobileGrid && !isTabletGrid && show('balance') && (
           <div className={cn(
-            "px-4 text-right font-bold font-mono text-slate-500 text-xs h-full flex items-center justify-end border-r border-[var(--line)]/50 transition-colors group-hover/active:text-white/60 whitespace-nowrap tabular-nums",
+            "px-4 text-right font-bold font-mono text-[var(--muted)] text-xs h-full flex items-center justify-end border-r border-[var(--line)]/50 transition-colors group-hover/active:text-[var(--ink)]/60 whitespace-nowrap tabular-nums",
             isProMode && "px-2 text-xs"
           )}>
             {formatCurrency(tx.balanceCents || 0)}
@@ -382,27 +382,27 @@ const TransactionRow = React.memo(({
           <div className={cn(
             "px-4 text-center h-full flex items-center justify-center border-r border-[var(--line)]/50", 
             isProMode && "px-2",
-            isFocused && focusedField === 'status' && "ring-2 ring-inset ring-indigo-600 bg-indigo-600/5"
+            isFocused && focusedField === 'status' && "ring-2 ring-inset ring-[var(--focus)] bg-[var(--brass)]/5"
           )}>
             <span className={cn(
               "px-2 py-0.5 rounded text-xs font-medium uppercase tracking-wider border transition-all",
-              tx.status === 'approved' ? "bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-500/20 group-hover/active:bg-emerald-500 group-hover:text-white" :
-              tx.status === 'flagged' ? "bg-amber-500/10 text-amber-600 border-amber-500/20 group-hover/active:bg-amber-500 group-hover:text-white" :
-              tx.status === 'void' ? "bg-rose-500/10 text-rose-600 border-rose-500/20 group-hover/active:bg-rose-500 group-hover:text-white" :
-              tx.status === 'draft' ? "bg-[var(--ink)]0/10 text-slate-600 border-slate-500/20 group-hover/active:bg-[var(--ink)]0 group-hover:text-white" :
-              "bg-[var(--ink)] text-slate-500 border-[var(--line)] group-hover/active:bg-[var(--surface)]/10 group-hover/active:text-white group-hover/active:border-white/20",
-              tx.lines?.some(l => l.isAnalyticalTagged) && "border-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.3)]"
+              tx.status === 'approved' ? "bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)] border-[var(--pos)]/30/20 group-hover/active:bg-[var(--pos)] group-hover:text-[var(--on-pos)]" :
+              tx.status === 'flagged' ? "bg-[var(--warn)]/10 text-[var(--warn)] border-[var(--warn-line)]/20 group-hover/active:bg-[var(--warn)] group-hover:text-[var(--on-warn)]" :
+              tx.status === 'void' ? "bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30/20 group-hover/active:bg-[var(--neg)] group-hover:text-[var(--on-neg)]" :
+              tx.status === 'draft' ? "bg-[var(--muted)]/10 text-[var(--muted)] border-[var(--line)]/20 group-hover/active:bg-[var(--muted)]/20 group-hover/active:text-[var(--text)]" :
+              "bg-[var(--ink)] text-[var(--muted)] border-[var(--line)] group-hover/active:bg-[var(--surface)]/10 group-hover/active:text-[var(--ink)] group-hover/active:border-[var(--ink)]/20",
+              tx.lines?.some(l => l.isAnalyticalTagged) && "border-[var(--warn-line)] shadow-[0_0_8px_rgba(245,158,11,0.3)]"
             )}>
               {tx.status || tx.type}
             </span>
           </div>
         )}
         {!isMobileGrid && !isTabletGrid && (
-          <div className={cn("px-4 text-right h-full flex items-center justify-end group-hover/active:text-white")}>
+          <div className={cn("px-4 text-right h-full flex items-center justify-end group-hover/active:text-[var(--ink)]")}>
             {isLocked ? (
               <div className="flex items-center justify-end gap-1.5">
-                <div className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[#d97706] bg-amber-50 dark:bg-amber-950/20 px-2 py-1 rounded border border-amber-500/20 shrink-0 select-none">
-                  <Lock aria-hidden="true" size={10} className="text-[#d97706]" /> Immutable
+                <div className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-[var(--muted)] bg-[var(--warn-soft)] px-2 py-1 rounded border border-[var(--warn-line)]/20 shrink-0 select-none">
+                  <Lock aria-hidden="true" size={10} className="text-[var(--muted)]" /> Immutable
                 </div>
                 {!tx.reversalEventId && tx.type !== 'reversal' && (
                   <button
@@ -414,7 +414,7 @@ const TransactionRow = React.memo(({
                         onEditDetails?.(tx);
                       }
                     }}
-                    className="flex items-center gap-1 px-2 py-1 bg-indigo-600/10 hover:bg-indigo-600 text-indigo-700 hover:text-white dark:text-indigo-400 dark:hover:text-white rounded border border-indigo-500/20 text-xs font-bold transition-all shrink-0 cursor-pointer"
+                    className="flex items-center gap-1 px-2 py-1 bg-[var(--brass)]/10 hover:bg-[var(--brass-hover)] text-[var(--brass-text)] hover:text-[var(--on-brass)] dark:text-[var(--brass-text)] dark:hover:text-[var(--on-brass)] rounded border border-[var(--brass)]/20 text-xs font-bold transition-all shrink-0 cursor-pointer"
                     title="Reverse & Correct (Sanctioned closed-period correction)"
                   >
                     <RefreshCcw aria-hidden="true" size={10} />
@@ -422,7 +422,7 @@ const TransactionRow = React.memo(({
                   </button>
                 )}
                 {tx.reversalEventId && (
-                  <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold uppercase tracking-wider bg-rose-500/10 text-rose-600 border border-rose-500/20 select-none">
+                  <span className="px-1.5 py-0.5 rounded text-xs font-mono font-bold uppercase tracking-wider bg-[var(--neg)]/10 text-[var(--neg)] border border-[var(--neg)]/30/20 select-none">
                     Reversed
                   </span>
                 )}
@@ -434,28 +434,28 @@ const TransactionRow = React.memo(({
               )}>
                 <button aria-label="Edit Transaction Details"
                   onClick={(e) => { e.stopPropagation(); onEditDetails?.(tx); }}
-                  className="p-1 text-[var(--muted)] hover:text-indigo-600 rounded transition-all"
+                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
                   title="Edit Transaction Details"
                 >
                   <Edit3 aria-hidden="true" size={14} />
                 </button>
                 <button aria-label="Split Transaction"
                   onClick={(e) => { e.stopPropagation(); onSplit(tx.id); }}
-                  className="p-1 text-[var(--muted)] hover:text-indigo-600 rounded transition-all"
+                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
                   title="Split Transaction"
                 >
                   <Columns aria-hidden="true" size={14} />
                 </button>
                 <button aria-label="Duplicate Transaction"
                   onClick={(e) => { e.stopPropagation(); onDuplicate?.(tx.id); }}
-                  className="p-1 text-[var(--muted)] hover:text-indigo-600 rounded transition-all"
+                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all"
                   title="Duplicate Transaction"
                 >
                   <Copy aria-hidden="true" size={14} />
                 </button>
                 <button 
                   onClick={(e) => { e.stopPropagation(); onCreateRule(tx); }}
-                  className="p-1 text-[var(--muted)] hover:text-indigo-600 rounded transition-all cursor-pointer"
+                  className="p-1 text-[var(--muted)] hover:text-[var(--brass-text)] rounded transition-all cursor-pointer"
                   title="Create Auto-Categorization Rule"
                   aria-label="Create Auto-Categorization Rule"
                 >
@@ -465,7 +465,7 @@ const TransactionRow = React.memo(({
                   onClick={(e) => { e.stopPropagation(); onToggleFlag?.(tx.id); }}
                   className={cn(
                     "p-1 rounded transition-all",
-                    tx.isFlagged ? "text-amber-500" : "text-[var(--muted)] hover:text-amber-500"
+                    tx.isFlagged ? "text-[var(--warn)]" : "text-[var(--muted)] hover:text-[var(--warn)]"
                   )}
                   title="Flag for Review"
                 >
@@ -473,7 +473,7 @@ const TransactionRow = React.memo(({
                 </button>
                 <AsyncButton aria-label="Reverse transaction"
                   onClick={(e) => { e.stopPropagation(); return onVoid(tx.id); }}
-                  className="p-1 text-[var(--muted)] hover:text-rose-600 rounded transition-all"
+                  className="p-1 text-[var(--muted)] hover:text-[var(--neg)] rounded transition-all"
                   variant="ghost"
                   size="icon"
                   disabled={tx.type === 'reversal' || !!tx.reversalEventId || isDocumentEntry(tx)}
@@ -489,26 +489,26 @@ const TransactionRow = React.memo(({
       
       {/* Anomaly Resolution Panel */}
       {anomaly && (
-        <div className="bg-indigo-50/50 border-b border-[var(--line)] px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-[var(--brass-soft)] border-b border-[var(--line)] px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <BrainCircuit aria-hidden="true" className="text-indigo-600" size={16} />
+            <div className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] flex items-center justify-center flex-shrink-0 mt-0.5">
+              <BrainCircuit aria-hidden="true" className="text-[var(--brass-text)]" size={16} />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-indigo-900">Anomaly Detected</h2>
-              <p className="text-xs text-indigo-700/80 mt-0.5">{anomaly.reason}</p>
+              <h2 className="text-sm font-bold text-[var(--brass-text)]">Anomaly Detected</h2>
+              <p className="text-xs text-[var(--brass-text)]/80 mt-0.5">{anomaly.reason}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button 
               onClick={(e) => { e.stopPropagation(); onUpdate?.(tx.id, { isFlagged: false }); /* mark reviewed */ }}
-              className="px-3 py-1.5 bg-white border border-indigo-200 text-indigo-700 text-xs font-bold rounded-lg hover:bg-indigo-50 transition-colors shadow-sm"
+              className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--brass-text)] text-xs font-bold rounded-lg hover:bg-[var(--brass-soft)] transition-colors shadow-sm"
             >
               Mark Reviewed
             </button>
             <button 
               onClick={(e) => { e.stopPropagation(); onUpdate?.(tx.id, { isFlagged: false }); /* dismiss */ }}
-              className="px-3 py-1.5 bg-white border border-indigo-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-50 transition-colors shadow-sm"
+              className="px-3 py-1.5 bg-[var(--panel)] border border-[var(--brass-line)] text-[var(--muted)] text-xs font-bold rounded-lg hover:bg-[var(--surface)] transition-colors shadow-sm"
             >
               Dismiss
             </button>

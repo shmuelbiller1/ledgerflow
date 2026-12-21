@@ -288,7 +288,7 @@ export default function TaxReturnsByRegistrationView({
   const filedAlert = filedError ? (
     <div
       role="alert"
-      className="rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-[var(--muted)] flex flex-wrap items-center justify-between gap-3"
+      className="rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/5 px-4 py-3 text-xs text-[var(--muted)] flex flex-wrap items-center justify-between gap-3"
     >
       <span>
         {reportText(
@@ -312,7 +312,7 @@ export default function TaxReturnsByRegistrationView({
       sheetId="tax-returns-by-registration-sheet"
       headingId="tax-returns-by-registration-heading"
       embedded={embedded}
-      icon={<Receipt aria-hidden="true" size={18} className="text-[var(--brass)]" />}
+      icon={<Receipt aria-hidden="true" size={18} className="text-[var(--brass-text)]" />}
       title={reportText('r.trr.title', 'Tax returns by registration')}
       subtitle={reportText(
         'r.trr.subtitle',
@@ -365,7 +365,7 @@ export default function TaxReturnsByRegistrationView({
                     type="button"
                     onClick={() => setSelectedKey(r.key)}
                     className={`text-start font-semibold underline-offset-2 hover:underline ${
-                      selectedRow?.key === r.key ? 'text-[var(--brass)]' : 'text-[var(--text)]'
+                      selectedRow?.key === r.key ? 'text-[var(--brass-text)]' : 'text-[var(--text)]'
                     }`}
                   >
                     {r.holderLabel} · {r.number}
@@ -386,12 +386,12 @@ export default function TaxReturnsByRegistrationView({
                   <span className="inline-flex items-center gap-1.5 font-semibold">
                     <span>{statusLabel(r.status)}</span>
                     {r.unconvertedCount > 0 && (
-                      <span className="text-xs text-amber-500">
+                      <span className="text-xs text-[var(--warn)]">
                         ({fill(reportText('r.trr.excluded-count', '{count} excluded'), { count: r.unconvertedCount })})
                       </span>
                     )}
                     {r.changesSinceFiling && r.changesSinceFiling.length > 0 && (
-                      <span className="text-xs text-amber-500">
+                      <span className="text-xs text-[var(--warn)]">
                         ({fill(reportText('r.trr.changed-count', '{count} changed'), { count: r.changesSinceFiling.length })})
                       </span>
                     )}
@@ -444,7 +444,7 @@ export default function TaxReturnsByRegistrationView({
               </div>
 
               {selectedRow.unconvertedCount > 0 && (
-                <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
+                <div role="status" className="rounded-xl border border-[var(--warn-line)]/35 bg-[var(--warn)]/10 px-4 py-3 text-xs text-[var(--text)]">
                   {selectedRow.engine === 'us_sales_tax'
                     ? fill(
                         reportText(
@@ -464,7 +464,7 @@ export default function TaxReturnsByRegistrationView({
               )}
 
               {selectedRow.usSales && selectedRow.usSales.unplaced.documentCount > 0 && (
-                <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
+                <div role="status" className="rounded-xl border border-[var(--warn-line)]/35 bg-[var(--warn)]/10 px-4 py-3 text-xs text-[var(--text)]">
                   {fill(
                     reportText(
                       'r.trr.unplaced-warning',
@@ -480,7 +480,7 @@ export default function TaxReturnsByRegistrationView({
               )}
 
               {selectedMixedBillsCount > 0 && (
-                <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
+                <div role="status" className="rounded-xl border border-[var(--warn-line)]/35 bg-[var(--warn)]/10 px-4 py-3 text-xs text-[var(--text)]">
                   {fill(
                     reportText(
                       'r.trr.mixed-equipment',
@@ -492,7 +492,7 @@ export default function TaxReturnsByRegistrationView({
               )}
 
               {selectedRow.changesSinceFiling && selectedRow.changesSinceFiling.length > 0 && (
-                <div role="status" className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-[var(--text)]">
+                <div role="status" className="rounded-xl border border-[var(--warn-line)]/35 bg-[var(--warn)]/10 px-4 py-3 text-xs text-[var(--text)]">
                   {fill(
                     reportText(
                       'r.trr.post-filing-diff',

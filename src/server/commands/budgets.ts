@@ -3,7 +3,7 @@ import { recordId, nonnegativeSafeInteger, trimmedId200, trimmedLabel120, z } fr
 import { HttpError } from '../auth/requestUser';
 import type { CommandContext, CommandDefinition } from './types';
 
-const writerNeededForPlan = { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to change the plan.' };
+const writerNeededForPlan = { code: 'ROLE_REQUIRED', when: 'The caller is not the workspace owner.', next: 'Ask the owner to change the plan.' };
 
 /**
  * A budget line: the amount a person plans to spend on one account in one cycle.
@@ -28,7 +28,7 @@ const idSchema = recordId;
 const PERIODS = ['monthly', 'quarterly', 'yearly'] as const;
 const TARGET_TYPES = ['account', 'label'] as const;
 /** Roles that may change a plan: everyone who keeps the books, and not a viewer. */
-const ROLES = ['owner', 'accountant', 'bookkeeper'] as const;
+const ROLES = ['owner'] as const;
 
 export const budgetSaveInput = z.object({
   /** present when an existing objective is changed; absent when a new one is written */

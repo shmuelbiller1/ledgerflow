@@ -67,9 +67,10 @@ export default function DeveloperSettings() {
           <h2 id="dev-mode-title" className="text-base font-black text-[var(--text)] uppercase tracking-tight">Developer switch</h2>
           <p id="dev-mode-help" className="text-xs text-[var(--muted)] max-w-xl">Shows demo screens that run on made-up data (the Admin Panel&apos;s simulated logs and load figures). Off for normal use. Only on this device.</p>
         </div>
+        {/* ui-control-exception: switch track keeps its own on/off geometry, not an option-state button */}
         <button type="button" role="switch" aria-checked={developerMode} aria-labelledby="dev-mode-title" aria-describedby="dev-mode-help"
           onClick={() => setDeveloperMode(!developerMode)}
-          className={`shrink-0 px-4 py-2 rounded-lg text-xs font-bold border ${developerMode ? 'bg-[var(--brass)] text-black border-[var(--brass)]' : 'border-[var(--line)] text-[var(--text)]'}`}>
+          className={`shrink-0 px-4 py-2 rounded-lg text-xs font-bold border ${developerMode ? 'bg-[var(--brass)] text-[var(--on-brass)] border-[var(--brass)]' : 'border-[var(--line)] text-[var(--text)]'}`}>
           {developerMode ? 'On' : 'Off'}
         </button>
       </div>
@@ -109,7 +110,7 @@ export default function DeveloperSettings() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
-                    <FileJson size={16} className="text-[var(--brass)]" />
+                    <FileJson size={16} className="text-[var(--brass-text)]" />
                     Interactive Translation Overwrites
                   </p>
                   <p className="text-xs text-[var(--muted)] leading-relaxed max-w-lg">
@@ -120,7 +121,7 @@ export default function DeveloperSettings() {
                 {hasOverrides && (
                   <button 
                     onClick={resetLexiconOverrides}
-                    className="px-4 py-2 border border-rose-200 hover:bg-rose-50 rounded-xl text-xs font-black uppercase text-rose-600 tracking-wider flex items-center gap-2 transition-colors self-start md:self-auto"
+                    className="px-4 py-2 border border-[var(--neg)]/30 hover:bg-[var(--neg)]/10 rounded-xl text-xs font-black uppercase text-[var(--neg)] tracking-wider flex items-center gap-2 transition-colors self-start md:self-auto"
                    aria-label="Purge Edits">
                     <Trash2 size={12} /> Purge Edits
                   </button>
@@ -131,9 +132,9 @@ export default function DeveloperSettings() {
                 <div className="space-y-4">
                   <div className="max-h-40 overflow-y-auto border border-[var(--line)] rounded-xl bg-[var(--surface)] p-4 space-y-2 text-xs custom-scrollbar">
                     {Object.entries(lexiconOverrides).map(([key, value]) => (
-                      <div key={key} className="flex justify-between items-center py-1.5 border-b border-gray-50 last:border-0 font-mono">
-                        <span className="text-indigo-600 font-bold max-w-[40%] truncate" title={key}>{key}</span>
-                        <span className="text-gray-700 truncate max-w-[50%]">[{language.toUpperCase()}]: {value[language]}</span>
+                      <div key={key} className="flex justify-between items-center py-1.5 border-b border-[var(--line)] last:border-0 font-mono">
+                        <span className="text-[var(--brass-text)] font-bold max-w-[40%] truncate" title={key}>{key}</span>
+                        <span className="text-[var(--text)] truncate max-w-[50%]">[{language.toUpperCase()}]: {value[language]}</span>
                       </div>
                     ))}
                   </div>
@@ -141,13 +142,13 @@ export default function DeveloperSettings() {
                   <div className="space-y-2">
                     <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Get Permanent Copy Code:</p>
                     <div className="relative">
-                      <pre className="text-xs font-mono bg-slate-900 text-slate-300 p-4 rounded-xl overflow-x-auto leading-relaxed max-h-32">
+                      <pre className="text-xs font-mono bg-[var(--surface)] text-[var(--faint)] p-4 rounded-xl overflow-x-auto leading-relaxed max-h-32">
 {`// Add this directly inside SYSTEM_GLOSSARY in /src/config/registry.tsx:
 ${JSON.stringify(lexiconOverrides, null, 2)}`}
                       </pre>
                       <button 
                         onClick={copyLexiconCodeToClipboard}
-                        className="absolute top-2 right-2 p-2 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-white rounded-lg transition-colors cursor-pointer"
+                        className="absolute top-2 right-2 p-2 bg-[var(--surface)]/10 hover:bg-[var(--surface)]/20 text-[var(--text)] rounded-lg transition-colors cursor-pointer"
                         title="Copy Config Patch"
                        aria-label="Copy Config Patch">
                         <Copy size={12} />
@@ -156,7 +157,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                   </div>
                 </div>
               ) : (
-                <div className="p-4 border border-dashed border-gray-200 rounded-xl text-center text-xs font-medium text-[var(--muted)] py-8">
+                <div className="p-4 border border-dashed border-[var(--line)] rounded-xl text-center text-xs font-medium text-[var(--muted)] py-8">
                   No copy overrides active. Enable Dev Mode (Zap Icon) in top header, click or hover over any text element on the Dashboard to edit it inline instantly!
                 </div>
               )}
@@ -171,7 +172,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                 className="flex items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-black transition-all">
+                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] transition-all">
                     <Download size={18} />
                   </div>
                   <div className="text-left">
@@ -179,7 +180,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                     <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Machine Readable</p>
                   </div>
                 </div>
-                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass)] transition-colors" />
+                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors" />
               </button>
 
               <button 
@@ -187,7 +188,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                 className="flex items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group cursor-pointer"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-black transition-all">
+                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] transition-all">
                     <Database size={18} />
                   </div>
                   <div className="text-left">
@@ -195,7 +196,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                     <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Excel / Audit Ready</p>
                   </div>
                 </div>
-                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass)] transition-colors" />
+                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors" />
               </button>
 
               <button 
@@ -203,7 +204,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                 className="flex items-center justify-between p-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group cursor-pointer"
                aria-label="Bank Interchange (OFX) Intuit / Quicken Compatible">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-black transition-all">
+                  <div className="w-9 h-9 bg-[var(--ink)] rounded-lg flex items-center justify-center text-[var(--text)] group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] transition-all">
                     <RefreshCw size={18} />
                   </div>
                   <div className="text-left">
@@ -211,7 +212,7 @@ ${JSON.stringify(lexiconOverrides, null, 2)}`}
                     <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest">Intuit / Quicken Compatible</p>
                   </div>
                 </div>
-                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass)] transition-colors" />
+                <ChevronRight size={16} className="text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors" />
               </button>
             </div>
           </div>

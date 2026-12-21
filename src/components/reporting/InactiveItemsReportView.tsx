@@ -42,7 +42,7 @@ export default function InactiveItemsReportView({ asOfDate = '', endDate = '', c
     <h2>{reportText('r.inactive-items-as-of', 'Inactive items as of')} <time dateTime={date}>{dates.dateText(date)}</time></h2>
     <p className="text-sm text-[var(--muted)]">{reportText('r.items-with-no-recorded-positive-quantity-sale-on', 'Items with no recorded positive-quantity sale on an issued invoice for at least the selected number of days. Drafts and later invoices are excluded. Items with no recorded sale or an undated issued sale are identified separately. This reads loaded invoice history, not stock movements.')}</p>
     <label data-print-hide className="flex flex-wrap items-center gap-2">{reportText('r.days-without-a-sale', 'Days without a sale')}
-      <input type="text" inputMode="numeric" value={threshold} onChange={event => setThreshold(event.target.value)} aria-invalid={!valid} className="min-h-11 w-24 px-3 border rounded bg-[var(--panel)]" />
+      <input type="text" inputMode="numeric" value={threshold} onChange={event => setThreshold(event.target.value)} aria-invalid={!valid} className="input-field min-h-11 w-24 px-3 border rounded bg-[var(--panel)]" />
     </label>
     {!valid && <p role="alert">{reportText('r.choose-a-valid-report-end-date-and-1-36500-whole', 'Choose a valid report end date and 1–36500 whole days.')}</p>}
     {!ready && !failed && <p role="status">{reportText('r.loading-items-and-invoices', 'Loading items and invoices…')}</p>}

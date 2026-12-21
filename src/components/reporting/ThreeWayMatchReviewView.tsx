@@ -66,7 +66,7 @@ export function ThreeWayMatchReviewPanel({ from = '', to = '', orders, ordersLoa
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.result', 'Result')}
-        <select aria-label={reportText('r.match-result', 'Match result')} className={field} value={status} onChange={event => setStatus(event.target.value as ThreeWayStatus | 'all')}>
+        <select aria-label={reportText('r.match-result', 'Match result')} className={['input-field', field].filter(Boolean).join(' ')} value={status} onChange={event => setStatus(event.target.value as ThreeWayStatus | 'all')}>
           <option value="all">{reportText('r.all-results', 'All results')}</option>
           {(Object.keys(STATUS_LABEL) as ThreeWayStatus[]).map(key => <option key={key} value={key}>{STATUS_LABEL[key]}</option>)}
         </select>

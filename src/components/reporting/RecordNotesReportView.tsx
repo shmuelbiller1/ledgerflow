@@ -113,7 +113,7 @@ export default function RecordNotesReportView() {
         <label className="flex flex-col gap-1 text-sm">{reportText('r.search-every-note', 'Search every note')}
           <input type="search" aria-label={reportText('r.search-every-note', 'Search every note')} value={query} onChange={e => setQuery(e.target.value)}
             placeholder={reportText('r.a-word-an-author-or-a-record', 'A word, an author or a record')} dir="auto"
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-72" />
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-72" />
         </label>
         <p className="text-sm text-[var(--muted)]">
           {allNotes.length} {reportText('r.note-s-recorded', 'note(s) recorded')}{query.trim() ? ` ${fill(reportText('r.0-match-this-search', '· {0} match this search'), { 0: matches.length })}` : ''}
@@ -178,14 +178,14 @@ export default function RecordNotesReportView() {
 
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
         <label className="flex flex-col gap-1 text-sm">{reportText('r.record-kind', 'Record kind')}
-          <select aria-label={reportText('r.record-kind', 'Record kind')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+          <select aria-label={reportText('r.record-kind', 'Record kind')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
             value={type} onChange={e => { setType(e.target.value as NoteableType); setSelectedId(''); }}>
             {(Object.keys(TYPE_LABELS) as NoteableType[]).map(t =>
               <option key={t} value={t}>{TYPE_LABELS[t]} ({counts[t]})</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm">{reportText('r.record', 'Record')}
-          <select aria-label={reportText('r.record', 'Record')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] max-w-md"
+          <select aria-label={reportText('r.record', 'Record')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] max-w-md"
             value={selected?.entityId || ''} onChange={e => setSelectedId(e.target.value)}>
             {ofType.map(row => <option key={row.entityId} value={row.entityId}>{row.name}</option>)}
           </select>

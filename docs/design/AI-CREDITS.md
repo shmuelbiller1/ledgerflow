@@ -1,5 +1,19 @@
 # AI credits: one way to price, meter and show AI usage
 
+**Status (17 Dec 2026):** This is a historical design, not a description of a completed unified ledger.
+Issue #1423 now records approved Pro/Enterprise credit packs, but checkout, durable purchased balances,
+expiry, cross-workspace sharing and atomic spending are **not implemented**. Do not sell a pack or
+apply the proposed new plan table until those boundaries are designed, tested and approved. Existing
+plan allowances remain unchanged; the table posted on #1423 is a proposal, not a final decision.
+
+Current partial-cost safeguard: when a successful assistant turn has at least one unpriced call, its
+full rate-table estimate stays null. Known successful-call estimates are converted using the existing
+markup; the remaining part of its original hold lasts only for its existing ten-minute lifetime. A
+`partial` state remains visible in the stored trace after that hold lapses; the unknown remainder is
+not guessed. Failed turns remain free. This is workspace-scoped, not a shared durable credit ledger,
+not a provider-spend ceiling, and not a completed reconciliation or refund policy. Historical null-cost
+rows were not retroactively repriced; resolving them requires an audited policy and evidence.
+
 Owner's request (26 Nov 2026): work out how AI use is charged. Measure what each call really costs us,
 add a markup (failed calls can't be charged), turn it into points the customer can see, give each plan
 a default amount, and let the admin override a workspace (for example "treat as paid").
@@ -47,7 +61,7 @@ paid AI** until it has one: its cost is never guessed, and it is never given awa
 1. **Monthly included credits** from the plan. They reset on the 1st (UTC) and do not roll over.
 2. **Granted credits** from the admin (a gift, a goodwill credit, a trial). They don't expire unless the
    admin sets a date.
-3. **Purchased credits** (top-up packs, phase 2). They don't expire.
+3. **Purchased credits** (top-up packs, phase 2). The 17 Dec decision supersedes the old no-expiry proposal: packs expire 12 months after purchase.
 
 | Plan | Price | Included AI credits per month | About |
 |---|---|---|---|
@@ -107,3 +121,22 @@ The old counters stay readable for the history, but nothing charges them any mor
 4. **Enterprise's 125,000 credits:** worth up to ~$104 of our cost against $299. Keep it, or lower it to
    50,000?
 5. **Top-up prices (phase 2):** at face value, 10,000 credits for $10.
+
+
+## 17 Dec owner decision: purchased AI credit packs (#1423)
+
+Pro and Enterprise may buy $10/$25/$50/$100 packs for 10,000/25,000/50,000/100,000 credits respectively; the later 17 Dec decision removed the $5 pack; no volume discount. Bought credits expire 12 months after purchase and are spent after the month's included credits; absent a different decision use the oldest pack first. Free and Growth cannot buy them. A fraction of a credit is allowed; the new ledger is to store integer thousandths. The constants in `src/lib/aiCredits.ts` capture the approved catalog only. They do **not** create a product, grant funds, change current allowance or open checkout. The proposed $0/$29/$99/$299 table, shared subscription allowances, 75,000 Enterprise allowance and annual rates remain proposed, not authorized implementation.
+
+### Required implementation boundaries before selling packs
+
+- Define a stable **subscription owner and shared-workspace membership** through #1335, including transfers, expiry, cancellation and overlapping grants. The current `assistantUsage` and reservation lock are workspace-scoped; summing their balances or exposing each workspace's plan allowance as a shared balance would duplicate purchasing power. Decide purchase eligibility from authoritative billing facts, not a request field or a temporary display override. Preserve current access while migration is unapproved.
+- Use a durable, append-only pack/usage ledger with unique Stripe checkout/payment identity, integer milli-credits, explicit UTC purchase/expiry instants, attribution and an auditable mapping of each settlement to included/granted/purchased sources. Establish how a 12-month anniversary at leap day is defined before implementing expiry. Historical floating `aiCredits` and active holds need a compatibility/migration plan that does not reprice already-settled turns.
+- Serialize reservations and settlements at the **shared subscription** boundary. Consume included credits before purchased credits, then oldest eligible pack first; define and test interactions with existing admin grants, expired packs, retries, month rollover, failed model calls and stale reservations. Spending, releases and idempotent settlement must commit atomically and never consume the same unit twice; never charge a failed turn. Provider costs and customer charges remain separate.
+- Verify a server-created Stripe session against a server-owned price/currency/quantity and eligible subscription; grant once only after verified paid completion, handling duplicate/delayed events and confirmation races. Stripe success with lost local acknowledgement requires durable recovery. Refunds, disputes, partial refunds, cancellation/downgrade and already-spent packs need an explicit accounting and access policy before live sales. Preserve a customer's purchased rights; never treat a one-off session as a subscription upgrade.
+- Owner-only purchase and tenant-isolated reads; prevent browser writes, imported backups or metadata forgery from creating credits. Check different workspaces on a shared subscription and unrelated tenants. Exercise real PostgreSQL concurrent final-credit reservations, payment replay, expiry/time boundaries, legacy balances and negative authorization, plus Stripe test-mode settlement and independent money/security/database review. Do not equate mocked signed webhooks with provider settlement.
+
+The webhook now rejects payment-mode sessions from its subscription-upgrade branch, even with plan metadata; this is a safety prerequisite, **not a pack implementation**. Historical mode-less subscription events remain supported. Existing webhook and `verify-session` grants are legacy compute credits, not purchased AI credit packs.
+
+As isolated groundwork, `allocatePurchasedAiCredits` produces a deterministic, all-or-nothing debit plan in integer thousandths for included credits followed by oldest eligible packs; it does not persist anything and is **not wired into live spending**. It uses exclusive expiry instants supplied by its caller and does not define anniversary calculation, admin-grant order, shared-subscription identity, reservations or concurrency. The eventual transaction must lock and reread the authoritative shared balance before applying any allocation.
+
+`matchingPaidAiPack` is another pure, unconnected prerequisite: it compares an independently loaded server-owned order against a paid, payment-mode USD Checkout session and the approved exact price/credit catalog. Tests reject mismatched sessions, subscription mode, unpaid or free sessions, non-USD, changed amounts, forged credit values and the removed $5 tier. The helper does **not** authenticate Stripe, create/store an order, verify the subscription owner or eligibility, prevent replay, process refunds/disputes, calculate expiry, or grant or spend credit. It must not be used as an authorization boundary by itself; checkout and purchased balances remain disabled.

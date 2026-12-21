@@ -6,6 +6,8 @@
  * and `emailEvents` (the send log). Nothing here changes anything.
  */
 
+import { currencyDigits } from './currencyMinorUnits';
+
 export type EventSource = 'stripe' | 'email';
 export type EventTone = 'ok' | 'waiting' | 'problem' | 'info';
 
@@ -25,6 +27,8 @@ export interface IncomingEvent {
 
 const STRIPE_OUTCOMES: Record<string, [string, EventTone]> = {
   recorded: ['Payment recorded against the invoice', 'ok'],
+  recorded_overpaid: ['Payment recorded; the excess needs review', 'waiting'],
+  already_processed: ['Payment was already recorded', 'info'],
   pending: ['Waiting for the bank to clear it; recorded when Stripe confirms', 'waiting'],
   currency_mismatch: ['Not recorded: paid in a different currency from the invoice', 'problem'],
   nothing_paid: ['Not recorded: no amount was paid', 'problem'],
@@ -62,7 +66,11 @@ const at = (value: unknown): string => {
 export function describeStripeEvent(row: Record<string, unknown>): IncomingEvent {
   const outcome = String(row.outcome || row.note || (row.paymentId ? 'recorded' : ''));
   const [text, tone] = STRIPE_OUTCOMES[outcome] || ['Received', 'info' as EventTone];
-  const amount = typeof row.amountCents === 'number' ? ` (${(row.amountCents / 100).toFixed(2)})` : '';
+  // Older event rows did not retain a currency; never guess their minor-unit exponent.
+  const currency = typeof row.currency === 'string' && /^[A-Za-z]{3}$/.test(row.currency) ? row.currency.toUpperCase() : '';
+  const digits = currencyDigits(currency);
+  const amount = currency && typeof row.amountCents === 'number' && Number.isSafeInteger(row.amountCents)
+    ? ` (${currency} ${(row.amountCents / 10 ** digits).toFixed(digits)})` : '';
   return {
     id: String(row.id || ''),
     source: 'stripe',

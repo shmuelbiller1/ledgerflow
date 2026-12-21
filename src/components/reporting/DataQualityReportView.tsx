@@ -150,7 +150,7 @@ export function DataQualityReportPanel({
 
       {loading && <p role="status" className="text-sm">{reportText('r.loading-workspace-records', 'Loading workspace records…')}</p>}
       {partial && (
-        <p role="alert" className="text-sm text-[var(--brass)]">
+        <p role="alert" className="text-sm text-[var(--brass-text)]">
           {reportText('r.one-or-more-loaded-collections-are-capped-or-inc', 'One or more loaded collections are capped or incomplete. Findings and CSV exports are provisional until all records load.')}
         </p>
       )}
@@ -184,7 +184,7 @@ export function DataQualityReportPanel({
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
         <label className="flex flex-col gap-1 text-sm">
           {reportText('r.check-group', 'Check group')}
-          <select aria-label={reportText('r.check-group', 'Check group')} className={controlClass} value={scope} onChange={e => onScopeChange(e.target.value as FilterScope)}>
+          <select aria-label={reportText('r.check-group', 'Check group')} className={['input-field', controlClass].filter(Boolean).join(' ')} value={scope} onChange={e => onScopeChange(e.target.value as FilterScope)}>
             <option value="all">{reportText('r.all-checks', 'All checks (')}{totalCount})</option>
             <option value="labels">{reportText('r.entries-missing-required-labels-2', 'Entries missing required labels (')}{report.missingLabelEntries.length})</option>
             <option value="filings">{reportText('r.contacts-missing-tax-id-or-address', 'Contacts missing tax ID or address (')}{report.missingFilingParties.length})</option>
@@ -199,7 +199,7 @@ export function DataQualityReportPanel({
             type="number"
             min={2020}
             max={2099}
-            className={controlClass}
+            className={['input-field', controlClass].filter(Boolean).join(' ')}
             value={taxYear}
             onChange={e => {
               const y = Number(e.target.value);
@@ -214,7 +214,7 @@ export function DataQualityReportPanel({
             aria-label={reportText('r.filter-findings', 'Filter findings')}
             type="search"
             placeholder={reportText('r.name-account-sku', 'Name, account, SKU…')}
-            className={controlClass}
+            className={['input-field', controlClass].filter(Boolean).join(' ')}
             value={search}
             onChange={e => onSearchChange(e.target.value)}
           />

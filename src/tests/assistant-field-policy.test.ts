@@ -144,7 +144,7 @@ describe('#1029 person/party field policies', () => {
     assert.deepEqual(applyFieldPolicy(record, PERSON_PARTY_POLICIES.vendors), {
       id: 'v1', name: 'Acme', email: 'ap@acme.test',
       contacts: [{ name: 'Dana', email: 'dana@acme.test' }],
-      noteLog: [{ id: 'n1', text: 'called', at: '2026-12-01' }],
+      noteLog: [{ id: 'n1', at: '2026-12-01' }],
       tags: ['a', 'b'],
     });
     const employee = applyFieldPolicy({ name: 'Lee', ptoTaken: [{ date: '2026-11-03', hours: 8, note: 'surgery' }], salaryCents: 9 }, PERSON_PARTY_POLICIES.employees);
@@ -155,7 +155,7 @@ describe('#1029 person/party field policies', () => {
     const p = PERSON_PARTY_POLICIES.vendors;
     assert.equal(isReadablePath('name', p), true);
     assert.equal(isReadablePath('contacts.email', p), true);
-    for (const hidden of ['taxId', 'bankDetails', 'bankDetails.accountNumber', 'metadata.memo', 'contacts', 'contacts.ssnLast4', 'newBankThing', 'noteLog.text.x']) {
+    for (const hidden of ['taxId', 'bankDetails', 'bankDetails.accountNumber', 'metadata.memo', 'notes', 'is1099', 'contacts', 'contacts.ssnLast4', 'noteLog.text', 'noteLog.text.x', 'newBankThing']) {
       assert.equal(isReadablePath(hidden, p), false, hidden);
     }
   });

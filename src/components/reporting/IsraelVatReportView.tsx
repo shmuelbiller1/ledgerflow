@@ -237,7 +237,7 @@ export function IsraelVatReportPanel({
       {!embedded && <TaxCapabilityNotice screenId="israel-vat-report" printOnly />}
       <div data-print-hide className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div className="flex items-center gap-3">
-          <Receipt className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
+          <Receipt className="w-6 h-6 text-[var(--brass-text)]" aria-hidden="true" />
           <div>
             <Heading className="text-xl font-bold">
               {reportText('r.israel-vat-report-2', 'Israel VAT Report ·')} <span dir="rtl">{reportText('r.836', 'דוח מע״מ תקופתי (טופס 836)')}</span>
@@ -278,7 +278,7 @@ export function IsraelVatReportPanel({
             <span>{reportText('r.vat-registration', 'VAT Registration (עוסק מורשה)')}</span>
             <select
               aria-label={reportText('r.vat-registration-2', 'VAT Registration')}
-              className={field}
+              className={['input-field', field].filter(Boolean).join(' ')}
               value={activeReg}
               onChange={e => onRegistrationChange(e.target.value)}
             >
@@ -295,7 +295,7 @@ export function IsraelVatReportPanel({
           <input
             type="date"
             aria-label={reportText('r.start-date', 'Start date')}
-            className={field}
+            className={['input-field', field].filter(Boolean).join(' ')}
             value={startDate}
             onChange={e => onStartDateChange(e.target.value)}
           />
@@ -305,7 +305,7 @@ export function IsraelVatReportPanel({
           <input
             type="date"
             aria-label={reportText('r.end-date', 'End date')}
-            className={field}
+            className={['input-field', field].filter(Boolean).join(' ')}
             value={endDate}
             onChange={e => onEndDateChange(e.target.value)}
           />
@@ -325,10 +325,10 @@ export function IsraelVatReportPanel({
         </div>
       )}
       {loading && <p role="status" className="text-sm">{reportText('r.loading-documents-and-vat-registrations', 'Loading documents and VAT registrations…')}</p>}
-      {partial && <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">{reportText('r.a-loaded-list-is-capped-or-failed-so-the-figures', 'A loaded list is capped or failed, so the figures below are provisional until all records are loaded.')}</p>}
+      {partial && <p role="alert" className="text-sm text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.a-loaded-list-is-capped-or-failed-so-the-figures', 'A loaded list is capped or failed, so the figures below are provisional until all records are loaded.')}</p>}
       {missingRegistration && (
         <div className="space-y-3 rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4">
-          <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">
+          <p role="alert" className="text-sm text-[var(--neg)]">
             {reportText('r.no-israeli-vat-registration-is-configured-for-th', 'No Israeli VAT registration is configured for this period. Add one in Settings → Tax profiles before preparing a VAT report; figures cannot be calculated without a registration.')}
           </p>
           {onOpenSettings && (
@@ -345,14 +345,14 @@ export function IsraelVatReportPanel({
         </div>
       )}
       {currency !== 'ILS' && (
-        <p className="text-xs text-amber-700 dark:text-amber-400">
+        <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">
           {reportText('r.figures-are-in-the-workspace-s-base-currency', 'Figures are in the workspace\'s base currency (')}{currency}{reportText('r.an-israeli-vat-return-is-filed-in-ils-this-scree', '). An Israeli VAT return is filed in ILS; this screen does not convert currencies or file a return.')}
         </p>
       )}
-      {!validDates && <p role="alert" className="text-sm text-rose-600">{reportText('r.please-enter-a-valid-date-range-yyyy-mm-dd-with', 'Please enter a valid date range (YYYY-MM-DD) with start date before or equal to end date.')}</p>}
+      {!validDates && <p role="alert" className="text-sm text-[var(--neg)]">{reportText('r.please-enter-a-valid-date-range-yyyy-mm-dd-with', 'Please enter a valid date range (YYYY-MM-DD) with start date before or equal to end date.')}</p>}
 
       {mixedBillsCount > 0 && (
-        <p className="text-xs text-amber-700 dark:text-amber-400 p-2 rounded border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20">
+        <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)] p-2 rounded border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)]">
           {reportText('r.note-2', 'Note:')} {mixedBillsCount} {reportText('r.bill-s-mix-equipment-and-operating-expense-accou', 'bill(s) mix equipment and operating expense accounts. Per Israeli reporting guidelines, mixed bills are reported under other input VAT rather than being split by assumption.')}
         </p>
       )}

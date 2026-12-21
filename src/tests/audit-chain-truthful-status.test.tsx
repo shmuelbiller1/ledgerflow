@@ -283,7 +283,7 @@ describe('the audit trail screen states what the chain covers for each record', 
   test('each row is as tall as its card, so an open record is not painted over by the next one', async () => {
     // the sizer gets a big box; a card is 100px closed and 700px open (taller than the old fixed 320px)
     mock.method(HTMLElement.prototype, 'getBoundingClientRect', function (this: HTMLElement) {
-      const isCard = this.className.includes('rounded-[32px]') && this.className.includes('p-5');
+      const isCard = this.className.includes('rounded-xl') && this.className.includes('p-5');
       const height = isCard ? (this.className.includes('ring-1') ? 700 : 100) : 2000;
       return { x: 0, y: 0, top: 0, left: 0, right: 1200, bottom: height, width: 1200, height, toJSON: () => ({}) };
     });

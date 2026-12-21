@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import ExpandableSection from "../ui/ExpandableSection";
 import { useAuthStore } from "../../stores/useAuthStore";
 
 interface Props {
@@ -30,41 +31,32 @@ function Options({
     setState({ hasValues, expanded: hasValues || state.expanded });
   }
   return (
-    <details
+    <ExpandableSection
+      title="More options"
       open={state.expanded}
-      onToggle={(event) => {
-        const expanded = event.currentTarget.open;
+      onOpenChange={(expanded, source) => {
         setState((previous) =>
           previous.expanded === expanded ? previous : { ...previous, expanded },
         );
+        // Save the display preference only for a deliberate summary click, never the document,
+        // never another person's choice, and never because validation had to reveal a field.
+        if (source !== 'summary') return;
+        try {
+          localStorage.setItem(preferenceKey, String(expanded));
+        } catch {
+          /* Storage is optional. */
+        }
       }}
       onInvalidCapture={(event) => {
         // Reveal before native validation tries to focus an invalid field in the closed section.
         event.currentTarget.open = true;
         setState((previous) => ({ ...previous, expanded: true }));
       }}
-      className="rounded-xl border border-[var(--line)] bg-[var(--surface)]"
+      className="bg-[var(--surface)]"
+      bodyClassName="space-y-6 p-4"
     >
-      <summary
-        className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold text-[var(--text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--text)] rounded-xl"
-        onClick={(event) => {
-          event.preventDefault();
-          const expanded = !state.expanded;
-          setState((previous) => ({ ...previous, expanded }));
-          // Save display preference only, never the document, and never another person's choice.
-          try {
-            localStorage.setItem(preferenceKey, String(expanded));
-          } catch {
-            /* Storage is optional. */
-          }
-        }}
-      >
-        More options
-      </summary>
-      <div className="space-y-6 border-t border-[var(--line)] p-4">
-        {children}
-      </div>
-    </details>
+      {children}
+    </ExpandableSection>
   );
 }
 

@@ -99,33 +99,33 @@ export function PartyReportLayout<T>({
   return (
     <div className="space-y-6 max-w-6xl mx-auto p-4 sm:p-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
         <div>
-          <h2 className="text-xl font-bold text-neutral-900 dark:text-white flex items-center gap-2.5">
-            <Icon className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          <h2 className="text-xl font-bold text-[var(--text)] flex items-center gap-2.5">
+            <Icon className="w-5 h-5 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
             {title}
           </h2>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 max-w-2xl">
+          <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1 max-w-2xl">
             {description}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <div className="text-right bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-4 py-2 rounded-xl">
-            <div className="text-xs uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
+          <div className="text-right bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] px-4 py-2 rounded-xl">
+            <div className="text-xs uppercase font-bold tracking-wider text-[var(--muted)] dark:text-[var(--faint)]">
               {totalLabel}
             </div>
-            <div className="text-base font-mono font-bold text-neutral-900 dark:text-white">
+            <div className="text-base font-mono font-bold text-[var(--text)]">
               {totalDisplay ?? formatCurrency(totalAmountCents, moneyCurrency)}
             </div>
           </div>
 
           {secondaryTotalLabel && secondaryTotalCents !== undefined && (
-            <div className="text-right bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-4 py-2 rounded-xl">
-              <div className="text-xs uppercase font-bold tracking-wider text-neutral-500 dark:text-neutral-400">
+            <div className="text-right bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] px-4 py-2 rounded-xl">
+              <div className="text-xs uppercase font-bold tracking-wider text-[var(--muted)] dark:text-[var(--faint)]">
                 {secondaryTotalLabel}
               </div>
-              <div className="text-base font-mono font-bold text-emerald-700 dark:text-emerald-400">
+              <div className="text-base font-mono font-bold text-[var(--pos)] dark:text-[var(--pos)]">
                 {formatCurrency(secondaryTotalCents, moneyCurrency)}
               </div>
             </div>
@@ -134,7 +134,7 @@ export function PartyReportLayout<T>({
           <button
             onClick={onExportCSV}
             disabled={exportDisabled}
-            className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl flex items-center gap-2 text-xs shadow-sm transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+            className="px-3.5 py-2 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] font-medium rounded-xl flex items-center gap-2 text-xs shadow-sm transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download aria-hidden="true" className="w-3.5 h-3.5" />
             {reportText('r.export-csv', 'Export CSV')}
@@ -145,24 +145,24 @@ export function PartyReportLayout<T>({
       {/* Filter and Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
-          <Search aria-hidden="true" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+          <Search aria-hidden="true" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--faint)]" />
           <input aria-label={searchPlaceholder || reportText('r.search-report', 'Search report')}
             type="text"
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={searchPlaceholder}
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field w-full pl-9 pr-3 py-1.5 text-xs bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] placeholder:text-[var(--faint)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
           />
         </div>
 
         {onAsOfDateChange && (
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-neutral-500 text-xs font-semibold uppercase">{reportText('r.as-of-date-2', 'As of Date:')}</span>
+            <span className="text-[var(--muted)] text-xs font-semibold uppercase">{reportText('r.as-of-date-2', 'As of Date:')}</span>
             <input aria-label={reportText('r.as-of-date-3', 'As of Date')}
               type="date"
               value={asOfDate || ''}
               onChange={(e) => onAsOfDateChange(e.target.value)}
-              className="px-2.5 py-1 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-white"
+              className="input-field px-2.5 py-1 text-xs bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
             />
           </div>
         )}
@@ -170,21 +170,21 @@ export function PartyReportLayout<T>({
         {onStartDateChange && onEndDateChange && (
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <label className="inline-flex items-center gap-2">
-              <span className="text-neutral-500 text-xs font-semibold uppercase">{reportText('r.from-4', 'From:')}</span>
+              <span className="text-[var(--muted)] text-xs font-semibold uppercase">{reportText('r.from-4', 'From:')}</span>
               <input aria-label={reportText('r.from-date', 'From date')}
                 type="date"
                 value={startDate || ''}
                 onChange={(e) => onStartDateChange(e.target.value)}
-                className="px-2.5 py-1 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-white"
+                className="input-field px-2.5 py-1 text-xs bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               />
             </label>
             <label className="inline-flex items-center gap-2">
-              <span className="text-neutral-500 text-xs font-semibold uppercase">{reportText('r.to-4', 'To:')}</span>
+              <span className="text-[var(--muted)] text-xs font-semibold uppercase">{reportText('r.to-4', 'To:')}</span>
               <input aria-label={reportText('r.to-date', 'To date')}
                 type="date"
                 value={endDate || ''}
                 onChange={(e) => onEndDateChange(e.target.value)}
-                className="px-2.5 py-1 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-white"
+                className="input-field px-2.5 py-1 text-xs bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               />
             </label>
           </div>
@@ -196,7 +196,7 @@ export function PartyReportLayout<T>({
       )}
 
       {/* Report Table */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-[var(--surface)] border border-[var(--line)] rounded-xl overflow-hidden shadow-xs">
         {/* the table scrolls inside its box so the header (and totals) stay in view (I-14) */}
         <div role="region" aria-label={reportText('r.scrollable-party-report', 'Scrollable party report')} tabIndex={0} className="overflow-auto max-h-[70vh] print:max-h-none print:overflow-visible">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
           <RowTable
@@ -204,19 +204,19 @@ export function PartyReportLayout<T>({
 caption={title}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs"}
-headRowClassName={"sticky top-0 z-10 bg-neutral-50 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 font-semibold uppercase tracking-wider text-xs"}
-bodyClassName={"divide-y divide-neutral-100 dark:divide-neutral-800"}
+headRowClassName={"sticky top-0 z-10 bg-[var(--surface)] dark:bg-[var(--surface)] border-b border-[var(--line)] text-[var(--muted)] font-semibold uppercase tracking-wider text-xs"}
+bodyClassName={"divide-y divide-[var(--line)] dark:divide-[var(--line)]"}
 rows={paged.visible.map((item, index) => { const rowKey = getRowId(item, index);
 return { item, index, rowKey }; })}
 rowKey={({ rowKey }) => rowKey}
 rowHeaderClassName={'font-normal text-start'}
-rowClassName={"hover:bg-neutral-50/60 dark:hover:bg-neutral-800/40 transition-colors"}
+rowClassName={"hover:bg-[var(--surface)]/60 dark:hover:bg-[var(--surface)]/40 transition-colors"}
 emptyRow={<tr>
-                  <td colSpan={columns.length} className="text-center py-10 text-neutral-400 text-xs">
+                  <td colSpan={columns.length} className="text-center py-10 text-[var(--faint)] text-xs">
                     {emptyMessage}
                   </td>
                 </tr>}
-footerClassName={"sticky bottom-0 bg-neutral-50 dark:bg-neutral-800 border-t-2 border-neutral-300 dark:border-neutral-700 font-bold text-neutral-900 dark:text-white"}
+footerClassName={"sticky bottom-0 bg-[var(--surface)] dark:bg-[var(--surface)] border-t-2 border-[var(--line)] dark:border-[var(--line)] font-bold text-[var(--text)]"}
 footer={sumKeys.length > 0 && data.length > 0 && <><tr>
                   {columns.map((col, i) => (
                     <td key={col.key} className={`px-4 py-3 ${col.align === 'right' ? 'text-right font-mono' : col.align === 'center' ? 'text-center' : 'text-left'}`}>

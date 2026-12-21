@@ -7,6 +7,7 @@ import {
 
 import { BRAND_NAME } from '../../config/brand';
 import { takeWhatsNewHistoryRequest } from '../../lib/whatsNew';
+import ExpandableSection from '../ui/ExpandableSection';
 
 /** Help → What's new: every release in src/content/whats-new.json plus the earlier weekly notes, newest first. */
 export default function ReleaseNotes() {
@@ -20,11 +21,15 @@ export default function ReleaseNotes() {
   }, [openOnArrival]);
 
   return (
-    <details ref={detailsRef} open={openOnArrival || undefined} id="whats-new" data-testid="release-notes" className="max-w-7xl mx-auto mt-5 rounded-xl border border-[var(--line)] bg-[var(--panel)]">
-      <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-semibold text-[var(--text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brass)]">
-        What’s new
-      </summary>
-      <div className="max-h-96 overflow-y-auto border-t border-[var(--line)] p-4 space-y-5">
+    <ExpandableSection
+      title="What’s new"
+      id="whats-new"
+      dataTestId="release-notes"
+      detailsRef={detailsRef}
+      defaultOpen={openOnArrival}
+      className="max-w-7xl mx-auto mt-5"
+      bodyClassName="max-h-96 overflow-y-auto p-4 space-y-5"
+    >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-bold text-[var(--text)]">Updates to {BRAND_NAME}</h2>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter updates by topic">
@@ -34,11 +39,7 @@ export default function ReleaseNotes() {
                 type="button"
                 aria-pressed={selectedTag === tag}
                 onClick={() => setSelectedTag(tag)}
-                className={`min-h-11 px-3 rounded-lg text-xs font-medium border ${
-                  selectedTag === tag
-                    ? 'bg-[var(--text)] text-[var(--bg)] border-[var(--text)]'
-                    : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)]'
-                }`}
+                className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
               >
                 {tag}
               </button>
@@ -48,7 +49,7 @@ export default function ReleaseNotes() {
         {releases.map(release => (
           <article key={release.id} className="space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-xs font-semibold text-[var(--brass)]">{release.weekLabel}</span>
+              <span className="text-xs font-semibold text-[var(--brass-text)]">{release.weekLabel}</span>
               <time dateTime={release.date} className="text-xs font-medium text-[var(--muted)]">
                 {release.displayDate}
               </time>
@@ -64,7 +65,6 @@ export default function ReleaseNotes() {
             </ul>
           </article>
         ))}
-      </div>
-    </details>
+    </ExpandableSection>
   );
 }

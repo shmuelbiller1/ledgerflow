@@ -80,7 +80,7 @@ export default function PartyRowActions({ side, party }: { side: PartySide; part
         aria-label={`${archived ? 'Restore' : 'Archive'} ${party.name}`} title={archived ? 'Restore (show in lists again)' : 'Archive (hide from lists; records keep it)'}>
         {archived ? <ArchiveRestore aria-hidden="true" className="w-4 h-4" /> : <Archive aria-hidden="true" className="w-4 h-4" />}
       </button>
-      <button type="button" className={`${button} hover:text-rose-600`} disabled={busy} onClick={remove}
+      <button type="button" className={`${button} hover:text-[var(--neg)]`} disabled={busy} onClick={remove}
         aria-label={`Delete ${party.name}`} title="Delete (only when nothing refers to it)">
         <Trash2 aria-hidden="true" className="w-4 h-4" />
       </button>

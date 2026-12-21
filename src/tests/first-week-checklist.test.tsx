@@ -100,6 +100,8 @@ describe('N-1 first-week checklist UI', () => {
   test('shows actionable incomplete steps and updates from saved workspace records', async () => {
     render(<FirstWeekChecklist />);
     assert.ok(screen.getByRole('heading', { name: 'Your first week' }));
+    assert.ok(screen.getByText('Setup: 0 of 6 done — Show'));
+    fireEvent.click(screen.getByText('Setup: 0 of 6 done — Show'));
     assert.ok(screen.getByRole('button', { name: 'Open Customers' }));
     await act(async () => {
       useLedgerStore.setState({
@@ -117,6 +119,7 @@ describe('N-1 first-week checklist UI', () => {
 
   test('hiding the checklist is persisted per user and workspace', async () => {
     render(<FirstWeekChecklist />);
+    fireEvent.click(screen.getByText('Setup: 0 of 6 done — Show'));
     fireEvent.click(screen.getByRole('button', { name: 'Hide first-week checklist' }));
     assert.equal(screen.queryByRole('heading', { name: 'Your first week' }), null);
     assert.equal(localStorage.getItem(firstWeekStorageKey('test-user', ws)), 'dismissed');

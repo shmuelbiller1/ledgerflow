@@ -399,11 +399,11 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
         <div
           role="region"
           aria-label="New webhook signing secret"
-          className="ledger-card p-5 border-amber-500/40 bg-amber-500/5 space-y-3"
+          className="ledger-card p-5 border-[var(--warn-line)]/40 bg-[var(--warn)]/5 space-y-3"
         >
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h3 className="text-xs font-black uppercase tracking-wider text-amber-700">
+              <h3 className="text-xs font-black uppercase tracking-wider text-[var(--warn)]">
                 Copy Signing Secret Now (Shown Once)
               </h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -425,7 +425,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
             <button
               type="button"
               onClick={handleCopySecret}
-              className="btn-secondary px-3 py-2 text-xs font-bold flex items-center gap-1.5 shrink-0"
+              className="btn-tonal px-3 py-2 text-xs font-bold flex items-center gap-1.5 shrink-0"
             >
               {copiedSecret ? <Check size={14} /> : <Copy size={14} />}
               {copiedSecret ? 'Copied' : 'Copy'}
@@ -460,7 +460,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                 placeholder="https://hooks.example.com/events"
                 value={url}
                 onChange={e => setUrl(e.target.value)}
-                className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs font-mono text-[var(--text)]"
+                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs font-mono text-[var(--text)]"
               />
               {urlSuggestions.length > 0 && (
                 <datalist id="webhook-url-suggestions">
@@ -483,7 +483,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                 placeholder="ERP / CRM / Slack bridge"
                 value={description}
                 onChange={e => setDescription(e.target.value)}
-                className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--text)]"
+                className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--text)]"
               />
               {descriptionSuggestions.length > 0 && (
                 <datalist id="webhook-description-suggestions">
@@ -554,11 +554,11 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                 <div className="text-xs uppercase font-bold text-[var(--muted)]">Pending</div>
               </div>
               <div className="bg-[var(--ink)] border border-[var(--line)] rounded-lg p-2.5 text-center">
-                <div className="text-base font-black text-amber-600">{outboxCounts.retry}</div>
+                <div className="text-base font-black text-[var(--warn)]">{outboxCounts.retry}</div>
                 <div className="text-xs uppercase font-bold text-[var(--muted)]">Retrying</div>
               </div>
               <div className="bg-[var(--ink)] border border-[var(--line)] rounded-lg p-2.5 text-center">
-                <div className="text-base font-black text-rose-600">{outboxCounts.deadLetter}</div>
+                <div className="text-base font-black text-[var(--neg)]">{outboxCounts.deadLetter}</div>
                 <div className="text-xs uppercase font-bold text-[var(--muted)]">Dead-Letter</div>
               </div>
             </div>
@@ -568,7 +568,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
             type="button"
             disabled={isSweeping || !canEditWebhook}
             onClick={() => void handleReplay()}
-            className="btn-secondary w-full py-2 text-xs font-bold flex items-center justify-center gap-1.5"
+            className="btn-tonal w-full py-2 text-xs font-bold flex items-center justify-center gap-1.5"
           >
             <RotateCcw size={13} />
             {isSweeping ? 'Sweeping…' : 'Sweep Pending Retries'}
@@ -593,7 +593,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       <span
                         className={cn(
                           'px-2 py-0.5 rounded text-xs font-black uppercase tracking-wider',
-                          sub.enabled ? 'bg-emerald-500/15 text-emerald-700' : 'bg-slate-500/15 text-[var(--muted)]',
+                          sub.enabled ? 'bg-[var(--pos)]/15 text-[var(--pos)]' : 'bg-[var(--muted)]/15 text-[var(--muted)]',
                         )}
                       >
                         {sub.enabled ? 'Enabled' : 'Paused'}
@@ -641,7 +641,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                         </span>
                       ))}
                       {sub.consecutiveFailures > 0 && (
-                        <span className="text-xs font-bold text-rose-600 ml-1">
+                        <span className="text-xs font-bold text-[var(--neg)] ml-1">
                           {sub.consecutiveFailures} consecutive failure{sub.consecutiveFailures === 1 ? '' : 's'}
                         </span>
                       )}
@@ -653,7 +653,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       type="button"
                       disabled={busy || !canEditWebhook}
                       onClick={() => void handleTestPing(sub)}
-                      className="btn-secondary px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
+                      className="btn-tonal px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
                     >
                       <Send size={12} />
                       Test Ping
@@ -662,7 +662,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       type="button"
                       disabled={busy || !canEditWebhook}
                       onClick={() => void handleToggleEnabled(sub)}
-                      className="btn-secondary px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
+                      className="btn-tonal px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
                     >
                       {sub.enabled ? <Pause size={12} /> : <Play size={12} />}
                       {sub.enabled ? 'Pause' : 'Resume'}
@@ -671,7 +671,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       type="button"
                       disabled={busy || !canEditWebhook}
                       onClick={() => void handleRotateSecret(sub)}
-                      className="btn-secondary px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
+                      className="btn-tonal px-2.5 py-1.5 text-xs font-bold flex items-center gap-1"
                     >
                       <KeyRound size={12} />
                       Rotate Secret
@@ -681,7 +681,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       disabled={busy || !canEditWebhook}
                       onClick={() => void handleDelete(sub)}
                       aria-label={`Delete webhook ${sub.url}`}
-                      className="btn-secondary px-2.5 py-1.5 text-xs font-bold text-rose-600 flex items-center gap-1"
+                      className="btn-tonal px-2.5 py-1.5 text-xs font-bold text-[var(--neg)] flex items-center gap-1"
                     >
                       <Trash2 size={12} />
                       Delete
@@ -709,10 +709,10 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                     className={cn(
                       'px-2 py-0.5 rounded text-xs font-black uppercase',
                       d.status === 'succeeded'
-                        ? 'bg-emerald-500/15 text-emerald-700'
+                        ? 'bg-[var(--pos)]/15 text-[var(--pos)]'
                         : d.status === 'failed'
-                          ? 'bg-rose-500/15 text-rose-700'
-                          : 'bg-amber-500/15 text-amber-700',
+                          ? 'bg-[var(--neg)]/15 text-[var(--neg)]'
+                          : 'bg-[var(--warn)]/15 text-[var(--warn)]',
                     )}
                   >
                     {d.status}
@@ -730,7 +730,7 @@ export function ApiHubWebhooks({ workspaceId }: { workspaceId: string | null }) 
                       type="button"
                       disabled={isActionPending(`event:${d.eventId}`) || !canEditWebhook}
                       onClick={() => void handleReplay(d.eventId)}
-                      className="btn-secondary px-2 py-1 text-xs font-bold inline-flex items-center gap-1"
+                      className="btn-tonal px-2 py-1 text-xs font-bold inline-flex items-center gap-1"
                     >
                       <RotateCcw size={11} />
                       Replay

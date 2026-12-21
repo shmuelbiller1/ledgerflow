@@ -112,7 +112,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={requestClose}
-              className="absolute inset-0 bg-zinc-900/60 backdrop-blur-md"
+              className="absolute inset-0 bg-[var(--surface)]/60 backdrop-blur-md"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -126,46 +126,46 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                 </h2>
                 <button type="button" aria-label="Close item dialog"
                   onClick={requestClose} 
-                  className="min-h-11 min-w-11 p-2 hover:bg-zinc-100 rounded-full transition-colors"
+                  className="min-h-11 min-w-11 p-2 hover:bg-[var(--surface)] rounded-full transition-colors"
                 >
-                  <X aria-hidden="true" size={20} className="text-zinc-400" />
+                  <X aria-hidden="true" size={20} className="text-[var(--faint)]" />
                 </button>
               </div>
               <form ref={formRef} onInput={() => setFormEdited(true)} onChange={() => setFormEdited(true)} onSubmit={event => { if (partsProblem) { event.preventDefault(); formRef.current?.querySelector<HTMLSelectElement>('#inv-bundle-part')?.focus(); return; } setFormEdited(false); onSubmit(event); }} className="p-4 md:p-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div className="sm:col-span-2 space-y-2">
-                  <label htmlFor="inv-item-name" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Item Name</label>
+                  <label htmlFor="inv-item-name" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Item Name</label>
                   <input 
                     id="inv-item-name" dir="auto"
                     name="name" 
                     defaultValue={editingItem?.name}
                     required 
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" 
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" 
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-sku" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">SKU</label>
+                  <label htmlFor="inv-sku" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">SKU</label>
                   <input 
                     id="inv-sku"
                     name="sku" 
                     defaultValue={editingItem?.sku}
                     required 
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" 
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" 
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-category" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Category</label>
+                  <label htmlFor="inv-category" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Category</label>
                   <input 
                     id="inv-category"
                     name="category" 
                     list="inv-category-options"
                     defaultValue={editingItem?.category}
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" 
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" 
                   />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-item-type" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Kind</label>
+                  <label htmlFor="inv-item-type" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Kind</label>
                   <select id="inv-item-type" name="itemType" defaultValue={editingItem?.itemType || 'stock'} disabled={Boolean(editingItem?.quantityAtHand)}
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold">
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold">
                     <option value="stock">Stock item (counted, costed when sold)</option>
                     <option value="service">Service (no stock: fills the price on invoices)</option>
                   </select>
@@ -175,7 +175,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   {categories.map(c => <option key={c} value={c} />)}
                 </datalist>
                 <div className="space-y-2">
-                  <label htmlFor="inv-unit-cost" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Unit Cost ({currency})</label>
+                  <label htmlFor="inv-unit-cost" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Unit Cost ({currency})</label>
                   <input 
                     id="inv-unit-cost"
                     name="unitCost" 
@@ -185,15 +185,15 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     required 
                     readOnly={costLocked}
                     aria-describedby={costLocked ? 'inv-unit-cost-locked' : undefined}
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold read-only:opacity-70" 
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold read-only:opacity-70" 
                   />
                   {costLocked && editingItem && <p id="inv-unit-cost-locked" className="text-xs text-[var(--muted)]">
                     It has stock on hand, so its cost is on the books: change it with a revaluation, which posts the difference.
-                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="min-h-11 px-1 font-semibold text-emerald-700 hover:underline">Revalue cost</button></>}
+                    {onRevalue && <> <button type="button" onClick={() => onRevalue(editingItem)} className="min-h-11 px-1 font-semibold text-[var(--pos)] hover:underline">Revalue cost</button></>}
                   </p>}
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-unit-price" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Unit Price ({currency})</label>
+                  <label htmlFor="inv-unit-price" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Unit Price ({currency})</label>
                   <input 
                     id="inv-unit-price"
                     name="unitPrice" 
@@ -201,16 +201,16 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     step={amountStep(currency)}
                     defaultValue={editingItem ? minorToMajor(editingItem.unitPriceCents, currency) : undefined}
                     required 
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" 
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" 
                   />
                 </div>
                 {editingItem ? (
                   <div className="space-y-2">
-                    <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Quantity at Hand</p>
-                    <div className="flex items-center justify-between px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] font-bold">
+                    <p className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Quantity at Hand</p>
+                    <div className="flex items-center justify-between px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl font-bold">
                       <span className="tabular-nums">{editingItem.quantityAtHand}</span>
                       {canChangeStock && (
-                        <button type="button" disabled={!stockActionsAvailable} onClick={() => { if (stockActionsAvailable) onAdjust(editingItem); }} className="text-xs font-semibold text-emerald-700 hover:underline">
+                        <button type="button" disabled={!stockActionsAvailable} onClick={() => { if (stockActionsAvailable) onAdjust(editingItem); }} className="text-xs font-semibold text-[var(--pos)] hover:underline">
                           Adjust stock
                         </button>
                       )}
@@ -218,7 +218,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <label htmlFor="inv-quantity" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Opening stock</label>
+                    <label htmlFor="inv-quantity" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Opening stock</label>
                     <input
                       id="inv-quantity"
                       name="quantity"
@@ -228,24 +228,24 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                       step="any"
                       defaultValue={0}
                       aria-describedby="inv-quantity-help"
-                      className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold"
+                      className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold"
                     />
                     <p id="inv-quantity-help" className="text-xs text-[var(--muted)]">{stockActionsAvailable ? 'Recorded at the unit cost against Opening Balance Equity.' : 'Opening stock needs a signed-in workspace. This item will start with zero stock.'}</p>
                   </div>
                 )}
                 <div className="space-y-2">
-                  <label htmlFor="inv-default-tax" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Default tax code</label>
+                  <label htmlFor="inv-default-tax" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Default tax code</label>
                   <select id="inv-default-tax" name="defaultTaxCodeId" defaultValue={editingItem?.defaultTaxCodeId || ''}
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold">
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold">
                     <option value="">No default (the invoice's tax choice)</option>
                     {taxCodes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                   <p className="text-xs text-[var(--muted)]">Choosing this item on an invoice fills this tax code; it can still be changed there.</p>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-tax-category" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Tax category</label>
+                  <label htmlFor="inv-tax-category" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Tax category</label>
                   <select id="inv-tax-category" name="productTaxCategory" defaultValue={editingItem?.productTaxCategory || ''}
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold">
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold">
                     <option value="">General goods (the default)</option>
                     {TAX_CATEGORIES.filter(c => c.id !== 'general').map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
                   </select>
@@ -256,18 +256,18 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   <input type="hidden" name="documentDefaults" value={JSON.stringify(documentDefaults)} />
                 </div>
                 <div className="space-y-2 md:col-span-2">
-                  <span id="inv-bundle-label" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Bundle parts</span>
+                  <span id="inv-bundle-label" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Bundle parts</span>
                   <input type="hidden" name="bundleParts" value={JSON.stringify(parts)} />
                   <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="inv-bundle-label">
                     <label htmlFor="inv-bundle-part" className="sr-only">Item to add as a bundle part</label>
                     <select aria-invalid={Boolean(candidateProblem || partsProblem)} aria-describedby={[candidateProblem && 'inv-bundle-candidate-error', partsProblem && 'inv-bundle-parts-error'].filter(Boolean).join(' ') || undefined} id="inv-bundle-part" value={partToAdd} onChange={e => { clearFieldError('inv-bundle-qty'); setPartToAdd(e.target.value); }}
-                      className="max-w-full min-w-0 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm">
+                      className="input-field max-w-full min-w-0 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm">
                       <option value="">Choose an item…</option>
                       {choices.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}
                     </select>
                     <label htmlFor="inv-bundle-qty" className="sr-only">How many of the part one bundle holds</label>
                     <input id="inv-bundle-qty" aria-invalid={Boolean(candidateProblem)} aria-describedby={candidateProblem ? 'inv-bundle-candidate-error' : undefined} type="number" min={1} step={1} value={partQuantity} onChange={e => setPartQuantity(e.target.value)}
-                      className="w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
+                      className="input-field w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
                     <button type="button" disabled={!partToAdd || Boolean(candidateProblem)} onClick={addPart} className="px-4 py-3 rounded-2xl bg-[var(--text)] text-[var(--surface)] text-xs font-black uppercase tracking-widest">Add part</button>
                   </div>
                   {candidateProblem && <p id="inv-bundle-candidate-error" role="alert" className="text-xs text-[var(--muted)]">{candidateProblem}</p>}
@@ -282,7 +282,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                       ))}
                     </ul>
                   )}
-                  {partsProblem && <p id="inv-bundle-parts-error" role="alert" className="text-xs text-amber-600">{partsProblem}</p>}
+                  {partsProblem && <p id="inv-bundle-parts-error" role="alert" className="text-xs text-[var(--warn)]">{partsProblem}</p>}
                   <p className="text-xs text-[var(--muted)]">Record the parts and quantities that define this bundle. Automatic expansion into invoice lines is not available here; saving this configuration does not move stock or post an entry.</p>
                   <label className="flex items-center gap-2 text-xs text-[var(--muted)]">
                     <input type="checkbox" name="assembleOnDemand" defaultChecked={Boolean(editingItem?.assembleOnDemand)} />
@@ -290,41 +290,41 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   </label>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-commodity-code" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Commodity code</label>
+                  <label htmlFor="inv-commodity-code" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Commodity code</label>
                   <input id="inv-commodity-code" name="commodityCode" inputMode="numeric" pattern="[0-9]{4} ?[0-9]{2} ?[0-9]{2}" maxLength={11} defaultValue={itemTradeOf(editingItem).commodityCode}
                     aria-describedby="inv-trade-help" placeholder="8 digits, e.g. 8471 3000"
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" />
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" />
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-net-mass" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Net mass per unit (kg)</label>
+                  <label htmlFor="inv-net-mass" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Net mass per unit (kg)</label>
                   <input id="inv-net-mass" name="netMassKg" type="number" min={0} step="any" defaultValue={itemTradeOf(editingItem).netMassKg}
                     aria-describedby="inv-trade-help"
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" />
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" />
                 </div>
                 <p id="inv-trade-help" className="md:col-span-2 text-xs text-[var(--muted)]">For goods sold to or bought from other EU countries: the Intrastat report (Reports → Tax) groups them by this code and adds up their mass. Leave blank otherwise.</p>
                 {editingItem?.consignment ? (
                   <div className="space-y-2 md:col-span-2">
-                    <label htmlFor="inv-consignment" className="text-xs font-bold text-amber-600 uppercase tracking-widest">Legacy consignment mark (retired)</label>
+                    <label htmlFor="inv-consignment" className="text-xs font-bold text-[var(--warn)] uppercase tracking-widest">Legacy consignment mark (retired)</label>
                     <select id="inv-consignment" name="consignment" defaultValue={editingItem.consignment}
-                      className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold">
+                      className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold">
                       {CONSIGNMENT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
                     <p className="text-xs text-[var(--muted)]">Consignment is now tracked per Location label (Inventory → Consignment stock). Choose Regular stock here once you have moved this item&rsquo;s stock to a consignee or consignor location.</p>
                   </div>
                 ) : null}
                 <div className="space-y-2">
-                  <label htmlFor="inv-reorder-point" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Reorder Point</label>
+                  <label htmlFor="inv-reorder-point" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Reorder Point</label>
                   <input 
                     id="inv-reorder-point"
                     name="reorderPoint" 
                     type="number" 
                     defaultValue={editingItem?.reorderPoint}
                     required 
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" 
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" 
                   />
                 </div>
                 <fieldset className="space-y-2 md:col-span-2">
-                  <legend className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Stock levels per location</legend>
+                  <legend className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Stock levels per location</legend>
                   <input type="hidden" name="locationLevels" value={levelsJson} />
                   {locationNodes.length === 0 && (
                     <p className="text-xs text-[var(--muted)]">No locations yet — add Location values under Settings → Labels first.</p>
@@ -339,20 +339,20 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                         aria-label={`Minimum at ${node.description}`} aria-invalid={Boolean(problem)} aria-describedby={problem ? errorId : undefined}
                         value={levelDrafts[node.id]?.min || ''}
                         onChange={e => setLevelDrafts(prev => ({ ...prev, [node.id]: { min: e.target.value, max: prev[node.id]?.max || '' } }))}
-                        className="w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
+                        className="input-field w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
                       <label htmlFor={`inv-level-max-${node.id}`} className="sr-only">Maximum at {node.description}</label>
                       <input id={`inv-level-max-${node.id}`} type="number" min="0" step="1" placeholder="Max"
                         aria-label={`Maximum at ${node.description}`} aria-invalid={Boolean(problem)} aria-describedby={problem ? errorId : undefined}
                         value={levelDrafts[node.id]?.max || ''}
                         onChange={e => setLevelDrafts(prev => ({ ...prev, [node.id]: { min: prev[node.id]?.min || '', max: e.target.value } }))}
-                        className="w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
-                      {problem && <p id={errorId} role="alert" className="text-xs text-amber-600">{problem}</p>}
+                        className="input-field w-24 px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl font-bold text-sm" />
+                      {problem && <p id={errorId} role="alert" className="text-xs text-[var(--warn)]">{problem}</p>}
                     </div>;
                   })}
                   <p className="text-xs text-[var(--muted)]">When a location falls below its minimum, the reorder suggestions offer to top it up to the maximum. Blank leaves the location out; this never moves stock by itself.</p>
                 </fieldset>
                 <div className="space-y-2">
-                  <label htmlFor="inv-uom" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">UOM (e.g. pack, kg)</label>
+                  <label htmlFor="inv-uom" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">UOM (e.g. pack, kg)</label>
                   <input 
                     id="inv-uom" dir="auto"
                     name="measurementUnit" 
@@ -360,7 +360,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     list="inv-uom-options"
                     defaultValue={editingItem?.measurementUnit}
                     placeholder="Optional"
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" 
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" 
                   />
                   <p className="text-xs text-[var(--muted)]">Choose a suggested unit or keep your own label, including Hebrew. The unit and package size are item settings; this form does not convert posted stock or invoice quantities.</p>
                   <datalist id="inv-uom-options">
@@ -368,7 +368,7 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                   </datalist>
                 </div>
                 <div className="space-y-2">
-                  <label htmlFor="inv-units-per-pkg" className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Units per Package</label>
+                  <label htmlFor="inv-units-per-pkg" className="text-xs font-bold text-[var(--faint)] uppercase tracking-widest">Units per Package</label>
                   <input 
                     id="inv-units-per-pkg"
                     name="unitsPerPackage" 
@@ -376,14 +376,14 @@ export default function InventoryItemDialog({ open, editingItem, categories, tax
                     defaultValue={editingItem?.unitsPerPackage}
                     placeholder="1"
                     min="1"
-                    className="w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-zinc-900 transition-all font-bold" 
+                    className="input-field w-full px-6 py-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] transition-all font-bold" 
                   />
                 </div>
                 <div className="sm:col-span-2 pt-4">
                   <AsyncButton 
                     type="submit" disabled={Boolean(partsProblem)}
                     loadingText={editingItem ? 'Updating...' : 'Adding...'}
-                    className="w-full py-5 bg-zinc-900 text-white rounded-[32px] font-black hover:bg-zinc-800 transition-all shadow-xl shadow-zinc-900/20"
+                    className="w-full py-5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-black hover:brightness-95 transition-all shadow-xl shadow-zinc-900/20"
                   >
                     {editingItem ? 'Update Item' : 'Add to Inventory'}
                   </AsyncButton>

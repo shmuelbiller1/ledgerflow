@@ -202,7 +202,7 @@ export const SALES_TAX_LIABILITY_ALGO: AlgorithmDefinition = {
 
     return {
       metrics: [
-        { label: `Gross Sales (${basis.toUpperCase()})`, value: formatCurrency(totalSales, baseCurrency), color: 'text-white' },
+        { label: `Gross Sales (${basis.toUpperCase()})`, value: formatCurrency(totalSales, baseCurrency), color: 'text-[var(--text)]' },
         { label: 'Taxable Sales', value: formatCurrency(totalTaxableSales, baseCurrency), color: 'text-indigo-400' },
         { label: 'Tax Collected / Due', value: formatCurrency(totalTaxCollected, baseCurrency), color: 'text-rose-400' }
       ],

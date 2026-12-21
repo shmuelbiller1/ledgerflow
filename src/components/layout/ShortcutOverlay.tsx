@@ -49,14 +49,14 @@ export default function ShortcutOverlay({ isOpen, onClose }: ShortcutOverlayProp
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
+            className="absolute inset-0 bg-[var(--surface)]/60 backdrop-blur-md"
           />
           
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative w-full max-w-4xl bg-[var(--surface)] rounded-[32px] shadow-[0_32px_120px_-20px_rgba(0,0,0,0.5)] border border-[var(--line)] overflow-hidden flex flex-col max-h-[85vh]"
+            className="relative w-full max-w-4xl bg-[var(--surface)] rounded-xl shadow-[0_32px_120px_-20px_rgba(0,0,0,0.5)] border border-[var(--line)] overflow-hidden flex flex-col max-h-[85vh]"
           >
             <div className="p-8 md:p-10 border-b border-[var(--line)] bg-[var(--ink)]/30 shrink-0">
               <div className="flex items-center justify-between">
@@ -66,7 +66,7 @@ export default function ShortcutOverlay({ isOpen, onClose }: ShortcutOverlayProp
                 </div>
                 <button aria-label="Close" 
                   onClick={onClose}
-                  className="w-12 h-12 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:border-slate-800 transition-all shadow-sm"
+                  className="w-12 h-12 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--line)] transition-all shadow-sm"
                 ><X aria-hidden="true" size={20} /></button>
               </div>
             </div>
@@ -80,7 +80,7 @@ export default function ShortcutOverlay({ isOpen, onClose }: ShortcutOverlayProp
                     onChange={e => setFilterQuery(e.target.value)}
                     placeholder="Filter shortcuts by action or key…"
                     aria-label="Filter keyboard shortcuts"
-                    className="w-full px-4 py-2.5 min-h-11 rounded-xl border border-[var(--line)] bg-[var(--ink)]/40 text-sm text-[var(--text)]"
+                    className="input-field w-full px-4 py-2.5 min-h-11 rounded-xl border border-[var(--line)] bg-[var(--ink)]/40 text-sm text-[var(--text)]"
                   />
                 </div>
                 <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider mb-6 flex items-center gap-2">
@@ -91,17 +91,17 @@ export default function ShortcutOverlay({ isOpen, onClose }: ShortcutOverlayProp
                   {shortcuts.map((s) => (
                     <div 
                       key={s.key}
-                      className="flex items-center justify-between p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-sm hover:border-slate-300 transition-all group"
+                      className="flex items-center justify-between p-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] shadow-sm hover:border-[var(--line)] transition-all group"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="w-8 h-8 rounded-lg bg-[var(--ink)] border border-[var(--line)] flex items-center justify-center text-[var(--muted)] group-hover:text-indigo-600 transition-colors">
+                        <div className="w-8 h-8 rounded-lg bg-[var(--ink)] border border-[var(--line)] flex items-center justify-center text-[var(--muted)] group-hover:text-[var(--brass-text)] transition-colors">
                           <s.icon aria-hidden="true" size={16} />
                         </div>
                         <span className="text-sm font-semibold text-[var(--text)]">{s.desc}</span>
                       </div>
                       
                       <div className="flex items-center gap-2">
-                        <kbd dir="ltr" className="px-3 py-1.5 min-h-[30px] min-w-[32px] rounded-lg bg-slate-100 border border-[var(--line)] text-slate-700 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center shadow-inner">
+                        <kbd dir="ltr" className="px-3 py-1.5 min-h-[30px] min-w-[32px] rounded-lg bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center shadow-inner">
                           {s.key}
                         </kbd>
                       </div>
@@ -115,7 +115,7 @@ export default function ShortcutOverlay({ isOpen, onClose }: ShortcutOverlayProp
               {hasSpeedDials && (
                 <div>
                   <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider mb-6 flex items-center gap-2">
-                    <Zap size={14} className="text-indigo-400" />
+                    <Zap size={14} className="text-[var(--brass-text)]" />
                     Configured Speed Dials
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -124,10 +124,10 @@ export default function ShortcutOverlay({ isOpen, onClose }: ShortcutOverlayProp
                       return (
                         <div 
                           key={key}
-                          className="flex items-center justify-between p-4 rounded-2xl border border-indigo-100 bg-indigo-50/30 shadow-sm transition-all"
+                          className="flex items-center justify-between p-4 rounded-2xl border border-[var(--brass-line)] bg-[var(--brass-soft)] shadow-sm transition-all"
                         >
                           <div className="flex items-center gap-4">
-                            <div className="w-8 h-8 rounded-lg bg-indigo-100 border border-indigo-200 flex items-center justify-center text-indigo-600 font-black">
+                            <div className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] font-black">
                               {(((tab as typeof tab & { name?: string })?.label?.[language] || (tab as typeof tab & { name?: string })?.label?.['en']) || (tab as typeof tab & { name?: string })?.name || tabId).charAt(0)}
                             </div>
                             <span className="text-sm font-semibold text-[var(--text)]">
@@ -136,7 +136,7 @@ export default function ShortcutOverlay({ isOpen, onClose }: ShortcutOverlayProp
                           </div>
                           
                           <div className="flex items-center gap-2">
-                            <kbd dir="ltr" className="px-3 py-1.5 min-h-[30px] min-w-[32px] rounded-lg bg-[var(--surface)] border border-indigo-200 text-indigo-700 text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center shadow-sm">
+                            <kbd dir="ltr" className="px-3 py-1.5 min-h-[30px] min-w-[32px] rounded-lg bg-[var(--surface)] border border-[var(--brass-line)] text-[var(--brass-text)] text-xs font-mono font-bold uppercase tracking-wider flex items-center justify-center shadow-sm">
                               {shortcutLabel(`alt+${key}`, mac)}
                             </kbd>
                           </div>
@@ -148,8 +148,8 @@ export default function ShortcutOverlay({ isOpen, onClose }: ShortcutOverlayProp
               )}
             </div>
             
-            <div className="p-4 md:p-6 bg-slate-900 text-center shrink-0">
-              <p className="text-xs font-black text-white/40 uppercase tracking-[0.3em]">
+            <div className="p-4 md:p-6 bg-[var(--surface)] text-center shrink-0">
+              <p className="text-xs font-black text-[var(--text)]/40 uppercase tracking-[0.3em]">
                 Master the Protocol • Velocity is Efficiency
               </p>
             </div>

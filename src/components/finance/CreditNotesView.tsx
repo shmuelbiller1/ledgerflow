@@ -236,11 +236,11 @@ function CreditNotesView() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white flex items-start gap-2">
-            <RotateCcw className="w-6 h-6 shrink-0 text-indigo-600 dark:text-indigo-400" />
+          <h1 className="text-2xl font-bold text-[var(--text)] flex items-start gap-2">
+            <RotateCcw className="w-6 h-6 shrink-0 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
             Credit Notes & Vendor Credits
           </h1>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+          <p className="text-sm text-[var(--muted)] dark:text-[var(--faint)] mt-1">
             Issue customer refunds and record supplier rebates without corrupting A/R and A/P aging buckets.
           </p>
         </div>
@@ -248,7 +248,7 @@ function CreditNotesView() {
           <ApplyCreditsButton kind={activeTab} />
           {canEdit && <button type="button"
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white font-medium text-sm rounded-lg hover:bg-indigo-700 transition shadow-sm"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--brass)] text-[var(--on-brass)] font-medium text-sm rounded-lg hover:bg-[var(--brass-hover)] transition shadow-sm"
           >
             <Plus className="w-4 h-4" />
             {activeTab === 'customer' ? 'New Credit Note' : 'New Vendor Credit'}
@@ -257,18 +257,18 @@ function CreditNotesView() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap border-b border-gray-200 dark:border-gray-800">
+      <div className="flex flex-wrap border-b border-[var(--line)] dark:border-[var(--line)]">
         <button
           onClick={() => setActiveTab('customer')}
           className={`flex items-center gap-2 py-3 px-4 font-medium text-sm border-b-2 transition ${
             activeTab === 'customer'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
-              : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400'
+              ? 'border-[var(--brass)] text-[var(--brass-text)] dark:text-[var(--brass-text)] dark:border-[var(--brass-line)]'
+              : 'border-transparent text-[var(--muted)] hover:text-[var(--text)] dark:text-[var(--faint)]'
           }`}
         >
           <Users className="w-4 h-4" />
           Customer Credit Notes (A/R)
-          <span className="ml-1 px-2 py-0.5 text-xs bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 rounded-full font-semibold">
+          <span className="ml-1 px-2 py-0.5 text-xs bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-full font-semibold">
             {creditNotes.length}
           </span>
         </button>
@@ -276,13 +276,13 @@ function CreditNotesView() {
           onClick={() => setActiveTab('vendor')}
           className={`flex items-center gap-2 py-3 px-4 font-medium text-sm border-b-2 transition ${
             activeTab === 'vendor'
-              ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400'
-              : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400'
+              ? 'border-[var(--brass)] text-[var(--brass-text)] dark:text-[var(--brass-text)] dark:border-[var(--brass-line)]'
+              : 'border-transparent text-[var(--muted)] hover:text-[var(--text)] dark:text-[var(--faint)]'
           }`}
         >
           <Building2 className="w-4 h-4" />
           Vendor Credits (A/P)
-          <span className="ml-1 px-2 py-0.5 text-xs bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded-full font-semibold">
+          <span className="ml-1 px-2 py-0.5 text-xs bg-[var(--pos)]/10 text-[var(--pos)] rounded-full font-semibold">
             {vendorCredits.length}
           </span>
         </button>
@@ -290,7 +290,7 @@ function CreditNotesView() {
 
       {/* Main List */}
       {activeTab === 'customer' ? (
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden shadow-sm">
+        <div className="bg-white dark:bg-[var(--surface)] rounded-xl border border-[var(--line)] dark:border-[var(--line)] overflow-hidden shadow-sm">
           {loading ? <LoadingState what="credit notes" /> : creditNotes.length === 0 ? (
             <EmptyState
               title="No Customer Credit Notes"
@@ -310,7 +310,7 @@ columnScope="credit-notes"
 columnLabel={"Credit notes"}
 rowHeaderColumn="number"
 hidePaginationOnSinglePage
-getRowProps={() => ({ className: "hover:bg-gray-50 dark:hover:bg-gray-800/50" })}
+getRowProps={() => ({ className: "hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)]/50" })}
 renderDetail={({ cn, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'creditNotes', id: cn.id, label }} />))}
 columns={[
 { id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ cn }) => cn.number, cell: ({ row: { original: { cn, label: _label } } }) => (<InlineEdit value={cn.number} label={`Number of credit note ${cn.number || ''}`.trim()} canEdit={canEdit}
@@ -323,13 +323,13 @@ columns={[
                           onSave={x => updateEntity('creditNotes', cn.id, { reason: String(x) }, 'Reason saved')} />) },
 { id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: ({ cn }) => cn.amountCents, cell: ({ row: { original: { cn } } }) => (<div className="text-end tabular-nums">{<Money cents={cn.amountCents} currency={cn.currency} colored />}</div>) },
 { id: 'remaining-credit', header: reportText('r.col-remaining-credit', 'Remaining Credit'), accessorFn: ({ cn }) => cn.remainingCents, cell: ({ row: { original: { cn } } }) => (<div className="text-end tabular-nums">{<Money cents={cn.remainingCents} currency={cn.currency} colored />}</div>) },
-{ id: 'status', header: reportText('r.status', 'Status'), accessorFn: ({ cn }) => cn.status, cell: ({ row: { original: { cn } } }) => (<span className={`px-2 py-1 text-xs rounded-full font-semibold ${cn.status === 'draft' ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : cn.status === 'void' ? 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400' : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'}`}>
+{ id: 'status', header: reportText('r.status', 'Status'), accessorFn: ({ cn }) => cn.status, cell: ({ row: { original: { cn } } }) => (<span className={`px-2 py-1 text-xs rounded-full font-semibold ${cn.status === 'draft' ? 'bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)]' : cn.status === 'void' ? 'bg-[var(--surface)] text-[var(--muted)] dark:bg-[var(--surface)] dark:text-[var(--faint)]' : 'bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)]'}`}>
                           {cn.status.toUpperCase()}
                         </span>) },
 { id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: { cn, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
                           <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for credit note ${cn.number || ''}`.trim()}
                             onClick={() => toggleFiles(attachmentKey)}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-gray-500 hover:text-indigo-600 focus-visible:outline focus-visible:outline-2" title="Files">
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title="Files">
                             <Paperclip className="w-4 h-4" aria-hidden="true" />
                           </button>
                           {canEdit && cn.status === 'draft' && (
@@ -337,7 +337,7 @@ columns={[
                               type="button"
                               aria-label={`Issue credit note ${cn.number || ''}`.trim()}
                               onClick={() => void updateEntity('creditNotes', cn.id, { status: 'open' }, `Credit Note ${cn.number || cn.id} issued`)}
-                              className="min-h-11 rounded-md border border-indigo-600 px-2.5 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950"
+                              className="min-h-11 rounded-md border border-[var(--brass)] px-2.5 py-1 text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]"
                             >
                               Issue
                             </button>
@@ -350,14 +350,14 @@ columns={[
                           )}
                           <button type="button" aria-label={`Preview PDF of credit note ${cn.number || ''}`.trim()}
                             onClick={() => setPreviewCreditNote(cn)}
-                            className="p-1.5 text-gray-500 hover:text-indigo-600 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                            className="p-1.5 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] rounded-md transition-colors"
                             title="Preview PDF"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
                           <button type="button" aria-label={`Download PDF of credit note ${cn.number || ''}`.trim()}
                             onClick={() => downloadDocumentPdf('creditNote', cn.id, currentWorkspaceId || 'default', `credit_note_${cn.number || cn.id}.pdf`)}
-                            className="p-1.5 text-gray-500 hover:text-indigo-600 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
+                            className="p-1.5 text-[var(--muted)] hover:text-[var(--brass-text)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] rounded-md transition-colors"
                             title="Download PDF"
                           >
                             <Download className="w-4 h-4" />
@@ -369,7 +369,7 @@ columns={[
           )}
         </div>
       ) : (
-        <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 overflow-hidden shadow-sm">
+        <div className="bg-white dark:bg-[var(--surface)] rounded-xl border border-[var(--line)] dark:border-[var(--line)] overflow-hidden shadow-sm">
           {loading ? <LoadingState what="vendor credits" /> : vendorCredits.length === 0 ? (
             <EmptyState
               title="No Vendor Credits"
@@ -389,7 +389,7 @@ columnScope="credit-notes-vendor"
 columnLabel={"Vendor credits"}
 rowHeaderColumn="number"
 hidePaginationOnSinglePage
-getRowProps={() => ({ className: "hover:bg-gray-50 dark:hover:bg-gray-800/50" })}
+getRowProps={() => ({ className: "hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)]/50" })}
 renderDetail={({ vc, attachmentKey, label }) => (filesOpen(attachmentKey) && (<AttachmentsPanel target={{ collection: 'vendorCredits', id: vc.id, label }} />))}
 columns={[
 { id: 'number', header: reportText('r.number', 'Number'), accessorFn: ({ vc }) => vc.number, cell: ({ row: { original: { vc, label: _label } } }) => (<InlineEdit value={vc.number} label={`Number of vendor credit ${vc.number || ''}`.trim()} canEdit={canEdit}
@@ -402,13 +402,13 @@ columns={[
                           onSave={x => updateEntity('vendorCredits', vc.id, { reason: String(x) }, 'Reason saved')} />) },
 { id: 'amount', header: reportText('r.amount', 'Amount'), accessorFn: ({ vc }) => vc.amountCents, cell: ({ row: { original: { vc } } }) => (<div className="text-end tabular-nums">{<Money cents={vc.amountCents} currency={vc.currency} colored />}</div>) },
 { id: 'remaining-credit', header: reportText('r.col-remaining-credit', 'Remaining Credit'), accessorFn: ({ vc }) => vc.remainingCents, cell: ({ row: { original: { vc } } }) => (<div className="text-end tabular-nums">{<Money cents={vc.remainingCents} currency={vc.currency} colored />}</div>) },
-{ id: 'status', header: reportText('r.status', 'Status'), accessorFn: ({ vc }) => vc.status, cell: ({ row: { original: { vc } } }) => (<span className="px-2 py-1 text-xs rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 font-semibold">
+{ id: 'status', header: reportText('r.status', 'Status'), accessorFn: ({ vc }) => vc.status, cell: ({ row: { original: { vc } } }) => (<span className="px-2 py-1 text-xs rounded-full bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)] font-semibold">
                           {vc.status.toUpperCase()}
                         </span>) },
 { id: 'actions', header: reportText('r.actions', 'Actions'), enableSorting: false, cell: ({ row: { original: { vc, attachmentKey, label: _label } } }) => (<div className="text-end tabular-nums">{<div className="flex items-center justify-end gap-1.5">
                           <button type="button" aria-expanded={filesOpen(attachmentKey)} aria-label={`Manage files for vendor credit ${vc.number || ''}`.trim()}
                             onClick={() => toggleFiles(attachmentKey)}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-gray-500 hover:text-indigo-600 focus-visible:outline focus-visible:outline-2" title="Files">
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-[var(--muted)] hover:text-[var(--brass-text)] focus-visible:outline focus-visible:outline-2" title="Files">
                             <Paperclip className="w-4 h-4" aria-hidden="true" />
                           </button>
                           {usable(vc) && (<>
@@ -429,21 +429,21 @@ columns={[
       {/* Create Modal */}
       {showCreateModal && (
         <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-6 w-full max-w-lg shadow-xl space-y-4">
-            <h2 id={titleId} className="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <RotateCcw className="w-5 h-5 text-indigo-600" />
+          <div className="bg-white dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-xl p-6 w-full max-w-lg shadow-xl space-y-4">
+            <h2 id={titleId} className="text-xl font-bold text-[var(--text)] flex items-center gap-2">
+              <RotateCcw className="w-5 h-5 text-[var(--brass-text)]" />
               {activeTab === 'customer' ? 'Issue Customer Credit Note' : 'Record Vendor Credit'}
             </h2>
 
             <form onSubmit={once(activeTab === 'customer' ? handleCreateCustomerCreditNote : handleCreateVendorCredit)} className="space-y-4">
               {activeTab === 'customer' ? (
                 <div>
-                  <Labelled labelClassName="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" label="Select Customer">
+                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label="Select Customer">
                     <select
                       value={customerId}
                       onChange={(e) => setCustomerId(e.target.value)}
                       required
-                      className="w-full p-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white"
+                      className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                     >
                       <option value="">-- Choose Customer --</option>
                       {customers.map(c => (
@@ -454,9 +454,9 @@ columns={[
                   {/* BF-06: the invoice the credit is for, and the goods that came back from it */}
                   {customerId && (
                     <div className="mt-3 space-y-3">
-                      <Labelled labelClassName="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" label="For invoice (optional)">
+                      <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label="For invoice (optional)">
                         <select value={invoiceId} onChange={(e) => { setInvoiceId(e.target.value); setReturned({}); }}
-                          className="w-full p-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white">
+                          className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]">
                           <option value="">-- Not for one invoice --</option>
                           {invoices.filter(i => i.customerId === customerId && !['draft', 'void', 'cancelled'].includes(String(i.status))).map(i => (
                             <option key={i.id} value={i.id}>{i.number || i.id} · {i.date}</option>
@@ -475,12 +475,12 @@ columns={[
                 </div>
               ) : (
                 <div>
-                  <Labelled labelClassName="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" label="Select Vendor">
+                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label="Select Vendor">
                     <select
                       value={vendorId}
                       onChange={(e) => { setVendorId(e.target.value); setBillId(''); setSentBack({}); }}
                       required
-                      className="w-full p-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white"
+                      className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                     >
                       <option value="">-- Choose Vendor --</option>
                       {vendors.map(v => (
@@ -489,9 +489,9 @@ columns={[
                     </select>
                   </Labelled>
                   {vendorId && (
-                    <Labelled labelClassName="block text-sm font-medium text-gray-700 dark:text-gray-300 mt-3 mb-1" label="Credited bill (optional)">
+                    <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mt-3 mb-1" label="Credited bill (optional)">
                       <select value={billId} onChange={e => { setBillId(e.target.value); setSentBack({}); }}
-                        className="w-full p-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white">
+                        className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]">
                         <option value="">None</option>
                         {bills.filter(b => b.vendorId === vendorId && !['void', 'draft', 'cancelled', 'rejected'].includes(String(b.status))).map(b => (
                           <option key={b.id} value={b.id}>{b.number || b.id} · {b.date || ''}</option>
@@ -513,7 +513,7 @@ columns={[
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Labelled labelClassName="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" label={`Amount (${creditCurrency})`}>
+                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label={`Amount (${creditCurrency})`}>
                     <input
                       type="text"
                       inputMode="decimal"
@@ -521,31 +521,31 @@ columns={[
                       onChange={(e) => setAmountStr(e.target.value)}
                       placeholder={formatDecimal(0, creditCurrency)}
                       required
-                      className="w-full p-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white"
+                      className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                     />
                   </Labelled>
                 </div>
                 <div>
-                  <Labelled labelClassName="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" label="Date">
+                  <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label="Date">
                     <input
                       type="date"
                       value={dateStr}
                       onChange={(e) => setDateStr(e.target.value)}
                       required
-                      className="w-full p-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white"
+                      className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                     />
                   </Labelled>
                 </div>
               </div>
 
               <div>
-                <Labelled labelClassName="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" label="Reason / Description">
+                <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-1" label="Reason / Description">
                   <input
                     type="text"
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     placeholder={activeTab === 'customer' ? 'e.g. Returned merchandise / price adjustment' : 'e.g. Volume discount rebate'}
-                    className="w-full p-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 rounded-lg text-sm text-gray-900 dark:text-white"
+                    className="input-field w-full p-2.5 bg-[var(--surface)] dark:bg-[var(--surface)] border border-[var(--line)] dark:border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
                   />
                 </Labelled>
               </div>
@@ -554,7 +554,7 @@ columns={[
                 <button
                   type="button"
                   onClick={closeCreateModal}
-                  className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+                  className="px-4 py-2 text-sm text-[var(--muted)] dark:text-[var(--faint)] hover:text-[var(--text)]"
                 >
                   Cancel
                 </button>
@@ -563,14 +563,14 @@ columns={[
                     type="button"
                     disabled={saving}
                     onClick={e => void once(async () => submitCustomerCreditNote('draft'))(e as unknown as React.FormEvent)}
-                    className="px-4 py-2 border border-gray-300 dark:border-gray-700 text-gray-800 dark:text-gray-200 font-medium text-sm rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition disabled:opacity-50"
+                    className="px-4 py-2 border border-[var(--line)] dark:border-[var(--line)] text-[var(--text)] dark:text-[var(--faint)] font-medium text-sm rounded-lg hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] transition disabled:opacity-50"
                   >
                     Save as draft
                   </button>
                 )}
                 <button
                   type="submit" disabled={saving}
-                  className="px-4 py-2 btn-tonal font-medium text-sm rounded-lg hover:bg-indigo-700 transition disabled:opacity-50"
+                  className="px-4 py-2 btn-tonal font-medium text-sm rounded-lg transition disabled:opacity-50"
                 >
                   {saving ? 'Saving…' : 'Save & Post'}
                 </button>

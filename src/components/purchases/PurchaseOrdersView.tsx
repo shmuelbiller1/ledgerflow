@@ -416,7 +416,7 @@ export const PurchaseOrdersView: React.FC = () => {
                                   value={declineReason}
                                   onChange={(e) => setDeclineReason(e.target.value)}
                                   placeholder="Why? (optional)"
-                                  className="px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)]"
+                                  className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)]"
                                 />
                                 <button
                                   type="button"
@@ -440,7 +440,7 @@ export const PurchaseOrdersView: React.FC = () => {
                                 type="button"
                                 onClick={() => void decideOrder(po, true)}
                                 aria-label={`Approve ${po.poNumber}`}
-                                className="px-2.5 py-1 font-semibold bg-[var(--pos)] text-white rounded-md"
+                                className="px-2.5 py-1 font-semibold bg-[var(--pos)] text-[var(--on-pos)] rounded-md"
                               >
                                 Approve
                               </button>
@@ -600,7 +600,7 @@ export const PurchaseOrdersView: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor={`${ids}-vendor`} className="block font-semibold mb-1">Vendor</label>
-                  <select id={`${ids}-vendor`} value={poVendorId} onChange={e => setPoVendorId(e.target.value)} className={inputClass}>
+                  <select id={`${ids}-vendor`} value={poVendorId} onChange={e => setPoVendorId(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                     <option value="">Choose a vendor…</option>
                     {vendorChoices.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
                   </select>
@@ -608,7 +608,7 @@ export const PurchaseOrdersView: React.FC = () => {
                 </div>
                 <div>
                   <label htmlFor={`${ids}-expected`} className="block font-semibold mb-1">Expected delivery</label>
-                  <input id={`${ids}-expected`} type="date" value={poExpectedDate} onChange={e => setPoExpectedDate(e.target.value)} className={inputClass} />
+                  <input id={`${ids}-expected`} type="date" value={poExpectedDate} onChange={e => setPoExpectedDate(e.target.value)} className={['input-field', inputClass].filter(Boolean).join(' ')} />
                 </div>
               </div>
               <fieldset className="space-y-2">
@@ -632,14 +632,14 @@ export const PurchaseOrdersView: React.FC = () => {
                             ...(stock && !l.unitPrice && stock.unitCostCents ? { unitPrice: formatDecimal(stock.unitCostCents, poCurrency) } : {}),
                           } : l)));
                         }}
-                        className={`${inputClass} col-span-6`}>
+                        className={`input-field ${inputClass} col-span-6`}>
                         <option value="">Not a stock item</option>
                         {stockItems.map(it => <option key={it.id} value={it.id}>{it.name}</option>)}
                       </select>
                     )}
-                    <input aria-label={`Item ${n + 1} description`} list={`${ids}-new-po-descs`} placeholder="Description" value={line.desc} onChange={e => setLine(line.key, 'desc', e.target.value)} className={`${inputClass} col-span-3`} />
-                    <input aria-label={`Item ${n + 1} quantity`} type="number" min="0" step="any" value={line.qty} onChange={e => setLine(line.key, 'qty', e.target.value)} className={`${inputClass} col-span-1 text-center`} />
-                    <input aria-label={`Item ${n + 1} unit price`} type="number" min="0" step={amountStep(poCurrency)} placeholder="Unit price" value={line.unitPrice} onChange={e => setLine(line.key, 'unitPrice', e.target.value)} className={`${inputClass} col-span-2 text-right font-mono`} />
+                    <input aria-label={`Item ${n + 1} description`} list={`${ids}-new-po-descs`} placeholder="Description" value={line.desc} onChange={e => setLine(line.key, 'desc', e.target.value)} className={`input-field ${inputClass} col-span-3`} />
+                    <input aria-label={`Item ${n + 1} quantity`} type="number" min="0" step="any" value={line.qty} onChange={e => setLine(line.key, 'qty', e.target.value)} className={`input-field ${inputClass} col-span-1 text-center`} />
+                    <input aria-label={`Item ${n + 1} unit price`} type="number" min="0" step={amountStep(poCurrency)} placeholder="Unit price" value={line.unitPrice} onChange={e => setLine(line.key, 'unitPrice', e.target.value)} className={`input-field ${inputClass} col-span-2 text-right font-mono`} />
                   </div>
                 ))}
               </fieldset>
@@ -665,7 +665,7 @@ export const PurchaseOrdersView: React.FC = () => {
             <div className="p-5 space-y-4 text-xs">
               <div>
                 <label htmlFor={`${ids}-condition`} className="block font-semibold mb-1">Condition</label>
-                <select id={`${ids}-condition`} value={receivedCondition} onChange={e => setReceivedCondition(e.target.value as typeof receivedCondition)} className={inputClass}>
+                <select id={`${ids}-condition`} value={receivedCondition} onChange={e => setReceivedCondition(e.target.value as typeof receivedCondition)} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                   <option value="good">Good</option>
                   <option value="damaged">Damaged (flag a difference)</option>
                   <option value="rejected">Rejected (not counted as received)</option>
@@ -681,7 +681,7 @@ export const PurchaseOrdersView: React.FC = () => {
                         <label htmlFor={`${ids}-q-${item.id}`}>{item.description} <span className="text-[var(--muted)]">({item.receivedQuantity || 0} of {item.quantity} so far)</span></label>
                         <input id={`${ids}-q-${item.id}`} type="number" min="0" step="any" value={receivedQuantities[item.id] ?? 0}
                           onChange={e => setReceivedQuantities({ ...receivedQuantities, [item.id]: Number(e.target.value) || 0 })}
-                          className="w-20 p-1 bg-[var(--panel)] border border-[var(--line)] rounded-md text-center" />
+                          className="input-field w-20 p-1 bg-[var(--panel)] border border-[var(--line)] rounded-md text-center" />
                       </div>
                       {item.itemId && (
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -689,26 +689,26 @@ export const PurchaseOrdersView: React.FC = () => {
                             <input value={receivedSerials[item.id] || ''} placeholder="Separated by commas" dir="auto"
                               aria-label={`Serial numbers for ${item.description}`}
                               onChange={e => setReceivedSerials({ ...receivedSerials, [item.id]: e.target.value })}
-                              className="p-1 bg-[var(--panel)] border border-[var(--line)] rounded-md" />
+                              className="input-field p-1 bg-[var(--panel)] border border-[var(--line)] rounded-md" />
                           </label>
                           <label className="flex flex-col gap-1">Lot
                             <input value={receivedLots[item.id] || ''} placeholder="Lot or batch" dir="auto"
                               aria-label={`Lot for ${item.description}`}
                               onChange={e => setReceivedLots({ ...receivedLots, [item.id]: e.target.value })}
-                              className="p-1 bg-[var(--panel)] border border-[var(--line)] rounded-md" />
+                              className="input-field p-1 bg-[var(--panel)] border border-[var(--line)] rounded-md" />
                           </label>
                           <label className="flex flex-col gap-1">Lot expires
                             <input type="date" value={receivedExpiry[item.id] || ''}
                               aria-label={`Lot expiry for ${item.description}`}
                               onChange={e => setReceivedExpiry({ ...receivedExpiry, [item.id]: e.target.value })}
-                              className="p-1 bg-[var(--panel)] border border-[var(--line)] rounded-md" />
+                              className="input-field p-1 bg-[var(--panel)] border border-[var(--line)] rounded-md" />
                           </label>
                         </div>
                       )}
                       {item.itemId && (
                         <p className="text-[var(--muted)]">Serials, lot and expiry are recorded for traceability; they change no stock, cost or posting.</p>
                       )}
-                      {problem && <p role="alert" className="text-amber-700">{problem}</p>}
+                      {problem && <p role="alert" className="text-[var(--warn)]">{problem}</p>}
                     </div>
                   );
                 })}

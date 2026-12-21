@@ -199,7 +199,7 @@ export default function ConsignorSupplierSection({
               aria-label="Consignor location"
               value={locId}
               onChange={e => setLocId(e.target.value)}
-              className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
+              className="input-field min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
             >
               <option value="">Choose a location…</option>
               {locationNodes.map(loc => (
@@ -213,7 +213,7 @@ export default function ConsignorSupplierSection({
               aria-label="Owned by supplier"
               value={vendorId}
               onChange={e => setVendorId(e.target.value)}
-              className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
+              className="input-field min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
             >
               <option value="">Choose a supplier…</option>
               {vendors.map(v => (
@@ -231,7 +231,7 @@ export default function ConsignorSupplierSection({
               value={agreedCostMajor}
               onChange={e => setAgreedCostMajor(e.target.value)}
               placeholder="Optional"
-              className="min-h-9 w-28 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
+              className="input-field min-h-9 w-28 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
             />
           </label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">
@@ -242,7 +242,7 @@ export default function ConsignorSupplierSection({
               aria-label="Agreed cost currency"
               value={costCurrency}
               onChange={e => setCostCurrency(e.target.value.toUpperCase())}
-              className="min-h-9 w-16 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 uppercase text-[var(--text)]"
+              className="input-field min-h-9 w-16 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 uppercase text-[var(--text)]"
             />
           </label>
           <button
@@ -260,7 +260,7 @@ export default function ConsignorSupplierSection({
                 type="button"
                 disabled={busy}
                 onClick={() => void saveConsignorMark(cn.id, null)}
-                className="text-rose-600 hover:underline"
+                className="text-[var(--neg)] hover:underline"
               >
                 Unmark<span className="sr-only"> {cn.description || cn.id}</span>
               </button>
@@ -277,7 +277,7 @@ export default function ConsignorSupplierSection({
               aria-label="Consignment movement direction"
               value={moveDir}
               onChange={e => setMoveDir(e.target.value as 'receive' | 'return')}
-              className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
+              className="input-field min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
             >
               <option value="receive">Consignment receive</option>
               <option value="return">Return unsold to supplier</option>
@@ -289,7 +289,7 @@ export default function ConsignorSupplierSection({
               aria-label="Consignment movement location"
               value={moveLocId}
               onChange={e => setMoveLocId(e.target.value)}
-              className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
+              className="input-field min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
             >
               <option value="">Choose location…</option>
               {consignorNodes.map(cn => (
@@ -303,7 +303,7 @@ export default function ConsignorSupplierSection({
               aria-label="Consignment movement item"
               value={moveItemId}
               onChange={e => setMoveItemId(e.target.value)}
-              className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
+              className="input-field min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
             >
               <option value="">Choose item…</option>
               {items.map(it => (
@@ -320,7 +320,7 @@ export default function ConsignorSupplierSection({
               aria-label="Consignment movement units"
               value={moveQty}
               onChange={e => setMoveQty(e.target.value)}
-              className="min-h-9 w-20 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
+              className="input-field min-h-9 w-20 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
             />
           </label>
           <button
@@ -343,14 +343,14 @@ export default function ConsignorSupplierSection({
             rowKey={row => row.rowKey}
             tableClassName="w-full text-left border-collapse"
             headRowClassName="border-b border-[var(--line)]"
-            bodyClassName="divide-y divide-zinc-100"
+            bodyClassName="divide-y divide-[var(--line)]"
             columns={[
-              { header: 'Location', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => <bdi>{row.locationName}</bdi> },
-              { header: 'Supplier', className: 'px-4 py-3 text-sm text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => <bdi>{row.vendorName}</bdi> },
-              { header: 'Item', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => <>{row.itemName}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</> },
-              { header: 'Quantity', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => <>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</> },
-              { header: 'Agreed unit cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => row.unitCostMissing ? 'Not set' : formatCurrency(row.unitCostCents, row.costCurrency) },
-              { header: 'Agreed value', align: 'right', className: 'px-4 py-3 text-sm tabular-nums font-bold', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => row.unitCostMissing ? '—' : formatCurrency(row.valueCents, row.costCurrency) },
+              { header: 'Location', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <bdi>{row.locationName}</bdi> },
+              { header: 'Supplier', className: 'px-4 py-3 text-sm text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <bdi>{row.vendorName}</bdi> },
+              { header: 'Item', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.itemName}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</> },
+              { header: 'Quantity', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</> },
+              { header: 'Agreed unit cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => row.unitCostMissing ? 'Not set' : formatCurrency(row.unitCostCents, row.costCurrency) },
+              { header: 'Agreed value', align: 'right', className: 'px-4 py-3 text-sm tabular-nums font-bold', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => row.unitCostMissing ? '—' : formatCurrency(row.valueCents, row.costCurrency) },
             ]}
           />
         </div>

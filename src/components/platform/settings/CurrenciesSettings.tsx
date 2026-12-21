@@ -56,7 +56,7 @@ export default function CurrenciesSettings() {
           ]}
         />
       )}
-      <button type="button" onClick={() => goToPage({ tab: 'reports', sub: 'exchange-rates-used' })} className="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">
+      <button type="button" onClick={() => goToPage({ tab: 'reports', sub: 'exchange-rates-used' })} className="text-sm text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
         See every rate used, day by day (Reports → Exchange Rates Used)
       </button>
 
@@ -72,7 +72,7 @@ export default function CurrenciesSettings() {
           value={currencySearch}
           onChange={event => setCurrencySearch(event.target.value)}
           placeholder="e.g. USD, yen, or €"
-          className="min-h-11 w-full sm:max-w-lg rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--text)]"
+          className="input-field min-h-11 w-full sm:max-w-lg rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-[var(--text)]"
         />
         <p className="text-xs text-[var(--muted)]" aria-live="polite">Showing {referenceRows.length} of {ISO_CURRENCY_REFERENCE.length} currency codes.</p>
         {referenceRows.length === 0 ? <p className="text-sm text-[var(--muted)]">No ISO 4217 currencies match this search.</p> : (

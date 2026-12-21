@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import ExpandableSection from '../ui/ExpandableSection';
 import { toast } from 'sonner';
 import type { FixedAsset } from '../../types';
 import { useEntityOperations } from '../../hooks/useEntityOperations';
@@ -79,8 +80,12 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
   };
 
   return (
-    <details onToggle={event => setOpen(event.currentTarget.open)} className="text-xs font-normal text-[var(--muted)] [overflow-wrap:anywhere]">
-      <summary className="min-h-11 flex items-center cursor-pointer">Maintenance log ({log.length}){log.length ? `, ${formatCurrency(maintenanceCost(log), currency)} in all` : ''}<span className="sr-only"> of {asset.name}</span></summary>
+    <ExpandableSection
+      open={open}
+      onOpenChange={setOpen}
+      className="text-xs font-normal text-[var(--muted)] [overflow-wrap:anywhere]"
+      title={<>Maintenance log ({log.length}){log.length ? `, ${formatCurrency(maintenanceCost(log), currency)} in all` : ''}<span className="sr-only"> of {asset.name}</span></>}
+    >
       <ol className="mt-1 space-y-1">
         {log.map(entry => (
           <li key={entry.id} className="flex flex-wrap items-center gap-2">
@@ -88,7 +93,7 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
             {entry.by && <span>by <bdi>{entry.by}</bdi></span>}
             {entry.costCents !== undefined && <bdi className="font-mono" dir="ltr">{formatCurrency(entry.costCents, currency)}</bdi>}
             {canChange && (
-              <button type="button" disabled={busy} onClick={() => void save(log.filter(item => item.id !== entry.id), {}, `Maintenance entry removed from ${asset.name}`)} className="min-h-11 px-2 text-rose-600 hover:underline">
+              <button type="button" disabled={busy} onClick={() => void save(log.filter(item => item.id !== entry.id), {}, `Maintenance entry removed from ${asset.name}`)} className="min-h-11 px-2 text-[var(--neg)] hover:underline">
                 Remove<span className="sr-only"> {entry.description} on {entry.date}</span>
               </button>
             )}
@@ -99,19 +104,19 @@ function ScopedMaintenanceLog({ asset, currency }: { asset: FixedAsset; currency
       {canChange && asset.status !== 'disposed' && (
         <fieldset disabled={busy} className="mt-1 min-w-0 flex flex-wrap items-end gap-2">
           <legend className="sr-only">Note a service, repair or inspection of {asset.name}</legend>
-          <input type="date" aria-label="Day done" value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} className={field} />
-          <input aria-label="What was done" placeholder="What was done" maxLength={300} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} className={field} />
-          <input aria-label="By" placeholder="By (optional)" maxLength={120} value={draft.by} onChange={event => setDraft({ ...draft, by: event.target.value })} className={`${field} w-28`} />
-          <input inputMode="decimal" aria-label="Cost" placeholder="Cost (optional)" value={draft.cost} onChange={event => setDraft({ ...draft, cost: event.target.value })} className={`${field} w-24 text-right`} />
-          <label className="flex flex-col">Next service<input type="date" value={draft.nextDue} onChange={event => setDraft({ ...draft, nextDue: event.target.value })} className={field} /></label>
-          <button type="button" disabled={Boolean(problem) || atLimit} onClick={() => void add()} className="min-h-11 rounded bg-indigo-600 px-3 py-1 font-semibold text-white disabled:opacity-50">{busy ? 'Saving…' : 'Note it'}</button>
-          {draft.description && problem && <span role="status" className="text-amber-700 dark:text-amber-400">{problem}</span>}
+          <input type="date" aria-label="Day done" value={draft.date} onChange={event => setDraft({ ...draft, date: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+          <input aria-label="What was done" placeholder="What was done" maxLength={300} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+          <input aria-label="By" placeholder="By (optional)" maxLength={120} value={draft.by} onChange={event => setDraft({ ...draft, by: event.target.value })} className={`input-field ${field} w-28`} />
+          <input inputMode="decimal" aria-label="Cost" placeholder="Cost (optional)" value={draft.cost} onChange={event => setDraft({ ...draft, cost: event.target.value })} className={`input-field ${field} w-24 text-right`} />
+          <label className="flex flex-col">Next service<input type="date" value={draft.nextDue} onChange={event => setDraft({ ...draft, nextDue: event.target.value })} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+          <button type="button" disabled={Boolean(problem) || atLimit} onClick={() => void add()} className="btn-primary min-h-11 px-3">{busy ? 'Saving…' : 'Note it'}</button>
+          {draft.description && problem && <span role="status" className="text-[var(--warn)] dark:text-[var(--warn)]">{problem}</span>}
           {atLimit && <p role="status">This log has {MAX_MAINTENANCE} entries. Remove one before adding another; older entries are never silently discarded.</p>}
           <span className="basis-full">The cost here is a note: the service's bill books it.</span>
         </fieldset>
       )}
-      {open && <AttachmentsPanel className="[&_label]:relative [&_label]:inline-flex [&_label]:min-h-11 [&_label]:items-center [&_label:focus-within]:outline-2 [&_label:focus-within]:outline-offset-2 [&_label:focus-within]:outline-[var(--brass)] [&_input[type=file]]:left-0" target={{ collection: 'assets', id: asset.id, label: `Asset maintenance: ${asset.name}`, scope: 'Asset maintenance:' }} />}
-    </details>
+      {open && <AttachmentsPanel className="[&_label]:relative [&_label]:inline-flex [&_label]:min-h-11 [&_label]:items-center [&_label:focus-within]:outline-2 [&_label:focus-within]:outline-offset-2 [&_label:focus-within]:outline-[var(--focus)] [&_input[type=file]]:left-0" target={{ collection: 'assets', id: asset.id, label: `Asset maintenance: ${asset.name}`, scope: 'Asset maintenance:' }} />}
+    </ExpandableSection>
   );
 }
 

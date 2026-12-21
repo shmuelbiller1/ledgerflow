@@ -49,7 +49,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
         <div className="absolute -top-16 -left-16 w-56 h-56 bg-[var(--brass)] opacity-10 rounded-full blur-3xl hidden md:block pointer-events-none" />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass)] font-semibold mb-2 shadow-xs">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass-text)] font-semibold mb-2 shadow-xs">
               <FolderKanban aria-hidden="true" size={12} />
               DIMENSIONAL COST ARCHITECTURE
             </div>
@@ -64,7 +64,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 className={cn(
                   "px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all gap-1.5 flex items-center cursor-pointer",
                   activeSubTab === 'pipeline'
-                    ? "bg-gradient-to-r from-[var(--brass)] via-[#e5be6b] to-[var(--brass)] text-black font-bold shadow-sm"
+                    ? "bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] font-bold shadow-sm"
                     : "text-[var(--muted)] hover:text-[var(--text)]"
                 )}
               >
@@ -75,7 +75,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 className={cn(
                   "px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all gap-1.5 flex items-center cursor-pointer",
                   activeSubTab === 'list'
-                    ? "bg-gradient-to-r from-[var(--brass)] via-[#e5be6b] to-[var(--brass)] text-black font-bold shadow-sm"
+                    ? "bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] font-bold shadow-sm"
                     : "text-[var(--muted)] hover:text-[var(--text)]"
                 )}
               >
@@ -85,19 +85,19 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 className="option-state min-h-11 rounded-lg px-3 text-xs font-semibold">{reportText('r.profitability', 'Profitability')}</button>
             </div>
             {activeSubTab !== 'profitability' && <div className="relative group">
-              <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-[var(--brass)] transition-colors" size={14} />
+              <Search aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-[var(--brass-text)] transition-colors" size={14} />
               <input
                 aria-label="Search projects or tags"
                 type="text"
                 placeholder="Search projects or tags..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-9 pr-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs focus:outline-none focus:border-[var(--brass-line)] focus:ring-1 focus:ring-[var(--brass)] transition-all w-52 sm:w-60 text-[var(--text)] placeholder:text-[var(--faint)] font-medium"
+                className="input-field pl-9 pr-4 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs focus:outline-none focus:border-[var(--focus)] focus:ring-1 focus:ring-[var(--focus)] transition-all w-52 sm:w-60 text-[var(--text)] placeholder:text-[var(--faint)] font-medium"
               />
             </div>}
             <button
               onClick={() => setIsNewProjectModalOpen(true)}
-              className="h-9 px-4 bg-gradient-to-r from-[var(--brass)] via-[#e5be6b] to-[var(--brass)] text-black hover:opacity-95 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center gap-1.5 shadow-md hover:shadow-lg cursor-pointer"
+              className="h-9 px-4 bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] hover:opacity-95 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center gap-1.5 shadow-md hover:shadow-lg cursor-pointer"
             >
               <Plus aria-hidden="true" size={15} />
               Initialize Project
@@ -136,8 +136,8 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 className={cn(
                   "p-5 rounded-xl border transition-all cursor-pointer group relative overflow-hidden",
                   selectedProjectId === project.id
-                    ? "bg-slate-900 border-slate-950 text-white shadow-xs"
-                    : "bg-[var(--surface)] border-[var(--line)]/80 hover:border-slate-300 text-[var(--text)] shadow-3xs"
+                    ? "bg-[var(--contrast-bg)] border-[var(--line)] text-[var(--contrast-fg)] shadow-xs"
+                    : "bg-[var(--surface)] border-[var(--line)]/80 hover:border-[var(--line)] text-[var(--text)] shadow-3xs"
                 )}
               >
                 {selectedProjectId === project.id && (
@@ -148,25 +148,25 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                     <div className="flex items-center gap-4">
                       <div className={cn(
                         "w-10 h-10 rounded-lg flex items-center justify-center transition-all",
-                        selectedProjectId === project.id ? "bg-[var(--surface)]/10" : "bg-slate-100 border border-[var(--line)]/40"
+                        selectedProjectId === project.id ? "bg-[var(--surface)]/10" : "bg-[var(--surface)] border border-[var(--line)]/40"
                       )}>
-                        <FolderKanban aria-hidden="true" size={18} className={selectedProjectId === project.id ? "text-orange-300" : "text-slate-600"} />
+                        <FolderKanban aria-hidden="true" size={18} className={selectedProjectId === project.id ? "text-[var(--warn)]" : "text-[var(--muted)]"} />
                       </div>
                       <div dir="auto">
                         <ProjectInlineDetails project={project} />
                         <h2 className="font-bold text-sm tracking-tight"><RecordInlineField collection="projects" record={project} field="name" label={`Name of ${project.name}`} /></h2>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "bg-[var(--surface)]/10 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300")}>
+                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "bg-[var(--surface)]/10 text-[var(--contrast-fg)]" : "bg-[var(--elevated)] text-[var(--text)]")}>
                             {project.type}
                           </span>
-                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider border", selectedProjectId === project.id ? "border-white/10 text-white/80" : "border-[var(--line)] text-[var(--muted)]")}>
+                          <span className={cn("px-1.5 py-0.5 rounded text-xs font-bold uppercase tracking-wider border", selectedProjectId === project.id ? "border-white/10 text-[var(--contrast-fg)]/80" : "border-[var(--line)] text-[var(--muted)]")}>
                             {project.status}
                           </span>
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
-                      <div className="flex items-center gap-1 bg-[var(--surface)]/5 p-0.5 rounded-lg border border-slate-250/10">
+                      <div className="flex items-center gap-1 bg-[var(--surface)]/5 p-0.5 rounded-lg border border-[var(--line)]/10">
                         <button
                           aria-label={`Edit project ${project.name}`}
                           onClick={(e) => {
@@ -175,7 +175,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                           }}
                           className={cn(
                             "p-1.5 rounded-md transition-all",
-                            selectedProjectId === project.id ? "text-white/80 hover:text-white hover:bg-[var(--surface)]/10" : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
+                            selectedProjectId === project.id ? "text-[var(--contrast-fg)]/80 hover:text-[var(--contrast-fg)] hover:bg-[var(--surface)]/10" : "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--ink)]"
                           )}
                         >
                           <Pencil aria-hidden="true" size={12} />
@@ -187,15 +187,15 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                           }}
                           className={cn(
                             "p-1.5 rounded-md transition-all",
-                            selectedProjectId === project.id ? "text-white/80 hover:text-red-400 hover:bg-[var(--surface)]/10" : "text-[var(--muted)] hover:text-rose-600 hover:bg-rose-50/50"
+                            selectedProjectId === project.id ? "text-[var(--contrast-fg)]/80 hover:text-[var(--neg)] hover:bg-[var(--surface)]/10" : "text-[var(--muted)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10"
                           )}
                         >
                           <Trash2 aria-hidden="true" size={12} />
                         </AsyncButton>
                       </div>
                       <div className="text-right">
-                        <p className={cn("text-xs font-bold uppercase tracking-wider mb-0.5", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Net Impact</p>
-                        <p className={cn("text-base font-bold font-mono tracking-tight", stats.actualCents < 0 ? (selectedProjectId === project.id ? "text-rose-300" : "font-semibold text-rose-700 dark:text-rose-400") : (selectedProjectId === project.id ? "text-emerald-300" : "font-semibold text-emerald-700 dark:text-emerald-400"))}>
+                        <p className={cn("text-xs font-bold uppercase tracking-wider mb-0.5", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Net Impact</p>
+                        <p className={cn("text-base font-bold font-mono tracking-tight", stats.actualCents < 0 ? (selectedProjectId === project.id ? "text-[var(--neg)]" : "font-semibold text-[var(--neg)] dark:text-[var(--neg)]") : (selectedProjectId === project.id ? "text-[var(--pos)]" : "font-semibold text-[var(--pos)] dark:text-[var(--pos)]"))}>
                           {formatCurrency(stats.actualCents)}
                         </p>
                       </div>
@@ -204,21 +204,21 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
 
                 <div className="grid grid-cols-3 gap-4 mb-4 relative z-10 pt-2 border-t border-[var(--line)]/10">
                   <div className="space-y-0.5">
-                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Allocated</p>
+                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Allocated</p>
                     <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.budgetCents)}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Cost Burn</p>
+                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Cost Burn</p>
                     <p className="font-semibold font-mono text-xs tabular-nums">{formatCurrency(stats.expenseCents)}</p>
                   </div>
                   <div className="space-y-0.5">
-                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-white/75" : "text-[var(--muted)]")}>Usage</p>
+                    <p className={cn("text-xs font-bold uppercase tracking-wider", selectedProjectId === project.id ? "text-[var(--contrast-fg)]/75" : "text-[var(--muted)]")}>Usage</p>
                     <p className="font-semibold font-mono text-xs">{progress.toFixed(1)}%</p>
                   </div>
                 </div>
 
                 {/* Progress Bar */}
-                <div className={cn("h-1 w-full rounded-full overflow-hidden relative z-10", selectedProjectId === project.id ? "bg-[var(--surface)]/10" : "bg-slate-100")}>
+                <div className={cn("h-1 w-full rounded-full overflow-hidden relative z-10", selectedProjectId === project.id ? "bg-[var(--surface)]/10" : "bg-[var(--surface)]")}>
                   <motion.div
                     initial={{ width: 0 }}
                     animate={percentWidthStyle(progress)}
@@ -226,7 +226,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                       "h-full rounded-full",
                       selectedProjectId === project.id
                         ? "bg-[var(--surface)]"
-                        : (progress > 90 ? "bg-rose-500" : progress > 70 ? "bg-amber-500" : "bg-slate-900")
+                        : (progress > 90 ? "bg-[var(--neg)]" : progress > 70 ? "bg-[var(--warn)]" : "bg-[var(--surface)]")
                     )}
                   />
                 </div>
@@ -260,9 +260,9 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
 
                   <div className="space-y-2">
                     {projectVendors.length > 0 ? projectVendors.map(vendor => (
-                      <div key={vendor.id} className="flex items-center justify-between p-3 bg-[var(--ink)] rounded-xl border border-[var(--line)]/60 hover:border-slate-300 transition-all">
+                      <div key={vendor.id} className="flex items-center justify-between p-3 bg-[var(--ink)] rounded-xl border border-[var(--line)]/60 hover:border-[var(--line)] transition-all">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-white font-black text-xs shadow-3xs">
+                          <div className="w-8 h-8 rounded-lg bg-[var(--contrast-bg)] flex items-center justify-center text-[var(--contrast-fg)] font-black text-xs shadow-3xs">
                             {vendor.name[0]}
                           </div>
                           <div>
@@ -310,7 +310,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                           </div>
                           {/* R-10 (#924): the line says what is wrong with it, in the place the number is */}
                           {splitRuleProblems(selectedProject.splitRules ?? []).filter(problem => 'line' in problem && problem.line === selectedProject.splitRules!.indexOf(rule) + 1).map(problem => (
-                            <p key={problem.kind} role="alert" className="text-xs text-[var(--negative,#b91c1c)]">{problem.message}</p>
+                            <p key={problem.kind} role="alert" className="text-xs text-[var(--negative,var(--muted))]">{problem.message}</p>
                           ))}
                         </div>
                       ))}
@@ -333,7 +333,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                       <button
                         type="button"
                         onClick={() => handleSaveProjectTemplate(selectedProject)}
-                        className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 hover:underline"
+                        className="text-xs font-bold uppercase tracking-wider text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                       >
                         Save as template
                       </button>
@@ -349,7 +349,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                                 type="checkbox"
                                 checked={task.done}
                                 onChange={() => handleToggleProjectTask(selectedProject, task.id)}
-                                className="rounded border-slate-300"
+                                className="rounded border-[var(--line)]"
                               />
                               <span className={task.done ? 'line-through text-[var(--muted)]' : 'text-[var(--text)]'}>
                                 {task.title}
@@ -365,8 +365,8 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                   </div>
 
                   <div className="mt-6 pt-4 border-t border-[var(--line)]">
-                    <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 w-full min-h-11 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-2 shadow-3xs cursor-pointer" type="button" disabled aria-describedby="brief-help" title="Project brief generation is not available. Review the project details here." aria-label="Generate Brief">
-                      <BarChart3 aria-hidden="true" size={12} className="text-slate-300" />
+                    <div className="min-w-0 space-y-1"><button className="disabled:cursor-not-allowed disabled:opacity-50 w-full min-h-11 bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-xl font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-2 shadow-3xs cursor-pointer" type="button" disabled aria-describedby="brief-help" title="Project brief generation is not available. Review the project details here." aria-label="Generate Brief">
+                      <BarChart3 aria-hidden="true" size={12} className="text-[var(--faint)]" />
                       Generate Brief
                     </button>
             <p id="brief-help" className="text-xs text-[var(--muted)] max-w-sm">Project brief generation is not available. Review the project details here.</p></div>
@@ -374,7 +374,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 </div>
               </motion.div>
             ) : (
-              <div className="bg-slate-100/30 rounded-xl border border-dashed border-[var(--line)] p-4 md:p-8 text-center h-full flex flex-col items-center justify-center">
+              <div className="bg-[var(--surface)]/30 rounded-xl border border-dashed border-[var(--line)] p-4 md:p-8 text-center h-full flex flex-col items-center justify-center">
                 <div className="w-12 h-12 bg-[var(--surface)] rounded-lg shadow-3xs flex items-center justify-center text-[var(--muted)] border border-[var(--line)] mx-auto mb-4">
                   <BrainCircuit aria-hidden="true" size={20} />
                 </div>
@@ -391,11 +391,11 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
 
       {/* New Project Modal */}
       {isNewProjectModalOpen && (
-        <div {...overlay1DialogProps} className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
+        <div {...overlay1DialogProps} className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-[var(--surface)]/60 backdrop-blur-md">
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="w-full max-w-xl bg-[var(--ink)] border border-[var(--line)] rounded-[32px] shadow-2xl overflow-hidden"
+            className="w-full max-w-xl bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl overflow-hidden"
           >
             <div className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between">
               <div>
@@ -417,7 +417,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                   <select
                     value={selectedTemplateId}
                     onChange={(e) => handleApplyTemplate(e.target.value)}
-                    className="w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] text-sm font-bold text-[var(--text)] focus:outline-none focus:border-indigo-600 transition-all"
+                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold text-[var(--text)] focus:outline-none focus:border-[var(--focus)] transition-all"
                   >
                     <option value="">Blank project (no template)</option>
                     {projectTemplates.map(tpl => (
@@ -437,7 +437,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                     value={newProject.name}
                     onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
                     placeholder="e.g., Project Overlord"
-                    className="w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] text-sm font-bold focus:outline-none focus:border-indigo-600 transition-all"
+                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold focus:outline-none focus:border-[var(--focus)] transition-all"
                   />
                 </Labelled>
               </div>
@@ -456,10 +456,10 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                       aria-pressed={newProject.type === type.id}
                       onClick={() => setNewProject({ ...newProject, type: type.id as unknown as "book" | "event" | "campaign" | "general" | undefined })}
                       className={cn(
-                        "option-state min-h-11 flex items-center gap-3 p-4 rounded-[32px] border transition-all text-left",
+                        "option-state min-h-11 flex items-center gap-3 p-4 rounded-xl border transition-all text-left",
                         newProject.type === type.id
-                          ? "bg-indigo-600 border-indigo-600 text-white shadow-lg"
-                          : "bg-[var(--surface)] border-[var(--line)] text-[var(--text)] hover:border-indigo-600/50"
+                          ? "bg-[var(--brass)] border-[var(--brass)] text-[var(--on-brass)] shadow-lg"
+                          : "bg-[var(--surface)] border-[var(--line)] text-[var(--text)] hover:border-[var(--brass)]/50"
                       )}
                     >
                       <type.icon size={18} />
@@ -476,7 +476,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                     value={newProject.description || ''}
                     onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
                     placeholder="Intelligence briefing on project goals..."
-                    className="w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] text-sm font-medium focus:outline-none focus:border-indigo-600 transition-all h-24"
+                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-medium focus:outline-none focus:border-[var(--focus)] transition-all h-24"
                   />
                 </Labelled>
               </div>
@@ -493,7 +493,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 onClick={handleAddProject}
                 disabled={!newProject.name}
                 loadingText="PROCESSING..."
-                className="px-8 py-3 bg-indigo-600 text-white rounded-[32px] text-xs font-medium uppercase tracking-wider hover:bg-indigo-600/90 transition-all shadow-xl disabled:opacity-50"
+                className="px-8 py-3 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-medium uppercase tracking-wider hover:bg-[var(--brass-hover)]/90 transition-all shadow-xl disabled:opacity-50"
               >
                 INITIALIZE PROTOCOL
               </AsyncButton>
@@ -504,11 +504,11 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
 
       {/* Edit Project Modal */}
       {editingProject && (
-        <div {...overlay2DialogProps} className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
+        <div {...overlay2DialogProps} className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-[var(--surface)]/60 backdrop-blur-md">
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="w-full max-w-xl bg-[var(--ink)] border border-[var(--line)] rounded-[32px] shadow-2xl overflow-hidden"
+            className="w-full max-w-xl bg-[var(--ink)] border border-[var(--line)] rounded-xl shadow-2xl overflow-hidden"
           >
             <div className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between">
               <div>
@@ -532,7 +532,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                     dir="auto"
                     value={editingProject.name}
                     onChange={(e) => setEditingProject({ ...editingProject, name: e.target.value })}
-                    className="w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] text-sm font-bold focus:outline-none focus:border-indigo-600 transition-all"
+                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold focus:outline-none focus:border-[var(--focus)] transition-all"
                   />
                 </Labelled>
               </div>
@@ -549,12 +549,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                       key={status.id}
                       aria-pressed={editingProject.status === status.id}
                       onClick={() => setEditingProject({ ...editingProject, status: status.id as unknown as "completed" | "archived" | "active" })}
-                      className={cn(
-                        "p-3 rounded-[32px] border transition-all text-xs font-bold uppercase tracking-wider",
-                        editingProject.status === status.id
-                          ? `bg-${status.color} border-${status.color} text-white shadow-lg`
-                          : "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:border-indigo-600/50"
-                      )}
+                      className="option-state p-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-medium uppercase tracking-wider text-[var(--muted)] hover:border-[var(--brass-line)] hover:text-[var(--text)]"
                     >
                       {status.label}
                     </button>
@@ -576,10 +571,10 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                         aria-pressed={editingProject.type === type.id}
                         onClick={() => setEditingProject({ ...editingProject, type: type.id as unknown as "book" | "event" | "campaign" | "general" })}
                         className={cn(
-                          "option-state min-h-11 flex items-center gap-3 p-4 rounded-[32px] border transition-all text-left",
+                          "option-state min-h-11 flex items-center gap-3 p-4 rounded-xl border transition-all text-left",
                           editingProject.type === type.id
-                            ? "bg-indigo-600 border-indigo-600 text-white shadow-lg"
-                            : "bg-[var(--surface)] border-[var(--line)] text-[var(--text)] hover:border-indigo-600/50"
+                            ? "bg-[var(--brass)] border-[var(--brass)] text-[var(--on-brass)] shadow-lg"
+                            : "bg-[var(--surface)] border-[var(--line)] text-[var(--text)] hover:border-[var(--brass)]/50"
                         )}
                       >
                         <type.icon size={18} />
@@ -599,7 +594,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                       type="number"
                       value={minorToMajor(editingProject.budgetCents, projectCurrency)}
                       onChange={(e) => setEditingProject({ ...editingProject, budgetCents: parseAmountToCents(e.target.value, { currency: projectCurrency }) })}
-                      className="w-full pl-10 pr-4 py-4 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] text-sm font-bold focus:outline-none focus:border-indigo-600 transition-all"
+                      className="input-field w-full pl-10 pr-4 py-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-bold focus:outline-none focus:border-[var(--focus)] transition-all"
                     />
                   </div>
                 </div>
@@ -611,7 +606,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                     dir="auto"
                     value={editingProject.description || ''}
                     onChange={(e) => setEditingProject({ ...editingProject, description: e.target.value })}
-                    className="w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] text-sm font-medium focus:outline-none focus:border-indigo-600 transition-all h-24"
+                    className="input-field w-full p-4 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-sm font-medium focus:outline-none focus:border-[var(--focus)] transition-all h-24"
                   />
                 </Labelled>
               </div>
@@ -628,7 +623,7 @@ export function ProjectsView({ withOccurrenceKeys, isProjectTx, formId, projects
                 onClick={handleUpdateProject}
                 disabled={!editingProject.name}
                 loadingText="COMMITTING..."
-                className="px-8 py-3 btn-tonal rounded-[32px] text-xs font-medium uppercase tracking-wider hover:bg-indigo-700 transition-all shadow-xl disabled:opacity-50"
+                className="px-8 py-3 btn-tonal rounded-xl text-xs font-medium uppercase tracking-wider transition-all shadow-xl disabled:opacity-50"
               >
                 SAVE MODIFICATIONS
               </AsyncButton>

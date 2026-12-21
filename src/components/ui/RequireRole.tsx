@@ -56,8 +56,8 @@ export const RequireRole: React.FC<RequireRoleProps> = ({
   }
 
   return (
-    <div className="p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-600 flex items-center gap-3 text-xs font-semibold">
-      <ShieldAlert size={18} className="shrink-0 text-amber-500" />
+    <div className="p-4 bg-[var(--warn)]/10 border border-[var(--warn-line)]/20 rounded-xl text-[var(--warn)] flex items-center gap-3 text-xs font-semibold">
+      <ShieldAlert size={18} className="shrink-0 text-[var(--warn)]" />
       <span>
         {tooltip || `This action requires ${targetRole.toUpperCase()} privileges. Your current role is ${currentRole.toUpperCase()}.`}
       </span>

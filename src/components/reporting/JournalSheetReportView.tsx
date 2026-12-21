@@ -40,7 +40,7 @@ export const JournalSheetReportView: React.FC<Props> = ({ selectedYear, startDat
       <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--line)] pb-4 gap-4">
         <div>
           <h2 className="text-lg font-bold flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-[var(--brass)]" />
+            <BookOpen className="w-5 h-5 text-[var(--brass-text)]" />
             {reportText('r.journal-sheet', 'Journal Sheet')}
           </h2>
           <p className="text-xs text-[var(--muted)] mt-0.5">

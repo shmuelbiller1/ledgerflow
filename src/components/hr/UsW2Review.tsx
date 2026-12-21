@@ -72,43 +72,43 @@ export function UsW2Review({ payRuns, homeCurrency }: { payRuns: readonly PayRun
   };
 
   return (
-    <section aria-labelledby="us-w2-review-title" className="space-y-3 rounded-lg border border-neutral-200 bg-white p-4 text-sm">
+    <section aria-labelledby="us-w2-review-title" className="space-y-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-4 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="us-w2-review-title" className="font-semibold text-neutral-900">US W-2 — annual worksheet (review only)</h2>
-          <p className="mt-1 max-w-3xl text-xs text-neutral-600">
+          <h2 id="us-w2-review-title" className="font-semibold text-[var(--text)]">US W-2 — annual worksheet (review only)</h2>
+          <p className="mt-1 max-w-3xl text-xs text-[var(--muted)]">
             Enter independently checked calendar-year figures for boxes 1–6. Gross payroll alone cannot establish the three wage bases.
             This is not a W-2 form or an SSA electronic submission, and contains no government identification numbers.
           </p>
         </div>
         <button type="button" aria-expanded={expanded} aria-controls="us-w2-review-body"
           onClick={() => setExpanded(value => !value)}
-          className="min-h-11 rounded-lg border border-neutral-300 px-3 text-xs font-semibold">
+          className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-xs font-semibold">
           {expanded ? 'Close W-2 worksheet' : 'Review W-2 boxes'}
         </button>
       </div>
       {expanded && <div id="us-w2-review-body" className="space-y-3">
-        <label className="block text-xs font-semibold text-neutral-800" htmlFor="w2-review-year">Tax year</label>
+        <label className="block text-xs font-semibold text-[var(--text)]" htmlFor="w2-review-year">Tax year</label>
         <select id="w2-review-year" aria-label="W-2 review year" value={year}
           onChange={event => { setYear(Number(event.target.value)); setDrafts({}); setConfirmedYear(null); }}
-          className="min-h-11 rounded-lg border border-neutral-300 px-3">
+          className="input-field min-h-11 rounded-lg border border-[var(--line)] px-3">
           {US_W2_REVIEW_YEARS.map(row => <option key={row.year} value={row.year}>{row.year}</option>)}
         </select>
-        <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+        <p className="rounded-lg bg-[var(--warn-soft)] p-3 text-xs text-[var(--warn)]">
           The loaded browser list might omit earlier pay runs. Verify the full year against approved payroll records and quarterly
           reports. Figures entered here are not saved. Missing figures must not be treated as zero. This CSV is NOT accepted by SSA/IRS.
         </p>
-        {employeeNames.length === 0 && <p className="text-xs text-neutral-600">No processed employee pay lines are loaded for this year.</p>}
-        {employeeNames.map(([id, name]) => <fieldset key={id} className="space-y-3 rounded-lg border border-neutral-200 p-3">
-          <legend className="px-1 font-semibold text-neutral-900"><bdi>{name}</bdi></legend>
-          <p className="text-xs text-neutral-500">Enter six exact USD amounts from reviewed annual payroll documents.</p>
+        {employeeNames.length === 0 && <p className="text-xs text-[var(--muted)]">No processed employee pay lines are loaded for this year.</p>}
+        {employeeNames.map(([id, name]) => <fieldset key={id} className="space-y-3 rounded-lg border border-[var(--line)] p-3">
+          <legend className="px-1 font-semibold text-[var(--text)]"><bdi>{name}</bdi></legend>
+          <p className="text-xs text-[var(--muted)]">Enter six exact USD amounts from reviewed annual payroll documents.</p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {BOXES.map(box => <label key={box.key} className="space-y-1 text-xs text-neutral-700">
+            {BOXES.map(box => <label key={box.key} className="space-y-1 text-xs text-[var(--text)]">
               <span className="block">{box.name} (USD)</span>
               <input aria-label={box.name + ' for ' + name} type="text" inputMode="decimal"
                 value={drafts[id]?.[box.key] ?? ''} placeholder="0.00"
                 onChange={event => update(id, box.key, event.target.value)}
-                className="min-h-11 w-full rounded-lg border border-neutral-300 px-3 font-mono text-sm" />
+                className="input-field min-h-11 w-full rounded-lg border border-[var(--line)] px-3 font-mono text-sm" />
             </label>)}
           </div>
           <label className="flex min-h-11 items-center gap-2 text-xs">
@@ -117,7 +117,7 @@ export function UsW2Review({ payRuns, homeCurrency }: { payRuns: readonly PayRun
             <span>These six box figures were independently checked for this employee and tax year.</span>
           </label>
         </fieldset>)}
-        {blockers.length > 0 && <ul role="alert" className="list-disc ps-5 text-xs text-amber-900">
+        {blockers.length > 0 && <ul role="alert" className="list-disc ps-5 text-xs text-[var(--warn)]">
           {[...new Set(blockers)].map(problem => <li key={problem}>{problem}</li>)}
         </ul>}
         <label className="flex min-h-11 items-center gap-2 text-xs">
@@ -126,11 +126,11 @@ export function UsW2Review({ payRuns, homeCurrency }: { payRuns: readonly PayRun
           <span>I understand that this contains reviewed partial W-2 data, not a complete annual return or a filing file.</span>
         </label>
         <button type="button" disabled={!canDownload}
-          className="min-h-11 rounded-lg border border-neutral-300 px-3 text-xs font-semibold disabled:opacity-40"
+          className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-xs font-semibold disabled:opacity-40"
           onClick={() => { if (canDownload) downloadCsv('w2-review-' + year + '.csv', [...result.headers], result.rows); }}>
           Download W-2 review CSV
         </button>
-        <p className="text-xs text-neutral-600">
+        <p className="text-xs text-[var(--muted)]">
           Official source: <a href="https://www.irs.gov/instructions/iw2w3" target="_blank" rel="noopener noreferrer"
             className="underline">IRS W-2 and W-3 instructions</a>. This worksheet omits boxes 7–20, identifiers,
           employer details, state/local breakdowns and the year-end reconciliation.

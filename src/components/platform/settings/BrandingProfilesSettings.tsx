@@ -204,7 +204,7 @@ function Scoped() {
   return (
     <section aria-label="Branding profiles" className="space-y-4 p-4 min-w-0">
       <div className="flex items-start gap-3">
-        <Palette aria-hidden="true" className="w-5 h-5 text-[var(--brass)] mt-1" />
+        <Palette aria-hidden="true" className="w-5 h-5 text-[var(--brass-text)] mt-1" />
         <div>
           <h2 className="text-lg font-bold text-[var(--text)]">Branding per label</h2>
           <p className="text-xs text-[var(--muted)]">Set the logo, colour, address and footer a label prints on its documents. A document on that label (or a label under it) uses them; what a label leaves blank comes from its parent label, then from the books&apos; branding.</p>
@@ -213,7 +213,7 @@ function Scoped() {
       {truncated && <p role="status" className="text-xs text-[var(--muted)]">The loaded label catalogue is incomplete. Existing profiles are listed; enter an exact label:value key to edit another.</p>}
       <label className="block text-sm">
         Label
-        <select className={field} value={target} disabled={Boolean(editing)} onChange={e => setTarget(e.target.value)}>
+        <select className={['input-field', field].filter(Boolean).join(' ')} value={target} disabled={Boolean(editing)} onChange={e => setTarget(e.target.value)}>
           {targets.map(key => <option key={key} value={key}>{key === 'books' ? 'The books (default — edit in Branding & PDFs)' : `${names.get(key) || key} (${key})`}</option>)}
         </select>
       </label>
@@ -253,7 +253,7 @@ function Scoped() {
       {!editing && canEdit && target !== 'books' && <button ref={editButton} type="button" onClick={() => edit(target)} className="min-h-11 border rounded px-3 text-sm">Edit this label&apos;s branding</button>}
       {!editing && canEdit && (
         <div className="flex flex-wrap gap-2 items-end">
-          <label className="min-w-0 text-sm">Another label:value key<input value={newLabel} onChange={e => setNewLabel(e.target.value)} placeholder="property:A/C1 or costCentre:EU" className={field} /></label>
+          <label className="min-w-0 text-sm">Another label:value key<input value={newLabel} onChange={e => setNewLabel(e.target.value)} placeholder="property:A/C1 or costCentre:EU" className={['input-field', field].filter(Boolean).join(' ')} /></label>
           <button type="button" onClick={addLabel} className="min-h-11 border rounded px-3 text-sm">Edit label branding</button>
         </div>
       )}
@@ -286,11 +286,11 @@ function Scoped() {
             </div>
             <div>
               <label htmlFor="branding-address" className="block text-xs font-semibold mb-1 text-[var(--text)]">Address under the company name</label>
-              <textarea id="branding-address" ref={draftAddress} rows={3} maxLength={300} value={editing.draft.address || ''} onChange={e => change({ ...editing.draft, address: e.target.value })} className={areaField} placeholder="Leave empty to inherit" />
+              <textarea id="branding-address" ref={draftAddress} rows={3} maxLength={300} value={editing.draft.address || ''} onChange={e => change({ ...editing.draft, address: e.target.value })} className={['input-field', areaField].filter(Boolean).join(' ')} placeholder="Leave empty to inherit" />
             </div>
             <div>
               <label htmlFor="branding-footer" className="block text-xs font-semibold mb-1 text-[var(--text)]">Footer on every page</label>
-              <textarea id="branding-footer" rows={3} maxLength={300} value={editing.draft.footer || ''} onChange={e => change({ ...editing.draft, footer: e.target.value })} className={areaField} placeholder="Leave empty to inherit" />
+              <textarea id="branding-footer" rows={3} maxLength={300} value={editing.draft.footer || ''} onChange={e => change({ ...editing.draft, footer: e.target.value })} className={['input-field', areaField].filter(Boolean).join(' ')} placeholder="Leave empty to inherit" />
             </div>
             <button type="submit" disabled={!canSave} className="min-h-11 border rounded px-3 text-sm font-semibold bg-[var(--brass)] text-[var(--ink)] disabled:opacity-50">{busy ? 'Saving…' : 'Save branding'}</button>
           </fieldset>

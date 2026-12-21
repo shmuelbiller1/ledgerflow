@@ -9,8 +9,6 @@ export const COMMAND_INPUT_SCHEMA = {
     "currency": COMMAND_SCHEMA_PARTS.part98,
     "personal": COMMAND_SCHEMA_PARTS.part30
   },
-  "required": [
-    "currency"
-  ],
+  "required": COMMAND_SCHEMA_PARTS.part_322c033e9ae2ad8c7d2e9e321971a6136cc7463f697cd2a11006c4870112ed1e,
   "additionalProperties": false
 } as const;

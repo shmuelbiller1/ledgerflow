@@ -237,11 +237,11 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
               value={draft}
               onChange={e => { setDraft(e.target.value); if (problem) setProblem(''); }}
               placeholder={notesText('notes.placeholder', 'What should someone know about this record?')}
-              className="w-full border rounded px-3 py-2 bg-[var(--panel)] text-[var(--text)]"
+              className="input-field w-full border rounded px-3 py-2 bg-[var(--panel)] text-[var(--text)]"
               dir="auto"
             />
           </label>
-          {problem && <p role="alert" className="text-xs text-red-600">{problem}</p>}
+          {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <button type="button" onClick={add} disabled={busy}
             className="min-h-11 px-4 rounded border border-[var(--line)] disabled:opacity-50">
             {busy ? notesText('notes.saving', 'Saving…') : notesText('notes.add', 'Add note')}
@@ -253,7 +253,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
         {notesText('notes.search', 'Search these notes')}
         <input type="search" aria-label={notesText('notes.searchOn', 'Search notes on {name}', { name: entityName })} value={filter}
           onChange={e => setFilter(e.target.value)} placeholder={notesText('notes.searchPlaceholder', 'A word in the note or its author')}
-          className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" dir="auto" />
+          className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" dir="auto" />
       </label>
 
       {shown.length === 0 && (
@@ -274,8 +274,8 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
               <div className="space-y-2">
                 <textarea aria-label={notesText('notes.changeOn', 'Change note on {name}', { name: entityName })} rows={3} value={editDraft}
                   onChange={e => setEditDraft(e.target.value)}
-                  className="w-full border rounded px-3 py-2 bg-[var(--panel)] text-[var(--text)]" dir="auto" />
-                {problem && <p role="alert" className="text-xs text-red-600">{problem}</p>}
+                  className="input-field w-full border rounded px-3 py-2 bg-[var(--panel)] text-[var(--text)]" dir="auto" />
+                {problem && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
                 <div className="flex gap-2">
                   <button type="button" onClick={() => edit(note)} disabled={busy}
                     className="min-h-11 px-3 rounded border border-[var(--line)] disabled:opacity-50">{notesText('notes.save', 'Save note')}</button>
@@ -332,7 +332,7 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                           rows={2}
                           value={threadEditDraft}
                           onChange={e => setThreadEditDraft(e.target.value)}
-                          className="w-full border rounded px-2 py-1 bg-[var(--panel)] text-[var(--text)] text-sm"
+                          className="input-field w-full border rounded px-2 py-1 bg-[var(--panel)] text-[var(--text)] text-sm"
                           dir="auto"
                         />
                         <div className="flex gap-2">
@@ -377,11 +377,11 @@ export default function RecordNotesPanel({ entityType, entityId, entityName, met
                   value={threadDraft}
                   onChange={e => { setThreadDraft(e.target.value); if (threadProblem) setThreadProblem(''); }}
                   placeholder={notesText('notes.replyPlaceholder', 'Write a comment or @mention a teammate')}
-                  className="min-h-9 border rounded px-2 bg-[var(--panel)] text-[var(--text)] text-sm"
+                  className="input-field min-h-9 border rounded px-2 bg-[var(--panel)] text-[var(--text)] text-sm"
                   dir="auto"
                 />
               </label>
-              {threadProblem && <p role="alert" className="text-xs text-red-600">{threadProblem}</p>}
+              {threadProblem && <p role="alert" className="text-xs text-[var(--neg)]">{threadProblem}</p>}
               <button
                 type="button"
                 onClick={() => void addThreadReply()}

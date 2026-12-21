@@ -121,10 +121,10 @@ export function CashForecast13WeekPanel({ report, currency = 'USD', asOf, onAsOf
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.assessment-day', 'Assessment day')}
-        <input type="date" aria-label={reportText('r.assessment-day', 'Assessment day')} className={field} value={asOf} onChange={event => onAsOfChange(event.target.value)} />
+        <input type="date" aria-label={reportText('r.assessment-day', 'Assessment day')} className={['input-field', field].filter(Boolean).join(' ')} value={asOf} onChange={event => onAsOfChange(event.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.cash-and-bank-today', 'Cash and bank today (')}{currency})
-        <input aria-label={fill(reportText('r.cash-today-currency', 'Cash and bank today ({currency})'), { currency })} className={field} inputMode="decimal" value={openingCashText} onChange={event => onOpeningCashChange(event.target.value)} placeholder="0.00" />
+        <input aria-label={fill(reportText('r.cash-today-currency', 'Cash and bank today ({currency})'), { currency })} className={['input-field', field].filter(Boolean).join(' ')} inputMode="decimal" value={openingCashText} onChange={event => onOpeningCashChange(event.target.value)} placeholder="0.00" />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!report || loading || partial}
         onClick={() => report && downloadCsv('cash-forecast-13-week', CASH_FORECAST_CSV_HEADERS, cashForecastCsvRows(report))}>{reportText('r.export-csv', 'Export CSV')}</button>
@@ -190,7 +190,7 @@ export function CashForecast13WeekPanel({ report, currency = 'USD', asOf, onAsOf
             {
               header: reportText('r.projected-balance', 'Projected balance'),
               headClassName: 'text-left py-1 px-2',
-              cellProps: (week) => ({ className: `py-1 px-2 tabular-nums whitespace-nowrap ${week.closingCents < 0 ? 'text-rose-600 font-semibold' : ''}` }),
+              cellProps: (week) => ({ className: `py-1 px-2 tabular-nums whitespace-nowrap ${week.closingCents < 0 ? 'text-[var(--neg)] font-semibold' : ''}` }),
               cell: (week) => formatCurrency(week.closingCents, currency),
             },
           ]}

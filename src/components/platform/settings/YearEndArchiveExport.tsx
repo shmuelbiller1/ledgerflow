@@ -104,7 +104,7 @@ function YearEndArchiveExportBody() {
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
       <div className="mb-4 flex items-center gap-3">
-        <Archive aria-hidden="true" className="text-teal-600" size={24} />
+        <Archive aria-hidden="true" className="text-[var(--brass-text)]" size={24} />
         <h3 className="font-bold text-[var(--text)]">Everything for a year</h3>
       </div>
       <p className="mb-3 text-sm text-[var(--muted)]">
@@ -117,14 +117,14 @@ function YearEndArchiveExportBody() {
           <label htmlFor="year-archive-year" className="block text-xs font-semibold text-[var(--text)]">Year</label>
           <input id="year-archive-year" type="number" min={1900} max={2200} step={1} value={year}
             onChange={event => { setYear(Number(event.target.value)); setPlan(null); }}
-            className="h-11 w-28 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]" />
+            className="input-field h-11 w-28 rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 text-sm text-[var(--text)]" />
         </div>
         <button type="button" onClick={() => void previewExport.start()} disabled={!allowed || busy}
           className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--text)] disabled:opacity-40">
           <FileSpreadsheet size={16} aria-hidden="true" /> Show what will be in it
         </button>
         <button type="button" onClick={() => void download()} disabled={!allowed || busy || !plan}
-          className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-40">
+          className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-semibold text-[var(--on-brass)] hover:bg-[var(--brass)] disabled:opacity-40">
           <Download size={16} aria-hidden="true" /> {busy ? 'Preparing…' : `Download everything for ${year}`}
         </button>
         {busy && (

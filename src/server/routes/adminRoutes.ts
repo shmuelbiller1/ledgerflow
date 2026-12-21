@@ -4,8 +4,9 @@ import { globalAdminConfig, sendError, handleApiError, authenticate, requireAdmi
 import type { AuthenticatedRequest, ServerContext } from "../http/serverKit";
 import express from "express";
 import type { DocumentData } from "../db/firestore";
-import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSchema, AdminWorkspaceDefaultsApplySchema } from "../../schemas";
-import { listPlatformGrants } from "../services/platformGrantService";
+import { AdminUserUpdateSchema, AdminWorkspaceUpdateSchema, AdminGlobalConfigSchema, AdminWorkspaceDefaultsApplySchema, AdminWorkspaceDefaultsPreviewSchema } from "../../schemas";
+import { listPlatformGrants, workspaceOwnerUids } from "../services/platformGrantService";
+import { platformGrantActive } from "../../lib/entitlements";
 import { TruthEngine } from "../../modules/integrity/TruthEngine";
 import { getDb } from "../db/firestore";
 import type { Transaction } from "../db/firestore";
@@ -22,6 +23,7 @@ import { requireSystemJobOrAdmin } from "../auth/systemJobAuth";
 import { registerGiveAccessRoutes } from "./giveAccessRoutes";
 import { registerAdminDirectoryRoutes } from "./adminDirectoryRoutes";
 import { assertPlatformAdminRoleAllowed, assertNotLastPlatformAdmin, stagePlatformAdminRole, syncAdminClaims } from "../services/adminIdentityService";
+import { requireAdminStepUp } from "../services/adminStepUpService";
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -148,7 +150,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     }
   });
 
-  app.put("/api/v1/admin/workspaces/:workspaceId", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+  app.put("/api/v1/admin/workspaces/:workspaceId", authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
     try {
       const { workspaceId } = req.params as Record<string, string>;
       const validated = AdminWorkspaceUpdateSchema.parse(req.body);
@@ -210,7 +212,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
   // #1335 B1/E1: GET /api/v1/admin/users moved to adminDirectoryRoutes (registered below) — the
   // complete directory with search, filters, keyset paging and counts has exactly one read path.
 
-  app.put(["/api/v1/admin/users/:userId", "/api/v1/admin/users/:userId/role"], authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+  app.put(["/api/v1/admin/users/:userId", "/api/v1/admin/users/:userId/role"], authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
     try {
       const { userId } = req.params as Record<string, string>;
       // #943 (Gitar): a person's id is a Supabase user id; any other segment (e.g. `globalConfig`, which
@@ -400,7 +402,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     }
   });
 
-  app.put("/api/v1/admin/global-config", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+  app.put("/api/v1/admin/global-config", authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
     try {
       const validated = AdminGlobalConfigSchema.parse(req.body);
       const authReq = req as AuthenticatedRequest;
@@ -472,6 +474,19 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     customKeyCentsCharge: globalAdminConfig.customKeyCentsCharge,
     freeWorkspaceTxCap: globalAdminConfig.freeWorkspaceTxCap,
   });
+  type WorkspaceDefaultValues = Partial<Record<(typeof DEFAULT_FIELDS)[number], number>>;
+
+  const previewWorkspaceDefaults = async (db: ReturnType<typeof getDb>, defaults: WorkspaceDefaultValues) => {
+    // Same 100-workspace snapshot as telemetry. Missing values are differences too: apply would set them.
+    const snap = await db.collection("workspaces").limit(100).get();
+    return snap.docs.map(d => {
+      const data = d.data() || {};
+      const diffs = DEFAULT_FIELDS
+        .filter(f => defaults[f] !== undefined && data[f] !== defaults[f])
+        .map(f => ({ field: f, current: data[f] === undefined ? null : data[f], default: defaults[f] }));
+      return { id: d.id, name: data.name || "Default Workspace", diffs };
+    });
+  };
 
   app.get("/api/v1/admin/workspaces/:workspaceId", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
     try {
@@ -481,10 +496,15 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       if (!wsSnap.exists) {
         return res.status(404).json({ status: "error", message: "Workspace not found" });
       }
-      const workspace = { id: workspaceId, ...(wsSnap.data() || {}) };
-      // Grants covering this workspace: platform-wide scope, or an explicit selection that includes it.
-      const grants = (await listPlatformGrants(db)).filter(
-        g => g.scope === "all_owned_workspaces" || (g.workspaceIds ?? []).includes(workspaceId)
+      const workspaceData = wsSnap.data() || {};
+      const workspace = { id: workspaceId, ...workspaceData };
+      // A platform-wide grant covers only its owner's workspaces, not every workspace on the platform.
+      // Include creator and co-owner grants, exclude ended grants, and honor explicit selections.
+      const ownerUids = workspaceOwnerUids(workspaceData);
+      const now = new Date();
+      const grants = (await listPlatformGrants(db)).filter(g =>
+        ownerUids.includes(g.uid) && platformGrantActive(g, now) &&
+        (g.scope === "all_owned_workspaces" || (g.workspaceIds ?? []).includes(workspaceId))
       );
       res.json({ status: "success", workspace, grants });
     } catch (err) {
@@ -496,24 +516,25 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     try {
       const db = getDb();
       const defaultsDoc = await db.collection("admins").doc(WORKSPACE_DEFAULTS_DOC).get();
-      const defaults = { ...fallbackWorkspaceDefaults(), ...(defaultsDoc.exists ? defaultsDoc.data() : {}) };
-      // Safe preview: for every workspace (same 100-workspace cap as telemetry), the fields that
-      // differ from the proposed defaults — the admin sees exactly what an apply would change.
-      const snap = await db.collection("workspaces").limit(100).get();
-      const workspaces = snap.docs.map(d => {
-        const data = d.data() || {};
-        const diffs = DEFAULT_FIELDS
-          .filter(f => defaults[f] !== undefined && data[f] !== undefined && data[f] !== defaults[f])
-          .map(f => ({ field: f, current: data[f], default: defaults[f] }));
-        return { id: d.id, name: data.name || "Default Workspace", diffs };
-      });
+      const defaults = { ...fallbackWorkspaceDefaults(), ...(defaultsDoc.exists ? defaultsDoc.data() : {}) } as WorkspaceDefaultValues;
+      const workspaces = await previewWorkspaceDefaults(db, defaults);
       res.json({ status: "success", defaults, workspaces });
     } catch (err) {
       handleApiError(res, err);
     }
   });
 
-  app.put("/api/v1/admin/workspace-defaults", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+  app.post("/api/v1/admin/workspace-defaults/preview", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+    try {
+      const validated = AdminWorkspaceDefaultsPreviewSchema.parse(req.body);
+      const workspaces = await previewWorkspaceDefaults(getDb(), validated.defaults);
+      res.json({ status: "success", defaults: validated.defaults, workspaces });
+    } catch (err) {
+      handleApiError(res, err);
+    }
+  });
+
+  app.put("/api/v1/admin/workspace-defaults", authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
     try {
       const validated = AdminWorkspaceDefaultsApplySchema.parse(req.body);
       const authReq = req as AuthenticatedRequest;
@@ -524,32 +545,57 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         : undefined;
 
       const performMutation = async (t: Transaction) => {
-        // 1. Persist the defaults themselves.
-        t.set(db.collection("admins").doc(WORKSPACE_DEFAULTS_DOC), { ...validated.defaults, updatedAt: new Date().toISOString() }, { merge: true });
-        // 2. Apply them to each selected workspace — policy fields only, per-target outcome.
+        const defaultsRef = db.collection("admins").doc(WORKSPACE_DEFAULTS_DOC);
+        // Real transactions require every read before the first write. Read the saved defaults and
+        // every target now; the audit and the per-target diff both use these committed values.
+        const defaultsSnap = await t.get(defaultsRef);
+        const previousDefaultsData = { ...fallbackWorkspaceDefaults(), ...(defaultsSnap.exists ? defaultsSnap.data() || {} : {}) };
+        const nextDefaultsData = { ...previousDefaultsData, ...validated.defaults };
+        const previousDefaults = Object.fromEntries(DEFAULT_FIELDS.map(f => [f, previousDefaultsData[f] ?? null]));
+        const nextDefaults = Object.fromEntries(DEFAULT_FIELDS.map(f => [f, nextDefaultsData[f] ?? null]));
+        const beforeTargets: Array<{ id: string; exists: boolean; data: DocumentData }> = [];
+        for (const wsId of validated.workspaceIds) {
+          const snap = await t.get(db.collection("workspaces").doc(wsId));
+          beforeTargets.push({ id: wsId, exists: snap.exists, data: snap.data() || {} });
+        }
+
         const updated: Array<{ id: string; fields: string[] }> = [];
         const skipped: Array<{ id: string; reason: string }> = [];
-        for (const wsId of validated.workspaceIds) {
-          const wsRef = db.collection("workspaces").doc(wsId);
-          const wsSnap = await t.get(wsRef);
-          if (!wsSnap.exists) { skipped.push({ id: wsId, reason: "workspace not found" }); continue; }
+        const changes: Array<{ id: string; patch: Record<string, unknown> }> = [];
+        const providedFields = DEFAULT_FIELDS.filter(f => validated.defaults[f] !== undefined);
+        for (const target of beforeTargets) {
+          if (!target.exists) { skipped.push({ id: target.id, reason: "workspace not found" }); continue; }
+          if (providedFields.length === 0) { skipped.push({ id: target.id, reason: "no default fields provided" }); continue; }
           const patch: Record<string, unknown> = {};
-          for (const f of DEFAULT_FIELDS) {
-            if (validated.defaults[f] !== undefined) patch[f] = validated.defaults[f];
+          for (const f of providedFields) {
+            if (target.data[f] !== validated.defaults[f]) patch[f] = validated.defaults[f];
           }
-          if (Object.keys(patch).length === 0) { skipped.push({ id: wsId, reason: "no default fields provided" }); continue; }
-          await t.update(wsRef, { ...patch, updatedAt: new Date().toISOString() });
-          updated.push({ id: wsId, fields: Object.keys(patch) });
+          if (Object.keys(patch).length === 0) {
+            skipped.push({ id: target.id, reason: "already matches the proposed defaults" });
+            continue;
+          }
+          changes.push({ id: target.id, patch });
+          updated.push({ id: target.id, fields: Object.keys(patch) });
         }
-        const before = { defaults: validated.defaults, workspaceIds: validated.workspaceIds };
+
+        const nowIso = new Date().toISOString();
+        t.set(defaultsRef, { ...validated.defaults, updatedAt: nowIso }, { merge: true });
+        for (const change of changes) {
+          await t.update(db.collection("workspaces").doc(change.id), { ...change.patch, updatedAt: nowIso });
+        }
+        const beforeWorkspaces = beforeTargets.map(target => ({
+          id: target.id,
+          exists: target.exists,
+          values: Object.fromEntries(DEFAULT_FIELDS.map(f => [f, target.data[f] ?? null])),
+        }));
         await writeAuditLogStrict(
           authReq.user.uid,
           authReq.user.email!,
           "ADMIN_WORKSPACE_DEFAULTS_APPLIED",
           `Applied workspace policy defaults to ${updated.length} workspace(s)`,
           'system',
-          before,
-          { updated, skipped },
+          { defaults: previousDefaults, workspaces: beforeWorkspaces },
+          { defaults: nextDefaults, updated, skipped, workspaces: changes },
           t
         );
         return { updated, skipped };
@@ -561,7 +607,8 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
           actor: authReq.user.uid,
           workspaceId: 'system',
           operationType: 'ADMIN_WORKSPACE_DEFAULTS_APPLIED',
-          payloadHash: requestPayloadHash({ defaults: validated.defaults, workspaceIds: validated.workspaceIds })
+          payloadHash: requestPayloadHash({ defaults: validated.defaults, workspaceIds: validated.workspaceIds }),
+          db
         }, performMutation);
       } else {
         result = await db.runTransaction(performMutation);

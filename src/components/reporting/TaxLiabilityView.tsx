@@ -166,7 +166,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
     <div className="p-6 space-y-6 max-w-5xl mx-auto text-[var(--text)]">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div className="flex items-center gap-3">
-          <Receipt className="w-6 h-6 text-[var(--brass)]" aria-hidden="true" />
+          <Receipt className="w-6 h-6 text-[var(--brass-text)]" aria-hidden="true" />
           <div>
             <Heading className="text-xl font-bold">{reportText('r.tax-return', 'Tax return')}</Heading>
             <p className="text-xs text-[var(--muted)]">{reportText('r.tax-on-sales-and-purchases-for-the-period-in', 'Tax on sales and purchases for the period, in')} {currency}{reportText('r.drafts-and-voided-documents-are-left-out', '. Drafts and voided documents are left out.')}</p>
@@ -198,11 +198,11 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
       <div className="flex flex-wrap items-end gap-4 p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)]">
         <div>
           <label htmlFor="tax-from" className="block text-xs font-semibold mb-1">{reportText('r.from', 'From')}</label>
-          <input id="tax-from" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="min-h-11 px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg" />
+          <input id="tax-from" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="input-field min-h-11 px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg" />
         </div>
         <div>
           <label htmlFor="tax-to" className="block text-xs font-semibold mb-1">{reportText('r.to', 'To')}</label>
-          <input id="tax-to" type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="min-h-11 px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg" />
+          <input id="tax-to" type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="input-field min-h-11 px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg" />
         </div>
         {/* EU-E4: hidden, not ignored, while any tax collection is capped in this browser */}
         {!labelCapped && labelControl}
@@ -327,7 +327,7 @@ export default function TaxLiabilityView({ startDate: pageStartDate, endDate: pa
         <div className="flex flex-wrap items-end gap-3 p-4 rounded-xl border border-[var(--line)]">
           <div>
             <label htmlFor="tax-ref" className="block text-xs font-semibold mb-1">{reportText('r.reference-optional', 'Reference (optional)')}</label>
-            <input id="tax-ref" value={reference} maxLength={100} onChange={e => setReference(e.target.value)} placeholder={reportText('r.e-g-q3-2026', 'e.g. Q3 2026')} className="min-h-11 px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg" />
+            <input id="tax-ref" value={reference} maxLength={100} onChange={e => setReference(e.target.value)} placeholder={reportText('r.e-g-q3-2026', 'e.g. Q3 2026')} className="input-field min-h-11 px-3 py-1.5 text-xs bg-[var(--panel)] border border-[var(--line)] rounded-lg" />
           </div>
           {/* EU-E4: filing records the whole period (the server recomputes it) — never offer it over a
               label-scoped preview the person cannot be filing (Codex P2 on #1160) */}

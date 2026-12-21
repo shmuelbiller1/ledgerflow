@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T22:12:11.556Z",
+  "generatedAt": "2026-12-21T19:57:07.030Z",
   "issues": [
     {
       "number": 150,
@@ -672,14 +672,14 @@
         },
         {
           "id": "F2",
-          "checked": false,
-          "text": "F2 · A registration-threshold row says \"below\" when the sales it set aside as \"undecided\" put the entity over the threshold · #1307 (ARCH-3 step 3)",
+          "checked": true,
+          "text": "F2 · A registration-threshold row says \"below\" when the sales it set aside as \"undecided\" put the entity over the threshold · #1307 (ARCH-3 step 3) — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
           "id": "F3",
-          "checked": false,
-          "text": "F3 · A label value containing \"+\" is read as a different entity (or none) by the filings calendar · #1260 (key format), #1306 (combinations)",
+          "checked": true,
+          "text": "F3 · A label value containing \"+\" is read as a different entity (or none) by the filings calendar · #1260 (key format), #1306 (combinations) — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
@@ -736,13 +736,13 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "Post elimination entries, not just verify them. `consolidation.verify` (`src/server/commands/consolidation.ts`) checks and audits but does not post. `buildSelfProvingEliminations` already computes `eliminationLines` with correct currency, translation, and memo. Write a `consolidation.postEliminations` command that takes the verified report (or re-runs it) and posts those lines as journal entries through `ledgerDoor` / `journalDocumentService`. The building blocks are all present; this is one com"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Wire FX rates into consolidation. `buildSelfProvingEliminations` requires you to pass `exchangeRates` explicitly. `src/services/freeFxRates.ts` exists. Add a rate-fetch step to the consolidation command (with a fallback/quarantine path when a rate is missing) so the buyer does not hand-supply rates for every elimination."
+          "checked": true,
+          "text": "Wire FX rates into consolidation. `buildSelfProvingEliminations` requires you to pass `exchangeRates` explicitly. `src/services/freeFxRates.ts` exists. Add a rate-fetch step to the consolidation command (with a fallback/quarantine path when a rate is missing) so the buyer does not hand-supply rates for every elimination. — implemented in #1430 (open PR, pending merge): consolidation resolves rates through the free FX service, honors supplied rates, rejects invalid dates, and quarantines unresolv"
         },
         {
           "id": null,
@@ -753,7 +753,7 @@
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Entity profiles are usable. Migration `20261209120000_workspace_entity_profiles.sql` added entity metadata. Verify the UI/commands surface it (parent company, tax ID, jurisdiction) so a 15-entity group is manageable, not just 15 isolated workspaces. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no parent-company / group relation field; 15-entity manageability not shown"
+          "text": "Entity profiles are usable. Migration `20261209120000_workspace_entity_profiles.sql` added entity metadata. Verify the UI/commands surface it (parent company, tax ID, jurisdiction) so a 15-entity group is manageable, not just 15 isolated workspaces. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no parent-company / group relation field; 15-entity manageability not shown — updated in #1430 (open PR): parent-company/group relationship fields and UI plus cycle/self-parent rejection w"
         },
         {
           "id": null,
@@ -784,11 +784,13 @@
         {
           "id": null,
           "checked": false,
+          "partial": true,
           "text": "In-workspace elimination entries (Path B equivalent of `consolidation.postEliminations`). `generateConsolidatedSummary` computes the eliminated transfer cents and per-world statements, but does it post/export formal elimination journal entries the way `buildSelfProvingEliminations` computes `eliminationLines` for Path A? Confirm whether Path B needs its own \"post world eliminations\" command (posting the elimination lines per world, in each world's currency) or whether the existing `balanceDimens"
         },
         {
           "id": null,
           "checked": false,
+          "partial": true,
           "text": "Industry Vertical Blueprints as onboarding presets (Path B's onboarding story). Instead of just `workspace.create`, define turnkey presets using your existing commands: `dimensionAxesInput` (create the axes), `dimensionNodeInput` (create the world/property/location values), tax profiles + facts attached to each node (stored on the workspace, composed at resolve time), `autoRules` (seed categorization rules), `extensionSettings` (turn on lease accounting, etc.). Example — a Real Estate Blueprint "
         },
         {
@@ -798,8 +800,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Customer portal. `src/server/routes/customerPortalRoutes.ts` + `src/components/banking/CustomerPortal.tsx` — confirm it lets each entity's customers see their own invoices/payments without seeing sibling entities. For Path B (single workspace, world axis) this is the key test: a customer of world A should not see world B's invoices. Verify world-filtered customer portal."
+          "checked": true,
+          "text": "Customer portal. `src/server/routes/customerPortalRoutes.ts` + `src/components/banking/CustomerPortal.tsx` — confirm it lets each entity's customers see their own invoices/payments without seeing sibling entities. For Path B (single workspace, world axis) this is the key test: a customer of world A should not see world B's invoices. Verify world-filtered customer portal. — implemented in #1430 (open PR, pending merge): customer portal invoices are filtered to explicitly matching single-world inv"
         },
         {
           "id": null,
@@ -808,8 +810,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Onboarding email scheduler. Templates exist in `src/lib/onboardingEmails.ts` (Day 1/3/7, EN+HE) and `FirstMonthOnboardingHub`. The server scheduler is not wired — issue #1223 (G-8). For a sellable product, new entity owners get the 3-email ramp automatically."
+          "checked": true,
+          "text": "Onboarding email scheduler. Templates exist in `src/lib/onboardingEmails.ts` (Day 1/3/7, EN+HE) and `FirstMonthOnboardingHub`. The server scheduler is not wired — issue #1223 (G-8). For a sellable product, new entity owners get the 3-email ramp automatically. — implemented in #1430 (open PR, pending merge): server-side Day 1/3/7 scheduling with idempotency and tests"
         },
         {
           "id": null,
@@ -819,24 +821,22 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Extension contract is documented and stable. `src/extensions/contract.ts` (manifest) + `src/extensions/runtime.ts` (scoped store, owned collections, extension posting port). Working example: `src/extensions/verticalAccounting/` (ASC 842 leases, ASC 606 deferred revenue, custom fields, custom reports). Publish the contract as the plugin API — what a partner can and cannot touch (scoped to one workspace, ledger posting goes through the port, no raw DB access)."
+          "checked": true,
+          "text": "Extension contract is documented and stable. `src/extensions/contract.ts` (manifest) + `src/extensions/runtime.ts` (scoped store, owned collections, extension posting port). Working example: `src/extensions/verticalAccounting/` (ASC 842 leases, ASC 606 deferred revenue, custom fields, custom reports). Publish the contract as the plugin API — what a partner can and cannot touch (scoped to one workspace, ledger posting goes through the port, no raw DB access). — documented in #1430 (open PR, pendi"
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "Custom fields on the right document types. The extension manifest's `customFields` can add fields to transactions, invoices, etc. Verify the UI renders custom fields on the documents a reseller would want (invoices, bills, journal entries, customers, vendors). The vertical-accounting extension already does `leaseContractRef` on transactions and `performanceObligationCode` on invoices — use it as the reference. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no invoice, bill, journa"
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "Custom dimensions = custom reporting axes (Path B's main lever). `src/server/commands/dimensions.ts` lets a workspace define any number of axes (class, location, department, project, property, vehicle, contract, and custom ones) with roles `informational`/`attributed`/`self-balancing`. Self-balancing axes auto-generate clearing entries so every combination nets to zero. This is the primary customization path for multi-department, multi-project, multi-entity reporting *within* a workspace — and c"
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "`enforceOnPost` gate for strict multi-entity buyers (optional, Phase 3/4). Today `labelRoleFindings` and `requiredOn` log findings in Data Health and never refuse a save (`src/lib/labelRoles.ts` — \"The findings are listed (Data Health) and never refuse a save\"). For strict multi-entity, fund, or real-estate buyers who want hard enforcement, add an optional workspace/axis flag (`enforceOnPost: true`) so missing required labels or unresolvable self-balancing entries are hard-blocked at post time i"
         },
         {
@@ -856,8 +856,7 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "RLS is real and tested. `supabase/tests/rls.test.sql` is 1,598 lines verifying: outsiders see nothing, viewers read but cannot write, bookkeepers cannot post or set lock dates, invite tokens are owner-only, browser direct DML is refused on invoices/bills/creditNotes/vendorCredits/transactions/workspaces. This is the #1 thing finance leaders and auditors ask for. Make sure it is in the seller's security sheet. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no seller-facing security"
         },
         {
@@ -894,7 +893,7 @@
         {
           "id": null,
           "checked": false,
-          "text": "Count what fraction of the month-end close is actually automated today. Anomaly detection, duplicate detection, bank rules, AI categorization, reconciliation — all present. Measure the real percentage of lines that auto-match/auto-categorize in a typical workspace. The market claim is \"80–90%\"; verify or lower the claim."
+          "text": "Count what fraction of the month-end close is actually automated today. Anomaly detection, duplicate detection, bank rules, AI categorization, reconciliation — all present. Measure the real percentage of lines that auto-match/auto-categorize in a typical workspace. The market claim is \"80–90%\"; verify or lower the claim. — updated in #1430 (open PR): metric methodology is documented, but no representative customer/workspace dataset was available to calculate a real percentage"
         },
         {
           "id": null,
@@ -1044,7 +1043,7 @@
         },
         {
           "id": "RC2",
-          "checked": false,
+          "checked": true,
           "text": "RC2 · BR-05 \"one entry clears one bank line\" holds only within a single request: two requests (or the single-line path) match two bank lines to the same entry · #1013 (BR-05, 23 Nov) — fixed in #1358 (verified on main 10c6fe6 by AI #1) — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: The batch `reconcile` path now checks lines stored by other requests. The single-line updateBankLine path still has no BR-05 check. (`src/server/services/reconciliationWriteService.ts:196-221,31",
           "grade": "P2"
         },
@@ -1152,8 +1151,8 @@
         },
         {
           "id": "BG1",
-          "checked": false,
-          "text": "BG1 · EG-4 \"block\" stops only three posting paths. Recurring entries, bank-line splits, pay runs, depreciation, prepaid releases, stock adjustments and landed cost post to expense or COGS with no budget check at all · #372 / #376 (24 Oct)",
+          "checked": true,
+          "text": "BG1 · EG-4 \"block\" stops only three posting paths. Recurring entries, bank-line splits, pay runs, depreciation, prepaid releases, stock adjustments and landed cost post to expense or COGS with no budget check at all · #372 / #376 (24 Oct) — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
@@ -1298,13 +1297,13 @@
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1237 src/server/services/reminderService.ts:163 — normal reminders and dunning letters now run at the same time (`Promise.all`), and each `emailInvoice` writes back `{...invoice.metadata}` from its own earlier read (documentEmailService.ts:268) → for an overdue invoice both jobs reach on the same day, the dunning write overwrites `remindersSent`/`lastReminderAt` (or the reminder write overwrites `dunningLog`), so the customer gets the same reminder again the next day → run the two jobs one afte",
           "grade": "P2"
         },
         {
           "id": null,
-          "checked": false,
+          "checked": true,
           "text": "#1237 src/server/services/deliveryService.ts:183 — BF-05 blocks supplier consignment locations in adjust, transfer and bill posting, but not in `inventory.deliver`. In a workspace where goods leave with the delivery, an invoice made from an order never books the consignment accrual, and delivering from a consignor location takes owned Inventory out at average cost → COGS and Inventory are wrong, nothing is owed to the supplier, and owned stock at that location goes negative → refuse consignor lo",
           "grade": "P2"
         },
@@ -1522,14 +1521,14 @@
         },
         {
           "id": "MA18",
-          "checked": false,
-          "text": "MA18 · A bookkeeper can't issue an invoice over a customer's credit limit, but can raise or remove the limit and then issue it · #719 786e8aa48",
+          "checked": true,
+          "text": "MA18 · A bookkeeper can't issue an invoice over a customer's credit limit, but can raise or remove the limit and then issue it · #719 786e8aa48 — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
           "id": "MA22",
-          "checked": false,
-          "text": "MA22 · EG-4 \"block\" is owner-only, but the budgets it enforces are not. A blocked bookkeeper (or a `write:ledger` key) can raise the budget, label it out of enforcement, or delete it, and then post · kept by #767 173c8c111",
+          "checked": true,
+          "text": "MA22 · EG-4 \"block\" is owner-only, but the budgets it enforces are not. A blocked bookkeeper (or a `write:ledger` key) can raise the budget, label it out of enforcement, or delete it, and then post · kept by #767 173c8c111 — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
@@ -1606,14 +1605,14 @@
         },
         {
           "id": "MA10",
-          "checked": false,
-          "text": "MA10 · The lender-ready package fails for any past period once one invoice or bill was settled by a credit note or a bad-debt write-off · #640 (throw added in bcdd8ea7d)",
+          "checked": true,
+          "text": "MA10 · The lender-ready package fails for any past period once one invoice or bill was settled by a credit note or a bad-debt write-off · #640 (throw added in bcdd8ea7d) — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
           "id": "MA13",
-          "checked": false,
-          "text": "MA13 · Scheduled reports on a late send day are lost after a failed or missed run: retries stop at the end of the week or month, and nothing logs \"given up\" · #665 c123c4878",
+          "checked": true,
+          "text": "MA13 · Scheduled reports on a late send day are lost after a failed or missed run: retries stop at the end of the week or month, and nothing logs \"given up\" · #665 c123c4878 — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
@@ -1704,8 +1703,8 @@
         },
         {
           "id": "AF1",
-          "checked": false,
-          "text": "AF1 · The decimal-comma rule only knows two-decimal currencies, so a three-decimal amount like TND/KWD \"12,500\" (twelve and a half) is read as 12,500 units · #438 cc286ac46 (28 Oct)",
+          "checked": true,
+          "text": "AF1 · The decimal-comma rule only knows two-decimal currencies, so a three-decimal amount like TND/KWD \"12,500\" (twelve and a half) is read as 12,500 units · #438 cc286ac46 (28 Oct) — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
@@ -1716,8 +1715,8 @@
         },
         {
           "id": "PP1",
-          "checked": false,
-          "text": "PP1 · Project profitability shows an archived project's activity under its raw id (\"proj_1\") instead of its name · b948967af (8 Nov, #547 follow-up \"preserve archived status\")",
+          "checked": true,
+          "text": "PP1 · Project profitability shows an archived project's activity under its raw id (\"proj_1\") instead of its name · b948967af (8 Nov, #547 follow-up \"preserve archived status\") — fixed in #1392 (de5ceb392)",
           "grade": "P2"
         },
         {
@@ -2072,15 +2071,13 @@
         },
         {
           "id": "B3",
-          "checked": false,
-          "partial": true,
-          "text": "B3 Clear actions: grant free/complimentary access, grant tester access, extend/expire/revoke grant, choose scope, inspect before/after, optional credits with explicit amount/cost, distinguish subscription cancellation from entitlement change. Allow approved pre-workspace grant or explain if not supported; no silent success for zero workspaces. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no before/after effective-result preview in the grant flow; credits are optional and absent"
+          "checked": true,
+          "text": "B3 Clear actions: grant free/complimentary access, grant tester access, extend/expire/revoke grant, choose scope, inspect before/after, optional credits with explicit amount/cost, distinguish subscription cancellation from entitlement change. Allow approved pre-workspace grant or explain if not supported; no silent success for zero workspaces. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no before/after effective-result preview in the grant flow; credits are optional and absent "
         },
         {
           "id": "B4",
-          "checked": false,
-          "partial": true,
-          "text": "B4 Manage platform admin grant/revoke separately from tester/paid/free access, with explicit confirmation, least privilege, fresh authentication/MFA as appropriate, self/last-admin protection. Never make an ordinary tester admin. — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: no fresh-authentication / MFA step-up on admin grant (no such middleware found)"
+          "checked": true,
+          "text": "B4 Manage platform admin grant/revoke separately from tester/paid/free access, with explicit confirmation, least privilege, fresh authentication/MFA as appropriate, self/last-admin protection. Never make an ordinary tester admin. — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: no fresh-authentication / MFA step-up on admin grant (no such middleware found) — fixed in #1467 (4757f06)"
         },
         {
           "id": "B5",
@@ -2090,8 +2087,7 @@
         },
         {
           "id": "B6",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "B6 Retire/redirect redundant UI only once canonical workflows are available. Clearly separate platform operations/telemetry, support, billing, user access and customer workspace settings. Use common UI primitives from #1333, plain-language labels and responsive accessible controls. — [~] PARTIAL (reconciliation 15 Dec, main 93dc279c7) — left: the legacy /api/v1/admin/give-access route remains the plan-override path; separation of operations/support/billing/access and use of the #1333 shared prim"
         },
         {
@@ -2133,15 +2129,13 @@
         },
         {
           "id": "C7",
-          "checked": false,
-          "partial": true,
-          "text": "C7 Remove or deprecate dormant overlapping write paths only after caller inventory, compatibility tests and independent review. Guard against new unapproved writers or divergent entitlement calculations. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: the overlapping legacy /api/v1/admin/give-access plan-override path still exists (same gap as B6)"
+          "checked": true,
+          "text": "C7 Remove or deprecate dormant overlapping write paths only after caller inventory, compatibility tests and independent review. Guard against new unapproved writers or divergent entitlement calculations. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: the overlapping legacy /api/v1/admin/give-access plan-override path still exists (same gap as B6) — fixed in #1467 (4757f06)"
         },
         {
           "id": "D1",
-          "checked": false,
-          "partial": true,
-          "text": "D1 Real DB/API regression matrix: normal/free/paid/tester/complimentary, before and after new workspace creation, selected vs all scope, member vs owner, expiry/revoke, paid subscription retained, credits/caps, role drift/failure/retry, unauthorized users and cross-tenant attempts. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no matrix over the HTTP API covering before/after new workspace creation × scope × member/owner × unauthorized/cross-tenant"
+          "checked": true,
+          "text": "D1 Real DB/API regression matrix: normal/free/paid/tester/complimentary, before and after new workspace creation, selected vs all scope, member vs owner, expiry/revoke, paid subscription retained, credits/caps, role drift/failure/retry, unauthorized users and cross-tenant attempts. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no matrix over the HTTP API covering before/after new workspace creation × scope × member/owner × unauthorized/cross-tenant — fixed in #1467 (4757f06)"
         },
         {
           "id": "D2",
@@ -2150,13 +2144,13 @@
         },
         {
           "id": "D3",
-          "checked": false,
-          "text": "D3 Browser customer/admin journeys: find tester by email, grant free access with explicit scope, verify effective rights and customer billing display, expire/revoke, check paid status, inspect audit history; mobile/light/dark/keyboard; no dummy success."
+          "checked": true,
+          "text": "D3 Browser customer/admin journeys: find tester by email, grant free access with explicit scope, verify effective rights and customer billing display, expire/revoke, check paid status, inspect audit history; mobile/light/dark/keyboard; no dummy success. — fixed in #1467 (4757f06)"
         },
         {
           "id": "D4",
-          "checked": false,
-          "text": "D4 Compare current vs proposed policy against representative existing records using safe redacted/synthetic data. Report unresolved commercial decisions and migration discrepancies; owner approves any production rollout."
+          "checked": true,
+          "text": "D4 Compare current vs proposed policy against representative existing records using safe redacted/synthetic data. Report unresolved commercial decisions and migration discrepancies; owner approves any production rollout. — fixed in #1467 (4757f06)"
         },
         {
           "id": "D5",
@@ -2180,8 +2174,8 @@
         },
         {
           "id": "E4",
-          "checked": false,
-          "text": "E4 Onboarding/invitations: safely invite a tester/customer, show invite and registration status, resend verification or invitation when permitted, revoke expired/unused invites; no administrator-set or visible password, no bypass of verification."
+          "checked": true,
+          "text": "E4 Onboarding/invitations: safely invite a tester/customer, show invite and registration status, resend verification or invitation when permitted, revoke expired/unused invites; no administrator-set or visible password, no bypass of verification. — fixed in #1467 (4757f06)"
         },
         {
           "id": "E5",
@@ -2190,14 +2184,13 @@
         },
         {
           "id": "E6",
-          "checked": false,
-          "text": "E6 Support roles: define least-privilege support read/triage, billing manager, access manager, security operator and platform owner responsibilities as justified by actual needs; implement scoped role capabilities only after review. Do not grant broad accounting-data access for support; no unrestricted impersonation. Preserve owner/last-admin safeguards."
+          "checked": true,
+          "text": "E6 Support roles: define least-privilege support read/triage, billing manager, access manager, security operator and platform owner responsibilities as justified by actual needs; implement scoped role capabilities only after review. Do not grant broad accounting-data access for support; no unrestricted impersonation. Preserve owner/last-admin safeguards. — fixed in #1467 (4757f06)"
         },
         {
           "id": "E7",
-          "checked": false,
-          "partial": true,
-          "text": "E7 Customer and tester lifecycle views: tester cohort/label, purpose, grant start/end, contact/feedback and testing status, optional opt-in communication preferences, live vs isolated test environment, approved test data reset only within isolated scope. Distinguish real customers testing the product from synthetic/test accounts; do not erase real books. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no cohort purpose, feedback, testing status or environment view"
+          "checked": true,
+          "text": "E7 Customer and tester lifecycle views: tester cohort/label, purpose, grant start/end, contact/feedback and testing status, optional opt-in communication preferences, live vs isolated test environment, approved test data reset only within isolated scope. Distinguish real customers testing the product from synthetic/test accounts; do not erase real books. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no cohort purpose, feedback, testing status or environment view — fixed in #1467 "
         },
         {
           "id": "E8",
@@ -2206,29 +2199,28 @@
         },
         {
           "id": "E9",
-          "checked": false,
-          "text": "E9 Customer support timeline: tickets, status, recent authorized diagnostic summaries, relevant account changes, grant and billing history, email delivery outcomes where available; redact sensitive contents, include timestamps and provenance. Link existing support center rather than duplicate tickets."
+          "checked": true,
+          "text": "E9 Customer support timeline: tickets, status, recent authorized diagnostic summaries, relevant account changes, grant and billing history, email delivery outcomes where available; redact sensitive contents, include timestamps and provenance. Link existing support center rather than duplicate tickets. — fixed in #1467 (4757f06)"
         },
         {
           "id": "E10",
-          "checked": false,
-          "text": "E10 Usage and operational overview: registered/verified/active accounts and workspaces, recent signups, paid/free/tester counts, subscription status, actual usage/limits, storage, AI/API cost and credits, failed jobs/requests relevant to support. Define periods, denominators, currency and freshness; distinguish measured vs estimated and incomplete; aggregate with privacy-aware design."
+          "checked": true,
+          "text": "E10 Usage and operational overview: registered/verified/active accounts and workspaces, recent signups, paid/free/tester counts, subscription status, actual usage/limits, storage, AI/API cost and credits, failed jobs/requests relevant to support. Define periods, denominators, currency and freshness; distinguish measured vs estimated and incomplete; aggregate with privacy-aware design. — fixed in #1467 (4757f06)"
         },
         {
           "id": "E11",
-          "checked": false,
-          "text": "E11 Billing operations: show paid amount/currency/status, renewal and cancellation dates, invoices/receipts and outstanding payment status from verified provider records; link approved Stripe management workflows. No card numbers or payment credentials. Refunds/cancellations/charges require explicit confirmation and owner-approved permissions; no live actions during development."
+          "checked": true,
+          "text": "E11 Billing operations: show paid amount/currency/status, renewal and cancellation dates, invoices/receipts and outstanding payment status from verified provider records; link approved Stripe management workflows. No card numbers or payment credentials. Refunds/cancellations/charges require explicit confirmation and owner-approved permissions; no live actions during development. — fixed in #1467 (4757f06)"
         },
         {
           "id": "E12",
-          "checked": false,
-          "partial": true,
-          "text": "E12 Account data rights: reuse secure export, retention, archive, deletion and recovery flows; reviewed admin-assisted requests with identity verification, legal/accounting retention and shared ownership safeguards; status/history and confirmation. No arbitrary customer data browsing, export or hard deletion from admin by default. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no reviewed admin-assisted request flow with identity verification and status history"
+          "checked": true,
+          "text": "E12 Account data rights: reuse secure export, retention, archive, deletion and recovery flows; reviewed admin-assisted requests with identity verification, legal/accounting retention and shared ownership safeguards; status/history and confirmation. No arbitrary customer data browsing, export or hard deletion from admin by default. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no reviewed admin-assisted request flow with identity verification and status history — fixed in #1467 (4"
         },
         {
           "id": "E13",
-          "checked": false,
-          "text": "E13 Operational customer notes/tags and communication: minimal access-controlled, audited support notes, tester grouping, relevant notifications/announcements and opt-in feedback follow-up; no sensitive profiling or automatic marketing messages. Reuse existing support/email infrastructure, respect opt-outs."
+          "checked": true,
+          "text": "E13 Operational customer notes/tags and communication: minimal access-controlled, audited support notes, tester grouping, relevant notifications/announcements and opt-in feedback follow-up; no sensitive profiling or automatic marketing messages. Reuse existing support/email infrastructure, respect opt-outs. — fixed in #1467 (4757f06)"
         },
         {
           "id": "E14",
@@ -2309,8 +2301,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Add a CI or deploy check that compares `supabase/migrations` with the hosted history, so drift is caught at merge time."
+          "checked": true,
+          "text": "Add a CI or deploy check that compares `supabase/migrations` with the hosted history, so drift is caught at merge time. — fixed in #1419 (daily check on main with 24h grace after merge; needs the `SUPABASE_ACCESS_TOKEN` secret to run)."
         }
       ]
     },
@@ -2427,7 +2419,7 @@
       "number": 1423,
       "title": "Cost and pricing review (17 Dec): money leaks, unenforced limits, Gemini defaults",
       "state": "open",
-      "owner": "unassigned",
+      "owner": "AI #1",
       "checkboxes": [
         {
           "id": "CR-D1",
@@ -2456,33 +2448,33 @@
         },
         {
           "id": "CR10",
-          "checked": false,
+          "checked": true,
           "text": "CR10 (P3) · Protect capacity for large reports (from the review). Benchmark before setting workload limits; use synthetic isolated books with 100/1,000/10,000 dimension values, increasing actual journal lines (e.g. 10k/100k/1m), hierarchy depth, axis count, populated combinations, self-balancing-generated lines and representative workloads. Compare equivalent real-estate, manufacturing, services and arbitrary custom labels with identical data volumes; include mixed workspaces and 10/50/100/500 c"
         },
         {
           "id": "CR1",
-          "checked": false,
-          "text": "CR1 (P2) · Invoice checkout offers card and ACH but always records the card fee. With no `paymentMethod`, the session offers both, but the fee quote and metadata say `card` (`publicInvoiceRoutes.ts:175-187`). Rail-level fee reports are wrong."
+          "checked": true,
+          "text": "CR1 (P2) · Invoice checkout offers card and ACH but always records the card fee. With no `paymentMethod`, the session offers both, but the fee quote and metadata say `card` (`publicInvoiceRoutes.ts:175-187`). Rail-level fee reports are wrong. — fixed in #1444 (13ffbcb39)"
         },
         {
           "id": "CR2",
-          "checked": false,
-          "text": "CR2 (P2) · Vendor payouts record a platform fee that is never collected. `paymentRoutes.ts:289-319` transfers `item.amountCents` in full, yet adds `platformFeeCents` to the metadata and to `totalPlatformFeeCents`. Reports show fee income that never arrived."
+          "checked": true,
+          "text": "CR2 (P2) · Vendor payouts record a platform fee that is never collected. `paymentRoutes.ts:289-319` transfers `item.amountCents` in full, yet adds `platformFeeCents` to the metadata and to `totalPlatformFeeCents`. Reports show fee income that never arrived. — fixed in #1444 (13ffbcb39)"
         },
         {
           "id": "CR3",
-          "checked": false,
-          "text": "CR3 (P2) · The pricing page offers annual billing at 20% off, but checkout only creates monthly prices. `billingRoutes.ts:62` uses `interval: 'month'`. Hide the toggle until annual billing is built."
+          "checked": true,
+          "text": "CR3 (P2) · The pricing page offers annual billing at 20% off, but checkout only creates monthly prices. `billingRoutes.ts:62` uses `interval: 'month'`. Hide the toggle until annual billing is built. — fixed in #1444 (13ffbcb39)"
         },
         {
           "id": "CR4",
-          "checked": false,
-          "text": "CR4 (P2) · The assistant's model defaults are still Gemini. `assistantModels.ts:40-42`: an invalid or unpriced override, or a non-Gemini model with no base URL, falls back to Gemini. Production uses GPT-6 Luna, so missing configuration should fail closed rather than switch provider. The legacy direct-Gemini routes (`/api/v1/ai/process`, `/api/v1/brain/analyze`) should be moved or turned off."
+          "checked": true,
+          "text": "CR4 (P2) · The assistant's model defaults are still Gemini. `assistantModels.ts:40-42`: an invalid or unpriced override, or a non-Gemini model with no base URL, falls back to Gemini. Production uses GPT-6 Luna, so missing configuration should fail closed rather than switch provider. The legacy direct-Gemini routes (`/api/v1/ai/process`, `/api/v1/brain/analyze`) should be moved or turned off. — fixed in #1444 (13ffbcb39)"
         },
         {
           "id": "CR5",
-          "checked": false,
-          "text": "CR5 (P3) · The Free plan's seat count disagrees. The plan lists 1; invitations use `seatLimitFor`, which never goes below 5; `workspace.addmember` uses a different capacity calculation. Owner approves the actual seat policy in CR-D4. Use the common resolver and coordinate with #1335 A6/B7 (entitlements and consistent admin/customer display); do not duplicate their lifecycle or UI work. Confirm all entry points agree, including concurrent invites and expired grants."
+          "checked": true,
+          "text": "CR5 (P3) · The Free plan's seat count disagrees. The plan lists 1; invitations use `seatLimitFor`, which never goes below 5; `workspace.addmember` uses a different capacity calculation. Owner approves the actual seat policy in CR-D4. Use the common resolver and coordinate with #1335 A6/B7 (entitlements and consistent admin/customer display); do not duplicate their lifecycle or UI work. Confirm all entry points agree, including concurrent invites and expired grants. — fixed in #1467 (4757f06)"
         },
         {
           "id": "CR6",
@@ -2491,18 +2483,612 @@
         },
         {
           "id": "CR7",
-          "checked": false,
+          "checked": true,
           "text": "CR7 (P3) · AI cost is estimated, not taken from the provider. Cost comes from the repo's rate table; the saved evaluation endpoint reported 16–18% more. Store provider-reported cost where actually available, retaining token-table estimates explicitly labelled when not; reconcile with invoices by model/route and include retries, failed calls, fallback and unsettled reservations. Reuse the existing assistant credit ledger and gateway; inventory active legacy paths (CR4), coordinate with #1335 A5/A"
         },
         {
           "id": "CR8",
-          "checked": false,
-          "text": "CR8 (P3) · `docs/DB_POOLING.md` gives the serverless pool default as 10. The code (`pg/poolConfig.ts`) uses 5."
+          "checked": true,
+          "text": "CR8 (P3) · `docs/DB_POOLING.md` gives the serverless pool default as 10. The code (`pg/poolConfig.ts`) uses 5. — fixed in #1444 (13ffbcb39)"
         },
         {
           "id": "CR11",
           "checked": false,
           "text": "CR11 (P3) · Evidence-based per-plan cost and pricing model (before final price decisions). Use the owner's `LedgerFlow_AI_Testing_Complete_Archive.md` and saved repo evaluation evidence: latest Luna-only 104 questions, 103 correct, ~$0.175 total (~$0.00168/turn); historical routed 104, 99 correct, $0.476 (~$0.00458/turn); earlier Luna 208, $0.2651; OCR 20 images $0.0062, 12 entirely correct. These are measured fixture-run endpoint costs, not current production invoices or a guaranteed quality/sp"
+        }
+      ]
+    },
+    {
+      "number": 1456,
+      "title": "Flo quality: feedback, automatic quality detectors, cleaned diagnostics and failure-to-test loop",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "D1",
+          "checked": true,
+          "text": "D1 Retention: technical metadata 90 days; cleaned diagnostics 30 days; customer-shared support content 30 days after the case closes; synthetic tests and prompt versions kept while useful; the accounting audit follows statutory retention. Deleting a chat never deletes ledger or accounting-audit records. These rules also cover backups, error monitoring and AI providers. i confirm"
+        },
+        {
+          "id": "D2",
+          "checked": true,
+          "text": "D2 Who gets cleaned diagnostics (Level 2): on by default for Free plan users; on paid plans only when the customer presses 👎 / Report or opts in. Paid plans can turn it off in Settings. *Condition before shipping:* the privacy policy and sign-up terms must say this plainly (what is collected, cleaned, for how long, and why), and Free users must also be able to see and turn it off. If cleaning fails for a turn, store metadata only. i confirm"
+        },
+        {
+          "id": "D3",
+          "checked": true,
+          "text": "D3 Shared full conversations: stored only when the user ticks \"include my question and Flo's answer\", and deleted 30 days after the case closes. i confirm"
+        },
+        {
+          "id": "D4",
+          "checked": true,
+          "text": "D4 Training: customer content (even cleaned) is not used to train or fine-tune models. Improvement comes from tests, prompts, tools and routing. A separate owner decision is needed before changing this. i confirm"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "An execution ID on every turn, linking model attempts, tool calls, verification, proposal outcome and feedback."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Record: app version / git commit, prompt version + hash of the static template (never the assembled prompt), tool-schema version, routing version, verifier version, policy version, requested vs resolved model (and provider model revision where available)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "👍 / 👎 on each Flo answer; a bare rating with no content is always allowed."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "👎 / \"Report a problem\" dialog with accounting categories: incorrect financial info, misunderstood question, wrong customer/document, wrong period, missing info, wrong calculation, inappropriate action, too slow, unhelpful, language/translation, other. Plus an optional text box."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Respect workspace policy: a role that can't disclose books externally (e.g. at an accounting firm) can't tick the content boxes."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Reuse the existing support/feedback system and link each report to its execution ID. Add a developer feedback inbox."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "EN/HE, 390px phone, keyboard, light/dark."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Quality-signal framework. Detectors are signals for investigation, not proof:"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Separate verification results (percentage PASS, numerator FAIL…) so one overall score can't hide a wrong figure."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "One shared collection boundary: structured event → metadata allowlist → sensitive-field removal → content cleaning → sharing authorization → retention class → storage. Tools never log their own arguments or results."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Consistent placeholders within one trace (`[CUSTOMER_1]`, `[AMOUNT_1]`, `[INVOICE_1]`, `[DATE_1]`…) so relationships stay visible, e.g. `[AMOUNT_3] - [AMOUNT_2] = [AMOUNT_1]`. The mapping lives only for that trace and is never stored."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Use the books' own records first (customers, vendors, employees, accounts, projects, document numbers), then patterns: email, phone, address, IBAN, bank account, card, tax and government IDs, payment references, file names. Remove credentials and tokens entirely."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Tests in English, Hebrew and mixed text. On cleaner failure, store metadata only. Cleaned text is still treated as confidential personal data."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Overview: questions, completion %, average latency, provider cost, positive %, fallbacks, warnings, reports, and routing share (deterministic code / Luna / Terra)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period attempts, duplicate-proposal prevention, unnecessary clarification rate, receipt field correction rate, and the share of answers handled by code without AI."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Prompt/model comparison table across versions (with sample sizes)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Run the suite before any change to the prompt, model, routing, tool descriptions, report logic, verifier or proposal validation. Track recurrence of fixed problems."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Three modes: standard diagnostics (metadata), shared support case (only what the customer shared), and emergency access (exceptional)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record. It may only reveal data that already exists; it never switches on recording. Reuse the admin-grant infrastructure."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Log every admin view of customer data (not only grants). Add an access-history view."
+        }
+      ]
+    },
+    {
+      "number": 1470,
+      "title": "[Master checklist] Flo and external agents — editable review, Accept all, background work and shared integrations",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "A01",
+          "checked": false,
+          "text": "A01 Record current main, affected branches and owners. Coordinate #1466 and #1467 before touching shared files."
+        },
+        {
+          "id": "A02",
+          "checked": false,
+          "text": "A02 Run live-read, sandbox, editing, selection, rejection, replay, rollback and high-risk tests against a disposable database. Record executed and skipped counts."
+        },
+        {
+          "id": "A03",
+          "checked": false,
+          "text": "A03 Reconcile #1371 against migration definitions and a working authenticated turn. Check #1345 with a health refresh and a genuine financial change. Avoid blindly replaying migrations."
+        },
+        {
+          "id": "A04",
+          "checked": false,
+          "text": "A04 Capture a fictional-data browser baseline and document remaining gaps across desktop, mobile, English, Hebrew RTL and both themes."
+        },
+        {
+          "id": "B01",
+          "checked": false,
+          "text": "B01 Extend the current review page and shared safe review contract. Reuse the existing control family."
+        },
+        {
+          "id": "B02",
+          "checked": false,
+          "text": "B02 Open the intended draft from Flo, sidebar and notifications. Verify scope after account changes and show pending counts."
+        },
+        {
+          "id": "B03",
+          "checked": false,
+          "text": "B03 Show evidence, submitting app, company, date, currency, before and after, paid amount, liabilities and source freshness."
+        },
+        {
+          "id": "B04",
+          "checked": false,
+          "text": "B04 Separate ready items, missing information, probable duplicates, separate confirmations and completed items."
+        },
+        {
+          "id": "B05",
+          "checked": false,
+          "text": "B05 Add a typed bill proposal editor using the existing sandbox PUT route. Preserve untouched fields, original suggestions and source identity."
+        },
+        {
+          "id": "B06",
+          "checked": false,
+          "text": "B06 Support cancel, reload, keyboard editing, error recovery and unsaved input. Disable approval during pending edits."
+        },
+        {
+          "id": "B07",
+          "checked": false,
+          "text": "B07 Rebuild the financial preview and affected dependencies on the server after edits. Require a fresh decision when effects change."
+        },
+        {
+          "id": "B08",
+          "checked": false,
+          "text": "B08 Wire up reorder with keyboard controls and dependency validation. Preserve existing drag-and-drop behavior."
+        },
+        {
+          "id": "B09",
+          "checked": false,
+          "text": "B09 Provide bulk edits of any dimension (location, project, department, vehicle, client job or whatever the workspace defines) and category with one revision and atomic validation."
+        },
+        {
+          "id": "B10",
+          "checked": false,
+          "text": "B10 Share one server selection algorithm between displayed counts and acceptance. Show implicit prerequisites and test transitive exclusions."
+        },
+        {
+          "id": "B11",
+          "checked": false,
+          "text": "B11 Distinguish all ready in the draft, selected records and all filter matches across pages. Display record counts separately from internal steps."
+        },
+        {
+          "id": "B12",
+          "checked": false,
+          "text": "B12 Preserve human-only approval, separate high-risk confirmation, two-step verification, explicit rechecks and existing role restrictions."
+        },
+        {
+          "id": "B13",
+          "checked": false,
+          "text": "B13 Provide remove selected, reject remaining, safe undo or correction, and receipts with accepted and skipped reasons."
+        },
+        {
+          "id": "B14",
+          "checked": false,
+          "text": "B14 Prove the five-location fixture with a duplicate exclusion and one dimension correction. Accept five bills in one action for $720 payable and $0 paid."
+        },
+        {
+          "id": "B15",
+          "checked": false,
+          "text": "B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands."
+        },
+        {
+          "id": "C01",
+          "checked": false,
+          "text": "C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity."
+        },
+        {
+          "id": "C02",
+          "checked": false,
+          "text": "C02 Derive allowed operations from current command definitions, runtime role, grant, policy, plan and sandbox admission. Recheck every call."
+        },
+        {
+          "id": "C03",
+          "checked": false,
+          "text": "C03 Keep discovery, direct calls, batch calls, edits and replay consistent. Exclude prohibited operations from generated partner tools."
+        },
+        {
+          "id": "C04",
+          "checked": false,
+          "text": "C04 Label posted versus draft-inclusive figures with dates and scope. Verify record links in the current workspace."
+        },
+        {
+          "id": "C05",
+          "checked": false,
+          "text": "C05 Complete the #1029 field review across results, previews, documents, free text, filters, errors, links and caches using synthetic fixtures."
+        },
+        {
+          "id": "C06",
+          "checked": false,
+          "text": "C06 Partition cached reads by effective access and revision. Recheck permissions on hits and invalidate on revocation."
+        },
+        {
+          "id": "C07",
+          "checked": false,
+          "text": "C07 Validate the same question through Flo and a test client. Preserve older clients until parity and migration are proven."
+        },
+        {
+          "id": "D01",
+          "checked": false,
+          "text": "D01 Distinguish Vault evidence, sandbox proposals, live draft records, posted bills, payments and delivery effects."
+        },
+        {
+          "id": "D02",
+          "checked": false,
+          "text": "D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document."
+        },
+        {
+          "id": "D03",
+          "checked": false,
+          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct."
+        },
+        {
+          "id": "D04",
+          "checked": false,
+          "text": "D04 Prevent a manual save and an automated proposal from posting the same source twice. Return the original receipt on retry."
+        },
+        {
+          "id": "D05",
+          "checked": false,
+          "text": "D05 Prepare bills from authorized Gmail Vault references. Retain existing manual staging and guest behavior."
+        },
+        {
+          "id": "D06",
+          "checked": false,
+          "text": "D06 Separate mapping from live ingestion for existing integrations. Keep assistant input on the draft path."
+        },
+        {
+          "id": "D07",
+          "checked": false,
+          "text": "D07 Preserve bank-feed identity, partial settlements and source cursors. Propose a match when a bank line relates to an existing bill."
+        },
+        {
+          "id": "D08",
+          "checked": false,
+          "text": "D08 Implement one reusable durable job runner using the F-24 design, workspace-scoped storage, access rules and additive migrations."
+        },
+        {
+          "id": "D09",
+          "checked": false,
+          "text": "D09 Persist run limits, checkpoints, item versions, idempotency keys, leases, bounded retries and exceptions. Make stale workers harmless."
+        },
+        {
+          "id": "D10",
+          "checked": false,
+          "text": "D10 Run independent work past uncertain items. Validate source content and keep provider calls outside database transactions."
+        },
+        {
+          "id": "D11",
+          "checked": false,
+          "text": "D11 Expose Run now, progress, pause, resume, stop, budget expiry and actionable failures. Test with the browser closed."
+        },
+        {
+          "id": "D12",
+          "checked": false,
+          "text": "D12 Materialize candidates in a human-owned sandbox with fresh access. Handle expired drafts and occupied slots without losing work."
+        },
+        {
+          "id": "D13",
+          "checked": false,
+          "text": "D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications."
+        },
+        {
+          "id": "D14",
+          "checked": false,
+          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements."
+        },
+        {
+          "id": "D15",
+          "checked": false,
+          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas."
+        },
+        {
+          "id": "E01",
+          "checked": false,
+          "text": "E01 Implement client registration and explicit, expiring per-workspace consent with source, field, purpose, operation and budget limits."
+        },
+        {
+          "id": "E02",
+          "checked": false,
+          "text": "E02 Validate OAuth identity, audience, scope, current membership and grant lifecycle. Keep developer, human and sandbox credentials separate."
+        },
+        {
+          "id": "E03",
+          "checked": false,
+          "text": "E03 Expose versioned HTTP capabilities, scoped reports, evidence submission, work requests, drafting, review links and status."
+        },
+        {
+          "id": "E04",
+          "checked": false,
+          "text": "E04 Verify a partner can submit evidence using its own authorized sources without sharing mailbox credentials or reconnecting the source."
+        },
+        {
+          "id": "E05",
+          "checked": false,
+          "text": "E05 Provide a thin remote MCP adapter over the same services, with runtime discovery and version negotiation."
+        },
+        {
+          "id": "E06",
+          "checked": false,
+          "text": "E06 Publish filtered schemas, sample client, error contracts, retry behavior, pagination and compatibility fixtures."
+        },
+        {
+          "id": "E07",
+          "checked": false,
+          "text": "E07 Add connected-app settings with last access, usage, schedules, errors and immediate revocation. Block further access through caches and workers."
+        },
+        {
+          "id": "E08",
+          "checked": false,
+          "text": "E08 Prove a real partner can submit and track work while approval, live posting and payment remain unavailable to its credentials."
+        },
+        {
+          "id": "E09",
+          "checked": false,
+          "text": "E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable."
+        },
+        {
+          "id": "E10",
+          "checked": false,
+          "text": "E10 Support accountant handoff with explicit review authority, separate projections and a single active decision claim."
+        },
+        {
+          "id": "F01",
+          "checked": false,
+          "text": "F01 Persist immutable candidate versions and bounded previews without raising the current sandbox limits."
+        },
+        {
+          "id": "F02",
+          "checked": false,
+          "text": "F02 Partition by workspace, dependencies and shared writes. Keep inseparable groups together or block with a reason."
+        },
+        {
+          "id": "F03",
+          "checked": false,
+          "text": "F03 Freeze the precise selection, versions, source, order, amounts, effects, policy, identities and expiry. Exclude late arrivals."
+        },
+        {
+          "id": "F04",
+          "checked": false,
+          "text": "F04 Authorize exact groups from one signed-in decision after independent review of the new authorization boundary."
+        },
+        {
+          "id": "F05",
+          "checked": false,
+          "text": "F05 Revalidate access, source, period, limits, dependencies and preview before each apply. Pause changed or revoked work."
+        },
+        {
+          "id": "F06",
+          "checked": false,
+          "text": "F06 Commit records, source claims, audit, outbox and receipts atomically per group. Resolve uncertain commits by receipt."
+        },
+        {
+          "id": "F07",
+          "checked": false,
+          "text": "F07 Show partial completion and cancellation clearly. Retry delivery independently and require normal corrections for completed postings."
+        },
+        {
+          "id": "F08",
+          "checked": false,
+          "text": "F08 Pass the 1,200-item recovery scenario with a late 1,201st item, interrupted workers, expired overlay and stale group."
+        },
+        {
+          "id": "F09",
+          "checked": false,
+          "text": "F09 Extend to named workspaces only after single-workspace proof. Verify authority and report independent results per company."
+        },
+        {
+          "id": "G01",
+          "checked": false,
+          "text": "G01 Share budget and actual calculations with journal-line evidence. Preserve current sign conventions and posting rules."
+        },
+        {
+          "id": "G02",
+          "checked": false,
+          "text": "G02 Return period, basis, currency, budget, actual, variance and authorized source links. Retain exact totals across pages."
+        },
+        {
+          "id": "G03",
+          "checked": false,
+          "text": "G03 Attribute actuals by any dimension and by entity using saved allocations. Report unassigned amounts and missing budgets honestly."
+        },
+        {
+          "id": "G04",
+          "checked": false,
+          "text": "G04 Build independently authorized read-only group reporting while preserving sandbox and developer-key restrictions."
+        },
+        {
+          "id": "G05",
+          "checked": false,
+          "text": "G05 Reconcile translated member contributions, eliminations, missing members and incomplete results. Refuse unsupported financial conclusions."
+        },
+        {
+          "id": "G06",
+          "checked": false,
+          "text": "G06 Prove $600 budget, $720 actual, −$120 variance and $70 month-over-month increase as different figures. Repeat with credits, split lines, FX and revoked access."
+        },
+        {
+          "id": "H01",
+          "checked": false,
+          "text": "H01 Run the test matrix below on the current head. Include real disposable PostgreSQL evidence, browser journeys, accessibility and visual checks."
+        },
+        {
+          "id": "H02",
+          "checked": false,
+          "text": "H02 Verify restoration and isolation with fictional data before enabling real records."
+        },
+        {
+          "id": "H03",
+          "checked": false,
+          "text": "H03 Test upgrades with an older client and outstanding drafts. Regenerate derived artifacts and reject incompatible silent changes."
+        },
+        {
+          "id": "H04",
+          "checked": false,
+          "text": "H04 Roll out review, ingestion, jobs, one external client and bulk approval independently with workspace controls."
+        },
+        {
+          "id": "H05",
+          "checked": false,
+          "text": "H05 Monitor duplicate attempts, preview mismatches, job age, retries, correction rates, usage and cost without exposing sensitive records."
+        },
+        {
+          "id": "H06",
+          "checked": false,
+          "text": "H06 Exercise stop switches, revoke outstanding authority, reconcile uncertain outcomes and preserve receipts during rollback."
+        },
+        {
+          "id": "H07",
+          "checked": false,
+          "text": "H07 Add each new source, model, command or partner through its shared owner. Retire redundant paths after migration evidence."
+        },
+        {
+          "id": "H08",
+          "checked": false,
+          "text": "H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled."
+        },
+        {
+          "id": "H09",
+          "checked": false,
+          "text": "H09 Link merged PRs, test evidence, release status, remaining exclusions and independent review before closing the tracker."
+        }
+      ]
+    },
+    {
+      "number": 1477,
+      "title": "QuickBooks real-data import tests and IIF import",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "Q1",
+          "checked": false,
+          "text": "Q1 QuickBooks Online sample company (Craig's Design and Landscaping, Intuit's free test drive): export chart of accounts, customers, vendors, items, invoices, bills, journal entries and the trial balance (Excel/CSV). Add them under `src/tests/fixtures/quickbooks/craigs/` (sample company data only, never a real customer's file)."
+        },
+        {
+          "id": "Q2",
+          "checked": false,
+          "text": "Q2 Intuit's official IIF sample files (iif1.zip sales tax on, iif2.zip sales tax off) and the Import Kit header spec. Check Intuit's terms before committing; otherwise keep them out of the repo and describe them in the test."
+        },
+        {
+          "id": "Q3",
+          "checked": false,
+          "text": "Q3 A large messy transaction CSV (e.g. Kaggle \"Accounting Data for Financial Management\"). Check the dataset license; commit only a small licensed sample, or generate a synthetic file with the same shape for volume."
+        },
+        {
+          "id": "Q4",
+          "checked": false,
+          "text": "Q4 Import the Craig's exports through the QBO migration wizard and prove the imported trial balance equals the exported QuickBooks trial balance, account by account (in its currency; no money rounding outside the currency rules)."
+        },
+        {
+          "id": "Q5",
+          "checked": false,
+          "text": "Q5 Our IIF export (`src/lib/iifExport.ts`) produces headers and rows that match Intuit's sample format (!ACCNT, !CUST, !VEND, !INVITEM, !TRNS/!SPL/!ENDTRNS)."
+        },
+        {
+          "id": "Q6",
+          "checked": false,
+          "text": "Q6 Volume: 10,000+ rows import within the request limits, with missing fields reported per row, not a silent skip."
+        },
+        {
+          "id": "Q7",
+          "checked": false,
+          "text": "Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; an unbalanced group is refused with its line numbers. Duplicate re-import is detected by source id."
+        },
+        {
+          "id": "Q8",
+          "checked": false,
+          "text": "Q8 Format references for later: OFX/QFX bank files and multi-currency invoice/bill CSV layouts."
         }
       ]
     }
@@ -2634,9 +3220,17 @@
     },
     "1392": {
       "type": "pr",
-      "state": "open"
+      "state": "merged"
     },
     "1394": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1444": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1467": {
       "type": "pr",
       "state": "merged"
     }

@@ -100,7 +100,7 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
               <label className="sr-only" htmlFor={`${id}-freq-${i}`}>How often: {step.title}</label>
               <select id={`${id}-freq-${i}`} value={step.frequency}
                 onChange={e => setSteps(steps.map((s, j) => (j === i ? { ...s, frequency: e.target.value as CloseStepFrequency } : s)))}
-                className="px-2 py-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs text-[var(--text)]">
+                className="input-field px-2 py-1 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs text-[var(--text)]">
                 {FREQUENCIES.map(f => <option key={f} value={f}>{FREQUENCY_LABEL[f]}</option>)}
               </select>
               <button type="button" onClick={() => setSteps(steps.filter((_, j) => j !== i))} aria-label={`Remove ${step.title}`}
@@ -116,12 +116,12 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
           <label htmlFor={`${id}-new`} className="block text-xs font-semibold text-[var(--muted)] mb-1">New step</label>
           <input id={`${id}-new`} value={title} onChange={e => setTitle(e.target.value)} maxLength={120}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
-            className="w-full px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]" />
+            className="input-field w-full px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]" />
         </div>
         <div>
           <label htmlFor={`${id}-new-freq`} className="block text-xs font-semibold text-[var(--muted)] mb-1">How often</label>
           <select id={`${id}-new-freq`} value={frequency} onChange={e => setFrequency(e.target.value as CloseStepFrequency)}
-            className="px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
+            className="input-field px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
             {FREQUENCIES.map(f => <option key={f} value={f}>{FREQUENCY_LABEL[f]}</option>)}
           </select>
         </div>
@@ -134,7 +134,7 @@ export default function CloseStepsEditor({ workspace, workspaces, onSaved }: Pro
         <div>
           <label htmlFor={`${id}-copy`} className="block text-xs font-semibold text-[var(--muted)] mb-1">Copy the steps of another client</label>
           <select id={`${id}-copy`} value="" onChange={e => e.target.value && copyFrom(e.target.value)}
-            className="px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
+            className="input-field px-2 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-sm text-[var(--text)]">
             <option value="">Choose a client…</option>
             {sources.map(w => <option key={w.id} value={w.id}>{w.name} ({(w.closeSteps || []).length})</option>)}
           </select>

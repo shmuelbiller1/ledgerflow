@@ -124,7 +124,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="stock-adjust-kind" className={stockLabelClass}>Why</label>
-              <select id="stock-adjust-kind" value={kind} onChange={e => changeKind(e.target.value as AdjustKind)} className={stockFieldClass}>
+              <select id="stock-adjust-kind" value={kind} onChange={e => changeKind(e.target.value as AdjustKind)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')}>
                 {(Object.keys(STOCK_CHANGE_LABELS) as AdjustKind[]).map(k => <option key={k} value={k}>{STOCK_CHANGE_LABELS[k]}</option>)}
               </select>
             </div>
@@ -134,7 +134,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
                 <div className="flex gap-2">
                   {(['remove', 'add'] as const).map(d => (
                     <button key={d} type="button" aria-pressed={direction === d} onClick={() => setDirection(d)}
-                      className={`flex-1 px-3 py-2 text-sm rounded-lg border ${direction === d ? 'bg-[var(--text)] text-[var(--surface)] border-[var(--text)]' : 'border-[var(--line)] text-[var(--text)]'}`}>
+                      className="option-state flex-1 px-3 py-2 text-sm font-medium rounded-lg border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)]">
                       {d === 'remove' ? 'Remove' : 'Add'}
                     </button>
                   ))}
@@ -143,12 +143,12 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
             )}
             <div>
               <label htmlFor="stock-adjust-qty" className={stockLabelClass}>Quantity</label>
-              <input id="stock-adjust-qty" type="number" min="0" step="any" required value={quantity} onChange={e => setQuantity(e.target.value)} className={stockFieldClass} />
+              <input id="stock-adjust-qty" type="number" min="0" step="any" required value={quantity} onChange={e => setQuantity(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
             </div>
             {kind === 'purchase' && (
               <div>
                 <label htmlFor="stock-adjust-cost" className={stockLabelClass}>Cost per unit</label>
-                <input id="stock-adjust-cost" type="number" min="0" step="0.01" required value={unitCost} onChange={e => setUnitCost(e.target.value)} className={stockFieldClass} />
+                <input id="stock-adjust-cost" type="number" min="0" step="0.01" required value={unitCost} onChange={e => setUnitCost(e.target.value)} className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
               </div>
             )}
           </div>
@@ -160,7 +160,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
           />
           <div>
             <label htmlFor="stock-adjust-location" className={stockLabelClass}>Location (optional)</label>
-            <input id="stock-adjust-location" list="stock-adjust-locations" value={locationId} onChange={e => setLocationId(e.target.value)} placeholder="Where the units are" className={stockFieldClass} />
+            <input id="stock-adjust-location" list="stock-adjust-locations" value={locationId} onChange={e => setLocationId(e.target.value)} placeholder="Where the units are" className={['input-field', stockFieldClass].filter(Boolean).join(' ')} />
             <datalist id="stock-adjust-locations">{locations.map(n => <option key={n.id} value={n.id}>{n.description}</option>)}</datalist>
           </div>
           <div className="p-3 rounded-lg bg-[var(--ink)] border border-[var(--line)] text-sm flex justify-between" aria-live="polite">
@@ -170,7 +170,7 @@ export default function StockAdjustDialog({ item, workspaceId, accounts, currenc
           {problem && (quantity !== '' || !inventoryAccountId) && <p role="alert" className="text-xs text-[var(--neg)]">{problem}</p>}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
-            <button type="submit" disabled={saving || !!problem} className="px-4 py-2 text-sm font-semibold rounded-lg bg-emerald-700 text-white disabled:opacity-50">
+            <button type="submit" disabled={saving || !!problem} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-50">
               {saving ? 'Saving…' : 'Save adjustment'}
             </button>
           </div>

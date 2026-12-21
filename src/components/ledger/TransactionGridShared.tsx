@@ -57,9 +57,9 @@ export const GridEditor = ({
   }, []);
 
   return (
-    <div className="absolute inset-0 z-[100] bg-[#090A0C] border-2 border-emerald-500 shadow-[0_0_40px_rgba(16,185,129,0.3)] flex flex-col px-4 group">
+    <div className="absolute inset-0 z-[100] bg-[var(--ink)] border-2 border-[var(--pos)]/30 shadow-[0_0_40px_rgba(16,185,129,0.3)] flex flex-col px-4 group">
       <div className="flex-1 flex items-center gap-3">
-         <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+         <div className="w-1.5 h-1.5 rounded-full bg-[var(--pos)] animate-pulse" />
          <input
           ref={inputRef}
           aria-label={label}
@@ -79,11 +79,11 @@ export const GridEditor = ({
              // Delay to allow suggestion click
              setSafeTimeout(() => handleEvaluateAndSave(val), 200);
           }}
-          className="w-full bg-transparent border-none outline-none font-mono text-xs font-black text-white uppercase tracking-wider placeholder:text-white/10"
+          className="input-field w-full bg-transparent border-none outline-none font-mono text-xs font-black text-[var(--text)] uppercase tracking-wider placeholder:text-[var(--faint)]/60"
         />
       </div>
       {suggestions.length > 0 && (
-        <div className="absolute top-full left-0 right-0 bg-[#090A0C] border-x-2 border-b-2 border-emerald-500/50 shadow-2xl py-2 z-[110]">
+        <div className="absolute top-full left-0 right-0 bg-[var(--ink)] border-x-2 border-b-2 border-[var(--pos)]/30/50 shadow-2xl py-2 z-[110]">
            {suggestions.map((s, _i) => (
              <button
                key={s.id}
@@ -93,8 +93,8 @@ export const GridEditor = ({
                }}
                className="w-full text-left px-4 py-2 hover:bg-[var(--surface)]/5 flex items-center justify-between group/s"
              >
-                <span className="text-xs font-black text-white/60 uppercase tracking-widest group-hover/s:text-emerald-400">{s.name}</span>
-                <span className="text-xs font-bold text-white/20 uppercase">TAB</span>
+                <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest group-hover/s:text-[var(--pos)]">{s.name}</span>
+                <span className="text-xs font-bold text-[var(--faint)] uppercase">TAB</span>
              </button>
            ))}
         </div>

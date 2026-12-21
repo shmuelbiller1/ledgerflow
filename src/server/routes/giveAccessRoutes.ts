@@ -1,35 +1,25 @@
 import express from "express";
 import { trimmedText, optionalBool, z } from '../../lib/validation';
-import { authenticate, requireAdmin, handleApiError, sendError } from "../http/serverKit";
-import type { AuthenticatedRequest } from "../http/serverKit";
-import { getDb } from "../db/firestore";
+import { authenticate, requireAdmin } from "../http/serverKit";
 import type { Firestore } from "../db/firestore";
-import { authAdmin } from "../auth/supabaseAuth";
 import {
   applyPlanOverride,
   createPlatformGrant,
 } from "../services/platformGrantService";
 import {
-  adminIdentityStatus,
   listPlatformAdmins,
   nextAdminCustomClaims,
   setPlatformAdminRole,
-  syncAdminClaims,
 } from "../services/adminIdentityService";
-
-import { extractCanonicalOperationId } from "../utils/idempotency";
-import { BRAND_NAME } from '../../config/brand';
+import { legacyGiveAccessRefusal } from "../services/legacyGiveAccessCompat";
 
 /**
- * ACC-1 (owner, 13 Oct): "Give access". A platform admin types a person's email and picks a level.
- * #1335 (C1): this route is now a compatibility adapter over the one authoritative services —
- *   full / tester → a durable platform grant (platformGrantService), which materialises the
- *                    workspace fields every legacy gate reads (bypassBilling / plan);
- *   pro / growth / none → an explicit plan override (applyPlanOverride), which also revokes any
- *                    active grant so the two can never disagree;
- *   makeAdmin / removeAdmin → the platform-admin directory write (adminIdentityService), then the
- *                    sign-in claim projection (reported, never required for the directory to hold).
- *   Every workspace change keeps its audit line; a paid Stripe subscription is never cancelled here.
+ * ACC-1 (owner, 13 Oct): "Give access".
+ * #1335 B6/C7: the HTTP route is RETIRED (410 Gone, no writes; see registerGiveAccessRoutes).
+ * `giveAccess()` remains only as a deprecated in-process adapter over the authoritative services
+ * for compatibility tests; no route or UI calls it. Canonical paths:
+ *   full / tester → platformGrantService; pro / growth / none → applyPlanOverride;
+ *   makeAdmin / removeAdmin → adminIdentityService. Paid Stripe facts are never cancelled here.
  */
 export const GiveAccessSchema = z.object({
   email: trimmedText.toLowerCase().email(),
@@ -43,8 +33,8 @@ export const GiveAccessSchema = z.object({
   if (val.makeAdmin && val.removeAdmin) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Cannot grant and remove platform admin in the same request" });
   }
-  if (!val.level && !val.removeAdmin) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["level"], message: "Choose an access level or remove platform admin" });
+  if (!val.level && !val.removeAdmin && !val.makeAdmin) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["level"], message: "Choose an access level or a platform-admin change" });
   }
 });
 export type AccessLevel = NonNullable<z.infer<typeof GiveAccessSchema>["level"]>;
@@ -108,8 +98,10 @@ export async function giveAccess(
     const fields = workspaceFieldsFor(input.level);
     const overridden = await applyPlanOverride(db, actor, target,
       { bypassBilling: fields.bypassBilling === true, plan: String(fields.plan || "free") },
-      `Give access: ${input.level}`);
+      `Give access: ${input.level}`,
+      input.operationId);
     result.workspaces = overridden.workspaces;
+    result.stillBilled = overridden.stillBilled;
   }
 
   // 2. Platform-admin directory (its own atomic transaction; a failure is reported, access stands)
@@ -133,60 +125,10 @@ export async function giveAccess(
 }
 
 export function registerGiveAccessRoutes(app: express.Express): void {
-  app.post("/api/v1/admin/give-access", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
-    try {
-      const input = GiveAccessSchema.parse(req.body);
-      const authReq = req as AuthenticatedRequest;
-      let target: { uid: string; email: string };
-      let previousClaims: Record<string, unknown> = {};
-      try {
-        const user = await authAdmin.getUserByEmail(input.email);
-        target = { uid: user.uid, email: input.email };
-        previousClaims = user.customClaims || {};
-      } catch (err) {
-        // only "no such account" is a 404; a lookup that fails for another reason goes to the error handler (CodeRabbit on #460)
-        if ((err as { code?: string })?.code === "auth/user-not-found") return sendError(res, `No ${BRAND_NAME} account uses this email`, 404);
-        throw err;
-      }
-      if (input.removeAdmin && target.uid === authReq.user.uid) {
-        return sendError(res, "You cannot remove your own platform admin rights", 400);
-      }
-
-      // directory first (giveAccess), then the claim projection — a claim failure is reported and
-      // repaired on retry; requireAdmin reads the directory, so access is never left inconsistent (C2)
-      const operationId = extractCanonicalOperationId(req) ?? input.operationId;
-      const result = await giveAccess(
-        getDb(),
-        { uid: authReq.user.uid, email: authReq.user.email || "" },
-        target,
-        { ...input, ...(operationId ? { operationId } : {}) },
-      );
-      // An admin-only change that did not COMMIT is a FAILED request, not a success (review P1):
-      // the panel reads res.ok alone, so a swallowed directory failure would tell the operator
-      // access was removed while the person is still a platform admin. A claim-projection warning
-      // after a committed directory write stays a success with adminError, as before.
-      const adminOnly = !input.level && (input.makeAdmin === true || input.removeAdmin === true);
-      const adminChangeCommitted = result.madeAdmin === true || result.removedAdmin === true;
-      if (adminOnly && result.adminError && !adminChangeCommitted) {
-        return sendError(res, result.adminError, 500);
-      }
-      let adminError = result.adminError;
-      if (!adminError && (input.makeAdmin || input.removeAdmin) && (result.madeAdmin || result.removedAdmin)) {
-        // Replay-safe projection (review P1): push the claim only while the DIRECTORY still agrees
-        // with the recorded outcome — a retried operation must not re-admin someone another
-        // operator removed, nor strip a role that was re-granted after this request recorded it.
-        const dirNow = await adminIdentityStatus(getDb(), target.uid);
-        const dirIsAdmin = dirNow.index || dirNow.role === "admin";
-        const outcomeIsAdmin = result.madeAdmin === true;
-        if (dirIsAdmin === outcomeIsAdmin) {
-          adminError = await syncAdminClaims(target.uid, previousClaims, {
-            makeAdmin: input.makeAdmin, removeAdmin: input.removeAdmin,
-          });
-        }
-      }
-      res.json({ status: "success", ...result, ...(adminError ? { adminError } : {}) });
-    } catch (err) {
-      handleApiError(res, err);
-    }
+  // B6/C7 (#1335): the legacy write path is retired; every request gets a canonical 410 refusal
+  // and nothing is read, written or audited. Authentication/admin checks still run first.
+  app.post("/api/v1/admin/give-access", authenticate, requireAdmin, (_req: express.Request, res: express.Response) => {
+    const refusal = legacyGiveAccessRefusal();
+    res.status(refusal.status).json(refusal.body);
   });
 }

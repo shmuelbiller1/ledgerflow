@@ -102,24 +102,24 @@ export default function TransferAssetDialog({ asset, accounts, workspaceId, toda
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label htmlFor="move-date" className="block font-semibold text-[var(--text)] mb-1">Day it moved</label>
-              <input id="move-date" type="date" value={date} max={today} onChange={e => setDate(e.target.value)} className={field} />
+              <input id="move-date" type="date" value={date} max={today} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </div>
             <div>
               <label htmlFor="move-location" className="block font-semibold text-[var(--text)] mb-1">Location</label>
-              <input id="move-location" list={locationListId} value={location} maxLength={120} onChange={e => setLocation(e.target.value)} className={field} />
+              <input id="move-location" list={locationListId} value={location} maxLength={120} onChange={e => setLocation(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
               <datalist id={locationListId}>{locationChoices.map(l => <option key={l} value={l} />)}</datalist>
             </div>
           </div>
           <div>
             <label htmlFor="move-asset-account" className="block font-semibold text-[var(--text)] mb-1">Asset account</label>
-            <select id="move-asset-account" value={assetAccountId} onChange={e => setAssetAccountId(e.target.value)} className={field}>
+            <select id="move-asset-account" value={assetAccountId} onChange={e => setAssetAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
               <option value="">Not recorded</option>
               {assetSide.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
             </select>
           </div>
           <div>
             <label htmlFor="move-accumulated" className="block font-semibold text-[var(--text)] mb-1">Accumulated depreciation account</label>
-            <select id="move-accumulated" value={accumulatedAccountId} onChange={e => setAccumulatedAccountId(e.target.value)} className={field}>
+            <select id="move-accumulated" value={accumulatedAccountId} onChange={e => setAccumulatedAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
               <option value="">Not recorded</option>
               {assetSide.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
             </select>

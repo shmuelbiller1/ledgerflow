@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import ExpandableSection from '../ui/ExpandableSection';
 import { build1099Preview, threshold1099Cents, us1099ReviewCsvRows } from '../../lib/tax/us1099Preview';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -111,7 +112,7 @@ export default function Us1099PreviewReportView() {
       </p>
       <p className="text-xs text-[var(--muted)]">{reportText('r.sources', 'Sources:')} <a className="underline" href="https://www.irs.gov/businesses/small-businesses-self-employed/am-i-required-to-file-a-form-1099-or-other-information-return" target="_blank" rel="noopener noreferrer">{CODE_NAMES.c1}</a> {reportText('r.and', 'and')} <a className="underline" href="https://www.irs.gov/instructions/i1099mec" target="_blank" rel="noopener noreferrer">{CODE_NAMES.c2}</a>{reportText('r.box-2-royalties-10-box-10-attorney-600-otherwise', '. Box 2 royalties $10, box 10 attorney $600, otherwise')} {taxYear <= 2025 ? '$600' : taxYear === 2026 ? '$2,000' : reportText('r.inflation-adjusted-not-yet-published', 'inflation-adjusted (not yet published)')} {reportText('r.see', '— see')} <code>{CODE_NAMES.c3}</code>.</p>
       <p className="text-xs text-[var(--muted)]">{reportText('r.1099-card-and-unclassified', 'Card payments are left out (the card processor reports them on Form 1099-K). Every other payment to a 1099 vendor is counted in the chosen form and box: check the nature of each payment, corporate payees and other exceptions before relying on a total.')}</p>
-      {importDates.length > 0 && <div role="note" data-testid="1099-imported-payroll" className="text-sm rounded border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-2">
+      {importDates.length > 0 && <div role="note" data-testid="1099-imported-payroll" className="text-sm rounded border border-[var(--warn-line)] bg-[var(--warn-soft)] p-2">
         {reportText('r.1099-imported-payroll', 'Payroll for this year was imported from a payroll provider')} ({importDates.slice(0, 3).join(', ')}{importDates.length > 3 ? ', …' : ''}){reportText('r.1099-imported-payroll-rest', '. An import holds the provider\'s totals, not each person, so contractors the provider paid are not listed here; take their 1099 figures from the provider, which usually files them.')}
       </div>}
       {/* review on #1070: the loaded entries may stop before this year's imports, so the note shows even when none
@@ -122,16 +123,16 @@ export default function Us1099PreviewReportView() {
 
     <div className="flex flex-wrap gap-3 items-end p-3 rounded-lg border border-[var(--line)] bg-[var(--surface)]">
       <label className="block text-sm">{reportText('r.tax-year', 'Tax year')}
-        <input type="number" className={field + ' mt-1'} value={taxYear} onChange={e => setTaxYear(Number(e.target.value) || new Date().getFullYear())} min={2020} max={2099} />
+        <input type="number" className={['input-field', field + ' mt-1'].filter(Boolean).join(' ')} value={taxYear} onChange={e => setTaxYear(Number(e.target.value) || new Date().getFullYear())} min={2020} max={2099} />
       </label>
       <label className="block text-sm">{reportText('r.form', 'Form')}
-        <select className={field + ' mt-1'} value={form} onChange={e => { const v = e.target.value as typeof form; setForm(v); setBox(v === '1099-NEC' ? '1a' : '1'); setManualEdits(null); }}>
+        <select className={['input-field', field + ' mt-1'].filter(Boolean).join(' ')} value={form} onChange={e => { const v = e.target.value as typeof form; setForm(v); setBox(v === '1099-NEC' ? '1a' : '1'); setManualEdits(null); }}>
           <option value="1099-NEC">{CODE_NAMES.c4}</option>
           <option value="1099-MISC">{CODE_NAMES.c5}</option>
         </select>
       </label>
       <label className="block text-sm">{reportText('r.box', 'Box')}
-        <select className={field + ' mt-1'} value={box} onChange={e => { setBox(e.target.value as typeof box); setManualEdits(null); }}>
+        <select className={['input-field', field + ' mt-1'].filter(Boolean).join(' ')} value={box} onChange={e => { setBox(e.target.value as typeof box); setManualEdits(null); }}>
           {form === '1099-NEC' ? <option value="1a">{CODE_NAMES.c6}</option> : ['1', '2', '3', '10'].map(b => <option key={b} value={b}>{b}</option>)}
         </select>
       </label>
@@ -175,28 +176,27 @@ export default function Us1099PreviewReportView() {
       </ReportTableScroll>
 
       {/* Manual totals editor for demo/review (US-dollar books only) */}
-      {usdBook && <details className="rounded border border-[var(--line)] p-2">
-        <summary className="min-h-11 cursor-pointer content-center font-semibold">{reportText('r.edit-totals-for-this-preview-review-only-not-sav', 'Edit totals for this preview (review only, not saved)')}</summary>
+      {usdBook && <ExpandableSection className="text-sm" title={reportText('r.edit-totals-for-this-preview-review-only-not-sav', 'Edit totals for this preview (review only, not saved)')}>
         <p className="text-xs text-[var(--muted)]">{reportText('r.totals-here-are-the-aggregated-vendor-payments-f', 'Totals here are the aggregated vendor payments for the chosen form/box/year. Editing does not change payments; it previews what the 1099 check sees. TIN shows last 4 only.')}</p>
         <div className="space-y-2 mt-2">
           {totals.map((t, idx) => <div key={t.vendorId || t.vendorName} className="grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
-            <label className="block text-sm">{reportText('r.vendor', 'Vendor')} <input className={field + ' w-full mt-1'} value={t.vendorName} onChange={e => {
+            <label className="block text-sm">{reportText('r.vendor', 'Vendor')} <input className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={t.vendorName} onChange={e => {
               const next = [...totals]; next[idx] = { ...next[idx], vendorName: e.target.value, vendorId: next[idx].vendorId || `manual-${idx}` }; setManualEdits(next);
             }} /></label>
-            <label className="block text-sm">{reportText('r.paid-cents', 'Paid cents')} <input inputMode="numeric" className={field + ' w-full mt-1'} value={String(t.paidCents)} onChange={e => {
+            <label className="block text-sm">{reportText('r.paid-cents', 'Paid cents')} <input inputMode="numeric" className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={String(t.paidCents)} onChange={e => {
               const n = Number(e.target.value); const next = [...totals]; next[idx] = { ...next[idx], paidCents: Number.isSafeInteger(Math.round(n)) && n >= 0 ? Math.round(n) : 0 }; setManualEdits(next);
             }} /></label>
-            <label className="block text-sm">{reportText('r.tin-last-4-2', 'TIN last 4')} <input className={field + ' w-full mt-1'} value={t.tinLastFour || ''} onChange={e => {
+            <label className="block text-sm">{reportText('r.tin-last-4-2', 'TIN last 4')} <input className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={t.tinLastFour || ''} onChange={e => {
               const v = e.target.value.replaceAll(/\D/g, '').slice(-4); const next = [...totals]; next[idx] = { ...next[idx], tinLastFour: v || undefined }; setManualEdits(next);
             }} placeholder="####" maxLength={4} /></label>
             <button type="button" className="min-h-11 px-3 rounded border border-[var(--line)]" onClick={() => { const next = totals.filter((_, i) => i !== idx); setManualEdits(next); }}>{reportText('r.remove', 'Remove')}</button>
           </div>)}
           <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => setManualEdits([...totals, { vendorId: `manual-${totals.length}`, vendorName: 'New vendor', form, box, paidCents: 0 }])}>{reportText('r.add-vendor-total', 'Add vendor total')}</button>
         </div>
-      </details>}
+      </ExpandableSection>}
     </>}
 
-    {!preview && <p role="alert" className="text-sm text-amber-700">{reportText('r.preview-error-check-tax-year-2020-2099-form-box', 'Preview error: check tax year (2020–2099), form/box pairing and that each total is a whole-cent non-negative number with a vendor name. This screen never files.')}</p>}
+    {!preview && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.preview-error-check-tax-year-2020-2099-form-box', 'Preview error: check tax year (2020–2099), form/box pairing and that each total is a whole-cent non-negative number with a vendor name. This screen never files.')}</p>}
 
     <p className="text-xs text-[var(--muted)]">{reportText('r.capability', 'Capability:')} <b>{reportText('r.internal-test-or-demo-only', 'Internal, test or demo only')}</b> {reportText('r.review-drafts-only-payer-info-state-withholding', '— review drafts only; payer info, state withholding, corrections and the portal are separate. The CSV says “REVIEW ONLY — NOT IRIS” on every row.')}</p>
   </section>;

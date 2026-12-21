@@ -1,8 +1,8 @@
 {
   "note": "FLO-15 triage for every command not admitted in this branch; not a claim that candidate groups are safe to enable. Keep the list exhaustive and update it when the registry or admission boundary changes. AI #1 independently reviews every admission.",
-  "registryCount": 254,
+  "registryCount": 260,
   "admittedCount": 151,
-  "deniedCount": 103,
+  "deniedCount": 109,
   "groups": [
     {
       "classification": "protected-account-security",
@@ -103,6 +103,8 @@
       "classification": "protected-personal-cross-book",
       "reason": "Do not admit through a workspace-scoped draft: personal account preferences/notifications/presence or multi-book group controls.",
       "commands": [
+        "consolidation.posteliminations",
+        "consolidation.postworldeliminations",
         "consolidation.verify",
         "groups.create",
         "groups.delete",
@@ -189,6 +191,16 @@
       "reason": "Do not admit inventory.consignmentmove: consignment custody, ownership, cost cohorts and reversal lifecycle require an independent Flo review before assistant replay. The dedicated stock workflow remains available.",
       "commands": [
         "inventory.consignmentmove"
+      ]
+    },
+    {
+      "classification": "seller-billing-operations",
+      "reason": "Do not admit: seller-client provisioning, seller plan management and seller metering snapshots cross the book/client and commercial boundary.",
+      "commands": [
+        "seller.meteringpreview",
+        "seller.meteringrun",
+        "seller.provisionclient",
+        "seller.saveplan"
       ]
     }
   ]

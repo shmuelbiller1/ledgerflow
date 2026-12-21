@@ -18,12 +18,13 @@ test('dashboard layout persists by user/workspace, resets, and hides misleading 
   localStorage.clear(); globalThis.fetch = (async () => new Response(JSON.stringify({ banks: [] }), { status: 200 })) as typeof fetch;
   const view = render(<DashboardWidgets />);
   assert.match(screen.getByRole('alert').textContent || '', /Incomplete data: transactions/);
+  assert.equal((screen.getByRole('button', { name: 'Move Net worth up' }) as HTMLButtonElement).disabled, true);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Revenue' }));
   assert.equal(screen.queryByRole('article', { name: 'Revenue' }), null);
   fireEvent.click(screen.getByRole('button', { name: 'Move You owe up' }));
   view.unmount(); render(<DashboardWidgets />);
   assert.equal(screen.queryByRole('article', { name: 'Revenue' }), null);
-  assert.equal(screen.getAllByRole('article')[1].getAttribute('aria-label'), 'You owe');
+  assert.deepEqual(screen.getAllByRole('article').slice(0, 4).map(article => article.getAttribute('aria-label')), ['Cash', 'Profit', 'You owe', 'Owed to you']);
   fireEvent.change(screen.getByLabelText(/dashboard date range/i), { target: { value: 'custom' } });
   fireEvent.change(screen.getByLabelText('Dashboard from'), { target: { value: '2024-03-02' } }); fireEvent.change(screen.getByLabelText('Dashboard to'), { target: { value: '2024-03-01' } });
   assert.match(screen.getAllByRole('alert')[0].textContent || '', /valid dates/); assert.equal(screen.queryAllByRole('article').length, 0);
@@ -95,7 +96,7 @@ test('BC-02: someone who has not arranged their own starts from their role\'s la
   assert.ok(useAuthStore.getState().workspaces.find(w => w.id === owner.id)?.roleDashboards?.accountant);
 });
 
-test('D-85: the first row answers cash, what customers owe, what you owe, then profit', async () => {
+test('Step 4: the primary rows put Cash beside Profit, Owed to you beside You owe, and bank accounts beside bills and recent activity', async () => {
   setComponentWorkspace('owner');
   markComponentCollectionsLoaded('transactions', 'accounts', 'invoices', 'bills', 'customers', 'vendors');
   useLedgerStore.setState({ accounts: [], transactions: [], invoices: [], bills: [], customers: [], vendors: [], truncatedCollections: {} });
@@ -104,10 +105,45 @@ test('D-85: the first row answers cash, what customers owe, what you owe, then p
   render(<DashboardWidgets />);
   assert.deepEqual(
     screen.getAllByRole('article').slice(0, 4).map(article => article.getAttribute('aria-label')),
-    ['Cash', 'Owed to you', 'You owe', 'Profit'],
-    'plain words, in the order a shop owner asks the questions',
+    ['Cash', 'Profit', 'Owed to you', 'You owe'],
+    'the first two rows pair the numbers a shop owner asks for',
   );
+  const more = screen.getByText('More', { exact: true }).closest('details') as HTMLDetailsElement;
+  assert.equal(more.open, false);
+  fireEvent.click(screen.getByText('More', { exact: true }));
+  assert.equal(more.open, true);
+  assert.ok(screen.getByRole('article', { name: 'Net worth' }));
   // the money itself is unchanged: the same figure the balance sheet reports
   const cash = screen.getByRole('article', { name: 'Cash' });
   assert.ok(cash.textContent?.includes(expectedMoney(0)) || cash.textContent?.includes('0.00'));
+});
+
+test('Step 5: Customize widgets carries the Edit details action and dispatches its event', async () => {
+  setComponentWorkspace('owner');
+  markComponentCollectionsLoaded('transactions', 'accounts', 'invoices', 'bills', 'customers', 'vendors');
+  useLedgerStore.setState({ accounts: [], transactions: [], invoices: [], bills: [], customers: [], vendors: [], truncatedCollections: {} });
+  localStorage.clear();
+  globalThis.fetch = (async () => new Response(JSON.stringify({ banks: [] }), { status: 200 })) as typeof fetch;
+  render(<DashboardWidgets />);
+  let requested = 0;
+  const listener = () => { requested += 1; };
+  window.addEventListener('ledgerflow:edit-details', listener);
+  fireEvent.click(screen.getByRole('button', { name: 'Edit details' }));
+  window.removeEventListener('ledgerflow:edit-details', listener);
+  assert.equal(requested, 1);
+  assert.equal(screen.queryByRole('button', { name: 'Edit record details' }), null);
+});
+
+test('More section remembers its open state per user and workspace', async () => {
+  setComponentWorkspace('owner');
+  markComponentCollectionsLoaded('transactions', 'accounts', 'invoices', 'bills', 'customers', 'vendors');
+  useLedgerStore.setState({ accounts: [], transactions: [], invoices: [], bills: [], customers: [], vendors: [], truncatedCollections: {} });
+  localStorage.clear();
+  globalThis.fetch = (async () => new Response(JSON.stringify({ banks: [] }), { status: 200 })) as typeof fetch;
+  const view = render(<DashboardWidgets />);
+  fireEvent.click(screen.getByText('More', { exact: true }));
+  assert.equal((screen.getByText('More', { exact: true }).closest('details') as HTMLDetailsElement).open, true);
+  view.unmount();
+  render(<DashboardWidgets />);
+  assert.equal((screen.getByText('More', { exact: true }).closest('details') as HTMLDetailsElement).open, true);
 });

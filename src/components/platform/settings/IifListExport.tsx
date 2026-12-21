@@ -66,7 +66,7 @@ function IifListExportBody() {
   return (
     <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6">
       <div className="mb-4 flex items-center gap-3">
-        <FileDown aria-hidden="true" className="text-emerald-600" size={24} />
+        <FileDown aria-hidden="true" className="text-[var(--pos)]" size={24} />
         <h3 className="font-bold text-[var(--text)]">QuickBooks Desktop lists (IIF)</h3>
       </div>
       <p className="mb-3 text-sm text-[var(--muted)]">
@@ -85,7 +85,7 @@ function IifListExportBody() {
       </p>
       {error && <p role="alert" className="mb-3 text-xs text-[var(--neg)]">{error}</p>}
       <button type="button" onClick={() => void start()} disabled={!allowed || busy}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-40">
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[var(--pos)] px-4 py-2 text-sm font-semibold text-[var(--on-pos)] hover:bg-[var(--pos)] disabled:opacity-40">
         <Download size={16} aria-hidden="true" />
         {busy ? 'Preparing verified lists…' : 'Download QuickBooks lists (.iif)'}
       </button>

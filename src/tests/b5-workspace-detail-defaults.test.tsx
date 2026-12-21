@@ -102,20 +102,25 @@ describe('B5: GlobalDefaultsPanel safe preview and apply', () => {
 
   afterEach(() => { globalThis.fetch = originalFetch; });
 
-  it('previews per-workspace diffs and applies policy fields only, with per-target outcomes', async () => {
+  it('previews the edited values and retries the same apply with per-target outcomes', async () => {
     asAdmin();
+    const previewBodies: Array<Record<string, unknown>> = [];
     const putBodies: Array<Record<string, unknown>> = [];
+    const putOperationIds: Array<string | null> = [];
     const origConfirm = window.confirm;
     window.confirm = () => true;
 
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (url.includes('/api/v1/admin/workspace-defaults') && (!init || !init.method)) {
+      if (url.includes('/api/v1/admin/workspace-defaults/preview') && init?.method === 'POST') {
+        const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
+        previewBodies.push(parsed);
+        const defaults = parsed.defaults as Record<string, unknown>;
         return json({
           status: 'success',
-          defaults: { concurrentUserLimit: 50, apiQuotaMonthlyLimitCents: 0, creditCostMultiplier: 1, quotaCentsMultiplier: 1, customKeyCreditCharge: 10, customKeyCentsCharge: 0, freeWorkspaceTxCap: 100 },
+          defaults,
           workspaces: [
-            { id: 'ws-1', name: 'Acme', diffs: [{ field: 'concurrentUserLimit', current: 25, default: 50 }] },
+            { id: 'ws-1', name: 'Acme', diffs: [{ field: 'concurrentUserLimit', current: 25, default: defaults.concurrentUserLimit }] },
             { id: 'ws-2', name: 'Globex', diffs: [] },
           ],
         });
@@ -123,12 +128,14 @@ describe('B5: GlobalDefaultsPanel safe preview and apply', () => {
       if (url.includes('/api/v1/admin/workspace-defaults') && init?.method === 'PUT') {
         const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
         putBodies.push(parsed);
+        putOperationIds.push(new Headers(init.headers).get('x-operation-id'));
         // the payload is strictly the policy defaults + targets: never plan/balances/seats
         const defaults = parsed.defaults as Record<string, unknown>;
         for (const forbidden of ['plan', 'computeCreditBalance', 'maxSeats', 'seats']) {
           assert.ok(!(forbidden in defaults), `defaults must never carry ${forbidden}`);
         }
         assert.deepEqual(parsed.workspaceIds, ['ws-1']);
+        if (putBodies.length === 1) return json({ status: 'error', message: 'Apply response lost' }, 503);
         return json({
           status: 'success',
           data: { updated: [{ id: 'ws-1', fields: ['concurrentUserLimit'] }], skipped: [] },
@@ -148,12 +155,54 @@ describe('B5: GlobalDefaultsPanel safe preview and apply', () => {
         assert.ok(screen.getByText(/Already matches the proposed defaults/i), 'the matching workspace says so');
       });
 
-      fireEvent.click(screen.getByRole('button', { name: /Apply to selected \(1\)/i }));
+      const applyButton = screen.getByRole('button', { name: /Apply to selected \(1\)/i }) as HTMLButtonElement;
+      fireEvent.click(applyButton);
+      await waitFor(() => assert.equal(putBodies.length, 1));
+      await waitFor(() => assert.equal(applyButton.disabled, false));
+      assert.ok(said.some(m => m.startsWith('error: ') && m.includes('Apply response lost')));
+      fireEvent.click(applyButton);
       await waitFor(() => {
-        assert.equal(putBodies.length, 1, 'the apply is sent once');
+        assert.equal(putBodies.length, 2, 'the unchanged apply is retried');
         assert.ok(said.some(m => m.startsWith('ok: ') && m.includes('Defaults applied to 1 workspace')), 'the per-target outcome is surfaced');
       });
+      assert.equal(putOperationIds[0], putOperationIds[1], 'the retry reuses its idempotency key');
+      assert.ok(putOperationIds[0], 'apply carries an operation id header');
+      assert.deepEqual(putBodies[0], putBodies[1], 'the retry sends the identical payload');
+      assert.deepEqual(putBodies[0].defaults, previewBodies[0].defaults, 'apply uses the exact previewed values');
+      await waitFor(() => assert.ok(screen.getByText(/ws-1: updated concurrentUserLimit/), 'the target-level result remains visible'));
     } finally { restore(); window.confirm = origConfirm; }
+  });
+  it('uses edited values in the preview and invalidates a stale preview when the form changes', async () => {
+    asAdmin();
+    const previewBodies: Array<Record<string, unknown>> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('/api/v1/admin/workspace-defaults/preview') && init?.method === 'POST') {
+        const parsed = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
+        previewBodies.push(parsed);
+        const defaults = parsed.defaults as Record<string, unknown>;
+        return json({ status: 'success', defaults, workspaces: [
+          { id: 'ws-1', name: 'Acme', diffs: [{ field: 'concurrentUserLimit', current: 25, default: defaults.concurrentUserLimit }] },
+        ] });
+      }
+      return json({});
+    }) as typeof fetch;
+
+    render(<GlobalDefaultsPanel />);
+    const limitInput = screen.getByLabelText('Concurrent user limit');
+    fireEvent.change(limitInput, { target: { value: '75' } });
+    fireEvent.click(screen.getByRole('button', { name: /Preview affected workspaces/i }));
+    await screen.findByText(/Safe preview/);
+    assert.equal((previewBodies[0].defaults as Record<string, unknown>).concurrentUserLimit, 75);
+    assert.ok(screen.getAllByText((_content, el) => el?.textContent === 'concurrentUserLimit: 25 → 75').length >= 1);
+
+    fireEvent.change(limitInput, { target: { value: '90' } });
+    assert.equal(screen.queryByText(/Safe preview/), null, 'the old diff is not left looking current');
+    assert.equal((screen.getByRole('button', { name: /Apply to selected/ }) as HTMLButtonElement).disabled, true);
+    fireEvent.click(screen.getByRole('button', { name: /Preview affected workspaces/i }));
+    await waitFor(() => assert.equal(previewBodies.length, 2));
+    await screen.findByText(/Safe preview/);
+    assert.equal((previewBodies[1].defaults as Record<string, unknown>).concurrentUserLimit, 90);
   });
 });
 

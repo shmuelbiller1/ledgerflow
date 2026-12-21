@@ -54,7 +54,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
         <div data-testid="filtered-totals-bar" className="hidden md:flex items-center gap-3 px-2 text-xs text-[var(--muted)] shrink-0">
           <span data-testid="filtered-inflow" className="whitespace-nowrap" title={journalText('journal.moneyIn', 'Money in')}>{journalText('journal.in', 'In:')} <span className="font-semibold text-[var(--pos)] tabular-nums">+{formatCurrency(stats.inflowCents)}</span></span>
           <span data-testid="filtered-outflow" className="whitespace-nowrap" title={journalText('journal.moneyOut', 'Money out')}>{journalText('journal.out', 'Out:')} <span className="font-semibold text-[var(--neg)] tabular-nums">-{formatCurrency(stats.outflowCents)}</span></span>
-          <span data-testid="matching-records" className="whitespace-nowrap hidden xl:inline">{journalText('journal.entries', 'Entries:')} <span className={cn("font-semibold tabular-nums", stats.discrepancies > 0 ? "text-rose-500" : "text-[var(--text)]")}>{stats.count.toLocaleString()}</span></span>
+          <span data-testid="matching-records" className="whitespace-nowrap hidden xl:inline">{journalText('journal.entries', 'Entries:')} <span className={cn("font-semibold tabular-nums", stats.discrepancies > 0 ? "text-[var(--neg)]" : "text-[var(--text)]")}>{stats.count.toLocaleString()}</span></span>
           {totalBalancedSum === 0 && transactionsWithBalance.length > 0 && <span data-testid="books-balanced" className="whitespace-nowrap font-semibold text-[var(--pos)]">{journalText('journal.balanced', 'Balanced')}</span>}
         </div>
         <div className="relative shrink-0">
@@ -112,7 +112,7 @@ export function TransactionGridToolbar({ model }: { model: TransactionGridModel 
           <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ isLocked: false })} className={btn}>{journalText('journal.unlock', 'Unlock')}</button>
           <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ status: 'approved' })} className={btn}>{journalText('journal.approve', 'Approve')}</button>
           <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ status: 'flagged' })} className={btn}>{journalText('journal.flag', 'Flag')}</button>
-          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ status: 'void' })} className={cn(btn, 'text-rose-600')}>{journalText('journal.void', 'Void')}</button>
+          <button type="button" disabled={bulkBusy} onClick={() => handleBulkUpdate({ status: 'void' })} className={cn(btn, 'text-[var(--neg)]')}>{journalText('journal.void', 'Void')}</button>
           <div className="flex-1" />
           <button type="button" aria-label={journalText('journal.clearSelection', 'Clear transaction selection')} onClick={() => setSelectedIds(new Set())} className="p-1.5 rounded hover:bg-black/5 text-[var(--muted)]"><X aria-hidden="true" size={14} /></button>
         </div>

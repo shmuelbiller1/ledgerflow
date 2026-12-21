@@ -211,7 +211,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
       {!available ? (
         <p className="text-xs text-[var(--muted)]">Sign in to inspect and manage active devices.</p>
       ) : error ? (
-        <p role="alert" className="text-xs text-rose-500">
+        <p role="alert" className="text-xs text-[var(--neg)]">
           {error}
         </p>
       ) : loading && sessions === null ? (
@@ -226,12 +226,12 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
             return (
               <li key={session.id} className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex items-start gap-3 min-w-0">
-                  <Laptop aria-hidden="true" size={16} className="text-[var(--brass)] mt-0.5 shrink-0" />
+                  <Laptop aria-hidden="true" size={16} className="text-[var(--brass-text)] mt-0.5 shrink-0" />
                   <div className="space-y-0.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-bold text-[var(--text)] break-words">{label}</span>
                       {session.current && (
-                        <span className="px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                        <span className="px-2 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider bg-[var(--pos)]/15 text-[var(--pos)] border border-[var(--pos)]/30/30">
                           This device
                         </span>
                       )}
@@ -252,7 +252,7 @@ function ActiveSessionsPanel({ uid, available }: { uid: string | null; available
                   disabled={isBusy || revokingAll}
                   aria-label={`Sign out ${label}${session.current ? ' (this device)' : ''}`}
                   onClick={() => void handleRevokeOne(session)}
-                  className="min-h-11 px-3.5 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-xs font-bold uppercase tracking-wider hover:border-rose-500/40 hover:text-rose-500 transition-all flex items-center gap-1.5 disabled:opacity-50"
+                  className="min-h-11 px-3.5 bg-[var(--surface)] text-[var(--text)] border border-[var(--line)] rounded-xl text-xs font-bold uppercase tracking-wider hover:border-[var(--neg)]/30/40 hover:text-[var(--neg)] transition-all flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <LogOut aria-hidden="true" size={13} />
                   {isBusy ? 'Signing out…' : 'Sign out'}

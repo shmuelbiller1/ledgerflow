@@ -257,19 +257,19 @@ export default function SupportView() {
   };
 
   return (
-    <div className="flex h-full bg-slate-50 dark:bg-[var(--elevated)] overflow-hidden">
+    <div className="flex h-full bg-[var(--surface)] dark:bg-[var(--elevated)] overflow-hidden">
       {/* Sidebar: Ticket List */}
       <div className={cn(
         "w-full md:w-80 border-r bg-[var(--panel)] flex flex-col",
         selectedTicketId && "hidden md:flex"
       )}>
         <div className="p-4 border-b flex items-center justify-between bg-[var(--panel)] sticky top-0 z-10">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">{supportText('supportView.title', 'Support')}</h1>
+          <h1 className="text-xl font-bold text-[var(--text)]">{supportText('supportView.title', 'Support')}</h1>
           {!isAdmin && (
             <button 
               aria-label={supportText('supportView.create', 'Create support ticket')}
               onClick={() => { setSelectedDiagnosticId(null); setIsCreating(true); }}
-              className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              className="p-2 bg-[var(--brass)] text-[var(--on-brass)] rounded-lg hover:bg-[var(--brass-hover)] transition-colors"
             >
               <Plus aria-hidden="true" className="w-5 h-5" />
             </button>
@@ -277,7 +277,7 @@ export default function SupportView() {
         </div>
 
         {canTriage && (
-          <div className="p-4 border-b bg-slate-50 dark:bg-[var(--elevated)] space-y-2">
+          <div className="p-4 border-b bg-[var(--surface)] dark:bg-[var(--elevated)] space-y-2">
             <div className="flex gap-2 overflow-x-auto" role="group" aria-label={supportText('supportView.filterStatus', 'Filter support tickets by status')}>
               {(['all', 'open', 'pending_support', 'resolved'] as const).map(f => (
                 <button
@@ -286,7 +286,7 @@ export default function SupportView() {
                   onClick={() => setAdminFilter(f)}
                   className={cn(
                     "px-3 py-1 min-h-11 rounded-full text-xs font-medium whitespace-nowrap transition-colors",
-                    adminFilter === f ? "bg-blue-100 text-blue-700" : "bg-[var(--panel)] text-slate-600 dark:text-slate-300 border border-slate-200"
+                    adminFilter === f ? "bg-[var(--brass-soft)] text-[var(--brass-text)]" : "bg-[var(--panel)] text-[var(--muted)] border border-[var(--line)]"
                   )}
                 >
                   {filterLabel[f]}
@@ -299,7 +299,7 @@ export default function SupportView() {
                 onClick={() => setTagFilter('all')}
                 className={cn(
                   "px-2.5 py-1 min-h-11 rounded-full text-xs font-medium whitespace-nowrap",
-                  tagFilter === 'all' ? "bg-slate-900 text-white" : "bg-[var(--panel)] text-slate-700 dark:text-slate-300 border border-slate-200"
+                  tagFilter === 'all' ? "bg-[var(--contrast-bg)] text-[var(--contrast-fg)]" : "bg-[var(--panel)] text-[var(--text)] border border-[var(--line)]"
                 )}
               >
                 {supportText('supportView.allTags', 'All tags')}
@@ -311,7 +311,7 @@ export default function SupportView() {
                   onClick={() => setTagFilter(tag)}
                   className={cn(
                     "px-2.5 py-1 min-h-11 rounded-full text-xs font-medium whitespace-nowrap",
-                    tagFilter === tag ? "bg-slate-900 text-white" : "bg-[var(--panel)] text-slate-700 dark:text-slate-300 border border-slate-200"
+                    tagFilter === tag ? "bg-[var(--contrast-bg)] text-[var(--contrast-fg)]" : "bg-[var(--panel)] text-[var(--text)] border border-[var(--line)]"
                   )}
                 >
                   {tag}
@@ -333,20 +333,20 @@ export default function SupportView() {
                 key={ticket.id}
                 onClick={() => setSelectedTicketId(ticket.id)}
                 className={cn(
-                  "w-full p-4 border-b text-left hover:bg-slate-50 transition-colors relative",
-                  selectedTicketId === ticket.id && "bg-blue-50 border-r-4 border-r-blue-600"
+                  "w-full p-4 border-b text-left hover:bg-[var(--surface)] transition-colors relative",
+                  selectedTicketId === ticket.id && "bg-[var(--brass-soft)] border-r-4 border-r-blue-600"
                 )}
               >
                 <div className="flex justify-between items-start mb-1">
-                  <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 line-clamp-1">
+                  <span className="text-sm font-semibold text-[var(--text)] line-clamp-1">
                     {ticket.subject}
                   </span>
                   <span className={cn(
                     "px-2 py-0.5 rounded text-xs font-bold uppercase",
-                    ticket.status === 'open' && "bg-emerald-100 text-emerald-700",
-                    ticket.status === 'pending_support' && "bg-amber-100 text-amber-700",
-                    ticket.status === 'pending_user' && "bg-blue-100 text-blue-700",
-                    ticket.status === 'resolved' && "bg-slate-100 dark:bg-[var(--elevated)] text-slate-700 dark:text-slate-300"
+                    ticket.status === 'open' && "bg-[var(--pos)]/10 text-[var(--pos)]",
+                    ticket.status === 'pending_support' && "bg-[var(--warn-soft)] text-[var(--warn)]",
+                    ticket.status === 'pending_user' && "bg-[var(--brass-soft)] text-[var(--brass-text)]",
+                    ticket.status === 'resolved' && "bg-[var(--surface)] dark:bg-[var(--elevated)] text-[var(--text)]"
                   )}>
                     {statusLabel[ticket.status] ?? ticket.status.replace('_', ' ')}
                   </span>
@@ -355,13 +355,13 @@ export default function SupportView() {
                   <Clock aria-hidden="true" className="w-3 h-3" />
                   {format(new Date(ticket.lastMessageAt), 'MMM d, HH:mm')}
                   {ticket.errorDiagnostics && (
-                    <span className="inline-flex items-center gap-1 text-xs text-rose-600 dark:text-rose-400 font-medium bg-rose-50 dark:bg-rose-950/40 px-1.5 py-0.5 rounded border border-rose-200">
+                    <span className="inline-flex items-center gap-1 text-xs text-[var(--neg)] font-medium bg-[var(--neg)]/10 px-1.5 py-0.5 rounded border border-[var(--neg)]/30">
                       <Bug aria-hidden="true" className="w-2.5 h-2.5" /> {supportText('supportView.stack', 'Stack')}
                     </span>
                   )}
                 </div>
                 {((!isAdmin && ticket.unreadForUser) || (isAdmin && ticket.unreadForAdmin)) && (
-                  <div className="absolute top-4 right-4 w-2 h-2 bg-blue-600 rounded-full" />
+                  <div className="absolute top-4 right-4 w-2 h-2 bg-[var(--brass)] rounded-full" />
                 )}
               </button>
             ))
@@ -371,7 +371,7 @@ export default function SupportView() {
 
       {/* Main: Chat or Creation */}
       <div className={cn(
-        "flex-1 flex flex-col bg-slate-50 dark:bg-[var(--elevated)] relative",
+        "flex-1 flex flex-col bg-[var(--surface)] dark:bg-[var(--elevated)] relative",
         !selectedTicketId && !isCreating && "hidden md:flex items-center justify-center"
       )}>
         <AnimatePresence mode="wait">
@@ -385,7 +385,7 @@ export default function SupportView() {
             >
               <div className="bg-[var(--panel)] rounded-2xl shadow-xl border p-8">
                 <div className="flex items-center gap-4 mb-8">
-                  <button onClick={() => setIsCreating(false)} aria-label={supportText('supportView.back', 'Back to support tickets')} className="p-2 hover:bg-slate-100 rounded-full">
+                  <button onClick={() => setIsCreating(false)} aria-label={supportText('supportView.back', 'Back to support tickets')} className="p-2 hover:bg-[var(--surface)] rounded-full">
                     <ArrowLeft aria-hidden="true" className="w-6 h-6" />
                   </button>
                   <h2 className="text-2xl font-bold">{supportText('supportView.newTicket', 'New Support Ticket')}</h2>
@@ -393,21 +393,21 @@ export default function SupportView() {
 
                 <form onSubmit={handleCreateTicket} className="space-y-6">
                   <div>
-                    <Labelled labelClassName="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2" label={supportText('supportView.subject', 'Subject')}>
+                    <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-2" label={supportText('supportView.subject', 'Subject')}>
                       <input
                         type="text"
                         required
                         maxLength={200}
                         value={newTicketSubject}
                         onChange={e => setNewTicketSubject(e.target.value)}
-                        className="w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                        className="input-field w-full px-4 py-3 border rounded-xl focus:ring-2 focus:border-[var(--focus)] outline-none"
                         placeholder={supportText('supportView.subjectPlaceholder', 'e.g. Encountered error during bank reconcile')}
                       />
                     </Labelled>
                   </div>
 
                   <div>
-                    <div id={`${formId}-priority`} className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">{supportText('supportView.priority', 'Priority')}</div>
+                    <div id={`${formId}-priority`} className="block text-sm font-medium text-[var(--text)] mb-2">{supportText('supportView.priority', 'Priority')}</div>
                     <div role="group" aria-labelledby={`${formId}-priority`} className="flex gap-4">
                       {(['low', 'normal', 'high'] as const).map(p => (
                         <button
@@ -415,12 +415,7 @@ export default function SupportView() {
                           type="button"
                           aria-pressed={newTicketPriority === p}
                           onClick={() => setNewTicketPriority(p)}
-                          className={cn(
-                            "flex-1 py-3 rounded-xl border text-sm font-medium transition-all",
-                            newTicketPriority === p 
-                              ? "bg-blue-600 text-white border-blue-600" 
-                              : "bg-[var(--panel)] text-slate-600 dark:text-slate-300 border-slate-200 hover:border-blue-300"
-                          )}
+                          className="option-state flex-1 py-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-medium text-[var(--text)] hover:border-[var(--brass-line)]"
                         >
                           {priorityLabel[p]}
                         </button>
@@ -429,19 +424,19 @@ export default function SupportView() {
                   </div>
 
                   {latestError?.errorLogId && (
-                    <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-sm">
+                    <div className="p-4 bg-[var(--warn-soft)] rounded-xl border border-[var(--warn-line)] text-sm">
                       <div className="flex items-start gap-3">
-                        <Bug aria-hidden="true" className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" />
+                        <Bug aria-hidden="true" className="w-5 h-5 text-[var(--warn)] mt-0.5 flex-shrink-0" />
                         <div className="flex-1">
-                          <p className="font-semibold text-amber-900">{supportText('supportView.recentError', 'Recent application error detected')}</p>
-                          <p className="text-xs text-amber-800 mt-1 font-mono truncate">{latestError.diagnostics.message}</p>
-                          <label htmlFor={`${formId}-diagnostics`} className="flex min-h-11 items-center gap-2 mt-3 cursor-pointer text-xs font-medium text-amber-900">
+                          <p className="font-semibold text-[var(--warn)]">{supportText('supportView.recentError', 'Recent application error detected')}</p>
+                          <p className="text-xs text-[var(--warn)] mt-1 font-mono truncate">{latestError.diagnostics.message}</p>
+                          <label htmlFor={`${formId}-diagnostics`} className="flex min-h-11 items-center gap-2 mt-3 cursor-pointer text-xs font-medium text-[var(--warn)]">
                             <input
                               id={`${formId}-diagnostics`}
                               type="checkbox"
                               checked={selectedDiagnosticId === latestError.errorLogId}
                               onChange={e => setSelectedDiagnosticId(e.currentTarget.checked ? latestError.errorLogId : null)}
-                              className="rounded border-amber-300 text-blue-600 dark:text-blue-300 focus:ring-blue-500"
+                              className="rounded border-[var(--warn-line)] text-[var(--brass-text)] dark:text-[var(--brass-text)] focus:border-[var(--focus)]"
                             />
                             {supportText('supportView.attachError', 'Attach error stack trace and release diagnostics to this report')}
                           </label>
@@ -451,14 +446,14 @@ export default function SupportView() {
                   )}
 
                   <div>
-                    <Labelled labelClassName="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2" label={supportText('supportView.message', 'Message')}>
+                    <Labelled labelClassName="block text-sm font-medium text-[var(--text)] mb-2" label={supportText('supportView.message', 'Message')}>
                       <textarea
                         required
                         maxLength={5000}
                         value={initialMessage}
                         onChange={e => setInitialMessage(e.target.value)}
                         rows={5}
-                        className="w-full px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none resize-none"
+                        className="input-field w-full px-4 py-3 border rounded-xl focus:ring-2 focus:border-[var(--focus)] outline-none resize-none"
                         placeholder={supportText('supportView.messagePlaceholder', 'Describe what happened, steps to reproduce, or what you were trying to accomplish...')}
                       />
                     </Labelled>
@@ -467,7 +462,7 @@ export default function SupportView() {
                   <button
                     type="submit"
                     disabled={isSending}
-                    className="w-full py-4 bg-blue-600 text-white rounded-xl font-bold shadow-lg hover:bg-blue-700 transition-all disabled:opacity-50"
+                    className="w-full py-4 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl font-bold shadow-lg hover:bg-[var(--brass-hover)] transition-all disabled:opacity-50"
                   >
                     {isSending ? supportText('supportView.creating', 'Creating...') : supportText('supportView.createTicket', 'Create Ticket')}
                   </button>
@@ -488,7 +483,7 @@ export default function SupportView() {
                     <ChevronLeft aria-hidden="true" className="w-6 h-6" />
                   </button>
                   <div>
-                    <h3 className="font-bold text-slate-900 dark:text-slate-100 line-clamp-1">{selectedTicket.subject}</h3>
+                    <h3 className="font-bold text-[var(--text)] line-clamp-1">{selectedTicket.subject}</h3>
                     <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
                       <span>{supportText('supportView.id', 'ID: {id}', { id: selectedTicket.id })}</span>
                       <span>•</span>
@@ -502,7 +497,7 @@ export default function SupportView() {
                     <button 
                       type="button"
                       onClick={() => updateStatus('resolved')}
-                      className="px-3 py-1.5 min-h-11 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 rounded-lg text-xs font-bold flex items-center gap-1 hover:bg-emerald-100"
+                      className="px-3 py-1.5 min-h-11 bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg text-xs font-bold flex items-center gap-1 hover:bg-[var(--pos)]/10"
                     >
                       <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5" />
                       {supportText('supportView.markDone', 'Mark done')}
@@ -510,7 +505,7 @@ export default function SupportView() {
                     <button 
                       type="button"
                       onClick={() => updateStatus('closed')}
-                      className="px-3 py-1.5 min-h-11 bg-slate-100 dark:bg-[var(--elevated)] text-slate-700 dark:text-slate-300 rounded-lg text-xs font-bold flex items-center gap-1 hover:bg-slate-200"
+                      className="px-3 py-1.5 min-h-11 bg-[var(--surface)] dark:bg-[var(--elevated)] text-[var(--text)] rounded-lg text-xs font-bold flex items-center gap-1 hover:bg-[var(--elevated)]"
                     >
                       <AlertCircle aria-hidden="true" className="w-3.5 h-3.5" />
                       {supportText('supportView.close', 'Close')}
@@ -521,7 +516,7 @@ export default function SupportView() {
 
               {canTriage && (
                 <div className="bg-[var(--panel)] border-b px-4 py-2 flex flex-wrap items-center gap-1.5" role="group" aria-label={supportText('supportView.triageTags', 'Ticket triage tags')}>
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 mr-1">{supportText('supportView.tags', 'Tags:')}</span>
+                  <span className="text-xs font-semibold text-[var(--muted)] mr-1">{supportText('supportView.tags', 'Tags:')}</span>
                   {FEEDBACK_TAGS.map(tag => {
                     const active = (ticketTags[selectedTicket.id] || []).includes(tag);
                     return (
@@ -530,12 +525,7 @@ export default function SupportView() {
                         type="button"
                         aria-pressed={active}
                         onClick={() => void toggleTag(selectedTicket, tag)}
-                        className={cn(
-                          "px-2.5 py-1 min-h-11 rounded-lg text-xs font-medium border transition-colors",
-                          active
-                            ? "bg-blue-600 text-white border-blue-600"
-                            : "bg-slate-50 dark:bg-[var(--elevated)] text-slate-700 dark:text-slate-300 border-slate-200 hover:bg-slate-100"
-                        )}
+                        className="option-state px-2.5 py-1 min-h-11 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)] transition-colors"
                       >
                         {tag}
                       </button>
@@ -546,20 +536,20 @@ export default function SupportView() {
 
               {/* Diagnostic Error Panel if attached */}
               {selectedTicket.errorDiagnostics && (
-                <div className="bg-slate-900 text-slate-100 border-b border-slate-800 text-xs px-4 py-3">
+                <div className="bg-[var(--surface)] text-[var(--faint)] border-b border-[var(--line)] text-xs px-4 py-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 font-mono">
-                      <Bug aria-hidden="true" className="w-4 h-4 text-rose-400" />
-                      <span className="text-rose-300 font-semibold">{supportText('supportView.trace', 'Diagnostic Trace:')}</span>
-                      <span className="truncate max-w-md text-slate-300">{selectedTicket.errorDiagnostics.message}</span>
+                      <Bug aria-hidden="true" className="w-4 h-4 text-[var(--neg)]" />
+                      <span className="text-[var(--neg)] font-semibold">{supportText('supportView.trace', 'Diagnostic Trace:')}</span>
+                      <span className="truncate max-w-md text-[var(--faint)]">{selectedTicket.errorDiagnostics.message}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono text-xs">
+                      <span className="bg-[var(--surface)] text-[var(--faint)] px-2 py-0.5 rounded font-mono text-xs">
                         {selectedTicket.errorDiagnostics.release || UNKNOWN_RELEASE}
                       </span>
                       <button 
                         onClick={() => setShowDiagnosticsDetail(!showDiagnosticsDetail)}
-                        className="text-slate-400 hover:text-white flex items-center gap-1 py-0.5 px-1.5 rounded hover:bg-slate-800"
+                        className="text-[var(--faint)] hover:text-[var(--contrast-fg)] flex items-center gap-1 py-0.5 px-1.5 rounded hover:brightness-95"
                       >
                         {showDiagnosticsDetail ? <ChevronUp aria-hidden="true" className="w-3.5 h-3.5" /> : <ChevronDown aria-hidden="true" className="w-3.5 h-3.5" />}
                         {showDiagnosticsDetail ? supportText('supportView.hide', 'Hide') : supportText('supportView.details', 'Details')}
@@ -568,10 +558,10 @@ export default function SupportView() {
                   </div>
 
                   {showDiagnosticsDetail && (
-                    <div className="mt-3 pt-3 border-t border-slate-800 font-mono space-y-2">
+                    <div className="mt-3 pt-3 border-t border-[var(--line)] font-mono space-y-2">
                       <div>
                         <span className="text-[var(--muted)]">{supportText('supportView.url', 'URL:')} </span>
-                        <span className="text-slate-300">{selectedTicket.errorDiagnostics.url || '/'}</span>
+                        <span className="text-[var(--faint)]">{selectedTicket.errorDiagnostics.url || '/'}</span>
                       </div>
                       {selectedTicket.errorDiagnostics.stack && (
                         <div>
@@ -579,13 +569,13 @@ export default function SupportView() {
                             <span className="text-[var(--muted)]">{supportText('supportView.stackTrace', 'Stack trace:')}</span>
                             <button 
                               onClick={copyDiagnostics}
-                              className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1"
+                              className="text-xs text-[var(--brass-text)] hover:text-[var(--brass-text)] flex items-center gap-1"
                             >
-                              {copiedTrace ? <Check aria-hidden="true" className="w-3 h-3 text-emerald-400" /> : <Copy aria-hidden="true" className="w-3 h-3" />}
+                              {copiedTrace ? <Check aria-hidden="true" className="w-3 h-3 text-[var(--pos)]" /> : <Copy aria-hidden="true" className="w-3 h-3" />}
                               {copiedTrace ? supportText('supportView.copied', 'Copied') : supportText('supportView.copy', 'Copy')}
                             </button>
                           </div>
-                          <pre className="p-2.5 bg-black/60 rounded text-xs text-rose-200 overflow-x-auto max-h-40 whitespace-pre-wrap">
+                          <pre className="p-2.5 bg-black/60 rounded text-xs text-[var(--neg)] overflow-x-auto max-h-40 whitespace-pre-wrap">
                             {selectedTicket.errorDiagnostics.stack}
                           </pre>
                         </div>
@@ -609,7 +599,7 @@ export default function SupportView() {
                     )}>
                       <div className={cn(
                         "max-w-[85%] md:max-w-[70%] rounded-2xl p-4 shadow-sm",
-                        isOwn ? "bg-blue-600 text-white rounded-tr-none" : "bg-[var(--panel)] border text-slate-800 dark:text-slate-200 rounded-tl-none"
+                        isOwn ? "bg-[var(--brass)] text-[var(--on-brass)] rounded-tr-none" : "bg-[var(--panel)] border text-[var(--text)] rounded-tl-none"
                       )}>
                         {!isOwn && (
                           <div className="flex items-center gap-1.5 mb-1 text-xs font-bold uppercase tracking-wider text-[var(--muted)]">
@@ -641,26 +631,26 @@ export default function SupportView() {
                       value={messageInput}
                       onChange={e => setMessageInput(e.target.value)}
                       placeholder={supportText('supportView.replyPlaceholder', 'Type your reply...')}
-                      className="flex-1 px-4 py-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none"
+                      className="input-field flex-1 px-4 py-3 border rounded-xl focus:ring-2 focus:border-[var(--focus)] outline-none"
                     />
                     <button
                       aria-label={supportText('supportView.send', 'Send reply')}
                       type="submit"
                       disabled={isSending || !messageInput.trim()}
-                      className="p-3 bg-blue-600 text-white rounded-xl shadow-md hover:bg-blue-700 transition-colors disabled:opacity-50"
+                      className="p-3 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl shadow-md hover:bg-[var(--brass-hover)] transition-colors disabled:opacity-50"
                     >
                       <Send aria-hidden="true" className="w-6 h-6" />
                     </button>
                   </form>
                 </div>
               ) : (
-                <div className="p-6 bg-slate-100 dark:bg-[var(--elevated)] text-center border-t border-slate-200">
+                <div className="p-6 bg-[var(--surface)] dark:bg-[var(--elevated)] text-center border-t border-[var(--line)]">
                   <p className="text-sm text-[var(--muted)] font-medium">
                     {supportText('supportView.closedNote', 'This ticket is {status}. Re-open it by sending a message?', { status: statusLabel[selectedTicket.status] ?? selectedTicket.status })}
                     {isAdmin && (
                       <button 
                         onClick={() => updateStatus('open')}
-                        className="ml-2 text-blue-600 dark:text-blue-300 font-bold hover:underline"
+                        className="ml-2 text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold hover:underline"
                       >
                         {supportText('supportView.reopen', 'Re-open Ticket')}
                       </button>
@@ -676,10 +666,10 @@ export default function SupportView() {
               animate={{ opacity: 1 }}
               className="flex flex-col items-center justify-center p-8 text-center"
             >
-              <div className="w-20 h-20 bg-blue-100 rounded-3xl flex items-center justify-center mb-6">
-                <MessageSquare aria-hidden="true" className="w-10 h-10 text-blue-600 dark:text-blue-300" />
+              <div className="w-20 h-20 bg-[var(--brass-soft)] rounded-3xl flex items-center justify-center mb-6">
+                <MessageSquare aria-hidden="true" className="w-10 h-10 text-[var(--brass-text)] dark:text-[var(--brass-text)]" />
               </div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">{supportText('supportView.selectTicket', 'Select a ticket to view')}</h2>
+              <h2 className="text-2xl font-bold text-[var(--text)] mb-2">{supportText('supportView.selectTicket', 'Select a ticket to view')}</h2>
               <p className="text-[var(--muted)] max-w-sm">
                 {supportText('supportView.selectHelp', 'Choose a conversation from the list or create a new ticket to get help from our support team.')}
               </p>

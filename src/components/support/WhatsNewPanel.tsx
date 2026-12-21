@@ -45,7 +45,7 @@ export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 id={headingId} className="flex items-center gap-1.5 text-sm font-bold">
-            <Sparkles aria-hidden="true" size={14} className="text-[var(--brass)]" /> {copy.heading}
+            <Sparkles aria-hidden="true" size={14} className="text-[var(--brass-text)]" /> {copy.heading}
           </h2>
           <p className="text-xs text-[var(--muted)]"><time dateTime={release.date}>{formatDate(release.date)}</time></p>
         </div>
@@ -60,7 +60,7 @@ export default function WhatsNewPanel({ releases }: WhatsNewPanelProps) {
       </ul>
       <div className="flex flex-wrap gap-2 pt-1">
         <button type="button" onClick={dismiss}
-          className="min-h-11 px-4 py-2 rounded-xl bg-[var(--text)] text-[var(--bg)] text-sm font-semibold">
+          className="min-h-11 px-4 py-2 rounded-xl bg-[var(--text)] text-[var(--surface)] text-sm font-semibold">
           {copy.dismiss}
         </button>
         <button type="button" onClick={() => { dismiss(); requestWhatsNewHistory(); setActiveTab('help'); }}

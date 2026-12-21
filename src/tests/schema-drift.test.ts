@@ -14,7 +14,7 @@ describe('Schema drift & index consistency guard (database rules)', () => {
     const expectedWorkspaceKeys = [
       'id', 'uid', 'name', 'businessType', 'type', 'description', 'createdAt', 'updatedAt',
       'lockDate', 'lockedUntilDate', 'strategicAdvice', 'analyticalTopology', 'currency',
-      'defaultAccountMappings', 'isDemoLoaded', 'dateFormat', 'aiModel', 'matchingThreshold',
+      'defaultAccountMappings', 'isDemoLoaded', 'dateFormat', 'aiModel', 'aiAnswers', 'assistantWorldScope', 'matchingThreshold',
       'notifications', 'plan', 'billingCycle', 'concurrentUserLimit', 'activeUserCount',
       'maxSeats', 'seatCount', 'totalQueriesThisMonth', 'computeHardnessScore',
       'billingLedgerChain', 'apiQuotaTotalCentsUsed', 'apiQuotaMonthlyLimitCents',

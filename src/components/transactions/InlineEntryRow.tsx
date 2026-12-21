@@ -66,31 +66,31 @@ export default function InlineEntryRow() {
     }
   };
   const onKeyDown = (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); void save(); } };
-  const field = 'px-2 py-1.5 text-xs bg-[var(--ink)] border border-[var(--line)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--brass)]';
+  const field = 'px-2 py-1.5 text-xs bg-[var(--ink)] border border-[var(--line)] rounded-md text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-[var(--focus)]';
 
   return (
     <div role="group" aria-label="Add an entry" className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-[var(--line)] bg-[var(--surface)]">
       <label htmlFor={`${id}-date`} className="sr-only">Entry date</label>
-      <input id={`${id}-date`} type="date" value={date} onChange={e => setDate(e.target.value)} onKeyDown={onKeyDown} className={field} />
+      <input id={`${id}-date`} type="date" value={date} onChange={e => setDate(e.target.value)} onKeyDown={onKeyDown} className={['input-field', field].filter(Boolean).join(' ')} />
       <label htmlFor={`${id}-desc`} className="sr-only">What was it</label>
       <input id={`${id}-desc`} ref={descriptionRef} value={description} onChange={e => describe(e.target.value)} onKeyDown={onKeyDown}
-        placeholder="Add an entry: what was it?" list={`${id}-descs`} className={`${field} flex-1 min-w-[12rem]`} />
+        placeholder="Add an entry: what was it?" list={`${id}-descs`} className={`input-field ${field} flex-1 min-w-[12rem]`} />
       <datalist id={`${id}-descs`}>{descriptions.map(d => <option key={d} value={d} />)}</datalist>
       <label htmlFor={`${id}-amount`} className="sr-only">Amount</label>
       <input id={`${id}-amount`} inputMode="decimal" value={amount} onChange={e => { setAmount(e.target.value); setError(''); }} onKeyDown={onKeyDown}
-        placeholder="0.00" className={`${field} w-24 text-right tabular-nums`} />
+        placeholder="0.00" className={`input-field ${field} w-24 text-right tabular-nums`} />
       <label htmlFor={`${id}-dir`} className="sr-only">Money in or out</label>
-      <select id={`${id}-dir`} value={direction} onChange={e => { setDirection(e.target.value as 'in' | 'out'); setDirectionTouched(true); }} onKeyDown={onKeyDown} className={field}>
+      <select id={`${id}-dir`} value={direction} onChange={e => { setDirection(e.target.value as 'in' | 'out'); setDirectionTouched(true); }} onKeyDown={onKeyDown} className={['input-field', field].filter(Boolean).join(' ')}>
         <option value="out">Money out</option>
         <option value="in">Money in</option>
       </select>
       <label htmlFor={`${id}-cat`} className="sr-only">Category</label>
-      <select id={`${id}-cat`} value={categoryId} onChange={e => { setCategoryId(e.target.value); setCategoryTouched(true); setError(''); }} onKeyDown={onKeyDown} className={`${field} max-w-[14rem]`}>
+      <select id={`${id}-cat`} value={categoryId} onChange={e => { setCategoryId(e.target.value); setCategoryTouched(true); setError(''); }} onKeyDown={onKeyDown} className={`input-field ${field} max-w-[14rem]`}>
         <option value="">Category…</option>
         {choices.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
       </select>
       <label htmlFor={`${id}-bank`} className="sr-only">Bank account</label>
-      <select id={`${id}-bank`} value={bank?.id || ''} onChange={e => setBankId(e.target.value)} onKeyDown={onKeyDown} className={`${field} max-w-[12rem]`}>
+      <select id={`${id}-bank`} value={bank?.id || ''} onChange={e => setBankId(e.target.value)} onKeyDown={onKeyDown} className={`input-field ${field} max-w-[12rem]`}>
         {banks.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
       </select>
       <button type="button" disabled={saving} onClick={() => { void save(); }} aria-label="Add the entry"

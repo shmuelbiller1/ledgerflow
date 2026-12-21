@@ -162,10 +162,30 @@ export function taxCodeFromRate(rate: { id: string; name: string; rate?: number;
 export function customRateCode(percent: number, parts?: Array<TaxComponent> | null): TaxCode | null {
   if (!(percent > 0)) return null;
   const rate = percent > 0 && percent <= 1 ? percent * 100 : percent;
+  return percentRateCode(rate, parts, `Tax ${percent}%`);
+}
+
+/**
+ * A typed rate given as an explicit percent (0–100), with no fraction reinterpretation. Used
+ * where the value is already a percent (the free invoice maker), so 0.5 is 0.5% and not 50%.
+ */
+export function percentRateCode(percent: number, parts?: Array<TaxComponent> | null, name?: string): TaxCode | null {
+  if (!(percent > 0)) return null;
   const clean = (parts || []).filter(p => p && typeof p.name === 'string' && p.name && Number.isFinite(p.rate) && p.rate >= 0);
   const sum = clean.reduce((s, p) => s + p.rate, 0);
-  const components = clean.length && Math.abs(sum - rate) < 1e-6 ? clean.map(p => ({ ...p })) : [{ name: 'Tax', rate }];
-  return { id: 'custom', name: `Tax ${percent}%`, treatment: 'standard', components };
+  const components = clean.length && Math.abs(sum - percent) < 1e-6 ? clean.map(p => ({ ...p })) : [{ name: 'Tax', rate: percent }];
+  return { id: 'custom', name: name ?? `Tax ${percent}%`, treatment: 'standard', components };
+}
+
+/** The custom tax rate as the invoice form shows it: a stored fraction of 1% or less as its percent. */
+export function taxPercentShown(rate: number | undefined): number {
+  const r = Number(rate) || 0;
+  return r > 0 && r <= 1 ? Math.round(r * 100_000) / 1000 : r;
+}
+
+/** The typed custom tax percent in the form the invoice stores: 1% or less as its fraction. */
+export function taxPercentStored(pct: number): number {
+  return pct > 0 && pct <= 1 ? pct / 100 : pct;
 }
 
 export interface DocumentTotals extends TaxBreakdown {

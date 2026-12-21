@@ -85,7 +85,7 @@ from the translation rate shows up as `amount_mismatch`, not as a separate FX li
 
 Two other #1319 Phase 1A items (still open) will change this:
 - wiring rates from `src/server/services/freeFxRates.ts` into consolidation,
-- posting elimination entries with `consolidation.postEliminations`, including an FX difference line.
+- posting elimination entries with `consolidation.posteliminations`, including an FX difference line.
 
 ## Tested by
 

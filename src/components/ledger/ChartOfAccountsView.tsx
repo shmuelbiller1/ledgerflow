@@ -192,7 +192,7 @@ captionClassName={"sr-only"}
 tableClassName={"w-full border-collapse text-start text-xs min-w-[750px]"}
 headRowClassName={''}
 headerRowClassName={"border-b border-[var(--line)] bg-[var(--ink)]/70 text-[var(--muted)] font-bold uppercase tracking-wider"}
-bodyClassName={"divide-y divide-slate-100"}
+bodyClassName={"divide-y divide-[var(--line)]"}
 rows={(searchTerm === '' ? rows : accountGroupLayout(filteredFlat.map(account => ({...account,parentId:undefined})), byCode)).map((row) => { const account = row.member;
     const depth = row.depth;
     const hasChildren = row.hasChildren;
@@ -203,7 +203,7 @@ rowKey={({ account }) => account.id}
 rowHeaderClassName={'font-normal text-start'}
 rowClassName={({ depth, account }) => cn(
           "group hover:bg-[var(--ink)] transition-colors cursor-pointer border-b border-[var(--line)]",
-          depth > 0 && "bg-[var(--ink)]/20", focusedAccount === account.id && 'ring-2 ring-inset ring-[var(--brass)]'
+          depth > 0 && "bg-[var(--ink)]/20", focusedAccount === account.id && 'ring-2 ring-inset ring-[var(--focus)]'
         )}
 rowProps={({ account }) => ({ id: recordElementId('account', account.id), 'aria-current': focusedAccount === account.id ? 'true' : undefined })}
 emptyRow={accounts.length === 0 && !requestedAccount && !capped ? <tr>
@@ -236,10 +236,10 @@ columns={[
               onSave={v => saveAccountField(account, 'description', v)} className="text-xs text-[var(--muted)] mt-0.5 truncate max-w-md block" /></>) },
 { header: reportText('r.type', 'Type'), headClassName: "p-4 font-bold text-xs text-[var(--muted)]", className: "p-4", cell: ({ account }) => (<span className={cn(
               "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider border",
-              account.type === 'asset' ? "bg-blue-50 border-blue-100 text-blue-700" :
-              account.type === 'liability' ? "bg-amber-50 border-amber-100 text-amber-700" :
-              account.type === 'equity' ? "bg-purple-50 border-purple-100 text-purple-700" :
-              isIncomeAccount(account) ? "bg-emerald-50 border-emerald-100 text-emerald-700" : "bg-rose-50 border-rose-100 text-rose-700"
+              account.type === 'asset' ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--brass-text)]" :
+              account.type === 'liability' ? "bg-[var(--warn-soft)] border-[var(--warn-line)] text-[var(--warn)]" :
+              account.type === 'equity' ? "bg-[var(--brass-soft)] border-[var(--brass-line)] text-[var(--brass-text)]" :
+              isIncomeAccount(account) ? "bg-[var(--pos)]/10 border-[var(--pos)]/30 text-[var(--pos)]" : "bg-[var(--neg)]/10 border-[var(--neg)]/30 text-[var(--neg)]"
             )}>
               {account.type}
             </span>) },
@@ -256,14 +256,14 @@ columns={[
             </div></>) },
 { header: reportText('r.balance', 'Balance'), headClassName: "p-4 font-bold text-xs text-[var(--muted)] text-right", cellProps: ({ account }) => ({ "className": cn(
             "p-4 text-right font-bold font-mono text-xs tabular-nums",
-            account.balanceCents < 0 ? "text-rose-600" : "text-[var(--text)]"
+            account.balanceCents < 0 ? "text-[var(--neg)]" : "text-[var(--text)]"
           ) }), cell: ({ account }) => (formatCurrency(account.balanceCents)) },
 { header: <span className="sr-only">Actions</span>, headClassName: "p-4 w-10", className: "p-4 text-right relative", cell: ({ account }) => (<>{canEdit && <button aria-label={`Account options for ${account.name}`}
               onClick={(e) => {
                 e.stopPropagation();
                 setShowOptionsId(showOptionsId === account.id ? null : account.id);
               }}
-              className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] transition-colors rounded hover:bg-slate-100"
+              className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] transition-colors rounded hover:bg-[var(--surface)]"
             >
               <MoreVertical aria-hidden="true" size={14} />
             </button>}
@@ -299,7 +299,7 @@ columns={[
                         onDeleteAccount(account.id);
                         setShowOptionsId(null);
                       }}
-                      className="w-full flex items-center gap-2 px-3 py-2 text-rose-600 hover:bg-rose-50 rounded transition-all text-xs font-bold uppercase tracking-wider"
+                      className="w-full flex items-center gap-2 px-3 py-2 text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded transition-all text-xs font-bold uppercase tracking-wider"
                     >
                       <Trash2 aria-hidden="true" size={12} />
                       Delete

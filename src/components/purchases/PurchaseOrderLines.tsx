@@ -54,7 +54,7 @@ export default function PurchaseOrderLines({ po, canEdit, suggestions, onSave }:
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
                 list={`${ids}-items`}
-                className="w-full p-1 bg-[var(--surface)] border border-[var(--line)] rounded-md"
+                className="input-field w-full p-1 bg-[var(--surface)] border border-[var(--line)] rounded-md"
               />
               <datalist id={`${ids}-items`}>
                 {suggestions.map((x) => (
@@ -70,7 +70,7 @@ export default function PurchaseOrderLines({ po, canEdit, suggestions, onSave }:
                 step="any"
                 value={qty}
                 onChange={(e) => setQty(e.target.value)}
-                className="w-full p-1 bg-[var(--surface)] border border-[var(--line)] rounded-md text-right"
+                className="input-field w-full p-1 bg-[var(--surface)] border border-[var(--line)] rounded-md text-right"
               />
             </td>
             <td className={cell}>
@@ -82,7 +82,7 @@ export default function PurchaseOrderLines({ po, canEdit, suggestions, onSave }:
                 placeholder="0.00"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="w-full p-1 bg-[var(--surface)] border border-[var(--line)] rounded-md text-right font-mono"
+                className="input-field w-full p-1 bg-[var(--surface)] border border-[var(--line)] rounded-md text-right font-mono"
               />
             </td>
             <td colSpan={3} className={`${cell} text-[var(--muted)]`}>

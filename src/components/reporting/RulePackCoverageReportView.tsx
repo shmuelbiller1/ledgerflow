@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import ExpandableSection from '../ui/ExpandableSection';
 import {
   ruleCoverage, ruleCoverageCsvRows, RULE_COVERAGE_CSV_HEADERS, COVERAGE_KINDS, CORE_COVERAGE_KINDS,
   type CoverageKind,
@@ -58,16 +59,16 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.in-force-on', 'In force on')}
-        <input aria-label={reportText('r.rules-in-force-on-this-date', 'Rules in force on this date')} type="date" className={field} value={asOf} onChange={event => setAsOf(event.target.value)} />
+        <input aria-label={reportText('r.rules-in-force-on-this-date', 'Rules in force on this date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={asOf} onChange={event => setAsOf(event.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.country', 'Country')}
-        <select aria-label={reportText('r.country', 'Country')} className={field} value={country} onChange={event => setCountry(event.target.value)}>
+        <select aria-label={reportText('r.country', 'Country')} className={['input-field', field].filter(Boolean).join(' ')} value={country} onChange={event => setCountry(event.target.value)}>
           <option value="all">{reportText('r.all-countries', 'All countries')}</option>
           {countries.map(code => <option key={code} value={code}>{code}</option>)}
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.kind-of-rule', 'Kind of rule')}
-        <select aria-label={reportText('r.kind-of-rule', 'Kind of rule')} className={field} value={kind} onChange={event => setKind(event.target.value as CoverageKind | 'all')}>
+        <select aria-label={reportText('r.kind-of-rule', 'Kind of rule')} className={['input-field', field].filter(Boolean).join(' ')} value={kind} onChange={event => setKind(event.target.value as CoverageKind | 'all')}>
           <option value="all">{reportText('r.every-kind', 'Every kind')}</option>
           {COVERAGE_KINDS.map(k => <option key={k} value={k}>{kindName[k]}</option>)}
         </select>
@@ -104,8 +105,11 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
       ]} />
     {!rows.length && <p role="status" data-report-empty-state className="text-sm text-[var(--muted)]">{reportText('r.no-rule-in-the-packs-matches-these-filters', 'No rule in the packs matches these filters.')}</p>}
 
-    <details className="text-sm" data-il-special-areas>
-      <summary className="min-h-11 cursor-pointer">{reportText('r.israel-the-places-outside-the-ordinary-rate-a-99', 'Israel: the places outside the ordinary rate (A-99)')}</summary>
+    <ExpandableSection
+      title={reportText('r.israel-the-places-outside-the-ordinary-rate-a-99', 'Israel: the places outside the ordinary rate (A-99)')}
+      className="text-sm"
+      dataAttributes={{ 'data-il-special-areas': '' }}
+    >
       <p className="text-[var(--muted)]">
         {reportText('r.the-rows-the', 'The rows the')} <code>{CODE_NAMES.c0}</code> {reportText('r.pack-is-built-from-and-every-spelling-each-row-r', 'pack is built from, and every spelling each row recognises. The same recognition answers the line’s rate on the invoice, so a book written')} <bdi>{reportText('r.x-11', 'אילת')}</bdi> {reportText('r.and-a-book-written', 'and a book written')} <bdi>{CODE_NAMES.c1}</bdi> {reportText('r.are-one-place-here-and-a-place-this-table-does-n', 'are one place here, and a place this table does not state stays at the ordinary rate rather than being guessed into a special one. An exemption is not a zero rate: in Eilat the resident dealer charges no VAT and has no input credit. Nothing here files, posts or decides an eligibility question the law leaves to the authority.')}
       </p>
@@ -123,7 +127,7 @@ export default function RulePackCoverageReportView({ asOfDate = '' }: { asOfDate
       <p className="text-xs text-[var(--muted)]">
         {reportText('r.read-the-same-way-this-screen-reads-them-on', 'Read the same way this screen reads them on')} {asOf}: {'אילת, Eilat, eilat, Tel Aviv'.split(', ').map(name => <span key={name} className="me-3"><bdi>{name}</bdi> → <code>{ilVatAreaKeyFor(name) || reportText('r.ordinary', 'ordinary')}</code></span>)}
       </p>
-    </details>
+    </ExpandableSection>
 
     <p className="text-xs text-[var(--muted)]">
       {reportText('r.a-rule-of-the-four-the-queue-asks-about', 'A rule of the four the queue asks about (')}{CORE_COVERAGE_KINDS.map(k => kindName[k]).join(', ')}{reportText('r.is-counted-once-per-place-it-names-so-a-state-ru', ') is counted once per place it names, so a state rule is a place inside its country and a pack\'s federal rows stay a country row of their own. "Sources" counts the distinct authority pages behind that place — a place with one source is one page read, not fifty-one checks.')}

@@ -112,10 +112,10 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
             <p role="status" className="text-sm text-[var(--text)]">
               This pay period: {formatCurrency(period.grossPayCents)} gross, {formatCurrency(period.totalWithholdingCents)} taxes, {formatCurrency(total)} deducted, {formatCurrency(period.netPayCents)} net pay.
             </p>
-            {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+            {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
 
             {list.length === 0 && !employee.preTaxDeductionsCents ? <p className="text-[var(--muted)]">No deductions.</p> : (
-              <ul aria-label={`Deductions of ${employee.name}`} className="divide-y divide-neutral-100 border-y border-[var(--line)]">
+              <ul aria-label={`Deductions of ${employee.name}`} className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
                 {employee.preTaxDeductionsCents ? (
                   <li className="py-1.5">Pre-tax deductions: {formatCurrency(employee.preTaxDeductionsCents)} a pay period</li>
                 ) : null}
@@ -126,7 +126,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                       <span>
                         <span className="font-semibold">{d.name}</span> · {KIND_LABEL[d.kind]} · {describe(d)}
                         {line && line.cents < line.requestedCents && (
-                          <span className="block text-amber-700">This period takes {formatCurrency(line.cents)} of {formatCurrency(line.requestedCents)}: {d.kind === 'garnishment' ? 'the limit or the pay left allows no more' : 'not enough pay is left'}</span>
+                          <span className="block text-[var(--warn)]">This period takes {formatCurrency(line.cents)} of {formatCurrency(line.requestedCents)}: {d.kind === 'garnishment' ? 'the limit or the pay left allows no more' : 'not enough pay is left'}</span>
                         )}
                       </span>
                       {canWrite && (
@@ -145,27 +145,27 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                 <legend className="font-semibold text-[var(--text)]">Add a deduction</legend>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block">Name
-                    <input type="text" maxLength={60} value={name} onChange={e => setName(e.target.value)} placeholder="401(k), Health, Child support" className="mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
+                    <input type="text" maxLength={60} value={name} onChange={e => setName(e.target.value)} placeholder="401(k), Health, Child support" className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                   </label>
                   <label className="block">Kind
-                    <select value={kind} onChange={e => setKind(e.target.value as DeductionKind)} className="mt-1 w-full rounded-lg border border-[var(--line)] p-2">
+                    <select value={kind} onChange={e => setKind(e.target.value as DeductionKind)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2">
                       <option value="pre_tax">Pre-tax (401(k), health, HSA)</option>
                       <option value="post_tax">After-tax (Roth, dues)</option>
                       <option value="garnishment">Garnishment (court or agency order)</option>
                     </select>
                   </label>
                   <label className="block">How much
-                    <select value={how} onChange={e => setHow(e.target.value as 'amount' | 'percent')} className="mt-1 w-full rounded-lg border border-[var(--line)] p-2">
+                    <select value={how} onChange={e => setHow(e.target.value as 'amount' | 'percent')} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2">
                       <option value="amount">An amount each pay period</option>
                       <option value="percent">{kind === 'garnishment' ? 'A percent of disposable earnings' : 'A percent of gross pay'}</option>
                     </select>
                   </label>
                   <label className="block">{how === 'amount' ? 'Amount' : 'Percent'}
-                    <input type="number" min="0" step={how === 'amount' ? '0.01' : '0.5'} value={value} onChange={e => setValue(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
+                    <input type="number" min="0" step={how === 'amount' ? '0.01' : '0.5'} value={value} onChange={e => setValue(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                   </label>
                   {kind === 'garnishment' && (
                     <label className="block col-span-2">Most the order allows (% of disposable earnings: pay less taxes)
-                      <input type="number" min="1" max="65" step="1" value={limit} onChange={e => setLimit(e.target.value)} className="mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
+                      <input type="number" min="1" max="65" step="1" value={limit} onChange={e => setLimit(e.target.value)} className="input-field mt-1 w-full rounded-lg border border-[var(--line)] p-2" />
                     </label>
                   )}
                   {kind === 'pre_tax' && (
@@ -175,7 +175,7 @@ export function DeductionsCell({ employee, canWrite }: { employee: Employee; can
                     </label>
                   )}
                 </div>
-                <button type="button" disabled={busy} onClick={() => void add()} className="min-h-9 px-3 rounded-lg bg-neutral-900 text-white font-semibold disabled:opacity-50">Add</button>
+                <button type="button" disabled={busy} onClick={() => void add()} className="min-h-9 px-3 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">Add</button>
               </fieldset>
             )}
           </div>

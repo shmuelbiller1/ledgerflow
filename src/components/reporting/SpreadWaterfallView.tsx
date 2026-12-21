@@ -45,7 +45,7 @@ export default function SpreadWaterfallView({ startDate = '', endDate = '' }: { 
       </p>
       <label className="inline-flex items-center gap-2 text-sm">
         {reportText('r.show', 'Show')}
-        <select value={side} onChange={e => setSide(e.target.value as SpreadSide)} className="p-1 border border-[var(--line)] rounded bg-[var(--panel)]">
+        <select value={side} onChange={e => setSide(e.target.value as SpreadSide)} className="input-field p-1 border border-[var(--line)] rounded bg-[var(--panel)]">
           <option value="invoice">{reportText('r.income-invoices', 'Income (invoices)')}</option>
           <option value="bill">{reportText('r.expenses-bills', 'Expenses (bills)')}</option>
         </select>

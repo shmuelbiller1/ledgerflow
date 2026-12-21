@@ -196,7 +196,7 @@ function BudgetManager() {
       {/* Rule Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-8">
         <div>
-          <div className="flex items-center gap-2 text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest truncate mb-4">
+          <div className="flex items-center gap-2 text-xs font-black text-[var(--brass-text)] dark:text-[var(--brass-text)] uppercase tracking-widest truncate mb-4">
             <Target aria-hidden="true" size={14} />
             {budgetText('budgets.kicker', 'Resource Allocation Matrix')}
           </div>
@@ -208,7 +208,7 @@ function BudgetManager() {
         {canWriteBudget && (
           <button
             onClick={() => { resetBudgetDraft(); setIsAdding(true); }}
-            className="flex items-center gap-3 px-8 py-4 bg-slate-900 text-white rounded-[32px] text-xs font-medium uppercase tracking-wider hover:bg-slate-900/90 transition-all shadow-2xl"
+            className="flex items-center gap-3 px-8 py-4 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl text-xs font-medium uppercase tracking-wider hover:brightness-95/90 transition-all shadow-2xl"
           >
             <Plus aria-hidden="true" size={18} />
             {budgetText('budgets.define', 'Define Target')}
@@ -225,27 +225,27 @@ function BudgetManager() {
             <motion.div 
               key={b.id}
               whileHover={{ y: -5 }}
-              className="ledger-card p-4 md:p-8 rounded-[32px] relative overflow-hidden group border border-[var(--line)] hover:border-indigo-600/20 transition-all"
+              className="ledger-card p-4 md:p-8 rounded-xl relative overflow-hidden group border border-[var(--line)] hover:border-[var(--brass)]/20 transition-all"
             >
               <div className="absolute technical-grid inset-0 opacity-5 pointer-events-none" />
               
               <div className="flex items-center justify-between mb-8 relative z-10">
-                <div className="w-14 h-14 bg-slate-900 rounded-[32px] flex items-center justify-center text-white border border-white/5 shadow-2xl">
+                <div className="w-14 h-14 bg-[var(--contrast-bg)] rounded-xl flex items-center justify-center text-[var(--contrast-fg)] border border-white/5 shadow-2xl">
                   <Activity aria-hidden="true" size={28} />
                 </div>
                 <div className="flex items-center gap-2">
                   {isOver ? (
-                    <div className="px-4 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
+                    <div className="px-4 py-1.5 bg-[var(--neg)]/10 text-[var(--neg)] border border-[var(--neg)]/30 rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
                       <AlertCircle aria-hidden="true" size={12} />
                       {budgetText('budgets.critical', 'Critical Limit')}
                     </div>
                   ) : isWarning ? (
-                    <div className="px-4 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
+                    <div className="px-4 py-1.5 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-line)] rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
                       <Zap aria-hidden="true" size={12} />
                       {budgetText('budgets.warning', 'Warning Alert')}
                     </div>
                   ) : (
-                    <div className="px-4 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
+                    <div className="px-4 py-1.5 bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30 rounded-xl text-xs font-medium uppercase tracking-wider flex items-center gap-2">
                       <ShieldCheck aria-hidden="true" size={12} />
                       {budgetText('budgets.stable', 'Stable Allocation')}
                     </div>
@@ -264,7 +264,7 @@ function BudgetManager() {
                       setEditingBudget(b.id); setBudgetLabelId(budgetLabel(b)?.dimensionId || ''); setBudgetLabelValue(budgetLabel(b)?.value || '');
                       setIsAdding(true);
                     }}
-                    className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg p-2 text-[var(--muted)] hover:text-indigo-600 transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                    className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg p-2 text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                   >
                     <Edit2 aria-hidden="true" size={16} />
                   </button>
@@ -282,7 +282,7 @@ function BudgetManager() {
                         toast.success(budgetText('budgets.deleted', 'Budget deleted'));
                       }
                     }}
-                    className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg p-2 text-[var(--muted)] hover:text-rose-500 transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                    className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg p-2 text-[var(--muted)] hover:text-[var(--neg)] transition-colors opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                   >
                     <Trash2 aria-hidden="true" size={16} />
                   </button>
@@ -314,16 +314,16 @@ function BudgetManager() {
                     transition={{ duration: 1, ease: "easeOut" }}
                     className={cn(
                       "absolute inset-y-0 left-0 transition-colors",
-                      isOver ? "bg-rose-500 shadow-[0_0_15px_#f43f5e]" : 
-                      isWarning ? "bg-amber-500 shadow-[0_0_15px_#f59e0b]" : 
-                      "bg-indigo-600 shadow-[0_0_15px_#10b981]"
+                      isOver ? "bg-[var(--neg)] shadow-[0_0_15px_var(--muted)]" : 
+                      isWarning ? "bg-[var(--warn)] shadow-[0_0_15px_var(--muted)]" : 
+                      "bg-[var(--brass)] shadow-[0_0_15px_var(--muted)]"
                     )}
                   />
                 </div>
 
                 <div className="flex justify-between items-center text-xs font-medium uppercase tracking-wider">
                   <span className={cn(
-                    isOver ? "text-rose-700 dark:text-rose-400" : isWarning ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-400"
+                    isOver ? "text-[var(--neg)] dark:text-[var(--neg)]" : isWarning ? "text-[var(--warn)] dark:text-[var(--warn)]" : "text-[var(--pos)] dark:text-[var(--pos)]"
                   )}>
                     {budgetText('budgets.utilization', '{percent}% Capacity Utilization', { percent: b.percentUsed.toFixed(1) })}
                   </span>
@@ -383,20 +383,20 @@ function BudgetManager() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={closeBudgetModal}
-              className="absolute inset-0 bg-slate-900/80 backdrop-blur-xl"
+              className="absolute inset-0 bg-[var(--surface)]/80 backdrop-blur-xl"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 30 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 30 }}
-              className="relative w-full max-w-xl bg-[var(--ink)] rounded-[32px] shadow-2xl border border-[var(--line)] overflow-hidden p-12"
+              className="relative w-full max-w-xl bg-[var(--ink)] rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden p-12"
             >
               <div className="flex items-center justify-between mb-10">
                  <div>
                     <h2 id={overlayTitleId} className="text-2xl md:text-4xl font-black text-[var(--text)] tracking-tight uppercase italic">{budgetText('budgets.dialog.title', 'Define Objective')}</h2>
                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.3em] mt-1">{budgetText('budgets.dialog.subtitle', 'Operational Resource Allocation')}</p>
                  </div>
-                 <button onClick={closeBudgetModal} aria-label={budgetText('budgets.dialog.close', 'Close budget dialog')} className="w-12 h-12 bg-[var(--ink)] rounded-[32px] flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-all rotate-45 border border-[var(--line)]">
+                 <button onClick={closeBudgetModal} aria-label={budgetText('budgets.dialog.close', 'Close budget dialog')} className="w-12 h-12 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-all rotate-45 border border-[var(--line)]">
                     <Plus aria-hidden="true" size={24} />
                  </button>
               </div>
@@ -412,7 +412,7 @@ function BudgetManager() {
                       value={newBudget.targetId}
                       onChange={(e) => setNewBudget({ ...newBudget, targetId: e.target.value })}
                       placeholder={budgetText('budgets.field.accountPlaceholder', 'Select Protocol Node...')}
-                      className="w-full px-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-4 focus:ring-indigo-600/10 focus:border-indigo-600 transition-all font-black text-[var(--text)] uppercase tracking-widest"
+                      className="input-field w-full px-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-4 focus:ring-[var(--focus)]/10 focus:border-[var(--focus)] transition-all font-black text-[var(--text)] uppercase tracking-widest"
                     />
                     <datalist id={`${formId}-account-list`}>
                       {accounts.map((acc) => (
@@ -426,7 +426,7 @@ function BudgetManager() {
                   <div className="space-y-2">
                     <label htmlFor={`${formId}-amount`} className="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate">{budgetText('budgets.field.amount', 'Target Magnitude ($)')}</label>
                     <div className="relative">
-                      <DollarSign aria-hidden="true" className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-500/30" size={16} />
+                      <DollarSign aria-hidden="true" className="absolute left-6 top-1/2 -translate-y-1/2 text-[var(--muted)]/30" size={16} />
                       <input 
                         id={`${formId}-amount`}
                         type="number" 
@@ -434,7 +434,7 @@ function BudgetManager() {
                         required
                         value={minorToMajor(newBudget.amountCents, budgetCurrency)}
                         onChange={(e) => setNewBudget({ ...newBudget, amountCents: TruthEngine.parseAmountToCents(e.target.value || '0', budgetCurrency) })}
-                        className="w-full pl-12 pr-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-4 focus:ring-indigo-600/10 focus:border-indigo-600 transition-all font-mono font-black text-[var(--text)] text-right text-xl"
+                        className="input-field w-full pl-12 pr-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-4 focus:ring-[var(--focus)]/10 focus:border-[var(--focus)] transition-all font-mono font-black text-[var(--text)] text-right text-xl"
                       />
                     </div>
                   </div>
@@ -443,7 +443,7 @@ function BudgetManager() {
                       <select 
                         value={newBudget.period}
                         onChange={(e) => setNewBudget({ ...newBudget, period: e.target.value })}
-                        className="w-full px-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-4 focus:ring-indigo-600/10 focus:border-indigo-600 transition-all font-black text-[var(--text)] appearance-none cursor-pointer uppercase tracking-widest"
+                        className="input-field w-full px-8 py-5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-4 focus:ring-[var(--focus)]/10 focus:border-[var(--focus)] transition-all font-black text-[var(--text)] appearance-none cursor-pointer uppercase tracking-widest"
                       >
                         <option value="monthly">{budgetText('budgets.field.monthly', 'Monthly Cycle')}</option>
                         <option value="quarterly">{budgetText('budgets.field.quarterly', 'Quarterly Cycle')}</option>
@@ -457,7 +457,7 @@ function BudgetManager() {
                   <div className="grid grid-cols-2 gap-8">
                     <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate" label={budgetText('budgets.field.label', 'Label (optional)')}>
                       <select value={budgetLabelId} onChange={e => { setBudgetLabelId(e.target.value); setBudgetLabelValue(''); }}
-                        className="w-full min-h-11 px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
+                        className="input-field w-full min-h-11 px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
                         <option value="">{budgetText('budgets.field.none', 'None')}</option>
                         {labelDefs.map(d => <option key={d.id} value={d.id}>{displayDimensionName(d)}</option>)}
                       </select>
@@ -465,7 +465,7 @@ function BudgetManager() {
                     {budgetLabelId && (
                       <Labelled labelClassName="block text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate" label={budgetText('budgets.field.labelValue', 'Label value')}>
                         <select value={budgetLabelValue} onChange={e => setBudgetLabelValue(e.target.value)}
-                          className="w-full min-h-11 px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
+                          className="input-field w-full min-h-11 px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-2xl text-[var(--text)]">
                           <option value="">{budgetText('budgets.field.choose', 'Choose…')}</option>
                           {labelNodes.map(n => <option key={n.id} value={n.id}>{n.description}</option>)}
                         </select>
@@ -478,14 +478,14 @@ function BudgetManager() {
                   <button 
                     type="button"
                     onClick={closeBudgetModal}
-                    className="flex-1 py-5 bg-[var(--ink)] text-[var(--muted)] rounded-[32px] text-xs font-black uppercase tracking-[0.3em] hover:opacity-100 transition-all"
+                    className="flex-1 py-5 bg-[var(--ink)] text-[var(--muted)] rounded-xl text-xs font-black uppercase tracking-[0.3em] hover:opacity-100 transition-all"
                   >
                     {budgetText('budgets.abort', 'Abort')}
                   </button>
                   <AsyncButton 
                     type="submit"
                     loadingText={budgetText('budgets.saving', 'Saving...')}
-                    className="flex-[2] py-5 bg-slate-900 text-white rounded-[32px] text-xs font-black uppercase tracking-[0.3em] hover:translate-y-[-2px] transition-all shadow-2xl"
+                    className="flex-[2] py-5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl text-xs font-black uppercase tracking-[0.3em] hover:translate-y-[-2px] transition-all shadow-2xl"
                   >
                     {budgetText('budgets.confirm', 'Confirm Allocation')}
                   </AsyncButton>

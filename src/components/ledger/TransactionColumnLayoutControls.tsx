@@ -10,7 +10,7 @@ export function TransactionColumnLayoutControls({ layout, setWidth, move, reset 
       const position = layout.order.indexOf(id);
       return <div key={id} className="flex flex-wrap items-center gap-2 py-1">
         <label className="flex flex-1 items-center gap-2 text-xs">{label} width
-          <input type="number" aria-label={`${label} width in pixels`} min={64} max={600} step={8} key={`${id}:${layout.widths[id] ?? 'auto'}`} defaultValue={layout.widths[id] ?? ''} placeholder="Auto" onBlur={event => setWidth(id, event.target.value ? Number(event.target.value) : Number.NaN)} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} className="min-h-11 w-20 rounded border border-[var(--line)] bg-[var(--surface)] px-2" />
+          <input type="number" aria-label={`${label} width in pixels`} min={64} max={600} step={8} key={`${id}:${layout.widths[id] ?? 'auto'}`} defaultValue={layout.widths[id] ?? ''} placeholder="Auto" onBlur={event => setWidth(id, event.target.value ? Number(event.target.value) : Number.NaN)} onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} className="input-field min-h-11 w-20 rounded border border-[var(--line)] bg-[var(--surface)] px-2" />
         </label>
         {id !== 'actions' && <><button type="button" aria-label={`Move ${label} left`} disabled={position <= 1} onClick={() => move(id, -1)} className="min-h-11 min-w-11 rounded border border-[var(--line)] disabled:opacity-40">←</button><button type="button" aria-label={`Move ${label} right`} disabled={position >= layout.order.length - 2} onClick={() => move(id, 1)} className="min-h-11 min-w-11 rounded border border-[var(--line)] disabled:opacity-40">→</button></>}
       </div>;

@@ -1,0 +1,5 @@
+# Registry status-honesty conflict affecting #1431 CI
+
+The merge of current main brought overrides in `docs/open-registry-overrides.json` that conflict with `scripts/open-registry.test.mjs`'s existing status-honesty gate. The three FOR_YOU approval-default questions were marked done despite the 21 Nov source update saying the Settings field remained unfinished. This branch changes only those three to needs-verification, preserving the previous review note and explicitly documenting the conflict; no gate was weakened.
+
+After that, the next assertion fails for 25 non-FOR_YOU rows: OPEN-009, 010, 011, 048, 051, 052, 071–077, 082, 083, 085, 088, 089, 119, 326, 345, 346, 1411, 1412 and 1510. Their manually reviewed done overrides came from main commit 7f2a25e, but the gate requires a source tick, closed GitHub issue or verified FOR_YOU PR. These are outside #1423; please reconcile the review evidence and source statuses with the gate rather than stamping or weakening it here. This message does not independently verify or reopen the underlying findings.

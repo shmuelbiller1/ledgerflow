@@ -42,16 +42,16 @@ export default function BankLineDetailsExport() {
   if (!current || !ownLines.length) return null;
   if (!ready) {
     if (!health.failedKeys.length) return null;
-    return <p role="status" data-testid="bank-line-details-unavailable" className="text-sm text-slate-600">
+    return <p role="status" data-testid="bank-line-details-unavailable" className="text-sm text-[var(--muted)]">
       {text('note.bankLineDetailsUnavailable', 'The bank line details file is not available until the bank lines and accounts load again.')}
     </p>;
   }
   return <div className="flex w-fit max-w-full flex-wrap items-center gap-2">
     <button type="button" onClick={download}
-      className="min-h-11 px-4 py-2 bg-white hover:bg-neutral-50 text-neutral-800 text-xs font-bold rounded-xl border border-neutral-200 transition-all flex items-center gap-2 shadow-xs cursor-pointer">
+      className="min-h-11 px-4 py-2 bg-[var(--panel)] hover:bg-[var(--surface)] text-[var(--text)] text-xs font-bold rounded-xl border border-[var(--line)] transition-all flex items-center gap-2 shadow-xs cursor-pointer">
       <Download className="h-4 w-4" aria-hidden="true" />
       <span>{text('action.exportBankLineDetails', 'Export bank line details')}</span>
     </button>
-    <CappedCollectionsNote testId="bank-line-details-capped" keys={['bankLines']} what="the bank line details file" className="w-full text-sm text-slate-600" />
+    <CappedCollectionsNote testId="bank-line-details-capped" keys={['bankLines']} what="the bank line details file" className="w-full text-sm text-[var(--muted)]" />
   </div>;
 }

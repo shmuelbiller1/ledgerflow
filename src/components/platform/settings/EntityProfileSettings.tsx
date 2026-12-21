@@ -21,6 +21,10 @@ const TEXT = {
   short: ['The legal name, tax ids, registered address and logo of these books and of each label value. This is the entity’s own registry record: it is not a fact, not document branding, and saving it posts nothing, verifies nothing and files nothing. Only owners and accountants can change a profile here.', 'השם המשפטי, מספרי המס, כתובת הרישום והלוגו של הספרים ושל כל ערך תווית. זהו רישום הרישום של הישות עצמה: אינו עובדה ואינו מיתוג מסמכים, והשמירה אינה מפרסמת, מאשרת או מגישה דבר. רק בעלים ורואי חשבון יכולים לשנות פרופיל כאן.'],
   entity: ['Entity', 'ישות'],
   theBooks: ['The books', 'הספרים'],
+  parent: ['Parent company', 'חברת אם'],
+  noParent: ['No parent company', 'ללא חברת אם'],
+  parentWorkspaceId: ['Parent company workspace ID (Path A)', 'מזהה סביבת העבודה של חברת האם (מסלול א׳)'],
+  parentWorkspaceHint: ['Informational only; it does not grant access or join this book to a consolidation group.', 'מידע בלבד; אינו מעניק גישה ואינו מצרף את הספרים לקבוצת איחוד.'],
   legalName: ['Legal name', 'שם משפטי'],
   taxIds: ['Tax ids', 'מספרי מס'],
   address: ['Registered address', 'כתובת רשומה'],
@@ -115,7 +119,7 @@ function ScopedEntityProfiles() {
   }
   /** One address line of the form — the six address inputs share this. */
   const addressInput = (draft: EntityProfile, key: keyof NonNullable<EntityProfile['address']>, label: string, id: string, max: number) => (
-    <label className="block text-xs">{label}<input className={field} data-testid={id}
+    <label className="block text-xs">{label}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid={id}
       value={String(draft.address?.[key] ?? '')} maxLength={max}
       onChange={event => changeAddress({ [key]: event.target.value || undefined } as Partial<NonNullable<EntityProfile['address']>>)} /></label>
   );
@@ -194,23 +198,26 @@ function ScopedEntityProfiles() {
   return <section aria-label={copy.title} data-testid="entity-profiles" className="space-y-4 p-4 min-w-0"><h2>{copy.title}</h2>
     <p>{copy.short}</p>
     {truncated && <p role="status">{copy.truncated}</p>}
-    <label className="block">{copy.entity}<select className={field} data-testid="entity-profile-select" value={target} disabled={Boolean(editing)} onChange={event => setTarget(event.target.value)}>{targets.map(key => <option key={key} value={key}>{key === 'books' ? copy.theBooks : `${names.get(key) || key} (${key})`}</option>)}</select></label>
+    <label className="block">{copy.entity}<select className={['input-field', field].filter(Boolean).join(' ')} data-testid="entity-profile-select" value={target} disabled={Boolean(editing)} onChange={event => setTarget(event.target.value)}>{targets.map(key => <option key={key} value={key}>{key === 'books' ? copy.theBooks : `${names.get(key) || key} (${key})`}</option>)}</select></label>
     <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2" data-testid="entity-profile-view">
+      <div><dt className="font-semibold">{copy.parent}</dt><dd data-testid="entity-parent-company"><bdi dir="auto">{selected.parentEntityKey ? names.get(selected.parentEntityKey) || selected.parentEntityKey : selected.parentCompanyWorkspaceId || copy.notSet}</bdi></dd></div>
       <div><dt className="font-semibold">{copy.legalName}</dt><dd data-testid="entity-legal-name"><bdi dir="auto">{selected.legalName || copy.notSet}</bdi></dd></div>
       <div><dt className="font-semibold">{copy.taxIds}</dt><dd data-testid="entity-tax-ids"><bdi dir="auto">{taxIdsText || copy.notSet}</bdi></dd></div>
       <div><dt className="font-semibold">{copy.address}</dt><dd data-testid="entity-address"><bdi dir="auto">{addressText || copy.notSet}</bdi></dd></div>
-      <div><dt className="font-semibold">{copy.logo}</dt><dd data-testid="entity-logo">{selected.logoDataUrl ? <img src={selected.logoDataUrl} alt={copy.logo} className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-white p-1" /> : copy.notSet}</dd></div>
+      <div><dt className="font-semibold">{copy.logo}</dt><dd data-testid="entity-logo">{selected.logoDataUrl ? <img src={selected.logoDataUrl} alt={copy.logo} className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-[var(--panel)] p-1" /> : copy.notSet}</dd></div>
     </dl>
     {!editing && canEdit && <button type="button" onClick={() => edit(target)} data-testid="entity-profile-edit" className="min-h-11 border rounded px-3">{copy.edit}</button>}
     {editing && <form onSubmit={event => { event.preventDefault(); void save(); }} aria-label={copy.edit} data-testid="entity-profile-form" className="rounded border p-3 space-y-3">
       <p><bdi>{editing.target}</bdi> — {copy.formHint}</p>
       <fieldset disabled={busy || !canEdit} className="space-y-3"><legend className="sr-only">{copy.title}</legend>
-        <label className="block">{copy.legalNameLabel}<input className={field} data-testid="entity-legal-name-input" value={editing.draft.legalName || ''} maxLength={200} placeholder={copy.legalNameHint} onChange={event => change({ ...editing.draft, legalName: event.target.value || undefined })} /></label>
+        <label className="block">{copy.parent}<select className={['input-field', field].filter(Boolean).join(' ')} data-testid="entity-parent-company-input" value={editing.draft.parentEntityKey || ''} onChange={event => change({ ...editing.draft, parentEntityKey: event.target.value || undefined })}><option value="">{copy.noParent}</option>{targets.filter(key => key !== 'books' && key !== editing.target).map(key => <option key={key} value={key}>{names.get(key) || key}</option>)}</select></label>
+        <label className="block">{copy.parentWorkspaceId}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid="entity-parent-workspace-id-input" value={editing.draft.parentCompanyWorkspaceId || ''} maxLength={200} onChange={event => change({ ...editing.draft, parentCompanyWorkspaceId: event.target.value || undefined })} /><span className="text-xs text-[var(--muted)]">{copy.parentWorkspaceHint}</span></label>
+        <label className="block">{copy.legalNameLabel}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid="entity-legal-name-input" value={editing.draft.legalName || ''} maxLength={200} placeholder={copy.legalNameHint} onChange={event => change({ ...editing.draft, legalName: event.target.value || undefined })} /></label>
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.taxIds} ({copy.taxIdRows((editing.draft.taxIds || []).length)})</legend>
           {(editing.draft.taxIds || []).map((taxId, rowIndex) => <div key={editing.rowKeys[rowIndex]} className="grid grid-cols-1 sm:grid-cols-[100px_150px_1fr_auto] gap-2" data-testid={`entity-tax-id-row-${rowIndex}`}>
-            <label className="block text-xs">{copy.country}<input className={field} data-testid={`entity-tax-id-country-${rowIndex}`} value={taxId.country} maxLength={2} placeholder="IL" onChange={event => setTaxId(rowIndex, { country: event.target.value.toUpperCase() })} /></label>
-            <label className="block text-xs">{copy.kind}<select className={field} data-testid={`entity-tax-id-kind-${rowIndex}`} value={taxId.kind} onChange={event => setTaxId(rowIndex, { kind: event.target.value as TaxIdKind })}>{TAX_ID_KINDS.map(kind => <option key={kind} value={kind}>{TAX_ID_KIND_LABELS[kind][language === 'he' ? 'he' : 'en']}</option>)}</select></label>
-            <label className="block text-xs">{copy.value}<input className={field} data-testid={`entity-tax-id-value-${rowIndex}`} value={taxId.value} maxLength={64} onChange={event => setTaxId(rowIndex, { value: event.target.value })} /></label>
+            <label className="block text-xs">{copy.country}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-country-${rowIndex}`} value={taxId.country} maxLength={2} placeholder="IL" onChange={event => setTaxId(rowIndex, { country: event.target.value.toUpperCase() })} /></label>
+            <label className="block text-xs">{copy.kind}<select className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-kind-${rowIndex}`} value={taxId.kind} onChange={event => setTaxId(rowIndex, { kind: event.target.value as TaxIdKind })}>{TAX_ID_KINDS.map(kind => <option key={kind} value={kind}>{TAX_ID_KIND_LABELS[kind][language === 'he' ? 'he' : 'en']}</option>)}</select></label>
+            <label className="block text-xs">{copy.value}<input className={['input-field', field].filter(Boolean).join(' ')} data-testid={`entity-tax-id-value-${rowIndex}`} value={taxId.value} maxLength={64} onChange={event => setTaxId(rowIndex, { value: event.target.value })} /></label>
             <button type="button" onClick={() => setEditing({ ...editing, draft: { ...editing.draft, taxIds: (editing.draft.taxIds || []).filter((_, i) => i !== rowIndex) }, rowKeys: editing.rowKeys.filter((_, i) => i !== rowIndex) })} data-testid={`entity-tax-id-remove-${rowIndex}`} className="min-h-11 border rounded px-3 text-xs">{copy.remove}</button>
           </div>)}
           <button type="button" disabled={(editing.draft.taxIds || []).length >= 10} onClick={() => setEditing({ ...editing, draft: { ...editing.draft, taxIds: [...(editing.draft.taxIds || []), { country: '', kind: 'vat', value: '' }] }, rowKeys: [...editing.rowKeys, crypto.randomUUID()] })} data-testid="entity-tax-id-add" className="min-h-11 border rounded px-3 text-xs">{copy.addTaxId}</button>
@@ -227,7 +234,7 @@ function ScopedEntityProfiles() {
         </fieldset>
         <fieldset className="rounded border p-2 space-y-2"><legend className="text-xs font-semibold">{copy.logoLegend}</legend>
           <input type="file" accept="image/png,image/jpeg" data-testid="entity-logo-input" className="text-xs" onChange={event => pickLogo(event.target.files?.[0])} />
-          {editing.draft.logoDataUrl && <div className="flex items-center gap-2"><img src={editing.draft.logoDataUrl} alt={`${copy.logo} preview`} data-testid="entity-logo-preview" className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-white p-1" /><button type="button" onClick={() => change({ ...editing.draft, logoDataUrl: undefined })} data-testid="entity-logo-remove" className="min-h-11 border rounded px-3 text-xs">{copy.removeLogo}</button></div>}
+          {editing.draft.logoDataUrl && <div className="flex items-center gap-2"><img src={editing.draft.logoDataUrl} alt={`${copy.logo} preview`} data-testid="entity-logo-preview" className="max-h-10 max-w-[140px] border border-[var(--line)] rounded bg-[var(--panel)] p-1" /><button type="button" onClick={() => change({ ...editing.draft, logoDataUrl: undefined })} data-testid="entity-logo-remove" className="min-h-11 border rounded px-3 text-xs">{copy.removeLogo}</button></div>}
         </fieldset>
         <button type="submit" data-testid="entity-profile-save" className="min-h-11 border rounded px-3">{busy ? copy.saving : copy.save}</button>
       </fieldset>

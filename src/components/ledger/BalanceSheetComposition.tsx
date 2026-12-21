@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import ExpandableSection from '../ui/ExpandableSection';
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import type { ChartAccount } from '../../types';
 import type { ServerBalanceSheetData } from '../../hooks/useFinancialReporting';
@@ -42,10 +43,15 @@ export default function BalanceSheetComposition(props: BalanceSheetCompositionPr
   const reportText = useReportText();
   const [open, setOpen] = useState(false);
   return (
-    <details className="border border-[var(--line)] rounded-xl bg-[var(--panel)]" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary className="min-h-11 px-4 flex items-center cursor-pointer font-semibold">{reportText('r.bs-composition-summary', 'Composition chart')}</summary>
+    <ExpandableSection
+      title={reportText('r.bs-composition-summary', 'Composition chart')}
+      open={open}
+      onOpenChange={setOpen}
+      className="bg-[var(--panel)]"
+      bodyClassName="p-0"
+    >
       {open && <Composition {...props} />}
-    </details>
+    </ExpandableSection>
   );
 }
 

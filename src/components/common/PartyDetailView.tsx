@@ -148,41 +148,41 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
       banner={<>{dataNotice}{!totalsReady && <p role="status" className="rounded-xl border border-[var(--line)] p-3 text-sm">Related documents or payments are still loading, failed, or are incomplete. Totals are unavailable and the lists below are only a preview.</p>}</>}
       related={
         <>
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
-          <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2 text-sm">
-              <FileText className="w-4 h-4 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+        <div className="bg-[var(--panel)] rounded-xl border border-[var(--line)] overflow-hidden flex flex-col">
+          <div className="p-4 border-b border-[var(--line)] flex items-center justify-between">
+            <h2 className="font-bold text-[var(--text)] flex items-center gap-2 text-sm">
+              <FileText className="w-4 h-4 text-[var(--brass-text)] dark:text-[var(--brass-text)]" aria-hidden="true" />
               {config.documentPlural} ({documents.length})
             </h2>
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 overflow-y-auto max-h-[380px]">
+          <div className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
             {documents.map(document => {
               const isOverdue = outstandingBaseCents(document, side, baseCurrency) > 0 && daysOverdue(document, today) > 0;
               // calculateAmountDue is in the document's own currency; the cards above use base currency.
               const outstanding = outstandingBaseCents(document, side, baseCurrency) > 0 ? calculateAmountDue(document) : 0;
               return (
-                <div key={document.id} className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors flex items-center justify-between">
+                <div key={document.id} className="p-4 hover:bg-[var(--elevated)]/30 transition-colors flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-slate-900 dark:text-white text-sm">
+                      <span className="font-semibold text-[var(--text)] text-sm">
                         #{document.number || document.id.slice(0, 8).toUpperCase()}
                       </span>
                       <span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
                         document.status === 'paid'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-[var(--pos)]/10 text-[var(--pos)]'
                           : isOverdue
-                            ? 'bg-rose-100 text-rose-800'
-                            : 'bg-amber-100 text-amber-800'
+                            ? 'bg-[var(--neg)]/10 text-[var(--neg)]'
+                            : 'bg-[var(--warn-soft)] text-[var(--warn)]'
                       }`}>
                         {document.status || 'Pending'}
                       </span>
                     </div>
-                    <div className="text-xs text-[var(--muted)] dark:text-slate-400 mt-1">
+                    <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1">
                       Date: {document.date?.slice(0, 10)} | Due: {document.dueDate?.slice(0, 10) || 'N/A'}
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-mono font-bold text-slate-900 dark:text-white text-sm">
+                    <div className="font-mono font-bold text-[var(--text)] text-sm">
                       {formatCurrency(document.amountCents || 0, document.currency)}
                     </div>
                     <div className="text-xs text-[var(--muted)] mt-0.5">
@@ -193,38 +193,38 @@ export function PartyDetailView({ partyId, side, onBack, onNewDocument, scopedLi
               );
             })}
             {documents.length === 0 && (
-              <div className="p-8 text-center text-[var(--muted)] dark:text-slate-400">{totalsReady ? config.detail.emptyDocuments : 'No documents in the loaded preview.'}</div>
+              <div className="p-8 text-center text-[var(--muted)] dark:text-[var(--faint)]">{totalsReady ? config.detail.emptyDocuments : 'No documents in the loaded preview.'}</div>
             )}
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
-          <div className="p-4 border-b border-slate-200 dark:border-slate-800">
-            <h2 className="font-bold text-slate-900 dark:text-white flex items-center gap-2 text-sm">
-              <DollarSign className="w-4 h-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+        <div className="bg-[var(--panel)] rounded-xl border border-[var(--line)] overflow-hidden flex flex-col">
+          <div className="p-4 border-b border-[var(--line)]">
+            <h2 className="font-bold text-[var(--text)] flex items-center gap-2 text-sm">
+              <DollarSign className="w-4 h-4 text-[var(--pos)]" aria-hidden="true" />
               {config.detail.paymentsHeading} ({partyPayments.length})
             </h2>
           </div>
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 overflow-y-auto max-h-[380px]">
+          <div className="divide-y divide-[var(--line)] overflow-y-auto max-h-[380px]">
             {partyPayments.map(payment => (
-              <div key={payment.id} className="p-4 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors flex items-center justify-between">
+              <div key={payment.id} className="p-4 hover:bg-[var(--elevated)]/30 transition-colors flex items-center justify-between">
                 <div>
-                  <div className="font-semibold text-slate-900 dark:text-white text-sm">
+                  <div className="font-semibold text-[var(--text)] text-sm">
                     {payment.reference ? `Ref: ${payment.reference}` : `Payment ${payment.id.slice(0, 8).toUpperCase()}`}
                   </div>
-                  <div className="text-xs text-[var(--muted)] dark:text-slate-400 mt-1">
+                  <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)] mt-1">
                     Date: {payment.date?.slice(0, 10)} | Method: {payment.method.replace('_', ' ')}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-sm">
+                  <div className="font-mono font-bold text-[var(--pos)] text-sm">
                     {config.detail.paymentSign}{formatCurrency(payment.amountCents || 0, payment.currency)}
                   </div>
                 </div>
               </div>
             ))}
             {partyPayments.length === 0 && (
-              <div className="p-8 text-center text-[var(--muted)] dark:text-slate-400">{totalsReady ? config.detail.emptyPayments : 'No payments in the loaded preview.'}</div>
+              <div className="p-8 text-center text-[var(--muted)] dark:text-[var(--faint)]">{totalsReady ? config.detail.emptyPayments : 'No payments in the loaded preview.'}</div>
             )}
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { readUnsavedCodesFlag, writeUnsavedCodesFlag } from '../../../lib/recoveryCodesReminder';
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
@@ -8,6 +9,7 @@ import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useTransactionActions } from '../../../hooks/useTransactionActions';
 import { multiFactor, TotpMultiFactorGenerator, type TotpSecret } from '../../../lib/db/auth';
+import { totpDigits } from '../../../lib/totpCode';
 import { auth } from '../../../firebase';
 import { toast } from 'sonner';
 import { RequireRole } from '../../ui/RequireRole';
@@ -15,7 +17,8 @@ import { useUIStore } from '../../../stores/useUIStore';
 import RetentionSettingsPanel from './RetentionSettingsPanel';
 import { retentionFor } from '../../../lib/retentionPolicy';
 import AsyncButton from '../../ui/AsyncButton';
-import RecoveryCodesPanel from './RecoveryCodesPanel';
+import RecoveryCodesPanel, { RecoveryCodesList } from './RecoveryCodesPanel';
+import { recoveryCodesCall } from './recoveryCodesApi';
 import PasskeySettings from './PasskeySettings';
 import RequireTwoStepPanel from './RequireTwoStepPanel';
 import TwoPersonRulePanel from './TwoPersonRulePanel';
@@ -73,7 +76,7 @@ export function RecentSignInsSection() {
         </p>
       </div>
       {!available ? <p className="text-xs text-[var(--muted)]">Sign in to view account activity.</p> : current?.error ? (
-        <p role="alert" className="text-xs text-rose-600">Could not load sign-in activity: {current.error} <button type="button" className="min-h-11 underline" onClick={() => setAttempt(a => a + 1)}>Retry loading activity</button></p>
+        <p role="alert" className="text-xs text-[var(--neg)]">Could not load sign-in activity: {current.error} <button type="button" className="min-h-11 underline" onClick={() => setAttempt(a => a + 1)}>Retry loading activity</button></p>
       ) : !audits ? <p role="status" className="text-xs text-[var(--muted)]">Loading account activity…</p> : audits.length > 0 ? (
         <ul className="divide-y divide-[var(--line)] text-xs">
           {audits.slice(0, 8).map(entry => (
@@ -91,14 +94,14 @@ export function RecentSignInsSection() {
 }
 
 /** Personal account settings: independent of the user's workspace role. */
-export function TwoStepLoginSettings() {
+export function TwoStepLoginSettings({ onRecoveryCodesPending }: { onRecoveryCodesPending?: (pending: boolean) => void } = {}) {
   const uid = useAuthStore(s => s.user?.uid);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const available = useAuthStore(s => Boolean(s.user && !s.user.isAnonymous && !s.isGuest));
-  return <TwoStepLoginPanel key={JSON.stringify([uid, workspaceId, available])} />;
+  return <TwoStepLoginPanel key={JSON.stringify([uid, workspaceId, available])} onRecoveryCodesPending={onRecoveryCodesPending} />;
 }
 
-function TwoStepLoginPanel() {
+function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?: (pending: boolean) => void }) {
   const [user] = useState(() => useAuthStore.getState().user);
   const [workspaceId] = useState(() => useAuthStore.getState().currentWorkspaceId);
   const [available] = useState(() => Boolean(user && !user.isAnonymous && !useAuthStore.getState().isGuest));
@@ -109,7 +112,18 @@ function TwoStepLoginPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // Recovery codes made right after an authenticator is verified: setup is not finished until they are saved.
+  const [freshCodes, setFreshCodes] = useState<string[] | null>(null);
+  const [codesPending, setCodesPending] = useState(false);
+  // 'checking' / 'making' while a request runs (one at a time: two POSTs would end each other's codes);
+  // 'unknown' when the status could not be read (never treated as "no codes", which would replace saved ones).
+  const [codesStep, setCodesStep] = useState<'idle' | 'checking' | 'making' | 'unknown'>('idle');
+  const codesInFlight = useRef(false);
+  // A creation request that failed may still have stored codes the person never saw; the next try replaces them.
+  const unseenBatch = useRef(false);
   const generation = useRef(0);
+  // Survives a reload or closed tab between "codes shown" and "Done" (a flag only, never the codes).
+  const markUnsaved = (on: boolean) => writeUnsavedCodesFlag(user?.uid, on);
   const running = useRef(false);
   const codeRef = useRef<HTMLInputElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -119,12 +133,75 @@ function TwoStepLoginPanel() {
   useEffect(() => {
     const version = ++generation.current;
     if (available && user) {
-      void multiFactor(user).getFactors().then(list => { if (current(version)) setFactors(list); }).catch(e => { if (current(version)) setError(e instanceof Error ? e.message : 'Could not load authenticators.'); });
+      void multiFactor(user).getFactors().then(list => {
+        if (!current(version)) return;
+        setFactors(list);
+        let unsaved = readUnsavedCodesFlag(user.uid);
+        // Codes only exist alongside a verified authenticator; with none (e.g. a recovery code removed it) the
+        // flag is stale and must not block adding a new one.
+        if (unsaved && !list.some(f => f.status === 'verified')) { writeUnsavedCodesFlag(user.uid, false); unsaved = false; }
+        if (unsaved) {
+          unseenBatch.current = true; setCodesPending(true);
+          setError('Your last recovery codes were shown but not confirmed as saved. Make new ones now; the old ones stop working.');
+        }
+      }).catch(e => { if (current(version)) setError(e instanceof Error ? e.message : 'Could not load authenticators.'); });
     }
     return () => { generation.current = version + 1; };
   }, [user, available, current]);
 
   useEffect(() => { if (secret || removing) codeRef.current?.focus(); }, [secret, removing]);
+
+  /**
+   * After an authenticator is verified: keep codes the person already saved (adding a backup app), else
+   * make the first ones. One request at a time, and an unreadable status is never read as "none".
+   */
+  const startCodesStep = async () => {
+    if (codesInFlight.current) return;
+    codesInFlight.current = true;
+    // Same account and page as when it started: never send or show anything for a different signed-in account.
+    const version = generation.current;
+    // Hold the setup gate from the start: Continue must not be possible while the status is still being read.
+    setError(''); setCodesStep('checking'); setCodesPending(true); onRecoveryCodesPending?.(true);
+    try {
+      let left: number;
+      try {
+        left = (await recoveryCodesCall('GET')).left ?? 0;
+        if (!current(version)) return;
+      } catch (e) {
+        if (!current(version)) return;
+        setCodesPending(true); onRecoveryCodesPending?.(true); setCodesStep('unknown');
+        setError(`Could not check your recovery codes: ${e instanceof Error ? e.message : 'please retry'}. Two-step login is on.`);
+        return;
+      }
+      if (left > 0 && !unseenBatch.current) {
+        setCodesPending(false); onRecoveryCodesPending?.(false); setCodesStep('idle');
+        setNotice('Authenticator added. Your saved recovery codes still work.');
+        return;
+      }
+      setCodesPending(true); onRecoveryCodesPending?.(true); setCodesStep('making');
+      setNotice('Authenticator added. Two-step login is on. Now save your recovery codes.');
+      unseenBatch.current = true; markUnsaved(true);
+      try {
+        const made = await recoveryCodesCall('POST');
+        if (!current(version)) return;
+        if (!made.codes?.length) throw new Error('No recovery codes came back.');
+        unseenBatch.current = false;
+        setFreshCodes(made.codes); setCodesStep('idle');
+      } catch (e) {
+        if (!current(version)) return;
+        setCodesStep('idle');
+        setError(`Recovery codes could not be made: ${e instanceof Error ? e.message : 'please retry'}. Two-step login is on; make the codes before you leave this page.`);
+      }
+    } finally {
+      codesInFlight.current = false;
+    }
+  };
+  const finishCodes = () => {
+    unseenBatch.current = false; markUnsaved(false);
+    setFreshCodes(null); setCodesPending(false); setNotice('Two-step login is on and your recovery codes are saved.');
+    onRecoveryCodesPending?.(false);
+    statusRef.current?.focus();
+  };
 
   const run = async (action: 'reload' | 'add' | 'verify' | 'remove' | 'cancel', factor?: AuthenticatorFactor) => {
     if (!available || !user || running.current) return;
@@ -133,13 +210,19 @@ function TwoStepLoginPanel() {
     try {
       const mfa = multiFactor(user);
       if (action === 'add') {
+        // An abandoned setup (page closed mid-way) stays in the account; clear it first so they never pile up
+        // to Supabase's factor limit or block a new setup.
+        for (const stale of (await mfa.getFactors()).filter(f => f.status === 'unverified')) {
+          await mfa.cancelEnrollment(stale.id).catch((err) => { console.warn('[SecuritySettings] Unfinished setup cleanup failed:', err); });
+        }
         const next = await TotpMultiFactorGenerator.generateSecret(await mfa.getSession());
         if (current(version)) { setSecret(next); setCode(''); }
         else { await mfa.cancelEnrollment(next.factorId).catch((err) => { console.warn('[SecuritySettings] Stale MFA enrollment cleanup failed:', err); }); }
       } else if (action === 'verify' && secret) {
         await mfa.enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret, code));
         if (!current(version)) return;
-        setSecret(null); setCode(''); setNotice('Authenticator added. Two-step login is on.');
+        setSecret(null); setCode('');
+        void startCodesStep();
         // window.Event, not the bare global: a test document rejects an Event from another realm.
         window.dispatchEvent(new window.Event(TWO_STEP_CHANGED));
       } else if (action === 'remove' && removing) {
@@ -174,9 +257,18 @@ function TwoStepLoginPanel() {
       <h3 id={`${id}-title`} className="text-base font-black text-[var(--text)] uppercase tracking-tight">Two-step login</h3>
       <p className="text-xs text-[var(--muted)]">Use an authenticator app for your account across all workspaces. Keep access to an enrolled app until its replacement is verified.</p>
       <p ref={statusRef} tabIndex={-1} role="status" className="text-sm text-[var(--text)]">{!available ? 'Sign in to manage your authenticators.' : factors === null ? 'Authenticator status is unavailable until it loads.' : verified.length ? `Two-step login is on (${verified.length} authenticator${verified.length === 1 ? '' : 's'}).` : 'Two-step login is off.'}</p>
-      {error && <p role="alert" className="text-sm text-rose-400 break-words">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)] break-words">{error}</p>}
       {notice && <p role="status" className="text-sm text-[var(--pos)]">{notice}</p>}
-      {available && !setup && <>
+      {codesPending && <div className="space-y-3 border-t border-[var(--line)] pt-4" role="group" aria-label="Save your recovery codes">
+        <h4 className="text-sm font-bold text-[var(--text)]">Save your recovery codes</h4>
+        <p className="text-xs text-[var(--muted)]">If you lose the device with your authenticator, one of these codes lets you sign in. Without them, a lost phone can lock you out.</p>
+        {freshCodes
+          ? <RecoveryCodesList codes={freshCodes} onDone={finishCodes} requireConfirm />
+          : <AsyncButton type="button" variant="primary" className={buttonClass} disabled={codesStep === 'checking' || codesStep === 'making'} onClick={startCodesStep}>
+            {codesStep === 'checking' ? 'Checking…' : codesStep === 'making' ? 'Making codes…' : codesStep === 'unknown' ? 'Check recovery codes again' : 'Make recovery codes'}
+          </AsyncButton>}
+      </div>}
+      {available && !setup && !codesPending && <>
         <ul className="space-y-3">{factors?.map(factor => <li key={factor.id} className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 break-words text-sm">{factor.friendly_name || 'Authenticator'} — {factor.status === 'verified' ? 'verified' : 'unfinished setup'}</span>
           {factor.status === 'verified' ? <button type="button" disabled={busy} className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} onClick={() => { setRemoving(factor); setCode(''); setError(''); setNotice(''); }}>Remove {factor.friendly_name || 'authenticator'}</button> : <AsyncButton type="button" disabled={busy} variant="secondary" className={buttonClass} onClick={() => run('cancel', factor)}>Cancel unfinished setup</AsyncButton>}
@@ -190,11 +282,11 @@ function TwoStepLoginPanel() {
       {setup && <div className="space-y-3">
         {secret ? <>
           <p className="text-sm">Scan this QR code or enter the setup key in your authenticator app, then verify its current code.</p>
-          {secret.qrCodeSvg && <img src={secret.qrCodeSvg} alt={`QR code to add ${BRAND_NAME} to your authenticator app`} className="w-40 h-40 bg-white p-2 rounded" />}
+          {secret.qrCodeSvg && <img src={secret.qrCodeSvg} alt={`QR code to add ${BRAND_NAME} to your authenticator app`} className="w-40 h-40 bg-[var(--panel)] p-2 rounded" />}
           <code className="block break-all text-sm text-[var(--text)]">{secret.secretKey}</code>
         </> : <p className="text-sm">To remove {removing?.friendly_name || 'this authenticator'}, enter a current code from that app. {verified.length === 1 && 'Removing your last authenticator turns off two-step login.'}</p>}
         <label htmlFor={`${id}-code`} className="block text-sm">Current 6-digit authenticator code</label>
-        <input ref={codeRef} id={`${id}-code`} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} readOnly={busy} onChange={e => setCode(e.target.value)} className="min-h-11 w-full max-w-48 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
+        <input ref={codeRef} id={`${id}-code`} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={9} value={code} readOnly={busy} onChange={e => setCode(totpDigits(e.target.value))} className="input-field min-h-11 w-full max-w-48 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
         <div className="flex flex-wrap gap-3">
           <AsyncButton type="button" disabled={busy || !/^\d{6}$/.test(code)} className={buttonClass} variant={secret ? 'primary' : 'danger'} onClick={() => run(secret ? 'verify' : 'remove')}>{secret ? 'Verify and add' : 'Verify and remove'}</AsyncButton>
           {secret ? <AsyncButton type="button" variant="secondary" className={buttonClass} disabled={busy} onClick={() => run('cancel')}>Cancel setup</AsyncButton> : <button type="button" className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} disabled={busy} onClick={() => { setRemoving(null); setCode(''); setError(''); statusRef.current?.focus(); }}>Cancel removal</button>}
@@ -274,7 +366,7 @@ export default function SecuritySettings() {
             type="date" 
             value={lockDate || ''}
             onChange={(e) => handleLockDateChange(e.target.value || null)}
-            className="bg-[var(--surface)] border border-[var(--line)] px-4 py-2.5 rounded-xl font-bold text-[var(--text)] outline-none focus:border-[var(--brass-line)] shadow-sm"
+            className="input-field bg-[var(--surface)] border border-[var(--line)] px-4 py-2.5 rounded-xl font-bold text-[var(--text)] outline-none focus:border-[var(--focus)] shadow-sm"
           />
         </div>
       </div>
@@ -300,7 +392,7 @@ export default function SecuritySettings() {
             <div key={item.label} className="flex items-start gap-6 p-5 bg-[var(--ink)]/40 border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold text-[var(--brass)] uppercase tracking-widest">{item.label}</p>
+                  <p className="text-xs font-bold text-[var(--brass-text)] uppercase tracking-widest">{item.label}</p>
                   <span className={cn(
                     "px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider border",
                     item.active ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/20" : "bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]"
@@ -353,9 +445,9 @@ export default function SecuritySettings() {
                 </button>
             </div>
 
-            <div className="p-6 bg-rose-500/5 border border-rose-500/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="p-6 bg-[var(--neg)]/5 border border-[var(--neg)]/30/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="space-y-1">
-                  <h3 className="text-base font-black text-rose-500 uppercase tracking-tight">Delete User Account</h3>
+                  <h3 className="text-base font-black text-[var(--neg)] uppercase tracking-tight">Delete User Account</h3>
                   <p className="text-xs font-medium text-[var(--muted)] leading-relaxed max-w-md">
                     Deletes your sign-in and personal data. A workspace only you use is deleted after 30 days; you leave workspaces you share. If you are the only owner of a shared workspace, make someone else an owner first (Settings → Team).
                   </p>
@@ -383,7 +475,7 @@ export default function SecuritySettings() {
                       }
                     }
                   }}
-                  className="px-6 py-3 bg-rose-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
+                  className="px-6 py-3 bg-[var(--neg)] text-[var(--on-neg)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--neg)] transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
                 >
                   <AlertCircle aria-hidden="true" size={14} />
                   DELETE ACCOUNT
@@ -392,9 +484,9 @@ export default function SecuritySettings() {
 
             <RetentionSettingsPanel />
 
-            <div className="p-6 bg-rose-500/5 border border-rose-500/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="p-6 bg-[var(--neg)]/5 border border-[var(--neg)]/30/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="space-y-1">
-                  <h3 className="text-base font-black text-rose-500 uppercase tracking-tight">Delete this workspace</h3>
+                  <h3 className="text-base font-black text-[var(--neg)] uppercase tracking-tight">Delete this workspace</h3>
                   <p className="text-xs font-medium text-[var(--muted)] leading-relaxed max-w-md">
                     Everything in this workspace is deleted after {retentionFor(useAuthStore.getState().getCurrentWorkspace()).deletionGraceDays} days (Data retention above); until then an owner can keep it. The audit trail is kept.</p>
                 </div>
@@ -402,7 +494,7 @@ export default function SecuritySettings() {
                   <button 
                     onClick={handleSystemPurge}
                     disabled={isResetting}
-                    className="px-6 py-3 bg-rose-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer shrink-0"
+                    className="px-6 py-3 bg-[var(--neg)] text-[var(--on-neg)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--neg)] transition-all shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer shrink-0"
                   >
                     {isResetting ? <RefreshCw aria-hidden="true" size={14} className="animate-spin" /> : <AlertCircle aria-hidden="true" size={14} />}
                     {isResetting ? 'Deleting…' : 'Delete workspace'}

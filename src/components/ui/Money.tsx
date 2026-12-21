@@ -36,9 +36,9 @@ export const Money: React.FC<MoneyProps> = ({
 
   const colorClass = colored
     ? isPositive
-      ? 'text-emerald-600 dark:text-emerald-400'
+      ? 'text-[var(--pos)]'
       : isNegative
-      ? 'text-rose-600 dark:text-rose-400'
+      ? 'text-[var(--neg)]'
       : 'text-[var(--text)]'
     : '';
 

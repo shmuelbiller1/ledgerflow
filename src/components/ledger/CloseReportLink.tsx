@@ -20,7 +20,7 @@ export default function CloseReportLink({ report, label, endDate }: { report: st
     useUIStore.getState().goToPage({ tab: 'reports', sub: report });
     window.dispatchEvent(new Event('ledgerflow:report-link'));
   };
-  return <a href={href} onClick={open} className="min-h-11 inline-flex items-center gap-1 text-sm font-semibold text-[var(--brass)] underline">
+  return <a href={href} onClick={open} className="min-h-11 inline-flex items-center gap-1 text-sm font-semibold text-[var(--brass-text)] underline">
     {label} <ArrowRight className="w-3 h-3" aria-hidden="true" />
   </a>;
 }

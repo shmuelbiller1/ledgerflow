@@ -22,7 +22,7 @@ import { nextDocumentNumber } from '../../services/documentNumbers';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, safeConfirm } from '../../lib/utils';
 import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../lib/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../lib/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
-import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCodes';
+import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, taxPercentShown as percentShown, taxPercentStored as percentStored, TAX_TREATMENTS } from '../../lib/taxCodes';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import DocumentLineEditor, { type InvoiceEditorLine } from '../common/DocumentLineEditor';
@@ -33,6 +33,8 @@ import { SaveRetryBanner } from '../ui/SaveRetryBanner';
 import type { SaveFailure } from '../../lib/saveRetry';
 import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { ConsigneeInvoiceWarning } from './ConsigneeInvoiceWarning';
+import CustomFieldInputs from '../ui/CustomFieldInputs';
+import { customFieldRequiredProblem, type CustomFieldDef } from '../../lib/customFields';
 import { addUse, rankBest, todayKey, type Uses } from '../../lib/suggestionRanking';
 
 interface InvoiceModalProps {
@@ -70,8 +72,7 @@ function createInvoiceFormState(initialInvoice?: Partial<Invoice>): Partial<Invo
 /** Modal form for creating or editing a customer invoice or sales receipt and its line-level dimension labels. */
 /** The custom rate is a percent above 1 and a fraction from 0 to 1 (how customRateCode reads it):
  *  show it as the percent it charges, and store a typed 1% or less as its fraction. */
-const percentShown = (rate: number | undefined) => { const r = Number(rate) || 0; return r > 0 && r <= 1 ? Math.round(r * 100_000) / 1000 : r; };
-const percentStored = (pct: number) => (pct > 0 && pct <= 1 ? pct / 100 : pct);
+// percentShown / percentStored are the shared tax percent helpers (taxCodes.ts)
 
 export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], accounts = [], initialInvoice, receipt = false, saveFailure, onRetrySave, onDismissSaveFailure }: InvoiceModalProps) {
   const isGuest = useAuthStore(s => s.isGuest && !s.user);
@@ -81,7 +82,9 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const safeAccounts = Array.isArray(accounts) ? accounts.filter(a => isIncomeAccount(a)) : [];
   const defaults = useDocumentDefaults(initialInvoice?.id, isOpen, safeAccounts);
   const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
-  const workspaceCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency) || 'USD';
+  const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
+  const workspaceCurrency = currentWorkspace?.currency || 'USD';
+  const invoiceCustomFields = (currentWorkspace?.customFields || []) as CustomFieldDef[];
   const inventoryItems = useLedgerStore(s => s.inventory || []);
   const { loading: inventoryLoading } = useLedgerCollections('inventory', 'invoices'); const inventoryCapped = useLedgerStore(s => Boolean(s.truncatedCollections?.inventory));
   const pastInvoices = useLedgerStore(s => s.invoices);
@@ -101,6 +104,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const paidIntoId = receiptAccountId || (paidIntoChoices.find(isUndepositedFundsAccount) || paidIntoChoices[0])?.id || '';
 
   const [invoice, setInvoice] = useState<Partial<Invoice>>(() => createInvoiceFormState(initialInvoice));
+  const invoiceCustomValues = ((invoice.metadata as Record<string, unknown> | undefined)?.customFields || {}) as Record<string, unknown>;
 
   const [items, setItems] = useState<InvoiceEditorLine[]>([
     { id: crypto.randomUUID(), description: '', quantity: 1, rateCents: 0, amountCents: 0, accountId: '' }
@@ -184,7 +188,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
   const [emailBody] = useState(() => savedText('emailBody'));
   const formRef = useRef<HTMLFormElement>(null);
   const fieldError = (id: string) => fieldErrors[id]
-    ? <p id={`${id}-error`} role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{fieldErrors[id]}</p>
+    ? <p id={`${id}-error`} role="alert" className="text-xs text-[var(--neg)] mt-1">{fieldErrors[id]}</p>
     : null;
   const showFieldError = (id: string, message: string) => {
     setFieldErrors(prev => ({ ...prev, [id]: message }));
@@ -235,6 +239,8 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
     e?.preventDefault();
     if (isSubmitting) return;
     if (!formRef.current?.reportValidity()) return;
+    const customProblem = customFieldRequiredProblem(invoiceCustomFields, 'invoice', invoiceCustomValues);
+    if (customProblem) { toast.error(customProblem); return; }
     if (!invoice.customerId) {
       showFieldError('inv-customer', 'Please select a customer');
       return;
@@ -275,6 +281,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         }),
         metadata: {
           ...(invoice.metadata || {}),
+          customFields: invoiceCustomValues,
           ...(receipt ? { saleReceipt: true } : {}),
           memo,
           terms,
@@ -333,25 +340,25 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={requestClose}
-        className="absolute inset-0 bg-zinc-900/40 backdrop-blur-sm"
+        className="absolute inset-0 bg-[var(--surface)]/40 backdrop-blur-sm"
       />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className="relative w-full max-w-4xl bg-[var(--surface)] rounded-2xl sm:rounded-[32px] shadow-2xl border border-[var(--line)] overflow-hidden flex flex-col max-h-[96dvh] sm:max-h-[90dvh]"
+        className="relative w-full max-w-4xl bg-[var(--surface)] rounded-2xl sm:rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden flex flex-col max-h-[96dvh] sm:max-h-[90dvh]"
       >
         <div data-print-hide className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/50">
           <div>
             <h2 id={titleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{receipt ? 'New sale receipt' : editingExisting ? `Edit invoice ${invoice.number || ''}`.trim() : 'New invoice'}</h2>
-            <p className="text-xs text-zinc-500 font-bold uppercase tracking-widest">Sales & Receivables</p>
+            <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">Sales & Receivables</p>
           </div>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => printElementById('invoice-form-sheet')} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-zinc-400" title="Print invoice" aria-label="Print invoice">
+            <button type="button" onClick={() => printElementById('invoice-form-sheet')} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--faint)]" title="Print invoice" aria-label="Print invoice">
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
             </button>
-            <button title="Close" aria-label="Close" onClick={requestClose} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-zinc-400"><X size={24} /></button>
+            <button title="Close" aria-label="Close" onClick={requestClose} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--faint)]"><X size={24} /></button>
           </div>
         </div>
 
@@ -394,7 +401,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                     setInvoice({ ...invoice, ...defaultTax, customerId: cust ? cust.id : `new-${crypto.randomUUID()}`, customerName: e.target.value, ...currencyChange, ...termsChange });
                   }}
                   placeholder="Type or select customer"
-                  className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+                  className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
                 />{fieldError("inv-customer")}
                 <datalist id="invoice-customer-list">
                   {rankedCustomers.map(c => <option key={c.id} value={c.name} />)}
@@ -413,7 +420,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                   if (recalc) setDueDateEdited(false); // the due date follows the terms again
                   setInvoice({ ...invoice, date: e.target.value, ...recalc });
                 }}
-                className="w-full min-w-0 px-3 md:px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+                className="input-field w-full min-w-0 px-3 md:px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
               />{fieldError("inv-date")}
             </div>
             <div className="space-y-2 min-w-0">
@@ -423,7 +430,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 required
                 value={invoice.dueDate}
                 onChange={(e) => { setDueDateEdited(true); setInvoice({ ...invoice, dueDate: e.target.value }); }}
-                className="w-full min-w-0 px-3 md:px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+                className="input-field w-full min-w-0 px-3 md:px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
               />{fieldError("inv-due-date")}
             </div>
           </div>
@@ -459,7 +466,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                 <select id="inv-tax-code" aria-invalid={Boolean(fieldErrors["inv-tax-code"])} aria-describedby={fieldErrors["inv-tax-code"] ? 'inv-tax-code-error' : undefined}
                   value={taxChoice}
                   onChange={(e) => { defaults.markTax(); setCustomTax(e.target.value === 'custom'); setInvoice({ ...invoice, taxCodeId: e.target.value === 'custom' || e.target.value === '' ? undefined : e.target.value, taxRate: e.target.value === 'custom' ? (invoice.taxRate || 0) : 0, metadata: { ...invoice.metadata, customTaxParts: undefined, customTaxSource: undefined } }); }}
-                  className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+                  className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
                 >
                   <option value="">No tax</option>
                   {salesCodes.map(c => <option key={c.id} value={c.id}>{c.name}{c.treatment !== 'standard' ? ` (${TAX_TREATMENTS[c.treatment]})` : ''}</option>)}
@@ -474,7 +481,7 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
                     aria-label="Tax rate (%)"
                     type="number" step="0.001" min="0" max="100" value={percentShown(invoice.taxRate)}
                     onChange={(e) => setInvoice({ ...invoice, taxRate: percentStored(Number.parseFloat(e.target.value || '0')), metadata: { ...invoice.metadata, customTaxParts: undefined, customTaxSource: undefined } })}
-                    className="w-full min-h-11 px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-mono"
+                    className="input-field w-full min-h-11 px-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-mono"
                   />
                 )}
                 {fieldError('inv-custom-tax-rate')}
@@ -483,12 +490,13 @@ export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], 
             </div>
             <div className="space-y-2 flex flex-col justify-end pb-3">
               <label htmlFor="inv-tax-inclusive" className="flex items-center gap-2 cursor-pointer">
-                <input id="inv-tax-inclusive" aria-invalid={Boolean(fieldErrors["inv-tax-inclusive"])} aria-describedby={fieldErrors["inv-tax-inclusive"] ? 'inv-tax-inclusive-error' : undefined} type="checkbox" checked={pricesIncludeTax} onChange={e => setInvoice({ ...invoice, pricesIncludeTax: e.target.checked })} className="w-5 h-5 rounded border-zinc-300 text-[var(--text)] focus:ring-zinc-900" />{fieldError("inv-tax-inclusive")}
+                <input id="inv-tax-inclusive" aria-invalid={Boolean(fieldErrors["inv-tax-inclusive"])} aria-describedby={fieldErrors["inv-tax-inclusive"] ? 'inv-tax-inclusive-error' : undefined} type="checkbox" checked={pricesIncludeTax} onChange={e => setInvoice({ ...invoice, pricesIncludeTax: e.target.checked })} className="w-5 h-5 rounded border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)]" />{fieldError("inv-tax-inclusive")}
                 <span className="text-sm font-bold text-[var(--text)]">Prices include tax</span>
               </label>
             </div>
           </div>
 
+          <CustomFieldInputs definitions={invoiceCustomFields} entityType="invoice" values={invoiceCustomValues} onChange={values => setInvoice(prev => ({ ...prev, metadata: { ...prev.metadata, customFields: values } }))} />
           <InvoiceMoreOptionsSection
             initialId={initialInvoice?.id}
             invoice={invoice}

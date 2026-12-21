@@ -39,6 +39,7 @@ import {
   payFromBankLineInTransaction,
   preparePayFromBankLine,
   prepareSplitBankLine,
+  prepareSplitBankLineBudget,
   splitBankLineInTransaction,
   type PayFromBankLinePrepared,
   type SplitBankLinePrepared,
@@ -413,7 +414,7 @@ export const bankLineSplitCommand: CommandDefinition<typeof bankLineSplitInput, 
   input: bankLineSplitInput,
   roles: [...LEDGER_WRITERS],
   async prepare(ctx, input) {
-    return prepareSplitBankLine({
+    return prepareSplitBankLineBudget(ctx.db, {
       workspaceId: ctx.workspaceId,
       uid: ctx.actor,
       bankLineId: input.id,

@@ -147,6 +147,16 @@ To ensure complexity does not grow over time, all "tools" are separated into thr
 - **Want to add a new full-screen dashboard or module?** Add a React component to `src/components/`, then add it to `VIEW_COMPONENTS` and `APP_TABS` inside `src/config/registry.tsx`.
 - **Want to add a minor widget to the Intelligence Center?** Add a React component to `src/components/finance/`, then register it in `ANALYTICAL_LENSES_REGISTRY` in `src/config/registry.tsx`.
 
+### Authoritative design system (20 Dec)
+
+Every screen and new component follows [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md): the six
+principles (proportion, rhythm, alignment, unity, hierarchy, balance), `--lf-*` tokens and the one
+button family (`.btn-primary`, `.btn-tonal`, `.btn-quiet`, `.btn-danger`, `.btn-icon`), `.input-field`,
+the balanced `.option-state` selected treatment, `ExpandableSection`, and the financial/table rules.
+Reuse `src/components/ui/` primitives and extend the owner; do not add a parallel design system,
+a second selected-state style or arbitrary control dimensions/colors. Run `npm run ui:inventory` and
+keep every ratchet at or below its reviewed ceiling.
+
 ### Owner's screen rules (5 Oct, apply to every screen, old and new)
 - **Edit in place.** A field a user can see on a list or detail page can be changed right there by typing, with the shared `InlineEdit` component (`src/components/ui/InlineEdit.tsx`): Enter or leaving the field saves, Esc cancels, viewers see plain text. No "open another page to change the address". Money and posted amounts still change only through their documents.
 - **Related records.** Use the side drawer and typed `RelatedRecordEditButton` beside selectors. Keep the current form mounted and retain its draft; save shared metadata for future use with confirmed, allowlisted writes. Existing native labeled selectors can use Ctrl/Command+Alt+E. Financial fields still use their financial editor/service. See [`docs/DEVELOPER_WORKFLOWS.md`](docs/DEVELOPER_WORKFLOWS.md).
@@ -175,6 +185,7 @@ To ensure complexity does not grow over time, all "tools" are separated into thr
 - **Plural Fixed Categories**: Account categories use a fixed plural vocabulary: `Cash`, `Receivables`, `Payables`, `Fixed Assets`, `COGS`, `Revenue`... Singular variants (e.g. `'Receivable'` or `'Fixed Asset'`) match nothing.
 - **Dynamic Role Resolution**: Never hardcode literal account IDs. Resolve roles via `resolveAccountRole(account)` or refuse to post.
 - **Postable Filtering**: Every financial report or computation MUST filter transactions with `isPostable()` from `src/lib/txFilters.ts`.
+- **Neutral, fictional examples (owner, 21 Dec)**: Dimensions are generic labels (location, project, department, vehicle, client job …), never one industry. Examples, fixtures, test data, seed data, UI copy, issues and docs must be fictional and varied. Never base them on the owner's own businesses, properties, places or organizations (for example rental houses, nursing homes, or the owner's US states or Israeli organizations). Real tax tables and official rules for a jurisdiction are fine; examples about the owner are not.
 
 By following this exact pattern, we avoid piling complex logic into React components, and maintain a highly modular, plug-and-play toolkit.
 

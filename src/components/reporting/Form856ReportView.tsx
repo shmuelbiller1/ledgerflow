@@ -100,7 +100,7 @@ export default function Form856ReportView() {
         <div className="flex items-end gap-2">
           <label htmlFor="form-856-year" className="text-xs font-semibold text-[var(--muted)]">{reportText('r.year', 'Year')}</label>
           <select id="form-856-year" value={year} onChange={e => setYear(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm">
+            className="input-field px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm">
             {years.map(y => <option key={y} value={y}>{y}</option>)}
           </select>
 
@@ -147,7 +147,7 @@ export default function Form856ReportView() {
                   [fileNoKey]: event.target.value.replace(/\D/g, '').slice(0, 9),
                 }))}
                 aria-describedby="form-856-file-no-hint"
-                className="px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm font-mono" />
+                className="input-field px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm font-mono" />
               <p id="form-856-file-no-hint" className="text-xs text-[var(--muted)]">{reportText('r.nine-digits-as-assigned-by-the-income-tax-off', 'Nine digits, as assigned by the Income Tax office.')}</p>
             </div>
             <button type="button" disabled={!canDownloadAuthority}
@@ -170,7 +170,7 @@ export default function Form856ReportView() {
       {loading && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
 
       {dataset.excluded.length > 0 && !loading && (
-        <div className="rounded-xl border border-amber-300 bg-[var(--surface)] p-3 text-sm">
+        <div className="rounded-xl border border-[var(--warn-line)] bg-[var(--surface)] p-3 text-sm">
           <p className="font-semibold">{reportText('r.form856-excluded-heading', 'Left out of these totals')}</p>
           <ul className="list-disc ps-5 text-[var(--muted)]" aria-label={reportText('r.form856-excluded-heading', 'Left out of these totals')}>
             {dataset.excluded.map(e => (

@@ -34,7 +34,7 @@ export default function FirstHourGuide() {
         <div role="note" className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-4 space-y-3">
           <p className="text-sm font-semibold text-[var(--text)]">{t('firstHour.guest.title')}</p>
           <p className="text-sm text-[var(--muted)]">{t('firstHour.guest.body')}</p>
-          <button type="button" onClick={signIn} className="min-h-11 px-4 py-2 rounded-lg border border-[var(--line)] font-semibold text-sm focus-visible:outline-2 focus-visible:outline-[var(--brass)]">{t('firstHour.guest.signIn')}</button>
+          <button type="button" onClick={signIn} className="min-h-11 px-4 py-2 rounded-lg border border-[var(--line)] font-semibold text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus)]">{t('firstHour.guest.signIn')}</button>
         </div>
       ) : (
         <p className="text-sm text-[var(--muted)]">{t('firstHour.intro')}</p>
@@ -44,12 +44,12 @@ export default function FirstHourGuide() {
           <li key={step.id} className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] p-4 flex flex-col gap-2">
             <h2 className="font-semibold text-sm text-[var(--text)]">{index + 1}. {step.title}</h2>
             <p className="text-sm text-[var(--muted)] flex-1">{step.description}</p>
-            <button type="button" onClick={step.open} className="min-h-11 px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">{step.action}</button>
+            <button type="button" onClick={step.open} className="min-h-11 px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold text-[var(--text)] hover:bg-[var(--surface)] focus-visible:outline-2 focus-visible:outline-[var(--focus)]">{step.action}</button>
           </li>
         ))}
       </ol>
       <p className="text-sm text-[var(--muted)]">{isGuest ? t('firstHour.footer.guest') : t('firstHour.footer.signedIn')} {t('firstHour.footer.limits')}</p>
-      <button type="button" onClick={() => goToPage({ tab: 'help' })} className="min-h-11 px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--brass)]">{t('firstHour.openHelp')}</button>
+      <button type="button" onClick={() => goToPage({ tab: 'help' })} className="min-h-11 px-3 py-2 rounded-lg border border-[var(--line)] text-sm font-semibold focus-visible:outline-2 focus-visible:outline-[var(--focus)]">{t('firstHour.openHelp')}</button>
     </section>
   );
 }

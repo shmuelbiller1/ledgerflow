@@ -5,7 +5,7 @@ import { fetchWithAuth } from './SystemCommandCenterShared';
 
 const PLATFORM_GRANTS_ENDPOINT = '/api/v1/admin/platform-grants';
 const ADMIN_USERS_ENDPOINT = '/api/v1/admin/users';
-const GIVE_ACCESS_ENDPOINT = '/api/v1/admin/give-access';
+const PLAN_OVERRIDES_ENDPOINT = '/api/v1/admin/plan-overrides';
 
 const KINDS = [
   { id: 'tester', label: 'Tester (free access, no plan raise)' },
@@ -42,7 +42,30 @@ interface PlatformAdminRow {
   role: 'admin';
   updatedAt?: string;
 }
-
+interface GrantPreviewResult {
+  ok: boolean;
+  blockingReason: string | null;
+  coversFutureWorkspaces: boolean;
+  rejectedWorkspaceIds: string[];
+  stillBilled: string[];
+  expiresAt: string | null;
+  aiCredits?: { grant: number; month: string; appliesTo: string };
+  workspaces: Array<{
+    id: string;
+    name: string;
+    before: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean; aiCreditsGranted?: number };
+    after: { effectivePlan: string; planSource: string; billingBypassed: boolean; tester: boolean; aiCreditsGranted?: number };
+    stillBilled: boolean;
+  }>;
+}
+interface GrantableWorkspace {
+  id: string;
+  name: string;
+  plan?: string;
+  relationship: 'owner' | 'member';
+  entitlement?: { effectivePlan?: string; planSource?: string };
+  subscription?: { subscriptionStatus?: string; paymentStatus?: string };
+}
 /**
  * #1335 B3/B4/B6: the one consolidated access-management panel.
  *
@@ -77,13 +100,14 @@ export function GrantManagementPanel() {
     adminGrant: useId(),
   };
   const currentUid = useAuthStore(s => s.user?.uid);
-
   // ---- grant ledger state ----
   const [grants, setGrants] = useState<PlatformGrantRow[]>([]);
   const [loadingGrants, setLoadingGrants] = useState(true);
   const [includeEnded, setIncludeEnded] = useState(false);
   const [busyGrantId, setBusyGrantId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [preview, setPreview] = useState<{ key: string; result: GrantPreviewResult } | null>(null);
 
   // create form
   const [grantEmail, setGrantEmail] = useState('');
@@ -91,7 +115,12 @@ export function GrantManagementPanel() {
   const [grantLevel, setGrantLevel] = useState<'full' | 'growth' | 'pro'>('full');
   const [grantScope, setGrantScope] = useState<(typeof SCOPES)[number]['id']>('all_owned_workspaces');
   const [grantDuration, setGrantDuration] = useState('');
+  const [grantAiCredits, setGrantAiCredits] = useState('');
   const [grantReason, setGrantReason] = useState('');
+  const [workspaceOptions, setWorkspaceOptions] = useState<GrantableWorkspace[]>([]);
+  const [selectedWorkspaceIds, setSelectedWorkspaceIds] = useState<string[]>([]);
+  const [workspaceLookupEmail, setWorkspaceLookupEmail] = useState('');
+  const [loadingWorkspaces, setLoadingWorkspaces] = useState(false);
 
   // extend dialog state (null = closed)
   const [extending, setExtending] = useState<{ grantId: string; email: string } | null>(null);
@@ -104,8 +133,7 @@ export function GrantManagementPanel() {
   const [adminEmail, setAdminEmail] = useState('');
   const [adminBusy, setAdminBusy] = useState(false);
 
-  // plan-override form (the give-access pro/growth/none path — kept here so retiring the legacy
-  // panel (B6) does not drop the operator capability; it is a distinct workflow from grants)
+  // plan-override form (canonical audited endpoint; replaces the retired give-access preset)
   const [overrideEmail, setOverrideEmail] = useState('');
   const [overrideLevel, setOverrideLevel] = useState<'pro' | 'growth' | 'none'>('pro');
   const [overrideBusy, setOverrideBusy] = useState(false);
@@ -114,13 +142,23 @@ export function GrantManagementPanel() {
   // monotonic guards so a slow response never applies over a newer action
   const grantListSeq = useRef(0);
   const createSeq = useRef(0);
+  const previewSeq = useRef(0);
   const revokeSeq = useRef(0);
   const extendSeq = useRef(0);
+  const workspaceLookupSeq = useRef(0);
   const adminSeq = useRef(0);
   const adminListSeq = useRef(0);
   const mountedRef = useRef(true);
-  const createOperationId = useRef('');
-  const createOpPayload = useRef('');
+  const operationIds = useRef(new Map<string, { payload: string; id: string }>());
+  const operationIdFor = (key: string, payload: unknown) => {
+    const fingerprint = JSON.stringify(payload);
+    const previous = operationIds.current.get(key);
+    if (previous?.payload === fingerprint) return previous.id;
+    const id = crypto.randomUUID();
+    operationIds.current.set(key, { payload: fingerprint, id });
+    return id;
+  };
+  const clearOperationId = (key: string) => { operationIds.current.delete(key); };
 
   const loadGrants = useCallback(async function fetchGrants() {
     const seq = ++grantListSeq.current;
@@ -179,27 +217,115 @@ export function GrantManagementPanel() {
     };
   }, [includeEnded]);
 
-  const submitCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (creating) return;
-    const requestId = ++createSeq.current;
-    // one operation id per submission payload; an unchanged retry reuses it (idempotent replay),
-    // a changed payload gets a fresh id (review P2).
-    const payloadKey = JSON.stringify({ grantEmail, grantKind, grantLevel, grantScope, grantDuration, grantReason });
-    if (!createOperationId.current || createOpPayload.current !== payloadKey) {
-      createOperationId.current = crypto.randomUUID();
-      createOpPayload.current = payloadKey;
+  const loadOwnedWorkspaces = async () => {
+    const email = grantEmail.trim().toLowerCase();
+    if (!email) { toast.error('Enter the account email first.'); return; }
+    const requestId = ++workspaceLookupSeq.current;
+    setLoadingWorkspaces(true);
+    try {
+      // Use the canonical directory to resolve the verified account, then its existing safe detail
+      // projection. No customer transactions or other private bookkeeping data are requested.
+      const listRes = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ search: email, limit: '100' })}`);
+      const listData = await listRes.json().catch(() => ({}));
+      if (!mountedRef.current || requestId !== workspaceLookupSeq.current) return;
+      if (!listRes.ok) throw new Error(listData?.message || 'Could not find that account');
+      const candidates = [...(Array.isArray(listData?.users) ? listData.users : []), ...(Array.isArray(listData?.orphaned) ? listData.orphaned : [])] as Array<{ uid: string; email?: string | null }>;
+      const target = candidates.find(user => user.email?.trim().toLowerCase() === email);
+      if (!target?.uid) throw new Error('No exact account match was found. Check the verified email in the user directory.');
+      const detailRes = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}/${encodeURIComponent(target.uid)}`);
+      const detailData = await detailRes.json().catch(() => ({}));
+      if (!mountedRef.current || requestId !== workspaceLookupSeq.current) return;
+      if (!detailRes.ok) throw new Error(detailData?.message || 'Could not load the account workspaces');
+      const workspaces = (Array.isArray(detailData?.data?.workspaces) ? detailData.data.workspaces : []) as GrantableWorkspace[];
+      setWorkspaceOptions(workspaces.filter(workspace => workspace.relationship === 'owner'));
+      setSelectedWorkspaceIds([]);
+      setWorkspaceLookupEmail(email);
+    } catch (err) {
+      if (!mountedRef.current || requestId !== workspaceLookupSeq.current) return;
+      toast.error(err instanceof Error ? err.message : 'Could not load the account workspaces');
+    } finally {
+      if (mountedRef.current && requestId === workspaceLookupSeq.current) setLoadingWorkspaces(false);
     }
-    const operationId = createOperationId.current;
-    const body: Record<string, unknown> = {
-      email: grantEmail,
+  };
+
+  const previewPayload = (): Record<string, unknown> | null => {
+    const normalizedEmail = grantEmail.trim().toLowerCase();
+    if (!normalizedEmail) { toast.error('Enter the account email first.'); return null; }
+    if (grantScope === 'selected_workspaces' && (workspaceLookupEmail !== normalizedEmail || selectedWorkspaceIds.length === 0)) {
+      toast.error('Load this account’s workspaces and select at least one before previewing access.');
+      return null;
+    }
+    return {
+      email: normalizedEmail,
       kind: grantKind,
       ...(grantKind === 'complimentary' ? { level: grantLevel } : {}),
       scope: grantScope,
-      reason: grantReason,
-      operationId,
+      ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : {}),
+      ...(grantDuration ? { durationDays: Number(grantDuration) } : {}),
+      ...(grantAiCredits.trim() ? { aiCredits: Number(grantAiCredits) } : {}),
+    };
+  };
+
+  const formPreviewKey = JSON.stringify({
+    email: grantEmail.trim().toLowerCase(), kind: grantKind,
+    level: grantKind === 'complimentary' ? grantLevel : undefined,
+    scope: grantScope,
+    workspaceIds: grantScope === 'selected_workspaces' ? [...selectedWorkspaceIds].sort((a, b) => a.localeCompare(b)) : [],
+    durationDays: grantDuration ? Number(grantDuration) : undefined,
+    aiCredits: grantAiCredits.trim() ? Number(grantAiCredits) : undefined,
+  });
+
+  const submitPreview = async () => {
+    if (previewing) return;
+    const body = previewPayload();
+    if (!body) return;
+    const requestId = ++previewSeq.current;
+    const previewKey = formPreviewKey;
+    setPreviewing(true);
+    try {
+      const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}/preview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!mountedRef.current || requestId !== previewSeq.current) return;
+      if (!res.ok) throw new Error(data?.message || 'The grant effect could not be previewed');
+      const result = (data?.data || null) as GrantPreviewResult | null;
+      setPreview(result ? { key: previewKey, result } : null);
+    } catch (err) {
+      if (!mountedRef.current || requestId !== previewSeq.current) return;
+      setPreview(null);
+      toast.error(err instanceof Error ? err.message : 'The grant effect could not be previewed');
+    } finally {
+      if (mountedRef.current && requestId === previewSeq.current) setPreviewing(false);
+    }
+  };
+
+  const submitCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (creating) return;
+    const normalizedEmail = grantEmail.trim().toLowerCase();
+    if (grantReason.trim().length < 8) { toast.error('A reason of at least 8 characters is required.'); return; }
+    if (grantScope === 'selected_workspaces' && (workspaceLookupEmail !== normalizedEmail || selectedWorkspaceIds.length === 0)) {
+      toast.error('Load this account’s workspaces and select at least one before granting access.');
+      return;
+    }
+    const requestId = ++createSeq.current;
+    // One operation id per submission payload; an unchanged retry reuses it, while a changed
+    // payload gets a fresh id. The id is cleared only after a committed response.
+    const body: Record<string, unknown> = {
+      email: normalizedEmail,
+      kind: grantKind,
+      ...(grantKind === 'complimentary' ? { level: grantLevel } : {}),
+      scope: grantScope,
+      ...(grantScope === 'selected_workspaces' ? { workspaceIds: selectedWorkspaceIds } : {}),
+      reason: grantReason.trim(),
     };
     if (grantDuration) body.durationDays = Number(grantDuration);
+    if (grantAiCredits.trim()) body.aiCredits = Number(grantAiCredits);
+    body.operationId = operationIdFor('grant-create', body);
+    setPreview(null);
     setCreating(true);
     try {
       const res = await fetchWithAuth(PLATFORM_GRANTS_ENDPOINT, {
@@ -210,8 +336,7 @@ export function GrantManagementPanel() {
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== createSeq.current) return;
       if (!res.ok) throw new Error(data?.message || 'The grant could not be created');
-      createOperationId.current = '';
-      createOpPayload.current = '';
+      clearOperationId('grant-create');
       const result = data.data || {};
       const names = (result.workspaces as { name: string }[] | undefined)?.map(w => w.name) ?? [];
       if (names.length) {
@@ -227,7 +352,8 @@ export function GrantManagementPanel() {
       if (Array.isArray(result.stillBilled) && result.stillBilled.length) {
         toast.warning(`Still has a paid Stripe subscription: ${result.stillBilled.join(', ')}.`);
       }
-      setGrantEmail(''); setGrantReason(''); setGrantDuration('');
+      setGrantEmail(''); setGrantReason(''); setGrantDuration(''); setGrantAiCredits('');
+      setWorkspaceOptions([]); setSelectedWorkspaceIds([]); setWorkspaceLookupEmail('');
       await loadGrants();
     } catch (err) {
       if (!mountedRef.current || requestId !== createSeq.current) return;
@@ -243,18 +369,21 @@ export function GrantManagementPanel() {
     const reason = window.prompt(`Reason for revoking ${label}'s grant (required):`);
     if (reason === null) return;
     const trimmed = reason.trim();
-    if (!trimmed) { toast.error('A reason is required to revoke a grant.'); return; }
+    if (trimmed.length < 8) { toast.error('A reason of at least 8 characters is required to revoke a grant.'); return; }
     const requestId = ++revokeSeq.current;
+    const operationKey = `grant-revoke:${grant.id}`;
+    const payload = { reason: trimmed };
     setBusyGrantId(grant.id);
     try {
       const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}/${grant.id}/revoke`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason: trimmed }),
+        body: JSON.stringify({ ...payload, operationId: operationIdFor(operationKey, payload) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== revokeSeq.current) return;
       if (!res.ok) throw new Error(data?.message || 'The grant could not be revoked');
+      clearOperationId(operationKey);
       const result = data.data || {};
       const names = (result.workspaces as { name: string }[] | undefined)?.map(w => w.name) ?? [];
       toast.success(names.length ? `Grant revoked for ${names.join(', ')}.` : 'Grant revoked.');
@@ -279,19 +408,30 @@ export function GrantManagementPanel() {
   const submitExtend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!extending) return;
-    const requestId = ++extendSeq.current;
+    const grantBeingExtended = extending;
     if (!extendExpiry) { toast.error('Choose a new expiry date to extend the grant.'); return; }
-    setBusyGrantId(extending.grantId);
+    const reason = extendReason.trim();
+    if (reason.length < 8) { toast.error('A reason of at least 8 characters is required.'); return; }
+    const expiry = new Date(extendExpiry);
+    if (!Number.isFinite(expiry.getTime())) {
+      toast.error('Choose a valid expiry date; the server also requires it to be in the future.');
+      return;
+    }
+    const requestId = ++extendSeq.current;
+    const operationKey = `grant-extend:${grantBeingExtended.grantId}`;
+    const payload = { expiresAt: expiry.toISOString(), reason };
+    setBusyGrantId(grantBeingExtended.grantId);
     try {
-      const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}/${extending.grantId}/extend`, {
+      const res = await fetchWithAuth(`${PLATFORM_GRANTS_ENDPOINT}/${grantBeingExtended.grantId}/extend`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ expiresAt: new Date(extendExpiry).toISOString(), reason: extendReason }),
+        body: JSON.stringify({ ...payload, operationId: operationIdFor(operationKey, payload) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== extendSeq.current) return;
       if (!res.ok) throw new Error(data?.message || 'The grant could not be extended');
-      toast.success(`Grant extended for ${extending.email}.`);
+      clearOperationId(operationKey);
+      toast.success(`Grant extended for ${grantBeingExtended.email}.`);
       setExtending(null);
       await loadGrants();
     } catch (err) {
@@ -304,20 +444,33 @@ export function GrantManagementPanel() {
 
   const grantAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (adminBusy || !adminEmail.trim()) return;
+    const targetEmail = adminEmail.trim().toLowerCase();
+    if (adminBusy || !targetEmail) return;
+    if (!window.confirm(`Make ${targetEmail} a platform admin? They will be able to manage the whole platform.`)) return;
     const requestId = ++adminSeq.current;
-    if (!window.confirm(`Make ${adminEmail.trim()} a platform admin? They will be able to manage the whole platform.`)) return;
+    const operationKey = 'platform-admin-grant';
+    const payload = { email: targetEmail, role: 'admin' };
     setAdminBusy(true);
     try {
-      const res = await fetchWithAuth(GIVE_ACCESS_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: adminEmail.trim(), makeAdmin: true, operationId: crypto.randomUUID() }),
+      // canonical admin role path: resolve the verified account, then PUT .../users/:uid/role
+      const listRes = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}?${new URLSearchParams({ search: targetEmail, limit: '100' })}`);
+      const listData = await listRes.json().catch(() => ({}));
+      if (!mountedRef.current || requestId !== adminSeq.current) return;
+      if (!listRes.ok) throw new Error(listData?.message || 'Could not find that account');
+      const candidates = [...(Array.isArray(listData?.users) ? listData.users : []), ...(Array.isArray(listData?.orphaned) ? listData.orphaned : [])] as Array<{ uid: string; email?: string | null }>;
+      const target = candidates.find(u => u.email?.trim().toLowerCase() === targetEmail);
+      if (!target?.uid) throw new Error('No exact account match was found. Check the verified email in the user directory.');
+      const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}/${encodeURIComponent(target.uid)}/role`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Operation-Id': operationIdFor(operationKey, payload) },
+        body: JSON.stringify({ role: 'admin' }),
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== adminSeq.current) return;
       if (!res.ok) throw new Error(data?.message || 'Platform admin rights could not be granted');
-      if (data?.adminError) toast.error(data.adminError); else toast.success(`${adminEmail.trim()} is now a platform admin.`);
+      if (data?.data?.madeAdmin !== true) throw new Error(data?.message || 'Platform admin rights could not be granted');
+      clearOperationId(operationKey);
+      toast.success(`${targetEmail} is now a platform admin.`);
       setAdminEmail('');
       await loadAdmins();
     } catch (err) {
@@ -328,23 +481,26 @@ export function GrantManagementPanel() {
     }
   };
 
-  const revokeAdminByEmail = async (targetEmail: string) => {
-    const trimmed = targetEmail.trim();
+  const revokeAdminByEmail = async (admin: PlatformAdminRow) => {
+    const trimmed = admin.email.trim();
     if (!trimmed || adminBusy) return;
     if (!window.confirm(`Remove platform admin rights from ${trimmed}?`)) return;
     const requestId = ++adminSeq.current;
+    const operationKey = `platform-admin-revoke:${trimmed.toLowerCase()}`;
+    const payload = { uid: admin.uid, email: trimmed, role: 'client' };
     setAdminBusy(true);
     try {
-      const res = await fetchWithAuth(GIVE_ACCESS_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: trimmed, removeAdmin: true }),
+      const res = await fetchWithAuth(`${ADMIN_USERS_ENDPOINT}/${encodeURIComponent(admin.uid)}/role`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Operation-Id': operationIdFor(operationKey, payload) },
+        body: JSON.stringify({ role: 'client' }),
       });
       const data = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== adminSeq.current) return;
       if (!res.ok) throw new Error(data?.message || 'Admin rights could not be removed');
       // res.ok alone is not enough (review P1): a revocation that did not commit is a failure.
-      if (data?.removedAdmin !== true) throw new Error(data?.adminError || 'Admin rights could not be removed');
+      if (data?.data?.removedAdmin !== true) throw new Error(data?.message || 'Admin rights could not be removed');
+      clearOperationId(operationKey);
       toast.success(`Removed platform admin rights from ${trimmed}.`);
       await loadAdmins();
     } catch (err) {
@@ -364,23 +520,33 @@ export function GrantManagementPanel() {
 
   const submitOverride = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (overrideBusy || !overrideEmail.trim()) return;
+    const targetEmail = overrideEmail.trim().toLowerCase();
+    const level = overrideLevel;
+    if (overrideBusy || !targetEmail) return;
+    if (!window.confirm(`Set ${targetEmail}'s plan to "${level}"? This is an audited plan override, separate from any grant. It does not cancel a paid subscription.`)) return;
+    const reason = window.prompt(`Reason for changing ${targetEmail}'s commercial plan (required, at least 8 characters):`);
+    if (reason === null) return;
+    if (reason.trim().length < 8) { toast.error('A reason of at least 8 characters is required.'); return; }
     const requestId = ++overrideSeq.current;
-    if (!window.confirm(`Set ${overrideEmail.trim()}'s plan to "${overrideLevel}"? This is an audited plan override, separate from any grant.`)) return;
+    const operationKey = 'commercial-plan-override';
+    const payload = { email: targetEmail, level, reason: reason.trim() };
     setOverrideBusy(true);
     try {
-      const res = await fetchWithAuth(GIVE_ACCESS_ENDPOINT, {
+      const res = await fetchWithAuth(PLAN_OVERRIDES_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: overrideEmail.trim(), level: overrideLevel, operationId: crypto.randomUUID() }),
+        body: JSON.stringify({ ...payload, operationId: operationIdFor(operationKey, payload) }),
       });
-      const data = await res.json().catch(() => ({}));
+      const raw = await res.json().catch(() => ({}));
       if (!mountedRef.current || requestId !== overrideSeq.current) return;
-      if (!res.ok) throw new Error(data?.message || 'The plan could not be changed');
+      if (!res.ok) throw new Error(raw?.message || 'The plan could not be changed');
+      clearOperationId(operationKey);
+      const data = raw?.data || raw;
       const names = (data.workspaces as { name: string }[] | undefined)?.map(w => w.name) ?? [];
-      toast.success(names.length ? `Plan set to ${overrideLevel} for ${names.join(', ')}.` : `Plan set to ${overrideLevel}.`);
+      if (names.length) toast.success(`Plan set to ${level} for ${names.join(', ')}.`);
+      else toast.warning(`No owned workspaces were changed for ${targetEmail}.`);
       if (Array.isArray(data.stillBilled) && data.stillBilled.length) {
-        toast.warning(`Still has a paid Stripe subscription: ${data.stillBilled.join(', ')}.`);
+        toast.warning(`Paid Stripe subscriptions were not cancelled: ${data.stillBilled.join(', ')}.`);
       }
       setOverrideEmail('');
     } catch (err) {
@@ -391,6 +557,7 @@ export function GrantManagementPanel() {
     }
   };
 
+  const activePreview = preview && preview.key === formPreviewKey ? preview.result : null;
   return (
     <div className="space-y-6">
       {/* B3: create a grant */}
@@ -399,16 +566,20 @@ export function GrantManagementPanel() {
         <form onSubmit={submitCreate} className="space-y-3">
           <div className="flex flex-wrap gap-3 items-end">
             <label htmlFor={ids.grantEmail} className="text-xs text-[var(--muted)] flex flex-col gap-1 min-w-[200px]">Email
-              <input id={ids.grantEmail} type="email" required value={grantEmail} onChange={e => setGrantEmail(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+              <input id={ids.grantEmail} type="email" required value={grantEmail} onChange={e => {
+                setGrantEmail(e.target.value);
+                workspaceLookupSeq.current += 1;
+                setWorkspaceOptions([]); setSelectedWorkspaceIds([]); setWorkspaceLookupEmail(''); setLoadingWorkspaces(false);
+              }} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <label htmlFor={ids.grantKind} className="text-xs text-[var(--muted)] flex flex-col gap-1">Kind
-              <select id={ids.grantKind} value={grantKind} onChange={e => setGrantKind(e.target.value as typeof grantKind)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+              <select id={ids.grantKind} value={grantKind} onChange={e => setGrantKind(e.target.value as typeof grantKind)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
                 {KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
               </select>
             </label>
             {grantKind === 'complimentary' && (
               <label htmlFor={ids.grantLevel} className="text-xs text-[var(--muted)] flex flex-col gap-1">Plan level
-                <select id={ids.grantLevel} value={grantLevel} onChange={e => setGrantLevel(e.target.value as typeof grantLevel)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+                <select id={ids.grantLevel} value={grantLevel} onChange={e => setGrantLevel(e.target.value as typeof grantLevel)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
                   <option value="full">Full (enterprise meter)</option>
                   <option value="growth">Growth</option>
                   <option value="pro">Pro</option>
@@ -416,20 +587,103 @@ export function GrantManagementPanel() {
               </label>
             )}
             <label htmlFor={ids.grantScope} className="text-xs text-[var(--muted)] flex flex-col gap-1 min-w-[240px]">Scope
-              <select id={ids.grantScope} value={grantScope} onChange={e => setGrantScope(e.target.value as typeof grantScope)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+              <select id={ids.grantScope} value={grantScope} onChange={e => { setGrantScope(e.target.value as typeof grantScope); setSelectedWorkspaceIds([]); }} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
                 {SCOPES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
               </select>
             </label>
             <label htmlFor={ids.grantDuration} className="text-xs text-[var(--muted)] flex flex-col gap-1">Expires in (days, optional)
-              <input id={ids.grantDuration} type="number" min={1} max={3650} value={grantDuration} onChange={e => setGrantDuration(e.target.value)} placeholder="leave empty = no expiry" className="min-h-11 w-28 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+              <input id={ids.grantDuration} type="number" min={1} max={3650} value={grantDuration} onChange={e => setGrantDuration(e.target.value)} placeholder="leave empty = no expiry" className="input-field min-h-11 w-28 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
+            <label htmlFor={`${ids.grantDuration}-credits`} className="text-xs text-[var(--muted)] flex flex-col gap-1">AI credits (optional, one month)
+              <input id={`${ids.grantDuration}-credits`} type="number" min={1} max={10000000} step={1} value={grantAiCredits} onChange={e => setGrantAiCredits(e.target.value)} placeholder="empty = none" className="input-field min-h-11 w-36 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+            </label>
+            <button type="button" onClick={() => void submitPreview()} disabled={previewing || creating || !grantEmail} className="min-h-11 px-4 rounded-lg border border-[var(--line)] text-[var(--text)] text-xs font-bold disabled:opacity-50">{previewing ? 'Previewing…' : 'Preview effect'}</button>
             <button type="submit" disabled={creating || !grantEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{creating ? 'Creating…' : 'Grant access'}</button>
           </div>
-          <label htmlFor={ids.grantReason} className="text-xs text-[var(--muted)] flex flex-col gap-1">Reason (required — shown in the audit trail)
-            <input id={ids.grantReason} type="text" required value={grantReason} onChange={e => setGrantReason(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+          {activePreview && (
+            <div role="region" aria-label="Grant effect preview" className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2 text-xs">
+              <p className="font-bold text-[var(--text)]">Before and after this grant</p>
+              {!activePreview.ok && <p role="alert" className="text-[var(--neg)]">{activePreview.blockingReason || 'This grant would change nothing.'}</p>}
+              {activePreview.coversFutureWorkspaces && <p className="text-[var(--muted)]">Covers all workspaces this person owns now and any workspace they own in the future.</p>}
+              {activePreview.rejectedWorkspaceIds.length > 0 && <p className="text-[var(--warn)]">Not owned (not covered): {activePreview.rejectedWorkspaceIds.join(', ')}</p>}
+              {activePreview.workspaces.length === 0 && activePreview.ok && <p className="text-[var(--muted)]">They own no workspace yet; nothing changes until they create one.</p>}
+              {activePreview.workspaces.length > 0 && (
+                <ul className="space-y-1">
+                  {activePreview.workspaces.map(w => (
+                    <li key={w.id}>
+                      <span className="font-bold">{w.name}</span>:{' '}
+                      {w.before.effectivePlan} ({w.before.planSource}){w.before.billingBypassed ? ', billing bypassed' : ''} →{' '}
+                      {w.after.effectivePlan} ({w.after.planSource}){w.after.billingBypassed ? ', billing bypassed' : ''}
+                      {w.after.tester && !w.before.tester ? ', tester label' : ''}
+                      {typeof w.before.aiCreditsGranted === 'number' || typeof w.after.aiCreditsGranted === 'number'
+                        ? `, AI credits ${w.before.aiCreditsGranted ?? 0} → ${w.after.aiCreditsGranted ?? 0}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {activePreview.aiCredits && activePreview.aiCredits.grant > 0 && (
+                <p className="text-[var(--muted)]"><bdi>{activePreview.aiCredits.grant.toLocaleString()}</bdi> AI credits for {activePreview.aiCredits.month} on each covered workspace ({activePreview.aiCredits.appliesTo}).</p>
+              )}
+              {activePreview.stillBilled.length > 0 && <p className="text-[var(--warn)]">Stripe subscriptions stay active and still bill: {activePreview.stillBilled.join(', ')}</p>}
+              {activePreview.expiresAt && <p className="text-[var(--muted)]">Ends {formatWhen(activePreview.expiresAt)}.</p>}
+            </div>
+          )}
+          {grantScope === 'selected_workspaces' && (
+            <div className="rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => void loadOwnedWorkspaces()} disabled={loadingWorkspaces || !grantEmail.trim()} className="min-h-11 px-3 rounded-lg border border-[var(--line)] text-xs font-bold text-[var(--text)] disabled:opacity-50">
+                  {loadingWorkspaces ? 'Loading workspaces…' : 'Load owned workspaces'}
+                </button>
+                {workspaceLookupEmail && <span className="text-xs text-[var(--muted)]">Loaded for {workspaceLookupEmail}</span>}
+              </div>
+              {workspaceLookupEmail === grantEmail.trim().toLowerCase() && workspaceOptions.length === 0 && !loadingWorkspaces && (
+                <p className="text-xs text-[var(--muted)]">No owned workspaces found. Use “all workspaces” only if you intend to cover future workspaces too.</p>
+              )}
+              <div className="space-y-2">
+                {workspaceOptions.map(workspace => (
+                  <label key={workspace.id} className="flex items-start gap-2 text-xs text-[var(--text)]">
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${workspace.name} (${workspace.id})`}
+                      checked={selectedWorkspaceIds.includes(workspace.id)}
+                      onChange={e => setSelectedWorkspaceIds(current => e.target.checked ? [...current, workspace.id] : current.filter(id => id !== workspace.id))}
+                      className="mt-1"
+                    />
+                    <span>
+                      <span className="font-bold">{workspace.name}</span> <span className="font-mono text-[var(--muted)]">{workspace.id}</span>
+                      <span className="block text-[var(--muted)]">
+                        Current meter: {workspace.entitlement?.effectivePlan || workspace.plan || 'unknown'}
+                        {workspace.entitlement?.planSource ? ` (${workspace.entitlement.planSource})` : ''};
+                        paid subscription: {workspace.subscription?.subscriptionStatus || 'none reported'}
+                        {workspace.subscription?.paymentStatus ? ` / ${workspace.subscription.paymentStatus}` : ''}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+          <label htmlFor={ids.grantReason} className="text-xs text-[var(--muted)] flex flex-col gap-1">Reason (required, at least 8 characters — shown in the audit trail)
+            <input id={ids.grantReason} type="text" required minLength={8} value={grantReason} onChange={e => setGrantReason(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
           </label>
         </form>
       </section>
+
+      {/* E7: active tester cohort — purpose, dates and environment label, separate from real customer / paid status */}
+
+      {grants.some(g => g.kind === 'tester' && g.status === 'active') && (
+        <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-2" aria-labelledby={`${ids.grantsTitle}-cohort`}>
+          <h2 id={`${ids.grantsTitle}-cohort`} className="text-sm font-bold text-[var(--text)]">Tester cohort</h2>
+          <p className="text-xs text-[var(--muted)]">Tester grants apply to the person&apos;s live owned workspaces. They do not create an isolated sandbox, do not grant platform admin rights, and keep the assistant AI spend limits.</p>
+          <ul aria-label="Active tester cohort" className="space-y-1 text-xs text-[var(--text)]">
+            {grants.filter(g => g.kind === 'tester' && g.status === 'active').map(g => (
+              <li key={g.id}>
+                <bdi>{`${g.email || g.uid} · started ${formatWhen(g.grantedAt)} · ends ${formatWhen(g.expiresAt)} · ${g.purpose ? `purpose: ${g.purpose}` : 'no purpose recorded'} · live account`}</bdi>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* B3: the grant ledger */}
       <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3" aria-labelledby={ids.grantsTitle}>
@@ -453,7 +707,7 @@ export function GrantManagementPanel() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[var(--text)] font-medium">
                       <bdi>{label}</bdi>
-                      <span className={`ml-2 text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${ended ? 'bg-slate-100 text-slate-500 border-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>{g.status}</span>
+                      <span className={`ml-2 text-xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full border ${ended ? 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]' : 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30'}`}>{g.status}</span>
                       <span className="ml-2 text-[var(--muted)]">{g.kind}{g.level ? ` · ${g.level}` : ''} · {g.scope === 'all_owned_workspaces' ? 'all owned' : `${g.workspaceIds?.length ?? 0} selected`}</span>
                     </span>
                     <span className="text-[var(--muted)]">expires {formatWhen(g.expiresAt)}</span>
@@ -462,7 +716,7 @@ export function GrantManagementPanel() {
                   {!ended && (
                     <div className="flex gap-2">
                       <button type="button" disabled={isBusy} onClick={() => openExtend(g)} className="px-2.5 py-1 rounded-md border border-[var(--line)] text-[var(--text)] hover:bg-[var(--ink)] disabled:opacity-50">Extend</button>
-                      <button type="button" disabled={isBusy} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-50">Revoke</button>
+                      <button type="button" disabled={isBusy} onClick={() => void revokeGrant(g)} className="px-2.5 py-1 rounded-md border border-[var(--neg)]/30 text-[var(--neg)] hover:bg-[var(--neg)]/10 disabled:opacity-50">Revoke</button>
                     </div>
                   )}
                   {ended && g.revokeReason && <p className="text-[var(--muted)]">Revoked: {g.revokeReason}</p>}
@@ -475,17 +729,17 @@ export function GrantManagementPanel() {
 
       {/* extend dialog */}
       {extending && (
-        <div className="fixed inset-0 bg-slate-900/60 flex items-center justify-center z-[250] p-4" role="dialog" aria-modal="true" aria-labelledby={`${ids.grantsTitle}-extend`}>
+        <div className="fixed inset-0 bg-[var(--surface)]/60 flex items-center justify-center z-[250] p-4" role="dialog" aria-modal="true" aria-labelledby={`${ids.grantsTitle}-extend`}>
           <form onSubmit={submitExtend} className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] shadow-2xl p-6 space-y-4 w-full max-w-sm">
             <h3 id={`${ids.grantsTitle}-extend`} className="text-sm font-bold text-[var(--text)]">Extend grant for {extending.email}</h3>
             <label htmlFor={`${ids.grantDuration}-ext`} className="text-xs text-[var(--muted)] flex flex-col gap-1">New expiry date
-              <input id={`${ids.grantDuration}-ext`} type="datetime-local" required value={extendExpiry} onChange={e => setExtendExpiry(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+              <input id={`${ids.grantDuration}-ext`} type="datetime-local" required value={extendExpiry} onChange={e => setExtendExpiry(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
-            <label htmlFor={`${ids.grantReason}-ext`} className="text-xs text-[var(--muted)] flex flex-col gap-1">Reason (optional)
-              <input id={`${ids.grantReason}-ext`} type="text" value={extendReason} onChange={e => setExtendReason(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+            <label htmlFor={`${ids.grantReason}-ext`} className="text-xs text-[var(--muted)] flex flex-col gap-1">Reason (required, at least 8 characters)
+              <input id={`${ids.grantReason}-ext`} type="text" required minLength={8} value={extendReason} onChange={e => setExtendReason(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
             </label>
             <div className="flex gap-2 justify-end">
-              <button type="button" onClick={() => setExtending(null)} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-slate-600">Cancel</button>
+              <button type="button" onClick={() => setExtending(null)} className="px-3 py-1.5 rounded-lg border border-[var(--line)] text-xs font-semibold text-[var(--muted)]">Cancel</button>
               <button type="submit" disabled={busyGrantId === extending.grantId} className="px-4 py-1.5 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">Extend</button>
             </div>
           </form>
@@ -498,10 +752,10 @@ export function GrantManagementPanel() {
         <h2 id={`${ids.createTitle}-override`} className="text-sm font-bold text-[var(--text)]">Set a commercial plan</h2>
         <form onSubmit={submitOverride} className="flex flex-wrap gap-3 items-end">
           <label htmlFor={`${ids.grantEmail}-override`} className="text-xs text-[var(--muted)] flex flex-col gap-1 min-w-[200px]">Email
-            <input id={`${ids.grantEmail}-override`} type="email" required value={overrideEmail} onChange={e => setOverrideEmail(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+            <input id={`${ids.grantEmail}-override`} type="email" required value={overrideEmail} onChange={e => setOverrideEmail(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
           </label>
           <label htmlFor={`${ids.grantKind}-override`} className="text-xs text-[var(--muted)] flex flex-col gap-1">Plan
-            <select id={`${ids.grantKind}-override`} value={overrideLevel} onChange={e => setOverrideLevel(e.target.value as typeof overrideLevel)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
+            <select id={`${ids.grantKind}-override`} value={overrideLevel} onChange={e => setOverrideLevel(e.target.value as typeof overrideLevel)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]">
               <option value="pro">Pro</option>
               <option value="growth">Growth</option>
               <option value="none">Take access away (Free)</option>
@@ -516,7 +770,7 @@ export function GrantManagementPanel() {
         <h2 id={ids.adminsTitle} className="text-sm font-bold text-[var(--text)]">Platform admins</h2>
         <form onSubmit={grantAdmin} className="flex flex-wrap gap-3 items-end">
           <label htmlFor={ids.adminEmail} className="text-xs text-[var(--muted)] flex flex-col gap-1">Email
-            <input id={ids.adminEmail} type="email" required value={adminEmail} onChange={e => setAdminEmail(e.target.value)} className="min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+            <input id={ids.adminEmail} type="email" required value={adminEmail} onChange={e => setAdminEmail(e.target.value)} className="input-field min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
           </label>
           <button type="submit" disabled={adminBusy || !adminEmail} className="min-h-11 px-4 rounded-lg bg-[var(--text)] text-[var(--ink)] text-xs font-bold disabled:opacity-50">{adminBusy ? 'Saving…' : 'Make admin'}</button>
         </form>
@@ -531,7 +785,7 @@ export function GrantManagementPanel() {
                 <li key={admin.uid} className="px-3 py-2 flex items-center justify-between gap-2">
                   <span className="text-[var(--text)] font-medium"><bdi>{labelEmail}</bdi>{isSelf && <span className="ml-2 text-[var(--muted)]">(you)</span>}</span>
                   {!isSelf && admin.email && (
-                    <button type="button" disabled={adminBusy} onClick={() => void revokeAdminByEmail(admin.email)} className="text-rose-600 hover:underline disabled:opacity-50">Remove<span className="sr-only"> {admin.email}</span></button>
+                    <button type="button" disabled={adminBusy} onClick={() => void revokeAdminByEmail(admin)} className="text-[var(--neg)] hover:underline disabled:opacity-50">Remove<span className="sr-only"> {admin.email}</span></button>
                   )}
                 </li>
               );

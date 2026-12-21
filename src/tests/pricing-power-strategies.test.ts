@@ -95,6 +95,10 @@ describe('Strategy 7 & Strategy 4 — Uncapped Entries, Value Meters & Payment V
 
     // Enterprise plan waives vendor payout platform fees ($0)
     assert.equal(computePlatformFeeQuote(250_000, 'enterprise', 'vendor_payout').platformFeeCents, 0);
+    const payout = computePlatformFeeQuote(250_000, 'free', 'vendor_payout');
+    assert.equal(payout.platformFeeCents, 0, 'the full payout is sent; no platform fee is collected');
+    assert.equal(payout.netToMerchantCents, 250_000);
+    assert.equal(payout.estimatedProcessorFeeCents, null, 'processor cost has not been established');
 
     const summary = summarizePaymentVolume(
       [
@@ -108,7 +112,8 @@ describe('Strategy 7 & Strategy 4 — Uncapped Entries, Value Meters & Payment V
     assert.equal(summary.cardVolumeCents, 250_000);
     assert.equal(summary.bankVolumeCents, 1_000_000);
     assert.equal(summary.vendorPayoutVolumeCents, 80_000);
-    assert.equal(summary.platformFeesEarnedCents, 1_250 + 500 + 100);
+    assert.equal(summary.platformFeesEarnedCents, 0, 'a quote is not evidence of a collected fee');
+    assert.equal(summary.platformFeeUnknownVolumeCents, 1_250_000);
   });
 });
 
@@ -673,6 +678,39 @@ describe('Review Regression Guards — Accounting, Currency & Cutoff Edge Cases'
     assert.equal(pkg.summary.totalLiabilitiesCents, 4_000);
     assert.equal(pkg.summary.balancedBalanceSheet, true);
     assert.equal(pkg.summary.openReceivablesCents, 10_000);
+  });
+
+  test('historical lender aging uses dated credit-note and write-off settlement allocations', () => {
+    const pack = buildLenderReadyPackage({
+      workspace: { id: 'ws', name: 'Test Co', currency: 'USD' },
+      period: { from: '2026-10-01', to: '2026-10-31' }, generatedAt: '2026-11-11T12:00:00',
+      accounts: [], transactions: [], bills: [], auditLogs: [],
+      invoices: [{ id: 'settled-later', uid: 'u', workspaceId: 'ws', customerId: 'c1', number: 'INV-1', date: '2026-10-10', amountCents: 10000, amountPaidCents: 10000, status: 'paid' } as Invoice],
+      settlementAllocations: [
+        { documentId: 'settled-later', documentType: 'invoice', date: '2026-11-02', amountCents: 4000, kind: 'credit', sourceType: 'creditNote', sourceId: 'cn-1' },
+        { documentId: 'settled-later', documentType: 'invoice', date: '2026-11-05', amountCents: 6000, kind: 'write_off', sourceType: 'writeOff', sourceId: 'wo-1' },
+      ],
+    });
+    assert.equal(pack.summary.openReceivablesCents, 10000, 'both settlements happened after the October cutoff');
+  });
+
+  test('historical aging retains dated reversals and does not count deposit allocations twice', () => {
+    const invoice = { id: 'rev-inv', uid: 'u', workspaceId: 'ws', customerId: 'c1', number: 'INV-R', date: '2026-10-10', amountCents: 10000, amountPaidCents: 0, status: 'sent' } as Invoice;
+    const reversalAllocations = [
+      { documentId: 'rev-inv', documentType: 'invoice' as const, date: '2026-10-20', amountCents: 4000, kind: 'credit', sourceType: 'creditNote', sourceId: 'cn-1', reversedBy: 'reversal-1' },
+      { documentId: 'rev-inv', documentType: 'invoice' as const, date: '2026-11-05', amountCents: -4000, kind: 'reversal', sourceType: 'creditNote', sourceId: 'cn-1' },
+    ];
+    const base = { workspace: { id: 'ws', name: 'Test Co', currency: 'USD' }, generatedAt: '2026-11-11T12:00:00', accounts: [], transactions: [], bills: [], auditLogs: [], invoices: [invoice], settlementAllocations: reversalAllocations };
+    const october = buildLenderReadyPackage({ ...base, period: { from: '2026-10-01', to: '2026-10-31' } });
+    const november = buildLenderReadyPackage({ ...base, period: { from: '2026-11-01', to: '2026-11-30' } });
+    assert.equal(october.summary.openReceivablesCents, 6000, 'the original settlement is effective until its November reversal');
+    assert.equal(november.summary.openReceivablesCents, 10000, 'the reversal restores the full receivable');
+
+    const deposit = { ...invoice, id: 'deposit-inv', amountCents: 10000, depositCents: 2000 } as Invoice;
+    const depositPack = buildLenderReadyPackage({ ...base, period: { from: '2026-10-01', to: '2026-10-31' }, invoices: [deposit], settlementAllocations: [
+      { documentId: 'deposit-inv', documentType: 'invoice', date: '2026-10-10', amountCents: 2000, kind: 'deposit', sourceType: 'document', sourceId: 'deposit-inv' },
+    ] });
+    assert.equal(depositPack.summary.openReceivablesCents, 8000, 'deposit is already deducted from the invoice obligation');
   });
 
   test('buildLenderReadyPackage writes book-currency figures in the workspace minor units and converts open AR to home', () => {

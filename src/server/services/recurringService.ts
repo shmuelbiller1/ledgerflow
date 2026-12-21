@@ -19,10 +19,12 @@ import { addDaysYMD } from '../../lib/fiscalCalendar';
 import { assertPostingOpen } from '../../lib/periodLock';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { getAbsoluteTotal, settleHomeCurrency } from '../../lib/txFilters';
+import { enforcedDimensions, labelRoleProblems } from '../../lib/labelRoles';
 import { ledgerWrite } from './ledgerDoor';
 import { allocateInTransaction } from './numberingService';
 import { notify } from './notificationService';
 import { logger } from '../utils/logger';
+import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl } from './budgetGuard';
 
 export interface ProcessRecurringResult {
   processedCount: number;
@@ -257,7 +259,8 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
   const key = `${rule.id}:${date}`;
   const workspace = (await db.collection('workspaces').doc(rule.workspaceId).get()).data() || {};
   const accounts = await db.collection('chartAccounts').where('workspaceId', '==', rule.workspaceId).get();
-  const problem = invalidEntryReason(rule.template?.lines, new Set(accounts.docs.map(d => d.id)));
+  const accountRows = accounts.docs.map(d => ({ id: d.id, name: String((d.data() as { name?: string }).name || d.id) }));
+  const problem = invalidEntryReason(rule.template?.lines, new Set(accountRows.map(a => a.id)));
   if (problem) {
     await markProblem(db, rule.id, problem);
     throw new Error(problem);
@@ -293,6 +296,21 @@ async function generateEntry(db: Firestore, rule: RecurringTransaction, generate
     settleHomeCurrency(entryToPost, bookCurrencyOf(wsNow));
     // #654: the total is the settled home-currency debits, as every validated entry's is
     entryToPost.totalAmountCents = getAbsoluteTotal(entryToPost);
+    // Generated postings use the same strict dimension gate as hand-entered entries: a recurring
+    // template without its required labels must not keep posting after enforceOnPost is enabled.
+    const enforced = enforcedDimensions((wsNow as { dimensions?: import('../../types').DimensionDefinition[] }).dimensions);
+    if (enforced.length) {
+      const strictProblems = labelRoleProblems(entryToPost, enforced, accountRows);
+      if (strictProblems.length) {
+        const first = strictProblems[0];
+        throw new Error(`Posting blocked by strict ${first.dimensionName} dimension policy (${first.kind}). Correct the dimension labels or turn off enforceOnPost for this axis.`);
+      }
+    }
+    const plannedBudgetWarnings = await budgetWarningsFor(db, rule.workspaceId, wsNow, [entryToPost], tx);
+    try { enforceBudgetControl(wsNow, plannedBudgetWarnings); } catch (err) {
+      if (err instanceof BudgetBlocked) throw new Error(err.message, { cause: err });
+      throw err;
+    }
     await ledgerWrite(tx, txRef, entryToPost as unknown as Record<string, unknown>);
     tx.update(db.collection('recurring').doc(rule.id), {
       nextOccurrence, lastOccurrence: date, generatedCount: (Number(ruleSnap.data()?.generatedCount) || 0) + 1,

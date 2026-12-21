@@ -105,8 +105,10 @@ export function buildIifExport(lists: IifExportLists): IifExportResult {
     section: 'ACCNT' | 'CUST' | 'VEND' | 'ITEM',
     records: readonly string[][],
   ) => {
-    lines.push(['!' + section, ...SECTION_HEADERS[section]].join('\t'));
-    for (const record of records) lines.push([section, ...record].join('\t'));
+    // QuickBooks Desktop only imports the item list under the INVITEM keyword.
+    const tag = section === 'ITEM' ? 'INVITEM' : section;
+    lines.push(['!' + tag, ...SECTION_HEADERS[section]].join('\t'));
+    for (const record of records) lines.push([tag, ...record].join('\t'));
   };
 
   const dedupe = <T>(records: readonly T[], name: (record: T) => string, section: 'ACCNT' | 'CUST' | 'VEND' | 'ITEM'): Array<{ record: T; name: string }> => {

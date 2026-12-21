@@ -42,7 +42,7 @@ export default function ExpenseBillCategories({
       <p className="text-[var(--muted)]">
         {reportText('r.each-category-is-an-expense-or-cost-of-goods-acc', 'Each category is an expense or cost-of-goods account from this workspace\'s chart of accounts. A bill with split costs can appear under more than one category; no amount is divided or changed here.')}
       </p>
-      {(loading || incomplete) && <p role="status" className="rounded bg-amber-50 p-3 text-amber-900">
+      {(loading || incomplete) && <p role="status" className="rounded bg-[var(--warn-soft)] p-3 text-[var(--warn)]">
         {loading ? `${reportText('r.bills-are-loading-for-this-workspace', 'Bills are loading for this workspace.')} ` : ''}
         {incomplete ? reportText('r.the-browser-list-may-be-incomplete-displayed-bil', 'The browser list may be incomplete; displayed bill counts and matches are not full-history totals.') : ''}
       </p>}
@@ -51,7 +51,7 @@ export default function ExpenseBillCategories({
           {reportText('r.filter-bills-by-expense-category', 'Filter bills by expense category')}
           <select
             value={selected} onChange={event => setSelected(event.target.value)}
-            className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
+            className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm text-[var(--text)]"
           >
             <option value="">{reportText('r.all-bills', 'All bills (')}{summary.billCount})</option>
             {summary.categories.map(category =>

@@ -14,6 +14,8 @@ import { runDailyNotificationDigest } from '../services/notificationEmailService
 import { runDailyOutboxSweep } from '../services/outboxSweepService';
 import { runDailyIntegrationSync } from '../services/integrationSyncService';
 import { runDailyPlatformGrantExpiry } from '../services/platformGrantService';
+import { runDailyOnboardingEmails } from '../services/onboardingEmailService';
+import { runDailySellerMetering } from '../services/sellerBillingRunService';
 import { getDb, type Firestore } from '../db/firestore';
 
 /**
@@ -79,6 +81,8 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
   { id: 'retention', cron: 'daily', run: runDailyRetention },
   // expiry is enforced live by every gate; this pass ends the row and restores the plan mirror
   { id: 'platformGrantExpiry', cron: 'daily', run: runDailyPlatformGrantExpiry },
+  { id: 'onboardingEmails', cron: 'daily', run: runDailyOnboardingEmails },
+  { id: 'sellerMetering', cron: 'daily', run: runDailySellerMetering },
 ];
 
 export const jobsFor = (cronId: string): BackgroundJob[] => BACKGROUND_JOBS.filter(j => j.cron === cronId);

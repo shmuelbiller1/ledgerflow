@@ -39,6 +39,9 @@ export function isPostable(t: Transaction, options?: PostableOptions): boolean {
   // the balance sheet carries past profit in retained earnings by itself, so counting it would show
   // the closed year's profit and loss as zero. Closing a year no longer posts one.
   if ((t.metadata as { isYearEndClose?: unknown } | undefined)?.isYearEndClose === true) return false;
+  // Consolidation-only elimination journals (and their reversals) never enter an entity's ordinary
+  // ledger, trial balance, balance sheet or export; the consolidation report eliminates pairs itself.
+  if ((t.metadata as { consolidationOnly?: unknown } | undefined)?.consolidationOnly === true) return false;
   const includeSimulations = Boolean(options?.includeSimulations);
   if (!includeSimulations && isSimulationTransaction(t)) {
     return false;

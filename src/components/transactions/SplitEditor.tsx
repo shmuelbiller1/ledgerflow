@@ -131,17 +131,17 @@ export default function SplitEditor({
       <motion.div 
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="w-full max-w-5xl bg-[var(--ink)] rounded-[32px] shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] border border-[#333537]"
+        className="w-full max-w-5xl bg-[var(--ink)] rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh] border border-[var(--muted)]"
       >
         <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]/50">
           <div>
             <h2 id={overlayTitleId} className="text-xl font-medium text-[var(--text)] tracking-tight flex items-center gap-2">
-               <Layers aria-hidden="true" className="text-indigo-600" size={20} />
+               <Layers aria-hidden="true" className="text-[var(--brass-text)]" size={20} />
                Split Transaction Lines
             </h2>
             <p className="text-xs text-[var(--muted)] mt-1 font-black uppercase tracking-[0.2em]">{transaction.description} • {formatCurrency(transaction.totalAmountCents, transaction.currency)}</p>
           </div>
-          <button aria-label="Close" onClick={requestClose} className="p-2 hover:bg-[var(--ink)] rounded-full transition-colors text-slate-500 hover:text-white"><X aria-hidden="true" size={20} /></button>
+          <button aria-label="Close" onClick={requestClose} className="p-2 hover:bg-[var(--contrast-bg)] rounded-full transition-colors text-[var(--muted)] hover:text-[var(--contrast-fg)]"><X aria-hidden="true" size={20} /></button>
         </div>
 
         <div className="flex-1 overflow-auto p-4 md:p-6 space-y-4 custom-scrollbar bg-[var(--ink)]">
@@ -158,8 +158,8 @@ export default function SplitEditor({
               {lines.map((line, idx) => (
                 <div key={lineKeys[idx]} className="space-y-2">
                 <div className={cn(
-                  "grid grid-cols-[1fr_150px_150px_100px_40px] gap-4 items-center p-3 rounded-[32px] border border-[var(--line)] transition-all group",
-                  expandedLineKey === lineKeys[idx] ? "bg-[var(--ink)]/40 border-indigo-600" : "bg-[var(--surface)]/30 hover:bg-[var(--ink)]/20"
+                  "grid grid-cols-[1fr_150px_150px_100px_40px] gap-4 items-center p-3 rounded-xl border border-[var(--line)] transition-all group",
+                  expandedLineKey === lineKeys[idx] ? "bg-[var(--ink)]/40 border-[var(--brass)]" : "bg-[var(--surface)]/30 hover:bg-[var(--ink)]/20"
                 )}>
                   <div className="flex flex-col gap-1">
                     <div className="relative">
@@ -172,7 +172,7 @@ export default function SplitEditor({
                           updateLine(idx, { accountId: acc ? acc.id : '', accountName: acc ? acc.name : e.target.value });
                         }}
                         placeholder="Type or select account"
-                        className="bg-transparent border-none outline-none font-bold text-sm text-[var(--text)] focus:text-indigo-600 transition-colors"
+                        className="input-field bg-transparent border-none outline-none font-bold text-sm text-[var(--text)] focus:text-[var(--brass-text)] transition-colors"
                       />
                       <datalist id={`${editorId}-account-options-${idx}`}>
                         {(() => { const best = accountRanking.rankedFor(line.description || transaction.description); return best.accounts.map(acc => (
@@ -186,7 +186,7 @@ export default function SplitEditor({
                       placeholder="Line item description (e.g. Milk 2%)"
                       value={line.description || ''}
                       onChange={(e) => updateLine(idx, { description: e.target.value })}
-                      className="bg-transparent border-none outline-none text-xs font-medium text-[var(--muted)] focus:text-indigo-600 placeholder:text-slate-500/30"
+                      className="input-field bg-transparent border-none outline-none text-xs font-medium text-[var(--muted)] focus:text-[var(--brass-text)] placeholder:text-[var(--muted)]/30"
                     />
                   </div>
 
@@ -197,7 +197,7 @@ export default function SplitEditor({
                       placeholder="Qty"
                       value={line.quantity || ''}
                       onChange={(e) => updateLine(idx, { quantity: Number.parseFloat(e.target.value) || 1 })}
-                      className="w-16 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-center text-[var(--muted)] focus:border-indigo-600 outline-none"
+                      className="input-field w-16 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-center text-[var(--muted)] focus:border-[var(--focus)] outline-none"
                     />
                     <span className="text-[var(--muted)] text-xs font-black uppercase">×</span>
                     <input 
@@ -207,7 +207,7 @@ export default function SplitEditor({
                       step={amountStep(transaction.currency)}
                       value={line.unitPriceCents ? minorToMajor(line.unitPriceCents, transaction.currency) : ''}
                       onChange={(e) => updateLine(idx, { unitPriceCents: TruthEngine.parseAmountToCents(e.target.value || '0', transaction.currency) })}
-                      className="w-20 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-right text-[var(--muted)] focus:border-indigo-600 outline-none"
+                      className="input-field w-20 px-2 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-xs font-mono text-right text-[var(--muted)] focus:border-[var(--focus)] outline-none"
                     />
                   </div>
 
@@ -222,7 +222,7 @@ export default function SplitEditor({
                         // MU-01: minor units of the transaction's own currency
                         updateLine(idx, { amountCents: parseAmountToCents(e.target.value, { currency: transaction.currency }) });
                       }}
-                      className="w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm font-mono text-right text-[var(--text)] focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 outline-none transition-all"
+                      className="input-field w-full pl-6 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-sm font-mono text-right text-[var(--text)] focus:border-[var(--focus)] focus:ring-1 focus:ring-[var(--focus)] outline-none transition-all"
                     />
                   </div>
 
@@ -237,7 +237,7 @@ export default function SplitEditor({
                       onClick={() => setExpandedLineKey(expandedLineKey === lineKeys[idx] ? null : lineKeys[idx])}
                       className={cn(
                         "p-2 rounded-lg transition-all",
-                        expandedLineKey === lineKeys[idx] ? "bg-indigo-600 text-white" : "text-slate-500 hover:bg-[var(--ink)]"
+                        expandedLineKey === lineKeys[idx] ? "bg-[var(--brass)] text-[var(--on-brass)]" : "text-[var(--muted)] hover:bg-[var(--ink)]"
                       )}
                     >
                       <Layers aria-hidden="true" size={14} />
@@ -245,7 +245,7 @@ export default function SplitEditor({
                     <button 
                       aria-label={`Remove split line ${idx + 1}`}
                       onClick={() => removeLine(idx)}
-                      className="text-[var(--muted)] hover:text-rose-600 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-all p-2 flex items-center justify-center hover:bg-rose-50/10 rounded-lg"
+                      className="text-[var(--muted)] hover:text-[var(--neg)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-all p-2 flex items-center justify-center hover:bg-[var(--neg)]/10 rounded-lg"
                     >
                       <Trash2 aria-hidden="true" size={16} />
                     </button>
@@ -301,7 +301,7 @@ export default function SplitEditor({
                                   )
                                 }
                                 placeholder={`Type or select ${axis.name.toLowerCase()}`}
-                                className="w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:text-indigo-600 outline-none"
+                                className="input-field w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:text-[var(--brass-text)] outline-none"
                               />
                               <datalist id={listId}>
                                 {options.map(opt => <option key={opt} value={opt} />)}
@@ -352,7 +352,7 @@ export default function SplitEditor({
                             placeholder="e.g. Organic, Office Supplies, High Priority"
                             value={line.tags?.join(', ') || ''}
                             onChange={(e) => updateLine(idx, { tags: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
-                            className="w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium text-[var(--text)] focus:border-indigo-600 outline-none"
+                            className="input-field w-full px-4 py-2.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-medium text-[var(--text)] focus:border-[var(--focus)] outline-none"
                           />
                         </Labelled>
                       </div>
@@ -368,7 +368,7 @@ export default function SplitEditor({
 
           <button 
             onClick={addLine}
-            className="flex items-center gap-3 px-6 py-4 bg-[var(--surface)]/50 hover:bg-[var(--ink)]/50 text-indigo-600 rounded-[32px] text-xs font-black uppercase tracking-[0.2em] transition-all mt-6 w-full justify-center border border-dashed border-[var(--line)] group"
+            className="flex items-center gap-3 px-6 py-4 bg-[var(--surface)]/50 hover:bg-[var(--ink)]/50 text-[var(--brass-text)] rounded-xl text-xs font-black uppercase tracking-[0.2em] transition-all mt-6 w-full justify-center border border-dashed border-[var(--line)] group"
            aria-label="Append Split Line">
             <Plus aria-hidden="true" size={16} className="group-hover:scale-125 transition-transform" />
             Append Split Line
@@ -379,12 +379,12 @@ export default function SplitEditor({
         <div className="p-4 md:p-6 border-t border-[var(--line)] bg-[var(--surface)] flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className={cn(
-              "flex items-center gap-3 px-5 py-2.5 rounded-[32px] text-xs font-medium uppercase tracking-wider",
-              isBalanced ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : "bg-rose-500/10 text-rose-500 border border-rose-500/20"
+              "flex items-center gap-3 px-5 py-2.5 rounded-xl text-xs font-medium uppercase tracking-wider",
+              isBalanced ? "bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30/20" : "bg-[var(--neg)]/10 text-[var(--neg)] border border-[var(--neg)]/30/20"
             )}>
               {isBalanced ? (
                 <>
-                  <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <div className="w-2 h-2 rounded-full bg-[var(--pos)] animate-pulse" />
                   Chain Balanced
                 </>
               ) : (

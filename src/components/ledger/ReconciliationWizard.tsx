@@ -200,7 +200,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
         {/* Header */}
         <div className="p-4 md:p-10 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/30">
           <div className="flex items-center gap-6">
-            <div className="w-16 h-16 bg-indigo-600 text-white rounded-[32px] flex items-center justify-center border border-indigo-600/20 shadow-lg shadow-ledger-accent/10">
+            <div className="w-16 h-16 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl flex items-center justify-center border border-[var(--brass)]/20 shadow-lg shadow-ledger-accent/10">
               <RefreshCw aria-hidden="true" size={32} />
             </div>
             <div>
@@ -208,7 +208,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
               <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mt-1 opacity-40">Step {step} of 2 // {step === 1 ? 'Statement details' : 'Match transactions'}</p>
             </div>
           </div>
-          <button aria-label="Close" onClick={onClose} className="w-12 h-12 bg-[var(--ink)] hover:bg-slate-200 rounded-[32px] flex items-center justify-center text-[var(--muted)] transition-all"><X aria-hidden="true" size={24} /></button>
+          <button aria-label="Close" onClick={onClose} className="w-12 h-12 bg-[var(--ink)] hover:bg-[var(--elevated)] rounded-xl flex items-center justify-center text-[var(--muted)] transition-all"><X aria-hidden="true" size={24} /></button>
         </div>
 
         <div className="flex-1 overflow-auto p-4 md:p-10 bg-[var(--ink)]">
@@ -227,7 +227,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                       <select 
                         value={selectedAccount}
                         onChange={(e) => setSelectedAccount(e.target.value)}
-                        className="w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 transition-all font-black text-[var(--text)] uppercase italic tracking-tight"
+                        className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] transition-all font-black text-[var(--text)] uppercase italic tracking-tight"
                       >
                         <option value="" className="bg-[var(--ink)]">Select an account...</option>
                         {accounts.filter(a => a.type === 'asset' || a.type === 'liability').map(acc => (
@@ -244,7 +244,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                           type="date"
                           value={statementDate}
                           onChange={(e) => setStatementDate(e.target.value)}
-                          className="w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 transition-all font-black text-[var(--text)] uppercase italic tracking-tight"
+                          className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] transition-all font-black text-[var(--text)] uppercase italic tracking-tight"
                         />
                       </Labelled>
                     </div>
@@ -255,15 +255,15 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                           step="0.01"
                           value={endingBalance}
                           onChange={(e) => setEndingBalance(e.target.value)}
-                          className="w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 transition-all font-mono font-black text-[var(--text)] text-lg italic"
+                          className="input-field w-full px-8 py-5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] transition-all font-mono font-black text-[var(--text)] text-lg italic"
                         />
                       </Labelled>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 md:p-8 bg-[var(--ink)]/40 border border-[var(--line)] rounded-[32px] flex gap-5 shadow-inner">
-                  <AlertCircle aria-hidden="true" className="text-indigo-600 shrink-0" size={24} />
+                <div className="p-4 md:p-8 bg-[var(--ink)]/40 border border-[var(--line)] rounded-xl flex gap-5 shadow-inner">
+                  <AlertCircle aria-hidden="true" className="text-[var(--brass-text)] shrink-0" size={24} />
                   <p className="text-xs text-[var(--muted)] leading-relaxed font-bold italic opacity-70">
                     Enter the ending date and balance exactly as shown on the bank statement. They determine which transactions should be cleared.
                   </p>
@@ -279,29 +279,29 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
               >
                 {/* Summary Bar */}
                 <div className="grid grid-cols-4 gap-6">
-                  <div className="p-7 bg-[var(--ink)] rounded-[32px] border border-[var(--line)] shadow-inner">
+                  <div className="p-7 bg-[var(--ink)] rounded-xl border border-[var(--line)] shadow-inner">
                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mb-2 italic">Statement ending balance</p>
                     <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.targetBalance)}</p>
                   </div>
-                  <div className="p-7 bg-[var(--ink)] rounded-[32px] border border-[var(--line)] shadow-inner">
+                  <div className="p-7 bg-[var(--ink)] rounded-xl border border-[var(--line)] shadow-inner">
                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mb-2 italic">Cleared in this session</p>
                     <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.cleared)}</p>
                   </div>
-                  <div className="p-7 bg-[var(--ink)] rounded-[32px] border border-[var(--line)] shadow-inner">
+                  <div className="p-7 bg-[var(--ink)] rounded-xl border border-[var(--line)] shadow-inner">
                     <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em] mb-2 italic">Book balance</p>
                     <p className="text-xl font-black text-[var(--text)] font-mono italic tracking-tight tabular-nums">{formatCurrency(stats.currentBalance)}</p>
                   </div>
                   <div className={cn(
-                    "p-7 rounded-[32px] border transition-all shadow-lg",
-                    Math.abs(stats.difference) < 1 ? "bg-slate-900/10 border-indigo-600/30" : "bg-rose-500/10 border-rose-500/30"
+                    "p-7 rounded-xl border transition-all shadow-lg",
+                    Math.abs(stats.difference) < 1 ? "bg-[var(--surface)]/10 border-[var(--brass)]/30" : "bg-[var(--neg)]/10 border-[var(--neg)]/30/30"
                   )}>
                     <p className={cn(
                       "text-xs font-black uppercase tracking-[0.2em] mb-2 italic",
-                      Math.abs(stats.difference) < 1 ? "text-indigo-600" : "text-rose-500"
+                      Math.abs(stats.difference) < 1 ? "text-[var(--brass-text)]" : "text-[var(--neg)]"
                     )}>Difference</p>
                     <p className={cn(
                       "text-xl font-black font-mono italic",
-                      Math.abs(stats.difference) < 1 ? "text-indigo-600" : "text-rose-500"
+                      Math.abs(stats.difference) < 1 ? "text-[var(--brass-text)]" : "text-[var(--neg)]"
                     )}>{formatCurrency(stats.difference)}</p>
                   </div>
                 </div>
@@ -320,7 +320,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                         placeholder="Search transactions..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="ps-11 pe-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-black uppercase italic tracking-tight focus:outline-none focus:ring-1 focus:ring-indigo-600 text-[var(--text)] w-64 transition-all"
+                        className="input-field ps-11 pe-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-black uppercase italic tracking-tight focus:outline-none focus:ring-1 focus:ring-[var(--focus)] text-[var(--text)] w-64 transition-all"
                       />
                     </div>
                   </div>
@@ -337,7 +337,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                         <div className="flex items-center gap-6">
                           <div className={cn(
                             "w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-all transform",
-                            reconciledIds.includes(t.id) ? "bg-indigo-600 border-indigo-600 text-white scale-105" : "border-[var(--line)] bg-[var(--ink)] group-hover:bg-slate-200/50"
+                            reconciledIds.includes(t.id) ? "bg-[var(--brass)] border-[var(--brass)] text-[var(--on-brass)] scale-105" : "border-[var(--line)] bg-[var(--ink)] group-hover:bg-[var(--elevated)]/50"
                           )}>
                             {reconciledIds.includes(t.id) && <CheckSquare aria-hidden="true" size={16} />}
                           </div>
@@ -366,7 +366,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
           {step === 2 && (
             <button 
               onClick={() => setStep(1)}
-              className="flex items-center gap-3 px-8 py-4 bg-[var(--ink)] text-[var(--muted)] rounded-[32px] font-black uppercase tracking-[0.2em] text-xs border border-[var(--line)] hover:text-[var(--text)] transition-all"
+              className="flex items-center gap-3 px-8 py-4 bg-[var(--ink)] text-[var(--muted)] rounded-xl font-black uppercase tracking-[0.2em] text-xs border border-[var(--line)] hover:text-[var(--text)] transition-all"
             >
               <ChevronLeft aria-hidden="true" size={18} />
               Back
@@ -382,7 +382,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
                 }
                 setStep(2);
               }}
-              className="flex items-center gap-3 px-12 py-4 btn-tonal rounded-[32px] font-black uppercase tracking-[0.2em] text-xs hover:brightness-110 transition-all shadow-xl shadow-ledger-accent/20"
+              className="flex items-center gap-3 px-12 py-4 btn-tonal rounded-xl font-black uppercase tracking-[0.2em] text-xs hover:brightness-110 transition-all shadow-xl shadow-ledger-accent/20"
             >
               Continue
               <ChevronRight aria-hidden="true" size={18} />
@@ -391,7 +391,7 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
             <div className="flex items-center gap-5">
               <button 
                 onClick={handleAutoMatch}
-                className="flex items-center gap-3 px-8 py-4 bg-[var(--ink)] text-indigo-600 rounded-[32px] font-black uppercase tracking-[0.1em] text-xs border border-indigo-600/20 hover:bg-indigo-600/10 transition-all"
+                className="flex items-center gap-3 px-8 py-4 bg-[var(--ink)] text-[var(--brass-text)] rounded-xl font-black uppercase tracking-[0.1em] text-xs border border-[var(--brass)]/20 hover:bg-[var(--brass-hover)]/10 transition-all"
                aria-label="Auto-match">
                 <Sparkles aria-hidden="true" size={18} />
                 Auto-match
@@ -399,10 +399,10 @@ export default function ReconciliationWizard({ isOpen, onClose, accounts, onComp
               <button 
                 onClick={handleFinalize}
                 className={cn(
-                  "flex items-center gap-3 px-12 py-4 rounded-[32px] font-black uppercase tracking-[0.2em] text-xs transition-all shadow-xl",
+                  "flex items-center gap-3 px-12 py-4 rounded-xl font-black uppercase tracking-[0.2em] text-xs transition-all shadow-xl",
                   Math.abs(stats.difference) < 1 
-                    ? "bg-slate-900 text-white hover:brightness-110 shadow-ledger-google-blue/20" 
-                    : "bg-[var(--ink)] text-slate-500/30 cursor-not-allowed border border-[var(--line)] grayscale"
+                    ? "bg-[var(--contrast-bg)] text-[var(--contrast-fg)] hover:brightness-110 shadow-ledger-google-blue/20" 
+                    : "bg-[var(--ink)] text-[var(--muted)]/30 cursor-not-allowed border border-[var(--line)] grayscale"
                 )}
                aria-label="Finish reconciliation">
                 <CheckCircle2 aria-hidden="true" size={18} />

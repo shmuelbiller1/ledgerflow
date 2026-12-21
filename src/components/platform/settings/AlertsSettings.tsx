@@ -90,7 +90,7 @@ export default function AlertsSettings() {
           {remind && (
             <label className="flex items-center gap-2 text-sm text-[var(--text)] pl-6">
               from day
-              <select value={day} onChange={e => setDay(e.target.value)} className={field} aria-label="Day of the month for the close reminder">
+              <select value={day} onChange={e => setDay(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} aria-label="Day of the month for the close reminder">
                 {Array.from({ length: 28 }, (_, i) => String(i + 1)).map(d => <option key={d} value={d}>{d}</option>)}
               </select>
               of each month, until it is closed
@@ -107,7 +107,7 @@ export default function AlertsSettings() {
           {cashOn && (
             <label className="flex flex-wrap items-center gap-2 text-sm text-[var(--text)] pl-6">
               when the bank and cash accounts together hold less than
-              <input value={cash} onChange={e => setCash(e.target.value)} inputMode="decimal" className={`${field} w-32`} dir="ltr"
+              <input value={cash} onChange={e => setCash(e.target.value)} inputMode="decimal" className={`input-field ${field} w-32`} dir="ltr"
                 aria-label={`Low cash amount (${currency})`} placeholder={formatCurrency(500000, currency)} />
               <span className="text-xs text-[var(--muted)]">{currency}</span>
             </label>
@@ -125,7 +125,7 @@ export default function AlertsSettings() {
       </div>
 
       {canChange ? (
-        <button type="button" disabled={busy} onClick={() => void save()} className="px-3 py-1.5 rounded bg-indigo-600 text-white text-sm font-semibold disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => void save()} className="px-3 py-1.5 rounded bg-[var(--brass)] text-[var(--on-brass)] text-sm font-semibold disabled:opacity-50">
           {busy ? 'Saving…' : 'Save alerts'}
         </button>
       ) : (

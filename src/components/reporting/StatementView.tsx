@@ -136,14 +136,14 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
   return (
     <div className="w-full min-w-0 p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
       {/* Header Controls */}
-      <div data-print-hide className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4 print:hidden">
+      <div data-print-hide className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--line)] pb-4 print:hidden">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400">
+          <div className="p-2.5 rounded-xl bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)]">
             <FileText className="w-6 h-6" />
           </div>
           <div>
-            <Heading className="text-xl font-bold text-slate-900 dark:text-white">{reportText('r.account-statement', 'Account Statement')}</Heading>
-            <p className="text-xs text-[var(--muted)] dark:text-slate-400">
+            <Heading className="text-xl font-bold text-[var(--text)]">{reportText('r.account-statement', 'Account Statement')}</Heading>
+            <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
               {reportText('r.customer-and-vendor-itemized-account-balance-tra', 'Customer and Vendor itemized account balance & transaction statements')}
             </p>
           </div>
@@ -155,14 +155,14 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
               {/* C-78: the server PDF is scoped to the entity chosen here, as the screen is */}
               <button
                 onClick={() => setIsPreviewOpen(true)}
-                className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 rounded-lg transition-colors border border-indigo-200 dark:border-indigo-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:bg-[var(--brass-soft)] rounded-lg transition-colors border border-[var(--brass-line)] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Eye className="w-4 h-4" />
                 {reportText('r.preview-pdf', 'Preview PDF')}
               </button>
               <button
                 onClick={() => downloadDocumentPdf('statement', selectedContact.id, currentWorkspaceId || 'default', `statement_${selectedContact.name || selectedContact.id}.pdf`, pdfScope)}
-                className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Download className="w-4 h-4" />
                 {reportText('r.download-pdf', 'Download PDF')}
@@ -179,7 +179,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
           )}
           <button
             onClick={handlePrint}
-            className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-lg transition-colors"
+            className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 dark:bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] dark:text-[var(--contrast-fg)] rounded-lg transition-colors"
           >
             <Printer className="w-4 h-4" />
             {reportText('r.print-statement', 'Print Statement')}
@@ -188,15 +188,15 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
       </div>
 
       {/* Filter Options */}
-      <div data-print-hide className="flex flex-wrap items-center gap-4 p-4 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800 print:hidden">
-        <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200 dark:bg-slate-800 rounded-lg">
+      <div data-print-hide className="flex flex-wrap items-center gap-4 p-4 bg-[var(--surface)]/60 rounded-xl border border-[var(--line)] print:hidden">
+        <div className="flex flex-wrap items-center gap-1 p-1 bg-[var(--elevated)] dark:bg-[var(--surface)] rounded-lg">
           <button
             type="button"
             onClick={() => {
               setType('customer');
               setContactId('');
             }}
-            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'customer' ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'}`}
+            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'customer' ? 'bg-[var(--panel)] text-[var(--brass-text)] dark:text-[var(--brass-text)] shadow-xs' : 'text-[var(--muted)]'}`}
           >
             {reportText('r.customer-statement', 'Customer Statement')}
           </button>
@@ -206,7 +206,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
               setType('vendor');
               setContactId('');
             }}
-            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'vendor' ? 'bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'}`}
+            className={`min-h-11 px-3 py-1 text-xs font-semibold rounded-md ${type === 'vendor' ? 'bg-[var(--panel)] text-[var(--brass-text)] dark:text-[var(--brass-text)] shadow-xs' : 'text-[var(--muted)]'}`}
           >
             {reportText('r.vendor-statement', 'Vendor Statement')}
           </button>
@@ -217,7 +217,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
             <select
               value={selectedContact?.id || ''}
               onChange={e => setContactId(e.target.value)}
-              className="px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white min-w-[200px]"
+              className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[200px]"
             >
               {type === 'customer' ? (
                 customers.map(c => <option key={c.id} value={c.id}>{c.name}</option>)
@@ -237,7 +237,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
                 onChange={e => setEntity(e.target.value)}
                 aria-describedby="statement-entity-note"
                 aria-label={reportText('r.entity-label-for-this-statement', 'Entity label for this statement')}
-                className="px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white min-w-[160px]"
+                className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] min-w-[160px]"
               >
                 <option value="">{reportText('r.all-entities-whole-account', 'All entities (whole account)')}</option>
                 {entityChoices.map(choice => (
@@ -254,7 +254,7 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
               type="date"
               value={startDate}
               onChange={e => setStartDate(e.target.value)}
-              className="px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+              className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
             />
           </Labelled>
         </div>
@@ -265,13 +265,13 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
               type="date"
               value={endDate}
               onChange={e => setEndDate(e.target.value)}
-              className="px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+              className="input-field px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
             />
           </Labelled>
         </div>
       </div>
 
-      {'error' in resolved && <p role="status" className="text-xs text-amber-700 dark:text-amber-400 print:hidden">{resolved.error}.</p>}
+      {'error' in resolved && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)] print:hidden">{resolved.error}.</p>}
 
       {activeEntity && !('error' in resolved) && (
         <p id="statement-entity-note" data-testid="statement-entity-note" className="text-xs text-[var(--muted)] border border-[var(--line)] rounded-lg p-3 print:hidden">
@@ -303,11 +303,11 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
           {reportText('r.please-select-a', 'Please select a')} {type === 'customer' ? reportText('r.customer-2', 'customer') : reportText('r.vendor-2', 'vendor')} {reportText('r.to-view-statement', 'to view statement.')}
         </div>
       ) : (
-        <div id="statement-sheet" data-print-root={embedded ? undefined : ''} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 sm:p-8 space-y-6 sm:space-y-8 shadow-sm">
+        <div id="statement-sheet" data-print-root={embedded ? undefined : ''} className="bg-[var(--panel)] border border-[var(--line)] rounded-xl p-4 sm:p-8 space-y-6 sm:space-y-8 shadow-sm">
           {/* Statement Header Card */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-start border-b border-slate-200 dark:border-slate-800 pb-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:justify-between sm:items-start border-b border-[var(--line)] pb-6">
             <div>
-              <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{reportText('r.statement-of-account', 'STATEMENT OF ACCOUNT')}</h2>
+              <h2 className="text-2xl font-black text-[var(--text)] tracking-tight">{reportText('r.statement-of-account', 'STATEMENT OF ACCOUNT')}</h2>
               <p className="text-xs text-[var(--muted)] mt-1">{reportText('r.period-2', 'Period:')} {statementData.startDate} {reportText('r.to-2', 'to')} {statementData.endDate}</p>
               {activeEntity && (
                 <p className="text-xs text-[var(--muted)] mt-1">
@@ -316,30 +316,30 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
               )}
             </div>
             <div className="text-left sm:text-right text-xs space-y-1">
-              <div className="font-bold text-slate-900 dark:text-white">{selectedContact.name}</div>
+              <div className="font-bold text-[var(--text)]">{selectedContact.name}</div>
               {selectedContact.email && <div className="text-[var(--muted)]">{selectedContact.email}</div>}
             </div>
           </div>
 
           {/* Statement Overview Cards */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+            <div className="p-4 rounded-xl bg-[var(--surface)]/50 border border-[var(--line)]">
               <span className="text-xs text-[var(--muted)] uppercase font-semibold">{reportText('r.opening-balance', 'Opening Balance')}</span>
-              <div className="text-lg font-bold font-mono text-slate-900 dark:text-white mt-1">
+              <div className="text-lg font-bold font-mono text-[var(--text)] mt-1">
                 {formatCurrency(statementData.openingBalanceCents, homeCurrency)}
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+            <div className="p-4 rounded-xl bg-[var(--surface)]/50 border border-[var(--line)]">
               <span className="text-xs text-[var(--muted)] uppercase font-semibold">{reportText('r.total-period-billed', 'Total Period Billed')}</span>
-              <div className="text-lg font-bold font-mono text-indigo-600 dark:text-indigo-400 mt-1">
+              <div className="text-lg font-bold font-mono text-[var(--brass-text)] dark:text-[var(--brass-text)] mt-1">
                 {formatCurrency(statementData.entries.reduce((sum, e) => sum + (e.debitCents || 0), 0), homeCurrency)}
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/20">
-              <span className="text-xs text-purple-600 dark:text-purple-400 uppercase font-bold">{reportText('r.ending-outstanding-balance', 'Ending Outstanding Balance')}</span>
-              <div className="text-xl font-bold font-mono text-purple-700 dark:text-purple-300 mt-1">
+            <div className="p-4 rounded-xl bg-[var(--brass)]/10 border border-[var(--brass-line)]/20">
+              <span className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] uppercase font-bold">{reportText('r.ending-outstanding-balance', 'Ending Outstanding Balance')}</span>
+              <div className="text-xl font-bold font-mono text-[var(--brass-text)] dark:text-[var(--brass-text)] mt-1">
                 {formatCurrency(statementData.endingBalanceCents, homeCurrency)}
               </div>
             </div>
@@ -347,33 +347,33 @@ export default function StatementView({ startDate: pageStartDate, endDate: pageE
 
           {/* Activity Table */}
           {/* A phone scrolls this table sideways, so the scrolling area must be reachable by keyboard. */}
-          <div role="group" aria-label={reportText('r.statement-activity', 'Statement activity')} className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-x-auto">
+          <div role="group" aria-label={reportText('r.statement-activity', 'Statement activity')} className="border border-[var(--line)] rounded-lg overflow-x-auto">
             <a href="#statement-activity-end" className="sr-only focus:not-sr-only focus:block focus:p-2 focus:underline">{reportText('r.skip-to-the-end-of-the-statement-rows', 'Skip to the end of the statement rows')}</a>
             <RowTable
 caption={reportText('r.account-statement-2', 'Account statement')}
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left text-xs"}
 headRowClassName={''}
-headerRowClassName={"bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 uppercase text-xs font-bold"}
-bodyClassName={"divide-y divide-slate-200 dark:divide-slate-800 font-mono"}
+headerRowClassName={"bg-[var(--elevated)] text-[var(--muted)] uppercase text-xs font-bold"}
+bodyClassName={"divide-y divide-[var(--line)] font-mono"}
 rows={statementData.entries}
 rowKey={entry => JSON.stringify([entry.type, entry.id])}
 rowHeaderColumn={false}
-rowClassName={"hover:bg-slate-50 dark:hover:bg-slate-800/30"}
-bodyStart={<tr className="bg-slate-50/50 dark:bg-slate-900/30 font-semibold">
+rowClassName={"hover:bg-[var(--elevated)]/30"}
+bodyStart={<tr className="bg-[var(--surface)]/50 dark:bg-[var(--surface)]/30 font-semibold">
                   <td className="py-2.5 px-4 text-[var(--muted)]">{statementData.startDate}</td>
                   <td className="py-2.5 px-4 font-sans italic text-[var(--muted)]" colSpan={4}>{reportText('r.opening-balance-brought-forward', 'Opening Balance Brought Forward')}</td>
-                  <td className="py-2.5 px-4 text-right font-bold text-slate-900 dark:text-white">
+                  <td className="py-2.5 px-4 text-right font-bold text-[var(--text)]">
                     {formatCurrency(statementData.openingBalanceCents, homeCurrency)}
                   </td>
                 </tr>}
 columns={[
-{ header: reportText('r.date-2', 'Date'), headClassName: "py-3 px-4", className: "py-2.5 px-4 text-slate-600 dark:text-slate-400", cell: entry => (entry.date) },
-{ header: reportText('r.transaction-type', 'Transaction Type'), headClassName: "py-3 px-4", className: "py-2.5 px-4 font-sans font-medium text-slate-900 dark:text-white", cell: entry => (entry.type) },
+{ header: reportText('r.date-2', 'Date'), headClassName: "py-3 px-4", className: "py-2.5 px-4 text-[var(--muted)]", cell: entry => (entry.date) },
+{ header: reportText('r.transaction-type', 'Transaction Type'), headClassName: "py-3 px-4", className: "py-2.5 px-4 font-sans font-medium text-[var(--text)]", cell: entry => (entry.type) },
 { header: reportText('r.reference-no', 'Reference / #'), headClassName: "py-3 px-4", className: "py-2.5 px-4 text-[var(--muted)]", cell: entry => (<>#{entry.reference}</>) },
-{ header: reportText('r.amount-billed', 'Amount Billed'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right text-slate-900 dark:text-white", cell: entry => (entry.debitCents > 0 ? formatCurrency(entry.debitCents, homeCurrency) : '-') },
-{ header: reportText('r.amount-paid', 'Amount Paid'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right text-emerald-700 dark:text-emerald-400", cell: entry => (entry.creditCents > 0 ? formatCurrency(entry.creditCents, homeCurrency) : '-') },
-{ header: reportText('r.running-balance', 'Running Balance'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right font-bold text-slate-900 dark:text-white", cell: entry => (formatCurrency(entry.runningBalanceCents, homeCurrency)) }
+{ header: reportText('r.amount-billed', 'Amount Billed'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right text-[var(--text)]", cell: entry => (entry.debitCents > 0 ? formatCurrency(entry.debitCents, homeCurrency) : '-') },
+{ header: reportText('r.amount-paid', 'Amount Paid'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right text-[var(--pos)] dark:text-[var(--pos)]", cell: entry => (entry.creditCents > 0 ? formatCurrency(entry.creditCents, homeCurrency) : '-') },
+{ header: reportText('r.running-balance', 'Running Balance'), headClassName: "py-3 px-4 text-right", className: "py-2.5 px-4 text-right font-bold text-[var(--text)]", cell: entry => (formatCurrency(entry.runningBalanceCents, homeCurrency)) }
 ]}
 />
           </div>

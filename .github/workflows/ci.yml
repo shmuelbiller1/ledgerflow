@@ -435,6 +435,9 @@ jobs:
       - name: Prepare the test database (Supabase migrations)
         run: npm run db:test-setup
 
+      - name: Test cost and resource probes against PostgreSQL
+        run: NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic npx tsx --test --test-force-exit scripts/cr1-duplicate-session-audit.test.mjs scripts/cr6-storage-probe.test.mjs scripts/cr6-bank-item-probe.test.mjs scripts/cr6-email-activity-probe.test.mjs scripts/cr7-provider-cost-report.test.mjs scripts/cr11-cost-sensitivity.test.mjs scripts/cr11-pricing-model.test.mjs scripts/grant-migration-report.test.mjs
+
       - name: Database security rules tests
         run: npm run test:rules
 

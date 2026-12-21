@@ -133,13 +133,13 @@ export default function AppearanceSettings() {
   ];
 
   const accentPalettes = [
-    { id: 'emerald', name: 'Emerald Brass', hex: '#D6A852', class: 'bg-[#D6A852]' },
-    { id: 'indigo', name: 'Royal Sapphire', hex: '#6366F1', class: 'bg-[#6366F1]' },
-    { id: 'amber', name: 'Amber Gold', hex: '#F59E0B', class: 'bg-[#F59E0B]' },
-    { id: 'teal', name: 'Ocean Teal', hex: '#14B8A6', class: 'bg-[#14B8A6]' },
-    { id: 'violet', name: 'Crystal Amethyst', hex: '#A855F7', class: 'bg-[#A855F7]' },
-    { id: 'rose', name: 'Ruby Rose', hex: '#F43F5E', class: 'bg-[#F43F5E]' },
-    { id: 'slate', name: 'Steel Slate', hex: '#94A3B8', class: 'bg-[#94A3B8]' }
+    { id: 'emerald', name: 'Emerald Brass', hex: '#D6A852' },
+    { id: 'indigo', name: 'Royal Sapphire', hex: '#6366F1' },
+    { id: 'amber', name: 'Amber Gold', hex: '#F59E0B' },
+    { id: 'teal', name: 'Ocean Teal', hex: '#14B8A6' },
+    { id: 'violet', name: 'Crystal Amethyst', hex: '#A855F7' },
+    { id: 'rose', name: 'Ruby Rose', hex: '#F43F5E' },
+    { id: 'slate', name: 'Steel Slate', hex: '#94A3B8' }
   ];
 
   return (
@@ -149,7 +149,7 @@ export default function AppearanceSettings() {
       <div className="ledger-card p-8 md:p-10 bg-[var(--surface)] border border-[var(--line)] shadow-sm rounded-2xl space-y-8">
         <div className="flex items-center justify-between flex-wrap gap-4 border-b border-[var(--line)] pb-6">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass)] rounded-xl flex items-center justify-center">
+            <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass-text)] rounded-xl flex items-center justify-center">
               <Type aria-hidden="true" size={22} />
             </div>
             <div>
@@ -157,7 +157,7 @@ export default function AppearanceSettings() {
               <p className="text-xs text-[var(--muted)]">Adjust text size dynamically across all views, tables, and dashboards.</p>
             </div>
           </div>
-          <div className="px-3.5 py-1.5 bg-[var(--panel)] border border-[var(--line)] rounded-xl font-mono text-xs font-bold text-[var(--brass)]">
+          <div className="px-3.5 py-1.5 bg-[var(--panel)] border border-[var(--line)] rounded-xl font-mono text-xs font-bold text-[var(--brass-text)]">
             Current Scale: {fontSizeScale}%
           </div>
         </div>
@@ -172,13 +172,11 @@ export default function AppearanceSettings() {
                 aria-pressed={fontSizePreset === preset.id}
                 onClick={() => setFontSizePreset(preset.id as unknown as "small" | "normal" | "medium" | "large" | "xlarge")}
                 className={cn(
-                  "p-3.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1",
-                  fontSizePreset === preset.id
-                    ? "bg-[var(--brass-soft)] border-[var(--brass)] text-[var(--text)] ring-1 ring-[var(--brass)] shadow-sm"
-                    : "bg-[var(--panel)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--brass-line)]"
+                  "option-state p-3.5 rounded-xl border text-center transition-colors cursor-pointer flex flex-col items-center gap-1",
+                  "bg-[var(--panel)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)] hover:border-[var(--brass-line)]"
                 )}
               >
-                <span className="font-bold text-xs uppercase tracking-wider">{preset.label}</span>
+                <span className="font-semibold text-xs uppercase tracking-wider">{preset.label}</span>
                 <span className="font-mono text-xs">{preset.scale}%</span>
               </button>
             ))}
@@ -189,10 +187,10 @@ export default function AppearanceSettings() {
         <div className="space-y-3 p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl">
           <div className="flex items-center justify-between text-xs font-bold text-[var(--text)]">
             <label htmlFor={`${settingsId}-font-scale`} className="flex items-center gap-2">
-              <Sliders aria-hidden="true" size={14} className="text-[var(--brass)]" />
+              <Sliders aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
               Fine-Grained Font Scale Slider
             </label>
-            <span className="font-mono text-[var(--brass)]">{fontSizeScale}%</span>
+            <span className="font-mono text-[var(--brass-text)]">{fontSizeScale}%</span>
           </div>
           <input
             id={`${settingsId}-font-scale`}
@@ -214,7 +212,7 @@ export default function AppearanceSettings() {
 
         {/* Live Typography Preview */}
         <div className="p-6 bg-[var(--ink)] border border-[var(--line)] rounded-xl space-y-3">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--brass)]">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--brass-text)]">
             Live Typography Preview
           </span>
           <div className="space-y-1">
@@ -247,15 +245,13 @@ export default function AppearanceSettings() {
               aria-pressed={fontFamily === font.id}
               onClick={() => setFontFamily(font.id as unknown as "system" | "inter" | "jakarta" | "serif" | "mono")}
               className={cn(
-                "p-5 rounded-xl border text-start transition-all cursor-pointer flex flex-col justify-between gap-3 group",
-                fontFamily === font.id
-                  ? "bg-[var(--brass-soft)] border-[var(--brass)] ring-1 ring-[var(--brass)] shadow-sm"
-                  : "bg-[var(--panel)] border-[var(--line)] hover:border-[var(--brass-line)]"
+                "option-state p-5 rounded-xl border text-start transition-colors cursor-pointer flex flex-col justify-between gap-3 group",
+                "bg-[var(--panel)] border-[var(--line)] hover:border-[var(--brass-line)]"
               )}
             >
               <div className="flex items-center justify-between">
                 <span className="font-bold text-xs uppercase tracking-wider text-[var(--text)]">{font.name}</span>
-                {fontFamily === font.id && <Check aria-hidden="true" size={16} className="text-[var(--brass)]" />}
+                {fontFamily === font.id && <Check aria-hidden="true" size={16} className="text-[var(--brass-text)]" />}
               </div>
               <p className={cn("text-base text-[var(--text)] font-semibold truncate", font.style)}>
                 Sample $1,250.00
@@ -287,13 +283,11 @@ export default function AppearanceSettings() {
                 aria-pressed={theme === item.id}
                 onClick={() => setTheme(item.id as unknown as "light" | "dark" | "system")}
                 className={cn(
-                  "p-4 rounded-xl border flex flex-col items-center gap-2 transition-all cursor-pointer",
-                  theme === item.id
-                    ? "bg-[var(--brass-soft)] border-[var(--brass)] text-[var(--text)] ring-1 ring-[var(--brass)] shadow-sm"
-                    : "bg-[var(--panel)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
+                  "option-state p-4 rounded-xl border flex flex-col items-center gap-2 transition-colors cursor-pointer",
+                  "bg-[var(--panel)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                 )}
               >
-                <Icon aria-hidden="true" size={20} className={theme === item.id ? "text-[var(--brass)]" : "text-[var(--muted)]"} />
+                <Icon aria-hidden="true" size={20} className={theme === item.id ? "text-[var(--brass-text)]" : "text-[var(--muted)]"} />
                 <span className="text-xs font-bold uppercase tracking-wider">{item.name}</span>
               </button>
             );
@@ -303,7 +297,7 @@ export default function AppearanceSettings() {
         {/* Accent Color Palette Picker */}
         <div role="group" aria-labelledby={`${settingsId}-accent-palette`} className="space-y-3">
           <span id={`${settingsId}-accent-palette`} className="text-xs font-bold uppercase tracking-wider text-[var(--muted)] flex items-center gap-2">
-            <Palette aria-hidden="true" size={14} className="text-[var(--brass)]" />
+            <Palette aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
             Accent Palette
           </span>
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3">
@@ -313,13 +307,11 @@ export default function AppearanceSettings() {
                 aria-pressed={accentColor === palette.id}
                 onClick={() => setAccentColor(palette.id as unknown as "emerald" | "indigo" | "amber" | "teal" | "violet" | "rose" | "slate")}
                 className={cn(
-                  "p-3 rounded-xl border flex flex-col items-center gap-2 transition-all cursor-pointer",
-                  accentColor === palette.id
-                    ? "bg-[var(--panel)] border-[var(--brass)] ring-1 ring-[var(--brass)] shadow-sm"
-                    : "bg-[var(--panel)] border-[var(--line)] hover:border-[var(--brass-line)]"
+                  "option-state p-3 rounded-xl border flex flex-col items-center gap-2 transition-colors cursor-pointer",
+                  "bg-[var(--panel)] border-[var(--line)] hover:border-[var(--brass-line)]"
                 )}
               >
-                <div className={cn("w-6 h-6 rounded-full shadow-inner border border-white/20", palette.class)} />
+                <div className="w-6 h-6 rounded-full shadow-inner border border-white/20" style={{ backgroundColor: palette.hex }} />
                 <span className="text-xs font-bold text-[var(--text)] truncate">{palette.name}</span>
               </button>
             ))}
@@ -338,7 +330,7 @@ export default function AppearanceSettings() {
           {/* Row Density */}
           <div role="group" aria-labelledby={`${settingsId}-row-density`} className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3">
             <span id={`${settingsId}-row-density`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-              <Grid aria-hidden="true" size={15} className="text-[var(--brass)]" />
+              <Grid aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               Table & Row Density
             </span>
             <div className="flex gap-2">
@@ -352,10 +344,8 @@ export default function AppearanceSettings() {
                   aria-pressed={rowDensity === d.id}
                   onClick={() => setRowDensity(d.id as unknown as "normal" | "compact" | "comfortable")}
                   className={cn(
-                    "flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg border transition-all cursor-pointer",
-                    rowDensity === d.id
-                      ? "bg-[var(--brass-soft)] border-[var(--brass)] text-[var(--text)]"
-                      : "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
+                    "option-state min-h-11 flex-1 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg border transition-colors cursor-pointer",
+                    "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
                   {d.label}
@@ -371,7 +361,7 @@ export default function AppearanceSettings() {
           {/* Date Format */}
           <div role="group" aria-labelledby={`${settingsId}-date-format`} className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3">
             <span id={`${settingsId}-date-format`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-              <Calendar aria-hidden="true" size={15} className="text-[var(--brass)]" />
+              <Calendar aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               Date Display Format
             </span>
             <div className="flex gap-2">
@@ -381,10 +371,8 @@ export default function AppearanceSettings() {
                   aria-pressed={dateFormatPref === fmt}
                   onClick={() => setDateFormatPref(fmt)}
                   className={cn(
-                    "flex-1 py-2 text-xs font-mono font-bold rounded-lg border transition-all cursor-pointer",
-                    dateFormatPref === fmt
-                      ? "bg-[var(--brass-soft)] border-[var(--brass)] text-[var(--text)]"
-                      : "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
+                    "option-state min-h-11 flex-1 py-2 text-xs font-mono font-semibold rounded-lg border transition-colors cursor-pointer",
+                    "bg-[var(--surface)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
                   )}
                 >
                   {formatDate('2026-10-02', fmt)}
@@ -396,7 +384,7 @@ export default function AppearanceSettings() {
           {/* Workspace Timezone */}
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3 md:col-span-2">
             <label htmlFor={`${settingsId}-timezone`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-              <Clock aria-hidden="true" size={15} className="text-[var(--brass)]" />
+              <Clock aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               Workspace Timezone
             </label>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -405,7 +393,7 @@ export default function AppearanceSettings() {
                 value={currentTimezone}
                 onChange={(e) => handleTimezoneChange(e.target.value)}
                 disabled={isUpdatingZone}
-                className="flex-1 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+                className="input-field flex-1 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
               >
                 <option value="UTC">UTC (Coordinated Universal Time)</option>
                 <option value="America/New_York">America/New_York (Eastern Time)</option>
@@ -419,7 +407,7 @@ export default function AppearanceSettings() {
                 <option value="Australia/Sydney">Australia/Sydney (Australian Eastern Time)</option>
               </select>
               <div className="flex items-center gap-2 text-xs text-[var(--muted)] px-3 py-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg">
-                <Globe aria-hidden="true" size={14} className="text-[var(--brass)]" />
+                <Globe aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
                 <span>Active: <strong>{currentTimezone}</strong></span>
               </div>
             </div>
@@ -429,14 +417,14 @@ export default function AppearanceSettings() {
           {/* Fiscal year start */}
           <div className="p-5 bg-[var(--panel)] border border-[var(--line)] rounded-xl space-y-3 md:col-span-2">
             <label htmlFor={`${settingsId}-fiscal-start`} className="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-              <Clock aria-hidden="true" size={15} className="text-[var(--brass)]" />
+              <Clock aria-hidden="true" size={15} className="text-[var(--brass-text)]" />
               Fiscal year starts in
             </label>
             <select
               id={`${settingsId}-fiscal-start`}
               value={fiscalStartMonth}
               onChange={(e) => handleFiscalStartChange(Number(e.target.value))}
-              className="w-full sm:w-64 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+              className="input-field w-full sm:w-64 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
             >
               {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => (
                 <option key={m} value={i + 1}>{m}</option>
@@ -456,7 +444,7 @@ export default function AppearanceSettings() {
               disabled={isSavingTaxRounding || !canSetTaxRounding}
               aria-busy={isSavingTaxRounding}
               onChange={(e) => handleTaxRoundingChange(e.target.value as TaxRounding)}
-              className="w-full sm:w-64 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--brass)] cursor-pointer"
+              className="input-field w-full sm:w-64 bg-[var(--surface)] text-[var(--text)] text-sm font-medium p-2.5 rounded-lg border border-[var(--line)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)] cursor-pointer"
             >
               {(Object.keys(TAX_ROUNDING) as TaxRounding[]).map(mode => (
                 <option key={mode} value={mode}>{TAX_ROUNDING[mode]}</option>
@@ -480,6 +468,7 @@ export default function AppearanceSettings() {
               <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">High Contrast Mode</h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">Increases text contrast and border legibility.</p>
             </div>
+            {/* ui-control-exception: switch track keeps its own on/off geometry, not an option-state button */}
             <button
               type="button"
               role="switch"
@@ -492,8 +481,8 @@ export default function AppearanceSettings() {
               )}
             >
               <div className={cn(
-                "w-5 h-5 rounded-full bg-black transition-transform",
-                highContrast ? "translate-x-6 rtl:-translate-x-6" : "translate-x-0"
+                "w-5 h-5 rounded-full transition-transform",
+                highContrast ? "bg-[var(--on-brass)] translate-x-6 rtl:-translate-x-6" : "bg-[var(--muted)] translate-x-0"
               )} />
             </button>
           </div>
@@ -504,6 +493,7 @@ export default function AppearanceSettings() {
               <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider">Reduced Motion</h3>
               <p className="text-xs text-[var(--muted)] mt-0.5">Minimizes page transitions and animations.</p>
             </div>
+            {/* ui-control-exception: switch track keeps its own on/off geometry, not an option-state button */}
             <button
               type="button"
               role="switch"
@@ -516,8 +506,8 @@ export default function AppearanceSettings() {
               )}
             >
               <div className={cn(
-                "w-5 h-5 rounded-full bg-black transition-transform",
-                reduceMotion ? "translate-x-6 rtl:-translate-x-6" : "translate-x-0"
+                "w-5 h-5 rounded-full transition-transform",
+                reduceMotion ? "bg-[var(--on-brass)] translate-x-6 rtl:-translate-x-6" : "bg-[var(--muted)] translate-x-0"
               )} />
             </button>
           </div>

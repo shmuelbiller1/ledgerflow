@@ -22,6 +22,13 @@ function currentFilingYear(todayIso: string): number {
   return Number.isInteger(year) && year >= 2020 && year <= 2099 ? year : 2026;
 }
 
+function decodeEntityValue(value: string): string {
+  return value.replace(/(?:%[0-9a-f]{2})+/gi, encoded => {
+    const bytes = encoded.split('%').slice(1).map(hex => Number.parseInt(hex, 16));
+    return new TextDecoder().decode(new Uint8Array(bytes));
+  });
+}
+
 /**
  * C-115: Entity filings calendar — what each entity owes for a year, and why.
  * Uses composeFacts + filingPack entity-period rules on Dec 31 of the year and on each date a fact starts or ends
@@ -41,8 +48,12 @@ export default function EntityFilingsCalendarView() {
   const single = useMemo(() => {
     const labelKeys = [...Object.keys(profiles.labels || {}), ...Object.keys(directFacts?.labels || {})];
     // Also offer world/* dimension nodes as entities even if no profile yet
+    const encodeEntityKey = (key: string) => {
+      const at = key.indexOf(':');
+      return at > 0 ? `${key.slice(0, at)}:${encodeURIComponent(key.slice(at + 1))}` : key;
+    };
     const nodeKeys = dimensionNodes.map(n => `${n.dimensionId}:${n.id}`);
-    return [...new Set([...labelKeys, ...nodeKeys])];
+    return [...new Set([...labelKeys, ...nodeKeys].map(encodeEntityKey))];
   }, [profiles.labels, directFacts?.labels, dimensionNodes]);
 
   // ARCH-3 step 2: an entity can combine one value from several labels (a Texas LLC: `world:tx+entity:llc`). The
@@ -53,7 +64,8 @@ export default function EntityFilingsCalendarView() {
       const at = key.indexOf(':');
       if (at <= 0) continue;
       const label = key.slice(0, at);
-      const value = key.slice(at + 1);
+      const encodedValue = key.slice(at + 1);
+      const value = decodeEntityValue(encodedValue);
       const node = dimensionNodes.find(n => n.dimensionId === label && n.id === value);
       const list = byLabel.get(label) || [];
       list.push({ value, text: node?.description ? `${value} — ${node.description}` : value });
@@ -64,7 +76,7 @@ export default function EntityFilingsCalendarView() {
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [combinations, setCombinations] = useState<string[]>([]);
   // only values still offered count: a value removed since it was picked is not part of the combination
-  const pickedKey = labelValues.filter(([label, values]) => values.some(v => v.value === picked[label])).map(([label]) => `${label}:${picked[label]}`).join('+');
+  const pickedKey = labelValues.filter(([label, values]) => values.some(v => v.value === picked[label])).map(([label]) => `${label}:${encodeURIComponent(picked[label])}`).join('+');
   const pickedParts = pickedKey ? pickedKey.split('+').length : 0;
   const addCombination = () => {
     if (pickedParts < 2 || combinations.includes(pickedKey)) return;
@@ -72,7 +84,17 @@ export default function EntityFilingsCalendarView() {
     setPicked({});
   };
   // a combination whose label value was removed since is dropped, never evaluated on what is left of it
-  const live = useMemo(() => combinations.filter(c => !single.includes(c) && c.split('+').every(part => single.includes(part))), [combinations, single]);
+  const live = useMemo(() => combinations.filter(c => !single.includes(c) && c.split('+').every(part => {
+    const at = part.indexOf(':');
+    if (at <= 0) return false;
+      return single.some(candidate => {
+        const candidateAt = candidate.indexOf(':');
+        if (candidateAt <= 0) return false;
+        const candidateValue = candidate.slice(candidateAt + 1);
+        const decodedValue = decodeEntityValue(candidateValue);
+        return `${candidate.slice(0, candidateAt)}:${encodeURIComponent(decodedValue)}` === part;
+      });
+  })), [combinations, single]);
   const entities = useMemo(() => [...single, ...live], [single, live]);
 
   // We call entityFilings with entities list (without 'books' — it adds it).
@@ -112,13 +134,13 @@ export default function EntityFilingsCalendarView() {
 
     <div className="flex flex-wrap gap-3 items-end p-3 rounded-lg border border-[var(--line)] bg-[var(--surface)]">
       <label className="block text-sm">{reportText('r.year', 'Year')}
-        <input type="number" className={field + ' mt-1'} value={year} onChange={e => setYear(Number(e.target.value) || currentFilingYear(getLocalDateISO()))} min={2020} max={2099} />
+        <input type="number" className={['input-field', field + ' mt-1'].filter(Boolean).join(' ')} value={year} onChange={e => setYear(Number(e.target.value) || currentFilingYear(getLocalDateISO()))} min={2020} max={2099} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={handleCsv} disabled={Boolean(error)}>{reportText('r.export-csv', 'Export CSV')}</button>
       {labelValues.length > 1 && <fieldset className="flex flex-wrap gap-2 items-end">
         <legend className="text-sm">{reportText('r.combine-labels', 'Combine labels into one entity (one value from each)')}</legend>
         {labelValues.map(([label, values]) => <label key={label} className="block text-sm"><bdi>{label}</bdi>
-          <select className={field + ' mt-1 block'} value={picked[label] || ''} onChange={e => setPicked(p => ({ ...p, [label]: e.target.value }))}>
+          <select className={['input-field', field + ' mt-1 block'].filter(Boolean).join(' ')} value={picked[label] || ''} onChange={e => setPicked(p => ({ ...p, [label]: e.target.value }))}>
             <option value="">{reportText('r.not-part-of-it', '(not part of it)')}</option>
             {values.map(v => <option key={v.value} value={v.value}>{v.text}</option>)}
           </select>
@@ -134,7 +156,7 @@ export default function EntityFilingsCalendarView() {
       <span className="text-xs text-[var(--muted)]">{entities.length} {reportText('r.label-s-the-books', 'label(s) + the books →')} {results.length} {reportText('r.entity-results', 'entity results ·')} {allRows.length} {reportText('r.due', 'due ·')} {blocked.length} {reportText('r.blocked', 'blocked ·')} {undecided.length} {reportText('r.undecided', 'undecided')}</span>
     </div>
 
-      {error && <p role="alert" className="text-sm text-amber-700">{reportText('r.could-not-compute-the-filings-for', 'Could not compute the filings for')} {year}: <bdi>{error}</bdi>{reportText('r.this-is-a-failure-to-calculate', '. This is a failure to calculate,')} <b>{reportText('r.not', 'not')}</b> {reportText('r.an-all-clear-do-not-treat-the-table-as-empty-bec', 'an all-clear — do not treat the table as empty because nothing is due.')}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--warn)]">{reportText('r.could-not-compute-the-filings-for', 'Could not compute the filings for')} {year}: <bdi>{error}</bdi>{reportText('r.this-is-a-failure-to-calculate', '. This is a failure to calculate,')} <b>{reportText('r.not', 'not')}</b> {reportText('r.an-all-clear-do-not-treat-the-table-as-empty-bec', 'an all-clear — do not treat the table as empty because nothing is due.')}</p>}
       <ReportTableScroll>
       <RowTable
         rowClassName="border-b border-[var(--line)]/50 align-top"

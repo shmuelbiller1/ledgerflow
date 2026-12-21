@@ -139,11 +139,11 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
             <span className="block text-xs font-semibold text-[var(--muted)] mb-1">Paste the {word}s</span>
             <textarea value={text} onChange={e => setText(e.target.value)} rows={6} dir="auto"
               placeholder={side === 'customer' ? 'Acme Ltd\tINV-0912\t2026-08-14\t2026-09-13\t1,250.00' : 'Paper Co\tB-77\t2026-08-20\t2026-09-19\t310.00'}
-              className="w-full px-3 py-2 font-mono text-xs bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
+              className="input-field w-full px-3 py-2 font-mono text-xs bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
           </label>
           {!signedIn && <p className="text-xs text-[var(--muted)]">Sign in to check and import opening documents.</p>}
           <p className="text-xs text-[var(--muted)]">Saving can stop after some lines are added. If an answer is lost or an import fails, check the books before trying again and remove already saved lines from the file.</p>
-          {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
+          {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
           {current && rows.length > 0 && (
             <ReportSchedule
               caption={
@@ -158,7 +158,7 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
               tableClassName="w-full text-xs"
               headRowClassName="text-[var(--muted)]"
               bodyClassName=""
-              rowClassName={(r) => (r.problem ? 'text-rose-700' : '')}
+              rowClassName={(r) => (r.problem ? 'text-[var(--neg)]' : '')}
               rows={rows}
               rowKey={(r) => r.line}
               rowHeaderClassName="font-normal text-start"
@@ -183,7 +183,7 @@ function ScopedOpeningDocumentsDialog({ side, onClose }: { side: 'customer' | 'v
               {busy === 'preview' ? 'Checking…' : 'Check'}
             </button>
             <button type="button" onClick={() => void add()} disabled={!signedIn || !current || !ok.length || !!problems || !!busy}
-              className="px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold disabled:opacity-50">
+              className="px-4 py-2 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50">
               {busy === 'confirm' ? 'Adding…' : `Add ${ok.length} opening ${word}${ok.length === 1 ? '' : 's'}`}
             </button>
           </div>

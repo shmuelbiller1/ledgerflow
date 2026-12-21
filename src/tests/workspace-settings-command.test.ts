@@ -30,6 +30,21 @@ test('payment terms save as a canonical list; invalid or scalar values are refus
   assert.deepEqual(workspaceSettingsInput.parse({ paymentTermDays: [60, 15, 60] }).paymentTermDays, [15, 60]);
 });
 
+test('assistant world boundary accepts only a world node from this workspace and can be cleared', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { dimensions: [{ id: 'world', name: 'World', isWorld: true }] });
+  db.seed('dimensionNodes/world-node-a', { id: 'world-a', dimensionId: 'world', workspaceId });
+  db.seed('dimensionNodes/world-node-other', { id: 'foreign-world', dimensionId: 'world', workspaceId: 'other' });
+  const saved = await run({ assistantWorldScope: 'world-a' }, db);
+  assert.equal(saved.ok, true, !saved.ok ? saved.message : '');
+  assert.equal(db.read(`workspaces/${workspaceId}`)?.assistantWorldScope, 'world-a');
+  const foreign = await run({ assistantWorldScope: 'foreign-world' }, db);
+  assert.equal(foreign.ok, false);
+  const cleared = await run({ assistantWorldScope: null }, db);
+  assert.equal(cleared.ok, true, !cleared.ok ? cleared.message : '');
+  assert.equal(db.read(`workspaces/${workspaceId}`)?.assistantWorldScope, null);
+});
+
 test('a changed setting is written, and the workspace says when', async () => {
   const db = new MemoryDb();
   seedWorkspace(db, workspaceId, { timezone: 'UTC', fiscalYearStartMonth: 1 });

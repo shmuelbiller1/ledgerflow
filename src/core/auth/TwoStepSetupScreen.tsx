@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { TwoStepLoginSettings } from '../../components/platform/settings/SecuritySettings';
 
@@ -12,6 +12,7 @@ export default function TwoStepSetupScreen({ workspaces, onContinue, onSignOut }
   onContinue: () => void;
   onSignOut: () => void;
 }) {
+  const [codesPending, setCodesPending] = useState(false);
   const names = workspaces.map(w => w.name || 'A workspace');
   const list = names.length <= 1 ? names[0] || 'A workspace you belong to' : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
   return (
@@ -23,9 +24,9 @@ export default function TwoStepSetupScreen({ workspaces, onContinue, onSignOut }
             {list} {names.length > 1 ? 'require' : 'requires'} two-step login. Add an authenticator app (Google Authenticator, 1Password, Authy…) to your account to continue; you will then sign in with a code from it.
           </p>
         </div>
-        <TwoStepLoginSettings />
+        <TwoStepLoginSettings onRecoveryCodesPending={setCodesPending} />
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={onContinue} className="min-h-11 px-5 rounded-xl bg-[var(--text)] text-[var(--ink)] font-bold">Continue</button>
+          <button type="button" onClick={onContinue} disabled={codesPending} title={codesPending ? 'Save your recovery codes first' : undefined} className="min-h-11 px-5 rounded-xl bg-[var(--text)] text-[var(--ink)] font-bold disabled:opacity-50">Continue</button>
           <button type="button" onClick={onSignOut} className="min-h-11 px-5 rounded-xl border border-[var(--line)]">Sign out</button>
         </div>
       </div>

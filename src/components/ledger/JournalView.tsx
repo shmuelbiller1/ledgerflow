@@ -112,7 +112,7 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
           <label className="flex items-center gap-1.5">
             <span className="sr-only">Search the journal</span>
             <input type="search" value={search} onChange={e => { setSearch(e.target.value); setShown(PAGE); }} placeholder="Search description, reference, account"
-              className="px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)] min-w-[14rem]" />
+              className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)] min-w-[14rem]" />
           </label>
           </div>
           {/* A-277: the paper choice and Print, like the Reports page (both stay off the paper) */}
@@ -161,8 +161,8 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                   <span className="flex-1 min-w-0 truncate text-[var(--text)]">
                     {e.description || 'Journal entry'}
                     {e.reference && e.reference !== e.id && <span className="text-[var(--muted)]"> · {e.reference}</span>}
-                    {e.adjusting && <span className="ml-2 text-xs font-semibold text-indigo-700 dark:text-indigo-400">adjusting</span>}
-                    {e.isReversal && <span className="ml-2 text-xs font-semibold text-amber-700 dark:text-amber-400">a reversal</span>}
+                    {e.adjusting && <span className="ml-2 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">adjusting</span>}
+                    {e.isReversal && <span className="ml-2 text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)]">a reversal</span>}
                     {e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">reversed</span>}
                     {e.autoReverseOn && !e.reversedBy && <span className="ml-2 text-xs font-semibold text-[var(--muted)]">reverses on {e.autoReverseOn}</span>}
                   </span>
@@ -183,20 +183,20 @@ export default function JournalView({ journalEntries = [], formatCurrency, canEd
                   )}
                   {canReverse && (
                     <button type="button" onClick={() => { setReversing(e.id); setReverseOn(getLocalDateISO()); setReason(''); }} title="Undo it with a mirror entry"
-                      aria-label={`Reverse ${e.description || 'the entry'} of ${e.date}`} className="p-1 text-[var(--muted)] hover:text-amber-700"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
+                      aria-label={`Reverse ${e.description || 'the entry'} of ${e.date}`} className="p-1 text-[var(--muted)] hover:text-[var(--warn)]"><Undo2 className="w-4 h-4" aria-hidden="true" /></button>
                   )}
                 </div>
                 {reversing === e.id && (
                   <div className="px-4 pb-3 pl-12 flex flex-wrap items-center gap-2 text-xs">
                     <label className="flex items-center gap-1">Reverse on
-                      <input type="date" value={reverseOn} min={String(e.date).slice(0, 10)} onChange={ev => setReverseOn(ev.target.value)} className="px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)]" />
+                      <input type="date" value={reverseOn} min={String(e.date).slice(0, 10)} onChange={ev => setReverseOn(ev.target.value)} className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)]" />
                     </label>
                     <label className="flex items-center gap-1">Why
-                      <input value={reason} onChange={ev => setReason(ev.target.value)} placeholder="Entered twice" className="px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)]" />
+                      <input value={reason} onChange={ev => setReason(ev.target.value)} placeholder="Entered twice" className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)]" />
                     </label>
                     <button type="button" disabled={!reason.trim() || reverseOn < String(e.date).slice(0, 10)}
                       onClick={async () => { await onReverse?.(e, reverseOn, reason.trim()); setReversing(null); }}
-                      className="px-2 py-1 rounded bg-amber-600 text-white font-semibold disabled:opacity-50">Reverse it</button>
+                      className="px-2 py-1 rounded bg-[var(--warn)] text-[var(--on-warn)] font-semibold disabled:opacity-50">Reverse it</button>
                     <button type="button" onClick={() => setReversing(null)} className="text-[var(--muted)] hover:underline">Cancel</button>
                   </div>
                 )}
@@ -235,7 +235,7 @@ columns={[
         </ul>
       )}
       {entries.length > shown && (
-        <button type="button" onClick={() => setShown(n => n + PAGE)} className="m-3 self-center text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+        <button type="button" onClick={() => setShown(n => n + PAGE)} className="m-3 self-center text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
           Show {Math.min(PAGE, entries.length - shown)} more of {entries.length - shown}
         </button>
       )}

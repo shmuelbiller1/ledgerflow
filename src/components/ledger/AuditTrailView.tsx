@@ -23,16 +23,16 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
       <div className="w-full flex items-center justify-between p-4 bg-[var(--ink)]/30 rounded-xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all group overflow-hidden">
         <div className="flex items-center gap-4 overflow-hidden">
           <div className="w-10 h-10 bg-[var(--surface)] rounded-lg flex items-center justify-center text-[var(--muted)] border border-[var(--line)] shrink-0">
-            <Activity aria-hidden="true" size={18} className="group-hover:text-[var(--brass)] transition-colors" />
+            <Activity aria-hidden="true" size={18} className="group-hover:text-[var(--brass-text)] transition-colors" />
           </div>
           <div className="overflow-hidden">
             <div className="flex items-center gap-2 mb-1">
               <span className={cn(
                 "px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider",
                 log.action?.toLowerCase().includes('create') ? "bg-[var(--pos)]/10 text-[var(--pos)]" :
-                log.action?.toLowerCase().includes('update') || log.action?.includes('ROLE') ? "bg-amber-500/10 text-amber-500" :
-                log.action?.includes('INVITE') ? "bg-indigo-500/10 text-indigo-400" :
-                "bg-rose-500/10 text-rose-500"
+                log.action?.toLowerCase().includes('update') || log.action?.includes('ROLE') ? "bg-[var(--warn)]/10 text-[var(--warn)]" :
+                log.action?.includes('INVITE') ? "bg-[var(--brass)]/10 text-[var(--brass-text)]" :
+                "bg-[var(--neg)]/10 text-[var(--neg)]"
               )}>
                 {log.action}
               </span>
@@ -41,14 +41,14 @@ const Row = ({ index, style, data }: { index: number, style: React.CSSProperties
               </p>
             </div>
             <div className="flex items-center gap-4 text-xs font-bold text-[var(--muted)] uppercase tracking-wider italic">
-              <span className="flex items-center gap-1.5"><History aria-hidden="true" size={11} className="text-[var(--brass)]" />{auditTime(log) ? format(auditTime(log)!, 'MMM dd, HH:mm:ss') : 'N/A'}</span>
-              <span className="flex items-center gap-1.5"><User aria-hidden="true" size={11} className="text-[var(--brass)]" />{log.email || log.userEmail || (log.uid && log.uid.substring(0, 8)) || 'System'}</span>
+              <span className="flex items-center gap-1.5"><History aria-hidden="true" size={11} className="text-[var(--brass-text)]" />{auditTime(log) ? format(auditTime(log)!, 'MMM dd, HH:mm:ss') : 'N/A'}</span>
+              <span className="flex items-center gap-1.5"><User aria-hidden="true" size={11} className="text-[var(--brass-text)]" />{log.email || log.userEmail || (log.uid && log.uid.substring(0, 8)) || 'System'}</span>
             </div>
           </div>
         </div>
         <div className="text-right hidden md:block shrink-0">
           <div className="px-2.5 py-1 bg-[var(--surface)] rounded border border-[var(--line)] mb-0.5">
-            <p className="text-xs font-mono font-bold text-[var(--brass)]">
+            <p className="text-xs font-mono font-bold text-[var(--brass-text)]">
               0x{(log.id || 'xxxxxxxxx').substring(0, 10).toUpperCase()}
             </p>
           </div>
@@ -118,7 +118,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           <h2 className="text-lg font-black text-[var(--text)] uppercase tracking-tight">Audit Trail Matrix</h2>
           <p className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5">Hash-chained record of system actions: an edit or gap shows when the chain is checked</p>
           {auditTruncated && (
-            <p role="status" className="text-xs font-semibold text-amber-400 mt-1">
+            <p role="status" className="text-xs font-semibold text-[var(--warn)] mt-1">
               Loaded audit trail is capped in the browser; CSV export includes only loaded entries. Download an Audit Evidence Pack in Settings for the full server archive.
             </p>
           )}
@@ -126,11 +126,11 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
         <div className="flex items-center gap-2">
           <button
             onClick={handleExportCSV}
-            className="px-3 py-1.5 bg-[var(--surface)] hover:bg-[var(--elevated)] border border-[var(--line)] text-slate-300 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
+            className="px-3 py-1.5 bg-[var(--surface)] hover:bg-[var(--elevated)] border border-[var(--line)] text-[var(--faint)] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
           >
             <Download aria-hidden="true" size={14} /> Export CSV
           </button>
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--brass-soft)] text-[var(--brass)] rounded-xl border border-[var(--brass-line)] shadow-sm">
+          <div className="flex items-center gap-2 px-3 py-1.5 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-xl border border-[var(--brass-line)] shadow-sm">
             <ShieldCheck aria-hidden="true" size={16} />
             <span className="text-xs font-bold uppercase tracking-wider">Authenticity Verified</span>
           </div>
@@ -146,7 +146,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search audit trail by description, entity, or ID..."
-            className="w-full pl-9 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field w-full pl-9 pr-3 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-semibold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
           />
         </div>
 
@@ -155,7 +155,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           <select aria-label="Filter audit trail by user"
             value={userFilter}
             onChange={(e) => setUserFilter(e.target.value)}
-            className="w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
           >
             <option value="ALL">All Users / Service Accounts</option>
             {uniqueUsers.map(u => (
@@ -168,7 +168,7 @@ const AuditTrailView = React.memo(({ auditLogs = [] }: AuditTrailViewProps) => {
           <select aria-label="Filter audit trail by action"
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
-            className="w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="input-field w-full px-2.5 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] focus:outline-none focus:ring-1 focus:ring-[var(--focus)]"
           >
             <option value="ALL">All Action Directives</option>
             {uniqueActions.map(a => (

@@ -3,6 +3,7 @@
 import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
+import { hardcodedColorCandidates } from './hardcoded-color-candidates.mjs';
 
 const root = process.cwd();
 const sourceRoot = path.join(root, 'src');
@@ -19,6 +20,14 @@ function walk(dir) {
   }
 }
 walk(sourceRoot);
+// Shared-primitive adoption (source-level heuristic): files outside src/components/ui that import
+// a shared primitive module. This counts direct imports only, not rendered instances.
+const sharedUiDir = path.join(sourceRoot, 'components', 'ui');
+const sharedPrimitiveNames = fs.existsSync(sharedUiDir)
+  ? fs.readdirSync(sharedUiDir).filter((name) => /\.[jt]sx?$/.test(name) && !/\.d\.[jt]s$/.test(name)).map((name) => name.replace(/\.[jt]sx?$/, ''))
+  : [];
+const sharedConsumers = new Set();
+const sharedPrimitiveConsumers = {};
 const rows = [];
 const isJsx = (node) => ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node);
 function prop(node, name) {
@@ -70,6 +79,18 @@ function areaFor(file) {
 }
 for (const file of files) {
   const text = fs.readFileSync(file, 'utf8');
+  const relativeFromSrc = path.relative(sourceRoot, file).split(path.sep).join('/');
+  if (!relativeFromSrc.startsWith('components/ui/') && !relativeFromSrc.startsWith('tests/')) {
+    let usesShared = false;
+    for (const name of sharedPrimitiveNames) {
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp(`(?:^|['"/])ui/${escaped}(?:['"/]|$)`).test(text)) {
+        sharedPrimitiveConsumers[name] = (sharedPrimitiveConsumers[name] || 0) + 1;
+        usesShared = true;
+      }
+    }
+    if (usesShared) sharedConsumers.add(relativeFromSrc);
+  }
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   function visit(node) {
     if (isJsx(node)) {
@@ -85,8 +106,14 @@ for (const file of files) {
         const statement = node.getText(source);
         const fileRelative = path.relative(root, file);
         const className = quotedValue(prop(node, 'className'));
+        const classNameSource = prop(node, 'className')?.getText(source) ?? '';
+        const inputType = tag === 'input' ? (quotedValue(prop(node, 'type')) || 'text/default') : null;
+        const nonTextInputTypes = new Set(['checkbox', 'radio', 'file', 'hidden', 'range', 'button', 'submit', 'reset', 'image', 'color']);
+        const fieldClassCandidate = tag === 'select' || tag === 'textarea' || (tag === 'input' && !nonTextInputTypes.has(inputType || 'text/default'));
         const style = prop(node, 'style')?.getText(source) ?? '';
-        const colors = [...new Set(statement.match(/(?:#[\da-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla)\([^)]*\)|\b(?:text|bg|border)-(?:red|blue|green|yellow|black|white|gray|slate|amber|orange|purple|pink)-\d{2,3}\b)/g) ?? [])];
+        // Comments can mention issue numbers (#440) or old colors; only live attributes count.
+        const liveStatement = statement.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+        const colors = hardcodedColorCandidates(liveStatement);
         const gatingAttributes = node.attributes.properties.filter((attribute) => ts.isJsxAttribute(attribute) && /^(?:hidden|disabled|aria-disabled|data-(?:permission|module|feature)|can[A-Z]|is[A-Z].*(?:Enabled|Allowed|Visible)|requires[A-Z])/.test(attribute.name.getText(source)));
         const gate = gatingAttributes.map((attribute) => `${attribute.name.getText(source)}=${quotedValue(attribute) || attribute.initializer?.getText(source) || 'present'}`);
         const previousText = text.slice(Math.max(0, node.getFullStart() - 240), node.getStart(source));
@@ -97,7 +124,9 @@ for (const file of files) {
           file: fileRelative, line, area: areaFor(fileRelative), type,
           sourceGroup: isSharedDeclaration ? 'shared-ui-declaration' : 'other-source',
           role: role || null,
-          inputType: tag === 'input' ? (quotedValue(prop(node, 'type')) || 'text/default') : null,
+          inputType,
+          fieldClassCandidate,
+          hasSharedFieldClass: /\binput-field\b/.test(classNameSource),
           namedByAria: Boolean(prop(node, 'aria-label') || prop(node, 'aria-labelledby')),
           accessibleNameCandidate: accessibleNameCandidate(node, tag, role),
           missingStateSemanticsCandidate: missingStateCandidate(node, role),
@@ -128,9 +157,16 @@ const summary = rows.reduce((acc, row) => {
   if (row.inputType === 'file') acc.nativeFileInputs++;
   if (row.selectedState) {
     acc.selectedStateCandidates++;
-    if (!row.hasSharedOptionState) acc.selectedWithoutSharedState++;
+    // Documented exceptions are reviewed and excluded from the migration gap, not hidden from
+    // the candidate count. Everything else must use the shared .option-state treatment.
+    if (!row.hasSharedOptionState && !row.documentedException) acc.selectedWithoutSharedState++;
   }
   if (row.hasExpandedState) acc.menuExpandedStateCandidates++;
+  if (row.fieldClassCandidate && !row.documentedException) {
+    acc.fieldCandidates++;
+    if (row.hasSharedFieldClass) acc.fieldsWithSharedClass++;
+    else acc.fieldsWithoutSharedClass++;
+  }
   if (row.accessibleNameCandidate) acc.accessibleNameCandidates++;
   if (row.missingStateSemanticsCandidate) acc.missingStateSemanticsCandidates++;
   if (row.documentedException) acc.documentedExceptions++;
@@ -139,7 +175,9 @@ const summary = rows.reduce((acc, row) => {
   if (row.candidatePlainTextAffordance) acc.plainTextAffordanceCandidates++;
   if (row.type === 'link' && row.candidatePlainTextAffordance) acc.plainTextLinkCandidates++;
   return acc;
-}, { total: 0, byType: {}, byArea: {}, bySourceGroup: {}, customClickable: 0, nativeFileInputs: 0, selectedStateCandidates: 0, selectedWithoutSharedState: 0, menuExpandedStateCandidates: 0, accessibleNameCandidates: 0, missingStateSemanticsCandidates: 0, documentedExceptions: 0, nodesWithHardcodedColorCandidates: 0, nodesWithVisibilityGates: 0, plainTextAffordanceCandidates: 0, plainTextLinkCandidates: 0 });
+}, { total: 0, byType: {}, byArea: {}, bySourceGroup: {}, customClickable: 0, nativeFileInputs: 0, selectedStateCandidates: 0, selectedWithoutSharedState: 0, fieldCandidates: 0, fieldsWithSharedClass: 0, fieldsWithoutSharedClass: 0, menuExpandedStateCandidates: 0, accessibleNameCandidates: 0, missingStateSemanticsCandidates: 0, documentedExceptions: 0, nodesWithHardcodedColorCandidates: 0, nodesWithVisibilityGates: 0, plainTextAffordanceCandidates: 0, plainTextLinkCandidates: 0 });
+summary.sharedUiConsumers = sharedConsumers.size;
+summary.sharedPrimitiveConsumers = Object.fromEntries(Object.entries(sharedPrimitiveConsumers).sort(([a], [b]) => a.localeCompare(b)));
 const result = { generatedAt: new Date().toISOString(), scope: 'Static JSX source candidates under src; not rendered instances or proof of behavior/contrast.', summary, controls: rows };
 const requestedPath = process.argv[2] || 'artifacts/frontend-control-inventory.json';
 const jsonPath = path.resolve(root, requestedPath);
@@ -157,13 +195,18 @@ const report = [
   `- Custom interaction candidates: ${summary.customClickable}`,
   `- Native file inputs: ${summary.nativeFileInputs}`,
   `- Selected-state candidates: ${summary.selectedStateCandidates}`,
-  `- Selected-state controls without shared .option-state: ${summary.selectedWithoutSharedState}`,
+  `- Selected-state controls without shared .option-state (undocumented): ${summary.selectedWithoutSharedState}`,
   `- Menu-expanded-state candidates: ${summary.menuExpandedStateCandidates}`,
+  `- Text-like fields (inputs/selects/textareas, excluding documented exceptions): ${summary.fieldCandidates}`,
+  `- Fields using the shared .input-field class: ${summary.fieldsWithSharedClass}`,
+  `- Fields without the shared .input-field class: ${summary.fieldsWithoutSharedClass}`,
   `- Potential accessible-name gaps (review candidates): ${summary.accessibleNameCandidates}`,
   `- Missing ARIA state semantics (review candidates): ${summary.missingStateSemanticsCandidates}`,
   `- Hardcoded color candidates: ${summary.nodesWithHardcodedColorCandidates}`,
   `- Visibility-gated candidates: ${summary.nodesWithVisibilityGates}`,
-  `- Documented exceptions: ${summary.documentedExceptions} (no exceptions are inferred/approved automatically)`, '',
+  `- Documented exceptions: ${summary.documentedExceptions} (no exceptions are inferred/approved automatically)`,
+  `- Files outside src/components/ui importing a shared primitive (direct imports only, not rendered instances): ${summary.sharedUiConsumers}`, '',
+  ...counts('Shared primitive direct-import consumers (files)', summary.sharedPrimitiveConsumers),
   ...counts('Counts by type', summary.byType), ...counts('Counts by area', summary.byArea),
   ...counts('Source declaration group (not runtime usage)', summary.bySourceGroup),
   `Full file/line detail: ${path.basename(jsonPath)}`, '',

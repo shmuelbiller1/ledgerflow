@@ -217,7 +217,7 @@ function DimensionValueActionsInner({
               setDraftName(e.target.value);
               if (error) setError('');
             }}
-            className="flex-1 min-w-[8rem] min-h-11 px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs text-[var(--text)]"
+            className="input-field flex-1 min-w-[8rem] min-h-11 px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs text-[var(--text)]"
           />
           <button
             type="button"
@@ -225,7 +225,7 @@ function DimensionValueActionsInner({
             onClick={() => {
               void commitRename(activeMatch);
             }}
-            className="min-h-11 px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-semibold disabled:opacity-50"
+            className="min-h-11 px-2.5 py-1 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-semibold disabled:opacity-50"
           >
             Save<span className="sr-only"> {dimensionName} label{lineSuffix}</span>
           </button>
@@ -239,7 +239,7 @@ function DimensionValueActionsInner({
           </button>
         </div>
         {error && (
-          <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+          <p role="alert" className="text-xs text-[var(--neg)]">
             {error}
           </p>
         )}
@@ -265,7 +265,7 @@ function DimensionValueActionsInner({
           Rename<span className="sr-only"> {dimensionName} label {activeMatch.description}{lineSuffix}</span>
         </button>
         {error && (
-          <p role="alert" className="w-full text-xs text-rose-600 dark:text-rose-400">
+          <p role="alert" className="w-full text-xs text-[var(--neg)]">
             {error}
           </p>
         )}
@@ -281,7 +281,7 @@ function DimensionValueActionsInner({
         onClick={() => {
           void createLabel();
         }}
-        className="min-h-11 px-2 inline-flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline text-start disabled:opacity-50"
+        className="min-h-11 px-2 inline-flex items-center gap-1 font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline text-start disabled:opacity-50"
       >
         <Plus aria-hidden="true" size={12} className="shrink-0" />
         <span dir="auto">
@@ -290,7 +290,7 @@ function DimensionValueActionsInner({
         </span>
       </button>
       {error && (
-        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+        <p role="alert" className="text-xs text-[var(--neg)]">
           {error}
         </p>
       )}
@@ -411,7 +411,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
             setName(e.target.value);
             if (error) setError('');
           }}
-          className="min-w-[10rem] min-h-11 px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs text-[var(--text)]"
+          className="input-field min-w-[10rem] min-h-11 px-2.5 py-1 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-xs text-[var(--text)]"
         />
         <button
           type="button"
@@ -433,7 +433,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
         </button>
       </div>
       {error && (
-        <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+        <p role="alert" className="text-xs text-[var(--neg)]">
           {error}
         </p>
       )}
