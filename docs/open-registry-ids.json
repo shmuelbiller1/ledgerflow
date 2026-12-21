@@ -3218,5 +3218,7 @@
   "GitHub #1456:Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project.": "OPEN-3217",
   "GitHub #1456:Three modes: standard diagnostics (metadata), shared support case (only what the customer shared), and emergency access (exceptional).": "OPEN-3218",
   "GitHub #1456:Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record": "OPEN-3219",
-  "GitHub #1456:Log every admin view of customer data (not only grants). Add an access-history view.": "OPEN-3220"
+  "GitHub #1456:Log every admin view of customer data (not only grants). Add an access-history view.": "OPEN-3220",
+  "docs/FOR_YOU.md:19 Dec — one GitHub secret (needs you); the migration is done": "OPEN-3221",
+  "docs/FOR_YOU.md:~~Migration to apply~~ Done: `20261218120000_custom_fields_document_types_and_scopes` was already applied live on 18 Dec (08:11 UTC; see the note above). Rechecked in the live history on 21 Dec.": "OPEN-3222"
 }
