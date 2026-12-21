@@ -126,6 +126,8 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 # SECTION H — TEST COVERAGE (122 of 150 components untested)
 
+- [ ] H-30 **Unstable two-step login browser test** (AI #1, 21 Dec) — `e2e/mfa-management.spec.ts` failed 3 attempts in a row on #1489 (run 50898410175, shard 4) then passed on re-run with identical code. Cause (suspected from the spec): `beforeEach` patches `getSupabase().auth.mfa.*` after Settings has loaded, so the security panel can list factors before the patch and never shows "Two-step login is on (1 authenticator)". Fix: install the stubs before page load (`addInitScript`) or reload factors after patching; prove with `--repeat-each=20`. Never skip or quarantine it.
+
 
 # SECTION I — UX COMPLETENESS
 
