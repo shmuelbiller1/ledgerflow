@@ -1,8 +1,8 @@
 /**
  * EU-E9: `?label.<name>=<value>` on the transactions API. The name is a workspace label (by id or by its name, any
  * case); the value is a label value id. An entry matches when one of its lines carries every value asked for (a
- * value set on the entry counts for each line that has none of its own), so "House 1 + Maintenance" never matches
- * a bill whose House 1 line is electricity and whose maintenance line is House 2 (ARCH-5). An unknown label name
+ * value set on the entry counts for each line that has none of its own), so "North + Maintenance" never matches
+ * a bill whose North line is electricity and whose maintenance line is South (ARCH-5). An unknown label name
  * is refused with a message, never ignored.
  */
 import type { Transaction, TransactionLine } from '../types';
