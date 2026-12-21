@@ -149,11 +149,21 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     const sentLinks = fields as Record<string, unknown>;
     const linksIt = EVIDENCE_LINK_FIELDS.some(key => typeof sentLinks[key] === 'string' && sentLinks[key] !== '');
     const keepPatch = linksIt && existing.deleteAfter != null ? { deleteAfter: null } : {};
-    if (typeof fields.fileUrl === 'string' && fields.fileUrl !== existing.fileUrl) {
+    const replacesFile = typeof fields.fileUrl === 'string' && fields.fileUrl !== existing.fileUrl;
+    const resizesFile = fields.sizeBytes !== undefined && fields.sizeBytes !== existing.sizeBytes;
+    let sizePatch: { sizeBytes?: number } = {};
+    if (replacesFile || resizesFile) {
+      // When the file is replaced or its recorded size changes, the saved row's size must match the
+      // resulting file, not keep a stale larger sizeBytes that would later block unrelated uploads.
+      const nextFile = replacesFile
+        ? { fileUrl: fields.fileUrl, ...(fields.sizeBytes !== undefined ? { sizeBytes: fields.sizeBytes } : {}) }
+        : { ...existing, ...fields };
+      const nextBytes = storedFileBytes(nextFile);
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
-      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, storedFileBytes(fields), storedFileBytes(existing));
+      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, nextBytes, storedFileBytes(existing));
+      sizePatch = { sizeBytes: nextBytes };
     }
-    tx.update(ref, { ...fields, ...metadataPatch, ...keepPatch, updatedAt: now });
+    tx.update(ref, { ...fields, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
     return { id, created: false };
   },
   async preview(ctx: CommandContext, input: SaveInput) {

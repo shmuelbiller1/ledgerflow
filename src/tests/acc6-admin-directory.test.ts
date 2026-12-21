@@ -20,6 +20,7 @@ import { callApi, closeServer, listenOnRandomPort, signTestJwt, useLiveApiEnv } 
 // the route module under test — imported so the authz inventory ties every directory endpoint to
 // this suite (authz-untested-ratchet), and so the mounting contract is checked here too
 import { GrantCreateBody, GrantExtendBody, GrantRevokeBody, registerAdminDirectoryRoutes } from '../server/routes/adminDirectoryRoutes';
+import { grantPreviewToken, grantPreviewTokenMatches } from '../server/services/platformGrantPreview';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -52,6 +53,16 @@ test('grant route contracts accept every offered plan and enforce scope, reasons
     expiresAt: '2027-01-01T00:00:00.000Z', reason: 'Extended cohort', operationId: 'operation-123',
   }).operationId, 'operation-123');
   assert.throws(() => GrantRevokeBody.parse({ reason: 'short' }), /at least 8/);
+});
+
+test('E15 preview token is bound to the UTC credit month', () => {
+  const input = {
+    uid: 'u-1', email: 'u1@example.test', kind: 'complimentary' as const, level: 'growth' as const,
+    scope: 'all_owned_workspaces' as const, aiCredits: 100,
+  };
+  const token = grantPreviewToken(input, true, '2026-12');
+  assert.equal(grantPreviewTokenMatches(input, true, token, '2026-12'), true);
+  assert.equal(grantPreviewTokenMatches(input, true, token, '2027-01'), false);
 });
 
 describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATABASE_URL' }, () => {

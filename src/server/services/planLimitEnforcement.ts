@@ -78,7 +78,7 @@ export function storedFileBytes(data: Record<string, unknown> | undefined): numb
   const recordedRaw = Number(data?.sizeBytes);
   const recorded = Number.isFinite(recordedRaw) && recordedRaw >= 0 ? Math.trunc(recordedRaw) : 0;
   // A caller-supplied sizeBytes must never lower the real bytes carried by a data URI.
-  if (url.startsWith('data:')) return Math.max(recorded, dataUriBytes(url));
+  if (/^data:/i.test(url)) return Math.max(recorded, dataUriBytes(url));
   return recorded;
 }
 
@@ -169,8 +169,15 @@ export async function assertEntityCapacity(
   if (ownBooks.length === 0) return;
   let cap = 0;
   for (const { id, data } of ownBooks) {
+    const state = await workspaceGrantState(db, data, id, now, tx);
+    const untilRaw = typeof data.bypassBillingUntil === 'string' ? data.bypassBillingUntil : '';
+    const until = untilRaw ? Date.parse(untilRaw) : null;
+    const flagFresh = data.bypassBilling === true && (until === null || (Number.isFinite(until) && until > now.getTime()));
+    const unscopedLegacyBypass = data.legacyBypassBilling === true || (flagFresh && !data.bypassBillingGrantId);
+    // Only an unscoped legacy bypass waives the whole entity gate. A grant scoped to one existing
+    // book bypasses that book alone; the new book still counts against the actor's plan allowance.
+    if (state.bypassed && unscopedLegacyBypass) return;
     const resolved = await effectivePlanLimits(db, id, data, now, tx);
-    if (resolved.bypassed) return;
     cap = Math.max(cap, Number(data.maxEntities) || (resolved.limits.entities + Number(data.extraEntities || 0)));
   }
   if (ownBooks.length + 1 > cap) {
@@ -184,7 +191,16 @@ export async function assertEntityCapacity(
   }
 }
 
-/** This UTC month's recorded payment volume (the same rows the usage screen reads). */
+/** Processor-backed payments only: online invoice checkout and vendor payouts, not ordinary accounting rows. */
+function isOnlinePayment(data: WsData): boolean {
+  if (data.paymentMethod === 'vendor_payout') return true;
+  const metadata = data.metadata && typeof data.metadata === 'object' && !Array.isArray(data.metadata)
+    ? data.metadata as WsData
+    : undefined;
+  return typeof metadata?.stripeSessionId === 'string' && metadata.stripeSessionId.length > 0;
+}
+
+/** This UTC month's online invoice and vendor payout volume. */
 export async function monthlyPaymentVolumeCents(db: Firestore, workspaceId: string, now = new Date()): Promise<number> {
   const month = now.toISOString().slice(0, 7);
   const snap = await db.collection('payments').where('workspaceId', '==', workspaceId).get();
@@ -195,6 +211,7 @@ export async function monthlyPaymentVolumeCents(db: Firestore, workspaceId: stri
     if (status === 'void' || status === 'failed') continue;
     const date = String(data.paymentDate ?? data.date ?? '');
     if (date.slice(0, 7) !== month) continue;
+    if (!isOnlinePayment(data)) continue;
     const amount = Number(data.amountCents);
     if (Number.isFinite(amount)) total += amount;
   }

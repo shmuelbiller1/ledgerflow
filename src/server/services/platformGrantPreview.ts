@@ -65,8 +65,8 @@ export interface PreviewGrantResult {
   aiCredits: { grant: number; month: string; appliesTo: string };
 }
 
-/** Stable token over the canonical preview input and its outcome, keyed by the server secret. */
-export function grantPreviewToken(input: PreviewGrantInput, ok: boolean): string {
+/** Stable token over the canonical preview input, its outcome and UTC credit month, keyed by the server secret. */
+export function grantPreviewToken(input: PreviewGrantInput, ok: boolean, month = new Date().toISOString().slice(0, 7)): string {
   const canonical = {
     uid: input.uid,
     kind: input.kind,
@@ -78,6 +78,7 @@ export function grantPreviewToken(input: PreviewGrantInput, ok: boolean): string
     durationDays: input.durationDays ?? null,
     expiresAt: input.durationDays ? null : (input.expiresAt ?? null),
     aiCredits: input.aiCredits ?? null,
+    creditMonth: month,
     ok,
   };
   const secret = process.env.SYSTEM_SALT || 'ledgerflow-grant-preview';
@@ -85,8 +86,8 @@ export function grantPreviewToken(input: PreviewGrantInput, ok: boolean): string
 }
 
 /** Constant-time comparison of a caller-supplied previewId with the expected token. */
-export function grantPreviewTokenMatches(input: PreviewGrantInput, ok: boolean, previewId: string): boolean {
-  const expected = grantPreviewToken(input, ok);
+export function grantPreviewTokenMatches(input: PreviewGrantInput, ok: boolean, previewId: string, month = new Date().toISOString().slice(0, 7)): boolean {
+  const expected = grantPreviewToken(input, ok, month);
   const a = Buffer.from(previewId, 'utf8');
   const b = Buffer.from(expected, 'utf8');
   return a.length === b.length && timingSafeEqual(a, b);
@@ -164,9 +165,10 @@ export async function previewPlatformGrant(
     });
   }
   const ok = blockingReason === null;
+  const month = now.toISOString().slice(0, 7);
   return {
     ok,
-    previewId: grantPreviewToken(input, ok),
+    previewId: grantPreviewToken(input, ok, month),
     blockingReason,
     coversFutureWorkspaces: scope === 'all_owned_workspaces',
     rejectedWorkspaceIds: rejected,

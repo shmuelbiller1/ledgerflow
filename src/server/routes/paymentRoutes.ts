@@ -16,6 +16,7 @@ import { VENDOR_PAYOUT_FEE_CENTS, summarizePaymentVolume } from '../../lib/payme
 import { planFor } from '../../lib/plans';
 import { getStripe, type Stripe } from '../services/stripeService';
 import { assertPaymentVolumeCapacity, PlanLimitError } from '../services/planLimitEnforcement';
+import { deriveScopedOperationKey } from '../utils/idempotency';
 import { executeCommand } from '../utils/commandExecutor';
 import {
   paymentApplyCommand, paymentCreditApplyCommand, paymentCreditRefundCommand, paymentCreditsAutoApplyCommand,
@@ -230,9 +231,18 @@ export async function handlePayoutRun(
     const { workspaceId, cashAccountId, paymentDate, payouts } = parsed.data;
 
     // CR6: vendor payouts use the same monthly plan payment-volume allowance as online checkout.
+    // A retry of an already committed payout operation is not new volume: resolve operation identity
+    // before admission so replays (including recovery after a transfer failure) are not refused.
     try {
-      const payoutTotalCents = payouts.reduce((sum, item) => sum + item.amountCents, 0);
-      await assertPaymentVolumeCapacity(db, workspaceId, wsData || {}, payoutTotalCents);
+      const operationKeys = payouts.map(item => deriveScopedOperationKey(workspaceId, 'PAYMENT_CREATE', item.operationId));
+      const keySnaps = await db.getAll(...operationKeys.map(key => db.collection('idempotencyKeys').doc(key)));
+      const committedOps = new Set(payouts.filter((_, index) => keySnaps[index]?.exists).map(item => item.operationId));
+      const payoutTotalCents = payouts
+        .filter(item => !committedOps.has(item.operationId))
+        .reduce((sum, item) => sum + item.amountCents, 0);
+      if (payoutTotalCents > 0) {
+        await assertPaymentVolumeCapacity(db, workspaceId, wsData || {}, payoutTotalCents);
+      }
     } catch (err) {
       if (err instanceof PlanLimitError) {
         return res.status(402).json({ status: 'error', code: err.code, message: err.message, cap: err.cap, current: err.current });

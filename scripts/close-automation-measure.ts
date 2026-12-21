@@ -22,7 +22,7 @@ async function main() {
   const allowed = new Set(['--month', '--workspaces', '--input']);
   for (let i = 0; i < args.length; i += 2) {
     if (!allowed.has(args[i])) throw new Error(`Unknown argument: ${args[i]}`);
-    if (args[i + 1] === undefined || args[i + 1]!.startsWith('--')) throw new Error(`Missing value for ${args[i]}`);
+    if (args[i + 1] === undefined || args[i + 1]!.trim() === '' || args[i + 1]!.startsWith('--')) throw new Error(`Missing value for ${args[i]}`);
   }
   const valueOf = (flag: string) => {
     const i = args.indexOf(flag);

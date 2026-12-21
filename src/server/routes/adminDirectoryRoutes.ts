@@ -317,11 +317,13 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
         ...(body.aiCredits !== undefined ? { aiCredits: body.aiCredits } : {}),
       };
       // E15: the preview gate is enforced here on the server, not only in the browser.
-      const preview = await previewPlatformGrant(db, previewInput);
+      // One timestamp binds the preview to its UTC credit month so a boundary crossing needs a new preview.
+      const previewNow = new Date();
+      const preview = await previewPlatformGrant(db, previewInput, previewNow);
       if (!preview.ok) {
         return sendError(res, preview.blockingReason || 'This grant would change nothing; the preview refused it.', 400);
       }
-      if (!grantPreviewTokenMatches(previewInput, true, body.previewId)) {
+      if (!grantPreviewTokenMatches(previewInput, true, body.previewId, previewNow.toISOString().slice(0, 7))) {
         return sendError(res, 'The grant preview does not match this request. Preview the grant effect again before creating it.', 409);
       }
 

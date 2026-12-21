@@ -20,6 +20,9 @@ import {
   storedFileBytes,
 } from '../server/services/planLimitEnforcement';
 import { handlePayoutRun } from '../server/routes/paymentRoutes';
+import { paymentRequestHash } from '../server/services/paymentService';
+import { getDateInTimezoneISO } from '../lib/calendarDate';
+import { deriveScopedOperationKey } from '../server/utils/idempotency';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 import type { RequestUser } from '../server/auth/requestUser';
 
@@ -67,6 +70,8 @@ test('CR6 storage: stored bytes come from recorded sizeBytes or base64 data URI 
   assert.equal(storedFileBytes({ fileUrl: 'data:text/plain;base64,aGVsbG8=', sizeBytes: 0 }), 5);
   assert.equal(storedFileBytes({ fileUrl: 'data:text/plain;base64,aGVsbG8=', sizeBytes: 1 }), 5);
   assert.equal(storedFileBytes({ fileUrl: 'data:text/plain;base64,aGVsbG8=', sizeBytes: 50 }), 50);
+  // The stored-file validator accepts a case-insensitive scheme, so byte counting must too.
+  assert.equal(storedFileBytes({ fileUrl: 'DATA:text/plain;base64,aGVsbG8=', sizeBytes: 0 }), 5);
   assert.equal(storedFileBytes({ fileUrl: '' }), 0);
   assert.equal(storedFileBytes(undefined), 0);
 });
@@ -76,19 +81,45 @@ test('CR6 storage: document.save with sizeBytes 0 and a large data URI is still 
   seedWorkspace(db, workspaceId, { plan: 'free', maxStorageMb: 1 });
   db.seed('bills/bill-1', { id: 'bill-1', workspaceId, status: 'draft' });
   // 2,000,000 base64 characters decode to 1,500,000 bytes, above the 1 MB cap, while sizeBytes claims 0.
-  const fileUrl = `data:application/octet-stream;base64,${'A'.repeat(2_000_000)}`;
-  const input = documentSaveInput.parse({
-    name: 'big.bin', fileUrl, mimeType: 'application/octet-stream', sizeBytes: 0,
-    linkedCollection: 'bills', linkedId: 'bill-1',
-  });
-  const refused = await runCommand(db, documentSaveCommand, input);
-  assert.equal(refused.ok, false);
-  if (!refused.ok) {
-    assert.equal(refused.status, 402);
-    assert.equal(refused.code, 'STORAGE_CAPACITY_EXCEEDED');
-    assert.match(refused.message, /Plan storage limit reached/i);
+  for (const scheme of ['data:', 'DATA:']) {
+    const fileUrl = `${scheme}application/octet-stream;base64,${'A'.repeat(2_000_000)}`;
+    const input = documentSaveInput.parse({
+      name: 'big.bin', fileUrl, mimeType: 'application/octet-stream', sizeBytes: 0,
+      linkedCollection: 'bills', linkedId: 'bill-1',
+    });
+    const refused = await runCommand(db, documentSaveCommand, input);
+    assert.equal(refused.ok, false);
+    if (!refused.ok) {
+      assert.equal(refused.status, 402);
+      assert.equal(refused.code, 'STORAGE_CAPACITY_EXCEEDED');
+      assert.match(refused.message, /Plan storage limit reached/i);
+    }
   }
   assert.equal(db.entries('documents').length, 0, 'the under-reported file row is not saved');
+});
+
+test('CR6 storage: replacing a file updates the saved sizeBytes so later uploads use the new size', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { plan: 'free', maxStorageMb: 1 });
+  db.seed('bills/bill-1', { id: 'bill-1', workspaceId, status: 'draft' });
+  db.seed('documents/doc1', {
+    id: 'doc1', workspaceId, uid: owner.uid, name: 'old.pdf', createdAt: '2026-12-01T00:00:00.000Z',
+    fileUrl: 'https://files.example.test/old.pdf', sizeBytes: 900_000,
+  });
+  const smallBytes = 100_000;
+  const replaced = await runCommand(db, documentSaveCommand, documentSaveInput.parse({
+    id: 'doc1', mimeType: 'application/octet-stream',
+    fileUrl: `data:application/octet-stream;base64,${Buffer.alloc(smallBytes).toString('base64')}`,
+  }));
+  assert.equal(replaced.ok, true, replaced.ok ? '' : replaced.message);
+  assert.equal(db.read('documents/doc1')?.sizeBytes, smallBytes, 'the saved row carries the replacement size, not the old 900,000');
+
+  const added = await runCommand(db, documentSaveCommand, documentSaveInput.parse({
+    name: 'new.pdf', fileUrl: 'https://files.example.test/new.pdf', mimeType: 'application/pdf', sizeBytes: 900_000,
+    linkedCollection: 'bills', linkedId: 'bill-1',
+  }));
+  assert.equal(added.ok, true, added.ok ? '' : added.message);
+  assert.equal(db.entries('documents').length, 2);
 });
 
 test('CR6 storage: bill.create email receipt with a small sizeBytes and a large data URI is refused over the cap', async () => {
@@ -184,6 +215,29 @@ test('CR6 entities: workspace.create enforces owned-workspace allowance, exclude
     { definition: workspaceCreateCommand, workspaceId: '', input }, runnerDependencies(grantDb));
   assert.equal(granted.ok, true, granted.ok ? '' : granted.message);
   assert.equal(grantDb.entries('workspaces').length, 2);
+
+  // A grant scoped to the existing book bypasses that book only; creating another is still capped.
+  const scopedDb = new MemoryDb();
+  scopedDb.seed('workspaces/ws_scoped', { id: 'ws_scoped', uid: owner.uid, name: 'Scoped', currency: 'USD', plan: 'free' });
+  scopedDb.seed('platformGrants/grant_scoped', {
+    id: 'grant_scoped', uid: owner.uid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: ['ws_scoped'], status: 'active',
+    reason: 'CR6 scoped grant fixture', grantedAt: '2026-12-01T00:00:00.000Z', expiresAt: null,
+    grantedBy: { uid: 'admin', email: 'admin@example.test' },
+  });
+  const scopedBlocked = await executeCommand(fakeRequest(owner, { input }), captureResponse().response,
+    { definition: workspaceCreateCommand, workspaceId: '', input }, runnerDependencies(scopedDb));
+  assert.equal(scopedBlocked.ok, false);
+  assert.equal(scopedBlocked.status, 402);
+  assert.equal(scopedBlocked.code, 'ENTITY_CAPACITY_EXCEEDED');
+
+  // A legacy unscoped bypass still waives the gate, even alongside a scoped grant.
+  scopedDb.seed('workspaces/ws_scoped', {
+    id: 'ws_scoped', uid: owner.uid, name: 'Scoped', currency: 'USD', plan: 'free', bypassBilling: true,
+  });
+  const legacyAllowed = await executeCommand(fakeRequest(owner, { input }), captureResponse().response,
+    { definition: workspaceCreateCommand, workspaceId: '', input }, runnerDependencies(scopedDb));
+  assert.equal(legacyAllowed.ok, true, legacyAllowed.ok ? '' : legacyAllowed.message);
+  assert.equal(scopedDb.entries('workspaces').length, 2);
 });
 
 test('CR6 payment volume: sums current UTC month non-void payments inside the existing plan allowance', async () => {
@@ -192,10 +246,12 @@ test('CR6 payment volume: sums current UTC month non-void payments inside the ex
   seedWorkspace(db, ws, { plan: 'free', currency: 'USD' });
   const month = new Date().toISOString().slice(0, 7);
   const previous = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 10)).toISOString().slice(0, 10);
-  db.seed('payments/p1', { workspaceId: ws, status: 'completed', amountCents: 400_000, paymentDate: `${month}-10` });
-  db.seed('payments/p2', { workspaceId: ws, status: 'void', amountCents: 900_000, paymentDate: `${month}-11` });
-  db.seed('payments/p3', { workspaceId: ws, status: 'failed', amountCents: 100_000, paymentDate: `${month}-12` });
-  db.seed('payments/p4', { workspaceId: ws, status: 'completed', amountCents: 500_000, paymentDate: previous });
+  db.seed('payments/p1', { workspaceId: ws, status: 'posted', amountCents: 400_000, paymentDate: `${month}-10`, metadata: { stripeSessionId: 'cs_test_cr6' } });
+  db.seed('payments/p2', { workspaceId: ws, status: 'void', amountCents: 900_000, paymentDate: `${month}-11`, paymentMethod: 'vendor_payout' });
+  db.seed('payments/p3', { workspaceId: ws, status: 'failed', amountCents: 100_000, paymentDate: `${month}-12`, paymentMethod: 'vendor_payout' });
+  db.seed('payments/p4', { workspaceId: ws, status: 'posted', amountCents: 500_000, paymentDate: previous, paymentMethod: 'vendor_payout' });
+  // Ordinary accounting payments (cash, checks, manual cards) do not use the online allowance.
+  db.seed('payments/p5', { workspaceId: ws, status: 'posted', amountCents: 900_000, paymentDate: `${month}-13`, paymentMethod: 'cash' });
 
   assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 400_000);
   await assert.doesNotReject(() => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'USD' }, 600_000));
@@ -214,7 +270,7 @@ test('CR6 payment volume: vendor payout run refuses with 402 before calling Stri
   const ws = 'ws_payout_cr6';
   seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
   const month = new Date().toISOString().slice(0, 7);
-  db.seed('payments/spent', { workspaceId: ws, status: 'completed', amountCents: 900_000, paymentDate: `${month}-02` });
+  db.seed('payments/spent', { workspaceId: ws, status: 'posted', paymentMethod: 'vendor_payout', amountCents: 900_000, paymentDate: `${month}-02` });
   const req = {
     user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
     body: {
@@ -229,6 +285,47 @@ test('CR6 payment volume: vendor payout run refuses with 402 before calling Stri
   assert.equal(status, 402);
   assert.equal(body.code, 'PAYMENT_VOLUME_CAPACITY_EXCEEDED');
   assert.match(String(body.message), /Monthly payment volume limit reached/);
+});
+
+test('CR6 payment volume: retrying a committed payout operation does not count it as new volume', async () => {
+  const db = new MemoryDb();
+  const ws = 'ws_payout_retry_cr6';
+  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
+  const month = new Date().toISOString().slice(0, 7);
+  const op = 'op-retry';
+  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
+  db.seed('payments/spent', { workspaceId: ws, status: 'posted', paymentMethod: 'vendor_payout', amountCents: 700_000, paymentDate: `${month}-02`, currency: 'USD' });
+  db.seed('payments/p_committed', {
+    id: 'p_committed', workspaceId: ws, status: 'posted', paymentMethod: 'vendor_payout', amountCents: 200_000,
+    paymentDate: `${month}-03`, currency: 'USD', referenceNumber: 'tr_existing',
+  });
+  const effectiveDate = getDateInTimezoneISO(new Date(), undefined);
+  const fp = { workspaceId: ws, uid: owner.uid, vendorId: 'v1', amountCents: 200_000, paymentDate: effectiveDate, cashAccountId: 'cash-1', allocations };
+  const key = deriveScopedOperationKey(ws, 'PAYMENT_CREATE', op);
+  db.seed(`idempotencyKeys/${key}`, {
+    id: key, workspaceId: ws, actor: owner.uid, operationType: 'PAYMENT_CREATE', status: 'success',
+    payloadHash: paymentRequestHash(fp),
+    result: { paymentId: 'p_committed', payment: { currency: 'USD' }, ledgerTransaction: { totalAmountCents: 200_000 } },
+    createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+  });
+  const req = {
+    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
+    body: {
+      workspaceId: ws, cashAccountId: 'cash-1',
+      payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: op, allocations }],
+    },
+  } as never;
+  let status = 0;
+  let body: Record<string, unknown> = {};
+  let transferCalls = 0;
+  const stripe = { transfers: { create: async () => { transferCalls += 1; throw new Error('must not send a second transfer'); } } };
+  const res = { status(code: number) { status = code; return this; }, json(payload: Record<string, unknown>) { status = status || 200; body = payload; return this; } } as never;
+  await handlePayoutRun(req, res, { db: db as never, stripe: stripe as never });
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.equal(body.status, 'success');
+  assert.equal((body.completed as Array<unknown>).length, 1);
+  assert.equal((body.failed as Array<unknown>).length, 0);
+  assert.equal(transferCalls, 0, 'the committed transfer is replayed, not sent again');
 });
 
 test('CR6 storage helper refuses direct over-cap writes inside a transaction with a clear message', async () => {

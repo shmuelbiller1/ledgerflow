@@ -176,7 +176,12 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
       await assertPaymentVolumeCapacity(db, invoice.workspaceId, wsData || {}, remainingBalance);
     } catch (err) {
       if (err instanceof PlanLimitError) {
-        return res.status(402).json({ error: err.message, code: err.code, cap: err.cap, current: err.current });
+        // An invoice token scopes access to one invoice, not to workspace financial aggregates:
+        // keep usage amounts, projections and the cap on authenticated billing surfaces only.
+        return res.status(402).json({
+          error: 'Online payment is not available for this invoice right now.',
+          code: err.code,
+        });
       }
       throw err;
     }
