@@ -246,18 +246,26 @@ export function withBillFields(input: unknown, fields: Partial<BillProposalField
   let splits = rawSplits.map(row => ({ ...row }));
   let splitsChanged = false;
   if (fields.splits !== undefined) {
-    // Explicit line edits: keep each row's extra keys (item, tax code) and replace only edited fields.
+    // Explicit line edits: keep each row's extra keys and untouched optional fields, and replace only edited fields.
+    let changed = fields.splits.length !== rawSplits.length;
     splits = fields.splits.map((edit, index) => {
       const row = splits[index];
-      if (!row) return { accountId: edit.accountId.trim(), amountCents: edit.amountCents, description: edit.description };
-      return {
-        ...row,
-        ...(edit.accountId.trim() ? { accountId: edit.accountId.trim() } : {}),
-        amountCents: edit.amountCents,
-        description: edit.description,
-      };
+      if (!row) {
+        changed = true;
+        return {
+          accountId: edit.accountId.trim(),
+          amountCents: edit.amountCents,
+          ...(edit.description ? { description: edit.description } : {}),
+        };
+      }
+      const nextRow = { ...row };
+      const accountId = edit.accountId.trim();
+      if (accountId && accountId !== text(row.accountId)) { nextRow.accountId = accountId; changed = true; }
+      if (edit.amountCents !== cents(row.amountCents)) { nextRow.amountCents = edit.amountCents; changed = true; }
+      if (edit.description !== text(row.description)) { nextRow.description = edit.description; changed = true; }
+      return nextRow;
     });
-    splitsChanged = true;
+    splitsChanged = changed;
   } else {
     const newAccount = fields.accountId?.trim();
     if (newAccount && (splits.length === 0 || text(splits[0]?.accountId) !== newAccount)) {
@@ -304,6 +312,14 @@ export function invoiceFieldsOf(input: unknown): InvoiceProposalFields | null {
   };
 }
 
+/** Keep an edited item amount consistent with the quantity and rate that the invoice record shows. */
+export function withInvoiceItemAmount<T extends { quantity?: unknown; rateCents?: unknown; amountCents?: unknown }>(item: T, amountCents: number): T {
+  const current = typeof item.quantity === 'number' && Number.isFinite(item.quantity) && item.quantity > 0 ? item.quantity : 1;
+  const rate = Math.round(amountCents / current);
+  if (Math.round(current * rate) === amountCents) return { ...item, amountCents, quantity: current, rateCents: rate };
+  return { ...item, amountCents, quantity: 1, rateCents: amountCents };
+}
+
 export function withInvoiceFields(input: unknown, fields: Partial<InvoiceProposalFields>): unknown {
   const wrapper = asObject(input);
   const invoice = asObject(wrapper?.invoice);
@@ -321,13 +337,9 @@ export function withInvoiceFields(input: unknown, fields: Partial<InvoiceProposa
     items = fields.items.map((edit, index) => {
       const row = items[index];
       if (!row) return { description: edit.description, quantity: edit.quantity, rateCents: edit.rateCents, amountCents: edit.amountCents };
-      return {
-        ...row,
-        description: edit.description,
-        quantity: edit.quantity,
-        rateCents: edit.rateCents,
-        amountCents: edit.amountCents,
-      };
+      const nextRow = { ...row, description: edit.description, quantity: edit.quantity, amountCents: edit.amountCents, rateCents: edit.rateCents };
+      if (edit.amountCents !== cents(row.amountCents)) return withInvoiceItemAmount(nextRow, edit.amountCents);
+      return nextRow;
     });
     itemsChanged = true;
   }
@@ -342,8 +354,7 @@ export function withInvoiceFields(input: unknown, fields: Partial<InvoiceProposa
         throw new Error('This invoice has line items. Change the line amounts before changing the total.');
       }
       if (items.length === 1 && !lineAmountsChanged) {
-        const item = items[0]!;
-        items = [{ ...item, amountCents: fields.amountCents, ...(quantity(item.quantity) === 1 ? { rateCents: fields.amountCents } : {}) }];
+        items = [withInvoiceItemAmount(items[0]!, fields.amountCents)];
         itemsChanged = true;
       }
     }

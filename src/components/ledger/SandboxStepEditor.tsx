@@ -5,7 +5,7 @@ import ExpandableSection from '../ui/ExpandableSection';
 import { useAssistantText } from '../intelligence/assistantText';
 import { useReportDates } from '../reporting/useReportDates';
 import {
-  billFieldsOf, editableKind, invoiceFieldsOf, journalFieldsOf, withBillFields, withInvoiceFields, withJournalFields,
+  billFieldsOf, editableKind, invoiceFieldsOf, journalFieldsOf, withBillFields, withInvoiceFields, withInvoiceItemAmount, withJournalFields,
   type BillProposalFields, type InvoiceProposalFields, type JournalProposalFields, type ReviewStep,
 } from '../../lib/sandboxReviewContract';
 import { formatCurrency } from '../../lib/moneyFormat';
@@ -241,7 +241,7 @@ export default function SandboxStepEditor({ step, currency, projects, accounts, 
               <div>
                 {fieldLabel(`${baseId}-item-${position}-amount`, t('Item {number} amount', { number: position + 1 }))}
                 <MoneyInput id={`${baseId}-item-${position}-amount`} value={row.amountCents} currency={invoice.currency || currency} disabled={locked} onChange={amountCents => {
-                  const items = invoice.items.map((line, index) => index === position ? { ...line, amountCents } : line);
+                  const items = invoice.items.map((line, index) => index === position ? withInvoiceItemAmount(line, amountCents) : line);
                   setInvoice({ ...invoice, items });
                 }} />
               </div>

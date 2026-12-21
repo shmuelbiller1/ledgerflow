@@ -13,6 +13,7 @@ import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { moduleRecords } from '../server/services/moduleService';
 import { setMailTransportForTests } from '../server/services/mailer';
 import { MAX_OPEN_TASKS } from '../lib/tasks';
+import { billFieldsOf, withBillFields } from '../lib/sandboxReviewContract';
 import { startBooksReadApi } from './helpers/sandboxReadApi';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -233,6 +234,30 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     assert.equal(edited.steps[0].failureReason, null);
     assert.equal(edited.plan?.readyStepCount, 0);
     assert.equal(await f.count('bills'), 0);
+  });
+
+  test('a property-only bill edit keeps unnamed split lines unchanged and stays ready', async t => {
+    const f = await setup(t);
+    await seedHouses(f);
+    const base = billStep(f, 'E-402', 1, 12_000, 'E-402').input;
+    const sourceBill = base.bill as Record<string, unknown>;
+    const unnamed = { bill: { ...sourceBill,
+      splits: (sourceBill.splits as Array<Record<string, unknown>>).map(row => {
+        const copy = { ...row };
+        delete copy.description;
+        return copy;
+      }) } };
+    const added = await f.add('bill.create', unnamed);
+    const previous = added.steps[0].input;
+    const fields = billFieldsOf(previous);
+    assert.ok(fields);
+    const edited = await f.change({ kind: 'edit', revision: added.revision, stepId: added.steps[0].id,
+      input: withBillFields(previous, { ...fields, projectId: f.id('house-2') }) });
+    assert.equal(edited.steps[0].state, 'pending', 'an untouched split without a description does not force a recheck');
+    const saved = (edited.steps[0].input as { bill: { projectId: string; splits: Array<Record<string, unknown>> } }).bill;
+    assert.equal(saved.projectId, f.id('house-2'));
+    assert.deepEqual(saved.splits, unnamed.bill.splits);
+    assert.equal('description' in saved.splits[0], false);
   });
 
   test('a live refusal on the second step rolls back the first, its audit and its delivery', async t => {

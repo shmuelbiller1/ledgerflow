@@ -301,7 +301,7 @@ describe('Editable sandbox review screen', () => {
       input: { invoice: { customerId: 'customer-1', customerName: 'Acme', number: 'INV-1', date: '2026-12-01', dueDate: '2026-12-31',
         status: 'sent', currency: 'USD', amountCents: 10_000, items: [
           { itemId: 'item-1', description: 'A', quantity: 1, rateCents: 6_000, amountCents: 6_000 },
-          { itemId: 'item-2', description: 'B', quantity: 1, rateCents: 4_000, amountCents: 4_000 },
+          { itemId: 'item-2', description: 'B', quantity: 2, rateCents: 2_000, amountCents: 4_000 },
         ] } },
       preview: { title: 'Invoice INV-1', lines: ['Invoice INV-1'], effects: [], allocatedIds: { 'invoices:0': 'inv-1' }, entityId: 'inv-1',
         accounts: [{ accountId: 'ar', accountName: 'Receivables', amountCents: 10_000 }] },
@@ -330,9 +330,37 @@ describe('Editable sandbox review screen', () => {
     await act(async () => { fireEvent.click(within(invoiceForm).getByRole('button', { name: 'Save changes' })); });
     assert.equal(invoiceBody?.input.invoice.amountCents, 11_000);
     assert.deepEqual(invoiceBody?.input.invoice.items, [
-      { itemId: 'item-1', description: 'A', quantity: 1, rateCents: 6_000, amountCents: 7_000 },
-      { itemId: 'item-2', description: 'B edited', quantity: 1, rateCents: 4_000, amountCents: 4_000 },
+      { itemId: 'item-1', description: 'A', quantity: 1, rateCents: 7_000, amountCents: 7_000 },
+      { itemId: 'item-2', description: 'B edited', quantity: 2, rateCents: 2_000, amountCents: 4_000 },
     ]);
+  });
+
+  test('an untouched split without a description keeps its exact shape when another bill field changes', async () => {
+    seedLedger();
+    const initial = fiveHouse(true);
+    const base = initial.steps[0].input as { bill: Record<string, unknown> };
+    const splitBill = { bill: { ...base.bill, amountCents: 10_000, splits: [
+      { accountId: 'exp', amountCents: 6_000 },
+      { accountId: 'exp', amountCents: 4_000 },
+    ] } };
+    const custom = { ...initial, steps: initial.steps.map(step => step.id === S1 ? { ...step, input: splitBill } : step) };
+    let body: { input: { bill: { vendorName: string; splits: Array<Record<string, unknown>> } } } | undefined;
+    stubServer({
+      ...baseAnswers(custom),
+      [`PUT /workspaces/component-workspace/sandboxes/${SANDBOX}/steps/${S1}`]: call => {
+        body = call.body as typeof body;
+        return { body: { ...custom, revision: 'rev-2' } };
+      },
+    });
+    render(<SandboxReviewView />);
+    await screen.findByRole('button', { name: 'Accept all ready steps' });
+    fireEvent.click(screen.getByLabelText('Edit Bill E-101'));
+    const form = await screen.findByRole('form', { name: 'Edit Bill E-101' });
+    fireEvent.change(within(form).getByLabelText('Vendor'), { target: { value: 'Corrected Vendor' } });
+    await act(async () => { fireEvent.click(within(form).getByRole('button', { name: 'Save changes' })); });
+    assert.equal(body?.input.bill.vendorName, 'Corrected Vendor');
+    assert.deepEqual(body?.input.bill.splits, splitBill.bill.splits);
+    assert.equal('description' in (body?.input.bill.splits[0] ?? {}), false);
   });
 
   test('Hebrew RTL: review summary, plan counts, reasons and receipt labels are translated', async () => {

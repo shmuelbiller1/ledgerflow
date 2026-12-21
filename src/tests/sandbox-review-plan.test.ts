@@ -206,6 +206,10 @@ test('bill edits preserve split accounts and update a single split amount; item 
   ]);
   assert.throws(() => withBillFields(input, { amountCents: 12_000, splits: input.bill.splits }), /split lines/,
     'a total change still needs the split lines changed');
+  const unnamed = { bill: { ...input.bill, splits: [{ accountId: 'a', amountCents: 6_000 }, { accountId: 'b', amountCents: 4_000 }] } };
+  const propertyOnly = withBillFields(unnamed, { ...billFieldsOf(unnamed)!, vendorName: 'Another Vendor' }) as typeof unnamed;
+  assert.deepEqual(propertyOnly.bill.splits, unnamed.bill.splits, 'untouched splits without a description keep their exact shape');
+  assert.equal('description' in propertyOnly.bill.splits[0], false);
 
   const single = { bill: { ...input.bill, splits: [{ accountId: 'a', amountCents: 10_000 }] } };
   const corrected = withBillFields(single, { amountCents: 5_000 }) as typeof single;
@@ -225,6 +229,16 @@ test('bill edits preserve split accounts and update a single split amount; item 
   assert.equal(itemEdited.invoice.amountCents, 12_000, 'explicit item amounts allow a new total');
   assert.equal(itemEdited.invoice.items[0].itemId, 'i1', 'untouched item keys are kept');
   assert.equal(itemEdited.invoice.items[1].amountCents, 6_000);
+  const repriced = withInvoiceFields({ invoice: { customerName: 'C', amountCents: 7_000, items: [
+    { itemId: 'i3', description: 'A', quantity: 2, rateCents: 3_000, amountCents: 6_000 },
+  ] } }, { amountCents: 7_000, items: [{ description: 'A', quantity: 2, rateCents: 3_000, amountCents: 7_000 }] }) as { invoice: { items: Array<Record<string, unknown>> } };
+  assert.deepEqual(repriced.invoice.items[0], { itemId: 'i3', description: 'A', quantity: 2, rateCents: 3_500, amountCents: 7_000 },
+    'an amount edit keeps quantity x rate equal to the amount');
+  const indivisible = withInvoiceFields({ invoice: { customerName: 'C', amountCents: 10_000, items: [
+    { itemId: 'i4', description: 'A', quantity: 3, rateCents: 1_000, amountCents: 3_000 },
+  ] } }, { amountCents: 10_000, items: [{ description: 'A', quantity: 3, rateCents: 1_000, amountCents: 10_000 }] }) as { invoice: { items: Array<Record<string, unknown>> } };
+  assert.deepEqual(indivisible.invoice.items[0], { itemId: 'i4', description: 'A', quantity: 1, rateCents: 10_000, amountCents: 10_000 },
+    'an amount that cannot keep a whole-cent rate becomes one unit at that amount');
   assert.throws(() => withInvoiceFields(invoiced, { amountCents: 12_000, items: invoiced.invoice.items.map(row => ({
     description: row.description, quantity: row.quantity, rateCents: row.rateCents, amountCents: row.amountCents,
   })) }), /line items/, 'a total change still needs the item lines changed');
