@@ -44,6 +44,8 @@
     "currency:scan": "tsx scripts/currency-patterns.ts",
     "help:check": "NODE_ENV=test tsx --test --test-force-exit src/tests/q1-help-pages-links-and-translations.test.tsx",
     "i18n:export": "tsx scripts/i18n-export.ts",
+    "i18n:convert": "tsx scripts/i18n-convert.ts",
+    "i18n:measure": "tsx scripts/i18n-measure.ts",
     "i18n:import": "tsx scripts/i18n-import.ts",
     "deadcode:list": "tsx scripts/unused-exports.ts",
     "test:shard:cov": "mkdir -p coverage && NODE_ENV=test SYSTEM_SALT=test-ledgerflow-salt-32b-deterministic tsx --test --test-force-exit --test-timeout=300000 --test-shard=${TEST_SHARD:?set TEST_SHARD, e.g. 1/4} --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='src/tests/**' --test-coverage-exclude='src/**/*.test.ts' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/shard-${TEST_SHARD_INDEX:-1}.lcov --test-reporter=./scripts/unit-hang-reporter.mjs --test-reporter-destination=stderr src/tests/*.test.ts src/tests/*.test.tsx src/lib/*.test.ts src/server/utils/*.test.ts",

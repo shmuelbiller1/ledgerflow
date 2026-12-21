@@ -28,6 +28,8 @@ import { useScreenDataHealth } from '../../hooks/useScreenDataHealth';
 import { billMayBeVoided } from './billVoidEligibility';
 import { billHeldForApproval, mayDecideHeldBills, type BillApprovalRecord } from '../../lib/billApproval';
 import BillApprovalDecision from './BillApprovalDecision';
+import { useArea } from '../../locales/useArea';
+import { purchases } from '../../locales/areas/purchases';
 
 export interface BillRecordPageProps {
   billId: string;
@@ -45,6 +47,7 @@ export interface BillRecordPageProps {
 export default function BillRecordPage({
   billId, scopedLink = false, onBack, onEdit, onPay, onPreviewPdf, onVoid, onOpenVendor, onApproveClaim,
 }: BillRecordPageProps) {
+  const t = useArea(purchases);
   const { loading } = useLedgerCollections('bills', 'vendors', 'payments', 'auditLogs');
   const dataHealth = useScreenDataHealth(['bills', 'vendors', 'payments', 'auditLogs']);
   const dataNotice = <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message}
@@ -146,7 +149,7 @@ export default function BillRecordPage({
   // server's record on the bill (`metadata.approval`), never recomputed on the screen.
   const approvalRecord = (bill.metadata as { approval?: BillApprovalRecord } | undefined)?.approval;
   const nameOf = (uid?: string | null): string => {
-    if (!uid) return language === 'he' ? 'מישהו' : 'someone';
+    if (!uid) return t('billRecordPage.nameOf.someone');
     if (uid === actor && actorEmail) return actorEmail;
     return peopleByEmail.get(uid) || uid;
   };
@@ -156,31 +159,26 @@ export default function BillRecordPage({
   const rejectedNow = bill.status === 'rejected' || approvalRecord?.state === 'rejected';
   const rejectionReason = rejectedNow && typeof rawReason === 'string' && rawReason.trim() ? rawReason.trim() : null;
   const approvalNotice = ((): string | null => {
-    const he = language === 'he';
     if (!approvalRecord) {
-      if (rejectionReason) return he ? 'החשבונית נדחתה.' : 'This bill was rejected.';
+      if (rejectionReason) return t('billRecordPage.approvalNotice.thisBillWasRejected');
       if (bill.status !== 'pending') return null;
-      return he
-        ? 'ממתין לאישור: חשבונית מעל הסכום מוחזקת עד להחלטה של בעל עסק או רואה חשבון.'
-        : 'Waiting for approval: a bill over the limit is held until an owner or an accountant decides it.';
+      return t('billRecordPage.approvalNotice.waitingForApprovalA');
     }
     const iso = approvalRecord.decidedAt || approvalRecord.requestedAt;
     const date = iso ? formatDate(iso.slice(0, 10)) : '—';
     const asked = approvalRecord.state === 'awaiting';
     const who = nameOf(asked ? approvalRecord.requestedBy : approvalRecord.decidedBy);
     const self = approvalRecord.selfApproved
-      ? (he ? ' — אישר את שלו: המאשר היחיד' : ' — approved their own: only approver')
+      ? (t('billRecordPage.self.approvedTheirOwnOnly'))
       : '';
     if (asked) {
       const limit = formatCurrency(approvalRecord.thresholdCents, homeCurrency);
-      return he
-        ? `ממתין לאישור: מעל מגבלת ${limit}, ביקש ${who} בתאריך ${date}.`
-        : `Waiting for approval: over the ${limit} limit, asked by ${who} on ${date}.`;
+      return t('billRecordPage.approvalNotice.waitingForApprovalOver', { limit: limit, who: who, date: date });
     }
     if (approvalRecord.state === 'approved') {
-      return he ? `אושר על ידי ${who} בתאריך ${date}${self}.` : `Approved by ${who} on ${date}${self}.`;
+      return t('billRecordPage.approvalNotice.approvedByOn', { who: who, date: date, self: self });
     }
-    return he ? `נדחה על ידי ${who} בתאריך ${date}${self}.` : `Rejected by ${who} on ${date}${self}.`;
+    return t('billRecordPage.approvalNotice.rejectedByOn', { who: who, date: date, self: self });
   })();
   const canEdit = role !== 'viewer';
   // P-1: a bill held over the limit is decided here by whoever may decide it — the same people the bill
@@ -266,7 +264,7 @@ export default function BillRecordPage({
         className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-sm text-[var(--text)]">
         {approvalNotice}
         {rejectionReason && <span data-testid="bill-rejection-reason" className="block mt-1 font-semibold">
-          {language === 'he' ? 'הסיבה: ' : 'Reason: '}<bdi>{rejectionReason}</bdi>
+          {t('billRecordPage.BillRecordPage.reason')}<bdi>{rejectionReason}</bdi>
         </span>}
       </p>}{showDecision && <BillApprovalDecision billLabel={label} onDecide={decide} />}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-sm text-[var(--text)]">
         Expense claim awaiting approval. {decisionProblem(claim, role, actor) || 'Review it before the bill can be paid.'}
