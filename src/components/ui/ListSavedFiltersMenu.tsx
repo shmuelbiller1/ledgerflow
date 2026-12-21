@@ -130,7 +130,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
                 type="button"
                 aria-label={`${language === 'he' ? 'מחק מסנן שמור' : 'Delete saved filter'} ${filter.name}`}
                 onClick={() => { if (!remove(filter.name)) setStatus(t('storage')); }}
-                className="min-h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-lg text-[var(--muted)] hover:text-red-600"
+                className="min-h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--neg)]"
               >
                 <Trash2 aria-hidden="true" size={14} />
               </button>
@@ -147,7 +147,7 @@ export default function ListSavedFiltersMenu({ listId, current, onApply, classNa
               maxLength={60}
               onChange={event => setName(event.target.value)}
               onKeyDown={event => { if (event.key === 'Enter') handleSave(); }}
-              className="w-full min-h-11 px-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-xs text-[var(--text)]"
+              className="input-field w-full min-h-11 px-3 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-xs text-[var(--text)]"
             />
             <button
               type="button"

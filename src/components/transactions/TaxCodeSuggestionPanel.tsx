@@ -92,7 +92,7 @@ export function TaxCodeSuggestionPanel({ contactId, itemId, currentTaxCodeId, co
         <b>{name}</b> — {fill(reportText('r.tsp.body', 'learned from documents that used it for {why}: {howOften}'), { why, howOften })}.
       </p>
       {unusual && (
-        <p role="status" data-testid="tax-code-unusual" className="text-xs text-amber-700 dark:text-amber-400">
+        <p role="status" data-testid="tax-code-unusual" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">
           {fill(reportText('r.tsp.unusual', 'The chosen code differs from what {why} usually get.'), { why })}
         </p>
       )}

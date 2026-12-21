@@ -263,12 +263,12 @@ export default function BillRecordPage({
       steps={isClosed ? undefined : steps}
       nextStepAction={nextStepAction}
       banner={<>{dataNotice}{approvalNotice && <p role="status" data-testid="bill-approval-notice"
-        className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-[var(--text)]">
+        className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-sm text-[var(--text)]">
         {approvalNotice}
         {rejectionReason && <span data-testid="bill-rejection-reason" className="block mt-1 font-semibold">
           {language === 'he' ? 'הסיבה: ' : 'Reason: '}<bdi>{rejectionReason}</bdi>
         </span>}
-      </p>}{showDecision && <BillApprovalDecision billLabel={label} language={language === 'he' ? 'he' : 'en'} onDecide={decide} />}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-sm text-[var(--text)]">
+      </p>}{showDecision && <BillApprovalDecision billLabel={label} language={language === 'he' ? 'he' : 'en'} onDecide={decide} />}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-sm text-[var(--text)]">
         Expense claim awaiting approval. {decisionProblem(claim, role, actor) || 'Review it before the bill can be paid.'}
       </p>}</>}
       metrics={metrics}
@@ -282,7 +282,7 @@ export default function BillRecordPage({
           <Eye aria-hidden="true" size={14} /> Preview PDF
         </button>
         {canVoidBill && <button type="button" onClick={() => onVoid(bill)}
-          className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30">
+          className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30">
           <Trash2 aria-hidden="true" size={14} /> Void
         </button>}
       </>}
@@ -317,7 +317,7 @@ export default function BillRecordPage({
         <div className="p-5 rounded-2xl border border-[var(--line)] bg-[var(--surface)] space-y-3">
           <h2 className="text-sm font-bold text-[var(--text)]">Vendor</h2>
           {vendor ? <button type="button" onClick={() => onOpenVendor(vendor.id)}
-            className="inline-flex min-h-11 items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-300 hover:underline">
+            className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">
             <bdi>{vendor.name}</bdi><ExternalLink aria-hidden="true" size={12} />
           </button> : <p className="text-xs text-[var(--muted)]">No vendor record linked.</p>}
         </div>
@@ -328,7 +328,7 @@ export default function BillRecordPage({
               {relatedPayments.map(payment => <li key={payment.id} className="py-2 flex items-center justify-between gap-2">
                 <div><p className="font-semibold text-[var(--text)]">{payment.reference || payment.method.replace('_', ' ')}</p>
                   <p className="text-[var(--muted)]">{formatDate(payment.date)}</p></div>
-                <span className="font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400">{formatCurrency(payment.appliedToBillCents, payment.currency || currency)}</span>
+                <span className="font-mono font-bold tabular-nums text-[var(--pos)]">{formatCurrency(payment.appliedToBillCents, payment.currency || currency)}</span>
               </li>)}
             </ul>}
         </div>
@@ -349,7 +349,7 @@ export default function BillRecordPage({
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-[var(--text)]">Lines ({splits.length})</h2>
           {canEditBill && <button type="button" onClick={() => onEdit(bill)}
-            className="min-h-11 text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:underline">Edit lines &amp; tax</button>}
+            className="min-h-11 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Edit lines &amp; tax</button>}
         </div>
         {splits.length === 0 ? <p className="text-xs text-[var(--muted)]">No cost lines recorded.</p> :
           <ul className="divide-y divide-[var(--line)] text-xs">{splits.map(({ line, key }) =>

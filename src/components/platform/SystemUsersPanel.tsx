@@ -50,16 +50,16 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
     { id: 'role', accessorFn: row => row.role || 'client', header: 'Role', cell: info => (
       <span className={cn(
         'text-xs font-black tracking-widest uppercase px-2 py-0.5 rounded-full border',
-        info.getValue() === 'admin' ? 'bg-[#0047AB]/10 text-[#0047AB] border-[#0047AB]/20' : 'bg-slate-100 text-slate-600 border-[var(--line)]',
+        info.getValue() === 'admin' ? 'bg-[var(--brass)]/10 text-[var(--brass-text)] border-[var(--brass)]/20' : 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]',
       )}>{String(info.getValue())}</span>
     ) },
     { id: 'status', accessorFn: row => row.accountState || 'active', header: 'Status', cell: info => {
       const state = String(info.getValue());
       const styles: Record<string, string> = {
-        active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        suspended: 'bg-rose-50 text-rose-700 border-rose-200',
-        unprovisioned: 'bg-amber-50 text-amber-700 border-amber-200',
-        deleted: 'bg-slate-100 text-slate-500 border-slate-200',
+        active: 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30',
+        suspended: 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30',
+        unprovisioned: 'bg-[var(--warn-soft)] text-[var(--warn)] border-[var(--warn-line)]',
+        deleted: 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]',
       };
       return <span className={cn(
         'text-xs font-black tracking-widest uppercase px-2 py-0.5 rounded-full border',
@@ -83,14 +83,14 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
           <button
             type="button"
             onClick={() => void openUserDetail(row.uid)}
-            className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[#0047AB]/30 bg-[#0047AB]/5 text-[#0047AB] hover:bg-[#0047AB]/10 transition-all"
+            className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--brass)]/30 bg-[var(--brass)]/5 text-[var(--brass-text)] hover:bg-[var(--brass)]/10 transition-all"
           >
             Details
           </button>
           <button
             type="button"
             onClick={() => startEditingUser(row)}
-            className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-slate-600 hover:bg-[var(--ink)] transition-all"
+            className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
           >
             Modify
           </button>
@@ -99,7 +99,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
               type="button"
               disabled={busy}
               onClick={() => void handleReactivateUser(row)}
-              className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-all disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--pos)]/30 bg-[var(--pos)]/10 text-[var(--pos)] hover:bg-[var(--pos)]/10 transition-all disabled:opacity-50"
             >
               Reactivate
             </button>
@@ -108,7 +108,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
               type="button"
               disabled={busy}
               onClick={() => void handleSuspendUser(row)}
-              className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition-all disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--neg)]/30 bg-[var(--neg)]/10 text-[var(--neg)] hover:bg-[var(--neg)]/10 transition-all disabled:opacity-50"
             >
               Suspend
             </button>
@@ -119,7 +119,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
   ];
  return (<div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
               <div className="xl:col-span-2 space-y-8">
-                <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[32px] shadow-3xs overflow-hidden">
+                <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
                   <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]">
                     <div className="flex items-center gap-3">
                       <Users aria-hidden="true" size={16} className="text-[var(--muted)]" />
@@ -132,7 +132,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                       <select
                         value={usersQuery.role}
                         onChange={e => setUsersFilter({ role: e.target.value })}
-                        className="h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
+                        className="input-field h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
                       >
                         <option value="">Any role</option>
                         <option value="client">Client</option>
@@ -144,7 +144,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                       <select
                         value={usersQuery.status}
                         onChange={e => setUsersFilter({ status: e.target.value })}
-                        className="h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
+                        className="input-field h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
                       >
                         <option value="">Any status</option>
                         <option value="active">Active</option>
@@ -156,7 +156,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                       <select
                         value={usersQuery.grant}
                         onChange={e => setUsersFilter({ grant: e.target.value })}
-                        className="h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
+                        className="input-field h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
                       >
                         <option value="">Any grant</option>
                         <option value="active">Active grant (any kind)</option>
@@ -170,7 +170,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                       <select
                         value={usersQuery.plan}
                         onChange={e => setUsersFilter({ plan: e.target.value })}
-                        className="h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
+                        className="input-field h-9 bg-[var(--ink)] border border-[var(--line)] rounded-lg px-2 text-xs font-bold text-[var(--text)]"
                       >
                         <option value="">Any plan</option>
                         {PLAN_FILTERS.map(id => <option key={id} value={id}>{id}</option>)}
@@ -197,7 +197,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                     {usersQuery.role || usersQuery.status || usersQuery.grant || usersQuery.plan || usersQuery.search ? ' (filtered view; counts are unfiltered totals)' : ''}
                     {usersNextStartAfter ? ' · more pages available below' : ''}
                   </p>
-                  {usersError && <p role="alert" className="p-4 text-sm text-rose-700">{usersError}</p>}
+                  {usersError && <p role="alert" className="p-4 text-sm text-[var(--neg)]">{usersError}</p>}
                   {!usersError && <TanStackDataGrid
                     caption="Platform users"
                     data={usersList}
@@ -220,7 +220,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                         type="button"
                         onClick={() => loadMoreUsers()}
                         disabled={loadingUsers}
-                        className="w-full py-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-black uppercase tracking-widest text-slate-600 hover:bg-[var(--ink)] transition-all disabled:opacity-50"
+                        className="w-full py-2.5 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-black uppercase tracking-widest text-[var(--muted)] hover:bg-[var(--ink)] transition-all disabled:opacity-50"
                       >
                         {loadingUsers ? 'Loading…' : `Load more (${usersList.length} loaded)`}
                       </button>
@@ -232,12 +232,12 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
               {/* B2: canonical per-person detail — identity, grants, workspaces, drift */}
               <div className="xl:col-span-1 space-y-6">
                 {userDetail ? (
-                  <div className="bg-[var(--surface)] border border-[#0047AB] rounded-[32px] p-6 shadow-xl">
+                  <div className="bg-[var(--surface)] border border-[var(--brass)] rounded-xl p-6 shadow-xl">
                     <div className="flex items-start justify-between gap-3 mb-4 pb-4 border-b border-[var(--line)]">
                       <div>
-                        <h2 className="text-xs font-black uppercase tracking-widest text-[#0047AB]">Directory Detail</h2>
+                        <h2 className="text-xs font-black uppercase tracking-widest text-[var(--brass-text)]">Directory Detail</h2>
                         <div className="flex flex-col mt-1">
-                          <span className="text-xs font-bold text-slate-700">{userDetail.user.email || 'Unknown Email'}</span>
+                          <span className="text-xs font-bold text-[var(--text)]">{userDetail.user.email || 'Unknown Email'}</span>
                           <span className="text-xs font-mono text-[var(--muted)] break-all">{userDetail.user.uid}</span>
                         </div>
                       </div>
@@ -252,26 +252,26 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                     {loadingUserDetail ? (
                       <p className="text-sm text-[var(--muted)]">Loading directory detail…</p>
                     ) : userDetailError ? (
-                      <p role="alert" className="text-sm text-rose-700">{userDetailError}</p>
+                      <p role="alert" className="text-sm text-[var(--neg)]">{userDetailError}</p>
                     ) : (
                       <div className="space-y-5 text-xs">
                         <section>
                           <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Identity &amp; role</h3>
-                          <ul className="space-y-1 text-slate-700">
+                          <ul className="space-y-1 text-[var(--text)]">
                             <li>{`Directory state: ${userDetail.user.accountState} · role: ${userDetail.user.role}${userDetail.user.isAdmin ? ' (admin index present)' : ''}`}</li>
                             <li>{`Registered: ${userDetail.user.createdAt || 'Unknown'} · last updated: ${userDetail.user.updatedAt || 'Unknown'}`}</li>
                             <li>{`Email verified: ${userDetail.user.auth.emailVerified === null ? 'Unavailable' : userDetail.user.auth.emailVerified ? 'yes' : 'no'} · provider: ${userDetail.user.auth.provider || 'Unavailable'} · MFA: ${userDetail.user.auth.mfaEnrolled === null ? 'Unavailable' : userDetail.user.auth.mfaEnrolled ? 'enrolled' : 'not enrolled'}`}</li>
                             <li>{`Last sign-in: ${userDetail.user.auth.lastSignInAt || 'Unavailable'}`}</li>
                             <li>{`Claims vs directory: ${userDetail.identity.claimAdmin === null ? 'no claim' : userDetail.identity.claimAdmin ? 'admin claim' : 'no admin claim'} / directory ${userDetail.identity.directoryAdmin ? 'admin' : 'client'}${userDetail.identity.claimSyncNeeded ? ' · projection needs repair' : ''}${userDetail.identity.needsReview ? ' · needs review' : ''}`}</li>
-                            {userDetail.identity.notes.map(note => <li key={note} className="text-amber-700">{note}</li>)}
+                            {userDetail.identity.notes.map(note => <li key={note} className="text-[var(--warn)]">{note}</li>)}
                           </ul>
                         </section>
                         <section>
                           <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Access grants</h3>
                           {userDetail.activeGrants.length === 0 ? (
-                            <p className="text-slate-500">No active grant.</p>
+                            <p className="text-[var(--muted)]">No active grant.</p>
                           ) : (
-                            <ul className="space-y-1 text-slate-700">
+                            <ul className="space-y-1 text-[var(--text)]">
                               {userDetail.activeGrants.map(g => (
                                 <li key={g.id}>
                                   {`${g.kind}${g.level ? ` (${g.level})` : ''} — ${g.reason}${g.expiresAt ? ` · expires ${g.expiresAt}` : ' · no expiry'}`}
@@ -286,9 +286,9 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                         <section>
                           <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Workspaces &amp; effective access</h3>
                           {userDetail.workspaces.length === 0 ? (
-                            <p className="text-slate-500">No owned or member workspaces.</p>
+                            <p className="text-[var(--muted)]">No owned or member workspaces.</p>
                           ) : (
-                            <ul className="space-y-2 text-slate-700">
+                            <ul className="space-y-2 text-[var(--text)]">
                               {userDetail.workspaces.map(w => (
                                 <li key={w.id} className="border border-[var(--line)] rounded-lg p-2">
                                   <div className="font-bold">{`${w.name} (${w.relationship})`}</div>
@@ -302,7 +302,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                                     {`limits: ${w.limits.computeCreditBalance ?? 'unknown'} compute credits · ${w.limits.apiQuotaMonthlyLimitCents ?? 'unknown'}¢/month API · ${w.limits.maxSeats ?? 'plan default'} seats`}
                                   </div>
                                   {w.entitlement.discrepancies.length > 0 ? (
-                                    <ul className="mt-1 text-amber-700">
+                                    <ul className="mt-1 text-[var(--warn)]">
                                       {w.entitlement.discrepancies.map(d => <li key={d}>{d}</li>)}
                                     </ul>
                                   ) : null}
@@ -314,9 +314,9 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                         <section>
                           <h3 className="font-black uppercase tracking-widest text-[var(--muted)] mb-2">Source disagreements</h3>
                           {userDetail.drift.length === 0 ? (
-                            <p className="text-emerald-700">All sources agree.</p>
+                            <p className="text-[var(--pos)]">All sources agree.</p>
                           ) : (
-                            <ul className="space-y-1 text-amber-700">
+                            <ul className="space-y-1 text-[var(--warn)]">
                               {userDetail.drift.map(d => (
                                 <li key={`${d.code}-${d.workspaceId || ''}`}>{`${d.message} (${d.code})`}</li>
                               ))}
@@ -327,7 +327,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                           <button
                             type="button"
                             onClick={() => startEditingUser({ uid: userDetail.user.uid, email: userDetail.user.email || '', role: userDetail.user.role })}
-                            className="flex-1 px-3 py-2 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-slate-600 hover:bg-[var(--ink)] transition-all"
+                            className="flex-1 px-3 py-2 rounded-lg text-xs font-black uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-[var(--muted)] hover:bg-[var(--ink)] transition-all"
                           >
                             Edit role
                           </button>
@@ -346,18 +346,18 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
 
                 {/* Edit User Panel */}
                 <div className={cn(
-                  "bg-[var(--surface)] border rounded-[32px] p-6 transition-all duration-300 shadow-xl",
-                  editingUser ? "border-[#0047AB] ring-4 ring-[#0047AB]/5" : "border-[var(--line)] opacity-50 pointer-events-none grayscale"
+                  "bg-[var(--surface)] border rounded-xl p-6 transition-all duration-300 shadow-xl",
+                  editingUser ? "border-[var(--brass)] ring-4 ring-[var(--brass)]/5" : "border-[var(--line)] opacity-50 pointer-events-none grayscale"
                 )}>
                   <div className="flex items-center gap-3 mb-6 pb-4 border-b border-[var(--line)]">
-                    <div className="w-8 h-8 rounded-lg bg-[#0047AB]/10 flex items-center justify-center">
-                      <Wrench aria-hidden="true" size={14} className="text-[#0047AB]" />
+                    <div className="w-8 h-8 rounded-lg bg-[var(--brass)]/10 flex items-center justify-center">
+                      <Wrench aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
                     </div>
                     <div>
                       <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Deep Profile Tuning</h2>
                       {editingUser && (
                         <div className="flex flex-col mt-1">
-                          <span className="text-xs font-bold text-slate-700">{editingUser.email || 'Unknown Email'}</span>
+                          <span className="text-xs font-bold text-[var(--text)]">{editingUser.email || 'Unknown Email'}</span>
                           <span className="text-xs font-mono text-[var(--muted)]">{editingUser.uid}</span>
                         </div>
                       )}
@@ -372,7 +372,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                             <select
                               value={userFormState.role}
                               onChange={e => setUserFormState(prev => ({ ...prev, role: e.target.value }))}
-                              className="w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-bold text-[var(--text)] focus:border-[#0047AB] outline-none transition-all"
+                              className="input-field w-full h-11 bg-[var(--ink)] border border-[var(--line)] rounded-xl px-4 text-xs font-bold text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all"
                             >
                               <option value="client">Client (Standard Access)</option>
                               <option value="admin">Admin (System Access)</option>
@@ -397,7 +397,7 @@ export function SystemUsersPanel({ model }: { model: SystemCommandCenterModel })
                         <button
                           type="submit"
                           disabled={savingUser}
-                          className="flex-[2] px-4 py-3 bg-[#0047AB] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#003380] transition-all disabled:opacity-50"
+                          className="flex-[2] px-4 py-3 bg-[var(--brass)] text-[var(--on-brass)] rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[var(--tech-blue)] transition-all disabled:opacity-50"
                          aria-label={savingUser ? 'Syncing user directives' : 'Deploy Directives'}>
                           {savingUser ? 'Syncing...' : 'Deploy Directives'}
                         </button>

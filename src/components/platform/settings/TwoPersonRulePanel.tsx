@@ -47,7 +47,7 @@ export default function TwoPersonRulePanel() {
         <span>Nobody approves what they prepared. Invoices over the approval limit wait for someone other than whoever issued them, and every pay run waits for an owner or accountant other than whoever prepared it.</span>
       </label>
       <p className="text-xs text-[var(--muted)]">It needs a second owner or accountant in the workspace.</p>
-      {error && <p role="alert" className="text-sm text-rose-500">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
     </section>
   );
 }

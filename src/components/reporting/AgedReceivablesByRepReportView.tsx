@@ -58,7 +58,7 @@ export default function AgedReceivablesByRepReportView() {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.as-of-2', 'As of')}
-        <input type="date" aria-label={reportText('r.aging-date', 'Aging date')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <input type="date" aria-label={reportText('r.aging-date', 'Aging date')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={asOf} onChange={e => setAsOf(e.target.value)} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!rows.length}

@@ -60,7 +60,7 @@ export default function CustomerCreditLimitReportView() {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.show', 'Show')}
-        <select aria-label={reportText('r.which-customers', 'Which customers')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <select aria-label={reportText('r.which-customers', 'Which customers')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={state} onChange={event => setState(event.target.value as CreditLimitRow['state'] | 'all')}>
           <option value="all">{reportText('r.every-customer-with-a-limit-or-a-balance', 'Every customer with a limit or a balance')}</option>
           <option value="over">{reportText('r.over-limit-only', 'Over limit only')}</option>

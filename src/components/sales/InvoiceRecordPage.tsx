@@ -285,7 +285,7 @@ export default function InvoiceRecordPage({
       steps={isClosed ? undefined : steps}
       nextStepAction={nextStepAction}
       banner={<>{dataNotice}{apprState !== 'off' && apprState !== 'not_needed' && (
-        <div role="status" className="p-3 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-xs text-[var(--text)]">
+        <div role="status" className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-xs text-[var(--text)]">
           {approvalDetail(apprState, approvalSettings, invoice.approval, currency)}
         </div>
       )}</>}
@@ -346,7 +346,7 @@ export default function InvoiceRecordPage({
                   onVoid(invoice);
                 }
               }}
-              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+              className="inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30"
             >
               <Trash2 aria-hidden="true" size={14} />
               <span>Void</span>
@@ -427,7 +427,7 @@ export default function InvoiceRecordPage({
                   <button
                     type="button"
                     onClick={() => onOpenCustomer(customer.id)}
-                    className="inline-flex min-h-11 items-center gap-1 font-semibold text-indigo-700 dark:text-indigo-300 hover:underline"
+                    className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                   >
                     <bdi>{customer.name}</bdi>
                     <ExternalLink aria-hidden="true" size={12} />
@@ -442,7 +442,7 @@ export default function InvoiceRecordPage({
                   <button
                     type="button"
                     onClick={() => openRecord({ type: 'transaction', id: linkedTx.id })}
-                    className="inline-flex min-h-11 items-center gap-1 font-mono font-semibold text-indigo-700 dark:text-indigo-300 hover:underline"
+                    className="inline-flex min-h-11 items-center gap-1 font-mono font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                   >
                     <span>{linkedTx.description || linkedTx.id}</span>
                     <ExternalLink aria-hidden="true" size={12} />
@@ -464,7 +464,7 @@ export default function InvoiceRecordPage({
                       <p className="font-semibold text-[var(--text)]">{p.reference || p.method.replace('_', ' ')}</p>
                       <p className="text-[var(--muted)]">{p.date ? formatDate(p.date) : ''}</p>
                     </div>
-                    <span className="font-mono font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                    <span className="font-mono font-bold tabular-nums text-[var(--pos)]">
                       {formatCurrency(p.amountCents || 0, p.currency || currency)}
                     </span>
                   </li>
@@ -518,7 +518,7 @@ export default function InvoiceRecordPage({
             <button
               type="button"
               onClick={() => onEdit(invoice)}
-              className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:underline"
+              className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
             >
               Edit lines &amp; tax
             </button>

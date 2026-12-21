@@ -108,7 +108,7 @@ function FirstMonthOnboardingContent() {
               type="button"
               onClick={() => setLanguage('en')}
               aria-pressed={language === 'en'}
-              className={`min-h-11 px-3 text-xs font-medium ${language === 'en' ? 'bg-[var(--text)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
+              className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
             >
               English
             </button>
@@ -116,7 +116,7 @@ function FirstMonthOnboardingContent() {
               type="button"
               onClick={() => setLanguage('he')}
               aria-pressed={language === 'he'}
-              className={`min-h-11 px-3 text-xs font-medium ${language === 'he' ? 'bg-[var(--text)] text-[var(--surface)]' : 'bg-[var(--surface)] text-[var(--text)]'}`}
+              className="option-state min-h-11 px-3 text-xs font-medium border border-transparent bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
             >
               עברית
             </button>
@@ -137,7 +137,7 @@ function FirstMonthOnboardingContent() {
                   onClick={() => handleToggleManual(step.id, step.manualDone)}
                   aria-label={language === 'he' ? `סימון ${step.titleHe} כהושלם` : `Mark ${step.titleEn} complete`}
                   aria-pressed={step.manualDone}
-                  className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shrink-0"
+                  className="option-state min-h-11 min-w-11 inline-flex items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] shrink-0"
                 >
                   {step.done ? (
                     <CheckCircle2 className="w-5 h-5 text-[var(--pos)]" aria-hidden="true" />
@@ -158,7 +158,7 @@ function FirstMonthOnboardingContent() {
               <button
                 type="button"
                 onClick={() => goToPage({ tab: step.target.tab, ...(step.target.sub ? { sub: step.target.sub } : {}) })}
-                className="btn-secondary min-h-11 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5"
+                className="btn-tonal min-h-11 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5"
               >
                 {language === 'he' ? step.actionLabelHe : step.actionLabelEn}
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -175,7 +175,7 @@ function FirstMonthOnboardingContent() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 id="onboarding-emails-heading" className="text-base font-bold text-[var(--text)] flex items-center gap-2">
-              <Mail className="w-4 h-4 text-[var(--brass)]" aria-hidden="true" />
+              <Mail className="w-4 h-4 text-[var(--brass-text)]" aria-hidden="true" />
               {language === 'he'
                 ? 'תצוגה מקדימה: הודעות היכרות ליום 1, יום 3 ויום 7'
                 : 'Owner Onboarding Email Templates (Day 1 · Day 3 · Day 7)'}
@@ -193,11 +193,7 @@ function FirstMonthOnboardingContent() {
                 type="button"
                 onClick={() => setSelectedDay(day)}
                 aria-pressed={selectedDay === day}
-                className={`min-h-11 px-3 rounded-lg text-xs font-semibold border ${
-                  selectedDay === day
-                    ? 'bg-[var(--text)] text-[var(--surface)] border-[var(--text)]'
-                    : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)]'
-                }`}
+                className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
               >
                 {language === 'he' ? `יום ${day}` : `Day ${day}`}
               </button>

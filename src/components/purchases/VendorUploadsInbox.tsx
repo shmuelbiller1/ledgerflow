@@ -53,7 +53,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
 
   const heading = purchasesText('vendorUploads.heading', 'Files sent by vendors');
   if (failed) {
-    return <p role="alert" className="text-xs text-rose-700 dark:text-rose-400">{purchasesText('vendorUploads.loadFailed', 'The files vendors sent could not be loaded. Reload the page to try again.')}</p>;
+    return <p role="alert" className="text-xs text-[var(--neg)] dark:text-[var(--neg)]">{purchasesText('vendorUploads.loadFailed', 'The files vendors sent could not be loaded. Reload the page to try again.')}</p>;
   }
   if (!rows || rows.length === 0) return null;
 
@@ -107,12 +107,12 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
   const button = 'inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-xs font-semibold focus-visible:outline focus-visible:outline-2 disabled:opacity-50';
   return (
     <section aria-label={heading} data-testid="vendor-uploads-inbox"
-      className="p-3 sm:p-4 rounded-xl border border-sky-200 dark:border-sky-900 bg-sky-50/60 dark:bg-sky-950/20 space-y-2">
+      className="p-3 sm:p-4 rounded-xl border border-[var(--brass-line)] dark:border-[var(--brass-line)] bg-[var(--brass-soft)] space-y-2">
       <h2 className="flex items-center gap-2 text-sm font-bold text-[var(--text)]">
         <Inbox className="w-4 h-4" aria-hidden="true" />{heading} ({rows.length})
       </h2>
       <p className="text-xs text-[var(--muted)]">{purchasesText('vendorUploads.help', 'Accepting makes a draft bill with the file attached; nothing is posted until you fill it in. What the vendor typed is shown as they wrote it.')}</p>
-      <ul className="divide-y divide-sky-200 dark:divide-sky-900">
+      <ul className="divide-y divide-[var(--brass-line)] dark:divide-[var(--brass-line)]">
         {rows.map(row => {
           const name = vendorName(row.vendorId);
           const hints = [
@@ -137,7 +137,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                   aria-label={`${purchasesText('vendorUploads.download', 'Download')} ${row.fileName}`}>
                   <Download className="w-4 h-4" aria-hidden="true" />{purchasesText('vendorUploads.download', 'Download')}
                 </button>
-                <button type="button" disabled={busy !== null} onClick={() => void accept(row)} className={`${button} bg-emerald-700 text-white hover:bg-emerald-800`}
+                <button type="button" disabled={busy !== null} onClick={() => void accept(row)} className={`${button} bg-[var(--pos)] text-[var(--on-pos)] hover:brightness-95`}
                   aria-label={`${purchasesText('vendorUploads.accept', 'Accept as draft bill')}: ${row.fileName}`}>
                   <Check className="w-4 h-4" aria-hidden="true" />{purchasesText('vendorUploads.accept', 'Accept as draft bill')}
                 </button>
@@ -147,9 +147,9 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                       <span className="sr-only">{purchasesText('vendorUploads.reason', 'Why is it rejected?')}</span>
                       <input value={reason} maxLength={500} onChange={event => setReason(event.target.value)}
                         placeholder={purchasesText('vendorUploads.reason', 'Why is it rejected?')}
-                        className="min-h-11 rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 text-xs" />
+                        className="input-field min-h-11 rounded-md border border-[var(--line)] bg-[var(--surface)] px-2 text-xs" />
                     </label>
-                    <button type="submit" disabled={busy !== null || !reason.trim()} className={`${button} bg-rose-700 text-white hover:bg-rose-800`}>
+                    <button type="submit" disabled={busy !== null || !reason.trim()} className={`${button} bg-[var(--neg)] text-[var(--on-neg)] hover:brightness-95`}>
                       {purchasesText('vendorUploads.confirmReject', 'Reject')}
                     </button>
                     <button type="button" onClick={() => { setRejecting(null); setReason(''); }} className={`${button} text-[var(--text)]`}>
@@ -157,7 +157,7 @@ export function VendorUploadsInbox({ workspaceId, vendors, purchasesText, onOpen
                     </button>
                   </form>
                 ) : (
-                  <button type="button" disabled={busy !== null} onClick={() => { setRejecting(row.id); setReason(''); }} className={`${button} text-rose-700 dark:text-rose-400 border border-[var(--line)]`}
+                  <button type="button" disabled={busy !== null} onClick={() => { setRejecting(row.id); setReason(''); }} className={`${button} text-[var(--neg)] border border-[var(--line)]`}
                     aria-label={`${purchasesText('vendorUploads.reject', 'Reject')}: ${row.fileName}`}>
                     <X className="w-4 h-4" aria-hidden="true" />{purchasesText('vendorUploads.reject', 'Reject')}
                   </button>

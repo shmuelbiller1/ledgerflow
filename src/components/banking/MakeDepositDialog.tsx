@@ -93,14 +93,14 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="deposit-bank" className="text-xs font-bold">{bankText('deposit.bank', 'Bank account')}</label>
-                <select id="deposit-bank" value={bankAccountId} onChange={e => setBankAccountId(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
+                <select id="deposit-bank" value={bankAccountId} onChange={e => setBankAccountId(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm">
                   <option value="">{bankText('deposit.choose', 'Choose…')}</option>
                   {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
               </div>
               <div className="space-y-1">
                 <label htmlFor="deposit-date" className="text-xs font-bold">{bankText('deposit.date', 'Date')}</label>
-                <input id="deposit-date" type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm" />
+                <input id="deposit-date" type="date" value={date} onChange={e => setDate(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm" />
               </div>
             </div>
             <p className="text-sm font-bold">{bankText('deposit.total', 'Deposit total:')} <span className="font-mono">{formatCurrency(total)}</span></p>
@@ -108,7 +108,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
         )}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={requestClose} className="rounded-lg border border-[var(--line)] px-4 py-2 text-sm">{bankText('action.cancel', 'Cancel')}</button>
-          <button type="submit" disabled={busy || holdingIds.size === 0} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">{busy ? bankText('deposit.saving', 'Saving…') : bankText('deposit.record', 'Record deposit')}</button>
+          <button type="submit" disabled={busy || holdingIds.size === 0} className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">{busy ? bankText('deposit.saving', 'Saving…') : bankText('deposit.record', 'Record deposit')}</button>
         </div>
       </form>
     </div>

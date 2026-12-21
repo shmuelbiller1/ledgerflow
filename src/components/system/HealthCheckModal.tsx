@@ -59,19 +59,19 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
   return (
     <AnimatePresence>
       <ModalShell dialogProps={overlayDialogProps} onClose={onClose} layer="z-50"
-        backdropClassName="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"
-        panelClassName="bg-white rounded-2xl shadow-xl w-full max-w-2xl z-10 overflow-hidden flex flex-col max-h-[90vh]">
-          <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        backdropClassName="absolute inset-0 bg-[var(--surface)]/40 backdrop-blur-sm"
+        panelClassName="bg-[var(--panel)] rounded-2xl shadow-xl w-full max-w-2xl z-10 overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center">
+              <div className="w-10 h-10 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-xl flex items-center justify-center">
                 <Activity aria-hidden="true" size={20} />
               </div>
               <div>
-                <h2 id={overlayTitleId} className="text-xl font-bold text-slate-900">Ledger Health Check</h2>
+                <h2 id={overlayTitleId} className="text-xl font-bold text-[var(--text)]">Ledger Health Check</h2>
                 <p className="text-sm text-[var(--muted)]">"Are my books right?"</p>
               </div>
             </div>
-            <button aria-label="Close health check dialog" onClick={onClose} className="p-2 text-[var(--muted)] hover:text-slate-600 rounded-lg transition-colors hover:bg-slate-200/50">
+            <button aria-label="Close health check dialog" onClick={onClose} className="p-2 text-[var(--muted)] hover:text-[var(--muted)] rounded-lg transition-colors hover:bg-[var(--elevated)]/50">
               <X aria-hidden="true" size={20} />
             </button>
           </div>
@@ -80,22 +80,22 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
             {isScanning ? (
               <div className="flex flex-col items-center justify-center py-12 space-y-6">
                 <div className="relative">
-                  <div className="w-16 h-16 border-4 border-slate-100 border-t-indigo-600 rounded-full animate-spin" />
+                  <div className="w-16 h-16 border-4 border-[var(--line)] border-t-indigo-600 rounded-full animate-spin" />
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <ShieldCheck aria-hidden="true" className="w-6 h-6 text-indigo-600" />
+                    <ShieldCheck aria-hidden="true" className="w-6 h-6 text-[var(--brass-text)]" />
                   </div>
                 </div>
                 <div className="text-center">
-                  <h3 className="text-lg font-medium text-slate-900">Scanning Ledgers...</h3>
+                  <h3 className="text-lg font-medium text-[var(--text)]">Scanning Ledgers...</h3>
                   <p className="text-[var(--muted)] mt-1">Running 12 validation rules across all records.</p>
                 </div>
               </div>
             ) : report ? (
               <div className="space-y-6">
                 
-                <div className="flex items-center justify-center p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                <div className="flex items-center justify-center p-6 bg-[var(--surface)] rounded-2xl border border-[var(--line)]">
                   <div className="text-center">
-                    <div className="text-5xl font-bold text-slate-900 flex items-baseline justify-center gap-1">
+                    <div className="text-5xl font-bold text-[var(--text)] flex items-baseline justify-center gap-1">
                       {report.score}
                       <span className="text-xl text-[var(--muted)]">/ 100</span>
                     </div>
@@ -105,15 +105,15 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
 
                 <div className="space-y-3">
                   {report.results.map((r) => (
-                    <div key={r.id} className="p-4 rounded-xl border border-slate-200 bg-white flex items-start gap-4">
+                    <div key={r.id} className="p-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] flex items-start gap-4">
                       <div className="mt-0.5">
-                        {r.status === 'pass' && <CheckCircle2 aria-hidden="true" className="text-emerald-500" size={20} />}
-                        {r.status === 'warn' && <AlertTriangle aria-hidden="true" className="text-amber-500" size={20} />}
-                        {r.status === 'fail' && <AlertTriangle aria-hidden="true" className="text-rose-500" size={20} />}
+                        {r.status === 'pass' && <CheckCircle2 aria-hidden="true" className="text-[var(--pos)]" size={20} />}
+                        {r.status === 'warn' && <AlertTriangle aria-hidden="true" className="text-[var(--warn)]" size={20} />}
+                        {r.status === 'fail' && <AlertTriangle aria-hidden="true" className="text-[var(--neg)]" size={20} />}
                       </div>
                       <div className="flex-1">
-                        <h4 className="font-semibold text-slate-900 text-sm">{r.title}</h4>
-                        <p className="text-slate-600 text-sm mt-1 leading-relaxed">
+                        <h4 className="font-semibold text-[var(--text)] text-sm">{r.title}</h4>
+                        <p className="text-[var(--muted)] text-sm mt-1 leading-relaxed">
                           {r.message}
                         </p>
                       </div>
@@ -122,11 +122,11 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
                 </div>
 
                 {report.score < 100 && (
-                  <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl flex gap-3">
-                    <RefreshCw aria-hidden="true" className="text-indigo-600 shrink-0 mt-0.5" size={20} />
+                  <div className="p-4 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex gap-3">
+                    <RefreshCw aria-hidden="true" className="text-[var(--brass-text)] shrink-0 mt-0.5" size={20} />
                     <div>
-                      <h4 className="text-sm font-bold text-indigo-900">Recommendation</h4>
-                      <p className="text-sm text-indigo-700 mt-1">
+                      <h4 className="text-sm font-bold text-[var(--brass-text)]">Recommendation</h4>
+                      <p className="text-sm text-[var(--brass-text)] mt-1">
                         Head over to the Inbox to clear your pending items and anomalies to bring your books to perfect health.
                       </p>
                     </div>
@@ -136,14 +136,14 @@ export default function HealthCheckModal({ isOpen, onClose }: HealthCheckModalPr
             ) : null}
           </div>
           
-          <div className="p-6 border-t border-slate-100 bg-slate-50 flex justify-end gap-3">
-            <button onClick={onClose} className="px-5 py-2 text-slate-600 font-medium hover:bg-slate-200/50 rounded-lg transition-colors">
+          <div className="p-6 border-t border-[var(--line)] bg-[var(--surface)] flex justify-end gap-3">
+            <button onClick={onClose} className="px-5 py-2 text-[var(--muted)] font-medium hover:bg-[var(--elevated)]/50 rounded-lg transition-colors">
               Close
             </button>
             <button 
               onClick={handleManualScan}
               disabled={isScanning}
-              className="px-5 py-2 bg-indigo-600 text-white font-medium hover:bg-indigo-700 rounded-lg transition-colors shadow-sm disabled:opacity-50"
+              className="px-5 py-2 bg-[var(--brass)] text-[var(--on-brass)] font-medium hover:bg-[var(--brass-hover)] rounded-lg transition-colors shadow-sm disabled:opacity-50"
             >
               Run Again
             </button>

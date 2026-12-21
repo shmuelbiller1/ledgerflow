@@ -51,7 +51,7 @@ function parseTheme(css: string, selector: string): Theme {
   const match = css.match(new RegExp(`${selector.replace(/[.*]/g, (m) => `\\${m}`)}[^:}\\n]*\\{([^}]*)\\}`));
   if (!match) throw new Error(`theme block ${selector} not found in index.css`);
   const out: Theme = {};
-  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|text|muted|faint|brass-hover|on-brass|brass|pos|neg):\s*(#[0-9A-Fa-f]{6})/g)) {
+  for (const decl of match[1].matchAll(/--(ink|surface|panel|elevated|text|muted|faint|brass-hover|brass-text|on-brass|on-pos|on-neg|on-warn|paper-ink|paper|brass|pos|neg|warn|focus):\s*(#[0-9A-Fa-f]{6})/g)) {
     out[decl[1]] = decl[2].toUpperCase();
   }
   return out;
@@ -96,6 +96,30 @@ describe('theme background/foreground pairs (A-260)', () => {
       }
     }
 
+    test(`${themeName}: filled semantic badges and print barcode pairs meet AA`, () => {
+      const theme = themes[themeName];
+      for (const [on, fill] of [['on-pos', 'pos'], ['on-neg', 'neg'], ['on-warn', 'warn'], ['paper-ink', 'paper']] as const) {
+        assert.ok(theme[on] && theme[fill], `${themeName} defines both --${on} and --${fill}`);
+        const ratio = contrastRatio(theme[on], theme[fill]);
+        assert.ok(ratio >= AA_NORMAL_TEXT - 0.005, `${themeName}: --${on} on --${fill} is ${ratio.toFixed(2)}:1, below AA`);
+      }
+    });
+
+    test(`${themeName}: the dedicated keyboard focus colour meets 3:1 on every surface and focused tint`, () => {
+      const theme = themes[themeName];
+      assert.ok(theme.focus, `${themeName} defines --focus`);
+      for (const surface of ['ink', 'surface', 'panel', 'elevated']) {
+        const ratio = contrastRatio(theme.focus, theme[surface]);
+        assert.ok(ratio >= 3, `${themeName}: --focus on --${surface} is ${ratio.toFixed(2)}:1, below 3:1`);
+      }
+      const alpha = themeName === 'dark' ? 0.15 : 0.1;
+      for (const surface of ['ink', 'surface', 'panel', 'elevated']) {
+        const tinted = composite(theme.brass, theme[surface], alpha);
+        const ratio = contrastRatio(theme.focus, tinted);
+        assert.ok(ratio >= 3, `${themeName}: --focus on brass-tinted --${surface} is ${ratio.toFixed(2)}:1, below 3:1`);
+      }
+    });
+
     test(`${themeName}: the brass label on the tinted chip --brass-soft meets AA`, () => {
       const alpha = themeName === 'dark' ? 0.14 : 0.1;
       const chip = composite(theme.brass, theme.panel, alpha);
@@ -105,6 +129,19 @@ describe('theme background/foreground pairs (A-260)', () => {
         const selectedSurface = composite(theme.brass, surface, alpha);
         assert.ok(contrastRatio(theme.text, selectedSurface) >= AA_NORMAL_TEXT - 0.005, `${themeName}: selected text on tinted surface misses AA`);
         assert.ok(contrastRatio(theme.brass, selectedSurface) >= 3, `${themeName}: selected border/focus cue misses non-text contrast`);
+      }
+    });
+
+    test(`${themeName}: --brass-text on brass tints from 5% to 20% meets AA on every surface`, () => {
+      const theme = themes[themeName];
+      assert.ok(theme['brass-text'], `${themeName} defines --brass-text`);
+      for (const alpha of [0.05, 0.1, 0.14, 0.15, 0.2]) {
+        for (const surface of ['ink', 'surface', 'panel', 'elevated']) {
+          const tinted = composite(theme.brass, theme[surface], alpha);
+          const ratio = contrastRatio(theme['brass-text'], tinted);
+          assert.ok(ratio >= AA_NORMAL_TEXT - 0.005,
+            `${themeName}: --brass-text on ${Math.round(alpha * 100)}% brass over --${surface} is ${ratio.toFixed(2)}:1, below 4.5:1`);
+        }
       }
     });
   }
@@ -137,11 +174,21 @@ describe('theme background/foreground pairs (A-260)', () => {
     });
   });
 
-  test('#1333 P1 selected-state cue is non-color and follows ARIA state', () => {
-    assert.match(css, /\.option-state:where\(\[aria-pressed="true"\], \[aria-selected="true"\], \[aria-checked="true"\], \[aria-current\]:not\(\[aria-current="false"\]\)\)/);
-    assert.match(css, /\.option-state:where\([^}]*\)\s*\{[^}]*position:\s*relative/s);
-    assert.match(css, /\.option-state:[^{]*\{[^}]*text-decoration-line:\s*underline/);
-    assert.match(css, /\.option-state:[^{]*\{[^}]*font-weight:\s*700/);
+  test('#1333 P1 selected-state cue is balanced, non-color and follows ARIA state', () => {
+    // docs/DESIGN_SYSTEM.md selected-state contract: soft accent fill, ONE boundary,
+    // semibold text as the non-color cue, no underline, no inset border, no side rail.
+    const selectedRule = css.match(/\.option-state:where\(\[aria-pressed="true"\], \[aria-selected="true"\], \[aria-checked="true"\], \[aria-current\]:not\(\[aria-current="false"\]\)\)\s*\{([^}]*)\}/s);
+    assert.ok(selectedRule, 'the selected state follows ARIA state');
+    const rule = selectedRule[1];
+    assert.match(rule, /position:\s*relative/);
+    assert.match(rule, /background-color:\s*var\(--brass-soft\)/);
+    assert.match(rule, /border-color:\s*var\(--brass\)/);
+    assert.match(rule, /color:\s*var\(--text\)/);
+    assert.match(rule, /font-weight:\s*600/, 'semibold text is the non-color selection cue');
+    assert.match(rule, /text-decoration-line:\s*none/, 'selected controls are not heavily underlined');
+    assert.match(rule, /box-shadow:\s*none/, 'no inset border or second boundary');
+    assert.doesNotMatch(css, /\.option-state[^{]*\{[^}]*scale\(/, 'selection must not change control dimensions');
+    assert.doesNotMatch(css, /\.option-state[^{]*\{[^}]*inset\s+0\s+0\s+0\s+1px/, 'no inset second border');
     assert.match(css, /\[data-reorder-item\]\[data-reorder-drop\]::before/,
       'drag-and-drop drop indicators must be preserved');
   });
@@ -160,7 +207,7 @@ describe('theme background/foreground pairs (A-260)', () => {
   });
 
   test('#1333 P1 focus remains visible and reduced motion is respected globally', () => {
-    assert.match(css, /:where\(a, button, input, select, textarea, summary, \[tabindex\], \[role="button"\], \[role="switch"\]\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--brass\)/s);
+    assert.match(css, /:where\(a, button, input, select, textarea, summary, \[tabindex\], \[role="button"\], \[role="switch"\]\):focus-visible\s*\{[^}]*outline:\s*2px solid var\(--focus\)/s);
     assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)/);
   });
 

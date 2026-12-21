@@ -65,7 +65,7 @@ export default function WorkpapersPanel({ month, currency }: { month: string; cu
     return (
       <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-2" aria-labelledby="workpapers">
         <h2 id="workpapers" className="text-lg font-medium text-[var(--text)] flex items-center gap-2">
-          <ClipboardList className="w-5 h-5 text-[var(--brass)]" aria-hidden="true" /> Workpapers
+          <ClipboardList className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Workpapers
         </h2>
         <p role="alert" className="text-sm text-[var(--neg)]">{problem}</p>
       </section>
@@ -110,7 +110,7 @@ export default function WorkpapersPanel({ month, currency }: { month: string; cu
       <div className="flex items-end justify-between gap-4 flex-wrap">
         <div>
           <h2 id="workpapers" className="text-lg font-medium text-[var(--text)] flex items-center gap-2">
-            <ClipboardList className="w-5 h-5 text-[var(--brass)]" aria-hidden="true" /> Workpapers
+            <ClipboardList className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Workpapers
           </h2>
           <p className="text-sm text-[var(--muted)] mt-1">
             Per account: the balance at the end of {monthLabel(month)}, a note, files and a review mark.
@@ -158,7 +158,7 @@ columns={[
                           </p>
                           {canWrite && (
                             <button type="button" onClick={() => void unmarkReview(account)()}
-                              className="text-xs font-semibold text-[var(--brass)] hover:underline">
+                              className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
                               Remove the review
                             </button>
                           )}

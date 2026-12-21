@@ -49,7 +49,7 @@ export const SalesByItemReportView: React.FC<Props> = ({ selectedYear, startDate
       <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-[var(--line)] pb-4 gap-4">
         <div>
           <h2 className="text-lg font-bold flex items-center gap-2">
-            <Package className="w-5 h-5 text-[var(--brass)]" />
+            <Package className="w-5 h-5 text-[var(--brass-text)]" />
             {title}
           </h2>
           <p className="text-xs text-[var(--muted)] mt-0.5">
@@ -57,7 +57,7 @@ export const SalesByItemReportView: React.FC<Props> = ({ selectedYear, startDate
           </p>
           {source === 'refreshing' && <p role="status" className="text-xs text-[var(--muted)] mt-1" data-testid="sales-by-item-source">{reportText('r.updating-item-sales', 'Updating this period. Figures shown are from the previous full report.')}</p>}
           {source === 'server' && <p className="text-xs text-[var(--muted)] mt-1" data-testid="sales-by-item-source">{reportText('r.every-invoice-in-this-period-read-from-the-serve', 'Every invoice in this period, read from the server.')}</p>}
-          {source === 'loaded-incomplete' && <p role="status" className="text-xs text-amber-700 dark:text-amber-300 mt-1" data-testid="sales-by-item-source">{reportText('r.only-the-invoices-loaded-in-this-browser-some-sa', 'Only the invoices loaded in this browser: some sales or posted costs may be missing.')}</p>}
+          {source === 'loaded-incomplete' && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)] mt-1" data-testid="sales-by-item-source">{reportText('r.only-the-invoices-loaded-in-this-browser-some-sa', 'Only the invoices loaded in this browser: some sales or posted costs may be missing.')}</p>}
           {retry}
         </div>
         <div className="flex flex-wrap items-center gap-4 bg-[var(--panel)] p-3 rounded-xl border border-[var(--line)]">

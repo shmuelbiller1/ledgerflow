@@ -117,8 +117,8 @@ export default function AllocationRulesSettings() {
             </div>
             {canChange && (
               <div className="flex gap-2 text-xs">
-                <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-indigo-600 dark:text-indigo-400 hover:underline">Change<span className="sr-only"> {r.name}</span></button>
-                <button type="button" disabled={busy} onClick={() => void save(rules.filter((_, i) => i !== index), `Rule ${r.name} removed`)} className="text-rose-600 hover:underline">Remove<span className="sr-only"> {r.name}</span></button>
+                <button type="button" disabled={busy} onClick={() => setEditing({ index, draft: toDraft(r) })} className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Change<span className="sr-only"> {r.name}</span></button>
+                <button type="button" disabled={busy} onClick={() => void save(rules.filter((_, i) => i !== index), `Rule ${r.name} removed`)} className="text-[var(--neg)] hover:underline">Remove<span className="sr-only"> {r.name}</span></button>
               </div>
             )}
           </li>
@@ -129,37 +129,37 @@ export default function AllocationRulesSettings() {
           <legend className="px-1 font-semibold text-[var(--text)]">{editing?.index === null ? 'New split rule' : 'Change the rule'}</legend>
           <div className="flex flex-wrap gap-3">
             <label className="flex flex-col gap-1 text-[var(--muted)]">Name
-              <input value={draft.name} onChange={e => setEditing(x => x && ({ ...x, draft: { ...x.draft, name: e.target.value } }))} className={field} />
+              <input value={draft.name} onChange={e => setEditing(x => x && ({ ...x, draft: { ...x.draft, name: e.target.value } }))} className={['input-field', field].filter(Boolean).join(' ')} />
             </label>
             <label className="flex flex-col gap-1 text-[var(--muted)]">Vendor or description contains
-              <input value={draft.match} list={vendorNames.length ? matchListId : undefined} onChange={e => setEditing(x => x && ({ ...x, draft: { ...x.draft, match: e.target.value } }))} className={field} />
+              <input value={draft.match} list={vendorNames.length ? matchListId : undefined} onChange={e => setEditing(x => x && ({ ...x, draft: { ...x.draft, match: e.target.value } }))} className={['input-field', field].filter(Boolean).join(' ')} />
               {vendorNames.length > 0 && <datalist id={matchListId}>{vendorNames.map(n => <option key={n} value={n} />)}</datalist>}
             </label>
           </div>
           <div role="group" aria-label="Shares" className="space-y-2">
             {draft.shares.map((s, i) => (
               <div key={s.key} className="flex flex-wrap items-center gap-2">
-                <input inputMode="decimal" aria-label={`Share ${i + 1} percentage`} value={s.percent} onChange={e => setShare(i, { percent: e.target.value })} className={`${field} w-20 text-right`} />%
-                <select aria-label={`Share ${i + 1} account`} value={s.accountId} onChange={e => setShare(i, { accountId: e.target.value })} className={field}>
+                <input inputMode="decimal" aria-label={`Share ${i + 1} percentage`} value={s.percent} onChange={e => setShare(i, { percent: e.target.value })} className={`input-field ${field} w-20 text-right`} />%
+                <select aria-label={`Share ${i + 1} account`} value={s.accountId} onChange={e => setShare(i, { accountId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
                   <option value="">The line's own account</option>
                   {live.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
                 {dimensions.map(d => (
-                  <select key={d.id} aria-label={`Share ${i + 1} ${d.name}`} value={s.labels[d.id] || ''} onChange={e => setShare(i, { labels: { ...s.labels, [d.id]: e.target.value } })} className={field}>
+                  <select key={d.id} aria-label={`Share ${i + 1} ${d.name}`} value={s.labels[d.id] || ''} onChange={e => setShare(i, { labels: { ...s.labels, [d.id]: e.target.value } })} className={['input-field', field].filter(Boolean).join(' ')}>
                     <option value="">No {d.name}</option>
                     {(nodes || []).filter(n => n.dimensionId === d.id && n.status !== 'archived').map(n => <option key={n.id} value={n.id}>{n.description || n.id}</option>)}
                   </select>
                 ))}
                 {draft.shares.length > 2 && (
-                  <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: x.draft.shares.filter((_, j) => j !== i) } }))} className="text-xs text-rose-600 hover:underline">Remove share {i + 1}</button>
+                  <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: x.draft.shares.filter((_, j) => j !== i) } }))} className="text-xs text-[var(--neg)] hover:underline">Remove share {i + 1}</button>
                 )}
               </div>
             ))}
-            <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: [...x.draft.shares, { key: newKey(), percent: '', accountId: '', labels: {} }] } }))} className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline">Add a share</button>
+            <button type="button" onClick={() => setEditing(x => x && ({ ...x, draft: { ...x.draft, shares: [...x.draft.shares, { key: newKey(), percent: '', accountId: '', labels: {} }] } }))} className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Add a share</button>
           </div>
-          {problem && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{problem}</p>}
+          {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
           <div className="flex gap-2">
-            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextRules(draft), `Rule ${draft.name.trim()} saved`)} className="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white disabled:opacity-50">Save rule</button>
+            <button type="button" disabled={Boolean(problem)} onClick={() => void save(nextRules(draft), `Rule ${draft.name.trim()} saved`)} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 font-semibold text-[var(--on-brass)] disabled:opacity-50">Save rule</button>
             <button type="button" onClick={() => setEditing(null)} className="text-[var(--muted)] hover:underline">Cancel</button>
           </div>
         </fieldset>

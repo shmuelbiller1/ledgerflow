@@ -101,16 +101,16 @@ export default function PdfPreviewModal({
   return (
     <div {...overlayDialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-200 print:static print:block print:overflow-visible print:bg-white print:p-0 print:backdrop-blur-none">
       {/* A-271: a printed preview is the document on the paper, not a dialog around it */}
-      <div data-print-root data-print-preview className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:shadow-none print:w-full print:max-w-none">
+      <div data-print-root data-print-preview className="bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden print:max-h-none print:overflow-visible print:rounded-none print:border-0 print:shadow-none print:w-full print:max-w-none">
         {/* Header */}
-        <div data-print-hide className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+        <div data-print-hide className="flex items-center justify-between px-6 py-4 border-b border-[var(--line)] bg-[var(--surface)]/50 dark:bg-[var(--surface)]/50">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-xl">
+            <div className="p-2 bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)] rounded-xl">
               <FileText aria-hidden="true" className="w-5 h-5" />
             </div>
             <div>
-              <h2 id={overlayTitleId} className="font-bold text-slate-900 dark:text-white text-base leading-tight">{title}</h2>
-              <p className="text-xs text-[var(--muted)] dark:text-slate-400 font-mono mt-0.5">{downloadName}</p>
+              <h2 id={overlayTitleId} className="font-bold text-[var(--text)] text-base leading-tight">{title}</h2>
+              <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)] font-mono mt-0.5">{downloadName}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -119,7 +119,7 @@ export default function PdfPreviewModal({
                 <button aria-label="Open in new tab"
                   type="button"
                   onClick={handleOpenNewTab}
-                  className="p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors"
+                  className="p-2 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
                   title="Open in new tab"
                 >
                   <ExternalLink aria-hidden="true" className="w-4 h-4" />
@@ -127,7 +127,7 @@ export default function PdfPreviewModal({
                 <button
                   type="button"
                   onClick={handleDownload}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-colors shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-lg transition-colors shadow-xs"
                 >
                   <Download aria-hidden="true" className="w-4 h-4" />
                   <span>Download PDF</span>
@@ -137,7 +137,7 @@ export default function PdfPreviewModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors ml-2"
+              className="p-2 text-[var(--faint)] hover:text-[var(--text)] dark:hover:text-[var(--faint)] hover:bg-[var(--elevated)] rounded-lg transition-colors ml-2"
               aria-label="Close"
             >
               <X aria-hidden="true" className="w-5 h-5" />
@@ -146,17 +146,17 @@ export default function PdfPreviewModal({
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 min-h-[550px] bg-slate-100 dark:bg-slate-950 p-4 flex items-center justify-center overflow-hidden">
+        <div className="flex-1 min-h-[550px] bg-[var(--surface)] dark:bg-[var(--surface)] p-4 flex items-center justify-center overflow-hidden">
           {isLoading ? (
             <div className="flex flex-col items-center gap-3 text-[var(--muted)]">
-              <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-indigo-600" />
+              <Loader2 aria-hidden="true" className="w-8 h-8 animate-spin text-[var(--brass-text)]" />
               <p className="text-sm font-medium">Generating PDF document...</p>
             </div>
           ) : error ? (
-            <div className="flex flex-col items-center gap-3 max-w-md text-center p-6 bg-white dark:bg-slate-900 rounded-xl border border-rose-200 dark:border-rose-900/50 shadow-sm">
-              <AlertCircle aria-hidden="true" className="w-8 h-8 text-rose-500" />
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">Unable to render PDF</p>
-              <p className="text-xs text-[var(--muted)] dark:text-slate-400">{error}</p>
+            <div className="flex flex-col items-center gap-3 max-w-md text-center p-6 bg-[var(--panel)] rounded-xl border border-[var(--neg)]/30 dark:border-[var(--neg)]/30/50 shadow-sm">
+              <AlertCircle aria-hidden="true" className="w-8 h-8 text-[var(--neg)]" />
+              <p className="text-sm font-semibold text-[var(--text)]">Unable to render PDF</p>
+              <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">{error}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -175,7 +175,7 @@ export default function PdfPreviewModal({
                       setIsLoading(false);
                     });
                 }}
-                className="mt-2 px-3 py-1.5 text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-lg"
+                className="mt-2 px-3 py-1.5 text-xs font-semibold bg-[var(--contrast-bg)] dark:bg-[var(--contrast-bg)] text-[var(--contrast-fg)] dark:text-[var(--contrast-fg)] rounded-lg"
               >
                 Retry
               </button>
@@ -184,7 +184,7 @@ export default function PdfPreviewModal({
             <iframe
               src={blobUrl}
               title={title}
-              className="w-full h-full min-h-[550px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white shadow-inner"
+              className="w-full h-full min-h-[550px] rounded-lg border border-[var(--line)] bg-white shadow-inner"
             />
           ) : null}
         </div>

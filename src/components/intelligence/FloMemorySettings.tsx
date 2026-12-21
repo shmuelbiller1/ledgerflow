@@ -3,6 +3,7 @@ import { runCommand } from '../../lib/runCommand';
 import { runNamedCommand } from '../../lib/commandByName';
 import { assistantTextIn, useAssistantText } from './assistantText';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
+import ExpandableSection from '../ui/ExpandableSection';
 
 type Settings = { enabled: boolean; compressAfterDays: 1 | 7 | 30; budgetTokens: 8000 | 16000 | 32000 };
 type Memory = { settings: Settings; savedMessages: number; extraTokensPerQuestion: { minTokens: number; maxTokens: number }; retentionDays: number };
@@ -59,12 +60,14 @@ export function FloMemorySettings({ base, workspaceId }: { base: string; workspa
   };
 
   const s = memory?.settings;
-  return <details className="rounded-lg border border-[var(--line)] p-3 text-sm" onToggle={e => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-    <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-[var(--text)]">
-      {memory ? (s?.enabled ? t('Memory: on ({count} saved messages)', { count: memory.savedMessages }) : t('Memory: off')) : t('Memory (off unless you turn it on)')}
-    </summary>
-    <div className="mt-2 space-y-3 text-[var(--muted)]">
-      {error && <p role="status" className="text-rose-700 dark:text-rose-400">{error}</p>}
+  return <ExpandableSection
+    open={open}
+    onOpenChange={setOpen}
+    title={memory ? (s?.enabled ? t('Memory: on ({count} saved messages)', { count: memory.savedMessages }) : t('Memory: off')) : t('Memory (off unless you turn it on)')}
+    className="rounded-lg text-sm"
+  >
+    <div className="space-y-3 text-[var(--muted)]">
+      {error && <p role="status" className="text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
       <label className="flex min-h-11 items-center gap-3 font-semibold text-[var(--text)]">
         <input type="checkbox" checked={!!s?.enabled} disabled={!s || busy} onChange={e => s && save({ ...s, enabled: e.target.checked })} />
         {t('Remember conversations across sessions')}
@@ -74,20 +77,20 @@ export function FloMemorySettings({ base, workspaceId }: { base: string; workspa
       {s && <div className="flex flex-wrap gap-4">
         <label htmlFor={`${id}-days`} className="flex items-center gap-2">{t('Shorten messages older than')}
           <select id={`${id}-days`} value={s.compressAfterDays} disabled={busy} onChange={e => save({ ...s, compressAfterDays: Number(e.target.value) as Settings['compressAfterDays'] })}
-            className="min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]">
+            className="input-field min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]">
             <option value={1}>{t('1 day')}</option><option value={7}>{t('{count} days', { count: 7 })}</option><option value={30}>{t('{count} days', { count: 30 })}</option>
           </select></label>
         <label htmlFor={`${id}-budget`} className="flex items-center gap-2">{t('or when history passes')}
           <select id={`${id}-budget`} value={s.budgetTokens} disabled={busy} onChange={e => save({ ...s, budgetTokens: Number(e.target.value) as Settings['budgetTokens'] })}
-            className="min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]">
+            className="input-field min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]">
             {[8, 16, 32].map(k => <option key={k} value={k * 1000}>{t('{count}k tokens', { count: k })}</option>)}
           </select></label>
       </div>}
       <p>{t('Shortened messages stay saved word for word; only what Flo sees is shorter.')}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={exportAll} disabled={!memory} className="min-h-11 rounded-lg border border-[var(--line)] px-4 font-semibold text-[var(--text)]">{t('Export saved messages')}</button>
-        <button type="button" onClick={clearAll} disabled={!memory || busy} className="min-h-11 rounded-lg border border-rose-300 px-4 font-semibold text-rose-700 dark:text-rose-400">{t('Delete saved messages')}</button>
+        <button type="button" onClick={clearAll} disabled={!memory || busy} className="min-h-11 rounded-lg border border-[var(--neg)]/30 px-4 font-semibold text-[var(--neg)] dark:text-[var(--neg)]">{t('Delete saved messages')}</button>
       </div>
     </div>
-  </details>;
+  </ExpandableSection>;
 }

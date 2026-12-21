@@ -93,24 +93,24 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Fixed Operating Costs ($)">
-                  <input type="number" value={fixedCosts} onChange={e => setFixedCosts(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={fixedCosts} onChange={e => setFixedCosts(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Unit Price ($)">
-                  <input type="number" value={unitPrice} onChange={e => setUnitPrice(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={unitPrice} onChange={e => setUnitPrice(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Variable Cost per Unit ($)">
-                  <input type="number" value={unitVarCost} onChange={e => setUnitVarCost(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={unitVarCost} onChange={e => setUnitVarCost(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-6 bg-[var(--panel)] text-[var(--text)] rounded-[32px] border border-[var(--line)] shadow-lg">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-6 bg-[var(--panel)] text-[var(--text)] rounded-xl border border-[var(--line)] shadow-lg">
               <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass)]">Required Break-Even Units</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">Required Break-Even Units</span>
                 <p className="text-3xl font-black mt-1">{breakEvenUnits.toLocaleString()} Units</p>
                 <p className="text-xs text-[var(--muted)] mt-1">Contribution margin per unit: ${cm.toLocaleString()}</p>
               </div>
@@ -133,29 +133,29 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Principal Amount ($)">
-                  <input type="number" value={principal} onChange={e => setPrincipal(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={principal} onChange={e => setPrincipal(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Annual Interest Rate (%)">
-                  <input type="number" step="0.1" value={rate} onChange={e => setRate(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" step="0.1" value={rate} onChange={e => setRate(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Duration (Years)">
-                  <input type="number" value={years} onChange={e => setYears(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={years} onChange={e => setYears(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-6 bg-slate-900 text-white rounded-[32px] border border-slate-800">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
               <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Future Value</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-[var(--pos)]">Future Value</span>
                 <p className="text-3xl font-black mt-1">${Math.round(futureVal).toLocaleString()}</p>
                 <p className="text-xs text-[var(--muted)] mt-1">Total accumulated value after {years} years</p>
               </div>
               <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-indigo-400">Compounded Interest Yield</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">Compounded Interest Yield</span>
                 <p className="text-3xl font-black mt-1">${Math.round(totalInterest).toLocaleString()}</p>
                 <p className="text-xs text-[var(--muted)] mt-1">Gain over initial principal</p>
               </div>
@@ -170,12 +170,12 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
           <div className="space-y-6">
             <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl max-w-md">
               <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Annual Growth / Rate of Return (%)">
-                <input type="number" step="0.5" value={rate} onChange={e => setRate(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                <input type="number" step="0.5" value={rate} onChange={e => setRate(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
               </Labelled>
             </div>
 
-            <div className="p-6 bg-slate-900 text-white rounded-[32px] border border-slate-800">
-              <span className="text-xs font-bold uppercase tracking-widest text-indigo-400">Estimated Years to Double Capital</span>
+            <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
+              <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">Estimated Years to Double Capital</span>
               <p className="text-4xl font-black mt-2">{yearsToDouble} Years</p>
               <p className="text-xs text-[var(--muted)] mt-2">At a constant return of {rate}%, capital doubles every {yearsToDouble} years.</p>
             </div>
@@ -190,23 +190,23 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Monthly ARPU ($)">
-                  <input type="number" value={arpu} onChange={e => setArpu(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={arpu} onChange={e => setArpu(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Gross Margin (%)">
-                  <input type="number" value={marginPct} onChange={e => setMarginPct(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={marginPct} onChange={e => setMarginPct(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Monthly Churn Rate (%)">
-                  <input type="number" step="0.1" value={churn} onChange={e => setChurn(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" step="0.1" value={churn} onChange={e => setChurn(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
             </div>
 
-            <div className="p-6 bg-slate-900 text-white rounded-[32px] border border-slate-800">
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Customer Lifetime Value (LTV)</span>
+            <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
+              <span className="text-xs font-bold uppercase tracking-widest text-[var(--pos)]">Customer Lifetime Value (LTV)</span>
               <p className="text-4xl font-black mt-2">${Math.round(ltvVal).toLocaleString()}</p>
               <p className="text-xs text-[var(--muted)] mt-2">Expected net profit generated per customer relationship</p>
             </div>
@@ -221,18 +221,18 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Total Marketing & Sales Cost ($)">
-                  <input type="number" value={mktgCost} onChange={e => setMktgCost(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={mktgCost} onChange={e => setMktgCost(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="New Acquired Customers">
-                  <input type="number" value={newCustomers} onChange={e => setNewCustomers(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={newCustomers} onChange={e => setNewCustomers(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
             </div>
 
-            <div className="p-6 bg-slate-900 text-white rounded-[32px] border border-slate-800">
-              <span className="text-xs font-bold uppercase tracking-widest text-rose-400">Customer Acquisition Cost (CAC)</span>
+            <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
+              <span className="text-xs font-bold uppercase tracking-widest text-[var(--neg)]">Customer Acquisition Cost (CAC)</span>
               <p className="text-4xl font-black mt-2">${cacVal.toLocaleString()}</p>
               <p className="text-xs text-[var(--muted)] mt-2">Average cost required to acquire one new customer</p>
             </div>
@@ -248,24 +248,24 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Total Ad Spend ($)">
-                  <input type="number" value={adSpend} onChange={e => setAdSpend(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={adSpend} onChange={e => setAdSpend(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Attributable Ad Revenue ($)">
-                  <input type="number" value={adRevenue} onChange={e => setAdRevenue(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={adRevenue} onChange={e => setAdRevenue(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-6 bg-slate-900 text-white rounded-[32px] border border-slate-800">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
               <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">ROAS Multiple</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-[var(--pos)]">ROAS Multiple</span>
                 <p className="text-4xl font-black mt-1">{roasVal}x</p>
                 <p className="text-xs text-[var(--muted)] mt-1">For every $1 spent on ads, ${roasVal} revenue is generated</p>
               </div>
               <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-indigo-400">ROAS Percentage</span>
+                <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">ROAS Percentage</span>
                 <p className="text-4xl font-black mt-1">{roasPct}%</p>
                 <p className="text-xs text-[var(--muted)] mt-1">Return on marketing capital efficiency</p>
               </div>
@@ -281,18 +281,18 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Net Operating Income (NOI) ($)">
-                  <input type="number" value={noi} onChange={e => setNoi(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={noi} onChange={e => setNoi(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Asset Value / Purchase Price ($)">
-                  <input type="number" value={propValue} onChange={e => setPropValue(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={propValue} onChange={e => setPropValue(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
             </div>
 
-            <div className="p-6 bg-slate-900 text-white rounded-[32px] border border-slate-800">
-              <span className="text-xs font-bold uppercase tracking-widest text-indigo-400">Capitalization Rate (Cap Rate)</span>
+            <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
+              <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">Capitalization Rate (Cap Rate)</span>
               <p className="text-4xl font-black mt-2">{capRateVal}%</p>
               <p className="text-xs text-[var(--muted)] mt-2">Unleveraged rate of return generated by the asset</p>
             </div>
@@ -312,23 +312,23 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Cost of Equity (%)">
-                  <input type="number" step="0.1" value={costEquity} onChange={e => setCostEquity(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" step="0.1" value={costEquity} onChange={e => setCostEquity(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Pre-Tax Cost of Debt (%)">
-                  <input type="number" step="0.1" value={costDebt} onChange={e => setCostDebt(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" step="0.1" value={costDebt} onChange={e => setCostDebt(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Corporate Tax Rate (%)">
-                  <input type="number" value={taxRate} onChange={e => setTaxRate(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={taxRate} onChange={e => setTaxRate(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
             </div>
 
-            <div className="p-6 bg-slate-900 text-white rounded-[32px] border border-slate-800">
-              <span className="text-xs font-bold uppercase tracking-widest text-indigo-400">Weighted Average Cost of Capital (WACC)</span>
+            <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
+              <span className="text-xs font-bold uppercase tracking-widest text-[var(--brass-text)]">Weighted Average Cost of Capital (WACC)</span>
               <p className="text-4xl font-black mt-2">{waccVal}%</p>
               <p className="text-xs text-[var(--muted)] mt-2">Hurdle rate required to generate economic value add (EVA)</p>
             </div>
@@ -344,18 +344,18 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Initial Outlay ($)">
-                  <input type="number" value={initialInv} onChange={e => setInitialInv(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" value={initialInv} onChange={e => setInitialInv(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
               <div className="p-4 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <Labelled labelClassName="text-xs font-bold uppercase tracking-wider text-[var(--muted)] block mb-1" label="Discount Rate / Hurdle Rate (%)">
-                  <input type="number" step="0.5" value={discountRate} onChange={e => setDiscountRate(Number(e.target.value))} className="w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
+                  <input type="number" step="0.5" value={discountRate} onChange={e => setDiscountRate(Number(e.target.value))} className="input-field w-full text-lg font-bold bg-[var(--ink)] border border-[var(--line)] rounded-xl p-2.5 text-[var(--text)]" />
                 </Labelled>
               </div>
             </div>
 
-            <div className="p-6 bg-slate-900 text-white rounded-[32px] border border-slate-800">
-              <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Net Present Value (NPV)</span>
+            <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl border border-[var(--line)]">
+              <span className="text-xs font-bold uppercase tracking-widest text-[var(--pos)]">Net Present Value (NPV)</span>
               <p className="text-4xl font-black mt-2">${Math.round(npvVal).toLocaleString()}</p>
               <p className="text-xs text-[var(--muted)] mt-2">{npvVal >= 0 ? 'Project creates value above required discount hurdle rate' : 'Project destroys value at current discount rate'}</p>
             </div>
@@ -381,12 +381,12 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
               </div>
               <div className="p-5 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Gross Margin</span>
-                <p className="text-2xl font-black text-emerald-600 mt-1">{grossMargin}%</p>
+                <p className="text-2xl font-black text-[var(--pos)] mt-1">{grossMargin}%</p>
                 <p className="text-xs text-[var(--muted)] mt-1">Derived from live ledger entries</p>
               </div>
               <div className="p-5 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
                 <span className="text-xs font-bold uppercase tracking-wider text-[var(--muted)]">Net Profit Margin</span>
-                <p className="text-2xl font-black text-indigo-600 mt-1">{netMargin}%</p>
+                <p className="text-2xl font-black text-[var(--brass-text)] mt-1">{netMargin}%</p>
                 <p className="text-xs text-[var(--muted)] mt-1">Live net profitability yield</p>
               </div>
               <div className="p-5 bg-[var(--surface)] border border-[var(--line)] rounded-2xl">
@@ -402,7 +402,7 @@ export default function FinancialCalculatorView({ type }: FinancialCalculatorVie
   };
 
   return (
-    <div className="p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)]/80 rounded-[32px] shadow-sm space-y-6">
+    <div className="p-6 md:p-8 bg-[var(--surface)] border border-[var(--line)]/80 rounded-xl shadow-sm space-y-6">
       <div className="flex items-center gap-3 border-b border-[var(--line)] pb-5">
         <div className="w-10 h-10 bg-[var(--brass)] text-[var(--ink)] rounded-xl flex items-center justify-center font-bold">
           <Calculator size={20} />

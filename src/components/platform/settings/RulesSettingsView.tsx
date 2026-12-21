@@ -11,29 +11,29 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
   return (
     <div className="space-y-6 max-w-6xl mx-auto p-4 sm:p-6" id="rules-settings-view">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-200 pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-5">
         <div>
-          <h2 className="text-xl font-bold text-neutral-900 flex items-center gap-2">
-            <SlidersHorizontal aria-hidden="true" className="w-5 h-5 text-neutral-700" />
+          <h2 className="text-xl font-bold text-[var(--text)] flex items-center gap-2">
+            <SlidersHorizontal aria-hidden="true" className="w-5 h-5 text-[var(--text)]" />
             Rules & Automation Engine
           </h2>
-          <p className="text-sm text-neutral-600 dark:text-neutral-300 mt-1">
+          <p className="text-sm text-[var(--muted)] dark:text-[var(--faint)] mt-1">
             Automate categorization, tagging, classification, and validation across all past and future transactions.
           </p>
         </div>
         <div className="flex items-center gap-3">
           <button
             onClick={handleRunDryRun}
-            className="px-3.5 py-2 text-xs font-semibold bg-neutral-100 hover:bg-neutral-200 text-neutral-800 rounded-lg flex items-center gap-1.5 transition-colors border border-neutral-300"
+            className="px-3.5 py-2 text-xs font-semibold bg-[var(--surface)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-lg flex items-center gap-1.5 transition-colors border border-[var(--line)]"
             id="test-all-rules-btn"
           >
-            <Play aria-hidden="true" className="w-3.5 h-3.5 text-neutral-700" />
+            <Play aria-hidden="true" className="w-3.5 h-3.5 text-[var(--text)]" />
             Test Against Ledger
           </button>
           <button
             disabled={!canEditRules}
             onClick={openCreateModal}
-            className="px-4 py-2 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
+            className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
             id="create-new-rule-btn"
           >
             <Plus aria-hidden="true" className="w-3.5 h-3.5" />
@@ -43,12 +43,12 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
       </div>
 
       {/* Describe a Rule (AI Rule Builder) */}
-      <div className="bg-gradient-to-r from-neutral-900 to-neutral-800 text-white p-4 rounded-xl shadow-xs border border-neutral-700">
+      <div className="bg-[var(--surface)] text-[var(--text)] p-4 rounded-xl shadow-xs border border-[var(--line)]">
         <div className="flex items-center gap-2 mb-2">
-          <Sparkles aria-hidden="true" className="w-4 h-4 text-amber-400" />
-          <h3 className="text-sm font-semibold text-white">Describe a Rule in Plain English</h3>
+          <Sparkles aria-hidden="true" className="w-4 h-4 text-[var(--warn)]" />
+          <h3 className="text-sm font-semibold text-[var(--text)]">Describe a Rule in Plain English</h3>
         </div>
-        <p className="text-xs text-neutral-300 mb-3">
+        <p className="text-xs text-[var(--faint)] mb-3">
           Type what you want to automate (e.g. &quot;Categorize any transaction containing AWS as Software & IT, and tag as Infrastructure&quot;).
         </p>
         <div className="flex flex-col sm:flex-row items-center gap-2">
@@ -60,47 +60,47 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
                 onChange={(e) => setAiSentence(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') inBackground(handleGenerateAiRule()); }}
                 placeholder="e.g. Set category to Marketing when vendor is Google Ads and amount is over $100..."
-                className="flex-1 w-full bg-neutral-800/80 border border-neutral-700 rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-400 focus:outline-hidden focus:border-amber-400"
+                className="input-field flex-1 w-full bg-[var(--surface)]/80 border border-[var(--line)] rounded-lg px-3 py-2 text-xs text-[var(--text)] placeholder:text-[var(--faint)] focus:outline-hidden focus:border-[var(--warn-line)]"
               />
               <button
                 onClick={handleGenerateAiRule}
                 disabled={isGeneratingAiRule || !aiSentence.trim()}
-                className="w-full sm:w-auto px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-neutral-950 rounded-lg transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-2 text-xs font-semibold bg-[var(--warn)] hover:bg-[var(--warn-soft)] text-[var(--text)] rounded-lg transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 {isGeneratingAiRule ? <RotateCw aria-hidden="true" className="w-3.5 h-3.5 animate-spin" /> : <Sparkles aria-hidden="true" className="w-3.5 h-3.5" />}
                 Generate Rule
               </button>
             </>
           ) : (
-            <div className="flex-1 text-xs text-amber-300 bg-neutral-950/40 p-2.5 rounded-lg border border-amber-500/20 flex items-center gap-2">
-              <AlertCircle aria-hidden="true" className="w-4 h-4 shrink-0 text-amber-400" />
+            <div className="flex-1 text-xs text-[var(--warn)] bg-[var(--surface)]/40 p-2.5 rounded-lg border border-[var(--warn-line)]/20 flex items-center gap-2">
+              <AlertCircle aria-hidden="true" className="w-4 h-4 shrink-0 text-[var(--warn)]" />
               <span>AI Rule Builder is restricted to Owners and Accountants. Your current role is {currentRole}.</span>
             </div>
           )}
         </div>
 
         {aiError && (
-          <div className="mt-3 p-2.5 bg-red-900/50 border border-red-700/50 rounded-md text-red-200 text-xs flex items-center gap-2">
-            <AlertCircle aria-hidden="true" className="w-4 h-4 text-red-400 shrink-0" />
+          <div className="mt-3 p-2.5 bg-[var(--neg)]/50 border border-[var(--neg)]/30/50 rounded-md text-[var(--neg)] text-xs flex items-center gap-2">
+            <AlertCircle aria-hidden="true" className="w-4 h-4 text-[var(--neg)] shrink-0" />
             <span>{aiError}</span>
           </div>
         )}
 
         {aiPreview && (
-          <div className="mt-4 p-4 bg-neutral-950/90 border border-neutral-700 rounded-lg text-xs space-y-3">
-            <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
-              <span className="font-semibold text-amber-400">AI Proposed Rule</span>
-              <span className="text-neutral-400">
-                Dry Run Match: <strong className="text-white" id="dryrun-summary-total-matched">{aiPreview.affectedCount}</strong> transaction(s) matched on ledger (dryRun.summary.totalMatched)
+          <div className="mt-4 p-4 bg-[var(--surface)]/90 border border-[var(--line)] rounded-lg text-xs space-y-3">
+            <div className="flex items-center justify-between border-b border-[var(--line)] pb-2">
+              <span className="font-semibold text-[var(--warn)]">AI Proposed Rule</span>
+              <span className="text-[var(--faint)]">
+                Dry Run Match: <strong className="text-[var(--text)]" id="dryrun-summary-total-matched">{aiPreview.affectedCount}</strong> transaction(s) matched on ledger (dryRun.summary.totalMatched)
               </span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-neutral-300 bg-neutral-900/60 p-3 rounded-md">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[var(--faint)] bg-[var(--surface)]/60 p-3 rounded-md">
               <div>
-                <strong className="text-neutral-400 block text-xs uppercase">Rule Name</strong>
-                <span className="text-white font-medium">{aiPreview.rule.name}</span>
+                <strong className="text-[var(--faint)] block text-xs uppercase">Rule Name</strong>
+                <span className="text-[var(--text)] font-medium">{aiPreview.rule.name}</span>
               </div>
               <div>
-                <strong className="text-neutral-400 block text-xs uppercase">Condition</strong>
+                <strong className="text-[var(--faint)] block text-xs uppercase">Condition</strong>
                 <span>
                   {aiPreview.rule.condition.vendor && `Vendor: ${aiPreview.rule.condition.vendor} `}
                   {aiPreview.rule.condition.descriptionContains && `Contains: "${aiPreview.rule.condition.descriptionContains}" `}
@@ -108,18 +108,18 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
                 </span>
               </div>
               <div>
-                <strong className="text-neutral-400 block text-xs uppercase">Action Target Category</strong>
-                <span className="text-emerald-400">{aiPreview.rule.action.targetCategory || 'None'}</span>
+                <strong className="text-[var(--faint)] block text-xs uppercase">Action Target Category</strong>
+                <span className="text-[var(--pos)]">{aiPreview.rule.action.targetCategory || 'None'}</span>
               </div>
               <div>
-                <strong className="text-neutral-400 block text-xs uppercase">Action Tags</strong>
-                <span className="text-amber-300">{aiPreview.rule.action.addTags?.join(', ') || 'None'}</span>
+                <strong className="text-[var(--faint)] block text-xs uppercase">Action Tags</strong>
+                <span className="text-[var(--warn)]">{aiPreview.rule.action.addTags?.join(', ') || 'None'}</span>
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
               <button
                 onClick={() => setAiPreview(null)}
-                className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded-md text-xs"
+                className="px-3 py-1.5 bg-[var(--surface)] hover:bg-[var(--surface)] text-[var(--faint)] rounded-md text-xs"
               >
                 Discard
               </button>
@@ -128,19 +128,19 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
                   openEditModal(aiPreview.rule);
                   setAiPreview(null);
                 }}
-                className="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 rounded-md text-xs"
+                className="px-3 py-1.5 bg-[var(--surface)] hover:bg-[var(--surface)] text-[var(--faint)] rounded-md text-xs"
               >
                 Edit
               </button>
               <button
                 onClick={() => handleSaveAiRule(false)}
-                className="px-3 py-1.5 bg-neutral-700 hover:bg-neutral-600 text-white rounded-md text-xs font-medium"
+                className="px-3 py-1.5 bg-[var(--contrast-bg)] hover:bg-[var(--line)] text-[var(--text)] rounded-md text-xs font-medium"
               >
                 Save (as Inactive)
               </button>
               <button
                 onClick={() => handleSaveAiRule(true)}
-                className="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-neutral-950 rounded-md text-xs font-semibold"
+                className="px-3.5 py-1.5 bg-[var(--warn)] hover:bg-[var(--warn-soft)] text-[var(--text)] rounded-md text-xs font-semibold"
               >
                 Save & Activate
               </button>
@@ -150,26 +150,26 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
       </div>
 
       {applySuccessMessage && (
-        <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800 text-sm flex items-center justify-between">
+        <div className="p-4 bg-[var(--pos)]/10 border border-[var(--pos)]/30 rounded-lg text-[var(--pos)] text-sm flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-emerald-600" />
+            <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-[var(--pos)]" />
             <span>{applySuccessMessage}</span>
           </div>
-          <button onClick={() => setApplySuccessMessage(null)} aria-label="Dismiss rule results" className="text-emerald-700 hover:text-emerald-900">
+          <button onClick={() => setApplySuccessMessage(null)} aria-label="Dismiss rule results" className="text-[var(--pos)] hover:text-[var(--pos)]">
             <X aria-hidden="true" className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* Group & Search Toolbar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-neutral-50 p-3 rounded-lg border border-neutral-200">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[var(--surface)] p-3 rounded-lg border border-[var(--line)]">
         <div className="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
           <button
             onClick={() => setSelectedGroup(null)}
             className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-colors ${
               selectedGroup === null
-                ? 'bg-white text-neutral-900 shadow-xs border border-neutral-300'
-                : 'text-neutral-600 hover:text-neutral-900'
+                ? 'bg-[var(--panel)] text-[var(--text)] shadow-xs border border-[var(--line)]'
+                : 'text-[var(--muted)] hover:text-[var(--text)]'
             }`}
           >
             All Rules ({autoRules.length})
@@ -180,8 +180,8 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
               onClick={() => setSelectedGroup(group)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap transition-colors ${
                 selectedGroup === group
-                  ? 'bg-white text-neutral-900 shadow-xs border border-neutral-300'
-                  : 'text-neutral-600 hover:text-neutral-900'
+                  ? 'bg-[var(--panel)] text-[var(--text)] shadow-xs border border-[var(--line)]'
+                  : 'text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
               {group}
@@ -190,29 +190,29 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search aria-hidden="true" className="w-3.5 h-3.5 absolute start-3 top-2.5 text-neutral-400" />
+          <Search aria-hidden="true" className="w-3.5 h-3.5 absolute start-3 top-2.5 text-[var(--faint)]" />
           <input aria-label="Search rules"
             type="text"
             placeholder="Search rules..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full ps-8 pe-3 py-1.5 text-xs border border-neutral-200 rounded-md bg-white focus:outline-hidden focus:ring-1 focus:ring-neutral-400"
+            className="input-field w-full ps-8 pe-3 py-1.5 text-xs border border-[var(--line)] rounded-md bg-[var(--panel)] focus:outline-hidden focus:ring-1 focus:ring-[var(--line)]"
           />
         </div>
       </div>
 
       <section aria-label="Rule groups" className="space-y-2">
-        <p className="text-xs text-neutral-600">Group off pauses its rules without changing their individual switches. Lower priority runs first, including across groups. This preview uses the transactions loaded in this workspace.</p>
-        {groupError && <p role="alert" className="text-sm text-red-700">{groupError}</p>}
+        <p className="text-xs text-[var(--muted)]">Group off pauses its rules without changing their individual switches. Lower priority runs first, including across groups. This preview uses the transactions loaded in this workspace.</p>
+        {groupError && <p role="alert" className="text-sm text-[var(--neg)]">{groupError}</p>}
         <div className="flex flex-wrap gap-3">
           {groups.map(group => (
-            <div key={group} className="flex items-center gap-2 min-w-0 max-w-full rounded-lg border border-neutral-200 px-3">
+            <div key={group} className="flex items-center gap-2 min-w-0 max-w-full rounded-lg border border-[var(--line)] px-3">
               <InlineEdit label={`Name of group ${group}`} value={group} canEdit={canEditRules && !isUpdatingGroup}
                 suggestions={groups} onSave={next => handleRenameGroup(group, next)} className="min-h-11 break-all" inputClassName="min-h-11"
                 validate={next => String(next).trim().length > 0 && String(next).trim().length <= 120 ? null : 'Enter a group name of 1–120 characters.'} />
               <button type="button" aria-label={`${disabledGroups.has(group) ? 'Off' : 'On'} — Enable group ${group}`} aria-pressed={!disabledGroups.has(group)}
                 disabled={!canEditRules || isUpdatingGroup} onClick={() => void handleToggleGroup(group)}
-                className="min-h-11 min-w-11 px-3 text-xs border-s border-neutral-200 disabled:opacity-50">
+                className="option-state min-h-11 min-w-11 px-3 text-xs border-s border-[var(--line)] disabled:opacity-50">
                 {disabledGroups.has(group) ? 'Off' : 'On'}
               </button>
             </div>
@@ -229,7 +229,7 @@ export function RulesSettingsView({ formError, draftActionPreview, formTargetAcc
           onAction={autoRules.length === 0 && canEditRules ? openCreateModal : undefined}
         />
       ) : (
-        <div role="region" aria-label="Automation rules table" tabIndex={0} className="bg-white border border-neutral-200 rounded-lg overflow-x-auto shadow-xs">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
+        <div role="region" aria-label="Automation rules table" tabIndex={0} className="bg-[var(--panel)] border border-[var(--line)] rounded-lg overflow-x-auto shadow-xs">{/* NOSONAR: S6845 — tabIndex on scrollable region is the intentional axe scrollable-region-focusable pattern */}
           <TanStackDataGrid
 caption={"Automation rules"}
 data={filteredRules.map((rule) => { const isActive = rule.isActive !== false;
@@ -240,18 +240,18 @@ columnLabel={"Automation rules"}
 rowHeaderColumn="rule-name-group"
 hidePaginationOnSinglePage
 enableGlobalFilter={false}
-getRowProps={({ isActive }) => ({ className: `hover:bg-neutral-50/80 transition-colors ${!isActive ? 'opacity-50' : ''}` })}
+getRowProps={({ isActive }) => ({ className: `hover:bg-[var(--surface)]/80 transition-colors ${!isActive ? 'opacity-50' : ''}` })}
 columns={[
 { id: 'active', header: "Active", accessorFn: ({ rule }) => rule.isActive, cell: ({ row: { original: { rule, isActive } } }) => (<input aria-label={`Enable rule ${rule.name}`}
                         type="checkbox"
                         checked={isActive}
                         disabled={!canEditRules}
                         onChange={() => handleToggleActive(rule.id)}
-                        className="rounded-sm border-neutral-300 text-neutral-900 focus:ring-neutral-500 h-4 w-4 cursor-pointer"
+                        className="rounded-sm border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)] h-4 w-4 cursor-pointer"
                       />) },
-{ id: 'rule-name-group', header: "Rule Name & Group", accessorFn: ({ rule }) => rule.name, cell: ({ row: { original: { rule } } }) => (<><div className="font-medium text-neutral-900"><InlineEdit label={`Name of rule ${rule.name || rule.id}`} value={rule.name || ''} display={rule.name || rule.id} canEdit={canEditRules} suggestions={ruleNames} className="min-h-11" inputClassName="min-h-11" validate={next => String(next).trim() ? null : 'Give the rule a name.'} onSave={next => setRuleText(rule.id, 'name', String(next))} /></div>
-                      <div className="text-xs text-neutral-500 flex items-center gap-2 mt-0.5">
-                        <span className="bg-neutral-100 px-1.5 py-0.5 rounded-sm border border-neutral-200">
+{ id: 'rule-name-group', header: "Rule Name & Group", accessorFn: ({ rule }) => rule.name, cell: ({ row: { original: { rule } } }) => (<><div className="font-medium text-[var(--text)]"><InlineEdit label={`Name of rule ${rule.name || rule.id}`} value={rule.name || ''} display={rule.name || rule.id} canEdit={canEditRules} suggestions={ruleNames} className="min-h-11" inputClassName="min-h-11" validate={next => String(next).trim() ? null : 'Give the rule a name.'} onSave={next => setRuleText(rule.id, 'name', String(next))} /></div>
+                      <div className="text-xs text-[var(--muted)] flex items-center gap-2 mt-0.5">
+                        <span className="bg-[var(--surface)] px-1.5 py-0.5 rounded-sm border border-[var(--line)]">
                           {rule.groupName || 'General'}
                         </span>
                         <InlineEdit label={`Priority of ${rule.name || rule.id}`} value={rule.priority ?? 100} kind="number"
@@ -260,62 +260,62 @@ columns={[
                           onSave={next => setRulePriority(rule.id, Number(next))} />
                         {disabledGroups.has(rule.groupName || 'General') && <span>Group paused</span>}
                         {rule.stopProcessingOnMatch && (
-                          <span className="text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm">Stop on match</span>
+                          <span className="text-[var(--warn)] bg-[var(--warn-soft)] px-1.5 py-0.5 rounded-sm">Stop on match</span>
                         )}
                       </div></>) },
 { id: 'when-transaction-matches', header: "When Transaction Matches", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<>{rule.condition.descriptionContains && (
                         <div>Desc contains: <InlineEdit label={`Text rule ${rule.name || rule.id} matches`} value={rule.condition.descriptionContains}
-                          display={<span className="font-semibold text-neutral-900">"{rule.condition.descriptionContains}"</span>} canEdit={canEditRules}
+                          display={<span className="font-semibold text-[var(--text)]">"{rule.condition.descriptionContains}"</span>} canEdit={canEditRules}
                           suggestions={matchTexts} className="min-h-11" inputClassName="min-h-11"
                           onSave={next => setRuleText(rule.id, 'descriptionContains', String(next))} /></div>
                       )}
                       {rule.condition.vendor && (
-                        <div>Vendor: <span className="font-semibold text-neutral-900">"{rule.condition.vendor}"</span></div>
+                        <div>Vendor: <span className="font-semibold text-[var(--text)]">"{rule.condition.vendor}"</span></div>
                       )}
                       {rule.condition.category && (
-                        <div>Category: <span className="font-semibold text-neutral-900">{rule.condition.category}</span></div>
+                        <div>Category: <span className="font-semibold text-[var(--text)]">{rule.condition.category}</span></div>
                       )}
                       {rule.condition.amountThreshold && (
-                        <div>Amount &ge; <span className="font-semibold text-neutral-900">${rule.condition.amountThreshold}</span></div>
+                        <div>Amount &ge; <span className="font-semibold text-[var(--text)]">${rule.condition.amountThreshold}</span></div>
                       )}</>) },
 { id: 'actions-applied', header: "Actions Applied", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<>{rule.action.targetAccountId && <div>Counterparty: {chartAccounts.find(account => account.id === rule.action.targetAccountId)?.name || 'Account no longer available'}</div>}
                       {rule.action.targetTransactionKind && <div>Classification: {rule.action.targetTransactionKind}</div>}
                       {rule.action.targetCategory && (
                         <div className="flex items-center gap-1">
-                          <span className="text-neutral-500">Categorize:</span>
-                          <span className="font-medium text-neutral-900 bg-neutral-100 px-1.5 py-0.2 rounded-sm border border-neutral-200">
+                          <span className="text-[var(--muted)]">Categorize:</span>
+                          <span className="font-medium text-[var(--text)] bg-[var(--surface)] px-1.5 py-0.2 rounded-sm border border-[var(--line)]">
                             {rule.action.targetCategory}
                           </span>
                         </div>
                       )}
                       {rule.action.targetClass && (
                         <div className="flex items-center gap-1">
-                          <span className="text-neutral-500">Class:</span>
-                          <span className="font-medium text-neutral-900">{rule.action.targetClass}</span>
+                          <span className="text-[var(--muted)]">Class:</span>
+                          <span className="font-medium text-[var(--text)]">{rule.action.targetClass}</span>
                         </div>
                       )}
                       {rule.action.targetLocation && (
                         <div className="flex items-center gap-1">
-                          <span className="text-neutral-500">Location:</span>
-                          <span className="font-medium text-neutral-900">{rule.action.targetLocation}</span>
+                          <span className="text-[var(--muted)]">Location:</span>
+                          <span className="font-medium text-[var(--text)]">{rule.action.targetLocation}</span>
                         </div>
                       )}
                       {rule.action.addTags && rule.action.addTags.length > 0 && (
                         <div className="flex items-center gap-1">
-                          <Tag aria-hidden="true" className="w-3 h-3 text-neutral-400" />
+                          <Tag aria-hidden="true" className="w-3 h-3 text-[var(--faint)]" />
                           <span>{rule.action.addTags.join(', ')}</span>
                         </div>
                       )}
                       {rule.action.flagForReview && (
-                        <div className="text-amber-700 font-medium">Flag for review</div>
+                        <div className="text-[var(--warn)] font-medium">Flag for review</div>
                       )}</>) },
-{ id: 'hits', header: "Hits", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<span className="inline-block px-2 py-0.5 text-xs font-semibold bg-neutral-100 text-neutral-700 rounded-full">
+{ id: 'hits', header: "Hits", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<span className="inline-block px-2 py-0.5 text-xs font-semibold bg-[var(--surface)] text-[var(--text)] rounded-full">
                         {rule.hitCount || 0}
                       </span>) },
 { id: 'actions', header: "Actions", enableSorting: false, cell: ({ row: { original: { rule } } }) => (<div className="text-end tabular-nums">{<><button
                         disabled={!canEditRules}
                           onClick={() => openEditModal(rule)}
-                        className="p-1.5 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors"
+                        className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] rounded-md transition-colors"
                         title="Edit Rule"
                         aria-label={`Edit rule ${rule.name}`}
                       >
@@ -324,7 +324,7 @@ columns={[
                       <button
                         disabled={!canEditRules}
                           onClick={() => handleDuplicateRule(rule)}
-                        className="p-1.5 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-md transition-colors"
+                        className="p-1.5 text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface)] rounded-md transition-colors"
                         title="Duplicate Rule"
                         aria-label={`Duplicate rule ${rule.name}`}
                       >
@@ -333,7 +333,7 @@ columns={[
                       <button
                         disabled={!canEditRules}
                           onClick={() => handleDeleteRule(rule.id)}
-                        className="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-md transition-colors"
+                        className="p-1.5 text-[var(--neg)] hover:text-[var(--neg)] hover:bg-[var(--neg)]/10 rounded-md transition-colors"
                         title="Delete Rule"
                         aria-label={`Delete rule ${rule.name}`}
                       >
@@ -347,49 +347,49 @@ columns={[
       {/* Dry Run / Test Results Modal */}
       {isTestingRule && dryRunResult && (
         <div {...overlay1DialogProps} className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-neutral-200">
-            <div className="p-4 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
+          <div className="bg-[var(--panel)] rounded-xl shadow-xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden border border-[var(--line)]">
+            <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]">
               <div>
-                <h3 id={overlay1TitleId} className="text-base font-bold text-neutral-900 flex items-center gap-2">
-                  <Play aria-hidden="true" className="w-4 h-4 text-emerald-600" />
+                <h3 id={overlay1TitleId} className="text-base font-bold text-[var(--text)] flex items-center gap-2">
+                  <Play aria-hidden="true" className="w-4 h-4 text-[var(--pos)]" />
                   Ledger Rules Dry-Run Simulation
                 </h3>
-                <p className="text-xs text-neutral-500 mt-0.5">
+                <p className="text-xs text-[var(--muted)] mt-0.5">
                   Scanned {dryRunResult.summary.totalScanned} transactions. Found {dryRunResult.summary.totalMatched} matches ready to update.
                 </p>
               </div>
-              <button onClick={() => setIsTestingRule(false)} aria-label="Close rule test results" className="p-1.5 text-neutral-400 hover:text-neutral-700 rounded-md">
+              <button onClick={() => setIsTestingRule(false)} aria-label="Close rule test results" className="p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
                 <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {applyError && <p role="alert" className="text-sm text-red-700">{applyError}</p>}
-              {dryRunResult.errors.map(error => <p role="alert" key={JSON.stringify([error.transactionId, error.ruleId])} className="text-sm text-red-700">Entry {error.transactionId}: {error.message}</p>)}
+              {applyError && <p role="alert" className="text-sm text-[var(--neg)]">{applyError}</p>}
+              {dryRunResult.errors.map(error => <p role="alert" key={JSON.stringify([error.transactionId, error.ruleId])} className="text-sm text-[var(--neg)]">Entry {error.transactionId}: {error.message}</p>)}
               {dryRunResult.matches.length === 0 ? (
-                <div className="text-center py-10 text-neutral-500 text-xs">
+                <div className="text-center py-10 text-[var(--muted)] text-xs">
                   No existing transactions matched any active rule conditions.
                 </div>
               ) : (
-                <div className="divide-y divide-neutral-200 border border-neutral-200 rounded-lg overflow-hidden">
+                <div className="divide-y divide-[var(--line)] border border-[var(--line)] rounded-lg overflow-hidden">
                   {dryRunResult.matches.slice(0, 50).map(match => (
-                    <div key={JSON.stringify([match.transactionId, match.matchedRule.id])} className="p-3 bg-white text-xs hover:bg-neutral-50 flex items-start justify-between gap-4">
+                    <div key={JSON.stringify([match.transactionId, match.matchedRule.id])} className="p-3 bg-[var(--panel)] text-xs hover:bg-[var(--surface)] flex items-start justify-between gap-4">
                       <div>
-                        <div className="font-semibold text-neutral-900">
+                        <div className="font-semibold text-[var(--text)]">
                           {match.txOriginal.date} — {match.txOriginal.description} ({formatCurrency(match.txOriginal.totalAmountCents)})
                         </div>
-                        <div className="text-xs text-neutral-500 mt-0.5">
-                          Matched rule: <span className="font-medium text-neutral-800">"{match.matchedRule.name || match.matchedRule.id}"</span>
+                        <div className="text-xs text-[var(--muted)] mt-0.5">
+                          Matched rule: <span className="font-medium text-[var(--text)]">"{match.matchedRule.name || match.matchedRule.id}"</span>
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {withOccurrenceKeys(match.changes, change => change).map(({ item: c, key }) => (
-                            <span key={key} className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-1.5 py-0.5 rounded-sm text-xs font-medium">
+                            <span key={key} className="bg-[var(--pos)]/10 text-[var(--pos)] border border-[var(--pos)]/30 px-1.5 py-0.5 rounded-sm text-xs font-medium">
                               {c}
                             </span>
                           ))}
                         </div>
                       </div>
-                      <div className="text-right text-xs text-neutral-400">
+                      <div className="text-right text-xs text-[var(--faint)]">
                         TX ID: {match.transactionId.slice(0, 8)}...
                       </div>
                     </div>
@@ -398,17 +398,17 @@ columns={[
               )}
             </div>
 
-            <div className="p-4 border-t border-neutral-200 bg-neutral-50 flex items-center justify-between">
+            <div className="p-4 border-t border-[var(--line)] bg-[var(--surface)] flex items-center justify-between">
               <button
                 onClick={() => setIsTestingRule(false)}
-                className="px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-200 rounded-lg transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
               >
                 Close Preview
               </button>
               <button
                 onClick={handleApplyToExisting}
                 disabled={!canEditRules || isApplyingExisting || dryRunResult.errors.length > 0 || dryRunResult.matches.length === 0}
-                className="px-4 py-2 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
+                className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--text)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
               >
                 {isApplyingExisting ? (
                   <>
@@ -430,44 +430,44 @@ columns={[
       {/* Create / Edit Rule Modal */}
       {isCreatingRule && (
         <div {...overlay2DialogProps} className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-neutral-200">
-            <div className="p-4 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
-              <h3 id={overlay2TitleId} className="text-base font-bold text-neutral-900">
+          <div className="bg-[var(--panel)] rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-[var(--line)]">
+            <div className="p-4 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]">
+              <h3 id={overlay2TitleId} className="text-base font-bold text-[var(--text)]">
                 {editingRule ? 'Edit Automation Rule' : 'Create Automation Rule'}
               </h3>
-              <button onClick={closeRuleModal} aria-label="Close rule editor" className="p-1.5 text-neutral-400 hover:text-neutral-700 rounded-md">
+              <button onClick={closeRuleModal} aria-label="Close rule editor" className="p-1.5 text-[var(--faint)] hover:text-[var(--text)] rounded-md">
                 <X aria-hidden="true" className="w-4 h-4" />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-              {formError && <p role="alert" className="text-red-700">{formError}</p>}
+              {formError && <p role="alert" className="text-[var(--neg)]">{formError}</p>}
               {draftActionPreview && <div aria-label="Draft action preview">
-                {draftActionPreview.errors.map(error => <p role="alert" className="text-red-700" key={error.transactionId}>{error.transactionId}: {error.message}</p>)}
+                {draftActionPreview.errors.map(error => <p role="alert" className="text-[var(--neg)]" key={error.transactionId}>{error.transactionId}: {error.message}</p>)}
                 {draftActionPreview.matches.map(match => <p key={match.transactionId}>{match.txOriginal.description}: {match.changes.join('; ')}</p>)}
               </div>}
               {/* Basic Info */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <Labelled labelClassName="block font-semibold text-neutral-700 mb-1" label="Rule Name">
+                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Rule Name">
                     <input
                       type="text"
                       placeholder="e.g. AWS Cloud Services"
                       value={formName}
                       onChange={e => setFormName(e.target.value)}
-                      className="w-full p-2 border border-neutral-300 rounded-md focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                      className="input-field w-full p-2 border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                     />
                   </Labelled>
                 </div>
                 <div>
-                  <Labelled labelClassName="block font-semibold text-neutral-700 mb-1" label="Rule Group">
+                  <Labelled labelClassName="block font-semibold text-[var(--text)] mb-1" label="Rule Group">
                     <input
                       type="text"
                       placeholder="General / SaaS / Vendors"
                       list={`${formId}-groups`}
                       value={formGroup}
                       onChange={e => setFormGroup(e.target.value)}
-                      className="w-full p-2 border border-neutral-300 rounded-md focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                      className="input-field w-full p-2 border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                     />
                   </Labelled>
                 </div>
@@ -475,58 +475,58 @@ columns={[
 
               <datalist id={`${formId}-groups`}>{groups.map(group => <option key={group} value={group} />)}</datalist>
               <Labelled label="Priority (lower runs first)">
-                <input type="number" value={formPriority} step="1" className="min-h-11 w-full p-2 border border-neutral-300 rounded-md"
+                <input type="number" value={formPriority} step="1" className="input-field min-h-11 w-full p-2 border border-[var(--line)] rounded-md"
                   onChange={event => setFormPriority(event.target.value)} />
               </Labelled>
 
               {/* Conditions */}
-              <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 space-y-3">
-                <div className="font-bold text-neutral-800 flex items-center gap-1.5">
-                  <Filter aria-hidden="true" className="w-3.5 h-3.5 text-neutral-600" />
+              <div className="p-3 bg-[var(--surface)] rounded-lg border border-[var(--line)] space-y-3">
+                <div className="font-bold text-[var(--text)] flex items-center gap-1.5">
+                  <Filter aria-hidden="true" className="w-3.5 h-3.5 text-[var(--muted)]" />
                   IF Transaction Matches (Conditions)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <Labelled labelClassName="block text-neutral-600 mb-1" label="Description contains">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Description contains">
                       <input
                         type="text"
                         placeholder="e.g. AMZN, GSUITE, UBER"
                         value={formDescContains}
                         onChange={e => setFormDescContains(e.target.value)}
-                        className="w-full p-2 bg-white border border-neutral-300 rounded-md focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                        className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                       />
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-neutral-600 mb-1" label="Vendor / Payee">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Vendor / Payee">
                       <input
                         type="text"
                         placeholder="e.g. Amazon Web Services"
                         value={formVendor}
                         onChange={e => setFormVendor(e.target.value)}
-                        className="w-full p-2 bg-white border border-neutral-300 rounded-md focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                        className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                       />
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-neutral-600 mb-1" label="Current Category / Account">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Current Category / Account">
                       <input
                         type="text"
                         placeholder="e.g. Uncategorized"
                         value={formCategory}
                         onChange={e => setFormCategory(e.target.value)}
-                        className="w-full p-2 bg-white border border-neutral-300 rounded-md focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                        className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                       />
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-neutral-600 mb-1" label="Amount &ge; ($ threshold)">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Amount &ge; ($ threshold)">
                       <input
                         type="number"
                         placeholder="e.g. 500"
                         value={formAmountThreshold}
                         onChange={e => setFormAmountThreshold(e.target.value)}
-                        className="w-full p-2 bg-white border border-neutral-300 rounded-md focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                        className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                       />
                     </Labelled>
                   </div>
@@ -534,71 +534,71 @@ columns={[
               </div>
 
               {/* Actions */}
-              <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 space-y-3">
-                <div className="font-bold text-neutral-800 flex items-center gap-1.5">
-                  <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5 text-neutral-600" />
+              <div className="p-3 bg-[var(--surface)] rounded-lg border border-[var(--line)] space-y-3">
+                <div className="font-bold text-[var(--text)] flex items-center gap-1.5">
+                  <CheckCircle2 aria-hidden="true" className="w-3.5 h-3.5 text-[var(--muted)]" />
                   THEN Apply Actions
                 </div>
-                <p className="text-xs text-neutral-600">Account/type actions preserve the bank side and amounts. Use a separate rule and apply its group separately from tagging. Only standalone two-line entries without tax or splits are supported.</p>
+                <p className="text-xs text-[var(--muted)]">Account/type actions preserve the bank side and amounts. Use a separate rule and apply its group separately from tagging. Only standalone two-line entries without tax or splits are supported.</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Labelled label="Counterparty account (existing chart)">
-                    <select className="min-h-11 w-full min-w-0 border border-neutral-300 rounded-md p-2" value={formTargetAccountId} onChange={event => setFormTargetAccountId(event.target.value)}>
+                    <select className="input-field min-h-11 w-full min-w-0 border border-[var(--line)] rounded-md p-2" value={formTargetAccountId} onChange={event => setFormTargetAccountId(event.target.value)}>
                       <option value="">Keep current account</option>
                       {chartAccounts.map(account => <option key={account.id} value={account.id}>{account.code} — {account.name}</option>)}
                     </select>
                   </Labelled>
                   <Labelled label="Bank account to preserve">
-                    <select className="min-h-11 w-full min-w-0 border border-neutral-300 rounded-md p-2" value={formBankAccountId} onChange={event => setFormBankAccountId(event.target.value)}>
+                    <select className="input-field min-h-11 w-full min-w-0 border border-[var(--line)] rounded-md p-2" value={formBankAccountId} onChange={event => setFormBankAccountId(event.target.value)}>
                       <option value="">Detect the only bank/cash line</option>
                       {bankAccounts.map(account => <option key={account.id} value={account.id}>{account.name}</option>)}
                     </select>
                   </Labelled>
                   <Labelled label="Expense / transfer classification">
-                    <select className="min-h-11 w-full min-w-0 border border-neutral-300 rounded-md p-2" value={formTransactionKind} onChange={event => setFormTransactionKind(event.target.value as '' | 'expense' | 'transfer')}>
+                    <select className="input-field min-h-11 w-full min-w-0 border border-[var(--line)] rounded-md p-2" value={formTransactionKind} onChange={event => setFormTransactionKind(event.target.value as '' | 'expense' | 'transfer')}>
                       <option value="">Follow the selected account</option><option value="expense">Expense (expense/COGS account)</option><option value="transfer">Transfer (bank/cash account)</option>
                     </select>
                   </Labelled>
                   <div>
-                    <Labelled labelClassName="block text-neutral-600 mb-1" label="Assign Category">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Assign Category">
                       <input
                         type="text"
                         placeholder="e.g. Software & Subscriptions"
                         value={formTargetCategory}
                         onChange={e => setFormTargetCategory(e.target.value)}
-                        className="w-full p-2 bg-white border border-neutral-300 rounded-md focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                        className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                       />
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-neutral-600 mb-1" label="Add Tags (comma-separated)">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Add Tags (comma-separated)">
                       <input
                         type="text"
                         placeholder="e.g. saas, dev-tools, recurring"
                         value={formAddTags}
                         onChange={e => setFormAddTags(e.target.value)}
-                        className="w-full p-2 bg-white border border-neutral-300 rounded-md focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                        className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                       />
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-neutral-600 mb-1" label="Assign Class Dimension">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Assign Class Dimension">
                       <input
                         type="text"
                         placeholder="e.g. Engineering, Sales, Ops"
                         value={formTargetClass}
                         onChange={e => setFormTargetClass(e.target.value)}
-                        className="w-full p-2 bg-white border border-neutral-300 rounded-md focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                        className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                       />
                     </Labelled>
                   </div>
                   <div>
-                    <Labelled labelClassName="block text-neutral-600 mb-1" label="Assign Location Dimension">
+                    <Labelled labelClassName="block text-[var(--muted)] mb-1" label="Assign Location Dimension">
                       <input
                         type="text"
                         placeholder="e.g. HQ - New York"
                         value={formTargetLocation}
                         onChange={e => setFormTargetLocation(e.target.value)}
-                        className="w-full p-2 bg-white border border-neutral-300 rounded-md focus:ring-1 focus:ring-neutral-500 focus:outline-hidden"
+                        className="input-field w-full p-2 bg-[var(--panel)] border border-[var(--line)] rounded-md focus:ring-1 focus:ring-[var(--line)] focus:outline-hidden"
                       />
                     </Labelled>
                   </div>
@@ -611,9 +611,9 @@ columns={[
                       type="checkbox"
                       checked={formFlagForReview}
                       onChange={e => setFormFlagForReview(e.target.checked)}
-                      className="rounded-sm border-neutral-300 text-neutral-900 focus:ring-neutral-500 h-4 w-4"
+                      className="rounded-sm border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)] h-4 w-4"
                     />
-                    <span className="text-neutral-700">Flag for manual review</span>
+                    <span className="text-[var(--text)]">Flag for manual review</span>
                   </label>
                   <label htmlFor={`${formId}-stop`} className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -621,21 +621,21 @@ columns={[
                       type="checkbox"
                       checked={formStopOnMatch}
                       onChange={e => setFormStopOnMatch(e.target.checked)}
-                      className="rounded-sm border-neutral-300 text-neutral-900 focus:ring-neutral-500 h-4 w-4"
+                      className="rounded-sm border-[var(--line)] text-[var(--text)] focus:ring-[var(--line)] h-4 w-4"
                     />
-                    <span className="text-neutral-700">Stop processing lower-priority rules on match</span>
+                    <span className="text-[var(--text)]">Stop processing lower-priority rules on match</span>
                   </label>
                 </div>
               </div>
 
               {/* Test Rule Before Saving */}
-              <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200">
+              <div className="p-3 bg-[var(--surface)] rounded-lg border border-[var(--line)]">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-neutral-800">Test Rule Against Historical Ledger</span>
+                  <span className="font-semibold text-[var(--text)]">Test Rule Against Historical Ledger</span>
                   <button
                     onClick={handleTestSingleRule}
                     type="button"
-                    className="px-3 py-1.5 text-xs font-semibold bg-neutral-200 hover:bg-neutral-300 text-neutral-800 rounded-md transition-colors"
+                    className="px-3 py-1.5 text-xs font-semibold bg-[var(--elevated)] hover:bg-[var(--elevated)] text-[var(--text)] rounded-md transition-colors"
                   >
                     Run Test Check
                   </button>
@@ -643,20 +643,20 @@ columns={[
                 {singleRuleTestResult !== null && (
                   <div className="mt-2 text-xs">
                     {singleRuleTestResult.length === 0 ? (
-                      <p className="text-neutral-500 italic">No existing transactions match these conditions.</p>
+                      <p className="text-[var(--muted)] italic">No existing transactions match these conditions.</p>
                     ) : (
                       <div className="space-y-1">
-                        <p className="text-emerald-700 font-semibold">
+                        <p className="text-[var(--pos)] font-semibold">
                           Matches {singleRuleTestResult.length} historical transaction{singleRuleTestResult.length > 1 ? 's' : ''}:
                         </p>
-                        <div className="max-h-32 overflow-y-auto space-y-1 bg-white p-2 rounded-sm border border-neutral-200">
+                        <div className="max-h-32 overflow-y-auto space-y-1 bg-[var(--panel)] p-2 rounded-sm border border-[var(--line)]">
                           {singleRuleTestResult.slice(0, 5).map(tx => (
-                            <div key={tx.id} className="text-xs text-neutral-600 truncate">
+                            <div key={tx.id} className="text-xs text-[var(--muted)] truncate">
                               {tx.date} — {tx.description} ({formatCurrency(tx.totalAmountCents)})
                             </div>
                           ))}
                           {singleRuleTestResult.length > 5 && (
-                            <div className="text-xs text-neutral-400">...and {singleRuleTestResult.length - 5} more</div>
+                            <div className="text-xs text-[var(--faint)]">...and {singleRuleTestResult.length - 5} more</div>
                           )}
                         </div>
                       </div>
@@ -666,17 +666,17 @@ columns={[
               </div>
             </div>
 
-            <div className="p-4 border-t border-neutral-200 bg-neutral-50 flex items-center justify-between">
+            <div className="p-4 border-t border-[var(--line)] bg-[var(--surface)] flex items-center justify-between">
               <button
                 onClick={closeRuleModal}
-                className="px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-200 rounded-lg transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg transition-colors"
               >
                 Cancel
               </button>
               <button
                 disabled={!canEditRules || isUpdatingGroup || !formPriority.trim() || !Number.isSafeInteger(Number(formPriority))}
                 onClick={handleSaveRule}
-                className="px-4 py-2 text-xs font-semibold bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
+                className="px-4 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] rounded-lg flex items-center gap-1.5 shadow-sm transition-colors"
               >
                 <Check aria-hidden="true" className="w-3.5 h-3.5" />
                 Save Rule

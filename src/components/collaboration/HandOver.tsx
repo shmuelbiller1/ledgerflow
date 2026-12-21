@@ -30,7 +30,7 @@ export function HandOver({ record, hand }: { record: RecordRef & { label: string
   };
   return (
     <select value="" disabled={busy} aria-label={`Give ${record.label} to someone`} onChange={e => void give(e.target.value)}
-      className="px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
+      className="input-field px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
       <option value="">Give to…</option>
       {hand.people.map(p => <option key={p.uid} value={p.uid}>{p.uid === uid ? 'Me' : p.email || `A teammate (${p.role})`}</option>)}
     </select>

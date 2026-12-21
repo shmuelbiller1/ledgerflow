@@ -352,7 +352,7 @@ export default function Purchases() {
                 canEdit={canEditContacts}
                 validate={x => (String(x) ? null : 'A vendor needs a name')}
                 onSave={x => updateEntity('vendors', v.id, { name: x }, 'Name saved')}
-                className="font-semibold text-slate-900 dark:text-white"
+                className="font-semibold text-[var(--text)]"
               />
               <ArchivedBadge party={v} />
               <PartyDetailButton id={detailOpenerId(v.id)} side="vendor" name={v.name} onOpen={() => setSelectedVendorId(v.id)} />
@@ -415,7 +415,7 @@ export default function Purchases() {
         accessorKey: 'balanceCents',
         header: purchasesText('col.outstanding', 'Outstanding balance'),
         cell: ({ row }) => (
-          <span className="block text-right font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+          <span className="block text-right font-mono font-bold text-[var(--text)] tabular-nums">
             {formatCurrency(row.original.balanceCents || 0)}
           </span>
         ),
@@ -528,7 +528,7 @@ export default function Purchases() {
     <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
       <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what={purchasesText('what.screen', 'this screen')} />
       <PageHeader
-        icon={<ShoppingBag className="w-6 h-6 text-emerald-500" aria-hidden="true" />}
+        icon={<ShoppingBag className="w-6 h-6 text-[var(--pos)]" aria-hidden="true" />}
         title={purchasesText('page.title', 'Purchases & AP')}
         description={purchasesText('page.description', 'Bills from vendors, the vendors themselves and what you owe them.')}
       >
@@ -538,7 +538,7 @@ export default function Purchases() {
             type="button"
             onClick={() => setPaymentRunOpen(true)}
             title={purchasesText('title.payRun', 'Pay every bill due by a date and download the bank file')}
-            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors border border-slate-200 dark:border-slate-800"
+            className="px-4 py-2 bg-[var(--surface)] hover:bg-[var(--elevated)] dark:bg-[var(--surface)] dark:hover:bg-[var(--surface)] text-[var(--text)] font-semibold rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors border border-[var(--line)]"
           >
             <DollarSign className="w-4 h-4" aria-hidden="true" />
             {purchasesText('action.paymentRun', 'Payment run')}
@@ -549,7 +549,7 @@ export default function Purchases() {
             type="button"
             onClick={() => setOpeningOpen(true)}
             title={purchasesText('title.openBills', 'The bills still unpaid when you started: paste them from a spreadsheet')}
-            className="px-3 py-2 text-slate-500 dark:text-slate-400 text-sm font-semibold hover:underline"
+            className="px-3 py-2 text-[var(--muted)] text-sm font-semibold hover:underline"
           >
             {purchasesText('action.openingBills', 'Opening bills')}
           </button>
@@ -564,21 +564,21 @@ export default function Purchases() {
               setIsVendorModalOpen(true);
             }
           }}
-          className="px-4 py-2 bg-[#018669] hover:bg-emerald-700 text-white font-semibold rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors"
+          className="px-4 py-2 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           {activeSubTab === 'bills' ? purchasesText('action.recordBill', 'Record Bill') : purchasesText('action.addVendor', 'Add Vendor')}
         </button>}
       </PageHeader>
 
-      <div className="border-b border-slate-200 dark:border-slate-800 flex items-center gap-6">
+      <div className="border-b border-[var(--line)] flex items-center gap-6">
         <button
           type="button"
           onClick={() => { setActiveSubTab('bills'); setSearchTerm(''); }}
           className={`pb-3 text-sm font-bold border-b-2 transition-all ${
             activeSubTab === 'bills'
-              ? 'border-emerald-500 text-[#02806d] dark:text-emerald-400'
-              : 'border-transparent text-[var(--muted)] dark:text-slate-400 hover:text-slate-700'
+              ? 'border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)]'
+              : 'border-transparent text-[var(--muted)] dark:text-[var(--faint)] hover:text-[var(--text)]'
           }`}
         >
           {purchasesText('tab.bills', 'Bills')} ({bills.length})
@@ -588,8 +588,8 @@ export default function Purchases() {
           onClick={() => { setActiveSubTab('vendors'); setSearchTerm(''); }}
           className={`pb-3 text-sm font-bold border-b-2 transition-all ${
             activeSubTab === 'vendors'
-              ? 'border-emerald-500 text-[#02806d] dark:text-emerald-400'
-              : 'border-transparent text-[var(--muted)] dark:text-slate-400 hover:text-slate-700'
+              ? 'border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)]'
+              : 'border-transparent text-[var(--muted)] dark:text-[var(--faint)] hover:text-[var(--text)]'
           }`}
         >
           {purchasesText('tab.vendors', 'Vendors')} ({vendors.length})
@@ -609,7 +609,7 @@ export default function Purchases() {
         </>
       )}
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 overflow-hidden">
+      <div className="bg-[var(--panel)] rounded-xl border border-[var(--line)] p-3 sm:p-4 overflow-hidden">
         {activeSubTab === 'bills' ? (
           <TanStackDataGrid
             caption={purchasesText('tab.bills', 'Bills')}
@@ -668,7 +668,7 @@ export default function Purchases() {
             getRowProps={b => ({
               id: recordElementId('bill', b.id),
               'aria-current': focusedBillId === b.id ? 'true' : undefined,
-              className: focusedBillId === b.id ? 'ring-2 ring-inset ring-[var(--brass)]' : undefined,
+              className: focusedBillId === b.id ? 'ring-2 ring-inset ring-[var(--focus)]' : undefined,
             })}
             footerContent={<DocumentTotalsFoot docs={filteredBills} homeCurrency={homeCurrency} colSpan={8} noun="bill" />}
             afterTable={filteredBills.length > visibleBills.length ? (
@@ -676,7 +676,7 @@ export default function Purchases() {
                 <button
                   type="button"
                   onClick={() => setBillLimit(n => n + 200)}
-                  className="min-h-11 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-700 transition-all"
+                  className="min-h-11 px-4 py-2 text-xs font-bold text-[var(--text)] bg-[var(--surface)] border border-[var(--line)] rounded-xl hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)] transition-all"
                 >
                   {purchasesText('list.showMore', 'Show more bills')} ({visibleBills.length} {purchasesText('list.of', 'of')} {filteredBills.length})
                 </button>
@@ -744,12 +744,12 @@ export default function Purchases() {
                         canEdit={canEditContacts}
                         validate={x => (String(x) ? null : 'A vendor needs a name')}
                         onSave={x => updateEntity('vendors', v.id, { name: x }, 'Name saved')}
-                        className="font-semibold text-slate-900 dark:text-white"
+                        className="font-semibold text-[var(--text)]"
                       />
                       <ArchivedBadge party={v} />
                       <p className="text-xs text-[var(--muted)] truncate">{v.email || v.phone || v.category || purchasesText('fallback.standard', 'Standard')}</p>
                     </div>
-                    <span className="font-mono font-bold text-sm tabular-nums text-slate-900 dark:text-white shrink-0">
+                    <span className="font-mono font-bold text-sm tabular-nums text-[var(--text)] shrink-0">
                       {formatCurrency(v.balanceCents || 0)}
                     </span>
                   </div>

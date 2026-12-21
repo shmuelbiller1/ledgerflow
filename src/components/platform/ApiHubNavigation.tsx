@@ -6,7 +6,7 @@ import { cn } from '../../lib/utils';
 import type { useApiHubModel } from './useApiHubModel';
 export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHubModel> }) {
  const { activeTab, setActiveTab, loadBillingStatus, fetchLogs } = model;
- return (<div className="flex bg-[var(--ink)] border border-slate-150 p-1.5 rounded-xl gap-1 mb-6 max-w-4xl shrink-0 overflow-x-auto">
+ return (<div className="flex bg-[var(--ink)] border border-[var(--line)] p-1.5 rounded-xl gap-1 mb-6 max-w-4xl shrink-0 overflow-x-auto">
         <button
           onClick={() => setActiveTab('overview')}
           className={cn(
@@ -38,7 +38,7 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
           onClick={() => setActiveTab('sandbox')}
           className={cn(
             "flex-1 py-1 px-3 text-xs font-black uppercase tracking-wider rounded-lg transition-all text-center whitespace-nowrap cursor-pointer",
-            activeTab === 'sandbox' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-emerald-500 font-black" : "text-[var(--muted)] hover:text-[var(--text)]"
+            activeTab === 'sandbox' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-[var(--pos)] font-black" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
           ⚡ Playground Sandbox
@@ -50,7 +50,7 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
           }}
           className={cn(
             "flex-1 py-1 px-3 text-xs font-black uppercase tracking-wider rounded-lg transition-all text-center whitespace-nowrap cursor-pointer",
-            activeTab === 'logs' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-indigo-400" : "text-[var(--muted)] hover:text-[var(--text)]"
+            activeTab === 'logs' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-[var(--brass-text)]" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
           API Logs
@@ -62,7 +62,7 @@ export function ApiHubNavigation({ model }: { model: ReturnType<typeof useApiHub
           }}
           className={cn(
             "flex-1 py-1 px-3 text-xs font-black uppercase tracking-wider rounded-lg transition-all text-center whitespace-nowrap cursor-pointer",
-            activeTab === 'billing' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-[var(--brass)]" : "text-[var(--muted)] hover:text-[var(--text)]"
+            activeTab === 'billing' ? "bg-[var(--surface)] text-[var(--text)] shadow-2xs border border-[var(--line)] font-bold text-[var(--brass-text)]" : "text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
           Compute Metering

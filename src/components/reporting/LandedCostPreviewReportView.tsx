@@ -227,7 +227,7 @@ export default function LandedCostPreviewReportView() {
 
       {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-receipts-and-items', 'Loading receipts and items…')}</p>}
       {partial && (
-        <p role="alert" className="text-sm text-amber-700">
+        <p role="alert" className="text-sm text-[var(--warn)]">
           {reportText('r.bills-items-or-vendors-are-only-partly-loaded-re', 'Bills, items or vendors are only partly loaded; receipts outside the loaded list are not shown.')}
         </p>
       )}
@@ -242,7 +242,7 @@ export default function LandedCostPreviewReportView() {
               setSelectedKey(e.target.value);
               setScannedLines([]);
             }}
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           >
             {receipts.map(r => (
               <option key={r.key} value={r.key}>{r.label} ({r.currency})</option>
@@ -257,7 +257,7 @@ export default function LandedCostPreviewReportView() {
             aria-label={reportText('r.spread-basis', 'Spread basis')}
             value={basis}
             onChange={e => setBasis(e.target.value as SpreadBasis)}
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           >
             <option value="value">{reportText('r.by-line-value', 'By line value')}</option>
             <option value="quantity">{reportText('r.by-quantity', 'By quantity')}</option>
@@ -272,7 +272,7 @@ export default function LandedCostPreviewReportView() {
             inputMode="decimal"
             value={extraInput}
             onChange={e => setExtraInput(e.target.value)}
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-44"
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-44"
           />
         </label>
 
@@ -294,7 +294,7 @@ export default function LandedCostPreviewReportView() {
                   handleScan();
                 }
               }}
-              className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-48"
+              className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-48"
             />
           </label>
           <button
@@ -312,7 +312,7 @@ export default function LandedCostPreviewReportView() {
       )}
 
       {problem && (
-        <p role="alert" className="text-sm text-amber-700">{problem}</p>
+        <p role="alert" className="text-sm text-[var(--warn)]">{problem}</p>
       )}
 
       {preview && preview.lines.length > 0 && (

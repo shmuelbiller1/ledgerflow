@@ -51,7 +51,7 @@ export default function KitAssemblyReportView() {
 
       {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-items', 'Loading items…')}</p>}
       {partial && (
-        <p role="alert" className="text-sm text-amber-700">
+        <p role="alert" className="text-sm text-[var(--warn)]">
           {reportText('r.items-are-only-partly-loaded-a-kit-outside-the-l', 'Items are only partly loaded; a kit outside the loaded list is not shown.')}
         </p>
       )}
@@ -65,14 +65,14 @@ export default function KitAssemblyReportView() {
           <div className="flex flex-wrap items-end gap-3 text-sm">
             <label className="flex flex-col gap-1">{reportText('r.kit', 'Kit')}
               <select aria-label={reportText('r.kit', 'Kit')} value={kitId} onChange={e => { setPicked(e.target.value); }}
-                className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
+                className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
                 {kits.map(k => <option key={k.id} value={k.id}>{k.name}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1">{reportText('r.how-many-kits', 'How many kits')}
               <input aria-label={reportText('r.how-many-kits', 'How many kits')} type="number" min={0} step={1} value={count}
                 onChange={e => setCount(e.target.value)}
-                className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)] w-28" />
+                className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)] w-28" />
             </label>
             <button type="button" data-print-hide
               onClick={() => downloadCsv(`kit-assembly-${kit.name}`, CSV_HEADERS, plan.parts.map(p => {
@@ -89,7 +89,7 @@ export default function KitAssemblyReportView() {
             <bdi>{kit.name}</bdi>: <b>{plan.buildableKits}</b> {plan.buildableKits === 1 ? reportText('r.kit-can-be-built', 'kit can be built from what is on hand.') : reportText('r.kits-can-be-built', 'kits can be built from what is on hand.')}
             {kit.assembleOnDemand ? ` ${reportText('r.marked-assemble-on-demand', 'Marked “Assemble on demand”.')}` : ` ${reportText('r.not-marked-assemble-on-demand-the-mark-is-a-note', 'Not marked “Assemble on demand” (the mark is a note on the item only).')}`}
           </p>
-          {plan.problem && <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">{plan.problem}</p>}
+          {plan.problem && <p role="alert" className="text-sm text-[var(--warn)] dark:text-[var(--warn)]">{plan.problem}</p>}
 
           <ReportSchedule
             columnControls
@@ -104,7 +104,7 @@ export default function KitAssemblyReportView() {
               { header: reportText('r.part', 'Part'), className: 'py-1.5', cell: p => <>{p.name}
                         {p.sku && <span className="ms-2 font-mono text-xs text-[var(--muted)]">{p.sku}</span>}
                         {p.shortfallPerKit > 0 && (
-                          <span className="block text-xs text-amber-700 dark:text-amber-400">
+                          <span className="block text-xs text-[var(--warn)] dark:text-[var(--warn)]">
                             {reportText('r.short', 'short')} {p.shortfallPerKit} {reportText('r.per-kit-2', 'per kit')}
                           </span>
                         )}</> },

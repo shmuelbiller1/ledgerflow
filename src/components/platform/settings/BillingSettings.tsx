@@ -138,17 +138,17 @@ export default function BillingSettings() {
       <UsagePanel />
       {/* Payment Warning Banner */}
       {isPastDue && (
-        <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl flex items-center justify-between text-amber-900 dark:text-amber-100 shadow-sm">
+        <div className="p-4 bg-[var(--warn-soft)] border border-[var(--warn-line)] dark:border-[var(--warn-line)] rounded-2xl flex items-center justify-between text-[var(--warn)] dark:text-[var(--warn)] shadow-sm">
           <div className="flex items-center gap-3">
-            <AlertTriangle className="text-amber-600 dark:text-amber-400 shrink-0" size={20} />
+            <AlertTriangle className="text-[var(--warn)] dark:text-[var(--warn)] shrink-0" size={20} />
             <div>
               <h3 className="font-bold text-sm">Payment Past Due</h3>
-              <p className="text-xs text-amber-700 dark:text-amber-300">Your last subscription payment failed. Please update your payment method to avoid service interruption.</p>
+              <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">Your last subscription payment failed. Please update your payment method to avoid service interruption.</p>
             </div>
           </div>
           <button
             onClick={handleOpenPortal}
-            className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0"
+            className="px-4 py-2 bg-[var(--warn)] hover:bg-[var(--warn)] text-[var(--on-warn)] text-xs font-bold rounded-xl transition-colors cursor-pointer shrink-0"
           >
             Update Payment Method
           </button>
@@ -165,7 +165,7 @@ export default function BillingSettings() {
       <div className="ledger-card p-6 md:p-10 bg-[var(--panel)] border border-[var(--line)] rounded-3xl shadow-sm">
         <div className="flex flex-col md:flex-row gap-6 md:items-center justify-between mb-8 pb-6 border-b border-[var(--line)]">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-600/20">
+            <div className="w-12 h-12 bg-[var(--brass)] text-[var(--on-brass)] rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-600/20">
               <CreditCard size={24} />
             </div>
             <div>
@@ -222,29 +222,29 @@ export default function BillingSettings() {
                   }`}
                 >
                   {p.badge && !isCurrent && (
-                    <div className="absolute -top-3 right-4 bg-indigo-600 text-white text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm">
+                    <div className="absolute -top-3 right-4 bg-[var(--brass)] text-[var(--on-brass)] text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm">
                       {p.badge}
                     </div>
                   )}
 
                   {isCurrent && (
-                    <div className="absolute -top-3 right-4 bg-[#018669] text-white text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm">
+                    <div className="absolute -top-3 right-4 bg-[var(--pos)] text-[var(--on-pos)] text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm">
                       Active
                     </div>
                   )}
 
                   <div>
                     <h3 className="text-base font-bold text-[var(--text)]">{p.name}</h3>
-                    <p className="text-xs text-[var(--muted)] dark:text-[#89a9a1] mt-1 min-h-[32px]">{p.desc}</p>
+                    <p className="text-xs text-[var(--muted)] dark:text-[var(--muted)] mt-1 min-h-[32px]">{p.desc}</p>
                     <div className="mt-4 mb-6">
                       <span className="text-3xl font-extrabold text-[var(--text)]">{p.price}</span>
-                      <span className="text-xs text-[var(--muted)] dark:text-[#89a9a1] font-medium">{p.period}</span>
+                      <span className="text-xs text-[var(--muted)] dark:text-[var(--muted)] font-medium">{p.period}</span>
                     </div>
 
-                    <ul className="space-y-2.5 text-xs text-[var(--muted)] dark:text-[#89a9a1] mb-6">
+                    <ul className="space-y-2.5 text-xs text-[var(--muted)] dark:text-[var(--muted)] mb-6">
                       {p.features.map((f) => (
                         <li key={f} className="flex items-center gap-2">
-                          <CheckCircle2 size={14} className="text-[var(--brass)] shrink-0" />
+                          <CheckCircle2 size={14} className="text-[var(--brass-text)] shrink-0" />
                           <span>{f}</span>
                         </li>
                       ))}
@@ -269,7 +269,7 @@ export default function BillingSettings() {
                     <RequireRole requiredRole="owner" disableOnly tooltip="Only the workspace owner can upgrade plans">
                       <button
                         onClick={() => (billingStatus?.hasSubscription ? handleOpenPortal() : handleCheckout(p.id))}
-                        className="w-full py-2.5 btn-tonal hover:bg-indigo-500 font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="w-full py-2.5 btn-tonal hover:bg-[var(--brass)] font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         {billingStatus?.hasSubscription ? `Change to ${p.name} in Manage subscription` : `Upgrade to ${p.name}`} <ChevronRight size={14} />
                       </button>

@@ -11,7 +11,7 @@ import { RowTable } from '../ui/RowTable';
 
 const STATUS: Record<CloseJourneyStatus, { label: string; tone: string; icon: React.ReactNode }> = {
   done: { label: 'Done', tone: 'text-[var(--pos)]', icon: <CheckCircle2 className="w-5 h-5 text-[var(--pos)]" aria-hidden="true" /> },
-  attention: { label: 'Needs attention', tone: 'text-amber-700 dark:text-amber-400', icon: <AlertTriangle className="w-5 h-5 text-amber-500" aria-hidden="true" /> },
+  attention: { label: 'Needs attention', tone: 'text-[var(--warn)] dark:text-[var(--warn)]', icon: <AlertTriangle className="w-5 h-5 text-[var(--warn)]" aria-hidden="true" /> },
   blocker: { label: 'Blocks the close', tone: 'text-[var(--neg)]', icon: <XCircle className="w-5 h-5 text-[var(--neg)]" aria-hidden="true" /> },
   review: { label: 'For review', tone: 'text-[var(--muted)]', icon: <Eye className="w-5 h-5 text-[var(--muted)]" aria-hidden="true" /> },
   'not-applicable': { label: 'Does not apply', tone: 'text-[var(--muted)]', icon: <Circle className="w-5 h-5 text-[var(--muted)]" aria-hidden="true" /> },
@@ -108,7 +108,7 @@ export default function CloseJourneyPanel({
               {step.tab === 'reports' ? <CloseReportLink report={step.screen} label={`Open ${step.screenLabel}`}
                 endDate={step.id === 'trial-balance' ? journey.endDate : undefined} /> : (
                 <button type="button" onClick={() => goToPage({ tab: step.tab })}
-                  className="min-h-11 mt-2 text-sm font-semibold text-[var(--brass)] hover:underline inline-flex items-center gap-1">
+                  className="min-h-11 mt-2 text-sm font-semibold text-[var(--brass-text)] hover:underline inline-flex items-center gap-1">
                   Open {step.screenLabel} <ArrowRight className="w-3 h-3" aria-hidden="true" />
                 </button>
               )}

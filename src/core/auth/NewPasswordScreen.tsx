@@ -43,25 +43,25 @@ export default function NewPasswordScreen({ email, onSave, onSignOut }: { email:
     }
   };
 
-  const field = 'w-full min-h-11 px-3 rounded-lg border border-neutral-300 bg-white text-sm text-neutral-900';
+  const field = 'w-full min-h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]';
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[#F9F9F7] p-6">
-      <form onSubmit={submit} lang={language} dir={directionOf(language)} className="w-full max-w-sm space-y-4 bg-white border border-neutral-200 rounded-2xl p-6 shadow-sm" aria-labelledby={`${id}-title`}>
-        <h1 id={`${id}-title`} className="text-lg font-semibold text-neutral-900 flex items-center gap-2"><KeyRound aria-hidden="true" className="w-5 h-5" /> {t('password.new.heading')}</h1>
-        <p className="text-sm text-neutral-600"><FilledText
+    <main className="min-h-screen flex items-center justify-center bg-[var(--muted)] p-6">
+      <form onSubmit={submit} lang={language} dir={directionOf(language)} className="w-full max-w-sm space-y-4 bg-[var(--panel)] border border-[var(--line)] rounded-2xl p-6 shadow-sm" aria-labelledby={`${id}-title`}>
+        <h1 id={`${id}-title`} className="text-lg font-semibold text-[var(--text)] flex items-center gap-2"><KeyRound aria-hidden="true" className="w-5 h-5" /> {t('password.new.heading')}</h1>
+        <p className="text-sm text-[var(--muted)]"><FilledText
           template={t('password.new.for')}
           values={{ email: email || t('password.new.yourAccount'), min: MIN_PASSWORD_LENGTH }} /></p>
         <div className="space-y-1">
-          <label htmlFor={`${id}-new`} className="block text-xs font-medium text-neutral-700">{t('password.new.field')}</label>
-          <input id={`${id}-new`} type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} className={field} dir="ltr" />
+          <label htmlFor={`${id}-new`} className="block text-xs font-medium text-[var(--text)]">{t('password.new.field')}</label>
+          <input id={`${id}-new`} type="password" autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} dir="ltr" />
         </div>
         <div className="space-y-1">
-          <label htmlFor={`${id}-again`} className="block text-xs font-medium text-neutral-700">{t('password.new.again')}</label>
-          <input id={`${id}-again`} type="password" autoComplete="new-password" value={again} onChange={e => setAgain(e.target.value)} className={field} dir="ltr" />
+          <label htmlFor={`${id}-again`} className="block text-xs font-medium text-[var(--text)]">{t('password.new.again')}</label>
+          <input id={`${id}-again`} type="password" autoComplete="new-password" value={again} onChange={e => setAgain(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} dir="ltr" />
         </div>
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        <button type="submit" disabled={busy} className="w-full min-h-11 rounded-lg bg-neutral-900 text-white font-semibold disabled:opacity-50">{busy ? t('password.new.saving') : t('password.new.save')}</button>
-        <button type="button" onClick={onSignOut} className="w-full min-h-11 rounded-lg text-sm text-neutral-600 hover:underline">{t('password.new.signOut')}</button>
+        {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
+        <button type="submit" disabled={busy} className="w-full min-h-11 rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-semibold disabled:opacity-50">{busy ? t('password.new.saving') : t('password.new.save')}</button>
+        <button type="button" onClick={onSignOut} className="w-full min-h-11 rounded-lg text-sm text-[var(--muted)] hover:underline">{t('password.new.signOut')}</button>
       </form>
     </main>
   );

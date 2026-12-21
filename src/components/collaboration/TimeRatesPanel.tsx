@@ -1,6 +1,7 @@
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import React, { useState } from 'react';
+import ExpandableSection from '../ui/ExpandableSection';
 import { toast } from 'sonner';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
@@ -43,32 +44,31 @@ export default function TimeRatesPanel({ workspaceId, rates, onSaved, people }: 
   const drop = (k: Kind, key: string) => { const { [key]: _gone, ...rest } = rates[k] || {}; void save({ ...rates, [k]: rest }); };
 
   return (
-    <details className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-sm">
-      <summary className="cursor-pointer font-semibold text-[var(--text)]">Hourly rates</summary>
+    <ExpandableSection title="Hourly rates" className="bg-[var(--surface)] text-sm">
       <p className="mt-2 text-xs text-[var(--muted)]">For each entry the first that applies is used: a project's, then a customer's, then a person's.</p>
       <ul className="mt-2 space-y-1">
         {(['projects', 'customers', 'people'] as Kind[]).flatMap(k => Object.entries(rates[k] || {}).map(([key, value]) => (
           <li key={`${k}-${key}`} className="flex items-center justify-between gap-2">
             <span>{KIND_LABEL[k]}: <bdi>{nameOf(k, key)}</bdi> · {formatCurrency(value, currency)} an hour</span>
-            <button type="button" onClick={() => drop(k, key)} className="text-xs text-rose-600 hover:underline">Remove<span className="sr-only"> the rate of {nameOf(k, key)}</span></button>
+            <button type="button" onClick={() => drop(k, key)} className="text-xs text-[var(--neg)] hover:underline">Remove<span className="sr-only"> the rate of {nameOf(k, key)}</span></button>
           </li>
         )))}
       </ul>
       <div className="mt-3 flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-[var(--muted)]">For
-          <select value={kind} onChange={e => { setKind(e.target.value as Kind); setId(''); }} className={field}>
+          <select value={kind} onChange={e => { setKind(e.target.value as Kind); setId(''); }} className={['input-field', field].filter(Boolean).join(' ')}>
             {(['projects', 'customers', 'people'] as Kind[]).map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[var(--muted)]">Which
-          <select value={id} onChange={e => setId(e.target.value)} className={field}>
+          <select value={id} onChange={e => setId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
             <option value="">Choose…</option>
             {names[kind].map(n => <option key={n.id} value={n.id}>{n.name}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-[var(--muted)]">An hour<input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`${field} w-28`} /></label>
+        <label className="flex flex-col gap-1 text-[var(--muted)]">An hour<input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`input-field ${field} w-28`} /></label>
         <button type="button" disabled={!id || !(cents >= 0) || amount.trim() === ''} onClick={() => void set()} className="rounded-lg border border-[var(--line)] px-3 py-1.5 font-semibold text-[var(--text)] disabled:opacity-50">Set the rate</button>
       </div>
-    </details>
+    </ExpandableSection>
   );
 }

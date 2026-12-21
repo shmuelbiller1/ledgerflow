@@ -54,7 +54,7 @@ export function CustomerLifetimeValuePanel({ from = '', asOf }: { from?: string;
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.lifespan-years', 'Lifespan (years)')}
-        <input aria-label={reportText('r.lifespan-in-years', 'Lifespan in years')} inputMode="numeric" className={field} value={lifespan}
+        <input aria-label={reportText('r.lifespan-in-years', 'Lifespan in years')} inputMode="numeric" className={['input-field', field].filter(Boolean).join(' ')} value={lifespan}
           onChange={event => setLifespan(event.target.value)}
           onBlur={() => setLifespanProblem(usableLifespan ? '' : 'The lifespan must be a whole number of years between 1 and 20.')} />
       </label>

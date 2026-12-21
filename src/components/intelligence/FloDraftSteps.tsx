@@ -101,14 +101,14 @@ export function FloDraftSteps({ base, sandboxId, tick, onChanged, currency, lock
     <p className="text-xs text-[var(--muted)]">{t('Nothing changes in your books until you accept.')}</p>
     {/* the same warning as the drafts screen: the server accepts what a step depends on with it (Codex #1075) */}
     {open.length > 1 && <p className="text-xs text-[var(--muted)]">{t('Accepting a change also accepts the earlier changes it depends on.')}</p>}
-    {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
-    {reloadFailed && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{t("Could not load Flo's changes. Anything Flo drafted is still saved.")}
+    {error && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
+    {reloadFailed && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{t("Could not load Flo's changes. Anything Flo drafted is still saved.")}
       <button type="button" className="ms-2 underline" onClick={() => void load()}>{t('Try again')}</button></p>}
     <ul className="space-y-2">
       {open.map(step => <li key={step.id} className="rounded-lg border border-[var(--line)] p-2 text-sm">
         <p className="font-medium text-[var(--text)]">{step.preview.title}</p>
-        {step.state === 'needs-recheck' && <p className="text-amber-700 dark:text-amber-400">{t('The books changed since Flo drafted this. Check it before accepting.')}</p>}
-        {step.state === 'failed' && <p role="status" className="text-rose-700 dark:text-rose-400">{step.failureReason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask Flo to draft it again.', { reason: step.failureReason }) : t('Nothing was applied: this change can no longer be made. Remove it, or ask Flo to draft it again.')}</p>}
+        {step.state === 'needs-recheck' && <p className="text-[var(--warn)] dark:text-[var(--warn)]">{t('The books changed since Flo drafted this. Check it before accepting.')}</p>}
+        {step.state === 'failed' && <p role="status" className="text-[var(--neg)] dark:text-[var(--neg)]">{step.failureReason ? t('Nothing was applied: this change can no longer be made ({reason}). Remove it, or ask Flo to draft it again.', { reason: step.failureReason }) : t('Nothing was applied: this change can no longer be made. Remove it, or ask Flo to draft it again.')}</p>}
         <ul className="list-disc ps-5 text-[var(--muted)]">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>
         {/* the posting itself, as the server will record it, so a person checks the real change, not Flo's words (Codex #1075) */}
         {step.preview.effectiveDate && <p className="text-xs text-[var(--muted)]">{t('Dated {day}', { day: assistantDate(step.preview.effectiveDate, language) })}</p>}
@@ -133,7 +133,7 @@ function HighRiskConfirm({ preview, busy, button, onApply, onClose }: { preview:
   const t = useAssistantText();
   // drawn on the page itself, so a companion panel that hides while a modal is open cannot hide this one (Codex #1075)
   return createPortal(<div {...dialogProps} role="alertdialog" aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-    <div className="w-full max-w-md rounded-lg border border-amber-400 bg-[var(--surface)] p-3 text-sm">
+    <div className="w-full max-w-md rounded-lg border border-[var(--warn-line)] bg-[var(--surface)] p-3 text-sm">
     <p id={titleId} className="font-semibold">{t('Confirm a high-risk change')}</p>
     <p className="font-medium">{preview.title}</p>
     <ul className="list-disc ps-5">{preview.lines.map(line => <li key={line}>{line}</li>)}</ul>

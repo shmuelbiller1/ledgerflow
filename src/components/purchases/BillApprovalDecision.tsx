@@ -86,11 +86,11 @@ export function BillApprovalDecision({ billLabel, language, onDecide }: BillAppr
       {!rejecting ? (
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button type="button" disabled={busy} onClick={() => void send('approved')}
-            className="min-h-11 px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-60">
+            className="min-h-11 px-4 py-2 rounded-xl bg-[var(--pos)] text-[var(--on-pos)] text-sm font-semibold hover:bg-[var(--pos)] disabled:opacity-60">
             {copy.approve}
           </button>
           <button type="button" disabled={busy} onClick={() => { setRejecting(true); setRefused(false); }}
-            className="min-h-11 px-4 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-60">
+            className="min-h-11 px-4 py-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] text-sm font-semibold text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30 disabled:opacity-60">
             {copy.reject}
           </button>
         </div>
@@ -100,14 +100,14 @@ export function BillApprovalDecision({ billLabel, language, onDecide }: BillAppr
           <textarea id={reasonId} value={reason} rows={2} maxLength={500}
             aria-describedby={`${reasonId}-hint`} aria-invalid={reasonError || undefined}
             onChange={e => { setReason(e.target.value); if (e.target.value.trim()) setReasonError(false); }}
-            className="w-full px-3 py-2 text-sm rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
-          <p id={`${reasonId}-hint`} className={`text-xs ${reasonError ? 'text-rose-600 dark:text-rose-400' : 'text-[var(--muted)]'}`}
+            className="input-field w-full px-3 py-2 text-sm rounded-xl border border-[var(--line)] bg-[var(--panel)] text-[var(--text)]" />
+          <p id={`${reasonId}-hint`} className={`text-xs ${reasonError ? 'text-[var(--neg)]' : 'text-[var(--muted)]'}`}
             role={reasonError ? 'alert' : undefined}>
             {reasonError ? copy.reasonMissing : copy.reasonHint}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
             <button type="button" disabled={busy} onClick={confirmReject}
-              className="min-h-11 px-4 py-2 rounded-xl border border-rose-300 dark:border-rose-800 text-sm font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-60">
+              className="min-h-11 px-4 py-2 rounded-xl border border-[var(--neg)]/30 dark:border-[var(--neg)]/30 text-sm font-semibold text-[var(--neg)] hover:bg-[var(--neg)]/10 dark:hover:bg-[var(--neg)]/30 disabled:opacity-60">
               {copy.confirmReject}
             </button>
             <button type="button" disabled={busy} onClick={() => { setRejecting(false); setReasonError(false); }}

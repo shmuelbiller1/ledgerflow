@@ -52,16 +52,16 @@ export function EstimateSignLink({ workspaceId, estimate }: { workspaceId: strin
   return (
     <>
       <button type="button" disabled={busy} onClick={() => void ask()}
-        className="px-2.5 py-1 text-xs font-semibold border border-[var(--line)] text-[var(--text)] rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50"
+        className="px-2.5 py-1 text-xs font-semibold border border-[var(--line)] text-[var(--text)] rounded-md hover:bg-[var(--elevated)] disabled:opacity-50"
         aria-label={`Ask the customer to sign estimate ${estimate.number || estimate.id}`} title="A private link where the customer reads the estimate and signs to accept it">
         Ask to sign
       </button>
-      {link && <input readOnly value={link} aria-label="Signing link" onFocus={e => e.target.select()} className="w-56 px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />}
+      {link && <input readOnly value={link} aria-label="Signing link" onFocus={e => e.target.select()} className="input-field w-56 px-2 py-1 text-xs border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />}
     </>
   );
 }
 
 export function EstimateSignedNote({ signature }: { signature?: EstimateSignature }) {
   if (!signature) return null;
-  return <p className="mt-1 text-right text-xs text-emerald-700 dark:text-emerald-400">Signed online by <bdi>{signature.name}</bdi> on {formatDate(signature.signedAt.slice(0, 10))}</p>;
+  return <p className="mt-1 text-right text-xs text-[var(--pos)] dark:text-[var(--pos)]">Signed online by <bdi>{signature.name}</bdi> on {formatDate(signature.signedAt.slice(0, 10))}</p>;
 }

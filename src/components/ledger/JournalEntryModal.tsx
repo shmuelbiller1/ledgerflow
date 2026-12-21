@@ -469,7 +469,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={requestClose}
-            className="absolute inset-0 bg-zinc-900/60 backdrop-blur-md"
+            className="absolute inset-0 bg-[var(--surface)]/60 backdrop-blur-md"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -495,7 +495,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
             {draft.banner}
             <form ref={formRef} onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 space-y-6 md:space-y-8">
               {isLocked && (
-                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 flex items-start gap-3">
+                <div className="p-4 rounded-xl bg-[var(--warn)]/10 border border-[var(--warn-line)]/20 text-[var(--warn)] dark:text-[var(--warn)] flex items-start gap-3">
                   <AlertCircle size={20} className="shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold text-xs uppercase tracking-wider">Accounting Period Sealed</p>
@@ -517,7 +517,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--brass-line)] focus:bg-[var(--surface)] transition-all font-bold text-[var(--text)]"
+                    className="input-field w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all font-bold text-[var(--text)]"
                   />
                 </div>
                 <div className="md:col-span-2 space-y-2 relative">
@@ -529,7 +529,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                     value={description}
                     onChange={(e) => handleDescriptionChange(e.target.value)}
                     placeholder="e.g. Monthly depreciation adjustment"
-                    className="w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--brass-line)] focus:bg-[var(--surface)] transition-all font-bold text-[var(--text)]"
+                    className="input-field w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all font-bold text-[var(--text)]"
                   />
                   
                   <AnimatePresence>
@@ -545,7 +545,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                            setDescription(words.join(' ') + ' ');
                            setSuggestion(null);
                         }}
-                        className="absolute right-4 top-1/2 translate-y-1 py-1 px-3 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass)] rounded-lg text-xs font-black uppercase flex items-center gap-2 hover:bg-[var(--brass-soft)]/80 transition-all shadow-lg z-20 cursor-pointer"
+                        className="absolute right-4 top-1/2 translate-y-1 py-1 px-3 bg-[var(--brass-soft)] border border-[var(--brass-line)] text-[var(--brass-text)] rounded-lg text-xs font-black uppercase flex items-center gap-2 hover:bg-[var(--brass-soft)]/80 transition-all shadow-lg z-20 cursor-pointer"
                       >
                         <TypeIcon size={10} />
                         Did you mean "{suggestion}"?
@@ -561,7 +561,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                     value={reference}
                     onChange={(e) => setReference(e.target.value)}
                     placeholder="e.g. JE-2026-001"
-                    className="w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--brass-line)] focus:bg-[var(--surface)] transition-all shadow-sm font-bold text-[var(--text)]"
+                    className="input-field w-full px-4 md:px-5 py-3 md:py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all shadow-sm font-bold text-[var(--text)]"
                   />
                 </div>
                 
@@ -571,7 +571,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                      id="je-currency"
                      value={transactionCurrency}
                      onChange={(e) => chooseCurrency(e.target.value)}
-                     className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--brass-line)] focus:bg-[var(--surface)] transition-all font-bold appearance-none text-[var(--text)] cursor-pointer"
+                     className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all font-bold appearance-none text-[var(--text)] cursor-pointer"
                    >
                      {currencyChoices.map(cur => (
                        <option key={cur} value={cur}>{cur}</option>
@@ -593,7 +593,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                        onChange={(e) => { setRateTyped(true); const n = Number.parseFloat(e.target.value); setExchangeRate(Number.isFinite(n) && n > 0 ? n : null); }}
                        placeholder="Type the rate"
                        required
-                       className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--brass-line)] focus:bg-[var(--surface)] transition-all font-mono font-bold text-[var(--text)]"
+                       className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--focus)] focus:bg-[var(--surface)] transition-all font-mono font-bold text-[var(--text)]"
                      />
                      {rateNote && <p className="text-xs text-[var(--muted)]">{rateNote}</p>}
                    </div>
@@ -613,7 +613,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   <label htmlFor="je-reverse-on" className="flex items-center gap-2">
                     <span className="text-[var(--muted)]">on</span>
                     <input id="je-reverse-on" type="date" value={reverseOn} min={date || undefined} onChange={e => setReverseOnTyped(e.target.value)}
-                      className="px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
+                      className="input-field px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
                   </label>
                 )}
               </div>
@@ -624,7 +624,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                     <label htmlFor="je-template" className="flex items-center gap-2">
                       <span className="text-[var(--muted)]">Start from a template</span>
                       <select id="je-template" value={templateId} onChange={e => applyTemplate(e.target.value)}
-                        className="px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)] cursor-pointer">
+                        className="input-field px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)] cursor-pointer">
                         <option value="">Choose…</option>
                         {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                       </select>
@@ -632,15 +632,15 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                   )}
                   {chosenTemplate && <span className="text-xs text-[var(--muted)]">{templateSummary(chosenTemplate, c => formatCurrency(c, activeCurrency))}</span>}
                   {chosenTemplate && canSaveTemplates && (
-                    <button type="button" onClick={() => void removeTemplate()} className="text-xs text-[var(--muted)] hover:text-rose-600 cursor-pointer">Remove template</button>
+                    <button type="button" onClick={() => void removeTemplate()} className="text-xs text-[var(--muted)] hover:text-[var(--neg)] cursor-pointer">Remove template</button>
                   )}
                   {canSaveTemplates && (templateName === null ? (
                     <button type="button" onClick={() => setTemplateName(chosenTemplate?.name || description.trim())}
-                      className="text-xs font-semibold text-[var(--brass)] hover:underline cursor-pointer">Save as template</button>
+                      className="text-xs font-semibold text-[var(--brass-text)] hover:underline cursor-pointer">Save as template</button>
                   ) : (
                     <span className="flex flex-wrap items-center gap-2">
                       <input aria-label="Template name" value={templateName} maxLength={60} onChange={e => setTemplateName(e.target.value)} placeholder="e.g. Monthly payroll accrual"
-                        dir="auto" className="px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
+                        dir="auto" className="input-field px-3 py-1.5 bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]" />
                       <button type="button" onClick={() => void saveTemplate()} disabled={!templateName.trim()}
                         className="px-3 py-1.5 text-xs rounded-lg bg-[var(--brass)] text-[var(--ink)] font-bold disabled:opacity-50 cursor-pointer">Save template</button>
                       <button type="button" onClick={() => setTemplateName(null)} className="text-xs text-[var(--muted)] hover:underline cursor-pointer">Cancel</button>
@@ -670,7 +670,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
                 "p-4 md:p-5 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all duration-300 shadow-sm",
                 totals.isBalanced 
                   ? "bg-[var(--pos)]/10 border-[var(--pos)]/30 text-[var(--pos)]" 
-                  : "bg-rose-500/10 border-rose-500/30 text-rose-500"
+                  : "bg-[var(--neg)]/10 border-[var(--neg)]/30/30 text-[var(--neg)]"
               )}>
                 <div className="flex items-start sm:items-center gap-3">
                   {totals.isBalanced ? <CheckCircle2 size={22} className="shrink-0 mt-1 sm:mt-0" /> : <AlertCircle size={22} className="shrink-0 mt-1 sm:mt-0" />}
@@ -690,7 +690,7 @@ export default function JournalEntryModal({ isOpen, onClose, user, accounts, wor
               </div>
               {/* Z-12: labels the workspace requires on these accounts (a warning; saving still works) */}
               {labelWarnings.length > 0 && (
-                <ul role="status" aria-label="Required labels missing" className="p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-400 space-y-0.5">
+                <ul role="status" aria-label="Required labels missing" className="p-3 rounded-xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/10 text-xs text-[var(--warn)] dark:text-[var(--warn)] space-y-0.5">
                   {labelWarnings.map(w => <li key={w}>{w}</li>)}
                 </ul>
               )}

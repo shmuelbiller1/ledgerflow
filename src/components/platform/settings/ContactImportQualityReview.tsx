@@ -49,7 +49,7 @@ export default function ContactImportQualityReview({
 
       <div className="space-y-1">
         <label htmlFor={`${id}-phone-country`} className="block text-xs font-semibold text-[var(--text)]">Country for local phone numbers</label>
-        <select id={`${id}-phone-country`} value={phoneCountry} onChange={event => onPhoneCountryChange(event.target.value)} className={`${field} w-full sm:max-w-xl`}>
+        <select id={`${id}-phone-country`} value={phoneCountry} onChange={event => onPhoneCountryChange(event.target.value)} className={`input-field ${field} w-full sm:max-w-xl`}>
           <option value="">Do not infer a country</option>
           {ISO_COUNTRIES.map(country => <option key={country.alpha2} value={country.alpha2}>{isoCountryOptionLabel(country, language)}</option>)}
         </select>

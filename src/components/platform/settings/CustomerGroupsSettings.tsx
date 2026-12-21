@@ -106,7 +106,7 @@ export function CustomerGroupsSettings() {
                   disabled={saving}
                   aria-busy={saving}
                   onChange={e => { save({ op: 'setTerms', id: g.id, paymentTerms: e.target.value }, `${g.name}: ${termsLabel(e.target.value)}`).catch(() => undefined); }}
-                  className="min-h-11 bg-[var(--surface)] text-[var(--text)] text-sm p-2 rounded-lg border border-[var(--line)]"
+                  className="input-field min-h-11 bg-[var(--surface)] text-[var(--text)] text-sm p-2 rounded-lg border border-[var(--line)]"
                 >
                   <option value="">No default</option>
                   {termOptions(workspace?.paymentTermDays, g.paymentTerms).map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -134,12 +134,12 @@ export function CustomerGroupsSettings() {
           <div className="space-y-1">
             <label htmlFor={`${id}-name`} className="text-xs text-[var(--muted)]">Name</label>
             <input id={`${id}-name`} value={name} maxLength={MAX_CUSTOMER_GROUP_NAME + 10} onChange={e => setName(e.target.value)} aria-describedby={`${id}-hint`}
-              className="w-48 bg-[var(--surface)] text-[var(--text)] text-sm p-2.5 rounded-lg border border-[var(--line)]" />
+              className="input-field w-48 bg-[var(--surface)] text-[var(--text)] text-sm p-2.5 rounded-lg border border-[var(--line)]" />
           </div>
           <div className="space-y-1">
             <label htmlFor={`${id}-terms`} className="text-xs text-[var(--muted)]">Default terms</label>
             <select id={`${id}-terms`} value={terms} onChange={e => setTerms(e.target.value)}
-              className="bg-[var(--surface)] text-[var(--text)] text-sm p-2.5 rounded-lg border border-[var(--line)]">
+              className="input-field bg-[var(--surface)] text-[var(--text)] text-sm p-2.5 rounded-lg border border-[var(--line)]">
               <option value="">No default</option>
               {choices.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>

@@ -146,7 +146,7 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
             type="date"
             value={date}
             onChange={e => changeDate(e.target.value)}
-            className="mt-1 block w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2 text-[var(--text)]"
+            className="input-field mt-1 block w-full min-h-11 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-2 text-[var(--text)]"
           />
         </label>
       </div>
@@ -170,7 +170,7 @@ export function MigrationTrialBalanceProof({ workspaceId }: { workspaceId: strin
             <p
               role="status"
               data-testid="migration-ready-banner"
-              className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 font-semibold text-sm text-emerald-700 dark:text-emerald-400"
+              className="rounded-xl border border-[var(--pos)]/30/40 bg-[var(--pos)]/10 px-3 py-2 font-semibold text-sm text-[var(--pos)] dark:text-[var(--pos)]"
             >
               You are ready — every account and all 5 migration totals (trial balance, A/R, A/P, cash, and tax payable) match {BRAND_NAME} on {date}.
             </p>

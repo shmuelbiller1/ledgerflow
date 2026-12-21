@@ -182,7 +182,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 mb-8">
           <div className="space-y-4">
              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-[var(--brass)] rounded-xl flex items-center justify-center text-black shadow-lg">
+                <div className="w-12 h-12 bg-[var(--brass)] rounded-xl flex items-center justify-center text-[var(--on-brass)] shadow-lg">
                    <Library aria-hidden="true" size={24} />
                 </div>
                 <div>
@@ -203,7 +203,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Query capabilities..." 
-                  className="w-full sm:w-80 h-11 pl-12 pr-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] outline-none focus:border-[var(--brass-line)] transition-all shadow-sm"
+                  className="input-field w-full sm:w-80 h-11 pl-12 pr-6 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-xs font-bold text-[var(--text)] outline-none focus:border-[var(--focus)] transition-all shadow-sm"
                 />
              </div>
           </div>
@@ -213,7 +213,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
        <div className="mb-8 bg-[var(--surface)] border border-[var(--brass-line)]/40 rounded-2xl p-4 md:p-5 shadow-lg relative overflow-hidden">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
-               <Flame aria-hidden="true" size={16} className="text-amber-500 fill-amber-500" />
+               <Flame aria-hidden="true" size={16} className="text-[var(--warn)] border-[var(--warn-line)]" />
                <h2 className="text-xs font-black uppercase tracking-wider text-[var(--text)]">Speed Dial Shortcuts</h2>
                <span className="text-xs font-mono font-bold text-[var(--muted)] px-2 py-0.5 bg-[var(--ink)] border border-[var(--line)] rounded-full">
                  {speedDialTools.length} pinned
@@ -232,9 +232,9 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                    onClick={() => setActiveSandbox({ id: tool.id, name: tool.name })}
                    className="flex items-center gap-3 px-4 py-2.5 bg-[var(--ink)] hover:bg-[var(--brass)]/10 border border-[var(--line)] hover:border-[var(--brass)] rounded-xl text-left transition-all cursor-pointer group shrink-0"
                  >
-                    <Star aria-hidden="true" size={14} className="text-amber-400 fill-amber-400 shrink-0" />
-                    <span className="text-xs font-bold uppercase tracking-tight text-[var(--text)] group-hover:text-[var(--brass)] transition-colors whitespace-nowrap">{tool.name}</span>
-                    <ArrowRight aria-hidden="true" size={12} className="text-[var(--muted)] group-hover:text-[var(--brass)] group-hover:translate-x-0.5 transition-all" />
+                    <Star aria-hidden="true" size={14} className="text-[var(--warn)] border-[var(--warn-line)] shrink-0" />
+                    <span className="text-xs font-bold uppercase tracking-tight text-[var(--text)] group-hover:text-[var(--brass-text)] transition-colors whitespace-nowrap">{tool.name}</span>
+                    <ArrowRight aria-hidden="true" size={12} className="text-[var(--muted)] group-hover:text-[var(--brass-text)] group-hover:translate-x-0.5 transition-all" />
                  </button>
                ))}
             </div>
@@ -251,7 +251,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                 activeCat === cat ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] border border-[var(--line)] text-[var(--muted)] hover:border-[var(--brass-line)] hover:text-[var(--text)]"
               )}
             >
-              {cat === 'Speed Dial' && <Star aria-hidden="true" size={12} className={activeCat === cat ? "fill-black" : "fill-amber-400 text-amber-400"} />}
+              {cat === 'Speed Dial' && <Star aria-hidden="true" size={12} className={activeCat === cat ? "fill-[var(--text)]" : "border-[var(--warn-line)] text-[var(--warn)]"} />}
               {cat}
             </button>
           ))}
@@ -274,26 +274,26 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                   }}
                   className={cn(
                     "google-card p-8 md:p-10 bg-[var(--surface)] border-[var(--line)] transition-all group flex flex-col justify-between relative",
-                    tool.implemented ? "cursor-pointer hover:border-slate-800 hover:shadow-lg hover:-translate-y-1" : "opacity-80 grayscale-[0.5]"
+                    tool.implemented ? "cursor-pointer hover:border-[var(--line)] hover:shadow-lg hover:-translate-y-1" : "opacity-80 grayscale-[0.5]"
                   )}
                 >
                    <div className="absolute top-6 right-6 flex items-center gap-2">
                       <button aria-label={isPinned ? "Unpin from Speed Dial" : "Pin to Speed Dial"}
                         onClick={(e) => toggleSpeedDial(e, tool.id)}
                         title={isPinned ? "Unpin from Speed Dial" : "Pin to Speed Dial"}
-                        className="p-1.5 rounded-lg hover:bg-[var(--ink)] text-[var(--muted)] hover:text-amber-400 transition-all cursor-pointer"
+                        className="p-1.5 rounded-lg hover:bg-[var(--ink)] text-[var(--muted)] hover:text-[var(--warn)] transition-all cursor-pointer"
                       >
-                         <Star aria-hidden="true" size={16} className={cn(isPinned ? "text-amber-400 fill-amber-400" : "text-[var(--muted)]")} />
+                         <Star aria-hidden="true" size={16} className={cn(isPinned ? "text-[var(--warn)] border-[var(--warn-line)]" : "text-[var(--muted)]")} />
                       </button>
                       {tool.implemented ? (
-                        <CheckCircle2 aria-hidden="true" size={16} className="text-emerald-500" />
+                        <CheckCircle2 aria-hidden="true" size={16} className="text-[var(--pos)]" />
                       ) : (
-                        <span className="px-2 py-1 bg-amber-50 text-amber-600 border border-amber-200 rounded text-xs font-medium uppercase tracking-wider">Backlog</span>
+                        <span className="px-2 py-1 bg-[var(--warn-soft)] text-[var(--warn)] border border-[var(--warn-line)] rounded text-xs font-medium uppercase tracking-wider">Backlog</span>
                       )}
                    </div>
 
                    <div className="space-y-6">
-                      <div className="w-11 h-11 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--text)] border border-[var(--line)] group-hover:bg-[var(--brass)] group-hover:text-black transition-all">
+                      <div className="w-11 h-11 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--text)] border border-[var(--line)] group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] transition-all">
                          <tool.icon size={22} />
                       </div>
                       <div>
@@ -303,7 +303,7 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                             {tool.requires && tool.requires.length > 0 && (
                               <>
                                 <span className="text-[var(--muted)] opacity-40 text-xs">•</span>
-                                <span className="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-rose-900/30 bg-rose-500/10 text-rose-500">
+                                <span className="text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--neg)]/30/30 bg-[var(--neg)]/10 text-[var(--neg)]">
                                   Needs {tool.requires.join(', ')}
                                 </span>
                               </>
@@ -316,10 +316,10 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
                    <div className="mt-6 pt-6 border-t border-[var(--line)] flex items-center justify-between">
                       <button className={cn(
                         "flex items-center gap-2 text-xs font-bold uppercase tracking-wider transition-all",
-                        tool.implemented ? "text-[var(--text)] group-hover:text-[var(--brass)]" : "text-[var(--muted)] cursor-not-allowed"
+                        tool.implemented ? "text-[var(--text)] group-hover:text-[var(--brass-text)]" : "text-[var(--muted)] cursor-not-allowed"
                       )} aria-label={tool.implemented ? `Open ${tool.name}` : `${tool.name} in development`}>
                          {tool.implemented ? 'Open Mathematical Sandbox' : 'In Development'}
-                         {tool.implemented && <Zap aria-hidden="true" size={14} className="text-[var(--brass)]" />}
+                         {tool.implemented && <Zap aria-hidden="true" size={14} className="text-[var(--brass-text)]" />}
                       </button>
                    </div>
                 </motion.div>

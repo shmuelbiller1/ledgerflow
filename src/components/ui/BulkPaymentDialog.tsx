@@ -71,18 +71,18 @@ export default function BulkPaymentDialog({ side, documents, onClose, onDone }: 
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
               <label htmlFor="bulk-pay-account" className="block text-xs font-semibold text-[var(--muted)] mb-1">{side === 'invoice' ? 'Into bank account' : 'From bank account'}</label>
-              <select id="bulk-pay-account" value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className={field}>
+              <select id="bulk-pay-account" value={cashAccountId} onChange={e => setCashAccountId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
                 {bankAccounts.length === 0 && <option value="">Add a bank account first</option>}
                 {bankAccounts.map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} · ${a.name}` : a.name}</option>)}
               </select>
             </div>
             <div>
               <label htmlFor="bulk-pay-date" className="block text-xs font-semibold text-[var(--muted)] mb-1">Payment date</label>
-              <input id="bulk-pay-date" type="date" value={date} onChange={e => setDate(e.target.value)} className={field} />
+              <input id="bulk-pay-date" type="date" value={date} onChange={e => setDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
             </div>
             <div>
               <label htmlFor="bulk-pay-method" className="block text-xs font-semibold text-[var(--muted)] mb-1">Method</label>
-              <select id="bulk-pay-method" value={method} onChange={e => setMethod(e.target.value)} className={field}>
+              <select id="bulk-pay-method" value={method} onChange={e => setMethod(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="bank_transfer">Bank transfer</option>
                 <option value="check">Check</option>
                 <option value="card">Card</option>

@@ -73,7 +73,7 @@ export function RecentSignInsSection() {
         </p>
       </div>
       {!available ? <p className="text-xs text-[var(--muted)]">Sign in to view account activity.</p> : current?.error ? (
-        <p role="alert" className="text-xs text-rose-600">Could not load sign-in activity: {current.error} <button type="button" className="min-h-11 underline" onClick={() => setAttempt(a => a + 1)}>Retry loading activity</button></p>
+        <p role="alert" className="text-xs text-[var(--neg)]">Could not load sign-in activity: {current.error} <button type="button" className="min-h-11 underline" onClick={() => setAttempt(a => a + 1)}>Retry loading activity</button></p>
       ) : !audits ? <p role="status" className="text-xs text-[var(--muted)]">Loading account activity…</p> : audits.length > 0 ? (
         <ul className="divide-y divide-[var(--line)] text-xs">
           {audits.slice(0, 8).map(entry => (
@@ -174,7 +174,7 @@ function TwoStepLoginPanel() {
       <h3 id={`${id}-title`} className="text-base font-black text-[var(--text)] uppercase tracking-tight">Two-step login</h3>
       <p className="text-xs text-[var(--muted)]">Use an authenticator app for your account across all workspaces. Keep access to an enrolled app until its replacement is verified.</p>
       <p ref={statusRef} tabIndex={-1} role="status" className="text-sm text-[var(--text)]">{!available ? 'Sign in to manage your authenticators.' : factors === null ? 'Authenticator status is unavailable until it loads.' : verified.length ? `Two-step login is on (${verified.length} authenticator${verified.length === 1 ? '' : 's'}).` : 'Two-step login is off.'}</p>
-      {error && <p role="alert" className="text-sm text-rose-400 break-words">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)] break-words">{error}</p>}
       {notice && <p role="status" className="text-sm text-[var(--pos)]">{notice}</p>}
       {available && !setup && <>
         <ul className="space-y-3">{factors?.map(factor => <li key={factor.id} className="flex flex-wrap items-center justify-between gap-3">
@@ -190,11 +190,11 @@ function TwoStepLoginPanel() {
       {setup && <div className="space-y-3">
         {secret ? <>
           <p className="text-sm">Scan this QR code or enter the setup key in your authenticator app, then verify its current code.</p>
-          {secret.qrCodeSvg && <img src={secret.qrCodeSvg} alt={`QR code to add ${BRAND_NAME} to your authenticator app`} className="w-40 h-40 bg-white p-2 rounded" />}
+          {secret.qrCodeSvg && <img src={secret.qrCodeSvg} alt={`QR code to add ${BRAND_NAME} to your authenticator app`} className="w-40 h-40 bg-[var(--panel)] p-2 rounded" />}
           <code className="block break-all text-sm text-[var(--text)]">{secret.secretKey}</code>
         </> : <p className="text-sm">To remove {removing?.friendly_name || 'this authenticator'}, enter a current code from that app. {verified.length === 1 && 'Removing your last authenticator turns off two-step login.'}</p>}
         <label htmlFor={`${id}-code`} className="block text-sm">Current 6-digit authenticator code</label>
-        <input ref={codeRef} id={`${id}-code`} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} readOnly={busy} onChange={e => setCode(e.target.value)} className="min-h-11 w-full max-w-48 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
+        <input ref={codeRef} id={`${id}-code`} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} readOnly={busy} onChange={e => setCode(e.target.value)} className="input-field min-h-11 w-full max-w-48 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
         <div className="flex flex-wrap gap-3">
           <AsyncButton type="button" disabled={busy || !/^\d{6}$/.test(code)} className={buttonClass} variant={secret ? 'primary' : 'danger'} onClick={() => run(secret ? 'verify' : 'remove')}>{secret ? 'Verify and add' : 'Verify and remove'}</AsyncButton>
           {secret ? <AsyncButton type="button" variant="secondary" className={buttonClass} disabled={busy} onClick={() => run('cancel')}>Cancel setup</AsyncButton> : <button type="button" className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} disabled={busy} onClick={() => { setRemoving(null); setCode(''); setError(''); statusRef.current?.focus(); }}>Cancel removal</button>}
@@ -274,7 +274,7 @@ export default function SecuritySettings() {
             type="date" 
             value={lockDate || ''}
             onChange={(e) => handleLockDateChange(e.target.value || null)}
-            className="bg-[var(--surface)] border border-[var(--line)] px-4 py-2.5 rounded-xl font-bold text-[var(--text)] outline-none focus:border-[var(--brass-line)] shadow-sm"
+            className="input-field bg-[var(--surface)] border border-[var(--line)] px-4 py-2.5 rounded-xl font-bold text-[var(--text)] outline-none focus:border-[var(--focus)] shadow-sm"
           />
         </div>
       </div>
@@ -300,7 +300,7 @@ export default function SecuritySettings() {
             <div key={item.label} className="flex items-start gap-6 p-5 bg-[var(--ink)]/40 border border-[var(--line)] rounded-xl hover:border-[var(--brass-line)] transition-all group">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold text-[var(--brass)] uppercase tracking-widest">{item.label}</p>
+                  <p className="text-xs font-bold text-[var(--brass-text)] uppercase tracking-widest">{item.label}</p>
                   <span className={cn(
                     "px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wider border",
                     item.active ? "bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/20" : "bg-[var(--surface)] text-[var(--muted)] border-[var(--line)]"
@@ -353,9 +353,9 @@ export default function SecuritySettings() {
                 </button>
             </div>
 
-            <div className="p-6 bg-rose-500/5 border border-rose-500/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="p-6 bg-[var(--neg)]/5 border border-[var(--neg)]/30/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="space-y-1">
-                  <h3 className="text-base font-black text-rose-500 uppercase tracking-tight">Delete User Account</h3>
+                  <h3 className="text-base font-black text-[var(--neg)] uppercase tracking-tight">Delete User Account</h3>
                   <p className="text-xs font-medium text-[var(--muted)] leading-relaxed max-w-md">
                     Deletes your sign-in and personal data. A workspace only you use is deleted after 30 days; you leave workspaces you share. If you are the only owner of a shared workspace, make someone else an owner first (Settings → Team).
                   </p>
@@ -383,7 +383,7 @@ export default function SecuritySettings() {
                       }
                     }
                   }}
-                  className="px-6 py-3 bg-rose-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
+                  className="px-6 py-3 bg-[var(--neg)] text-[var(--on-neg)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--neg)] transition-all shadow-md flex items-center gap-2 cursor-pointer shrink-0"
                 >
                   <AlertCircle aria-hidden="true" size={14} />
                   DELETE ACCOUNT
@@ -392,9 +392,9 @@ export default function SecuritySettings() {
 
             <RetentionSettingsPanel />
 
-            <div className="p-6 bg-rose-500/5 border border-rose-500/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
+            <div className="p-6 bg-[var(--neg)]/5 border border-[var(--neg)]/30/20 rounded-xl flex flex-col md:flex-row items-center justify-between gap-6">
                 <div className="space-y-1">
-                  <h3 className="text-base font-black text-rose-500 uppercase tracking-tight">Delete this workspace</h3>
+                  <h3 className="text-base font-black text-[var(--neg)] uppercase tracking-tight">Delete this workspace</h3>
                   <p className="text-xs font-medium text-[var(--muted)] leading-relaxed max-w-md">
                     Everything in this workspace is deleted after {retentionFor(useAuthStore.getState().getCurrentWorkspace()).deletionGraceDays} days (Data retention above); until then an owner can keep it. The audit trail is kept.</p>
                 </div>
@@ -402,7 +402,7 @@ export default function SecuritySettings() {
                   <button 
                     onClick={handleSystemPurge}
                     disabled={isResetting}
-                    className="px-6 py-3 bg-rose-500 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-rose-600 transition-all shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer shrink-0"
+                    className="px-6 py-3 bg-[var(--neg)] text-[var(--on-neg)] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[var(--neg)] transition-all shadow-md flex items-center gap-2 disabled:opacity-50 cursor-pointer shrink-0"
                   >
                     {isResetting ? <RefreshCw aria-hidden="true" size={14} className="animate-spin" /> : <AlertCircle aria-hidden="true" size={14} />}
                     {isResetting ? 'Deleting…' : 'Delete workspace'}

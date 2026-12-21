@@ -53,7 +53,7 @@ export function SubscriptionPlansPanel({ from = '', to = '' }: { from?: string; 
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.status', 'Status')}
-        <select aria-label={reportText('r.plan-status', 'Plan status')} className={field} value={status} onChange={event => setStatus(event.target.value as typeof status)}>
+        <select aria-label={reportText('r.plan-status', 'Plan status')} className={['input-field', field].filter(Boolean).join(' ')} value={status} onChange={event => setStatus(event.target.value as typeof status)}>
           <option value="all">{reportText('r.all-plans', 'All plans')}</option>
           <option value="active">{reportText('r.active', 'Active')}</option>
           <option value="paused">{reportText('r.paused', 'Paused')}</option>
@@ -144,7 +144,7 @@ function MonthlyChart({ report }: { report: SubscriptionPlansReport }) {
   return <div className="space-y-2">
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.currency-2', 'Currency')}
-        <select aria-label={reportText('r.chart-currency', 'Chart currency')} className={field} value={currency} onChange={event => setCurrency(event.target.value)}>
+        <select aria-label={reportText('r.chart-currency', 'Chart currency')} className={['input-field', field].filter(Boolean).join(' ')} value={currency} onChange={event => setCurrency(event.target.value)}>
           {report.byCurrency.map(total => <option key={total.currency} value={total.currency}>{total.currency}</option>)}
         </select>
       </label>

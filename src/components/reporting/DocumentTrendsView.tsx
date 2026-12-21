@@ -71,7 +71,7 @@ function DocumentTrendsView({ kind, endDate = '', compareEndDate = '' }: Props &
       ? reportText('r.sales-use-the-existing-issued-invoice-item-amoun', 'Sales use the existing issued-invoice item amounts, grouped by customer or item. Drafts and opening documents are excluded; credit notes and document-level tax/discount allocation are outside this item calculation.')
       : reportText('r.purchases-use-the-existing-issued-bill-totals-in', 'Purchases use the existing issued-bill totals in base currency, grouped by vendor. Totals include the document taxes/discounts; opening balances, drafts and undated bills are excluded. Choose Item for the bill-line purchase register, with currencies kept separate; it has a different scope from these vendor totals.')}</p>
     {selling && !emptyBooks && <label className="flex flex-col gap-1 w-fit" data-print-hide>{reportText('r.group-sales-by', 'Group sales by')}
-      <select className="min-h-11 border rounded px-3 bg-[var(--panel)]" value={group} onChange={e => setGroup(e.target.value === 'item' ? 'item' : 'customer')}>
+      <select className="input-field min-h-11 border rounded px-3 bg-[var(--panel)]" value={group} onChange={e => setGroup(e.target.value === 'item' ? 'item' : 'customer')}>
         <option value="customer">{reportText('r.customer', 'Customer')}</option><option value="item">{reportText('r.item', 'Item')}</option>
       </select>
     </label>}
@@ -94,7 +94,7 @@ function ScopedPurchaseTrendsView(props: Props) {
   const [group, setGroup] = useState<'vendor' | 'item'>('vendor');
   return <div className="space-y-3 min-w-0">
     <label className="flex flex-col gap-1 w-fit px-4" data-print-hide>{reportText('r.group-purchases-by', 'Group purchases by')}
-      <select className="min-h-11 border rounded px-3 bg-[var(--panel)]" value={group} onChange={event => setGroup(event.target.value === 'item' ? 'item' : 'vendor')}>
+      <select className="input-field min-h-11 border rounded px-3 bg-[var(--panel)]" value={group} onChange={event => setGroup(event.target.value === 'item' ? 'item' : 'vendor')}>
         <option value="vendor">{reportText('r.vendor', 'Vendor')}</option><option value="item">{reportText('r.item', 'Item')}</option>
       </select>
     </label>

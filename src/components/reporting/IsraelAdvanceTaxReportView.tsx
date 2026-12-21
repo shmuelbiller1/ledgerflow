@@ -104,7 +104,7 @@ export default function IsraelAdvanceTaxReportView() {
         <label className="block text-sm">
           <span className="font-semibold block mb-1">{reportText('r.entity-tax-profile', 'Entity / Tax Profile')}</span>
           <select
-            className="min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
+            className="input-field min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
             value={target}
             onChange={e => setTarget(e.target.value)}
           >
@@ -119,7 +119,7 @@ export default function IsraelAdvanceTaxReportView() {
         <label className="block text-sm">
           <span className="font-semibold block mb-1">{reportText('r.calendar-tax-year', 'Calendar / Tax Year')}</span>
           <select
-            className="min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
+            className="input-field min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
             value={year}
             onChange={e => setYear(Number(e.target.value))}
           >
@@ -132,7 +132,7 @@ export default function IsraelAdvanceTaxReportView() {
         <label className="block text-sm">
           <span className="font-semibold block mb-1">{reportText('r.reporting-frequency', 'Reporting Frequency')}</span>
           <select
-            className="min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
+            className="input-field min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
             value={activeFrequency}
             onChange={e => setOverrideFreq(e.target.value as IlAdvanceTaxFrequency)}
           >
@@ -148,7 +148,7 @@ export default function IsraelAdvanceTaxReportView() {
             step="0.01"
             min="0"
             max="100"
-            className="min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
+            className="input-field min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
             value={customRate !== '' ? customRate : (resolved.advanceTaxRatePercent !== undefined ? String(resolved.advanceTaxRatePercent) : '')}
             placeholder={resolved.advanceTaxRatePercent !== undefined ? fill(reportText('r.rate-configured', '{rate}% (configured)'), { rate: resolved.advanceTaxRatePercent }) : reportText('r.e-g-3-5', 'e.g. 3.5')}
             onChange={e => setCustomRate(e.target.value)}
@@ -159,7 +159,7 @@ export default function IsraelAdvanceTaxReportView() {
           <span className="font-semibold block mb-1">{reportText('r.period-turnover', 'Period Turnover (₪)')}</span>
           <input
             inputMode="decimal"
-            className="min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
+            className="input-field min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
             value={turnoverInput}
             placeholder={reportText('r.e-g-100000', 'e.g. 100000')}
             onChange={e => setTurnoverInput(e.target.value)}
@@ -170,7 +170,7 @@ export default function IsraelAdvanceTaxReportView() {
           <span className="font-semibold block mb-1">{reportText('r.as-of-assessment-date', 'As-of Assessment Date')}</span>
           <input
             type="date"
-            className="min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
+            className="input-field min-h-11 w-full rounded border border-[var(--line)] bg-[var(--panel)] px-3 text-sm"
             value={asOfDate}
             onChange={e => setAsOfDate(e.target.value)}
           />
@@ -216,7 +216,7 @@ export default function IsraelAdvanceTaxReportView() {
               <div className="text-xs text-[var(--muted)]">
                 {reportText('r.statutory', 'Statutory:')} {nextPeriod.statutoryDueDate} {reportText('r.15th', '(15th)')}
                 {nextPeriod.wasPostponedForRestDay && (
-                  <span className="ml-1 text-amber-700 font-medium">
+                  <span className="ml-1 text-[var(--warn)] font-medium">
                     {reportText('r.postponed-to', '→ Postponed to')} {nextPeriod.adjustedDueDate} {reportText('r.sunday', '(Sunday)')}
                   </span>
                 )}
@@ -297,8 +297,8 @@ export default function IsraelAdvanceTaxReportView() {
               headClassName: 'text-left py-2 px-3', className: 'py-2 px-3 text-xs whitespace-nowrap',
               cell: ({ period }) => (
                 <>
-                  <span className={period.wasPostponedForRestDay ? 'font-semibold text-amber-700' : ''}>{period.adjustedDueDate}</span>
-                  {period.wasPostponedForRestDay && <span className="text-xs text-amber-600 block">{reportText('r.postponed-to-sunday', 'Postponed to Sunday')}</span>}
+                  <span className={period.wasPostponedForRestDay ? 'font-semibold text-[var(--warn)]' : ''}>{period.adjustedDueDate}</span>
+                  {period.wasPostponedForRestDay && <span className="text-xs text-[var(--warn)] block">{reportText('r.postponed-to-sunday', 'Postponed to Sunday')}</span>}
                 </>
               ),
             },
@@ -308,11 +308,11 @@ export default function IsraelAdvanceTaxReportView() {
               cell: ({ status }) => (
                 <>
                   {status === 'due-soon' && (
-                    <span className="px-2 py-0.5 rounded text-xs bg-amber-500/10 text-amber-700 font-semibold">{reportText('r.due-soon', 'Due soon')}</span>
+                    <span className="px-2 py-0.5 rounded text-xs bg-[var(--warn)]/10 text-[var(--warn)] font-semibold">{reportText('r.due-soon', 'Due soon')}</span>
                   )}
-                  {status === 'active' && <span className="px-2 py-0.5 rounded text-xs bg-blue-500/10 text-blue-700 font-medium">{reportText('r.active', 'Active')}</span>}
-                  {status === 'upcoming' && <span className="px-2 py-0.5 rounded text-xs bg-zinc-500/10 text-[var(--muted)]">{reportText('r.upcoming', 'Upcoming')}</span>}
-                  {status === 'past' && <span className="px-2 py-0.5 rounded text-xs bg-zinc-500/10 text-[var(--muted)]">{reportText('r.past', 'Past')}</span>}
+                  {status === 'active' && <span className="px-2 py-0.5 rounded text-xs bg-[var(--brass)]/10 text-[var(--brass-text)] font-medium">{reportText('r.active', 'Active')}</span>}
+                  {status === 'upcoming' && <span className="px-2 py-0.5 rounded text-xs bg-[var(--muted)]/10 text-[var(--muted)]">{reportText('r.upcoming', 'Upcoming')}</span>}
+                  {status === 'past' && <span className="px-2 py-0.5 rounded text-xs bg-[var(--muted)]/10 text-[var(--muted)]">{reportText('r.past', 'Past')}</span>}
                 </>
               ),
             },

@@ -55,10 +55,10 @@ function MeterRows({ rows }: { rows: UsageMeterRow[] }) {
           <span className="font-mono">{fmt(used)} of {fmt(limit)}</span>
         </div>
         <div className="mt-1 h-1.5 rounded bg-[var(--line)]" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used}>
-          <div className={`h-1.5 rounded ${share >= 1 ? 'bg-rose-600' : share >= NEAR_LIMIT ? 'bg-amber-500' : 'bg-emerald-600'}`} style={percentWidthStyle(Math.round(share * 100))} />
+          <div className={`h-1.5 rounded ${share >= 1 ? 'bg-[var(--neg)]' : share >= NEAR_LIMIT ? 'bg-[var(--warn)]' : 'bg-[var(--pos)]'}`} style={percentWidthStyle(Math.round(share * 100))} />
         </div>
-        {share >= 1 ? <p role={refusal ? 'alert' : 'status'} className="text-xs text-rose-600">{refusal ?? 'At or above the displayed reference value.'}</p>
-          : share >= NEAR_LIMIT ? <p className="text-xs text-amber-700 dark:text-amber-400">{refusal ? 'Near the limit.' : 'Near the displayed reference value.'}</p> : null}
+        {share >= 1 ? <p role={refusal ? 'alert' : 'status'} className="text-xs text-[var(--neg)]">{refusal ?? 'At or above the displayed reference value.'}</p>
+          : share >= NEAR_LIMIT ? <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{refusal ? 'Near the limit.' : 'Near the displayed reference value.'}</p> : null}
       </li>;
     })}
   </ul>;
@@ -168,7 +168,7 @@ export default function UsagePanel() {
           Usage on the {planFor(usage.plan).name} plan
         </h3>
         {usage.entries && usage.entries.limit === null && (
-          <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+          <span className="text-xs text-[var(--pos)] dark:text-[var(--pos)] font-medium">
             {usage.entries.used.toLocaleString()} journal entries this month · Unlimited entries
           </span>
         )}
@@ -186,7 +186,7 @@ export default function UsagePanel() {
       </div>}
       {!usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">Legacy resource figures are informational, not verified storage or billing meters. Displayed reference values do not establish that all related actions are refused; seat rules differ by entry point.</p>}
       {usage.paymentVolumeCents && !usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">Payment volume is not available as a verified meter: the legacy total can mix currencies and is not processor settlement.</p>}
-      {(usage.assistant?.unpricedTurns ?? 0) > 0 && <p className="text-xs text-amber-700 dark:text-amber-400" role="status">
+      {(usage.assistant?.unpricedTurns ?? 0) > 0 && <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]" role="status">
         {usage.assistant!.unpricedTurns} AI {usage.assistant!.unpricedTurns === 1 ? 'turn has' : 'turns have'} incomplete cost estimates. The displayed estimate is incomplete; it does not represent verified provider charges.
       </p>}
       {usage.unlimited ? (

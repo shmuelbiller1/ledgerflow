@@ -68,19 +68,19 @@ export default function RetentionSettingsPanel() {
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1">
           <label htmlFor="ret-grace" className="micro-label">Recovery window after deletion (days)</label>
-          <input id="ret-grace" type="number" className={field} disabled={!isOwner}
+          <input id="ret-grace" type="number" className={['input-field', field].filter(Boolean).join(' ')} disabled={!isOwner}
             min={RETENTION_LIMITS.deletionGraceDays.min} max={RETENTION_LIMITS.deletionGraceDays.max}
             value={form.deletionGraceDays} onChange={number('deletionGraceDays')} />
         </div>
         <div className="space-y-1">
           <label htmlFor="ret-email" className="micro-label">Email send log (days, 0 = forever)</label>
-          <input id="ret-email" type="number" className={field} disabled={!isOwner}
+          <input id="ret-email" type="number" className={['input-field', field].filter(Boolean).join(' ')} disabled={!isOwner}
             min={0} max={RETENTION_LIMITS.emailLogDays.max}
             value={form.emailLogDays} onChange={number('emailLogDays')} />
         </div>
         <div className="space-y-1">
           <label htmlFor="ret-errors" className="micro-label">Browser error reports (days)</label>
-          <input id="ret-errors" type="number" className={field} disabled={!isOwner}
+          <input id="ret-errors" type="number" className={['input-field', field].filter(Boolean).join(' ')} disabled={!isOwner}
             min={RETENTION_LIMITS.errorLogDays.min} max={RETENTION_LIMITS.errorLogDays.max}
             value={form.errorLogDays} onChange={number('errorLogDays')} />
         </div>

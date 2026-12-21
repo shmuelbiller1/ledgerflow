@@ -95,11 +95,11 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
         <div className="space-y-3 p-4 text-sm">
           <div>
             <label htmlFor="email-to" className="mb-1 block text-xs font-semibold text-[var(--text)]">To</label>
-            <input id="email-to" type="email" value={to} onChange={e => setTo(e.target.value)} className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]" />
+            <input id="email-to" type="email" value={to} onChange={e => setTo(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]" />
           </div>
           <div>
             <label htmlFor="email-template" className="mb-1 block text-xs font-semibold text-[var(--text)]">Email</label>
-            <select id="email-template" value={template} onChange={e => setTemplate(e.target.value as 'invoice' | 'reminder')} className="w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]">
+            <select id="email-template" value={template} onChange={e => setTemplate(e.target.value as 'invoice' | 'reminder')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-[var(--text)]">
               <option value="invoice">The invoice</option>
               <option value="reminder">Payment reminder</option>
             </select>
@@ -120,7 +120,7 @@ export default function InvoiceEmailDialog({ invoice, onClose }: { invoice: Invo
             </p>
           )}
           <button type="button" disabled={busy || !to.includes('@') || invoice.status === 'draft'} onClick={send}
-            className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-black disabled:opacity-50">
+            className="rounded-lg bg-[var(--brass)] px-4 py-2 text-sm font-bold text-[var(--on-brass)] disabled:opacity-50">
             {busy ? 'Sending…' : held && canSign ? 'Approve and send' : paperCopy ? 'Email anyway' : 'Send'}
           </button>
           {invoice.status === 'draft' && <p className="text-xs text-[var(--muted)]">Save the invoice as final before emailing it.</p>}

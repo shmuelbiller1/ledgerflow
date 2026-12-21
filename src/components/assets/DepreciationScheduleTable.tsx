@@ -25,7 +25,7 @@ export default function DepreciationScheduleTable({ asset, currency }: { asset: 
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-[var(--muted)]">{months.length} months from {months[0].month} to {months[months.length - 1].month}; the month-end run posts each month.</p>
-        <button type="button" onClick={download} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass)] hover:underline">
+        <button type="button" onClick={download} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] hover:underline">
           <Download className="w-3.5 h-3.5" aria-hidden="true" /> Monthly schedule (.csv)
         </button>
       </div>

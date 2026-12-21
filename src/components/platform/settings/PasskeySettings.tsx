@@ -88,7 +88,7 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
       <h3 id={`${id}-title`} className="text-base font-black text-[var(--text)] uppercase tracking-tight">Passkeys</h3>
       <p className="text-xs text-[var(--muted)]">Sign in with your device's fingerprint, face or PIN instead of typing your password. If you use an authenticator app, it still asks for its code.</p>
       <p role="status" className="text-sm text-[var(--text)]">{status}</p>
-      {error && <p role="alert" className="text-sm text-rose-400 break-words">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)] break-words">{error}</p>}
       {notice && <p role="status" className="text-sm text-[var(--pos)]">{notice}</p>}
       {available && supported && passkeys === null && loadFailed && <AsyncButton type="button" variant="secondary" className={buttonClass} onClick={() => { setError(''); return load(); }}>Try again</AsyncButton>}
       {available && supported && passkeys !== null && <>
@@ -104,7 +104,7 @@ function PasskeyPanel({ available, uid }: { available: boolean; uid?: string }) 
           <div className="min-w-0">
             <label htmlFor={`${id}-name`} className="block text-sm">Name (optional)</label>
             <input id={`${id}-name`} type="text" value={name} maxLength={MAX_PASSKEY_NAME} placeholder="e.g. Work laptop" onChange={e => setName(e.target.value)}
-              className="min-h-11 w-full max-w-64 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
+              className="input-field min-h-11 w-full max-w-64 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
           </div>
           <AsyncButton type="button" className={buttonClass} loadingText="Waiting for your passkey…" onClick={add}>Add a passkey</AsyncButton>
         </div>

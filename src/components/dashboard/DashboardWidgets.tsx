@@ -1,12 +1,11 @@
-import { ChevronDown, Pencil } from 'lucide-react';
+import { Info, Pencil } from 'lucide-react';
 import type { Workspace } from '../../types';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { runCommand, commandErrorMessage } from '../../lib/runCommand';
 import React, { useMemo, useRef, useState } from 'react';
 import { collection, getDocs, limit, orderBy, query, where } from '../../lib/db/firestore';
 import { db } from '../../firebase';
-import { isCollectionCapped } from '../../lib/ledgerCollections';
-import { LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
+import { isCollectionCapped, LEDGER_COLLECTIONS } from '../../lib/ledgerCollections';
 import type { LedgerKey, LedgerCollectionSpec } from '../../lib/ledgerCollections';
 import type { ChartAccount, Transaction, Invoice, Bill, Customer, Vendor } from '../../types';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -23,9 +22,9 @@ import { reportVariance, reportPercent } from '../../lib/reportColumns';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { isPostable, isTransactionInDateRange } from '../../lib/txFilters';
 import { useScenarioStore } from '../../lib/scenarioStore';
-import { Info } from 'lucide-react';
 import BankFeedHealth from './BankFeedHealth';
 import DashboardTrendChart from './DashboardTrendChart';
+import ExpandableSection from '../ui/ExpandableSection';
 
 /**
  * D-85/D-82: plain words for the first four cards. The rest keep the accounting names.
@@ -92,8 +91,12 @@ function liveCollections(): LiveRefs {
 
 /** The person's own arrangement in this browser, or null (BC-02: then their role's starting layout). */
 function readOwn(key: string): unknown { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } }
-/** "2026-11-01" → "Nov 1, 2026" (the date as written, no time-zone shift) */
-const shortDate = (iso: string) => { const d = new Date(`${iso}T00:00:00Z`); return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
+/** "2026-11-01" → "Nov 1, 2026" (the date as written, no time-zone shift) in the selected UI language. */
+const shortDate = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  const locale = uiLanguageNow() === 'he' ? 'he-IL' : 'en-US';
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+};
 
 function InfoTooltip({ label, text }: { label: string; text: string }) {
   const [open, setOpen] = useState(false);
@@ -111,19 +114,19 @@ function InfoTooltip({ label, text }: { label: string; text: string }) {
   const hide = () => { setOpen(false); setCoords(null); };
   return (
     <span className="relative inline-flex" onMouseEnter={show} onMouseLeave={hide}>
-      <button ref={trigger} type="button" aria-label={`About ${label}`} aria-describedby={open ? id : undefined} onFocus={show} onBlur={hide} onClick={show} onKeyDown={event => { if (event.key === 'Escape') hide(); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
-        <Info aria-hidden="true" size={14} />
+      <button ref={trigger} type="button" aria-label={`About ${label}`} aria-describedby={open ? id : undefined} onFocus={show} onBlur={hide} onClick={show} onKeyDown={event => { if (event.key === 'Escape') hide(); }} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
+        <Info aria-hidden="true" size={16} />
       </button>
       {open && <span id={id} role="tooltip" style={coords ? { left: coords.left, top: coords.top, width: coords.width } : undefined} className={`pointer-events-none z-50 w-64 max-w-[80vw] rounded-lg border border-[var(--line)] bg-[var(--panel)] px-3 py-2 text-xs font-normal text-[var(--text)] shadow-lg ${coords ? 'fixed' : 'absolute start-0 top-full mt-1'}`}>{text}</span>}
     </span>
   );
 }
 
-export default function DashboardWidgets({ children, afterTopBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode }) {
+export default function DashboardWidgets({ children, afterTopBar, viewsBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode; viewsBar?: React.ReactNode }) {
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
-  return <ScopedDashboardWidgets key={`${uid || 'guest'}:${workspaceId}`} afterTopBar={afterTopBar}>{children}</ScopedDashboardWidgets>;
+  return <ScopedDashboardWidgets key={`${uid || 'guest'}:${workspaceId}`} afterTopBar={afterTopBar} viewsBar={viewsBar}>{children}</ScopedDashboardWidgets>;
 }
-function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode }) {
+function ScopedDashboardWidgets({ children, afterTopBar, viewsBar }: { children?: React.ReactNode; afterTopBar?: React.ReactNode; viewsBar?: React.ReactNode }) {
   const uid = useAuthStore(state => state.user?.uid), workspaceId = useAuthStore(state => state.currentWorkspaceId);
   const workspace = useAuthStore(state => state.getCurrentWorkspace());
   const isGuest = useAuthStore(state => state.isGuest && !state.user);
@@ -211,6 +214,7 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
         setRefreshError({ workspaceId, message: failedKeys.map(key => `${key}: ${results.get(key)?.error}`).join('; ') });
         return;
       }
+
       const values: WidgetSnapshot = {};
       const truncatedKeys: LedgerKey[] = [];
       for (const key of keys) {
@@ -319,10 +323,10 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
   const aging = (value: typeof ar, side: 'customer' | 'vendor') => {
     const agingReport = side === 'customer' ? 'ar-aging' : 'ap-aging';
     return <>
-      <dl className="space-y-1 mt-3">{AGING_BUCKETS.map(bucket => <div key={bucket.key} className="flex justify-between gap-2"><dt>{bucket.label}</dt><dd>{formatCurrency(value.rows.reduce((sum, row) => sum + row.buckets[bucket.key], 0), currency)}</dd></div>)}</dl>
+      <dl className="space-y-1 mt-3">{AGING_BUCKETS.map(bucket => <div key={bucket.key} className="flex justify-between gap-2"><dt>{bucket.label}</dt><dd className="tabular-nums">{formatCurrency(value.rows.reduce((sum, row) => sum + row.buckets[bucket.key], 0), currency)}</dd></div>)}</dl>
       <h3 className="font-semibold mt-4">Top 5 overdue {side === 'customer' ? 'customers' : 'vendors'}</h3>
       {value.top.length === 0 ? <p>No overdue balances in the loaded documents.</p> : <ul>{value.top.map(row => <li key={row.partyId} className="flex justify-between gap-2 py-1"><bdi className="min-w-0 break-words">{row.partyName}</bdi><span className="tabular-nums shrink-0">{formatCurrency(row.overdue, currency)}</span></li>)}</ul>}
-      <a className="inline-flex min-h-11 items-center underline" href={reportLink(agingReport)} onPointerEnter={() => preloadReportView(agingReport)} onFocus={() => preloadReportView(agingReport)} onClick={event => openReportInSpa(event, agingReport)}>Open aging report</a>
+      <a className="link-affordance inline-flex min-h-11 items-center" href={reportLink(agingReport)} onPointerEnter={() => preloadReportView(agingReport)} onFocus={() => preloadReportView(agingReport)} onClick={event => openReportInSpa(event, agingReport)}>Open aging report</a>
     </>;
   };
   const renderWidget = (id: DashboardWidget) => {
@@ -331,7 +335,7 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
       const metric = id as typeof KPIS[number], delta = reportVariance(data.current[metric], data.previous[metric]);
       const targetReport = ['cash', 'networth'].includes(metric) ? 'balance-sheet' : 'pnl';
       const tone = metric === 'expenses' ? 'out' : metric === 'revenue' || metric === 'profit' ? 'in' : 'balance';
-      return <><a href={reportLink(targetReport)} onPointerEnter={() => preloadReportView(targetReport)} onFocus={() => preloadReportView(targetReport)} onClick={event => openReportInSpa(event, targetReport)} className="min-h-11 flex items-center text-2xl font-bold tabular-nums">{formatCurrency(data.current[metric], currency)}<span className="sr-only"> Open {LABELS[id]} report</span></a>
+      return <><a href={reportLink(targetReport)} onPointerEnter={() => preloadReportView(targetReport)} onFocus={() => preloadReportView(targetReport)} onClick={event => openReportInSpa(event, targetReport)} className="min-h-11 inline-flex items-center text-2xl font-semibold tabular-nums hover:underline">{formatCurrency(data.current[metric], currency)}<span className="sr-only"> Open {LABELS[id]} report</span></a>
         <p className="text-sm text-[var(--muted)]">{['cash', 'networth'].includes(metric) ? `As of ${period.endDate}` : 'Selected period activity'} · Vs previous period: {formatCurrency(delta.amount, currency)} ({reportPercent(delta.percent)})</p>
         <DashboardTrendChart chartId={`dashboard-${metric}`} rows={data.months.map(month => ({ label: month.label, cents: month[metric] }))} label={LABELS[id]} currency={currency} tone={tone} periodEndDate={period.endDate} detailsOpen={detailsFor === id} onCloseDetails={() => setDetailsFor(null)} /></>;
     }
@@ -341,7 +345,7 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
       const dueSummary = billsDueThisWeek(scoped.bills, getLocalDateISO(), currency);
       return (
         <div>
-          <p className="text-2xl font-bold tabular-nums">{formatCurrency(dueSummary.totalCents, currency)}</p>
+          <p className="text-2xl font-semibold tabular-nums">{formatCurrency(dueSummary.totalCents, currency)}</p>
           <p className="text-sm text-[var(--muted)]">{dueSummary.count} {dueSummary.count === 1 ? 'bill' : 'bills'} due in the next 7 days</p>
           {dueSummary.bills.length === 0 ? (
             <p className="text-sm text-[var(--muted)] mt-3">No bills due this week.</p>
@@ -370,7 +374,7 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     if (id === 'banks') return <><p className="text-sm">Posted ledger balances including opening balances, as of {period.endDate}, in base currency.</p><ul>{data.current.banks.map(bank => <li key={bank.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'account', id: bank.id })} className="min-h-11 flex justify-between gap-3 w-full text-start"><bdi className="min-w-0 break-words">{bank.name}</bdi><span className="shrink-0 tabular-nums">{formatCurrency(bank.cents, currency)}</span></button></li>)}</ul>{data.current.banks.length === 0 && <p>No cash-role accounts.</p>}</>;
     if (id === 'summary') return <dl>{data.current.summary.map(row => <div key={row.label} className="flex justify-between gap-2 py-2"><dt>{row.label}<span className="block text-xs text-[var(--muted)]">{row.scope}</span></dt><dd className="tabular-nums">{formatCurrency(row.cents, currency)}</dd></div>)}</dl>;
     if (id === 'recent') return <ul>{recent.map(tx => <li key={tx.id}><button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'transaction', id: tx.id })} className="min-h-11 w-full text-start py-2"><bdi className="break-words">{tx.description || 'Transaction'}</bdi><span className="block text-sm text-[var(--muted)]">{tx.date} · {formatCurrency(tx.totalAmountCents, tx.currency)}</span></button></li>)}{recent.length === 0 && <li>No posted transactions in this range.</li>}</ul>;
-    return <><p>{data.current.balanced && !data.current.orphanCount ? 'Balanced' : 'Review needed'}</p><p className="text-sm">Statement balance at {period.endDate}. {data.current.orphanCount} orphaned account lines.</p><a href={reportLink('trial-balance')} onPointerEnter={() => preloadReportView('trial-balance')} onFocus={() => preloadReportView('trial-balance')} onClick={event => openReportInSpa(event, 'trial-balance')} className="min-h-11 inline-flex items-center underline">Open trial balance</a></>;
+    return <><p>{data.current.balanced && !data.current.orphanCount ? 'Balanced' : 'Review needed'}</p><p className="text-sm">Statement balance at {period.endDate}. {data.current.orphanCount} orphaned account lines.</p><a href={reportLink('trial-balance')} onPointerEnter={() => preloadReportView('trial-balance')} onFocus={() => preloadReportView('trial-balance')} onClick={event => openReportInSpa(event, 'trial-balance')} className="link-affordance min-h-11 inline-flex items-center">Open trial balance</a></>;
   };
   const renderWidgetCard = (id: DashboardWidget) => {
     const widget = snapshotForWorkspace;
@@ -379,14 +383,15 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     const pending = isGuest ? [] : sources.filter(key => !loaded[key] && !freshFromSnapshot(key));
     const isKpi = KPIS.includes(id as typeof KPIS[number]);
     const sourceFresh = sources.length > 0 && sources.every(freshFromSnapshot);
-    const liveDataText = isGuest ? 'Demo data — no live refresh' : sourceFresh && widget ? `Refreshed at ${new Date(widget.at).toLocaleTimeString()}` : id === 'feeds' ? 'Latest server response; sync date shown below' : 'Live data; update time not tracked';
+    const liveDataText = isGuest ? 'Demo data — no live refresh' : sourceFresh && widget ? `Refreshed at ${new Date(widget.at).toLocaleTimeString(uiLanguageNow() === 'he' ? 'he-IL' : 'en-US')}` : id === 'feeds' ? 'Latest server response; sync date shown below' : 'Live data; update time not tracked';
     const agingNote = id === 'receivables' || id === 'payables' ? ` Current unpaid amounts aged at ${period.endDate}; documents dated later are excluded. Past payments are not rewound.` : '';
-    return <article key={id} aria-label={LABELS[id]} className="min-w-0 h-full border border-[var(--line)] rounded-xl bg-[var(--panel)] p-4">
+    return <article key={id} aria-label={LABELS[id]} className="min-w-0 border border-[var(--line)] rounded-xl bg-[var(--panel)] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex min-w-0 items-center gap-1.5">
-          {isKpi ? <h2 className="font-semibold"><button type="button" onClick={() => setDetailsFor(id)} aria-label={`Open ${LABELS[id]} details`} className="text-start hover:underline">{LABELS[id]}</button></h2> : <h2 className="font-semibold">{LABELS[id]}</h2>}
+          <h2 className="font-semibold">{LABELS[id]}</h2>
           <InfoTooltip label={LABELS[id]} text={`${liveDataText}${agingNote}`} />
         </div>
+        {isKpi && <button type="button" onClick={() => setDetailsFor(id)} aria-label={`Open ${LABELS[id]} details`} className="btn-quiet min-h-9 px-2 text-xs">Details</button>}
       </div>
       {(sourceFailures.length > 0) ? <p role="alert">Could not load {sourceFailures.join(', ')}. Use Refresh to try again.</p> : <>
         {pending.length ? <p role="status">Loading {pending.join(', ')}…</p> : <>
@@ -396,10 +401,10 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
     </article>;
   };
   return <section aria-label="Dashboard widgets" className="space-y-4">
-    <div className="flex flex-wrap gap-3 items-center"><label className="flex items-center gap-2 text-sm text-[var(--muted)]">Period<select aria-label="Period (dashboard date range)" value={range} onChange={event => setRange(event.target.value as DashboardRange)} className="min-h-11 text-sm text-[var(--text)] border border-[var(--line)] bg-[var(--surface)] rounded-lg px-3"><option value="month">This month</option><option value="quarter">This fiscal quarter</option><option value="year">This fiscal year</option><option value="custom">Custom range</option></select></label>
-      {range === 'custom' && <><label>From<input aria-label="Dashboard from" type="date" value={custom.startDate} onChange={event => setCustom({ ...custom, startDate: event.target.value })} className="block min-h-11 bg-[var(--panel)] border rounded px-2" /></label><label>To<input aria-label="Dashboard to" type="date" value={custom.endDate} onChange={event => setCustom({ ...custom, endDate: event.target.value })} className="block min-h-11 bg-[var(--panel)] border rounded px-2" /></label></>}
+    <div className="flex flex-wrap gap-3 items-center"><label className="flex items-center gap-2 text-sm text-[var(--muted)]">Period<select aria-label="Period (dashboard date range)" value={range} onChange={event => setRange(event.target.value as DashboardRange)} className="input-field min-h-11 text-sm text-[var(--text)] border border-[var(--line)] bg-[var(--surface)] rounded-lg px-3"><option value="month">This month</option><option value="quarter">This fiscal quarter</option><option value="year">This fiscal year</option><option value="custom">Custom range</option></select></label>
+      {range === 'custom' && <><label>From<input aria-label="Dashboard from" type="date" value={custom.startDate} onChange={event => setCustom({ ...custom, startDate: event.target.value })} className="input-field block min-h-11 bg-[var(--panel)] border border-[var(--line)] rounded-lg px-2" /></label><label>To<input aria-label="Dashboard to" type="date" value={custom.endDate} onChange={event => setCustom({ ...custom, endDate: event.target.value })} className="input-field block min-h-11 bg-[var(--panel)] border border-[var(--line)] rounded-lg px-2" /></label></>}
       {valid && <span className="text-sm text-[var(--muted)]">{shortDate(period.startDate)} – {shortDate(period.endDate)}</span>}
-      <button type="button" onClick={() => void refreshWidgets()} disabled={isGuest || refreshing} aria-busy={refreshing || undefined} className="btn-tonal min-h-11" aria-label="Refresh dashboard">{refreshing ? 'Refreshing…' : 'Refresh'}</button>
+      <button type="button" onClick={() => void refreshWidgets()} disabled={isGuest || refreshing} aria-busy={refreshing || undefined} className="btn-tonal" aria-label="Refresh dashboard">{refreshing ? 'Refreshing…' : 'Refresh'}</button>
     </div>
     {logicalRefreshFailure && <p role="alert" data-testid="dashboard-refresh-error">Refresh failed: {logicalRefreshFailure}. Showing the last consistent figures. Nothing was changed.</p>}
     {afterTopBar}
@@ -416,51 +421,52 @@ function ScopedDashboardWidgets({ children, afterTopBar }: { children?: React.Re
           { label: range === 'month' ? 'Profit this month' : 'Profit for period', cents: data?.current.profit, report: 'pnl' },
          ].map(item => {
           const amount = summaryReady ? formatCurrency(item.cents ?? 0, currency) : !valid ? 'Choose dates' : partial.length ? 'Unavailable' : 'Loading…';
-          return <a key={item.report} role={valid ? undefined : 'link'} tabIndex={valid ? undefined : -1} href={valid ? reportLink(item.report) : undefined} onPointerEnter={valid ? () => preloadReportView(item.report) : undefined} onFocus={valid ? () => preloadReportView(item.report) : undefined} onClick={valid ? event => openReportInSpa(event, item.report) : undefined} aria-disabled={!valid} data-summary-report={item.report} className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-2 min-h-11">
+          return <a key={item.report} role={valid ? undefined : 'link'} tabIndex={valid ? undefined : -1} href={valid ? reportLink(item.report) : undefined} onPointerEnter={valid ? () => preloadReportView(item.report) : undefined} onFocus={valid ? () => preloadReportView(item.report) : undefined} onClick={valid ? event => openReportInSpa(event, item.report) : undefined} aria-disabled={!valid} data-summary-report={item.report} className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-2 min-h-11 transition-colors hover:border-[var(--brass-line)]">
           {/* the name comes from what is shown (label + amount), so it always includes the visible text */}
           <span className="block text-sm text-[var(--muted)]">{item.label}</span>{' '}
-          <span id={`dashboard-summary-${item.report}`} className="block text-right text-lg font-semibold tabular-nums break-all">{amount}</span><span className="sr-only"> report</span>
+          <span id={`dashboard-summary-${item.report}`} className="block text-end text-lg font-semibold tabular-nums break-all">{amount}</span><span className="sr-only"> report</span>
         </a>; })}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-[var(--muted)]" data-testid="dashboard-balances-source">{isGuest ? 'Demo data' : effectiveOpening ? `Balances through ${effectiveOpening.asOf} as summed by the server, plus the loaded entries` : 'Loaded data'} · Cash at end date; profit for selected period{effectiveOpening && periodBeforeOpening(period.startDate, effectiveOpening) ? ` (from the loaded entries: the period starts on or before ${effectiveOpening.asOf}, so it may omit older entries; open the P&L report for the server's figures)` : ''}.</span>
-        <a href="#tasks" className="min-h-11 inline-flex items-center text-sm font-semibold underline underline-offset-2 shrink-0">Open tasks</a>
+        <a href="#tasks" className="link-affordance min-h-11 inline-flex items-center text-sm font-semibold shrink-0">Open tasks</a>
       </div>
       <p className="text-xs text-[var(--muted)]">Current unpaid amounts; later documents excluded. Past payments are not reconstructed.</p>
     </section>
-    {children}
+    {viewsBar}
     {valid && <p className="text-sm text-[var(--muted)]">Previous period: {data?.previousPeriod.startDate} to {data?.previousPeriod.endDate}. Sparklines show 12 calendar months ending at the selected date.</p>}
-    <details className="group"><summary className="btn-tonal min-h-11 inline-flex cursor-pointer">Customize widgets<ChevronDown aria-hidden="true" size={15} className="transition-transform group-open:rotate-180" /></summary><div className="space-y-1 mt-2">{layout.order.map(id => {
-        const group = PRIMARY_WIDGETS.includes(id) ? PRIMARY_WIDGETS : MORE_WIDGETS;
-        const members = layout.order.filter(widget => group.includes(widget));
-        const index = members.indexOf(id);
-        return <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={`Move ${LABELS[id]} up`} disabled={index === 0} onClick={() => move(id, -1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Up</button><button type="button" aria-label={`Move ${LABELS[id]} down`} disabled={index === members.length - 1} onClick={() => move(id, 1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Down</button></div>;
-      })}</div><div className="flex flex-wrap gap-2"><button type="button" onClick={resetLayout} className="btn-tonal min-h-11">Reset layout</button><button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:edit-details'))} className="btn-tonal min-h-11" title="Edit record details (Ctrl/⌘ + Alt + E)"><Pencil aria-hidden="true" size={15} />Edit details</button></div>
-      {role === 'owner' && <div className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2">Starting dashboard for<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? 'owners' : `${r}s`}</option>)}</select></label><button type="button" onClick={() => void giveToRole()} className="btn-tonal min-h-11">Give them this layout</button>{roleNote && <p role="status">{roleNote}</p>}</div>}</details>
-    {storageError && <p role="status">Layout changed for this visit; this browser could not save it.</p>}
     {valid && (() => {
       const visible = layout.order.filter(id => !layout.hidden.includes(id));
       const primary = visible.filter(id => PRIMARY_WIDGETS.includes(id));
       const more = visible.filter(id => MORE_WIDGETS.includes(id));
-      const firstRow = primary.slice(0, 2);
-      const secondRow = primary.slice(2, 4);
-      const thirdLeft = primary[4];
-      const thirdRight = primary.slice(5);
+      const primaryRows: DashboardWidget[][] = [];
+      for (let i = 0; i < primary.length; i += 2) primaryRows.push(primary.slice(i, i + 2));
       return <>
-        <div className="space-y-4">
-          {firstRow.length > 0 && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">{firstRow.map(renderWidgetCard)}</div>}
-          {secondRow.length > 0 && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">{secondRow.map(renderWidgetCard)}</div>}
-          {(thirdLeft || thirdRight.length > 0) && <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
-            {thirdLeft && renderWidgetCard(thirdLeft)}
-            {thirdRight.length > 0 && <div className="grid auto-rows-fr gap-4">{thirdRight.map(renderWidgetCard)}</div>}
-          </div>}
+        <div className="grid grid-cols-1 gap-4">
+          {primaryRows.map((row, rowIndex) => {
+            const loneLast = row.length === 1 && primaryRows.length > 1;
+            return <div key={row.join('|') || rowIndex} className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              {row.map(id => <div key={id} className={loneLast ? 'min-w-0 md:col-span-2' : 'min-w-0'}>{renderWidgetCard(id)}</div>)}
+            </div>;
+          })}
         </div>
-        {more.length > 0 && <details className="group border-t border-[var(--line)] pt-2" open={moreOpen}>
-          <summary onClick={event => { event.preventDefault(); changeMoreOpen(!moreOpen); }} className="min-h-11 flex items-center gap-2 cursor-pointer text-sm font-semibold text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--brass)]">More<ChevronDown aria-hidden="true" size={15} className="ms-auto transition-transform group-open:rotate-180" /></summary>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 items-stretch">{more.map(renderWidgetCard)}</div>
-        </details>}
+        {more.length > 0 && <ExpandableSection title="More" open={moreOpen} onOpenChange={changeMoreOpen}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">{more.map(renderWidgetCard)}</div>
+        </ExpandableSection>}
       </>;
     })()}
+    {children}
+    <ExpandableSection title="Customize widgets" bodyClassName="space-y-1">
+      {layout.order.map(id => {
+        const group = PRIMARY_WIDGETS.includes(id) ? PRIMARY_WIDGETS : MORE_WIDGETS;
+        const members = layout.order.filter(widget => group.includes(widget));
+        const index = members.indexOf(id);
+        return <div key={id} className="flex flex-wrap items-center gap-2"><label className="min-h-11 flex items-center gap-2 flex-1"><input type="checkbox" checked={!layout.hidden.includes(id)} onChange={event => changeLayout({ ...layout, hidden: event.target.checked ? layout.hidden.filter(key => key !== id) : [...layout.hidden, id] })} />{LABELS[id]}</label><button type="button" aria-label={`Move ${LABELS[id]} up`} disabled={index === 0} onClick={() => move(id, -1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Up</button><button type="button" aria-label={`Move ${LABELS[id]} down`} disabled={index === members.length - 1} onClick={() => move(id, 1)} className="btn-tonal min-h-11 min-w-11 px-2 text-xs disabled:opacity-40">Down</button></div>;
+      })}
+      <div className="flex flex-wrap gap-2 pt-2"><button type="button" onClick={resetLayout} className="btn-tonal min-h-11">Reset layout</button><button type="button" onClick={() => window.dispatchEvent(new window.Event('ledgerflow:edit-details'))} className="btn-tonal min-h-11" title="Edit record details (Ctrl/⌘ + Alt + E)"><Pencil aria-hidden="true" size={16} />Edit details</button></div>
+      {role === 'owner' && <div className="flex flex-wrap items-center gap-2 pt-2"><label className="min-h-11 flex items-center gap-2">Starting dashboard for<select value={forRole} onChange={event => setForRole(event.target.value as DashboardRole)} className="input-field border border-[var(--line)] rounded bg-[var(--panel)] px-2 py-1">{DASHBOARD_ROLES.map(r => <option key={r} value={r}>{r === 'owner' ? 'owners' : `${r}s`}</option>)}</select></label><button type="button" onClick={() => void giveToRole()} className="btn-tonal min-h-11">Give them this layout</button>{roleNote && <p role="status">{roleNote}</p>}</div>}
+    </ExpandableSection>
+    {storageError && <p role="status">Layout changed for this visit; this browser could not save it.</p>}
     {layout.hidden.length === DASHBOARD_WIDGETS.length && <p>All widgets are hidden. Use Customize widgets or Reset layout to show them.</p>}
   </section>;
 }

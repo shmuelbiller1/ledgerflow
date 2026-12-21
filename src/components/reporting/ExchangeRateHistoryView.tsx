@@ -48,7 +48,7 @@ export default function ExchangeRateHistoryView({ startDate = '', endDate = '' }
       {currencies.length > 1 && (
         <label className="inline-flex items-center gap-2 text-sm">
           {reportText('r.currency-2', 'Currency')}
-          <select value={currency} onChange={e => setChosen(e.target.value)} className="p-1 border border-[var(--line)] rounded bg-[var(--panel)]">
+          <select value={currency} onChange={e => setChosen(e.target.value)} className="input-field p-1 border border-[var(--line)] rounded bg-[var(--panel)]">
             {currencies.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </label>

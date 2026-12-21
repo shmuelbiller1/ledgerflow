@@ -34,9 +34,9 @@ export const TransactionsByVendorView: React.FC<{ startDate?: string; endDate?: 
       computeFn: computeTransactionsByVendor,
       cappedWhat: 'these vendor transactions',
       typeColors: {
-        Bill: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-        'Vendor Credit': 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
-        'Vendor Payment': 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+        Bill: 'bg-[var(--warn-soft)] text-[var(--warn)] dark:text-[var(--warn)]',
+        'Vendor Credit': 'bg-[var(--brass-soft)] text-[var(--brass-text)] dark:text-[var(--brass-text)]',
+        'Vendor Payment': 'bg-[var(--pos)]/10 text-[var(--pos)] dark:text-[var(--pos)]',
       },
     }}
     {...props}

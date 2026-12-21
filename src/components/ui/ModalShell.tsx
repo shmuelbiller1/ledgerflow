@@ -35,7 +35,7 @@ export function ModalShell({ dialogProps, onClose, panelClassName, children, lay
       <motion.div
         {...BACKDROP}
         onClick={onClose}
-        className={backdropClassName || 'absolute inset-0 bg-zinc-900/60 backdrop-blur-md'}
+        className={backdropClassName || 'absolute inset-0 bg-[var(--surface)]/60 backdrop-blur-md'}
       />
       <motion.div {...CARD} className={`relative ${panelClassName}`}>
         {children}

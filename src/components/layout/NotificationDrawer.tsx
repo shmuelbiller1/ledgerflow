@@ -25,10 +25,10 @@ function KindIcon({ kind }: { kind: string }) {
   const props = { size: 16, 'aria-hidden': true as const };
   if (kind.startsWith('payment')) return <CreditCard {...props} className="text-[var(--pos)]" />;
   if (kind.startsWith('bank')) return <Landmark {...props} className="text-[var(--neg)]" />;
-  if (kind.startsWith('member')) return <Users {...props} className="text-[var(--brass)]" />;
+  if (kind.startsWith('member')) return <Users {...props} className="text-[var(--brass-text)]" />;
   if (kind.startsWith('email')) return <MailWarning {...props} className="text-[var(--neg)]" />;
-  if (kind.startsWith('query')) return <MessageCircleQuestion {...props} className="text-[var(--brass)]" />;
-  return <FileText {...props} className="text-[var(--brass)]" />;
+  if (kind.startsWith('query')) return <MessageCircleQuestion {...props} className="text-[var(--brass-text)]" />;
+  return <FileText {...props} className="text-[var(--brass-text)]" />;
 }
 
 function Preferences({ onDone }: { onDone: () => void }) {
@@ -99,8 +99,8 @@ function PreferencesForUser({ uid, isGuest, onDone }: { uid: string; isGuest: bo
   return (
     <div className="p-5 space-y-3">
       <p className="text-xs text-[var(--muted)]">Choose what you're told about in this app. This applies to all your workspaces.</p>
-      {error && <p role="alert" className="text-xs text-rose-600">{error} <button type="button" className="min-h-11 underline" onClick={() => { setError(''); setPrefs(null); setMail(null); setMailLoaded(null); setAttempt(a => a + 1); }}>Retry loading choices</button></p>}
-      {saveError && <p role="alert" className="text-xs text-rose-600">{saveError}</p>}
+      {error && <p role="alert" className="text-xs text-[var(--neg)]">{error} <button type="button" className="min-h-11 underline" onClick={() => { setError(''); setPrefs(null); setMail(null); setMailLoaded(null); setAttempt(a => a + 1); }}>Retry loading choices</button></p>}
+      {saveError && <p role="alert" className="text-xs text-[var(--neg)]">{saveError}</p>}
       {prefs === null ? <p className="text-xs text-[var(--muted)]">{error ? 'In-app choices unavailable.' : 'Loading…'}</p> : (
         <ul className="space-y-2">
           {types.map(type => (
@@ -120,7 +120,7 @@ function PreferencesForUser({ uid, isGuest, onDone }: { uid: string; isGuest: bo
         <label htmlFor={`${preferencesId}-mail`} className="block text-sm text-[var(--text)]">
           <span className="block text-xs font-semibold text-[var(--muted)] mb-1">By email too</span>
           <select id={`${preferencesId}-mail`} value={mail} onChange={e => setMail(e.target.value as NotificationEmailMode)}
-            className="w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
+            className="input-field w-full p-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
             {EMAIL_MODES.map(m => <option key={m} value={m}>{EMAIL_MODE_LABEL[m]}</option>)}
           </select>
         </label>
@@ -176,7 +176,7 @@ export default function NotificationDrawer() {
           className="w-screen max-w-md bg-[var(--surface)] border-l border-[var(--line)] shadow-2xl flex flex-col text-[var(--text)]">
           <div className="p-5 border-b border-[var(--line)] flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <Bell size={18} className="text-[var(--brass)]" aria-hidden="true" />
+              <Bell size={18} className="text-[var(--brass-text)]" aria-hidden="true" />
               <div>
                 <h2 id={titleId} className="text-base font-bold">{choosing ? 'Choose notifications' : 'Notifications'}</h2>
                 {!choosing && <p className="text-xs text-[var(--muted)]">{unread} unread</p>}
@@ -206,7 +206,7 @@ export default function NotificationDrawer() {
                 <div className="flex items-center gap-2">
                   {(['all', 'unread'] as const).map(f => (
                     <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
-                      className={`option-state px-3 py-1 min-h-11 text-xs font-bold rounded-lg ${filter === f ? '' : 'text-[var(--muted)]'}`}>
+                      className={`option-state px-3 py-1 min-h-11 text-xs font-medium rounded-lg border border-transparent ${filter === f ? '' : 'text-[var(--muted)]'}`}>
                       {f === 'all' ? `All (${notifications.length})` : `Unread (${unread})`}
                     </button>
                   ))}
@@ -215,8 +215,7 @@ export default function NotificationDrawer() {
                   type="button"
                   aria-pressed={groupedView}
                   onClick={() => setGroupedView(prev => !prev)}
-                  className={`option-state px-3 py-1 min-h-11 text-xs font-bold rounded-lg ${groupedView ? '' : 'text-[var(--muted)]'}`}
-                >
+                                    className={`option-state px-3 py-1 min-h-11 text-xs font-medium rounded-lg border border-transparent ${groupedView ? '' : 'text-[var(--muted)]'}`}>
                   Group by type
                 </button>
               </div>

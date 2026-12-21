@@ -37,7 +37,7 @@ export default function OpenAdvancesView({ endDate = '' }: { startDate?: string;
       </p>
       <label className="flex items-center gap-2 text-sm">
         {reportText('r.show', 'Show')}
-        <select aria-label={reportText('r.which-advances', 'Which advances')} value={direction} onChange={e => setDirection(e.target.value as PaymentDirection)} className="px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)]">
+        <select aria-label={reportText('r.which-advances', 'Which advances')} value={direction} onChange={e => setDirection(e.target.value as PaymentDirection)} className="input-field px-2 py-1 border border-[var(--line)] rounded bg-[var(--panel)]">
           <option value="received">{reportText('r.customer-deposits', 'Customer deposits')}</option>
           <option value="made">{reportText('r.vendor-prepayments', 'Vendor prepayments')}</option>
         </select>
@@ -103,7 +103,7 @@ export default function OpenAdvancesView({ endDate = '' }: { startDate?: string;
                 {
                   header: reportText('r.days-waiting', 'Days waiting'),
                   headClassName: 'text-right',
-                  cellProps: (r) => ({ className: `text-right tabular-nums ${r.bucket === '90+' ? 'text-rose-600 font-semibold' : ''}` }),
+                  cellProps: (r) => ({ className: `text-right tabular-nums ${r.bucket === '90+' ? 'text-[var(--neg)] font-semibold' : ''}` }),
                   cell: (r) => r.ageDays,
                 },
               ]}

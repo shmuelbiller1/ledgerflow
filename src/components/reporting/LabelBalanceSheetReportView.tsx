@@ -71,20 +71,20 @@ export default function LabelBalanceSheetReportView() {
       ) : (
         <div className="flex flex-wrap items-end gap-3 text-sm">
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.label', 'Label')}
-            <select value={dimensionId} onChange={e => setPickedDimension(e.target.value)} className={field}>
+            <select value={dimensionId} onChange={e => setPickedDimension(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
               {dimensions.map(d => <option key={d.id} value={d.id}>{displayDimensionName(d)}</option>)}
             </select>
           </label>
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.value', 'Value')}
             {values.length > 0
-              ? <select value={value} onChange={e => setPicked({ dimensionId, value: e.target.value })} className={field}>{values.map(n => <option key={n.id} value={n.id}>{n.description || n.id}</option>)}</select>
-              : <input value={value} onChange={e => setPicked({ dimensionId, value: e.target.value.trim() })} placeholder={reportText('r.the-value-s-code', 'The value\'s code')} className={field} />}
+              ? <select value={value} onChange={e => setPicked({ dimensionId, value: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>{values.map(n => <option key={n.id} value={n.id}>{n.description || n.id}</option>)}</select>
+              : <input value={value} onChange={e => setPicked({ dimensionId, value: e.target.value.trim() })} placeholder={reportText('r.the-value-s-code', 'The value\'s code')} className={['input-field', field].filter(Boolean).join(' ')} />}
           </label>
-          <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.as-of-2', 'As of')}<input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={field} /></label>
+          <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.as-of-2', 'As of')}<input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
         </div>
       )}
       {key && !shown && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
-      {shown?.error && <p role="alert" className="text-sm text-rose-600">{shown.error}</p>}
+      {shown?.error && <p role="alert" className="text-sm text-[var(--neg)]">{shown.error}</p>}
       {report && (
         <div className="overflow-x-auto rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3" data-testid="label-balance-sheet">
           <GroupedRowTable
@@ -118,8 +118,8 @@ export default function LabelBalanceSheetReportView() {
           {report.sheet.isBalanced
             ? <p className="mt-1 text-xs text-[var(--muted)]">{reportText('r.assets-liabilities-equity-for', 'Assets = liabilities + equity for')} <bdi>{valueName}</bdi>.</p>
             : role === 'self-balancing'
-              ? <p role="alert" className="mt-1 text-xs text-rose-600">{reportText('r.this-sheet-does-not-balance-by', 'This sheet does not balance by')} {formatCurrency(report.sheet.totalAssets - report.sheet.totalClaims, currency)}{reportText('r.and-3', ', and')} {dimensionName} {reportText('r.is-self-balancing-some-entries-label-one-side-wi', 'is self-balancing: some entries label one side with')} <bdi>{valueName}</bdi> {reportText('r.and-not-the-other-they-are-listed-in-data-health', 'and not the other (they are listed in Data Health).')}</p>
-              : <p role="status" className="mt-1 text-xs text-amber-700 dark:text-amber-400">{reportText('r.this-sheet-does-not-balance-by', 'This sheet does not balance by')} {formatCurrency(report.sheet.totalAssets - report.sheet.totalClaims, currency)}{reportText('r.some-entries-label-one-side-with', ': some entries label one side with')} <bdi>{valueName}</bdi> {reportText('r.and-not-the-other', 'and not the other.')} {fill(reportText('r.dimension-is-role', '{dimension} is {role}'), { dimension: dimensionName, role: LABEL_ROLES[role].name.toLowerCase() })}{reportText('r.so-that-is-allowed-make-it-self-balancing-in-set', ', so that is allowed; make it self-balancing in Settings → Labels to have it checked.')}</p>}
+              ? <p role="alert" className="mt-1 text-xs text-[var(--neg)]">{reportText('r.this-sheet-does-not-balance-by', 'This sheet does not balance by')} {formatCurrency(report.sheet.totalAssets - report.sheet.totalClaims, currency)}{reportText('r.and-3', ', and')} {dimensionName} {reportText('r.is-self-balancing-some-entries-label-one-side-wi', 'is self-balancing: some entries label one side with')} <bdi>{valueName}</bdi> {reportText('r.and-not-the-other-they-are-listed-in-data-health', 'and not the other (they are listed in Data Health).')}</p>
+              : <p role="status" className="mt-1 text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.this-sheet-does-not-balance-by', 'This sheet does not balance by')} {formatCurrency(report.sheet.totalAssets - report.sheet.totalClaims, currency)}{reportText('r.some-entries-label-one-side-with', ': some entries label one side with')} <bdi>{valueName}</bdi> {reportText('r.and-not-the-other', 'and not the other.')} {fill(reportText('r.dimension-is-role', '{dimension} is {role}'), { dimension: dimensionName, role: LABEL_ROLES[role].name.toLowerCase() })}{reportText('r.so-that-is-allowed-make-it-self-balancing-in-set', ', so that is allowed; make it self-balancing in Settings → Labels to have it checked.')}</p>}
           {(report.notLabelled.lines > 0 || report.notLabelled.openings > 0) && (
             <p className="text-xs text-[var(--muted)]">{report.notLabelled.lines} {reportText('r.lines-with-no', 'lines with no')} {dimensionName} {reportText('r.and', 'and')} {report.notLabelled.openings} {reportText('r.opening-balances-are-in-not-labelled', 'opening balances are in “Not labelled”.')}</p>
           )}

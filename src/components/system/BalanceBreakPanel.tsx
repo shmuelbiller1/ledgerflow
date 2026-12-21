@@ -29,7 +29,7 @@ export default function BalanceBreakPanel() {
   return (
     <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3" aria-labelledby="balance-break">
       <h2 id="balance-break" className="text-sm font-bold flex items-center gap-2 text-[var(--text)]">
-        <Scale size={16} className="text-[var(--brass)]" aria-hidden="true" />
+        <Scale size={16} className="text-[var(--brass-text)]" aria-hidden="true" />
         Since when don&apos;t the books balance?
       </h2>
 
@@ -40,7 +40,7 @@ export default function BalanceBreakPanel() {
         </p>
       ) : (
         <>
-          <p className="text-sm text-amber-700 dark:text-amber-400 flex items-start gap-2">
+          <p className="text-sm text-[var(--warn)] dark:text-[var(--warn)] flex items-start gap-2">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
             <span>
               The books stopped balancing on <strong>{result.firstUnbalancedDate}</strong>

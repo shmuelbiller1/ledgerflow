@@ -34,7 +34,7 @@ export default function TaxExemptionNotice({ customer, date, charging, onNoTax, 
   if (!found) return suggestion;
   const { state, certificate } = found;
   if (state === 'expired') {
-    return <><p role="status" className="text-xs text-amber-600">Their tax exemption certificate {certificate.number} ran out on {certificate.expires}: tax is charged until a new one comes in.</p>{suggestion}</>;
+    return <><p role="status" className="text-xs text-[var(--warn)]">Their tax exemption certificate {certificate.number} ran out on {certificate.expires}: tax is charged until a new one comes in.</p>{suggestion}</>;
   }
   return (
     <><p role="status" className="text-xs text-[var(--muted)]">

@@ -17,7 +17,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
           <div className="lg:col-span-5 space-y-6">
             <div className="ledger-card p-6 space-y-6">
               <div className="flex items-center gap-3 border-b border-[var(--line)] pb-4">
-                <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                <div className="p-2 bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg">
                   <Play aria-hidden="true" size={18} />
                 </div>
                 <div>
@@ -37,7 +37,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                       setSandboxStatus(null);
                       setSandboxLatency(null);
                     }}
-                    className="w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl p-3 text-xs font-bold font-mono focus:ring-1 focus:ring-slate-950 focus:outline-none"
+                    className="input-field w-full bg-[var(--ink)] border border-[var(--line)] rounded-xl p-3 text-xs font-bold font-mono focus:ring-1 focus:ring-[var(--line)] focus:outline-none"
                   >
                     <option value="GET_v1_status">GET /api/v1/status (Verify Core Gateway Status)</option>
                     <option value="GET_v1_workspaces">GET /api/v1/workspaces (Query Tenant Profiles)</option>
@@ -66,33 +66,27 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
               </div>
 
               {/* Credentials auth select */}
-              <div role="group" aria-labelledby={`${formId}-auth`} className="space-y-3 p-4 bg-[var(--ink)] border border-slate-150 rounded-xl">
-                <div id={`${formId}-auth`} className="text-xs font-black uppercase tracking-wider text-slate-600 block">Security Authentication Identity</div>
+              <div role="group" aria-labelledby={`${formId}-auth`} className="space-y-3 p-4 bg-[var(--ink)] border border-[var(--line)] rounded-xl">
+                <div id={`${formId}-auth`} className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)] block">Security Authentication Identity</div>
                 <div className="flex gap-2.5">
                   <button
                     onClick={() => setSandboxCredType('session')}
                     aria-pressed={sandboxCredType === 'session'}
-                    className={cn(
-                      "flex-1 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border cursor-pointer text-center",
-                      sandboxCredType === 'session' ? "bg-slate-950 text-white border-slate-950" : "bg-[var(--surface)] text-[var(--text)] border-[var(--line)] hover:bg-[var(--ink)]"
-                    )}
+                    className="option-state flex-1 min-h-11 px-3 py-1.5 rounded-lg text-xs font-medium uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--ink)] cursor-pointer text-center"
                   >
                     Active Admin JWT Session
                   </button>
                   <button
                     aria-pressed={sandboxCredType === 'key'}
                     onClick={() => setSandboxCredType('key')}
-                    className={cn(
-                      "flex-1 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider border cursor-pointer text-center",
-                      sandboxCredType === 'key' ? "bg-slate-950 text-white border-slate-950" : "bg-[var(--surface)] text-[var(--text)] border-[var(--line)] hover:bg-[var(--ink)]"
-                    )}
+                    className="option-state flex-1 min-h-11 px-3 py-1.5 rounded-lg text-xs font-medium uppercase tracking-wider border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--ink)] cursor-pointer text-center"
                   >
                     API Bearer Key
                   </button>
                 </div>
 
                 {sandboxEndpoint === 'POST_ledger_match' && <p className="text-xs text-[var(--muted)]">Ledger matching requires a signed-in session; developer API keys are not supported on this route.</p>}
-                {sandboxEndpoint === 'GET_v1_metrics' && <p role="note" className="text-xs text-amber-700">Figures come from posted entries in your book currency; one the books cannot support is null, not estimated. netOperatingCashFlowCents is net income (revenue minus expenses), not a cash-flow statement.</p>}
+                {sandboxEndpoint === 'GET_v1_metrics' && <p role="note" className="text-xs text-[var(--warn)]">Figures come from posted entries in your book currency; one the books cannot support is null, not estimated. netOperatingCashFlowCents is net income (revenue minus expenses), not a cash-flow statement.</p>}
                 {sandboxCredType === 'key' && (
                   <div className="space-y-2 pt-2">
                     <label htmlFor={`${formId}-sandbox-key`} className="text-xs font-semibold">Full API key (ID and secret)</label>
@@ -103,7 +97,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                       value={sandboxSelectedKey}
                       onChange={e => setSandboxSelectedKey(e.target.value)}
                       placeholder="KeyID.SecretKey"
-                      className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-xs font-mono focus:outline-none"
+                      className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-lg px-2.5 py-1.5 text-xs font-mono focus:outline-none"
                     />
                     <p className="text-xs text-[var(--muted)]">Paste the complete key you saved when it was created. Saved key IDs alone cannot authenticate. The key stays in this page's memory and is not included in the examples below.</p>
                   </div>
@@ -112,7 +106,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
 
               {/* Dynamic input blocks based on active endpoint path selection */}
               <div className="space-y-4 pt-2 border-t border-[var(--line)]">
-                <h4 className="text-xs font-extrabold uppercase text-slate-450 tracking-widest">Aperiodic Scope Parameters</h4>
+                <h4 className="text-xs font-extrabold uppercase text-[var(--faint)] tracking-widest">Aperiodic Scope Parameters</h4>
 
                 {/*
                   A registered command has a schema, so its fields come from that schema: required first,
@@ -138,7 +132,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                             type="date"
                             value={fieldDate}
                             onChange={(e) => setFieldDate(e.target.value)}
-                            className="w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-950"
+                            className="input-field w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--line)]"
                           />
                         </Labelled>
                       </div>
@@ -148,7 +142,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                             type="number"
                             value={fieldAmountCents}
                             onChange={(e) => setFieldAmountCents(Number.parseFloat(e.target.value) || 0)}
-                            className="w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-950 font-mono"
+                            className="input-field w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--line)] font-mono"
                           />
                         </Labelled>
                       </div>
@@ -161,7 +155,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                           value={fieldDesc}
                           onChange={(e) => setFieldDesc(e.target.value)}
                           placeholder="e.g. AWS S3 Storage Billing Tier"
-                          className="w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none focus:ring-1 focus:ring-slate-950"
+                          className="input-field w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none focus:ring-1 focus:ring-[var(--line)]"
                         />
                       </Labelled>
                     </div>
@@ -171,7 +165,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                         <label htmlFor={`${formId}-idempotency`} className="text-xs font-black uppercase text-[var(--muted)]">Idempotency Cryptic Key</label>
                         <button
                           onClick={() => setFieldIdempotencyKey("lf_idem_" + crypto.randomUUID())}
-                          className="text-xs font-bold text-indigo-600 hover:underline bg-transparent border-0 cursor-pointer"
+                          className="text-xs font-bold text-[var(--brass-text)] hover:underline bg-transparent border-0 cursor-pointer"
                         >
                           Regenerate
                         </button>
@@ -181,13 +175,13 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                         type="text"
                         value={fieldIdempotencyKey}
                         onChange={(e) => setFieldIdempotencyKey(e.target.value)}
-                        className="w-full text-xs font-mono p-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-md focus:outline-none focus:ring-1 focus:ring-slate-950"
+                        className="input-field w-full text-xs font-mono p-1.5 bg-[var(--surface)] border border-[var(--line)] rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--line)]"
                       />
                     </div>
 
                     <div className="flex items-center justify-between p-1">
                       <div className="flex flex-col">
-                        <span className="text-xs font-bold text-slate-700">Dry-Run Mode</span>
+                        <span className="text-xs font-bold text-[var(--text)]">Dry-Run Mode</span>
                         <span className="text-xs text-[var(--muted)]">Validate values without storage commit.</span>
                       </div>
                       <input
@@ -195,7 +189,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                         type="checkbox"
                         checked={fieldDryRun}
                         onChange={(e) => setFieldDryRun(e.target.checked)}
-                        className="w-4 h-4 rounded text-slate-950 focus:ring-slate-950"
+                        className="w-4 h-4 rounded text-[var(--text)] focus:ring-[var(--line)]"
                       />
                     </div>
                   </div>
@@ -210,7 +204,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                           type="text"
                           value={fieldCOAName}
                           onChange={(e) => setFieldCOAName(e.target.value)}
-                          className="w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-slate-950 focus:outline-none"
+                          className="input-field w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-none"
                         />
                       </Labelled>
                     </div>
@@ -220,7 +214,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                           <select
                             value={fieldCOAType}
                             onChange={(e) => setFieldCOAType(e.target.value)}
-                            className="w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none font-sans"
+                            className="input-field w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none font-sans"
                           >
                             <option value="asset">Asset (Liquid/Tangible)</option>
                             <option value="liability">Liability (Leases/Payable)</option>
@@ -237,7 +231,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                             value={fieldCOACode}
                             onChange={(e) => setFieldCOACode(e.target.value)}
                             placeholder="e.g. 5230"
-                            className="w-full text-xs font-mono p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none focus:ring-1"
+                            className="input-field w-full text-xs font-mono p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none focus:ring-1"
                           />
                         </Labelled>
                       </div>
@@ -248,14 +242,14 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                 {/* POST PROJECT inputs */}
                 {sandboxEndpoint === 'POST_v1_projects' && (
                   <div className="space-y-3 animate-in fade-in duration-150">
-                    <p role="note" className="text-xs text-amber-700">This creates a real project. Send an Idempotency-Key header: a retry with the same key returns the first project instead of making another.</p>
+                    <p role="note" className="text-xs text-[var(--warn)]">This creates a real project. Send an Idempotency-Key header: a retry with the same key returns the first project instead of making another.</p>
                     <div className="space-y-1">
                       <Labelled labelClassName="text-xs font-black uppercase text-[var(--muted)]" label="Venture/Project Name">
                         <input
                           type="text"
                           value={fieldProjectName}
                           onChange={(e) => setFieldProjectName(e.target.value)}
-                          className="w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-slate-950 focus:outline-none"
+                          className="input-field w-full text-xs font-semibold p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-none"
                         />
                       </Labelled>
                     </div>
@@ -266,7 +260,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                           value={fieldProjectCode}
                           onChange={(e) => setFieldProjectCode(e.target.value)}
                           placeholder="INT-PHX-11"
-                          className="w-full text-xs font-mono p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none"
+                          className="input-field w-full text-xs font-mono p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:outline-none"
                         />
                       </Labelled>
                     </div>
@@ -281,7 +275,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                         <label htmlFor={`${formId}-descriptions`} className="text-xs font-black uppercase text-[var(--muted)]">Descriptions feedstock array (one-per-line)</label>
                         <span className={cn(
                           "text-xs font-semibold px-1.5 rounded",
-                          sandboxEndpoint === 'POST_v1_brain_classify_batch' ? "bg-purple-50 text-purple-650" : "bg-emerald-50 text-[#228B22]"
+                          sandboxEndpoint === 'POST_v1_brain_classify_batch' ? "bg-[var(--brass-soft)] text-[var(--brass-text)]" : "bg-[var(--pos)]/10 text-[var(--muted)]"
                         )}>
                           {sandboxEndpoint === 'POST_v1_brain_classify_batch' ? `${BRAND_NAME} AI engine` : "Bayesian matching pipeline"}
                         </span>
@@ -291,7 +285,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                         rows={4}
                         value={fieldMatchDesc}
                         onChange={(e) => setFieldMatchDesc(e.target.value)}
-                        className="w-full font-mono text-xs p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-slate-950 focus:outline-none"
+                        className="input-field w-full font-mono text-xs p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-none"
                         placeholder={sandboxEndpoint === 'POST_v1_brain_classify_batch' ? "Google Workspace Subscription\nUber Trip Ride NY\nRent Office Suite 12\nHardware Store Staples" : "Uber trip ride...\nAWS Web Services"}
                       />
                     </div>
@@ -304,14 +298,14 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                     <div className="space-y-1">
                       <div className="flex justify-between items-center">
                         <label htmlFor={`${formId}-prompt`} className="text-xs font-black uppercase text-[var(--muted)]">Cognitive Prompt Directive</label>
-                        <span className="text-xs text-[#800080] font-semibold bg-purple-50 px-1.5 rounded">{BRAND_NAME} AI Model</span>
+                        <span className="text-xs text-[var(--muted)] font-semibold bg-[var(--brass-soft)] px-1.5 rounded">{BRAND_NAME} AI Model</span>
                       </div>
                       <textarea
                         id={`${formId}-prompt`}
                         rows={4}
                         value={fieldAIPrompt}
                         onChange={(e) => setFieldAIPrompt(e.target.value)}
-                        className="w-full text-xs p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-slate-950 focus:outline-none"
+                        className="input-field w-full text-xs p-2 bg-[var(--surface)] border border-[var(--line)] rounded-lg focus:ring-1 focus:ring-[var(--line)] focus:outline-none"
                         placeholder="Provide details..."
                       />
                     </div>
@@ -332,7 +326,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                 onClick={runSandboxRequest}
                 hidden={sandboxEndpoint.startsWith('COMMAND_')}
                 disabled={sandboxLoading}
-                className="w-full py-3.5 bg-slate-950 text-white font-black uppercase tracking-wider text-xs rounded-xl hover:bg-slate-800 disabled:bg-slate-300 transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer hover:scale-[1.01]"
+                className="w-full py-3.5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] font-black uppercase tracking-wider text-xs rounded-xl hover:brightness-95 disabled:bg-[var(--muted)] transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer hover:scale-[1.01]"
                aria-label={sandboxLoading ? 'Sending API request' : 'Execute aperiodic API query'}>
                 {sandboxLoading ? (
                   <>
@@ -354,32 +348,32 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
             <div className="ledger-card p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
                 <div className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-slate-900"></div>
+                  <div className="w-1.5 h-1.5 rounded-full bg-[var(--surface)]"></div>
                   <h4 className="font-header font-bold text-sm text-[var(--text)]">Dynamic Client SDK Generator</h4>
                 </div>
                 <div className="flex bg-[var(--ink)] rounded-lg p-0.5 border border-[var(--line)] gap-1">
                   <button
                     onClick={() => setSandboxLang('curl')}
-                    className={cn("px-2.5 py-1 text-xs font-bold rounded-md cursor-pointer", sandboxLang === 'curl' ? "bg-[var(--surface)] text-slate-950 shadow-3xs" : "text-[var(--muted)]")}
+                    className={cn("px-2.5 py-1 text-xs font-bold rounded-md cursor-pointer", sandboxLang === 'curl' ? "bg-[var(--surface)] text-[var(--text)] shadow-3xs" : "text-[var(--muted)]")}
                   >
                     cURL
                   </button>
                   <button
                     onClick={() => setSandboxLang('python')}
-                    className={cn("px-2.5 py-1 text-xs font-bold rounded-md cursor-pointer", sandboxLang === 'python' ? "bg-[var(--surface)] text-slate-950 shadow-3xs" : "text-[var(--muted)]")}
+                    className={cn("px-2.5 py-1 text-xs font-bold rounded-md cursor-pointer", sandboxLang === 'python' ? "bg-[var(--surface)] text-[var(--text)] shadow-3xs" : "text-[var(--muted)]")}
                   >
                     Python
                   </button>
                   <button
                     onClick={() => setSandboxLang('node')}
-                    className={cn("px-2.5 py-1 text-xs font-bold rounded-md cursor-pointer", sandboxLang === 'node' ? "bg-[var(--surface)] text-slate-950 shadow-3xs" : "text-[var(--muted)]")}
+                    className={cn("px-2.5 py-1 text-xs font-bold rounded-md cursor-pointer", sandboxLang === 'node' ? "bg-[var(--surface)] text-[var(--text)] shadow-3xs" : "text-[var(--muted)]")}
                   >
                     Node.js
                   </button>
                 </div>
               </div>
 
-              <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-4 overflow-x-auto border border-[#292E42] relative select-all">
+              <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-4 overflow-x-auto border border-[var(--code-bg-hover)] relative select-all">
                 <button
                   onClick={() => {
                     const el = document.getElementById('playground_snippet_text');
@@ -387,7 +381,7 @@ export function ApiHubSandbox({ model }: { model: ReturnType<typeof useApiHubMod
                       void copyWithFeedback(el.innerText, 'Generated SDK segment copied to clipboard!');
                     }
                   }}
-                  className="absolute top-2.5 right-2.5 py-1 px-2.5 bg-[#24283B] text-[#9ECE6A] text-xs rounded hover:bg-[#2F3549] cursor-pointer flex items-center gap-1 border-0"
+                  className="absolute top-2.5 right-2.5 py-1 px-2.5 bg-[var(--code-bg)] text-[var(--code-string)] text-xs rounded hover:bg-[var(--code-bg-hover)] cursor-pointer flex items-center gap-1 border-0"
                 >
                   <Copy aria-hidden="true" size={10} /> Copier
                 </button>
@@ -434,7 +428,7 @@ fetch(url, {
             <div className="ledger-card p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
                 <div className="flex items-center gap-2">
-                  <Database aria-hidden="true" size={16} className="text-slate-450" />
+                  <Database aria-hidden="true" size={16} className="text-[var(--faint)]" />
                   <span className="font-header font-bold text-sm text-[var(--text)]">Integrity Engine Response Buffer</span>
                 </div>
 
@@ -442,8 +436,8 @@ fetch(url, {
                   <div className="flex items-center gap-3">
                     <span className="text-xs text-[var(--muted)] font-mono font-bold uppercase">Latency: <strong className="text-[var(--text)]">{sandboxLatency} ms</strong></span>
                     <span className={cn(
-                      "px-2 px-1 py-0.5 rounded-md text-xs font-black tracking-wider uppercase font-mono text-white",
-                      (sandboxStatus === -1 || (sandboxStatus >= 200 && sandboxStatus < 300)) ? "bg-emerald-500" : "bg-rose-500"
+                      "px-2 px-1 py-0.5 rounded-md text-xs font-black tracking-wider uppercase font-mono",
+                      (sandboxStatus === -1 || (sandboxStatus >= 200 && sandboxStatus < 300)) ? "bg-[var(--pos)] text-[var(--on-pos)]" : "bg-[var(--neg)] text-[var(--on-neg)]"
                     )}>
                       {sandboxStatus === 0 ? 'No response' : sandboxStatus === -1 ? 'HTTP 2xx (exact status unavailable)' : `Status ${sandboxStatus}`}
                     </span>
@@ -454,28 +448,28 @@ fetch(url, {
               {!sandboxLoading && sandboxResult == null && (
                 <div className="p-4 md:p-8 text-center text-[var(--muted)] italic text-xs space-y-2 border border-dashed border-[var(--line)] bg-[var(--ink)]/50 rounded-xl">
                   <p>Execute an API query inside the left configuration deck to view operational responses in real-time.</p>
-                  <p className="text-xs text-slate-350 font-mono">Responses and refusals appear here after the request completes.</p>
+                  <p className="text-xs text-[var(--faint)] font-mono">Responses and refusals appear here after the request completes.</p>
                 </div>
               )}
 
               {sandboxLoading && (
                 <div className="p-12 text-center border border-[var(--line)] bg-[var(--ink)]/20 rounded-xl flex flex-col items-center justify-center space-y-4 animate-in fade-in">
-                  <RefreshCw aria-hidden="true" size={24} className="animate-spin text-slate-550" />
+                  <RefreshCw aria-hidden="true" size={24} className="animate-spin text-[var(--muted)]" />
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-slate-700">Inquiring Integrity Ledger Gateways...</p>
-                    <p className="text-xs text-slate-450">Waiting for the server response</p>
+                    <p className="text-xs font-bold text-[var(--text)]">Inquiring Integrity Ledger Gateways...</p>
+                    <p className="text-xs text-[var(--faint)]">Waiting for the server response</p>
                   </div>
                 </div>
               )}
 
               {sandboxResult != null && (
                 <div className="space-y-2.5 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                  <div className="bg-[#1A1B26] text-[#A9B1D6] rounded-xl p-4 border border-[#292E42] max-h-[350px] overflow-y-auto select-all relative">
+                  <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-xl p-4 border border-[var(--code-bg-hover)] max-h-[350px] overflow-y-auto select-all relative">
                     <button
                       onClick={() => {
                         void copyWithFeedback(JSON.stringify(sandboxResult, null, 2), 'Response JSON copied to clipboard!');
                       }}
-                      className="absolute top-2.5 right-2.5 py-1 px-2.5 bg-[#24283B] text-[#7AA2F7] text-xs rounded hover:bg-[#2F3549] cursor-pointer border-0"
+                      className="absolute top-2.5 right-2.5 py-1 px-2.5 bg-[var(--code-bg)] text-[var(--code-fg)] text-xs rounded hover:bg-[var(--code-bg-hover)] cursor-pointer border-0"
                     >
                       Copy JSON
                     </button>

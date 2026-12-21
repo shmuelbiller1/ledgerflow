@@ -121,7 +121,7 @@ export function RegisteredReportView({
       <div
         role="alert"
         dir={isRtl ? 'rtl' : 'ltr'}
-        className="rounded-lg border border-red-300 bg-red-50/40 p-4 text-sm text-red-700"
+        className="rounded-lg border border-[var(--neg)]/30 bg-[var(--neg)]/10 p-4 text-sm text-[var(--neg)]"
       >
         {errorMessage}
       </div>
@@ -215,7 +215,7 @@ export function RegisteredReportView({
       </header>
 
       {exportError ? (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="text-xs text-[var(--neg)]">
           {exportError}
         </p>
       ) : null}

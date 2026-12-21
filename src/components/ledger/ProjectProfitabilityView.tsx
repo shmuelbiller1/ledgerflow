@@ -68,7 +68,7 @@ export default function ProjectProfitabilityView({ transactions, formatCurrency 
           { header: netLabel, align: 'right', cell: r => formatCurrency(r.net) },
           { header: marginLabel, align: 'right', cell: r => margin(r.net, r.income) },
         ]} />
-      {rows.length > 10 && <button type="button" className="min-h-11 rounded border px-3" aria-pressed={showAll} onClick={() => setShowAll(!showAll)}>
+      {rows.length > 10 && <button type="button" className="option-state min-h-11 rounded-lg border border-[var(--line)] px-3" aria-pressed={showAll} onClick={() => setShowAll(!showAll)}>
         {showAll ? reportText('r.show-top-ten', 'Chart the top 10') : fill(reportText('r.chart-all-projects', 'Chart all {count} projects'), { count: rows.length })}</button>}
       <ChartFrame title={reportText('r.project-chart', 'Project income, expenses and margin')} rows={chart} series={series} currency={currency}>
         {({ rows: visible, hidden }) => <div dir="ltr" className="h-full"><ResponsiveContainer width="100%" height="100%">

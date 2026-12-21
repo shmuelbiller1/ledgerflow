@@ -134,7 +134,7 @@ export default function YearEndPackView({ selectedYear }: { selectedYear?: numbe
           {entry.reportId && reportWords[entry.reportId]
             ? <span data-print-hide>{entry.reportId === 'month-end-close'
               // the month-end close is its own screen, not a report (Gitar on #927)
-              ? <button type="button" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline" onClick={() => useUIStore.getState().setActiveTab('month-end-close')}>{reportWords[entry.reportId]}</button>
+              ? <button type="button" className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => useUIStore.getState().setActiveTab('month-end-close')}>{reportWords[entry.reportId]}</button>
               : <CloseReportLink report={entry.reportId} label={reportWords[entry.reportId]} endDate={entry.id === 'profit-and-loss' ? undefined : pack.endDate} />}</span>
             : null}
         </div>
@@ -183,7 +183,7 @@ export default function YearEndPackView({ selectedYear }: { selectedYear?: numbe
                 const next = Number(event.target.value);
                 if (Number.isFinite(next) && next >= 1900 && next <= 2200) setYear(Math.trunc(next));
               }}
-              className="w-24 min-h-11 rounded-lg border border-[var(--border)] bg-transparent px-2 py-1"
+              className="input-field w-24 min-h-11 rounded-lg border border-[var(--border)] bg-transparent px-2 py-1"
               aria-label={reportText('r.ye-year-of-the-pack', 'Year the pack covers')}
             />
           </label>
@@ -197,7 +197,7 @@ export default function YearEndPackView({ selectedYear }: { selectedYear?: numbe
         </div>
       </div>
 
-      <p data-year-end-checks role={balanced ? undefined : 'alert'} className={`rounded-lg border px-3 py-2 text-sm ${balanced ? 'border-[var(--border)]' : 'border-red-400'}`}>
+      <p data-year-end-checks role={balanced ? undefined : 'alert'} className={`rounded-lg border px-3 py-2 text-sm ${balanced ? 'border-[var(--border)]' : 'border-[var(--neg)]/30'}`}>
         {checksText}
       </p>
 

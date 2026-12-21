@@ -97,7 +97,7 @@ export default function CustomerPortalPage() {
       <div className="max-w-3xl mx-auto space-y-6">
         {error ? (
           <div role="alert" className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" aria-hidden="true" />
+            <AlertCircle className="w-5 h-5 text-[var(--neg)] shrink-0" aria-hidden="true" />
             <div>
               <h1 className="text-lg font-bold">Your invoices</h1>
               <p className="text-sm text-[var(--muted)] mt-1">{error}</p>
@@ -142,11 +142,7 @@ export default function CustomerPortalPage() {
                     type="button"
                     onClick={() => setFilter(key)}
                     aria-pressed={filter === key}
-                    className={`min-h-11 px-3 rounded-lg text-xs font-semibold border ${
-                      filter === key
-                        ? 'bg-[var(--text)] text-[var(--surface)] border-[var(--text)]'
-                        : 'bg-[var(--surface)] text-[var(--text)] border-[var(--line)]'
-                    }`}
+                    className="option-state min-h-11 px-3 rounded-lg text-xs font-medium border border-[var(--line)] bg-[var(--surface)] text-[var(--text)] hover:bg-[var(--elevated)]"
                   >
                     {label}
                   </button>
@@ -175,9 +171,9 @@ columns={[
 { header: "Due", headClassName: "p-3", className: "p-3 tabular-nums", cell: inv => (inv.dueDate) },
 { header: "Total", headClassName: "p-3 text-right", className: "p-3 text-right tabular-nums", cell: inv => (formatCurrency(inv.totalCents, inv.currency)) },
 { header: "Still due", headClassName: "p-3 text-right", className: "p-3 text-right tabular-nums", cell: inv => (formatCurrency(inv.dueCents, inv.currency)) },
-{ header: "Status", headClassName: "p-3", cellProps: inv => ({ "className": `p-3 ${inv.status === 'overdue' ? 'text-rose-600 font-semibold' : inv.status === 'paid' ? 'text-[var(--muted)]' : ''}` }), cell: inv => (STATUS[inv.status]) },
+{ header: "Status", headClassName: "p-3", cellProps: inv => ({ "className": `p-3 ${inv.status === 'overdue' ? 'text-[var(--neg)] font-semibold' : inv.status === 'paid' ? 'text-[var(--muted)]' : ''}` }), cell: inv => (STATUS[inv.status]) },
 { header: <span className="sr-only">Open</span>, headClassName: "p-3", className: "p-3", cell: inv => (inv.payPath && (
-                            <a href={inv.payPath} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap">
+                            <a href={inv.payPath} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline whitespace-nowrap">
                               {inv.status === 'paid' ? 'View' : 'View and pay'}<span className="sr-only"> invoice {inv.number}</span>
                             </a>
                           )) }
@@ -206,7 +202,7 @@ columns={[
                       { header: "Amount", align: 'right', className: "p-3 tabular-nums", headClassName: "p-3", cell: (q) => formatCurrency(q.amountCents, q.currency || data.currency) },
                       { header: "Status", className: "p-3", headClassName: "p-3", cell: (q) => QUOTE_STATE[q.state] },
                       { header: <span className="sr-only">Accept</span>, className: "p-3", headClassName: "p-3", cell: (q) => q.canAccept && q.signToken && (
-                              <a href={`/e/${encodeURIComponent(q.signToken)}`} className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap">
+                              <a href={`/e/${encodeURIComponent(q.signToken)}`} className="font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline whitespace-nowrap">
                                 Review and accept<span className="sr-only"> quote {q.number}</span>
                               </a>
                             ) },

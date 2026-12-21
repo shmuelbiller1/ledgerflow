@@ -91,17 +91,17 @@ export default function LabelProfitReportView() {
       ) : (
         <div className="flex flex-wrap items-end gap-3 text-sm">
           <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.label', 'Label')}
-            <select value={dimensionId} onChange={e => setPicked(e.target.value)} className={field}>
+            <select value={dimensionId} onChange={e => setPicked(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
               {dimensions.map(d => <option key={d.id} value={d.id}>{displayDimensionName(d)}</option>)}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={field} /></label>
-          <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={field} /></label>
+          <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.from', 'From')}<input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
+          <label className="flex flex-col gap-1 text-[var(--muted)]">{reportText('r.to', 'To')}<input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
         </div>
       )}
-      {startDate > endDate && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
+      {startDate > endDate && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
       {key && !shown && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
-      {shown?.error && <p role="alert" className="text-sm text-rose-600">{shown.error}</p>}
+      {shown?.error && <p role="alert" className="text-sm text-[var(--neg)]">{shown.error}</p>}
       {report && report.columns.length === 0 && <ReportEmptyState
         title={reportText('r.no-income-or-costs-in-this-period', 'No income or costs in this period.')}
         description={reportText('r.choose-another-period-or-tag-lines-with-this-label', 'Choose another period, or put this label on the lines that carry the income and costs.')}

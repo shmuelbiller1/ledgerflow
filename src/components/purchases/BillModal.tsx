@@ -132,7 +132,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
   const formRef = useRef<HTMLFormElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fieldError = (id: string) => fieldErrors[id]
-    ? <p id={`${id}-error`} role="alert" className="text-xs text-rose-600 dark:text-rose-400 mt-1">{fieldErrors[id]}</p>
+    ? <p id={`${id}-error`} role="alert" className="text-xs text-[var(--neg)] mt-1">{fieldErrors[id]}</p>
     : null;
   const showFieldError = (id: string, message: string) => {
     setFieldErrors(prev => ({ ...prev, [id]: message }));
@@ -381,23 +381,23 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={requestClose}
-        className="absolute inset-0 bg-zinc-900/40 backdrop-blur-sm"
+        className="absolute inset-0 bg-[var(--surface)]/40 backdrop-blur-sm"
       />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
-        className="relative w-full max-w-4xl bg-[var(--surface)] rounded-2xl sm:rounded-[32px] shadow-2xl border border-[var(--line)] overflow-hidden flex flex-col max-h-[96dvh] sm:max-h-[90dvh]"
+        className="relative w-full max-w-4xl bg-[var(--surface)] rounded-2xl sm:rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden flex flex-col max-h-[96dvh] sm:max-h-[90dvh]"
       >
         <div className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/50">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-zinc-900 text-white rounded-[32px] flex items-center justify-center shadow-xl shadow-zinc-900/20">
+            <div className="w-12 h-12 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-center shadow-xl shadow-zinc-900/20">
               <CreditCard size={24} />
             </div>
             <div>
               <h2 id={titleId} className="text-2xl font-black text-[var(--text)] tracking-tight">{editingExisting ? `Edit bill ${bill.number || ''}`.trim() : 'Record New Bill'}</h2>
-              <p className="text-xs text-zinc-500 font-bold uppercase tracking-widest">Purchases & Payables</p>
+              <p className="text-xs text-[var(--muted)] font-bold uppercase tracking-widest">Purchases & Payables</p>
             </div>
           </div>
           <button aria-label="Close" title="Close" onClick={requestClose} className="min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-[var(--elevated)] rounded-full transition-colors text-[var(--muted)]"><X size={24} /></button>
@@ -433,7 +433,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 aria-describedby={fieldErrors['bill-vendor'] ? 'bill-vendor-error' : undefined}
                 value={bill.vendorId || ''}
                 onChange={(e) => handleVendorSelect(e.target.value)}
-                className="w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+                className="input-field w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
               >
                 <option value="">Select Vendor</option>
                 {safeVendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
@@ -449,7 +449,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 aria-describedby={fieldErrors['bill-date'] ? 'bill-date-error' : undefined}
                 value={bill.date}
                 onChange={(e) => setBill({ ...bill, date: e.target.value, ...followedDue(e.target.value, usualDueDays) })}
-                className="w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+                className="input-field w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
               />{fieldError('bill-date')}
             </div>
             <div className="space-y-2">
@@ -462,7 +462,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 aria-describedby={fieldErrors['bill-due-date'] ? 'bill-due-date-error' : undefined}
                 value={bill.dueDate}
                 onChange={(e) => { setDueTyped(true); setBill({ ...bill, dueDate: e.target.value }); }}
-                className="w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+                className="input-field w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
               />{fieldError('bill-due-date')}
               {usualDueDays !== null && !dueTyped && bill.dueDate === addCalendarDays(bill.date || '', usualDueDays) && <p className="text-xs text-[var(--muted)]">{usualDueDays === 0 ? 'Due on the bill date, like this vendor\'s last bill' : `${usualDueDays} days after the bill date, like this vendor's last bill`}</p>}
             </div>
@@ -512,7 +512,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             <div className="space-y-2">
               <label htmlFor="bill-tax-code" className="micro-label">Tax</label>
               <select id="bill-tax-code" value={bill.taxCodeId || ''} onChange={(e) => { defaults.markTax(); setBill({ ...bill, taxCodeId: e.target.value || undefined }); }}
-                className="w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] outline-none font-bold">
+                className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-bold">
                 <option value="">No tax</option>
                 {purchaseCodes.map(c => <option key={c.id} value={c.id}>{c.name}{c.treatment !== 'standard' ? ` (${TAX_TREATMENTS[c.treatment]})` : ''}</option>)}
               </select>
@@ -543,7 +543,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                   aria-describedby={fieldErrors['bill-number'] ? 'bill-number-error' : undefined}
                   value={bill.number}
                   onChange={(e) => setBill({ ...bill, number: e.target.value })}
-                  className="w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-mono font-bold"
+                  className="input-field w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-mono font-bold"
                 />{fieldError('bill-number')}
               </div>
               <div className="space-y-2">
@@ -556,7 +556,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                   disabled={statusLockedToPending || bill.status === 'paid'}
                   title={statusLockedToPending ? 'Held for approval: an owner or accountant decides it' : undefined}
                   onChange={(e) => setBill({ ...bill, status: e.target.value as Bill['status'] })}
-                  className="w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold"
+                  className="input-field w-full min-h-11 px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold"
                 >
                   <option value="pending">Pending</option>
                   <option value="unpaid">Unpaid</option>
@@ -572,7 +572,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 <label htmlFor="bill-repeat" className="micro-label">Repeat</label>
                 {/* BE-08: a draft copy of this bill is made on each date, to check and save */}
                 <select id="bill-repeat" value={repeat} onChange={e => setRepeat(e.target.value as typeof repeat)}
-                  className="w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] focus:ring-2 focus:ring-zinc-900 outline-none font-bold">
+                  className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none font-bold">
                   <option value="">Doesn't repeat</option>
                   <option value="weekly">Every week</option>
                   <option value="monthly">Every month</option>
@@ -587,7 +587,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 <label htmlFor="bill-currency" className="micro-label">Currency</label>
                 <select id="bill-currency" value={billCurrency}
                   onChange={(e) => setBill({ ...bill, currency: e.target.value, exchangeRate: e.target.value === workspaceCurrency ? 1 : bill.exchangeRate })}
-                  className="w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] outline-none font-bold">
+                  className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-bold">
                   {documentCurrencies(workspaceCurrency, billCurrency, [...storeBills, ...safeVendors]).map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
@@ -596,7 +596,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                   <label htmlFor="bill-exchange-rate" className="micro-label">1 {billCurrency} = ? {workspaceCurrency}</label>
                   <input id="bill-exchange-rate" type="number" step="any" min="0.0000000001" value={bill.exchangeRate || 1}
                     onChange={(e) => { setRateTyped(true); const rate = Number.parseFloat(e.target.value || '1'); setBill({ ...bill, exchangeRate: rate, metadata: { ...bill.metadata, rateUsed: { rate, date: bill.date || getLocalDateISO(), source: 'typed' } } }); }}
-                    className="w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-[32px] outline-none font-bold" />
+                    className="input-field w-full px-5 py-3.5 bg-[var(--ink)] border border-[var(--line)] rounded-xl outline-none font-bold" />
                   {rateNote && <p role="status" className="text-xs text-[var(--muted)] px-2">{rateNote}</p>}
                 </div>
               )}
@@ -611,7 +611,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                     value={memo}
                     onChange={(e) => setMemo(e.target.value)}
                     placeholder="Notes about this bill..."
-                    className="w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-zinc-900 outline-none resize-none h-24"
+                    className="input-field w-full px-4 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:ring-2 focus:ring-[var(--line)] outline-none resize-none h-24"
                   />
                 </div>
               </div>
@@ -666,7 +666,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
             <button
               type="button"
               onClick={requestClose}
-              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] font-medium uppercase tracking-wider text-xs hover:bg-[var(--ink)] transition-all"
+              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--ink)] transition-all"
              aria-label="Cancel">
               Cancel
             </button>
@@ -675,7 +675,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               disabled={isSubmitting}
               onClick={(e) => handleAction(e, 'draft')}
               loadingText="Saving..."
-              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] font-medium uppercase tracking-wider text-xs hover:bg-[var(--elevated)] transition-all flex items-center justify-center gap-2"
+              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--elevated)] transition-all flex items-center justify-center gap-2"
             >
               Save Draft
             </AsyncButton>
@@ -684,7 +684,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
               disabled={isSubmitting}
               onClick={(e) => handleAction(e, 'pending')}
               loadingText="Saving..."
-              className="min-h-11 px-4 sm:px-6 py-3 bg-zinc-900 text-white rounded-[32px] font-medium uppercase tracking-wider text-xs hover:bg-zinc-800 transition-all shadow-lg flex items-center justify-center gap-2"
+              className="min-h-11 px-4 sm:px-6 py-3 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-medium uppercase tracking-wider text-xs hover:brightness-95 transition-all shadow-lg flex items-center justify-center gap-2"
             >
               <Save size={16} />
               Save & Close
@@ -695,7 +695,7 @@ export default function BillModal({ isOpen, onClose, onSave, vendors = [], accou
                 disabled={isSubmitting}
                 onClick={(e) => handleAction(e, 'approved')}
                 loadingText="Approving..."
-                className="min-h-11 px-4 sm:px-6 py-3 bg-transparent border border-emerald-600 text-emerald-700 dark:text-emerald-400 rounded-[32px] font-medium uppercase tracking-wider text-xs hover:bg-emerald-600/10 transition-all flex items-center justify-center gap-2"
+                className="min-h-11 px-4 sm:px-6 py-3 bg-transparent border border-[var(--pos)]/30 text-[var(--pos)] dark:text-[var(--pos)] rounded-xl font-medium uppercase tracking-wider text-xs hover:bg-[var(--pos)]/10 transition-all flex items-center justify-center gap-2"
               >
                 Approve Bill
               </AsyncButton>

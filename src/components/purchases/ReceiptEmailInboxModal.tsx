@@ -237,16 +237,16 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
   return createPortal(
     <div {...dialogProps} aria-labelledby={titleId} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
       <div
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--line)] bg-white shadow-xl dark:border-[var(--line)] dark:bg-[var(--surface)]"
       >
-        <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4 dark:border-zinc-800">
+        <div className="flex items-center justify-between border-b border-[var(--line)] px-6 py-4 dark:border-[var(--line)]">
           <div className="flex items-center gap-2.5">
-            <Mail className="h-5 w-5 text-zinc-700 dark:text-zinc-300" />
+            <Mail className="h-5 w-5 text-[var(--text)] dark:text-[var(--faint)]" />
             <div>
-              <h2 id={titleId} className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+              <h2 id={titleId} className="text-base font-semibold text-[var(--text)] dark:text-[var(--faint)]">
                 Receipt e-mail inbox (staging)
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
                 Extract PDF and image attachments from forwarded `.eml` messages into non-posting draft bills.
               </p>
             </div>
@@ -255,7 +255,7 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
             type="button"
             onClick={requestClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--surface)] dark:hover:bg-[var(--surface)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -273,14 +273,14 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
               />
               <label
                 htmlFor={fileInputId}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-2 text-xs font-medium text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface)] dark:border-[var(--line)] dark:bg-[var(--surface)] dark:text-[var(--faint)]"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Upload .eml file
               </label>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor={rawInputId} className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              <label htmlFor={rawInputId} className="block text-xs font-medium text-[var(--text)] dark:text-[var(--faint)]">
                 Paste raw e-mail (.eml)
               </label>
               <textarea
@@ -288,14 +288,14 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
                 rows={4}
                 value={rawEml}
                 onChange={e => { fileRequest.current += 1; setRawEml(e.target.value); }}
-                placeholder="From: vendor@example.com&#10;Subject: Receipt #1042&#10;MIME-Version: 1.0..."
-                className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 font-mono text-xs text-zinc-900 focus:border-zinc-900 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                placeholder="From: vendor@example.com&#10;Subject: Receipt var(--brass-line)&#10;MIME-Version: 1.0..."
+                className="input-field w-full rounded-xl border border-[var(--line)] bg-white px-3 py-2 font-mono text-xs text-[var(--text)] focus:border-[var(--line)] focus:outline-hidden dark:border-[var(--line)] dark:bg-[var(--surface)] dark:text-[var(--faint)]"
               />
               <div className="flex justify-end">
                 <button
                   type="button"
                   onClick={() => applyParsedEmail(rawEml)}
-                  className="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900"
+                  className="rounded-lg bg-[var(--contrast-bg)] px-3 py-1.5 text-xs font-medium text-[var(--contrast-fg)] hover:brightness-95 dark:bg-[var(--contrast-bg)] dark:text-[var(--contrast-fg)]"
                 >
                   Parse e-mail
                 </button>
@@ -304,15 +304,15 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
           </div>
 
           {parsedMeta && (
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-950/60">
-              <div className="font-medium text-zinc-900 dark:text-zinc-100">
+            <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 py-2.5 text-xs dark:border-[var(--line)] dark:bg-[var(--surface)]/60">
+              <div className="font-medium text-[var(--text)] dark:text-[var(--faint)]">
                 {parsedMeta.subject || '(No subject)'}
               </div>
-              <div className="text-zinc-500 dark:text-zinc-400">
+              <div className="text-[var(--muted)] dark:text-[var(--faint)]">
                 From: {parsedMeta.fromName} {parsedMeta.fromEmail ? `<${parsedMeta.fromEmail}>` : ''}
               </div>
               {parsedMeta.skippedAttachments.length > 0 && (
-                <div className="mt-2 flex items-start gap-1.5 text-amber-700 dark:text-amber-400">
+                <div className="mt-2 flex items-start gap-1.5 text-[var(--warn)] dark:text-[var(--warn)]">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>
                     Skipped {parsedMeta.skippedAttachments.length} attachment(s):{' '}
@@ -326,22 +326,22 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
           {rows.length > 0 && (
             <div className="space-y-3">
               {rows.map(row => (
-                <div key={row.id} className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+                <div key={row.id} className="rounded-xl border border-[var(--line)] p-4 dark:border-[var(--line)]">
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <label className="flex items-center gap-2 text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                    <label className="flex items-center gap-2 text-sm font-medium text-[var(--text)] dark:text-[var(--faint)]">
                       <input
                         type="checkbox"
                         checked={row.selected}
                         onChange={e => updateRow(row.id, { selected: e.target.checked })}
                       />
-                      <FileText className="h-4 w-4 text-zinc-500" />
+                      <FileText className="h-4 w-4 text-[var(--muted)]" />
                       <span>{row.filename}</span>
-                      <span className="text-xs font-normal text-zinc-500">({row.mimeType})</span>
+                      <span className="text-xs font-normal text-[var(--muted)]">({row.mimeType})</span>
                     </label>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-5">
                     <div className="sm:col-span-2">
-                      <label htmlFor={`${rawInputId}-vendor-${row.id}`} className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">Vendor</label>
+                      <label htmlFor={`${rawInputId}-vendor-${row.id}`} className="mb-1 block text-xs font-medium text-[var(--muted)] dark:text-[var(--faint)]">Vendor</label>
                       <select
                         id={`${rawInputId}-vendor-${row.id}`}
                         aria-label={`Vendor for ${row.filename}`}
@@ -350,7 +350,7 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
                           const v = activeVendors.find(item => item.id === e.target.value);
                           updateRow(row.id, { vendorId: e.target.value, ...(v ? { vendorName: v.name } : {}) });
                         }}
-                        className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                        className="input-field w-full rounded-lg border border-[var(--line)] bg-white px-2.5 py-1.5 text-xs text-[var(--text)] dark:border-[var(--line)] dark:bg-[var(--surface)] dark:text-[var(--faint)]"
                       >
                         <option value="">{row.vendorName ? `${row.vendorName} (unmatched)` : 'Choose vendor'}</option>
                         {activeVendors.map(v => (
@@ -359,18 +359,18 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
                       </select>
                     </div>
                     <div>
-                      <label htmlFor={`${rawInputId}-date-${row.id}`} className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">Date</label>
+                      <label htmlFor={`${rawInputId}-date-${row.id}`} className="mb-1 block text-xs font-medium text-[var(--muted)] dark:text-[var(--faint)]">Date</label>
                       <input
                         id={`${rawInputId}-date-${row.id}`}
                         type="date"
                         aria-label={`Date for ${row.filename}`}
                         value={row.date}
                         onChange={e => updateRow(row.id, { date: e.target.value })}
-                        className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                        className="input-field w-full rounded-lg border border-[var(--line)] bg-white px-2.5 py-1.5 text-xs text-[var(--text)] dark:border-[var(--line)] dark:bg-[var(--surface)] dark:text-[var(--faint)]"
                       />
                     </div>
                     <div>
-                      <label htmlFor={`${rawInputId}-total-${row.id}`} className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                      <label htmlFor={`${rawInputId}-total-${row.id}`} className="mb-1 block text-xs font-medium text-[var(--muted)] dark:text-[var(--faint)]">
                         Total ({row.currency})
                       </label>
                       <input
@@ -380,11 +380,11 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
                         aria-label={`Total for ${row.filename}`}
                         value={row.amountText}
                         onChange={e => updateRow(row.id, { amountText: e.target.value })}
-                        className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                        className="input-field w-full rounded-lg border border-[var(--line)] bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums text-[var(--text)] dark:border-[var(--line)] dark:bg-[var(--surface)] dark:text-[var(--faint)]"
                       />
                     </div>
                     <div>
-                      <label htmlFor={`${rawInputId}-tax-${row.id}`} className="mb-1 block text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                      <label htmlFor={`${rawInputId}-tax-${row.id}`} className="mb-1 block text-xs font-medium text-[var(--muted)] dark:text-[var(--faint)]">
                         Tax ({row.currency})
                       </label>
                       <input
@@ -394,7 +394,7 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
                         aria-label={`Tax for ${row.filename}`}
                         value={row.taxText}
                         onChange={e => updateRow(row.id, { taxText: e.target.value })}
-                        className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                        className="input-field w-full rounded-lg border border-[var(--line)] bg-white px-2.5 py-1.5 font-mono text-xs tabular-nums text-[var(--text)] dark:border-[var(--line)] dark:bg-[var(--surface)] dark:text-[var(--faint)]"
                       />
                     </div>
                   </div>
@@ -404,14 +404,14 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
           )}
 
           {error && (
-            <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+            <p role="alert" className="text-xs font-medium text-[var(--neg)]">
               {error}
             </p>
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-zinc-200 px-6 py-4 dark:border-zinc-800">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="flex items-center justify-between border-t border-[var(--line)] px-6 py-4 dark:border-[var(--line)]">
+          <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
             Draft bills do not post to the general ledger until approved.
           </p>
           <div className="flex items-center gap-2">
@@ -419,7 +419,7 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
               type="button"
               onClick={requestClose}
               disabled={saving}
-              className="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300"
+              className="rounded-xl border border-[var(--line)] px-4 py-2 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface)] dark:border-[var(--line)] dark:text-[var(--faint)]"
             >
               Cancel
             </button>
@@ -427,7 +427,7 @@ function ReceiptEmailInboxSession({ isOpen, onClose }: ReceiptEmailInboxModalPro
               type="button"
               disabled={saving || selectedRows.length === 0}
               onClick={handleStageDrafts}
-              className="rounded-xl bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+              className="rounded-xl bg-[var(--contrast-bg)] px-4 py-2 text-xs font-semibold text-[var(--contrast-fg)] hover:brightness-95 disabled:opacity-50 dark:bg-[var(--contrast-bg)] dark:text-[var(--contrast-fg)]"
             >
               {saving
                 ? 'Staging…'

@@ -128,16 +128,16 @@ function SeriesRow({
             value={prefix}
             maxLength={20}
             onChange={e => setPrefix(e.target.value)}
-            className={field}
+            className={['input-field', field].filter(Boolean).join(' ')}
           />
         </div>
         <div>
           <label htmlFor={`${id}-next`} className="block text-xs font-semibold text-[var(--muted)] mb-1">Next number</label>
-          <input id={`${id}-next`} type="number" min={1} value={next} onChange={e => setNext(e.target.value)} className={field} />
+          <input id={`${id}-next`} type="number" min={1} value={next} onChange={e => setNext(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
         </div>
         <div>
           <label htmlFor={`${id}-pad`} className="block text-xs font-semibold text-[var(--muted)] mb-1">Digits</label>
-          <input id={`${id}-pad`} type="number" min={1} max={10} value={padding} onChange={e => setPadding(e.target.value)} className={field} />
+          <input id={`${id}-pad`} type="number" min={1} max={10} value={padding} onChange={e => setPadding(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} />
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -145,7 +145,7 @@ function SeriesRow({
           Next: <span className="font-mono text-[var(--text)]" data-testid={`next-${series.type}`}>{preview}</span>
           {series.highestUsed > 0 && <> · highest used with this prefix: {series.highestUsed}</>}
         </p>
-        <button type="button" disabled={!changed || saving} onClick={save} className="px-4 py-2 text-sm font-semibold rounded-lg bg-emerald-700 text-white disabled:opacity-40">
+        <button type="button" disabled={!changed || saving} onClick={save} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--pos)] text-[var(--on-pos)] disabled:opacity-40">
           {saving ? 'Saving…' : `Save ${LABELS[series.type].toLowerCase()}`}
         </button>
       </div>
@@ -214,7 +214,7 @@ export default function NumberingSettings() {
               id="numbering-entity-scope"
               value={entitySelect}
               onChange={e => setEntitySelect(e.target.value)}
-              className={field}
+              className={['input-field', field].filter(Boolean).join(' ')}
             >
               <option value="">Workspace default</option>
               {entityNodes.map(node => (
@@ -236,7 +236,7 @@ export default function NumberingSettings() {
                 maxLength={64}
                 placeholder="e.g. IL-NORTH"
                 onChange={e => setCustomEntity(e.target.value)}
-                className={field}
+                className={['input-field', field].filter(Boolean).join(' ')}
               />
             </div>
           )}
@@ -248,7 +248,7 @@ export default function NumberingSettings() {
               id="numbering-language-scope"
               value={language}
               onChange={e => setLanguage(e.target.value as SeriesLanguage)}
-              className={field}
+              className={['input-field', field].filter(Boolean).join(' ')}
             >
               <option value="">All languages (default)</option>
               <option value="en">English (en)</option>

@@ -482,7 +482,7 @@ function StatementImporterContent({
         {/* Header */}
         <div className="p-4 md:p-8 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex items-center justify-center text-[var(--brass)]">
+            <div className="w-12 h-12 bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-xl flex items-center justify-center text-[var(--brass-text)]">
               <FileText aria-hidden="true" size={24} />
             </div>
             <div>
@@ -518,7 +518,7 @@ function StatementImporterContent({
                       />
                       <label 
                         htmlFor={`${formId}-csv-upload`}
-                        className="flex items-center gap-2 px-4 py-2 bg-zinc-100 text-zinc-600 rounded-xl text-xs font-medium uppercase tracking-wider hover:bg-zinc-200 transition-all cursor-pointer"
+                        className="flex items-center gap-2 px-4 py-2 bg-[var(--surface)] text-[var(--muted)] rounded-xl text-xs font-medium uppercase tracking-wider hover:bg-[var(--elevated)] transition-all cursor-pointer"
                       >
                         <Upload aria-hidden="true" size={14} />
                         Upload CSV / QIF / BAI2 / OFX / QFX / CAMT.053
@@ -536,13 +536,13 @@ function StatementImporterContent({
                     israeliDateOrder={israeliDateOrder}
                     onIsraeliDateOrder={setIsraeliDateOrder}
                   />
-                  {fileError && <p role="alert" className="text-sm text-rose-600">{fileError}</p>}
+                  {fileError && <p role="alert" className="text-sm text-[var(--neg)]">{fileError}</p>}
                   <textarea
                     id={`${formId}-statement-text`}
                     value={rawText}
                     onChange={(e) => setRawText(e.target.value)}
                     placeholder="Paste raw text from your bank statement, CSV, or PDF export here..."
-                    className="w-full h-64 p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl font-mono text-sm text-[var(--text)] focus:border-[var(--brass-line)] outline-none transition-all resize-none"
+                    className="input-field w-full h-64 p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl font-mono text-sm text-[var(--text)] focus:border-[var(--focus)] outline-none transition-all resize-none"
                   />
                 </div>
               </motion.div>
@@ -562,7 +562,7 @@ function StatementImporterContent({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <div className="space-y-3 md:col-span-3">
                     <Labelled labelClassName="micro-label !text-[var(--text)]" label="Header Rows to Skip">
-                      <input type="number" min="0" value={mapping.skipRows} onChange={(e) => setMapping({...mapping, skipRows: Number.parseInt(e.target.value) || 0})} className="w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--brass-line)]" />
+                      <input type="number" min="0" value={mapping.skipRows} onChange={(e) => setMapping({...mapping, skipRows: Number.parseInt(e.target.value) || 0})} className="input-field w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--focus)]" />
                     </Labelled>
                   </div>
                   {(['date', 'description', 'amount', 'debit', 'credit', 'payee', 'memo'] as const).map(field => (
@@ -571,7 +571,7 @@ function StatementImporterContent({
                         <select 
                           value={mapping[field]}
                           onChange={(e) => setMapping({...mapping, [field]: Number.parseInt(e.target.value, 10)})}
-                          className="w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--brass-line)] cursor-pointer"
+                          className="input-field w-full px-4 py-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl font-bold text-sm text-[var(--text)] outline-none focus:border-[var(--focus)] cursor-pointer"
                         >
                           <option value={-1}>Select Column</option>
                           {csvHeaders.map(({ item: col, key }, idx) => (
@@ -617,7 +617,7 @@ function StatementImporterContent({
                   <div className="flex items-center gap-4">
                     <button 
                       onClick={toggleAll}
-                      className="text-xs font-black text-indigo-600 uppercase tracking-widest hover:underline"
+                      className="text-xs font-black text-[var(--brass-text)] uppercase tracking-widest hover:underline"
                      >
                       {parsedTxs.every(t => t.selected) ? 'Deselect All' : 'Select All'}
                     </button>
@@ -625,7 +625,7 @@ function StatementImporterContent({
                       {parsedTxs.filter(t => t.selected).length} Selected
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-xs font-black text-rose-500 uppercase tracking-widest">
+                  <div className="flex items-center gap-2 text-xs font-black text-[var(--neg)] uppercase tracking-widest">
                     <AlertCircle aria-hidden="true" size={12} />
                     {parsedTxs.filter(t => t.isDuplicate).length} Potential Duplicates
                   </div>
@@ -640,7 +640,7 @@ function StatementImporterContent({
                         tx.selected 
                           ? "border-[var(--brass-line)] shadow-sm" 
                           : "border-[var(--line)] opacity-60 grayscale bg-[var(--surface)]",
-                        tx.isDuplicate && tx.selected && "border-rose-300 bg-rose-500/10"
+                        tx.isDuplicate && tx.selected && "border-[var(--neg)]/30 bg-[var(--neg)]/10"
                       )}
                     >
                       <div className="flex items-center justify-between">
@@ -662,7 +662,7 @@ function StatementImporterContent({
                               {tx.hasResolvedEntity && (
                                 <span className={cn(
                                   "flex items-center gap-1 text-xs font-black px-1.5 py-0.5 rounded border uppercase tracking-tighter",
-                                  tx.isLearned ? "text-[var(--brass)] bg-[var(--brass-soft)] border-[var(--brass-line)]" : "text-[var(--pos)] bg-[var(--pos)]/10 border-[var(--pos)]/20"
+                                  tx.isLearned ? "text-[var(--brass-text)] bg-[var(--brass-soft)] border-[var(--brass-line)]" : "text-[var(--pos)] bg-[var(--pos)]/10 border-[var(--pos)]/20"
                                 )}>
                                   {tx.isLearned ? <Zap aria-hidden="true" size={8} /> : <Activity aria-hidden="true" size={8} />}
                                   {tx.isLearned ? "Rule Memory" : `Pattern Resolved (${Math.round((tx.resolutionScore || 0) * 100)}%)`}
@@ -686,7 +686,7 @@ function StatementImporterContent({
                             {tx.amountCents > 0 ? '+' : ''}{formatCurrency(tx.amountCents, bookCurrency)}
                           </p>
                           {tx.isDuplicate && (
-                            <span className="text-xs font-black text-rose-500 uppercase tracking-tighter">Duplicate Detected</span>
+                            <span className="text-xs font-black text-[var(--neg)] uppercase tracking-tighter">Duplicate Detected</span>
                           )}
                         </div>
                       </div>
@@ -706,7 +706,7 @@ function StatementImporterContent({
                                   )}
                                 </p>
                                 {item.category && item.category !== tx.suggestedAccount && (
-                                  <span className="text-xs text-[var(--brass)] font-medium uppercase tracking-wider">{item.category}</span>
+                                  <span className="text-xs text-[var(--brass-text)] font-medium uppercase tracking-wider">{item.category}</span>
                                 )}
                               </div>
                               <p className="text-xs font-mono font-bold text-[var(--muted)] tabular-nums">
@@ -722,7 +722,7 @@ function StatementImporterContent({
               </motion.div>
             )}
           </AnimatePresence>
-          {step === 'mapping' && mappingError && <p role="alert" className="mt-4 text-sm text-rose-600">{mappingError}</p>}
+          {step === 'mapping' && mappingError && <p role="alert" className="mt-4 text-sm text-[var(--neg)]">{mappingError}</p>}
         </div>
 
         {/* Footer */}

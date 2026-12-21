@@ -39,14 +39,14 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
   // fifty lines per account at first: a ledger of forty accounts would otherwise draw thousands of rows at once
   const paged = usePagedRows(keyed, resetKey, undefined, 50);
   return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-2xs">
+    <div className="border border-[var(--line)] rounded-xl overflow-hidden bg-[var(--panel)] shadow-2xs">
       {/* Account Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-4 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-4 bg-[var(--surface)]/50 border-b border-[var(--line)]">
         <div>
-          <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 mr-2 font-bold">
+          <span className="text-xs font-mono px-2 py-0.5 rounded-md bg-[var(--elevated)] dark:bg-[var(--surface)] text-[var(--text)] mr-2 font-bold">
             {acc.accountCode || reportText('r.n-a', 'N/A')}
           </span>
-          <span className="text-sm font-bold text-slate-900 dark:text-white">
+          <span className="text-sm font-bold text-[var(--text)]">
             {acc.accountName}
           </span>
           <span className="text-xs text-[var(--muted)] ml-2 capitalize">
@@ -56,7 +56,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
         <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-xs font-mono">
           <div>
             <span className="text-[var(--muted)] mr-1">{reportText('r.opening', 'Opening:')}</span>
-            <span className="font-semibold text-slate-700 dark:text-slate-300">
+            <span className="font-semibold text-[var(--text)]">
               {formatCurrency(acc.openingBalanceCents)}
             </span>
           </div>
@@ -72,9 +72,9 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
               -{formatCurrency(acc.periodCreditsCents)}
             </span>
           </div>
-          <div className="pl-2 border-l border-slate-300 dark:border-slate-700">
+          <div className="pl-2 border-l border-[var(--line)]">
             <span className="text-[var(--muted)] mr-1">{reportText('r.ending', 'Ending:')}</span>
-            <span className="font-bold text-slate-900 dark:text-white">
+            <span className="font-bold text-[var(--text)]">
               {formatCurrency(acc.endingBalanceCents)}
             </span>
           </div>
@@ -93,23 +93,23 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
             caption={reportText('r.general-ledger', 'General Ledger')}
             captionClassName="sr-only"
             tableClassName="w-full text-left text-xs"
-            headRowClassName="border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 text-[var(--muted)] font-semibold uppercase text-xs"
-            bodyClassName="divide-y divide-slate-100 dark:divide-slate-800/60 font-mono"
-            rowClassName="hover:bg-slate-50 dark:hover:bg-slate-800/30"
+            headRowClassName="border-b border-[var(--line)] bg-[var(--surface)]/50 dark:bg-[var(--surface)]/40 text-[var(--muted)] font-semibold uppercase text-xs"
+            bodyClassName="divide-y divide-[var(--line)]/60 font-mono"
+            rowClassName="hover:bg-[var(--elevated)]/30"
             rows={paged.visible}
             rowKey={({ key }) => key}
             rowHeaderClassName="font-normal text-start"
             columns={[
               {
                 header: reportText('r.date-2', 'Date'),
-                headClassName: 'py-2.5 px-4', className: 'py-2 px-4 text-slate-600 dark:text-slate-400 whitespace-nowrap',
+                headClassName: 'py-2.5 px-4', className: 'py-2 px-4 text-[var(--muted)] whitespace-nowrap',
                 cell: ({ entry }) => dateText(entry.date),
               },
               {
                 header: reportText('r.description', 'Description'),
                 headClassName: 'py-2.5 px-4',
                 rowHeader: true,
-                className: 'py-2 px-4 text-slate-900 dark:text-white font-sans font-medium',
+                className: 'py-2 px-4 text-[var(--text)] font-sans font-medium',
                 cell: ({ entry }) => entry.description,
               },
               {
@@ -129,7 +129,7 @@ function AccountLedgerCard({ acc, resetKey, dateText }: { acc: LedgerAccount; re
               },
               {
                 header: reportText('r.running-balance', 'Running Balance'),
-                headClassName: 'py-2.5 px-4 text-right', className: 'py-2 px-4 text-right font-bold text-slate-900 dark:text-white',
+                headClassName: 'py-2.5 px-4 text-right', className: 'py-2 px-4 text-right font-bold text-[var(--text)]',
                 cell: ({ entry }) => formatCurrency(entry.runningBalanceCents),
               },
             ]}
@@ -208,16 +208,16 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
         </div>
       <RangeReportSourceNote source={source} testId="general-ledger-source" what={reportText('r.these-balances-and-lines', 'these balances and lines')} />
       {/* Header */}
-      <div data-print-hide className="flex flex-wrap items-start sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div data-print-hide className="flex flex-wrap items-start sm:items-center justify-between gap-4 border-b border-[var(--line)] pb-4">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+          <div className="p-2.5 rounded-xl bg-[var(--brass)]/10 text-[var(--brass-text)] dark:text-[var(--brass-text)]">
             <BookOpen aria-hidden="true" className="w-6 h-6" />
           </div>
           <div>
             {embedded
-              ? <h2 className="text-xl font-bold text-slate-900 dark:text-white">{reportText('r.general-ledger', 'General Ledger')}</h2>
-              : <h1 className="text-xl font-bold text-slate-900 dark:text-white">{reportText('r.general-ledger', 'General Ledger')}</h1>}
-            <p className="text-xs text-[var(--muted)] dark:text-slate-400">
+              ? <h2 className="text-xl font-bold text-[var(--text)]">{reportText('r.general-ledger', 'General Ledger')}</h2>
+              : <h1 className="text-xl font-bold text-[var(--text)]">{reportText('r.general-ledger', 'General Ledger')}</h1>}
+            <p className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
               {reportText('r.complete-itemized-transaction-ledger-for-all-cha', 'Complete itemized transaction ledger for all chart of accounts')}
             </p>
           </div>
@@ -225,7 +225,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
         <button
           type="button"
           onClick={() => embedded ? window.print() : printElementById('general-ledger-sheet')}
-          className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-lg transition-colors print:hidden"
+          className="inline-flex items-center gap-2 min-h-11 px-3.5 py-2 text-xs font-semibold bg-[var(--contrast-bg)] hover:brightness-95 dark:bg-[var(--contrast-bg)] hover:brightness-95 text-[var(--contrast-fg)] dark:text-[var(--contrast-fg)] rounded-lg transition-colors print:hidden"
         >
           <Printer aria-hidden="true" className="w-4 h-4" />
           {reportText('r.print-ledger', 'Print Ledger')}
@@ -233,7 +233,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
       </div>
 
       {/* Filter Bar */}
-      <div data-print-hide className="flex flex-wrap items-center justify-between gap-4 p-4 bg-slate-50 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-800">
+      <div data-print-hide className="flex flex-wrap items-center justify-between gap-4 p-4 bg-[var(--surface)]/60 rounded-xl border border-[var(--line)]">
         <div className="flex flex-wrap items-center gap-3">
           <div>
             <Labelled labelClassName="block text-xs font-bold text-[var(--muted)] uppercase mb-1" label={reportText('r.from', 'From')}>
@@ -241,7 +241,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
                 type="date"
                 value={startDate}
                 onChange={e => setStartDate(e.target.value)}
-                className="min-h-11 px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                className="input-field min-h-11 px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               />
             </Labelled>
           </div>
@@ -251,7 +251,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
                 type="date"
                 value={endDate}
                 onChange={e => setEndDate(e.target.value)}
-                className="min-h-11 px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+                className="input-field min-h-11 px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
               />
             </Labelled>
           </div>
@@ -260,7 +260,7 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
               <select
                 value={selectedAccountId}
                 onChange={e => setSelectedAccountId(e.target.value)}
-                className="min-h-11 px-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white max-w-full"
+                className="input-field min-h-11 px-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] max-w-full"
               >
                 <option value="all">{reportText('r.all-accounts-2', 'All Accounts (')}{accounts.length})</option>
                 {accounts.map(a => (
@@ -282,13 +282,13 @@ export default function GeneralLedgerView({ startDate: pageStartDate, endDate: p
             placeholder={reportText('r.search-gl-accounts-2', 'Search GL accounts...')}
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
-            className="min-h-11 pl-9 pr-3 py-1.5 text-xs bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white w-full sm:w-56"
+            className="input-field min-h-11 pl-9 pr-3 py-1.5 text-xs bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)] w-full sm:w-56"
           />
         </div>
       </div>
 
       {labelRefusal && (
-        <div role="alert" data-testid="gl-label-refusal" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+        <div role="alert" data-testid="gl-label-refusal" className="rounded-xl border border-[var(--warn-line)] bg-[var(--warn-soft)] p-4 text-sm text-[var(--warn)] dark:border-[var(--warn-line)] dark:text-[var(--warn)]">
           {labelRefusal}
         </div>
       )}

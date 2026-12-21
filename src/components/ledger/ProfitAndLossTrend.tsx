@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import ExpandableSection from '../ui/ExpandableSection';
 import type { ChartAccount, Transaction } from '../../types';
 import { useStatementColumns } from '../../hooks/useStatementColumns';
 import { plTrendAnchor, plTrendPeriods, plTrendRows, plTrendSelection } from '../../lib/plTrend';
@@ -30,10 +31,15 @@ export default function ProfitAndLossTrend(props: ProfitAndLossTrendProps) {
   const nextAnchor = plTrendAnchor(anchor, props.endDate);
   if (nextAnchor !== anchor) setAnchor(nextAnchor);
   return (
-    <details className="border border-[var(--line)] rounded-xl bg-[var(--panel)]" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
-      <summary className="min-h-11 px-4 flex items-center cursor-pointer font-semibold">{reportText('r.pl-trend-summary', 'Trend: the last 12 months')}</summary>
+    <ExpandableSection
+      title={reportText('r.pl-trend-summary', 'Trend: the last 12 months')}
+      open={open}
+      onOpenChange={setOpen}
+      className="bg-[var(--panel)]"
+      bodyClassName="p-0"
+    >
       {open && <TrendChart {...props} anchor={nextAnchor} />}
-    </details>
+    </ExpandableSection>
   );
 }
 

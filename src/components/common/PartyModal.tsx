@@ -83,8 +83,8 @@ function metadataPatchField<T>(key: string, value: T | null, current?: Record<st
 }
 
 const COMMON_CURRENCIES = ['USD', 'EUR', 'GBP', 'ILS', 'CAD', 'AUD', 'JPY', 'CHF'];
-const field = 'w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white';
-const labelClass = 'block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1';
+const field = 'w-full px-3 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]';
+const labelClass = 'block text-xs font-semibold text-[var(--text)] mb-1';
 
 /** PLAN §6: where the customer is for tax (`taxPlace` in their metadata): country, state, city. */
 function placeFields(initial?: { metadata?: Record<string, unknown> } | null) {
@@ -205,10 +205,10 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
 
   return (
     <div {...dialogProps} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
-      <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl max-w-lg w-full max-h-[92vh] overflow-y-auto border border-slate-200 dark:border-slate-800">
-        <div className="flex items-center justify-between p-6 border-b border-slate-200 dark:border-slate-800">
-          <h2 id={titleId} className="text-lg font-bold text-slate-900 dark:text-white">{editing ? 'Edit' : 'Add'} {noun}</h2>
-          <button type="button" aria-label="Close" onClick={guardedClose} className="text-[var(--muted)] hover:text-slate-600 p-1 rounded-lg">
+      <div className="bg-[var(--panel)] rounded-xl shadow-xl max-w-lg w-full max-h-[92vh] overflow-y-auto border border-[var(--line)]">
+        <div className="flex items-center justify-between p-6 border-b border-[var(--line)]">
+          <h2 id={titleId} className="text-lg font-bold text-[var(--text)]">{editing ? 'Edit' : 'Add'} {noun}</h2>
+          <button type="button" aria-label="Close" onClick={guardedClose} className="text-[var(--muted)] hover:text-[var(--muted)] p-1 rounded-lg">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -216,37 +216,37 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
         <form ref={formRef} onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <Labelled labelClassName={labelClass} label={`${noun} Name`}>
-              <input name="partyName" type="text" required value={form.name} onChange={e => set({ name: e.target.value })} className={field} />
+              <input name="partyName" type="text" required value={form.name} onChange={e => set({ name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
             </Labelled>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Labelled labelClassName={labelClass} label="Email Address">
-                <input type="email" value={form.email} onChange={e => set({ email: e.target.value })} className={field} />
+                <input type="email" value={form.email} onChange={e => set({ email: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
             </div>
             <div>
               <Labelled labelClassName={labelClass} label="Phone Number">
-                <input type="text" value={form.phone} onChange={e => set({ phone: e.target.value })} className={field} />
+                <input type="text" value={form.phone} onChange={e => set({ phone: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
             </div>
           </div>
           <div>
             <Labelled labelClassName={labelClass} label="Address">
-              <textarea rows={2} maxLength={300} value={form.address} onChange={e => set({ address: e.target.value })} className={field} />
+              <textarea rows={2} maxLength={300} value={form.address} onChange={e => set({ address: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
             </Labelled>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {side === 'vendor' && (
               <div>
                 <Labelled labelClassName={labelClass} label="Category">
-                  <input type="text" required value={form.category} onChange={e => set({ category: e.target.value })} className={field} />
+                  <input type="text" required value={form.category} onChange={e => set({ category: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
                 </Labelled>
               </div>
             )}
             <div>
               <Labelled labelClassName={labelClass} label="Status">
-                <select value={form.status} onChange={e => set({ status: e.target.value as 'active' | 'inactive' })} className={field}>
+                <select value={form.status} onChange={e => set({ status: e.target.value as 'active' | 'inactive' })} className={['input-field', field].filter(Boolean).join(' ')}>
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                 </select>
@@ -254,7 +254,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
             </div>
             <div>
               <Labelled labelClassName={labelClass} label={`Default currency for new ${side === 'customer' ? 'invoices' : 'bills'}`}>
-                <select value={form.currency} onChange={e => set({ currency: e.target.value })} className={field}>
+                <select value={form.currency} onChange={e => set({ currency: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
                   <option value="">Home currency ({workspaceCurrency})</option>
                   {currencies.filter(c => c !== workspaceCurrency).map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
@@ -264,7 +264,7 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
           {side === 'customer' && (customerGroups.length > 0 || form.groupId) && (
             <div>
               <Labelled labelClassName={labelClass} label="Customer group (its default payment terms apply when this customer has none)">
-                <select value={form.groupId} onChange={e => set({ groupId: e.target.value })} className={field}>
+                <select value={form.groupId} onChange={e => set({ groupId: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
                   <option value="">No group</option>
                   {customerGroups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
                   {form.groupId && !customerGroups.some(g => g.id === form.groupId) && <option value={form.groupId}>A removed group</option>}
@@ -274,14 +274,14 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
           )}
           <div>
             <Labelled labelClassName={labelClass} label={`Preferred delivery for ${side === 'customer' ? 'invoices and statements' : 'bills and remittances'}`}>
-              <select value={form.deliveryMethod} onChange={e => set({ deliveryMethod: e.target.value as DeliveryMethod })} className={field}>
+              <select value={form.deliveryMethod} onChange={e => set({ deliveryMethod: e.target.value as DeliveryMethod })} className={['input-field', field].filter(Boolean).join(' ')}>
                 {DELIVERY_METHODS.map(m => <option key={m.value} value={m.value}>{m.label} — {m.note}</option>)}
               </select>
             </Labelled>
           </div>
           <div>
             <Labelled labelClassName={labelClass} label="Language of their documents">
-              <select value={form.language} onChange={e => set({ language: e.target.value })} className={field}>
+              <select value={form.language} onChange={e => set({ language: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="">The workspace's (Settings → Branding)</option>
                 {DOCUMENT_LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
               </select>
@@ -289,75 +289,75 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
           </div>
           <div>
             <Labelled labelClassName={labelClass} label="Their own terms on their documents (in place of the workspace's)">
-              <textarea rows={2} maxLength={MAX_CONTACT_TERMS} value={form.terms} onChange={e => set({ terms: e.target.value })} placeholder="Leave empty for the workspace's terms (Settings → Branding)" className={field} />
+              <textarea rows={2} maxLength={MAX_CONTACT_TERMS} value={form.terms} onChange={e => set({ terms: e.target.value })} placeholder="Leave empty for the workspace's terms (Settings → Branding)" className={['input-field', field].filter(Boolean).join(' ')} />
             </Labelled>
           </div>
           {side === 'vendor' && (
             <div className="grid grid-cols-3 gap-3">
               <Labelled labelClassName={labelClass} label="Tax withheld at source, %">
-                <input type="number" min="0" max="100" step="0.01" value={form.whtRate} onChange={e => set({ whtRate: e.target.value })} placeholder="From their certificate" className={field} />
+                <input type="number" min="0" max="100" step="0.01" value={form.whtRate} onChange={e => set({ whtRate: e.target.value })} placeholder="From their certificate" className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
               <Labelled labelClassName={labelClass} label="Withholding certificate">
-                <input type="text" maxLength={40} value={form.whtNumber} onChange={e => set({ whtNumber: e.target.value })} className={field} />
+                <input type="text" maxLength={40} value={form.whtNumber} onChange={e => set({ whtNumber: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
               <Labelled labelClassName={labelClass} label="Withholding certificate good until">
-                <input type="date" value={form.whtUntil} onChange={e => set({ whtUntil: e.target.value })} className={field} />
+                <input type="date" value={form.whtUntil} onChange={e => set({ whtUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
             </div>
           )}
           {side === 'customer' && (
             <div className="grid grid-cols-3 gap-3">
               <Labelled labelClassName={labelClass} label="Tax country">
-                <input type="text" maxLength={2} value={form.placeCountry} onChange={e => set({ placeCountry: e.target.value })} placeholder="US, IL" className={field} />
+                <input type="text" maxLength={2} value={form.placeCountry} onChange={e => set({ placeCountry: e.target.value })} placeholder="US, IL" className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
               <Labelled labelClassName={labelClass} label="Tax state">
-                <input type="text" maxLength={3} value={form.placeState} onChange={e => set({ placeState: e.target.value })} placeholder="TX" className={field} />
+                <input type="text" maxLength={3} value={form.placeState} onChange={e => set({ placeState: e.target.value })} placeholder="TX" className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
               <Labelled labelClassName={labelClass} label="Tax city">
-                <input type="text" maxLength={80} value={form.placeCity} onChange={e => set({ placeCity: e.target.value })} className={field} />
+                <input type="text" maxLength={80} value={form.placeCity} onChange={e => set({ placeCity: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
               <Labelled labelClassName={labelClass} label="Their VAT / dealer number">
-                <input type="text" maxLength={20} value={form.vatNumber} onChange={e => set({ vatNumber: e.target.value })} placeholder="When they are a business" className={field} />
+                <input type="text" maxLength={20} value={form.vatNumber} onChange={e => set({ vatNumber: e.target.value })} placeholder="When they are a business" className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
             </div>
           )}
           {side === 'customer' && (
             <div className="grid grid-cols-2 gap-3">
               <Labelled labelClassName={labelClass} label="Tax exemption certificate">
-                <input type="text" maxLength={80} value={form.exemptNumber} onChange={e => set({ exemptNumber: e.target.value })} placeholder="Its number, if they don't pay tax" className={field} />
+                <input type="text" maxLength={80} value={form.exemptNumber} onChange={e => set({ exemptNumber: e.target.value })} placeholder="Its number, if they don't pay tax" className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
               <Labelled labelClassName={labelClass} label="Certificate good until">
-                <input type="date" value={form.exemptUntil} disabled={!form.exemptNumber.trim()} onChange={e => set({ exemptUntil: e.target.value })} className={field} />
+                <input type="date" value={form.exemptUntil} disabled={!form.exemptNumber.trim()} onChange={e => set({ exemptUntil: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
               </Labelled>
             </div>
           )}
           <div>
             <Labelled labelClassName={labelClass} label="Tags (separated by commas)">
-              <input type="text" value={form.tags} onChange={e => set({ tags: e.target.value })} placeholder="wholesale, priority" className={field} />
+              <input type="text" value={form.tags} onChange={e => set({ tags: e.target.value })} placeholder="wholesale, priority" className={['input-field', field].filter(Boolean).join(' ')} />
             </Labelled>
           </div>
 
           <DocumentDefaultsEditor side={side} value={form.documentDefaults} onChange={documentDefaults => set({ documentDefaults })} />
           <fieldset className="space-y-2">
-            <legend className="text-xs font-semibold text-slate-700 dark:text-slate-300">People to contact</legend>
+            <legend className="text-xs font-semibold text-[var(--text)]">People to contact</legend>
             <datalist id={`contact-roles-${side}`}>
               {STANDARD_CONTACT_ROLES.map(r => <option key={r} value={r} />)}
             </datalist>
             {form.contacts.map((person, i) => (
-              <div key={person.rowKey} className="grid grid-cols-2 gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-700">
-                <input aria-label={`Contact ${i + 1} name`} placeholder="Name" value={person.name} onChange={e => setPerson(i, { name: e.target.value })} className={field} />
-                <input aria-label={`Contact ${i + 1} role`} list={`contact-roles-${side}`} placeholder="Role (Billing, Shipping, AP…)" value={person.role || ''} onChange={e => setPerson(i, { role: e.target.value })} className={field} />
-                <input aria-label={`Contact ${i + 1} email`} type="email" placeholder="Email" value={person.email || ''} onChange={e => setPerson(i, { email: e.target.value })} className={field} />
+              <div key={person.rowKey} className="grid grid-cols-2 gap-2 p-2 rounded-lg border border-[var(--line)]">
+                <input aria-label={`Contact ${i + 1} name`} placeholder="Name" value={person.name} onChange={e => setPerson(i, { name: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                <input aria-label={`Contact ${i + 1} role`} list={`contact-roles-${side}`} placeholder="Role (Billing, Shipping, AP…)" value={person.role || ''} onChange={e => setPerson(i, { role: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                <input aria-label={`Contact ${i + 1} email`} type="email" placeholder="Email" value={person.email || ''} onChange={e => setPerson(i, { email: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
                 <div className="flex gap-2">
-                  <input aria-label={`Contact ${i + 1} phone`} placeholder="Phone" value={person.phone || ''} onChange={e => setPerson(i, { phone: e.target.value })} className={field} />
-                  <button type="button" aria-label={`Remove contact ${i + 1}`} onClick={() => set({ contacts: form.contacts.filter((_, n) => n !== i) })} className="p-2 text-rose-600">
+                  <input aria-label={`Contact ${i + 1} phone`} placeholder="Phone" value={person.phone || ''} onChange={e => setPerson(i, { phone: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
+                  <button type="button" aria-label={`Remove contact ${i + 1}`} onClick={() => set({ contacts: form.contacts.filter((_, n) => n !== i) })} className="p-2 text-[var(--neg)]">
                     <Trash2 aria-hidden="true" className="w-4 h-4" />
                   </button>
                 </div>
               </div>
             ))}
             {form.contacts.length < 20 && (
-              <button type="button" onClick={() => set({ contacts: [...form.contacts, { name: '', rowKey: crypto.randomUUID() }] })} className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+              <button type="button" onClick={() => set({ contacts: [...form.contacts, { name: '', rowKey: crypto.randomUUID() }] })} className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)]">
                 <Plus aria-hidden="true" className="w-3.5 h-3.5" /> Add a person
               </button>
             )}
@@ -380,8 +380,8 @@ export default function PartyModal({ side, isOpen, initial, onClose, onSave, sav
           />
 
           <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">Cancel</button>
-            <button type="submit" disabled={saving} className="px-4 py-2 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg disabled:opacity-50">Save {noun}</button>
+            <button type="button" onClick={guardedClose} className="px-4 py-2 text-sm font-semibold text-[var(--text)] hover:bg-[var(--elevated)] rounded-lg">Cancel</button>
+            <button type="submit" disabled={saving} className="px-4 py-2 text-sm font-semibold bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-lg disabled:opacity-50">Save {noun}</button>
           </div>
         </form>
       </div>

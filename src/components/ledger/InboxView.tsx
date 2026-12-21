@@ -275,8 +275,8 @@ export default function InboxView() {
   if (pendingTransactions.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20">
-        <div className="w-24 h-24 bg-green-50 rounded-full flex items-center justify-center mb-6">
-          <CheckCircle2 size={48} className="text-green-500" />
+        <div className="w-24 h-24 bg-[var(--pos)]/10 rounded-full flex items-center justify-center mb-6">
+          <CheckCircle2 size={48} className="text-[var(--pos)]" />
         </div>
         <h1 className="text-2xl font-black text-[var(--text)] mb-2">Inbox Zero</h1>
         <p className="text-[var(--muted)] text-center max-w-sm">
@@ -291,7 +291,7 @@ export default function InboxView() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black text-[var(--text)] tracking-tight flex items-center gap-3">
-            <Zap className="text-[var(--brass)]" size={32} />
+            <Zap className="text-[var(--brass-text)]" size={32} />
             To review
           </h1>
           <p className="text-[var(--muted)] font-medium mt-1">
@@ -306,7 +306,7 @@ export default function InboxView() {
             value={exprInput}
             onChange={e => setExprInput(e.target.value)}
             placeholder="Split math e.g. (120 + 45) / 3"
-            className="bg-transparent outline-none text-[var(--text)] w-44"
+            className="input-field bg-transparent outline-none text-[var(--text)] w-44"
           />
           {exprResult && (
             <span className="font-mono font-bold text-[var(--text)]">
@@ -321,7 +321,7 @@ export default function InboxView() {
         <div className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <Layers size={18} className="text-indigo-600" aria-hidden="true" />
+              <Layers size={18} className="text-[var(--brass-text)]" aria-hidden="true" />
               <div>
                 <h2 className="font-bold text-[var(--text)] text-sm">Decide once, apply to many ({similarClusters.length} merchant groups)</h2>
                 <p className="text-xs text-[var(--muted)]">Grouped by TF-IDF merchant token similarity so banking noise is ignored.</p>
@@ -331,7 +331,7 @@ export default function InboxView() {
               <button
                 type="button"
                 onClick={() => inBackground(handleCalibratedAutoPost())}
-                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                className="px-3 py-1.5 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] text-xs font-bold"
               >
                 Auto-post {calibratedReady.length} calibrated (≥99%)
               </button>
@@ -350,7 +350,7 @@ export default function InboxView() {
                 <button
                   type="button"
                   onClick={() => inBackground(_handleCategorize(cluster.memberIds, cluster.suggestedCategory || 'Operating Expense'))}
-                  className="px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] font-semibold text-[var(--text)] hover:border-indigo-500 shrink-0"
+                  className="px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] font-semibold text-[var(--text)] hover:border-[var(--brass)] shrink-0"
                 >
                   Apply to all {cluster.count}
                 </button>
@@ -371,8 +371,8 @@ export default function InboxView() {
           <div className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] p-6 shadow-sm">
             <div className="flex justify-between items-center mb-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-green-50 rounded-xl flex items-center justify-center">
-                  <BrainCircuit className="text-green-600" size={20} />
+                <div className="w-10 h-10 bg-[var(--pos)]/10 rounded-xl flex items-center justify-center">
+                  <BrainCircuit className="text-[var(--pos)]" size={20} />
                 </div>
                 <div>
                   <h2 className="font-bold text-[var(--text)] text-lg">A rule or history says where ({highConfidence.length})</h2>
@@ -381,7 +381,7 @@ export default function InboxView() {
               </div>
               <button 
                 onClick={handleAutoFile}
-                className="bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm flex items-center gap-2"
+                className="bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] px-5 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm flex items-center gap-2"
                aria-label="Accept all with a rule or history">
                 <Check size={16} />
                 Accept all {highConfidence.length} with a rule or history
@@ -389,10 +389,10 @@ export default function InboxView() {
             </div>
             <div className="flex flex-wrap gap-2 mt-4">
               {(showAllHighConfidence ? highConfidence : highConfidence.slice(0, 5)).map(t => (
-                <div key={t.id} className="bg-[var(--ink)] border border-[var(--line)] px-3 py-2 rounded-lg text-xs font-medium text-slate-600 flex items-center gap-2">
+                <div key={t.id} className="bg-[var(--ink)] border border-[var(--line)] px-3 py-2 rounded-lg text-xs font-medium text-[var(--muted)] flex items-center gap-2">
                   <span className="truncate max-w-[120px]">{t.description}</span>
                   <span className="font-bold text-[var(--text)] tabular-nums">{formatCurrency(t.totalAmountCents)}</span>
-                  <span className="text-green-700 bg-green-50 px-1.5 py-0.5 rounded text-xs">{t.reason.text}</span>
+                  <span className="text-[var(--pos)] bg-[var(--pos)]/10 px-1.5 py-0.5 rounded text-xs">{t.reason.text}</span>
                 </div>
               ))}
               {highConfidence.length > 5 && (
@@ -409,12 +409,12 @@ export default function InboxView() {
 
         {/* MEDIUM CONFIDENCE */}
         {mediumConfidence.length > 0 && (
-          <div className="bg-[var(--surface)] rounded-2xl border-2 border-[#0047AB] p-4 sm:p-6 shadow-sm relative overflow-hidden">
-            <div className="absolute top-0 right-0 bg-[#0047AB] text-white text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Review</div>
+          <div className="bg-[var(--surface)] rounded-2xl border-2 border-[var(--brass)] p-4 sm:p-6 shadow-sm relative overflow-hidden">
+            <div className="absolute top-0 right-0 bg-[var(--brass)] text-[var(--on-brass)] text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Review</div>
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 pt-5 sm:pt-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
-                  <AlertCircle className="text-[#0047AB]" size={20} />
+                <div className="w-10 h-10 bg-[var(--brass-soft)] rounded-xl flex items-center justify-center">
+                  <AlertCircle className="text-[var(--brass-text)]" size={20} />
                 </div>
                 <div>
                   <h2 className="font-bold text-[var(--text)] text-lg">Check these guesses ({mediumConfidence.length})</h2>
@@ -423,7 +423,7 @@ export default function InboxView() {
               </div>
               <button 
                 onClick={handleBatchConfirm}
-                className="bg-[#0047AB] hover:bg-blue-800 text-white px-5 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm flex items-center gap-2"
+                className="bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] px-5 py-2.5 rounded-xl font-bold text-sm transition-colors shadow-sm flex items-center gap-2"
                aria-label="Accept these guesses">
                 <CheckSquare size={16} />
                 Accept these {mediumConfidence.length}
@@ -443,9 +443,9 @@ export default function InboxView() {
                     else if (key === 'l') { e.preventDefault(); labelRefs.current[t.id]?.focus(); }
                     else if (key === 'r') { e.preventDefault(); toggleAlways(t.id); }
                   }}
-                  className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 hover:bg-[var(--ink)] focus:outline-2 focus:outline-[#0047AB] rounded-xl transition-colors border border-transparent hover:border-[var(--line)]">
+                  className="option-state flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 hover:bg-[var(--ink)] focus:outline-2 focus:outline-[var(--focus)] rounded-xl transition-colors border border-transparent hover:border-[var(--line)]">
                   <div className="flex items-center gap-4">
-                    <div className="w-2 h-2 rounded-full bg-[#0047AB]"></div>
+                    <div className="w-2 h-2 rounded-full bg-[var(--brass)]"></div>
                     <div>
                       <p className="font-bold text-[var(--text)] text-sm">{t.description}</p>
                       <p className="text-xs text-[var(--muted)]">{formatDate(t.date)}</p>
@@ -454,14 +454,14 @@ export default function InboxView() {
                   <div className="flex flex-wrap items-center gap-3 sm:gap-6 min-w-0">
                     <div className="text-start sm:text-right">
                       <p className="text-xs text-[var(--muted)] mb-0.5">Suggested</p>
-                      <p className="text-sm font-medium text-[#0047AB] bg-blue-50 px-2 py-0.5 rounded-md">{t.reason.text}</p>
+                      <p className="text-sm font-medium text-[var(--brass-text)] bg-[var(--brass-soft)] px-2 py-0.5 rounded-md">{t.reason.text}</p>
                     </div>
                     {/* EU-C2 (C): the account, editable in place — the row's suggestion stays the default */}
                     <select aria-label={`Account for ${t.description}`}
                       ref={el => { accountRefs.current[t.id] = el; }}
                       value={accountOverride[t.id] ?? t.reason.accountId ?? ''}
                       onChange={e => setAccountOverride(prev => ({ ...prev, [t.id]: e.target.value }))}
-                      className="min-h-11 max-w-full sm:max-w-[150px] text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-2 py-1.5">
+                      className="input-field min-h-11 max-w-full sm:max-w-[150px] text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-2 py-1.5">
                       {(accountOverride[t.id] && !accountChoiceList.some(c => c.value === accountOverride[t.id])
                         ? [{ value: accountOverride[t.id], label: t.reason.accountName || accountOverride[t.id] }, ...accountChoiceList]
                         : accountChoiceList).map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
@@ -475,7 +475,7 @@ export default function InboxView() {
                         <span className="flex items-center gap-1">
                           <select aria-label={`Label to set on ${t.description}`} value={axis}
                             onChange={e => setLabelOverride(prev => ({ ...prev, [t.id]: { axis: e.target.value, value: prev[t.id]?.value ?? '' } }))}
-                            className="text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-1.5 py-1.5">
+                            className="input-field text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-1.5 py-1.5">
                             {labelDefs.map(d => <option key={d.id} value={d.id}>{displayDimensionName(d)}</option>)}
                           </select>
                           <input aria-label={`Label value for ${t.description}`} list={`inbox-label-values-${t.id}`}
@@ -483,7 +483,7 @@ export default function InboxView() {
                             ref={el => { labelRefs.current[t.id] = el; }}
                             onChange={e => setLabelOverride(prev => ({ ...prev, [t.id]: { axis, value: e.target.value } }))}
                             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); (e.currentTarget as HTMLInputElement).blur(); } }}
-                            className="w-24 text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-2 py-1.5" />
+                            className="input-field w-24 text-xs rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] px-2 py-1.5" />
                           <datalist id={`inbox-label-values-${t.id}`}>
                             {values.map(n => <option key={n.id} value={n.description} />)}
                           </datalist>
@@ -498,11 +498,11 @@ export default function InboxView() {
                     )}
                     {/* EU-C2 (R): the row says a rule will be saved when it is accepted, however it was switched on */}
                     {alwaysFor.has(t.id) && !merchantKey(t.payee, t.description) && (
-                      <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Rule on accept</span>
+                      <span className="text-xs font-semibold text-[var(--pos)] dark:text-[var(--pos)]">Rule on accept</span>
                     )}
                     <button type="button" onClick={() => acceptGuess(t)}
                       aria-label={`Accept ${t.description}: ${t.reason.accountName}`}
-                      className="min-h-11 min-w-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold hover:border-[#0047AB]">Accept</button>
+                      className="min-h-11 min-w-11 px-3 rounded-lg border border-[var(--line)] text-xs font-semibold hover:border-[var(--brass)]">Accept</button>
                     <p className="font-mono font-bold text-[var(--text)] tabular-nums">{formatCurrency(t.totalAmountCents)}</p>
                     <HandOver record={entry(t)} hand={hand} />
                   </div>
@@ -516,8 +516,8 @@ export default function InboxView() {
         {lowConfidence.length > 0 && (
           <div className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] p-6 shadow-sm">
              <div className="flex items-center gap-3 mb-6">
-                <div className="w-10 h-10 bg-orange-50 rounded-xl flex items-center justify-center">
-                  <HelpCircle className="text-orange-500" size={20} />
+                <div className="w-10 h-10 bg-[var(--warn-soft)] rounded-xl flex items-center justify-center">
+                  <HelpCircle className="text-[var(--warn)]" size={20} />
                 </div>
                 <div>
                   <h2 className="font-bold text-[var(--text)] text-lg">Your Input Needed ({lowConfidence.length})</h2>
@@ -527,31 +527,31 @@ export default function InboxView() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {lowConfidence.map(t => (
-                  <div key={t.id} className="bg-orange-50/30 border border-orange-100 rounded-xl p-5">
+                  <div key={t.id} className="bg-[var(--warn-soft)] border border-[var(--warn-line)] rounded-xl p-5">
                     <div className="flex justify-between items-start mb-4">
                       <div>
                         <p className="font-bold text-[var(--text)]">{t.description}</p>
-                        <p className="font-mono text-sm text-slate-600 mt-1 tabular-nums">{formatCurrency(t.totalAmountCents)}</p>
+                        <p className="font-mono text-sm text-[var(--muted)] mt-1 tabular-nums">{formatCurrency(t.totalAmountCents)}</p>
                       </div>
-                      <span className="text-xs font-bold text-orange-600 bg-orange-100 px-2 py-1 rounded-lg flex items-center gap-1">
+                      <span className="text-xs font-bold text-[var(--warn)] bg-[var(--warn-soft)] px-2 py-1 rounded-lg flex items-center gap-1">
                         <MessageSquare size={12} />
                         Ask
                       </span>
                     </div>
                     
                     <div className="mb-2"><HandOver record={entry(t)} hand={hand} /></div>
-                    <p className="text-sm font-medium text-slate-700 mb-3">Was this charge for business or personal use?</p>
+                    <p className="text-sm font-medium text-[var(--text)] mb-3">Was this charge for business or personal use?</p>
                     
                     <div className="flex gap-2">
                       <button 
                         onClick={() => handleResolveLow(t.id, 'Business')}
-                        className="flex-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[#0047AB] hover:text-[#0047AB] text-slate-700 py-2 rounded-lg text-sm font-bold transition-all shadow-sm"
+                        className="flex-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] hover:text-[var(--brass-text)] text-[var(--text)] py-2 rounded-lg text-sm font-bold transition-all shadow-sm"
                       >
                         Business
                       </button>
                       <button 
                         onClick={() => handleResolveLow(t.id, 'Personal')}
-                        className="flex-1 bg-[var(--surface)] border border-[var(--line)] hover:border-slate-400 text-slate-700 py-2 rounded-lg text-sm font-bold transition-all shadow-sm"
+                        className="flex-1 bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--line)] text-[var(--text)] py-2 rounded-lg text-sm font-bold transition-all shadow-sm"
                       >
                         Personal
                       </button>

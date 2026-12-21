@@ -53,7 +53,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
             : "border-[var(--line)] hover:border-[var(--line-strong)]"
         )}
       >
-        <Search aria-hidden="true" size={16} className={cn("shrink-0 transition-colors", isFocused ? "text-[var(--brass)]" : "text-[var(--muted)]")} />
+        <Search aria-hidden="true" size={16} className={cn("shrink-0 transition-colors", isFocused ? "text-[var(--brass-text)]" : "text-[var(--muted)]")} />
 
         <input aria-label={placeholder || "Search transactions"}
           ref={inputRef}
@@ -63,7 +63,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
           onFocus={() => setIsFocused(true)}
           onBlur={() => setSafeTimeout(() => setIsFocused(false), 200)}
           placeholder={placeholder}
-          className="w-full text-xs font-medium bg-transparent text-[var(--text)] placeholder-[var(--muted)] outline-none"
+          className="input-field w-full text-xs font-medium bg-transparent text-[var(--text)] placeholder-[var(--muted)] outline-none"
         />
 
         {value && (
@@ -77,7 +77,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
 
         {value.trim() && metrics && (
           <div className="flex items-center gap-2 pl-2 border-l border-[var(--line)] shrink-0">
-            <span className="text-xs font-bold text-[var(--brass)] bg-[var(--brass)]/15 px-2 py-0.5 rounded-md tabular-nums">
+            <span className="text-xs font-bold text-[var(--brass-text)] bg-[var(--brass)]/15 px-2 py-0.5 rounded-md tabular-nums">
               {formatCurrency(metrics.totalExposure)}
             </span>
             <span className="text-xs text-[var(--muted)] font-mono">
@@ -93,7 +93,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
           className={cn(
             "p-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0 border",
             showHelper 
-              ? "bg-[var(--brass)]/20 border-[var(--brass)] text-[var(--brass)]" 
+              ? "bg-[var(--brass)]/20 border-[var(--brass)] text-[var(--brass-text)]"
               : "bg-[var(--bg)] border-[var(--line)] text-[var(--muted)] hover:text-[var(--text)]"
           )}
         >
@@ -104,7 +104,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
       {showHelper && (
         <div className="absolute left-0 right-0 top-full mt-2 z-40 p-4 bg-[var(--surface-card)] border border-[var(--brass)]/50 rounded-2xl shadow-xl space-y-3 animate-in fade-in duration-150 text-[var(--text)]">
           <div className="flex items-center justify-between border-b border-[var(--line)] pb-2">
-            <span className="text-xs font-bold text-[var(--brass)] flex items-center gap-1.5">
+            <span className="text-xs font-bold text-[var(--brass-text)] flex items-center gap-1.5">
               <Sparkles aria-hidden="true" size={14} />
               <span>Deep Search Operators</span>
             </span>
@@ -129,7 +129,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
                   onClick={() => handleAppendOperator(op.prefix)}
                   className="flex items-center gap-2 p-2 text-left bg-[var(--surface-elevated)] border border-[var(--line)] hover:border-[var(--brass)] rounded-xl transition-all cursor-pointer group"
                 >
-                  <div className="p-1.5 bg-[var(--brass)]/10 text-[var(--brass)] rounded-lg group-hover:bg-[var(--brass)] group-hover:text-black transition-colors">
+                  <div className="p-1.5 bg-[var(--brass)]/10 text-[var(--brass-text)] rounded-lg group-hover:bg-[var(--brass)] group-hover:text-[var(--on-brass)] transition-colors">
                     <OpIcon size={13} />
                   </div>
                   <div>
@@ -160,7 +160,7 @@ export default function DeepSearchBar({ value, onChange, metrics, placeholder = 
 
             <button
               onClick={() => onChange('error')}
-              className="text-xs px-2.5 py-1 bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--brass)] rounded-lg font-mono text-[var(--text-secondary)] cursor-pointer text-rose-500 hover:text-rose-400"
+              className="text-xs px-2.5 py-1 bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--brass)] rounded-lg font-mono text-[var(--text-secondary)] cursor-pointer text-[var(--neg)] hover:text-[var(--neg)]"
             >
               error
             </button>

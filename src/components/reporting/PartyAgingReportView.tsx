@@ -157,11 +157,11 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
       {/* Title Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-            <Clock aria-hidden="true" className="w-6 h-6 text-indigo-500" />
+          <h2 className="text-2xl font-black text-[var(--text)] tracking-tight flex items-center gap-2">
+            <Clock aria-hidden="true" className="w-6 h-6 text-[var(--brass-text)]" />
             {isCustomer ? reportText('r.accounts-receivable-ar-aging', 'Accounts Receivable (AR) Aging') : reportText('r.accounts-payable-ap-aging', 'Accounts Payable (AP) Aging')}
           </h2>
-          <p className="text-sm text-[var(--muted)] dark:text-slate-400">
+          <p className="text-sm text-[var(--muted)] dark:text-[var(--faint)]">
             {reportText('r.aging-schedule-of-outstanding', 'Aging schedule of outstanding ')}{isCustomer ? reportText('r.customer-invoices', 'customer invoices') : reportText('r.vendor-bills', 'vendor bills')} {reportText('r.grouped-by-days-past-the-due-date-in-the-base-cu', 'grouped by days past the due date, in the base currency.')}
           </p>
           <p className="text-sm text-[var(--muted)]">{fill(reportText('r.aging-current-date', 'Current unpaid balances on {day}, across all documents. Changing the report period does not change this aging.'), { day: reportDates.dateText(today) })}</p>
@@ -173,7 +173,7 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
             type="button"
             onClick={exportToCSV}
             disabled={partial || !canShowFigures}
-            className="min-h-11 px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-semibold rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors border border-slate-200 dark:border-slate-800"
+            className="min-h-11 px-4 py-2 bg-[var(--surface)] hover:bg-[var(--elevated)] dark:bg-[var(--surface)] dark:hover:bg-[var(--surface)] text-[var(--text)] font-semibold rounded-lg flex items-center gap-2 text-sm shadow-sm transition-colors border border-[var(--line)]"
           >
             <Download aria-hidden="true" className="w-4 h-4" />
             {reportText('r.export-csv', 'Export CSV')}
@@ -187,16 +187,16 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
       {canShowFigures && <>
       {/* Visual Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-        <div className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+        <div className="bg-[var(--panel)] p-4 rounded-xl border border-[var(--line)]">
           <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider block">{reportText('r.total-outstanding', 'Total Outstanding')}</span>
-          <span className="text-xl font-mono font-black text-slate-900 dark:text-white tracking-tight block mt-1">
+          <span className="text-xl font-mono font-black text-[var(--text)] tracking-tight block mt-1">
             <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(grandTotal, currency)}</bdi>
           </span>
         </div>
         {AGING_BUCKETS.map((b, i) => (
-          <div key={b.key} className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div key={b.key} className="bg-[var(--panel)] p-4 rounded-xl border border-[var(--line)]">
             <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-wider block">{b.key === 'current' ? reportText('r.not-yet-due', 'Not yet due') : fill(reportText('r.bucket-overdue', '{bucket} overdue'), { bucket: bucketName(b.key, b.label) })}</span>
-            <span className={`text-xl font-mono font-black tracking-tight block mt-1 ${['text-emerald-600 dark:text-emerald-400', 'text-amber-600', 'text-amber-600', 'text-orange-600', 'text-rose-600 dark:text-rose-400'][i]}`}>
+            <span className={`text-xl font-mono font-black tracking-tight block mt-1 ${['text-[var(--pos)]', 'text-[var(--warn)]', 'text-[var(--warn)]', 'text-[var(--warn)]', 'text-[var(--neg)]'][i]}`}>
               <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(bucketTotals[b.key], currency)}</bdi>
             </span>
           </div>
@@ -204,8 +204,8 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
       </div>
 
       {/* Main Filter & Table area */}
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="bg-[var(--panel)] rounded-xl border border-[var(--line)] overflow-hidden">
+        <div className="p-4 border-b border-[var(--line)] flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="relative w-full sm:max-w-xs">
             <span className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
               <Search aria-hidden="true" className="h-4 w-4 text-[var(--muted)]" />
@@ -215,7 +215,7 @@ export default function PartyAgingReportView({ side }: PartyAgingReportViewProps
               placeholder={isCustomer ? reportText('r.search-customer-dots', 'Search by customer...') : reportText('r.search-vendor-dots', 'Search by vendor...')}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="min-h-11 w-full pl-9 pr-4 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white"
+              className="input-field min-h-11 w-full pl-9 pr-4 py-2 text-sm bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--text)]"
             />
           </div>
         </div>
@@ -226,25 +226,25 @@ caption={isCustomer ? reportText('r.receivables-aging-by-customer', 'Receivables
 captionClassName={"sr-only"}
 tableClassName={"w-full text-left border-collapse"}
 headRowClassName={''}
-headerRowClassName={"bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-xs font-bold text-[var(--muted)] uppercase tracking-wider"}
-bodyClassName={"divide-y divide-slate-100 dark:divide-slate-800 text-sm"}
+headerRowClassName={"bg-[var(--surface)]/50 border-b border-[var(--line)] text-xs font-bold text-[var(--muted)] uppercase tracking-wider"}
+bodyClassName={"divide-y divide-[var(--line)] text-sm"}
 rows={sortedAndFilteredRows}
 rowKey={row => row.partyId}
 rowHeaderClassName={'font-normal text-start'}
-rowClassName={"hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer transition-colors group focus-visible:outline-2 focus-visible:outline-offset-[-2px]"}
+rowClassName={"hover:bg-[var(--elevated)]/40 cursor-pointer transition-colors group focus-visible:outline-2 focus-visible:outline-offset-[-2px]"}
 rowProps={row => ({ "id": rowId(row.partyId), "onClick": e => openDrillDown(row.partyId, e.currentTarget), "onKeyDown": e => {
                     if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
                     e.preventDefault();
                     openDrillDown(row.partyId, e.currentTarget);
                   }, "tabIndex": 0, "aria-label": fill(isCustomer ? reportText('r.open-customer-aging', 'Open the customer aging detail for {name}') : reportText('r.open-vendor-aging', 'Open the vendor aging detail for {name}'), { name: row.partyName }) })}
 emptyRow={<tr>
-                  <td data-report-empty-state colSpan={AGING_BUCKETS.length + 3} className="p-8 text-center text-[var(--muted)] dark:text-slate-400">
+                  <td data-report-empty-state colSpan={AGING_BUCKETS.length + 3} className="p-8 text-center text-[var(--muted)] dark:text-[var(--faint)]">
                     {partial
                       ? (isCustomer ? reportText('r.partial-invoices', 'Loaded invoice history is incomplete. Clear the search, then load full invoice history before treating this report as empty; an open document may be outside the loaded records.') : reportText('r.partial-bills', 'Loaded bill history is incomplete. Clear the search, then load full bill history before treating this report as empty; an open document may be outside the loaded records.'))
                       : (isCustomer ? reportText('r.empty-receivables', 'No outstanding receivables found matching criteria. Clear the search to see every party, or record an open customer invoice in Sales; this report reads saved documents.') : reportText('r.empty-payables', 'No outstanding payables found matching criteria. Clear the search to see every party, or record an open vendor bill in Purchases; this report reads saved documents.'))}
                   </td>
                 </tr>}
-footer={sortedAndFilteredRows.length > 0 && <><tr className="bg-slate-50 dark:bg-slate-800/30 font-bold text-slate-900 dark:text-white border-t border-slate-200 dark:border-slate-800">
+footer={sortedAndFilteredRows.length > 0 && <><tr className="bg-[var(--surface)]/30 font-bold text-[var(--text)] border-t border-[var(--line)]">
                   <td className="p-4">{reportText('r.grand-total', 'Grand Total')}</td>
                   {AGING_BUCKETS.map(b => <td key={b.key} className="p-4 text-right font-mono"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(bucketTotals[b.key], currency)}</bdi></td>)}
                   <td className="p-4 text-right font-mono text-lg"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(grandTotal, currency)}</bdi></td>
@@ -254,18 +254,18 @@ columns={[
 { header: <><button type="button" className="min-h-11" onClick={() => handleSort('partyName')}><span className="flex items-center gap-1">
                     {isCustomer ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor')}
                     <ArrowUpDown aria-hidden="true" className="w-3 h-3 text-[var(--muted)]" />
-                  </span></button>{' '}<span className="hidden print:inline">{isCustomer ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor')}</span></>, headClassName: "p-4 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors", className: "p-4 font-semibold text-slate-900 dark:text-white flex items-center gap-2", cell: row => (<><Users aria-hidden="true" className="w-4 h-4 text-[var(--muted)]" />
+                  </span></button>{' '}<span className="hidden print:inline">{isCustomer ? reportText('r.customer', 'Customer') : reportText('r.vendor', 'Vendor')}</span></>, headClassName: "p-4 cursor-pointer hover:bg-[var(--elevated)] transition-colors", className: "p-4 font-semibold text-[var(--text)] flex items-center gap-2", cell: row => (<><Users aria-hidden="true" className="w-4 h-4 text-[var(--muted)]" />
                     {row.partyName}</>) },
 { over: AGING_BUCKETS, head: b => (<><button type="button" className="min-h-11" onClick={() => handleSort(b.key)}><span className="flex items-center justify-end gap-1">
                       {bucketName(b.key, b.label)}
                       <ArrowUpDown aria-hidden="true" className="w-3 h-3 text-[var(--muted)]" />
-                    </span></button>{' '}<span className="hidden print:inline">{bucketName(b.key, b.label)}</span></>), headClassName: "p-4 text-right cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors", className: "p-4 text-right font-mono text-slate-600 dark:text-slate-400", cell: (row, b) => (<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{row.buckets[b.key] > 0 ? formatCurrency(row.buckets[b.key], currency) : '-'}</bdi>) },
+                    </span></button>{' '}<span className="hidden print:inline">{bucketName(b.key, b.label)}</span></>), headClassName: "p-4 text-right cursor-pointer hover:bg-[var(--elevated)] transition-colors", className: "p-4 text-right font-mono text-[var(--muted)]", cell: (row, b) => (<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{row.buckets[b.key] > 0 ? formatCurrency(row.buckets[b.key], currency) : '-'}</bdi>) },
 { header: <><button type="button" className="min-h-11" onClick={() => handleSort('total')}><span className="flex items-center justify-end gap-1">
                     {reportText('r.total-outstanding', 'Total Outstanding')}
                     <ArrowUpDown aria-hidden="true" className="w-3 h-3 text-[var(--muted)]" />
-                  </span></button>{' '}<span className="hidden print:inline">{reportText('r.total-outstanding', 'Total Outstanding')}</span></>, headClassName: "p-4 text-right cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors", className: "p-4 text-right font-mono font-bold text-slate-900 dark:text-white", cell: row => (<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(row.total, currency)}</bdi>) },
+                  </span></button>{' '}<span className="hidden print:inline">{reportText('r.total-outstanding', 'Total Outstanding')}</span></>, headClassName: "p-4 text-right cursor-pointer hover:bg-[var(--elevated)] transition-colors", className: "p-4 text-right font-mono font-bold text-[var(--text)]", cell: row => (<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(row.total, currency)}</bdi>) },
 { header: <span className="sr-only">{reportText('r.actions', 'Actions')}</span>, headClassName: "p-4 w-10", className: "p-4 text-right", cell: row => (<button type="button" aria-label={fill(reportText('r.open-name', 'Open {name}'), { name: row.partyName })} onClick={e => { e.stopPropagation(); openDrillDown(row.partyId, e.currentTarget); }} className="min-h-11 min-w-11 inline-flex items-center justify-center p-1 rounded-md">
-                      <ChevronRight aria-hidden="true" className="w-4 h-4 text-slate-500 group-hover:text-slate-700 dark:group-hover:text-white transition-colors" />
+                      <ChevronRight aria-hidden="true" className="w-4 h-4 text-[var(--muted)] group-hover:text-[var(--text)] transition-colors" />
                     </button>) }
 ]}
 />
@@ -277,23 +277,23 @@ columns={[
       {/* Drill-down Drawer */}
       {canShowFigures && selectedPartyId && selectedParty && (
         <div {...overlayDialogProps} className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-900 w-full max-w-2xl h-full shadow-2xl flex flex-col border-l border-slate-200 dark:border-slate-800">
+          <div className="bg-[var(--panel)] w-full max-w-2xl h-full shadow-2xl flex flex-col border-l border-[var(--line)]">
             {/* Drawer Header */}
-            <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
+            <div className="p-6 border-b border-[var(--line)] flex items-center justify-between bg-[var(--surface)]/50">
               <div>
                 <button
                   onClick={closeDrillDown}
-                  className="flex items-center gap-1 text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-bold mb-1"
+                  className="flex items-center gap-1 text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline font-bold mb-1"
                 >
                   <ArrowLeft aria-hidden="true" className="w-3 h-3" /> {reportText('r.back-to-aging-schedule', 'Back to Aging Schedule')}
                 </button>
-                <h3 id={overlayTitleId} className="text-xl font-black text-slate-900 dark:text-white">
+                <h3 id={overlayTitleId} className="text-xl font-black text-[var(--text)]">
                   {reportText('r.outstanding-ledger', 'Outstanding Ledger: ')}{selectedParty.name}
                 </h3>
               </div>
               <button
                 onClick={closeDrillDown}
-                className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold rounded-lg"
+                className="px-3 py-1.5 bg-[var(--elevated)] hover:bg-[var(--elevated)] dark:bg-[var(--surface)] dark:hover:bg-[var(--surface)] text-[var(--text)] text-xs font-semibold rounded-lg"
               >
                 {reportText('r.close', 'Close')}
               </button>
@@ -309,27 +309,27 @@ columns={[
                 return (
                   <div 
                     key={doc.id}
-                    className="p-4 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50 dark:bg-slate-800/30 flex items-center justify-between"
+                    className="p-4 border border-[var(--line)] rounded-xl bg-[var(--surface)]/30 flex items-center justify-between"
                   >
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <FileText aria-hidden="true" className="w-4 h-4 text-indigo-500" />
-                        <span className="font-bold text-slate-900 dark:text-white">
+                        <FileText aria-hidden="true" className="w-4 h-4 text-[var(--brass-text)]" />
+                        <span className="font-bold text-[var(--text)]">
                           #{doc.number || doc.id.slice(0, 8).toUpperCase()}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700 uppercase tracking-wider">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[var(--warn-soft)] text-[var(--warn)] uppercase tracking-wider">
                           {overdue > 0 ? fill(reportText('r.n-days-overdue', '{n} days overdue'), { n: overdue }) : reportText('r.not-yet-due', 'Not yet due')}
                         </span>
                       </div>
-                      <div className="text-xs text-[var(--muted)] dark:text-slate-400">
+                      <div className="text-xs text-[var(--muted)] dark:text-[var(--faint)]">
                         {reportText('r.date', 'Date: ')}{doc.date?.slice(0, 10)} {reportText('r.due-date', '| Due Date: ')}{doc.dueDate || doc.date?.slice(0, 10)}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-lg font-mono font-black text-slate-900 dark:text-white">
+                      <div className="text-lg font-mono font-black text-[var(--text)]">
                         <bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(owed, doc.currency)}</bdi>
                       </div>
-                      <button type="button" className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline"
+                      <button type="button" className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline"
                         onClick={() => { setSelectedPartyId(null); openRecord({ type: isCustomer ? 'invoice' : 'bill', id: doc.id }); }}>
                         {reportText('r.open', 'Open')}<span className="sr-only"> {isCustomer ? reportText('r.invoice', 'invoice') : reportText('r.bill', 'bill')} {doc.number || doc.id}</span>
                       </button>
@@ -352,7 +352,7 @@ columns={[
                   <span className="font-mono"><bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(selectedPartyDocs.reduce((sum, d) => sum + outstandingBaseCents(d, side, currency), 0), currency)}</bdi></span>
                 </div>
               )}
-              {docsPartial && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{isCustomer ? reportText('r.part-invoices-loaded', 'Only part of the invoices is loaded on this screen, so this list and the row may be short. Load the full history to be sure.') : reportText('r.part-bills-loaded', 'Only part of the bills is loaded on this screen, so this list and the row may be short. Load the full history to be sure.')}</p>}
+              {docsPartial && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{isCustomer ? reportText('r.part-invoices-loaded', 'Only part of the invoices is loaded on this screen, so this list and the row may be short. Load the full history to be sure.') : reportText('r.part-bills-loaded', 'Only part of the bills is loaded on this screen, so this list and the row may be short. Load the full history to be sure.')}</p>}
             </div>
           </div>
         </div>

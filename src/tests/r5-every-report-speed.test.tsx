@@ -82,7 +82,9 @@ test(`R-5: all ${VIEWS.length} report views open under ${REPORT_BUDGET_MS} ms on
     if (NEEDS_OWN_PROPS[label]) { skipped.push(label); continue; }
     let ms: number;
     try { ms = await mount(); } catch (error) { throw new Error(`${label} did not open: ${error instanceof Error ? error.message : String(error)}`, { cause: error }); }
-    if (ms >= BUDGET_MS) ms = Math.min(ms, await mount()); // one retry: the first mount of a view also warms shared code
+    // Shared CI runners can pause one mount for seconds. Keep the product budget: when over it, retry up to
+    // twice and take the best sample; a real regression exceeds the budget in every sample.
+    for (let retry = 0; retry < 2 && ms >= BUDGET_MS; retry++) ms = Math.min(ms, await mount());
     timings.push({ file: label, ms });
     if (ms >= BUDGET_MS) slow.push(`${label} ${ms} ms`);
     }

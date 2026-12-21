@@ -85,13 +85,13 @@ export default function WarehouseBinLocationsPanel() {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.location', 'Location')}
-        <select aria-label={reportText('r.bin-location', 'Bin location')} className={field} value={locationId} onChange={event => setSelectedLocationId(event.target.value)}>
+        <select aria-label={reportText('r.bin-location', 'Bin location')} className={['input-field', field].filter(Boolean).join(' ')} value={locationId} onChange={event => setSelectedLocationId(event.target.value)}>
           {!locations.length && <option value={NO_LOCATION_VALUE}>{reportText('r.no-location-values-are-configured', 'No Location values are configured')}</option>}
           {locations.map(option => <option key={option.id} value={option.id}>{option.description || option.id}{option.status === 'archived' ? ` ${reportText('r.archived', '(archived)')}` : ''}</option>)}
         </select>
       </label>
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.find-item', 'Find item')}
-        <input aria-label={reportText('r.find-item-for-bin', 'Find item for bin')} type="search" className={field} value={query} onChange={event => setQuery(event.target.value)} placeholder={reportText('r.name-or-sku', 'Name or SKU')} />
+        <input aria-label={reportText('r.find-item-for-bin', 'Find item for bin')} type="search" className={['input-field', field].filter(Boolean).join(' ')} value={query} onChange={event => setQuery(event.target.value)} placeholder={reportText('r.name-or-sku', 'Name or SKU')} />
       </label>
       <span className="text-sm text-[var(--muted)]">{visibleItems.length} {reportText('r.of', 'of')} {items.length} {reportText('r.loaded-stock-item-s', 'loaded stock item(s)')}</span>
     </div>

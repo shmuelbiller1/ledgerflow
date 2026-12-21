@@ -38,7 +38,7 @@ export default function StockAgingReportView() {
   return (
     <section aria-labelledby="stock-aging-title" className="space-y-4">
       <h2 id="stock-aging-title" className="text-lg font-bold text-[var(--text)]">{reportText('r.stock-aging', 'Stock aging')}</h2>
-      <label className="flex flex-col gap-1 text-sm text-[var(--muted)] w-fit">{reportText('r.as-of-2', 'As of')}<input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className={field} /></label>
+      <label className="flex flex-col gap-1 text-sm text-[var(--muted)] w-fit">{reportText('r.as-of-2', 'As of')}<input type="date" value={asOf} onChange={e => setAsOf(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')} /></label>
       {loading && <LoadingState label={reportText('r.loading', 'Loading…')} rows={3} />}
       {failed && <div>
         <p role="alert">{reportText('r.the-stock-history-could-not-be-read', 'The stock history could not be read:')} {error || reportText('r.missing-report-rows', 'The response did not contain report rows.')}</p>

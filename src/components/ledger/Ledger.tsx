@@ -57,7 +57,7 @@ const TabButton = ({ label, icon: Icon, active, onClick, cardKey }: { id: SubTab
     className={cn(
       "flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap border cursor-pointer",
       active 
-        ? "bg-gradient-to-r from-[var(--brass)] via-[#e5be6b] to-[var(--brass)] text-black font-bold border-[var(--brass-line)] shadow-sm" 
+        ? "bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] font-bold border-[var(--brass-line)] shadow-sm" 
         : "bg-[var(--surface)] border-[var(--line)]/80 text-[var(--muted)] hover:border-[var(--brass-line)]/60 hover:text-[var(--text)] shadow-3xs"
     )}
    >
@@ -317,7 +317,7 @@ const Ledger = React.memo(() => {
         <div className="absolute -top-16 -left-16 w-56 h-56 bg-[var(--brass)] opacity-10 rounded-full blur-3xl hidden md:block pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass)] font-semibold mb-2 shadow-xs">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--brass-soft)] border border-[var(--brass-line)]/60 text-xs font-mono text-[var(--brass-text)] font-semibold mb-2 shadow-xs">
               <Layers aria-hidden="true" size={12} />
               <LexiconText cardKey="ledger.unifiedFinancialLedger" defaultVal="Unified Financial Ledger" />
             </div>
@@ -339,7 +339,7 @@ const Ledger = React.memo(() => {
             </button>
             <button aria-label="Append Node: add account"
               onClick={() => setActiveModal('account')}
-              className="h-10 px-5 bg-gradient-to-r from-[var(--brass)] via-[#e5be6b] to-[var(--brass)] text-black hover:opacity-95 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg cursor-pointer active:scale-95"
+              className="h-10 px-5 bg-gradient-to-r from-[var(--brass)] via-[var(--brass-hover)] to-[var(--brass)] text-[var(--on-brass)] hover:opacity-95 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg cursor-pointer active:scale-95"
             >
               <Plus aria-hidden="true" size={14} className="stroke-[3px]" />
               <LexiconText cardKey="ledger.button.appendNode" defaultVal="Append Node" />
@@ -352,10 +352,10 @@ const Ledger = React.memo(() => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/30 via-[var(--panel)] to-[var(--panel)] group">
           <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
-            <span className="flex items-center gap-1.5"><Scale aria-hidden="true" size={13} className="text-[var(--brass)]" /><LexiconText cardKey="ledger.stabilityVector" defaultVal="Stability Vector" /></span>
+            <span className="flex items-center gap-1.5"><Scale aria-hidden="true" size={13} className="text-[var(--brass-text)]" /><LexiconText cardKey="ledger.stabilityVector" defaultVal="Stability Vector" /></span>
           </div>
           <div className="flex items-center gap-3 mt-1">
-            <div className={cn("w-2.5 h-2.5 rounded-full shrink-0", totalProfitCents !== undefined ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-rose-500")} />
+            <div className={cn("w-2.5 h-2.5 rounded-full shrink-0", totalProfitCents !== undefined ? "bg-[var(--pos)] shadow-[0_0_8px_rgba(16,185,129,0.5)]" : "bg-[var(--neg)]")} />
             <LexiconText cardKey="ledger.verifiedStatus" defaultVal="Verified" as="p" className="text-xl font-bold text-[var(--text)] tracking-tight" />
           </div>
           <div className="mt-3 text-xs font-mono text-[var(--muted)]">
@@ -366,13 +366,13 @@ const Ledger = React.memo(() => {
         <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/20 via-[var(--panel)] to-[var(--panel)] group">
           <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
             <span><LexiconText cardKey="ledger.netInternalFlux" defaultVal="Net Internal Flux" /></span>
-            <Activity aria-hidden="true" size={14} className="text-[var(--brass)]" />
+            <Activity aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
           </div>
           <p className={cn("text-2xl font-mono font-bold tracking-tight mt-1 truncate", totalProfitCents >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
             {formatCurrency(totalProfitCents)}
           </p>
           <div className="mt-3 flex items-center gap-1.5 text-xs font-mono text-[var(--muted)]">
-             <Activity aria-hidden="true" size={12} className="text-[var(--brass)] shrink-0" />
+             <Activity aria-hidden="true" size={12} className="text-[var(--brass-text)] shrink-0" />
              <LexiconText cardKey="ledger.liveThrottling" defaultVal="Live Throttling" />
           </div>
         </div>
@@ -380,7 +380,7 @@ const Ledger = React.memo(() => {
         <div className="p-5 bg-[var(--panel)] rounded-2xl border border-[var(--line)] hover:border-[var(--brass-line)] transition-all relative overflow-hidden shadow-sm bg-gradient-to-b from-[var(--brass-soft)]/20 via-[var(--panel)] to-[var(--panel)] group">
           <div className="font-mono text-xs uppercase tracking-widest text-[var(--muted)] font-semibold flex items-center justify-between mb-2">
             <span><LexiconText cardKey="ledger.forensicIntegrity" defaultVal="Forensic Integrity" /></span>
-            <ShieldCheck aria-hidden="true" size={14} className="text-[var(--brass)]" />
+            <ShieldCheck aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
           </div>
           <div className="flex items-center gap-2 mt-1">
              <ShieldCheck aria-hidden="true" size={18} className="text-[var(--pos)] shrink-0" />
@@ -393,18 +393,18 @@ const Ledger = React.memo(() => {
         </div>
 
         <div className="p-5 bg-[var(--panel)] border border-[var(--brass-line)] rounded-2xl shadow-sm relative overflow-hidden group bg-gradient-to-b from-[var(--brass-soft)] via-[var(--brass-soft)]/30 to-[var(--panel)]">
-          <div className="font-mono text-xs uppercase tracking-widest text-[var(--brass)] font-semibold flex items-center justify-between mb-2">
+          <div className="font-mono text-xs uppercase tracking-widest text-[var(--brass-text)] font-semibold flex items-center justify-between mb-2">
             <span><LexiconText cardKey="ledger.coreBackboneProtocol" defaultVal="Core Backbone Protocol" /></span>
-            <Cpu aria-hidden="true" size={14} className="text-[var(--brass)]" />
+            <Cpu aria-hidden="true" size={14} className="text-[var(--brass-text)]" />
           </div>
           <div className="flex items-center gap-3 mt-1">
             <div className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] flex items-center justify-center border border-[var(--brass-line)]/60 shrink-0 shadow-xs">
-               <Cpu aria-hidden="true" size={16} className="text-[var(--brass)]" />
+               <Cpu aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
             </div>
-            <p className="text-xs font-mono font-bold text-[var(--brass)] tracking-wider truncate">CB-0x{(workspaceId || "TEMP_WS").slice(0, 6).toUpperCase()}</p>
+            <p className="text-xs font-mono font-bold text-[var(--brass-text)] tracking-wider truncate">CB-0x{(workspaceId || "TEMP_WS").slice(0, 6).toUpperCase()}</p>
           </div>
           <div className="mt-3 flex items-center gap-1 text-xs font-mono text-[var(--muted)]">
-             <ShieldCheck aria-hidden="true" size={12} className="shrink-0 text-[var(--brass)]" />
+             <ShieldCheck aria-hidden="true" size={12} className="shrink-0 text-[var(--brass-text)]" />
              <LexiconText cardKey="ledger.nexusSecurityActive" defaultVal="Nexus Security Active" />
           </div>
         </div>
@@ -428,14 +428,14 @@ const Ledger = React.memo(() => {
 
         {activeSubTab === 'coa' && (
           <div className="relative group max-w-md">
-            <Search aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-slate-600 transition-colors" size={16} />
+            <Search aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--muted)] group-focus-within:text-[var(--muted)] transition-colors" size={16} />
             <input 
               type="text"
               aria-label="Search accounts by name, code, or type"
               placeholder="Search accounts by name, code, or type..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-11 pr-4 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-slate-950 focus:bg-[var(--surface)] transition-all text-sm font-medium text-[var(--text)] placeholder:text-slate-400"
+              className="input-field w-full pl-11 pr-4 py-2 bg-[var(--ink)] border border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--line)] focus:bg-[var(--surface)] transition-all text-sm font-medium text-[var(--text)] placeholder:text-[var(--faint)]"
             />
           </div>
         )}
@@ -459,7 +459,7 @@ const Ledger = React.memo(() => {
                   key={dot}
                   animate={{ scale: [1, 1.2, 1], opacity: [0.4, 1, 0.4] }}
                   transition={{ duration: 0.8, repeat: Infinity, delay: dot * 0.15 }}
-                  className="w-3 h-3 bg-indigo-600 rounded-full"
+                  className="w-3 h-3 bg-[var(--brass)] rounded-full"
                 />
               ))}
             </div>
@@ -534,7 +534,7 @@ const Ledger = React.memo(() => {
                         value={newAccount.code}
                         onChange={(e) => setNewAccount({ ...newAccount, code: e.target.value })}
                         placeholder="e.g. 1001"
-                        className="w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-[var(--ink)] transition-all font-mono text-[var(--text)]"
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-mono text-[var(--text)]"
                       />
                     </Labelled>
                   </div>
@@ -543,7 +543,7 @@ const Ledger = React.memo(() => {
                       <select 
                         value={newAccount.type}
                         onChange={(e) => setNewAccount({ ...newAccount, type: e.target.value as ChartAccount['type'] })}
-                        className="w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)] appearance-none cursor-pointer"
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)] appearance-none cursor-pointer"
                       >
                         <option value="asset">Asset</option>
                         <option value="liability">Liability</option>
@@ -563,7 +563,7 @@ const Ledger = React.memo(() => {
                       value={newAccount.name}
                       onChange={(e) => setNewAccount({ ...newAccount, name: e.target.value })}
                       placeholder="e.g. Main Operating Account"
-                      className="w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
                     />
                   </Labelled>
                 </div>
@@ -575,7 +575,7 @@ const Ledger = React.memo(() => {
                       value={newAccount.category}
                       onChange={(e) => setNewAccount({ ...newAccount, category: e.target.value })}
                       placeholder="e.g. Current Assets"
-                      className="w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-[var(--ink)] transition-all text-[var(--text)]"
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all text-[var(--text)]"
                     />
                   </Labelled>
                 </div>
@@ -587,7 +587,7 @@ const Ledger = React.memo(() => {
                       onChange={(e) => setNewAccount({ ...newAccount, description: e.target.value })}
                       placeholder="Briefly describe the purpose of this account..."
                       rows={3}
-                      className="w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-[var(--ink)] transition-all resize-none text-[var(--text)]"
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all resize-none text-[var(--text)]"
                     />
                   </Labelled>
                 </div>
@@ -605,7 +605,7 @@ const Ledger = React.memo(() => {
                           setNewAccount({ ...newAccount, parentId: acc ? acc.id : e.target.value });
                         }}
                         placeholder="None (Root)"
-                        className="w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
                       />
                       {/* K-14: only the accounts this one may sit inside are offered */}
                       <datalist id={`${formId}-parent-account-options`}>
@@ -625,7 +625,7 @@ const Ledger = React.memo(() => {
                           // MU-01: in the books' currency's minor units (whole yen, three-decimal dinars)
                           setNewAccount({ ...newAccount, openingBalanceCents: readAmountCents(e.target.value, { currency: bookCurrency }) ?? 0 });
                         }}
-                        className="w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-[var(--ink)] transition-all font-mono text-[var(--text)] text-right"
+                        className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-mono text-[var(--text)] text-right"
                       />
                     </Labelled>
                     {/* N-13: the rule every report uses (src/lib/accountUtils.ts openingDebitCents) */}
@@ -639,7 +639,7 @@ const Ledger = React.memo(() => {
                       type="date" 
                       value={newAccount.asOfDate}
                       onChange={(e) => setNewAccount({ ...newAccount, asOfDate: e.target.value })}
-                      className="w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-[32px] focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
+                      className="input-field w-full px-5 py-3.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--focus)] focus:bg-[var(--ink)] transition-all font-bold text-[var(--text)]"
                     />
                   </Labelled>
                 </div>
@@ -648,14 +648,14 @@ const Ledger = React.memo(() => {
                   <button 
                     type="button"
                     onClick={closeAccountModal}
-                    className="flex-1 py-4 bg-[var(--ink)] text-[var(--muted)] rounded-[32px] font-black hover:text-[var(--text)] transition-all uppercase tracking-widest text-xs"
+                    className="flex-1 py-4 bg-[var(--ink)] text-[var(--muted)] rounded-xl font-black hover:text-[var(--text)] transition-all uppercase tracking-widest text-xs"
                   >
                     Cancel
                   </button>
                   <AsyncButton 
                     type="submit"
                     loadingText="Establishing..."
-                    className="flex-1 py-4 btn-tonal rounded-[32px] font-black hover:opacity-90 transition-all shadow-xl shadow-ledger-accent/20 uppercase tracking-widest text-xs"
+                    className="flex-1 py-4 btn-tonal rounded-xl font-black hover:opacity-90 transition-all shadow-xl shadow-ledger-accent/20 uppercase tracking-widest text-xs"
                   >
                     Establish Node
                   </AsyncButton>
@@ -671,32 +671,32 @@ const Ledger = React.memo(() => {
           <ModalShell dialogProps={overlay2DialogProps} onClose={() => setActiveModal(null)}
             panelClassName="w-full max-w-md bg-[var(--surface)] rounded-[40px] shadow-2xl border border-[var(--line)] overflow-hidden p-4 md:p-10">
               <div className="flex items-center gap-5 mb-8">
-                <div className="w-16 h-16 bg-amber-50 rounded-[32px] flex items-center justify-center text-amber-600 border border-amber-100">
+                <div className="w-16 h-16 bg-[var(--warn-soft)] rounded-xl flex items-center justify-center text-[var(--warn)] border border-[var(--warn-line)]">
                   <ShieldCheck aria-hidden="true" size={32} />
                 </div>
                 <div>
                   <h2 id={overlay2TitleId} className="text-2xl font-black text-[var(--text)] tracking-tight">Close Period</h2>
-                  <p className="text-sm text-zinc-500">Locking {format(new Date(), 'MMMM yyyy')}</p>
+                  <p className="text-sm text-[var(--muted)]">Locking {format(new Date(), 'MMMM yyyy')}</p>
                 </div>
               </div>
 
               <div className="space-y-8">
-                <div className="p-4 md:p-8 bg-[var(--ink)] rounded-[32px] border border-[var(--line)] space-y-6">
+                <div className="p-4 md:p-8 bg-[var(--ink)] rounded-xl border border-[var(--line)] space-y-6">
                   <div className="flex justify-between items-center">
-                    <span className="text-zinc-500 text-sm font-medium">Net Income</span>
+                    <span className="text-[var(--muted)] text-sm font-medium">Net Income</span>
                     <span className="font-black text-[var(--text)] text-lg tabular-nums">{formatCurrency(totalProfitCents)}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-zinc-500 text-sm font-medium">Unreconciled Items</span>
-                    <span className="font-black text-amber-600">
+                    <span className="text-[var(--muted)] text-sm font-medium">Unreconciled Items</span>
+                    <span className="font-black text-[var(--warn)]">
                       {transactions.filter(t => !t.clearedAt).length}
                     </span>
                   </div>
                 </div>
 
-                <div className="p-5 bg-amber-50 border border-amber-100 rounded-[32px] flex gap-4">
-                  <AlertCircle aria-hidden="true" className="text-amber-600 shrink-0" size={20} />
-                  <p className="text-xs text-amber-800 leading-relaxed font-medium">
+                <div className="p-5 bg-[var(--warn-soft)] border border-[var(--warn-line)] rounded-xl flex gap-4">
+                  <AlertCircle aria-hidden="true" className="text-[var(--warn)] shrink-0" size={20} />
+                  <p className="text-xs text-[var(--warn)] leading-relaxed font-medium">
                     Closing a period will lock all transactions and journal entries. This action is usually performed by a professional accountant after tax verification.
                   </p>
                 </div>
@@ -704,7 +704,7 @@ const Ledger = React.memo(() => {
                 <div className="flex gap-4">
                   <button 
                     onClick={() => setActiveModal(null)}
-                    className="flex-1 py-4 bg-zinc-100 text-zinc-600 rounded-[32px] font-black hover:bg-zinc-200 transition-all"
+                    className="flex-1 py-4 bg-[var(--surface)] text-[var(--muted)] rounded-xl font-black hover:bg-[var(--elevated)] transition-all"
                   >
                     Cancel
                   </button>
@@ -714,7 +714,7 @@ const Ledger = React.memo(() => {
                       toast.success('Period closed successfully');
                     }}
                     loadingText="Closing..."
-                    className="flex-1 py-4 bg-zinc-900 text-white rounded-[32px] font-black hover:bg-zinc-800 transition-all shadow-xl shadow-zinc-900/20"
+                    className="flex-1 py-4 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-black hover:brightness-95 transition-all shadow-xl shadow-zinc-900/20"
                   >
                     Confirm Close
                   </AsyncButton>

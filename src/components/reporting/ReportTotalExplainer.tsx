@@ -2,6 +2,7 @@ import React from 'react';
 import { useUIStore } from '../../stores/useUIStore';
 import { explanationsForReport } from '../../lib/reportTotalExplanations';
 import { useReportText } from './useReportText';
+import ExpandableSection from '../ui/ExpandableSection';
 
 /**
  * A-202: "what does this number mean?" — a disclosure under the report that explains, in plain
@@ -38,16 +39,13 @@ export default function ReportTotalExplainer({ reportId }: { reportId: string })
       };
 
   return (
-    <details
-      data-print-hide
-      data-testid="report-total-explainer"
-      className="rounded-xl border border-[var(--line)] bg-[var(--panel)] px-4 py-2"
+    <ExpandableSection
+      printHide
+      dataTestId="report-total-explainer"
+      title={text.summary}
       dir={language === 'he' ? 'rtl' : 'ltr'}
       lang={language}
     >
-      <summary className="min-h-11 cursor-pointer text-sm font-semibold">
-        {text.summary}
-      </summary>
       <p className="text-sm text-[var(--muted)] pb-2">{text.intro}</p>
       <dl className="space-y-4 pb-2">
         {explanations.map((explanation) => (
@@ -76,6 +74,6 @@ export default function ReportTotalExplainer({ reportId }: { reportId: string })
           </div>
         ))}
       </dl>
-    </details>
+    </ExpandableSection>
   );
 }

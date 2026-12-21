@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { toast } from 'sonner';
 import AsyncButton from '../../ui/AsyncButton';
+import ExpandableSection from '../../ui/ExpandableSection';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useLedgerStore } from '../../../stores/useLedgerStore';
 import { registerDimensionNodeInline } from '../../../lib/dimensionNodeActions';
@@ -37,7 +38,7 @@ export function LabelParentSelect({ dimensionId, node, nodes, canWrite, onChange
   return (
     <select aria-label={`Parent of ${node.description}`} value={node.parentId || ''} onFocus={() => setOpen(true)} onPointerDown={() => setOpen(true)}
       onChange={e => { void choose(e.target.value); }}
-      className="min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-xs">
+      className="input-field min-h-11 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-xs">
       <option value="">None (top level)</option>
       {choices().map(p => (
         <option key={p.id} value={p.id} disabled={p.status === 'archived'}>{p.description}{p.status === 'archived' ? ' (archived)' : ''}</option>
@@ -86,12 +87,12 @@ export function SlashConversionOffer({ dimensionId, plan, onChanged }: { dimensi
     return true;
   };
   return (
-    <details className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 text-xs">
-      <summary className="cursor-pointer min-h-11 flex items-center font-semibold">
-        {plan.length > 0
-          ? `${plan.length} value${plan.length === 1 ? '' : 's'} named like “Parent / Child” — turn them into real parents?`
-          : `${skipped.length} “Parent / Child” value${skipped.length === 1 ? '' : 's'} need unique names before converting`}
-      </summary>
+    <ExpandableSection
+      className="rounded-xl bg-[var(--surface)] text-xs"
+      title={plan.length > 0
+        ? `${plan.length} value${plan.length === 1 ? '' : 's'} named like “Parent / Child” — turn them into real parents?`
+        : `${skipped.length} “Parent / Child” value${skipped.length === 1 ? '' : 's'} need unique names before converting`}
+    >
       {plan.length > 0 && (
         <>
           <ul className="mt-2 space-y-1">
@@ -106,6 +107,6 @@ export function SlashConversionOffer({ dimensionId, plan, onChanged }: { dimensi
         </ul>
       )}
       <p className="mt-2 text-[var(--muted)]">Nothing changes until you press Convert. Entries keep their value ids, so reports and history are not affected.</p>
-    </details>
+    </ExpandableSection>
   );
 }

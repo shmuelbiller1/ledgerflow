@@ -54,7 +54,7 @@ export default function InviteAccountantCard() {
       <p className="text-xs text-[var(--muted)]">They get their own sign-in with the Accountant role; change or remove it any time in Settings → Team.</p>
       <div className="flex flex-wrap gap-2">
         <input type="email" aria-label="Accountant's email" value={email} onChange={e => setEmail(e.target.value)} placeholder="accountant@example.com"
-          className="min-h-11 flex-1 min-w-[12rem] px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] text-sm" />
+          className="input-field min-h-11 flex-1 min-w-[12rem] px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] text-sm" />
         <button type="button" disabled={busy} onClick={() => void invite()}
           className="btn-tonal min-h-11">{busy ? 'Inviting…' : 'Invite'}</button>
       </div>

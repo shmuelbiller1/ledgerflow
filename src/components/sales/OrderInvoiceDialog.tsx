@@ -119,7 +119,7 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
                   { header: "Left", align: 'right', className: "py-0.5 font-mono", headClassName: "font-semibold py-0.5", cell: (line) => line.leftQuantity },
                   { header: "Now", align: 'right', className: "py-0.5 pl-2", headClassName: "font-semibold py-0.5", cell: (line) => <input aria-label={`How many of ${line.description || `line ${line.position + 1}`} to invoice now`} inputMode="decimal" value={quantities[line.position] ?? ''}
                           disabled={line.leftQuantity <= 0 || locked}
-                          onChange={e => { setDirty(true); setQuantities(qs => qs.map((q, i) => (i === line.position ? e.target.value : q))); }} className={`${field} w-20 font-mono text-right`} /> },
+                          onChange={e => { setDirty(true); setQuantities(qs => qs.map((q, i) => (i === line.position ? e.target.value : q))); }} className={`input-field ${field} w-20 font-mono text-right`} /> },
                 ]}
               />
             </div>
@@ -132,18 +132,18 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
             <div className="flex items-center gap-2">
               {choice('percent', 'A percentage of the order')}
               {mode === 'percent' && (
-                <input aria-label="Percentage of the order" inputMode="decimal" value={percent} disabled={locked} onChange={e => { setDirty(true); setPercent(e.target.value); }} className={`${field} w-20 font-mono text-right`} />
+                <input aria-label="Percentage of the order" inputMode="decimal" value={percent} disabled={locked} onChange={e => { setDirty(true); setPercent(e.target.value); }} className={`input-field ${field} w-20 font-mono text-right`} />
               )}
             </div>
             <div className="flex items-center gap-2">
               {choice('amount', 'An amount')}
               {mode === 'amount' && (
-                <input aria-label={`Amount to invoice (${currency})`} inputMode="decimal" value={amount} disabled={locked} onChange={e => { setDirty(true); setAmount(e.target.value); }} className={`${field} w-28 font-mono text-right`} />
+                <input aria-label={`Amount to invoice (${currency})`} inputMode="decimal" value={amount} disabled={locked} onChange={e => { setDirty(true); setAmount(e.target.value); }} className={`input-field ${field} w-28 font-mono text-right`} />
               )}
             </div>
           </fieldset>
           )}
-          {pendingAttempt && <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-[var(--text)]">A previous invoice request may have completed. The original selection is locked; retry it to safely recover the same invoice before choosing another part.</p>}
+          {pendingAttempt && <p role="status" className="rounded-lg border border-[var(--warn-line)]/40 bg-[var(--warn)]/10 p-3 text-xs text-[var(--text)]">A previous invoice request may have completed. The original selection is locked; retry it to safely recover the same invoice before choosing another part.</p>}
           {preview.length > 0 && (
             <ReportSchedule
               caption={listText('The draft invoice')}
@@ -177,12 +177,12 @@ export default function OrderInvoiceDialog({ estimate, progress, currency, onCre
           )}
           {/* WCAG AA: rose-600 on the dialog's panel is 4.22:1; rose-700 reaches 6.3:1 and keeps
               the error readable in light and dark themes. */}
-          {problem && <p role="alert" className="text-xs font-semibold text-rose-700 dark:text-rose-300">{problem}</p>}
+          {problem && <p role="alert" className="text-xs font-semibold text-[var(--neg)]">{problem}</p>}
           <p className="text-xs text-[var(--muted)]">It is saved as a draft: review it in Sales, then send it.</p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={close} className="px-3 py-2 text-[var(--muted)] hover:underline">Cancel</button>
             <button type="button" onClick={() => void create()} disabled={Boolean(problem) || saving}
-              className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold disabled:opacity-50">
+              className="px-4 py-2 rounded-lg bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] font-semibold disabled:opacity-50">
               {saving ? 'Creating…' : `Create ${money(cents)} invoice`}
             </button>
           </div>

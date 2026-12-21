@@ -75,13 +75,13 @@ export function ProfitAndLossAccountRows<Row extends ProfitAndLossRow>({
                 });
               }}
               title={fill(reportText('r.drill-into', 'Click to drill down into {name}'), { name: acc.name })}
-              className="w-full text-start flex items-center justify-between p-3 bg-[var(--ink)]/50 rounded-lg border border-transparent hover:border-indigo-300 dark:hover:border-indigo-800 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/20 transition-all group gap-4 min-w-0 cursor-pointer"
+              className="w-full text-start flex items-center justify-between p-3 bg-[var(--ink)]/50 rounded-lg border border-transparent hover:border-[var(--brass-line)] dark:hover:border-[var(--brass-line)] hover:bg-[var(--brass-soft)] dark:hover:bg-[var(--brass)]/20 transition-all group gap-4 min-w-0 cursor-pointer"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span className="font-mono text-xs font-bold text-[var(--muted)] bg-[var(--ink)] px-1.5 py-0.5 rounded border border-[var(--line)] uppercase shrink-0">{acc.code}</span>
-                <span className="text-[var(--text)] font-bold group-hover:text-indigo-600 transition-colors uppercase tracking-tight text-xs break-words min-w-0 flex items-center gap-1.5">
+                <span className="text-[var(--text)] font-bold group-hover:text-[var(--brass-text)] transition-colors uppercase tracking-tight text-xs break-words min-w-0 flex items-center gap-1.5">
                   {acc.name}
-                  <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover:opacity-100 text-indigo-500 transition-opacity" />
+                  <ExternalLink aria-hidden="true" size={10} className="opacity-0 group-hover:opacity-100 text-[var(--brass-text)] transition-opacity" />
                 </span>
               </div>
               <div className="flex flex-col items-end shrink-0">
@@ -90,7 +90,7 @@ export function ProfitAndLossAccountRows<Row extends ProfitAndLossRow>({
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="font-mono text-xs text-[var(--muted)] tabular-nums">{reportText('r.prev', 'prev: ')}<bdi dir="auto" style={{ unicodeBidi: 'isolate' }}>{formatCurrency(priorBalance)}</bdi></span>
                     {variance !== null && (
-                      <span className={cn('text-xs font-bold', green ? 'text-emerald-500' : 'text-rose-500')}>
+                      <span className={cn('text-xs font-bold', green ? 'text-[var(--pos)]' : 'text-[var(--neg)]')}>
                         {variance >= 0 ? '+' : ''}{variance.toFixed(1)}%
                       </span>
                     )}

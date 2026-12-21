@@ -108,7 +108,7 @@ export function PaymentTermsSettings() {
               value={draft}
               onChange={e => setDraft(e.target.value)}
               aria-describedby={`${id}-hint`}
-              className="w-28 bg-[var(--surface)] text-[var(--text)] text-sm p-2.5 rounded-lg border border-[var(--line)]"
+              className="input-field w-28 bg-[var(--surface)] text-[var(--text)] text-sm p-2.5 rounded-lg border border-[var(--line)]"
             />
           </div>
           <button

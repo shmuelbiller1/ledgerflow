@@ -18,9 +18,9 @@ export default function CustomFieldInputs({ definitions, entityType, values, onC
       const inputClass = 'min-h-10 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-2';
       return <label key={def.id} className="block text-xs" data-testid={`custom-field-${entityType}-${def.key}`}>
         {def.label}{def.required ? ' *' : ''}
-        {def.type === 'choice' ? <select className={inputClass} disabled={disabled} value={value} onChange={event => onChange({ ...values, [def.key]: event.target.value || undefined })}><option value="">Choose…</option>{(def.choices || []).map(choice => <option key={choice} value={choice}>{choice}</option>)}</select> :
-          <input className={inputClass} disabled={disabled} type={def.type === 'number' ? 'number' : def.type === 'date' ? 'date' : 'text'} value={value} maxLength={500} onChange={event => onChange({ ...values, [def.key]: event.target.value || undefined })} />}
-        {problem && <span className="text-amber-700" role="status">{problem}</span>}
+        {def.type === 'choice' ? <select className={['input-field', inputClass].filter(Boolean).join(' ')} disabled={disabled} value={value} onChange={event => onChange({ ...values, [def.key]: event.target.value || undefined })}><option value="">Choose…</option>{(def.choices || []).map(choice => <option key={choice} value={choice}>{choice}</option>)}</select> :
+          <input className={['input-field', inputClass].filter(Boolean).join(' ')} disabled={disabled} type={def.type === 'number' ? 'number' : def.type === 'date' ? 'date' : 'text'} value={value} maxLength={500} onChange={event => onChange({ ...values, [def.key]: event.target.value || undefined })} />}
+        {problem && <span className="text-[var(--warn)]" role="status">{problem}</span>}
       </label>;
     })}
   </fieldset>;

@@ -82,14 +82,14 @@ export default function TimeMachine() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-black text-[var(--text)] tracking-tight flex items-center gap-3">
-            <GitMerge aria-hidden="true" className="text-[var(--brass)]" size={32} />
+            <GitMerge aria-hidden="true" className="text-[var(--brass-text)]" size={32} />
             Time Machine
           </h1>
           <p className="text-[var(--muted)] font-medium mt-1">Git for your books. Fearless scenario testing and immutable history.</p>
         </div>
         <button 
           onClick={() => setShowNewBranchModal(true)}
-          className="h-10 px-4 bg-[var(--brass)] hover:opacity-90 text-black rounded-xl font-bold text-sm flex items-center gap-2 transition-all shadow-md"
+          className="h-10 px-4 bg-[var(--brass)] hover:opacity-90 text-[var(--on-brass)] rounded-xl font-bold text-sm flex items-center gap-2 transition-all shadow-md"
         >
           <GitBranch aria-hidden="true" size={16} />
           Try something (New Branch)
@@ -108,8 +108,8 @@ export default function TimeMachine() {
             className={cn(
               "pb-3 px-2 text-sm font-bold flex items-center gap-2 transition-all border-b-2",
               activeTab === tab.id 
-                ? 'border-[#0047AB] text-[#0047AB] dark:text-blue-300' 
-                : 'border-transparent text-[var(--muted)] hover:text-slate-700 dark:hover:text-slate-200'
+                ? 'border-[var(--brass)] text-[var(--brass-text)] dark:text-[var(--brass-text)]'
+                : 'border-transparent text-[var(--muted)] hover:text-[var(--text)] dark:hover:text-[var(--faint)]'
             )}
           >
             <tab.icon size={16} />
@@ -126,29 +126,29 @@ export default function TimeMachine() {
             return (
               <div key={scenario.id} className={cn(
                 "bg-[var(--surface)] rounded-2xl border-2 p-6 relative transition-all shadow-sm",
-                isActive ? "border-[#0047AB]" : "border-[var(--line)] hover:border-slate-300",
+                isActive ? "border-[var(--brass)]" : "border-[var(--line)] hover:border-[var(--line)]",
                 isMain ? "bg-[var(--ink)]/50" : ""
               )}>
                 {isActive && (
-                  <div className="absolute top-0 right-0 bg-[#0047AB] text-white text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Checked Out</div>
+                  <div className="absolute top-0 right-0 bg-[var(--brass)] text-[var(--on-brass)] text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Checked Out</div>
                 )}
                 {isMain && !isActive && (
-                  <div className="absolute top-0 right-0 bg-slate-200 text-slate-600 dark:text-slate-300 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Main Reality</div>
+                  <div className="absolute top-0 right-0 bg-[var(--elevated)] text-[var(--muted)] text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-bl-xl">Main Reality</div>
                 )}
                 
                 <h2 className="font-black text-[var(--text)] text-lg flex items-center gap-2 mb-2">
-                  <GitBranch aria-hidden="true" size={20} className={isActive ? "text-[#0047AB]" : "text-[var(--muted)]"} />
+                  <GitBranch aria-hidden="true" size={20} className={isActive ? "text-[var(--brass-text)]" : "text-[var(--muted)]"} />
                   {scenario.name}
                 </h2>
                 <p className="text-sm text-[var(--muted)] mb-6 h-10">{scenario.description}</p>
                 
                 {!isMain && (
                   <div className="mb-6 space-y-2">
-                    <h3 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-3 flex justify-between items-center">
+                    <h3 className="text-xs font-bold text-[var(--text)] uppercase tracking-wider mb-3 flex justify-between items-center">
                       Scenario Projection Entries
                       <button 
                         onClick={() => setShowNewGhostModal(scenario.id)}
-                        className="text-[#0047AB] dark:text-blue-300 hover:underline flex items-center gap-1"
+                        className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline flex items-center gap-1"
                       >
                         <Plus aria-hidden="true" size={12} /> Add
                       </button>
@@ -157,27 +157,27 @@ export default function TimeMachine() {
                       <p className="text-xs text-[var(--muted)] italic">No simulated entries yet.</p>
                     ) : (
                       scenario.ghosts.map(ghost => (
-                        <div key={ghost.id} className="flex items-center justify-between bg-blue-50/50 p-2 rounded-lg border border-blue-100">
+                        <div key={ghost.id} className="flex items-center justify-between bg-[var(--brass-soft)] p-2 rounded-lg border border-[var(--brass-line)]">
                           <div>
                             <p className="text-sm font-medium text-[var(--text)]">{ghost.description}</p>
                             <p className="text-xs text-[var(--muted)]">{ghost.type} • {ghost.frequency}</p>
                           </div>
                           <div className="flex items-center gap-3">
-                            <span className={cn("font-mono font-bold text-sm", ghost.type === 'expense' ? "text-red-600" : "text-green-600")}>
+                            <span className={cn("font-mono font-bold text-sm", ghost.type === 'expense' ? "text-[var(--neg)]" : "text-[var(--pos)]")}>
                               {ghost.type === 'expense' ? '-' : '+'}{formatCurrency(ghost.amountCents, bookCurrency)}
                             </span>
-                            <button aria-label="Delete scenario transaction" onClick={async () => { if (await safeConfirm('Delete ghost transaction?')) deleteGhost(scenario.id, ghost.id); }} className="text-[var(--muted)] hover:text-red-500"><Trash2 aria-hidden="true" size={14}/></button>
+                            <button aria-label="Delete scenario transaction" onClick={async () => { if (await safeConfirm('Delete ghost transaction?')) deleteGhost(scenario.id, ghost.id); }} className="text-[var(--muted)] hover:text-[var(--neg)]"><Trash2 aria-hidden="true" size={14}/></button>
                           </div>
                         </div>
                       ))
                     )}
                     
                     {showNewGhostModal === scenario.id && (
-                      <div className="bg-slate-100 dark:bg-[var(--elevated)] p-3 rounded-xl space-y-3 mt-3">
+                      <div className="bg-[var(--surface)] dark:bg-[var(--elevated)] p-3 rounded-xl space-y-3 mt-3">
                         <input aria-label="Scenario transaction description"
                           type="text" 
                           placeholder="e.g. Purchase Delivery Truck" 
-                          className="w-full text-sm p-2 rounded-lg border border-[var(--line)]"
+                          className="input-field w-full text-sm p-2 rounded-lg border border-[var(--line)]"
                           value={ghostForm.description}
                           onChange={e => setGhostForm({...ghostForm, description: e.target.value})}
                         />
@@ -185,12 +185,12 @@ export default function TimeMachine() {
                           <input aria-label="Scenario transaction amount"
                             type="number" 
                             placeholder="Amount" 
-                            className="w-1/2 text-sm p-2 rounded-lg border border-[var(--line)]"
+                            className="input-field w-1/2 text-sm p-2 rounded-lg border border-[var(--line)]"
                             value={ghostForm.amount}
                             onChange={e => setGhostForm({...ghostForm, amount: e.target.value})}
                           />
                           <select aria-label="Scenario transaction type"
-                            className="w-1/2 text-sm p-2 rounded-lg border border-[var(--line)]"
+                            className="input-field w-1/2 text-sm p-2 rounded-lg border border-[var(--line)]"
                             value={ghostForm.type}
                             onChange={e => setGhostForm({...ghostForm, type: e.target.value as unknown as "expense"})}
                           >
@@ -199,8 +199,8 @@ export default function TimeMachine() {
                           </select>
                         </div>
                         <div className="flex gap-2 justify-end">
-                          <button onClick={() => setShowNewGhostModal(null)} className="px-3 py-1.5 text-xs font-bold text-[var(--muted)] hover:text-slate-700 dark:hover:text-slate-200">Cancel</button>
-                          <button onClick={() => handleAddGhost(scenario.id)} className="px-3 py-1.5 text-xs font-bold bg-[#0047AB] text-white rounded-lg">Add Entry</button>
+                          <button onClick={() => setShowNewGhostModal(null)} className="px-3 py-1.5 text-xs font-bold text-[var(--muted)] hover:text-[var(--text)] dark:hover:text-[var(--faint)]">Cancel</button>
+                          <button onClick={() => handleAddGhost(scenario.id)} className="px-3 py-1.5 text-xs font-bold bg-[var(--brass)] text-[var(--on-brass)] rounded-lg">Add Entry</button>
                         </div>
                       </div>
                     )}
@@ -211,7 +211,7 @@ export default function TimeMachine() {
                   {!isActive && (
                     <button 
                       onClick={() => toggleScenario(scenario.id)}
-                      className="flex-1 bg-slate-100 dark:bg-[var(--elevated)] hover:bg-slate-200 text-[var(--text)] py-2 rounded-xl text-xs font-bold transition-colors"
+                      className="flex-1 bg-[var(--surface)] dark:bg-[var(--elevated)] hover:bg-[var(--elevated)] text-[var(--text)] py-2 rounded-xl text-xs font-bold transition-colors"
                     >
                       Checkout (View Dashboard)
                     </button>
@@ -221,14 +221,14 @@ export default function TimeMachine() {
                       onClick={() => {
                         toast.success(`Merged scenario branch "${scenario.name}" into Main Reality.`);
                       }}
-                      className="flex-1 bg-[#0047AB] hover:bg-blue-800 text-white py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                      className="flex-1 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                       aria-label="Merge to Main"
                     >
                       Merge to Main
                     </button>
                   )}
                   {!isMain && (
-                    <button aria-label="Delete scenario" onClick={async () => { if (await safeConfirm('Delete scenario?')) deleteScenario(scenario.id); }} className="p-2 bg-[var(--ink)] hover:bg-red-50 text-[var(--muted)] hover:text-red-500 rounded-xl transition-colors">
+                    <button aria-label="Delete scenario" onClick={async () => { if (await safeConfirm('Delete scenario?')) deleteScenario(scenario.id); }} className="p-2 bg-[var(--ink)] hover:bg-[var(--neg)]/10 text-[var(--muted)] hover:text-[var(--neg)] rounded-xl transition-colors">
                       <Trash2 aria-hidden="true" size={16} />
                     </button>
                   )}
@@ -241,26 +241,26 @@ export default function TimeMachine() {
 
       {activeTab === 'history' && (
         <div className="space-y-4">
-          <div className="bg-blue-50 border border-blue-100 rounded-2xl p-6 flex gap-4">
+          <div className="bg-[var(--brass-soft)] border border-[var(--brass-line)] rounded-2xl p-6 flex gap-4">
             <div className="w-12 h-12 bg-[var(--surface)] rounded-xl shadow-sm flex items-center justify-center shrink-0">
-              <CheckCircle2 aria-hidden="true" className="text-[#0047AB]" size={24} />
+              <CheckCircle2 aria-hidden="true" className="text-[var(--brass-text)]" size={24} />
             </div>
             <div>
               <h3 className="font-bold text-[var(--text)] text-lg">Provable History</h3>
-              <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-2xl">Every posting batch is a cryptographically chained commit. You can checkout any point in time to view the ledger exactly as it was. Your auditor's dream.</p>
+              <p className="text-sm text-[var(--muted)] mt-1 max-w-2xl">Every posting batch is a cryptographically chained commit. You can checkout any point in time to view the ledger exactly as it was. Your auditor's dream.</p>
             </div>
           </div>
           
           <div className="relative border-l-2 border-[var(--line)] ml-6 space-y-8 py-6">
             {commitList.map((commit) => (
               <div key={commit.id} className="relative pl-8 group">
-                <div className="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full border-2 border-white bg-slate-300 group-hover:bg-[#0047AB] transition-colors" />
+                <div className="absolute -left-[9px] top-1.5 w-4 h-4 rounded-full border-2 border-white bg-[var(--elevated)] group-hover:bg-[var(--brass)] transition-colors" />
                 <div className="bg-[var(--surface)] rounded-2xl border border-[var(--line)] p-5 shadow-sm hover:shadow-md transition-shadow">
                   <div className="flex justify-between items-start mb-4">
                     <div>
                       <div className="flex items-center gap-3">
                         <span className="font-black text-[var(--text)] text-lg">{formatDate(commit.date)}</span>
-                        <span className="text-xs font-mono font-bold text-[var(--muted)] bg-slate-100 dark:bg-[var(--elevated)] px-2 py-1 rounded-md">{commit.hash.substring(0, 7)}</span>
+                        <span className="text-xs font-mono font-bold text-[var(--muted)] bg-[var(--surface)] dark:bg-[var(--elevated)] px-2 py-1 rounded-md">{commit.hash.substring(0, 7)}</span>
                       </div>
                       <div className="text-sm text-[var(--muted)] mt-1 flex items-center gap-2">
                         <Activity aria-hidden="true" size={14} />
@@ -271,7 +271,7 @@ export default function TimeMachine() {
                       onClick={() => {
                         toast.info(`Checked out commit ${commit.hash.substring(0, 7)} (${commit.date})`);
                       }}
-                      className="text-xs font-bold text-[#0047AB] dark:text-blue-300 bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-xl flex items-center gap-2 transition-colors cursor-pointer" 
+                      className="text-xs font-bold text-[var(--brass-text)] dark:text-[var(--brass-text)] bg-[var(--brass-soft)] hover:bg-[var(--brass-soft)] px-4 py-2 rounded-xl flex items-center gap-2 transition-colors cursor-pointer"
                       aria-label="Checkout"
                     >
                       <RotateCcw aria-hidden="true" size={14} />
@@ -281,8 +281,8 @@ export default function TimeMachine() {
                   
                   <div className="space-y-1 mt-4">
                     {(expandedCommitHash === commit.hash ? commit.txs : commit.txs.slice(0, 3)).map((tx) => (
-                      <div key={tx.id} className="text-sm py-2 flex justify-between border-t border-slate-50">
-                        <span className="text-slate-700 dark:text-slate-300 font-medium truncate flex items-center gap-2">
+                      <div key={tx.id} className="text-sm py-2 flex justify-between border-t border-[var(--line)]">
+                        <span className="text-[var(--text)] font-medium truncate flex items-center gap-2">
                           <FileText aria-hidden="true" size={14} className="text-[var(--muted)]" />
                           {tx.description || 'Unknown'}
                         </span>
@@ -292,7 +292,7 @@ export default function TimeMachine() {
                     {commit.txs.length > 3 && (
                       <button 
                         onClick={() => setExpandedCommitHash(expandedCommitHash === commit.hash ? null : commit.hash)}
-                        className="text-xs text-[#0047AB] dark:text-blue-300 font-bold mt-2 pt-3 border-t border-slate-50 cursor-pointer hover:underline block w-full text-left"
+                        className="text-xs text-[var(--brass-text)] dark:text-[var(--brass-text)] font-bold mt-2 pt-3 border-t border-[var(--line)] cursor-pointer hover:underline block w-full text-left"
                       >
                         {expandedCommitHash === commit.hash ? 'Show Less' : `+ View ${commit.txs.length - 3} more entries`}
                       </button>
@@ -316,7 +316,7 @@ export default function TimeMachine() {
             <select aria-label="First comparison period"
               value={diffPeriodA}
               onChange={(e) => setDiffPeriodA(e.target.value)}
-              className="border border-[var(--line)] rounded-xl px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-300 shadow-sm focus:border-[#0047AB] outline-none bg-[var(--surface)]"
+              className="input-field border border-[var(--line)] rounded-xl px-4 py-3 text-sm font-bold text-[var(--text)] shadow-sm focus:border-[var(--focus)] outline-none bg-[var(--surface)]"
             >
               <option value="Tax Filing (March 15)">Tax Filing (March 15)</option>
               <option value="Q1 Close (April 1)">Q1 Close (April 1)</option>
@@ -325,7 +325,7 @@ export default function TimeMachine() {
             <select aria-label="Second comparison period"
               value={diffPeriodB}
               onChange={(e) => setDiffPeriodB(e.target.value)}
-              className="border border-[var(--line)] rounded-xl px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-300 shadow-sm focus:border-[#0047AB] outline-none bg-[var(--surface)]"
+              className="input-field border border-[var(--line)] rounded-xl px-4 py-3 text-sm font-bold text-[var(--text)] shadow-sm focus:border-[var(--focus)] outline-none bg-[var(--surface)]"
             >
               <option value="Today (Live)">Today (Live)</option>
             </select>
@@ -335,7 +335,7 @@ export default function TimeMachine() {
               setDiffCalculated(true);
               toast.success(`Computed ledger diff between ${diffPeriodA} and ${diffPeriodB}`);
             }}
-            className="mt-8 px-8 py-3 bg-[#0047AB] hover:bg-blue-800 text-white font-bold text-sm rounded-xl transition-all shadow-md cursor-pointer" 
+            className="mt-8 px-8 py-3 bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] font-bold text-sm rounded-xl transition-all shadow-md cursor-pointer" 
             aria-label="Compute Diff"
           >
             Compute Diff
@@ -344,7 +344,7 @@ export default function TimeMachine() {
           {diffCalculated && (
             <div className="mt-8 p-6 bg-[var(--ink)] border border-[var(--line)] rounded-2xl text-left max-w-2xl mx-auto space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">+ 0 Unposted Adjustments</span>
+                <span className="text-xs font-bold text-[var(--pos)] uppercase tracking-widest">+ 0 Unposted Adjustments</span>
                 <span className="text-xs font-bold text-[var(--muted)] font-mono">0 Delta</span>
               </div>
               <p className="text-xs text-[var(--muted)] font-medium">Ledger states are 100% synchronized between {diffPeriodA} and {diffPeriodB}. No unaccounted variance detected.</p>
@@ -360,12 +360,12 @@ export default function TimeMachine() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/20 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--surface)]/20 backdrop-blur-sm"
           >
             <div className="bg-[var(--surface)] rounded-3xl p-8 max-w-md w-full shadow-2xl border border-[var(--line)]">
               <div className="flex items-center gap-3 mb-6">
-                <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center">
-                  <GitBranch aria-hidden="true" className="text-[#0047AB]" size={24} />
+                <div className="w-12 h-12 bg-[var(--brass-soft)] rounded-2xl flex items-center justify-center">
+                  <GitBranch aria-hidden="true" className="text-[var(--brass-text)]" size={24} />
                 </div>
                 <div>
                   <h2 className="text-xl font-black text-[var(--text)]">New Scenario</h2>
@@ -375,23 +375,23 @@ export default function TimeMachine() {
 
               <div className="space-y-4">
                 <div>
-                  <Labelled labelClassName="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-widest mb-2" label="Branch Name">
+                  <Labelled labelClassName="block text-xs font-bold text-[var(--text)] uppercase tracking-widest mb-2" label="Branch Name">
                     <input 
                       type="text" 
                       value={newBranchName}
                       onChange={e => setNewBranchName(e.target.value)}
                       placeholder="e.g. hire-new-developer" 
-                      className="w-full px-4 py-3 rounded-xl border border-[var(--line)] text-sm font-medium focus:border-[#0047AB] outline-none transition-colors"
+                      className="input-field w-full px-4 py-3 rounded-xl border border-[var(--line)] text-sm font-medium focus:border-[var(--focus)] outline-none transition-colors"
                     />
                   </Labelled>
                 </div>
                 <div>
-                  <Labelled labelClassName="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-widest mb-2" label="Description">
+                  <Labelled labelClassName="block text-xs font-bold text-[var(--text)] uppercase tracking-widest mb-2" label="Description">
                     <textarea 
                       value={newBranchDesc}
                       onChange={e => setNewBranchDesc(e.target.value)}
                       placeholder="What if we hire a new developer in Q3?" 
-                      className="w-full px-4 py-3 rounded-xl border border-[var(--line)] text-sm font-medium focus:border-[#0047AB] outline-none transition-colors resize-none h-24"
+                      className="input-field w-full px-4 py-3 rounded-xl border border-[var(--line)] text-sm font-medium focus:border-[var(--focus)] outline-none transition-colors resize-none h-24"
                     />
                   </Labelled>
                 </div>
@@ -400,14 +400,14 @@ export default function TimeMachine() {
               <div className="flex gap-3 mt-8">
                 <button 
                   onClick={() => setShowNewBranchModal(false)}
-                  className="flex-1 px-4 py-3 rounded-xl border border-[var(--line)] text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-[var(--ink)] transition-colors"
+                  className="flex-1 px-4 py-3 rounded-xl border border-[var(--line)] text-[var(--text)] font-bold text-sm hover:bg-[var(--ink)] transition-colors"
                 >
                   Cancel
                 </button>
                 <AsyncButton 
                   onClick={handleCreateBranch}
                   loadingText="Creating..."
-                  className="flex-1 px-4 py-3 rounded-xl bg-[#0047AB] hover:bg-blue-800 text-white font-bold text-sm shadow-md transition-colors"
+                  className="flex-1 px-4 py-3 rounded-xl bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] font-bold text-sm shadow-md transition-colors"
                 >
                   Create Branch
                 </AsyncButton>

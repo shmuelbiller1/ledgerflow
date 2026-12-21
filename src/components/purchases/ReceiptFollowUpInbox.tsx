@@ -218,7 +218,7 @@ function ReceiptFollowUpDialog({
             <>
               <p className="mb-3 text-xs text-[var(--muted)]">Checked {new Date(result.asOf).toLocaleString()} · follow-up age cutoff {new Date(result.cutoffAt).toLocaleDateString()}</p>
               {result.truncated && (
-                <div role="status" className="mb-4 flex gap-2 rounded-xl border border-amber-400/60 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-amber-950/30 dark:text-amber-100">
+                <div role="status" className="mb-4 flex gap-2 rounded-xl border border-[var(--warn-line)]/60 bg-[var(--warn-soft)] p-3 text-sm text-[var(--warn)] dark:text-[var(--warn)]">
                   <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
                   <p>
                     {result.rowLimitReached && <>The inbox reached its {result.rows.length}-row display limit, so newer receipts may be omitted. </>}
@@ -244,9 +244,7 @@ function ReceiptFollowUpDialog({
                     ] as const).map(option => (
                       <button key={option.id} type="button" aria-pressed={bankStatusFilter === option.id}
                         onClick={() => setBankStatusFilter(option.id)}
-                        className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${bankStatusFilter === option.id
-                          ? 'border-[var(--ink)] bg-[var(--ink)] text-white'
-                          : 'border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)]'}`}>
+                        className="option-state min-h-11 rounded-full border border-[var(--line)] px-3 text-sm font-medium text-[var(--text)] hover:bg-[var(--elevated)]">
                         {option.label} <span className="tabular-nums">{option.count}</span>
                       </button>
                     ))}
@@ -259,7 +257,7 @@ function ReceiptFollowUpDialog({
                       onChange={event => setFilter(event.target.value)}
                       placeholder="Search receipts, vendors, or bills"
                       aria-label="Search receipts, vendors, or bills"
-                      className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)]"
+                      className="input-field min-w-0 flex-1 bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--muted)]"
                     />
                   </label>
                   <p className="mb-1 text-xs text-[var(--muted)]" aria-live="polite">
@@ -288,7 +286,7 @@ function ReceiptFollowUpDialog({
                             <p className="mt-1 text-sm text-[var(--muted)]"><bdi>{row.vendorName}</bdi> · Bill <bdi>{row.billNumber}</bdi>
                               {row.amountCents !== null && row.currency ? ` · ${formatCurrency(row.amountCents, row.currency)}` : ''}
                             </p>
-                            <p className={`mt-1 text-xs font-semibold ${row.bankStatus === 'unmatched' ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--muted)]'}`}>
+                            <p className={`mt-1 text-xs font-semibold ${row.bankStatus === 'unmatched' ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--muted)]'}`}>
                               {row.bankStatus === 'unmatched' ? 'No bank line matched' : 'Bank match not checked'}
                             </p>
                           </div>
@@ -328,7 +326,7 @@ function ReceiptFollowUpDialog({
                       className="h-[70dvh] w-full rounded-lg border border-[var(--line)] bg-white" />
                     : <p className="text-sm text-[var(--muted)]">A safe preview is not available for this file type.</p>}
               </div>
-              {downloadUrl && <footer className="border-t border-[var(--line)] p-3 text-right"><a href={downloadUrl} download={selected.name} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg bg-[var(--ink)] px-4 text-sm font-semibold text-white">Download receipt</a></footer>}
+              {downloadUrl && <footer className="border-t border-[var(--line)] p-3 text-right"><a href={downloadUrl} download={selected.name} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg bg-[var(--contrast-bg)] px-4 text-sm font-semibold text-[var(--contrast-fg)]">Download receipt</a></footer>}
             </section>
           </div>
         )}

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import ExpandableSection from '../ui/ExpandableSection';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -72,15 +73,15 @@ function VendorScorecardContent({ endDate = '', orders, ordersLoading = false }:
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1">{reportText('r.from', 'From')}
-        <input aria-label={reportText('r.scorecard-from-date', 'Scorecard from date')} type="date" className={field} value={from} onChange={event => setChosenFrom(event.target.value)} />
+        <input aria-label={reportText('r.scorecard-from-date', 'Scorecard from date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={from} onChange={event => setChosenFrom(event.target.value)} />
       </label>
       <label className="flex flex-col gap-1">{reportText('r.to', 'To')}
-        <input aria-label={reportText('r.scorecard-to-date', 'Scorecard to date')} type="date" className={field} value={to} readOnly />
+        <input aria-label={reportText('r.scorecard-to-date', 'Scorecard to date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={to} readOnly />
       </label>
       <label className="flex flex-col gap-1">{reportText('r.find-vendor', 'Find vendor')}
-        <input aria-label={reportText('r.find-vendor', 'Find vendor')} dir="auto" className={field} value={vendorSearch} onChange={event => setVendorSearch(event.target.value)} />
+        <input aria-label={reportText('r.find-vendor', 'Find vendor')} dir="auto" className={['input-field', field].filter(Boolean).join(' ')} value={vendorSearch} onChange={event => setVendorSearch(event.target.value)} />
       </label>
-      <button type="button" className="btn-secondary min-h-11 px-3" disabled={!visibleRows.length} onClick={() => downloadCsv(
+      <button type="button" className="btn-tonal min-h-11 px-3" disabled={!visibleRows.length} onClick={() => downloadCsv(
         `vendor-scorecard-${from}-${to}.csv`, VENDOR_SCORECARD_CSV_HEADERS, vendorScorecardCsvRows(visibleRows)
       )}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
@@ -100,8 +101,7 @@ function VendorScorecardContent({ endDate = '', orders, ordersLoading = false }:
       bodyClassName=""
       columns={[
         { header: reportText('r.vendor', 'Vendor'), className: "text-left min-w-60", headClassName: "", cell: (row) => (<><bdi>{row.vendorName}</bdi>
-          <details key={`${workspaceId}:${row.vendorId}`} className="font-normal mt-2 w-64 max-w-full">
-            <summary className="min-h-11 cursor-pointer">{reportText('r.review-source-bills', 'Review source bills')}</summary>
+          <ExpandableSection key={`${workspaceId}:${row.vendorId}`} title={reportText('r.review-source-bills', 'Review source bills')} className="font-normal mt-2 w-64 max-w-full">
             <p className="text-sm text-[var(--muted)]">{reportText('r.loaded-bills-in-this-date-range-including-bills', 'Loaded bills in this date range, including bills without item quantities. Open a bill to inspect its original lines. Orders and return credits keep their own screens.')}</p>
             <ul>{bills.filter(bill => typeof bill.date === 'string' && bill.vendorId === row.vendorId && (!workspaceId || bill.workspaceId === workspaceId) &&
               bill.date.slice(0, 10) >= from && bill.date.slice(0, 10) <= to).map(bill => <li key={bill.id}>
@@ -109,7 +109,7 @@ function VendorScorecardContent({ endDate = '', orders, ordersLoading = false }:
                   <bdi>{bill.number || bill.id}</bdi> · <bdi>{bill.date?.slice(0, 10)}</bdi>
                 </button>
               </li>)}</ul>
-          </details></>) },
+          </ExpandableSection></>) },
         { header: reportText('r.orders-with-dates', 'Orders with dates'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => (<>{row.orders.withDates}{row.orders.withDates ? ` ${fill(reportText('r.pct-on-time', '({pct} on time)'), { pct: percent(row.orders.onTimeRate) })}` : ''}</>) },
         { header: reportText('r.on-time', 'On time'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => (<>{row.orders.onTime} {reportText('r.on-time-2', 'on time,')} {row.orders.late} {reportText('r.late', 'late')}</>) },
         { header: reportText('r.average-days-late', 'Average days late'), align: 'right', className: "tabular-nums", headClassName: "", cell: (row) => row.orders.averageDaysLate ?? 'Not measured' },

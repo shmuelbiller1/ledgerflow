@@ -32,32 +32,32 @@ export interface CommandFormProps {
 }
 
 function controlFor(field: SchemaField, id: string, value: string | boolean, onChange: (value: string | boolean) => void, disabled: boolean) {
-  const className = 'w-full bg-[var(--bg-input,#ffffff)] border border-[var(--border,#d4d4d4)] text-[var(--text,#171717)] text-xs rounded-lg p-2.5 focus:ring-2 focus:ring-primary-500 disabled:opacity-50';
+  const className = 'w-full bg-[var(--bg-input,var(--muted))] border border-[var(--border,var(--line))] text-[var(--text,var(--muted))] text-xs rounded-lg p-2.5 focus:ring-2 focus:ring-primary-500 disabled:opacity-50';
   if (field.kind === 'checkbox') {
-    return <input id={id} type="checkbox" checked={value === true} disabled={disabled} onChange={e => onChange(e.target.checked)} className="rounded-sm border-[var(--border,#d4d4d4)] text-primary-600 focus:ring-primary-500" />;
+    return <input id={id} type="checkbox" checked={value === true} disabled={disabled} onChange={e => onChange(e.target.checked)} className="rounded-sm border-[var(--border,var(--line))] text-primary-600 focus:ring-primary-500" />;
   }
   if (field.kind === 'choice') {
     return (
-      <select id={id} value={String(value)} disabled={disabled} onChange={e => onChange(e.target.value)} className={className}>
+      <select id={id} value={String(value)} disabled={disabled} onChange={e => onChange(e.target.value)} className={['input-field', className].filter(Boolean).join(' ')}>
         <option value="">-- Select --</option>
         {(field.options || []).map(option => <option key={option} value={option}>{option}</option>)}
       </select>
     );
   }
   if (field.kind === 'textarea') {
-    return <textarea id={id} rows={3} maxLength={field.maxLength} value={String(value)} disabled={disabled} onChange={e => onChange(e.target.value)} className={className} />;
+    return <textarea id={id} rows={3} maxLength={field.maxLength} value={String(value)} disabled={disabled} onChange={e => onChange(e.target.value)} className={['input-field', className].filter(Boolean).join(' ')} />;
   }
   if (field.kind === 'number') {
     return (
       // `step=1` (the browser default) makes a valid fractional value such as a 12.5% withholding rate
       // fail validation before it is ever sent, so the step is any value the schema's bounds allow.
       <input id={id} type="number" step="any" min={field.minimum} max={field.maximum} value={String(value)} disabled={disabled}
-        onChange={e => onChange(e.target.value)} className={className} />
+        onChange={e => onChange(e.target.value)} className={['input-field', className].filter(Boolean).join(' ')} />
     );
   }
   return (
     <input id={id} type={field.kind === 'date' ? 'date' : 'text'} maxLength={field.maxLength} value={String(value)} disabled={disabled}
-      onChange={e => onChange(e.target.value)} className={className} />
+      onChange={e => onChange(e.target.value)} className={['input-field', className].filter(Boolean).join(' ')} />
   );
 }
 
@@ -136,7 +136,7 @@ export default function CommandForm({ command, onSubmit, submitLabel = 'Save', s
 
       <div className="flex items-center justify-end gap-2 pt-1">
         <button type="submit" disabled={disabled || submitting}
-          className="px-4 py-2 text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg disabled:opacity-50">
+          className="px-4 py-2 text-sm font-semibold bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] rounded-lg disabled:opacity-50">
           {submitting ? 'Saving…' : submitLabel}
         </button>
       </div>

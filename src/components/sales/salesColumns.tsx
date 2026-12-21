@@ -48,12 +48,12 @@ export interface InvoiceColumnDeps {
 
 function getStatusColor(status: Invoice['status']) {
   switch (status) {
-    case 'paid': return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800';
+    case 'paid': return 'bg-[var(--pos)]/10 text-[var(--pos)] border-[var(--pos)]/30';
     case 'sent':
     case 'pending':
-      return 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800';
-    case 'overdue': return 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800';
-    case 'void': return 'bg-zinc-100 text-zinc-500 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700 line-through';
+      return 'bg-[var(--brass-soft)] text-[var(--brass-text)] border-[var(--brass-line)]';
+    case 'overdue': return 'bg-[var(--neg)]/10 text-[var(--neg)] border-[var(--neg)]/30';
+    case 'void': return 'bg-[var(--surface)] text-[var(--muted)] border-[var(--line)] line-through';
     default: return 'bg-[var(--ink)] text-[var(--muted)] border-[var(--line)]';
   }
 }
@@ -77,7 +77,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             type="button"
             id={invoiceOpenerId(inv.id)}
             onClick={() => openRecord({ type: 'invoice', id: inv.id })}
-            className="inline-flex min-h-11 items-center font-mono font-bold text-[var(--text)] hover:underline cursor-pointer"
+            className="inline-flex min-h-11 items-center whitespace-nowrap font-mono font-bold text-[var(--text)] hover:underline cursor-pointer"
           >
             {inv.number || inv.id}
           </button>
@@ -87,7 +87,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
     {
       accessorKey: 'customerName',
       header: salesText('table.customer', 'Customer'),
-      cell: ({ row }) => <span className="font-bold text-[var(--text)] text-sm tracking-tight">{row.original.customerName}</span>,
+      cell: ({ row }) => <span className="inline-block min-w-[8.5rem] font-semibold text-[var(--text)] text-sm leading-snug tracking-tight">{row.original.customerName}</span>,
     },
     {
       accessorKey: 'date',
@@ -102,7 +102,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             label={`Date of invoice ${inv.number || ''}`.trim()}
             canEdit={canEditContacts && inv.status === 'draft'}
             onSave={v => updateEntity('invoices', inv.id, { date: String(v) }, 'Date saved')}
-            className="font-semibold text-[var(--text)]"
+            className="whitespace-nowrap font-semibold text-[var(--text)]"
           />
         );
       },
@@ -122,7 +122,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               canEdit={canEditContacts && !['paid', 'void', 'written_off'].includes(String(inv.status))}
               validate={v => (inv.date && String(v) < inv.date.slice(0, 10) ? 'The due date is before the invoice date' : null)}
               onSave={v => updateEntity('invoices', inv.id, { dueDate: String(v) }, 'Due date saved')}
-              className={cn('font-semibold text-[var(--text)]', inv.status === 'overdue' && 'text-rose-600')}
+              className={cn('whitespace-nowrap font-semibold text-[var(--text)]', inv.status === 'overdue' && 'text-[var(--neg)]')}
             />
             {inv.status === 'pending' && (
               <span className="text-xs font-bold text-[var(--muted)] uppercase tracking-widest mt-0.5 opacity-60">
@@ -135,9 +135,9 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
     },
     {
       accessorKey: 'amountCents',
-      header: salesText('table.amount', 'Amount'),
+      header: () => <span className="block text-end">{salesText('table.amount', 'Amount')}</span>,
       cell: ({ row }) => (
-        <span className="block text-right font-bold font-mono text-[var(--text)] text-sm tracking-tight tabular-nums">
+        <span className="block whitespace-nowrap text-end font-semibold font-mono text-[var(--text)] text-sm tracking-tight tabular-nums">
           {formatCurrency(row.original.amountCents || 0, row.original.currency)}
         </span>
       ),
@@ -160,7 +160,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 </span>
               )}
               {(inv.writtenOffCents || 0) > 0 && (
-                <span className="text-xs text-amber-700 dark:text-amber-300 font-bold" title={inv.writeOffReason || undefined}>
+                <span className="text-xs text-[var(--warn)] dark:text-[var(--warn)] font-bold" title={inv.writeOffReason || undefined}>
                   {salesText('status.writtenOff', 'written off')} {formatCurrency(inv.writtenOffCents || 0, inv.currency || homeCurrency)}
                 </span>
               )}
@@ -212,7 +212,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onEditInvoice(inv)}
-                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--muted)] hover:text-indigo-600 transition-all"
+                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
                 title="Edit invoice"
                 aria-label={`Edit invoice ${inv.number || ''}`.trim()}
               >
@@ -223,7 +223,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onOpenPayment(inv)}
-                className="p-2.5 bg-emerald-500 text-white rounded-xl hover:bg-emerald-600 transition-all shadow-sm"
+                className="p-2.5 bg-[var(--brass)] text-[var(--on-brass)] rounded-lg hover:bg-[var(--brass-hover)] transition-colors shadow-sm"
                 title="Receive Payment"
                 aria-label={`Receive payment for invoice ${inv.number || inv.id}`}
               >
@@ -234,7 +234,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => void applyEstimateDeposits(currentWorkspaceId || '', inv, deposit.waiting, due)}
-                className="px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
+                className="px-3 py-2 text-xs font-semibold text-[var(--pos)] border border-[var(--pos)]/30 rounded-lg hover:bg-[var(--pos)]/10"
                 aria-label={`Apply the estimate's deposit to invoice ${inv.number || ''}`.trim()}
               >
                 {salesText('action.applyDeposit', 'Apply deposit')} {formatCurrency(Math.min(deposit.unappliedCents, due), inv.currency)}
@@ -256,7 +256,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onSpreadInvoice(inv)}
-                className="px-3 py-2 text-xs text-indigo-700 dark:text-indigo-300 hover:underline rounded-xl"
+                className="px-3 py-2 text-xs text-[var(--brass-text)] hover:underline rounded-lg"
                 title="Income earned over time (a subscription, a retainer): spread it over the months it covers"
                 aria-label={`Spread invoice ${inv.number || ''} over months`.replace('  ', ' ')}
               >
@@ -267,7 +267,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onReverseWriteOff(inv)}
-                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-amber-700 dark:text-amber-300 transition-all"
+                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--brass-text)] transition-colors"
                 title="Customer paid after all: reverse the bad debt write-off"
                 aria-label="Reverse the bad debt write-off"
               >
@@ -278,7 +278,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onWriteOffInvoice(inv)}
-                className="p-2.5 bg-amber-500 text-white rounded-xl hover:bg-amber-600 transition-all shadow-sm"
+                className="p-2.5 bg-[var(--neg)]/10 border border-[var(--neg)]/30 rounded-lg text-[var(--neg)] hover:bg-[var(--neg)]/20 transition-colors"
                 title="Write Off Bad Debt"
                 aria-label={`Write off invoice ${inv.number || inv.id}`}
               >
@@ -289,7 +289,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
               <button
                 type="button"
                 onClick={() => onEmailInvoice(inv)}
-                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--muted)] hover:text-indigo-600 transition-all"
+                className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
                 title="Email the invoice or a reminder; see emails sent"
                 aria-label="Email the invoice"
               >
@@ -299,7 +299,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             <button
               type="button"
               onClick={() => onPreviewPdf(inv)}
-              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--muted)] hover:text-indigo-600 transition-all"
+              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
               title="Preview PDF"
               aria-label="Preview PDF"
             >
@@ -308,7 +308,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
             <button
               type="button"
               onClick={() => downloadDocumentPdf('invoice', inv.id, currentWorkspaceId || 'default', `invoice_${inv.number || inv.id}.pdf`)}
-              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--muted)] hover:text-indigo-600 transition-all"
+              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
               title="Download PDF"
               aria-label={`Download PDF for invoice ${inv.number || inv.id}`}
             >
@@ -326,7 +326,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                 } = inv;
                 onDuplicateInvoice({ ...fields, date: getLocalDateISO(), status: 'draft' });
               }}
-              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--muted)] hover:text-indigo-600 transition-all"
+              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-lg text-[var(--muted)] hover:text-[var(--brass-text)] transition-colors"
               title="Duplicate as a new draft"
               aria-label="Duplicate as a new draft"
             >
@@ -340,7 +340,7 @@ export function buildInvoiceColumns(deps: InvoiceColumnDeps): ColumnDef<Invoice,
                   await onVoidInvoice(inv);
                 }
               }}
-              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--muted)] hover:text-rose-500 transition-all"
+              className="p-2.5 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--muted)] hover:text-[var(--neg)] transition-all"
               title="Void invoice"
               aria-label="Void invoice"
             >
@@ -374,7 +374,7 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
         const cust = row.original;
         return (
           <div className="flex items-center gap-4">
-            <div className="w-11 h-11 bg-slate-900 rounded-2xl flex items-center justify-center text-white font-black text-sm border border-white/10 shadow-sm shrink-0">
+            <div className="w-11 h-11 bg-[var(--contrast-bg)] rounded-2xl flex items-center justify-center text-[var(--contrast-fg)] font-black text-sm border border-white/10 shadow-sm shrink-0">
               {(cust.name || 'CU').slice(0, 2).toUpperCase()}
             </div>
             <div className="flex flex-col min-w-0">
@@ -394,7 +394,7 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
                   e.stopPropagation();
                   inBackground(updateEntity('customers', cust.id, { noReminders: !cust.noReminders }, cust.noReminders ? `Automatic reminders on for ${cust.name}` : `No automatic reminders for ${cust.name}`));
                 }}
-                className={`flex items-center gap-1.5 min-h-11 text-xs font-bold uppercase tracking-widest ${cust.noReminders ? 'text-[var(--muted)]' : 'text-emerald-700 dark:text-emerald-300'}`}
+                className="option-state flex items-center gap-1.5 min-h-11 rounded-lg border border-transparent px-2 text-xs font-medium uppercase tracking-widest text-[var(--muted)] hover:text-[var(--text)]"
                 aria-pressed={!cust.noReminders}
                 title="Automatic payment reminders (Settings → Emails & Reminders)"
               >
@@ -441,9 +441,9 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
     {
       id: 'receivable',
       accessorFn: cust => customerBalances[cust.id] ?? 0,
-      header: salesText('customer.table.receivable', 'Net Receivable'),
+      header: () => <span className="block text-end">{salesText('customer.table.receivable', 'Net Receivable')}</span>,
       cell: ({ row }) => (
-        <span className="block text-right font-bold font-mono text-[var(--text)] text-base tracking-tight tabular-nums">
+        <span className="block whitespace-nowrap text-end font-semibold font-mono text-[var(--text)] text-base tracking-tight tabular-nums">
           {formatCurrency(customerBalances[row.original.id] ?? 0)}
         </span>
       ),
@@ -462,7 +462,7 @@ export function buildCustomerColumns(deps: CustomerColumnDeps): ColumnDef<Custom
                 e.stopPropagation();
                 onEnterInvoice(cust);
               }}
-              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 rounded"
+              className="inline-flex items-center justify-center min-h-11 min-w-11 p-2 text-[var(--pos)] hover:bg-[var(--pos)]/10 rounded-lg"
               title="Enter Invoice"
               aria-label={`Enter invoice for ${cust.name}`}
             >

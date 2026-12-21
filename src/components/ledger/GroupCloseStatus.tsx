@@ -22,9 +22,9 @@ import type { WorkspaceGroup } from '../../lib/workspaceGroups';
 
 const STATE_TEXT: Record<MonthCloseState, { text: string; tone: string }> = {
   open: { text: 'Open', tone: 'text-[var(--muted)]' },
-  soft: { text: 'Soft-closed', tone: 'text-amber-600' },
+  soft: { text: 'Soft-closed', tone: 'text-[var(--warn)]' },
   hard: { text: 'Closed', tone: 'text-[var(--pos)]' },
-  'partly-open': { text: 'Closed, with dates unlocked', tone: 'text-amber-600' },
+  'partly-open': { text: 'Closed, with dates unlocked', tone: 'text-[var(--warn)]' },
 };
 
 export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: string; month: string }) {
@@ -73,14 +73,14 @@ export default function GroupCloseStatus({ workspaceId, month }: { workspaceId: 
   return (
     <section aria-labelledby="group-close-title" className="ledger-card p-6 bg-[var(--surface)] border border-[var(--line)] rounded-2xl space-y-4">
       <h3 id="group-close-title" className="text-sm font-black text-[var(--text)] flex items-center gap-2">
-        <Building2 aria-hidden="true" size={16} className="text-[var(--brass)]" /> Close across companies
+        <Building2 aria-hidden="true" size={16} className="text-[var(--brass-text)]" /> Close across companies
       </h3>
       {worldCount >= 2 && (
         <p className="text-xs text-[var(--muted)]">
           These books hold {worldCount} values of “{world?.name || 'World / Entity'}”. The close is for the whole book: closing {month} closes it for every one of them at once, and none can be closed alone.
         </p>
       )}
-      {error && <p role="alert" className="text-xs text-rose-400">Your groups of books could not be read, so other companies are not shown: {error}</p>}
+      {error && <p role="alert" className="text-xs text-[var(--neg)]">Your groups of books could not be read, so other companies are not shown: {error}</p>}
       {mine.map(group => {
         const rows = groupCloseRows(group, month, workspaces);
         const closed = rows.filter(r => r.state === 'hard').length;

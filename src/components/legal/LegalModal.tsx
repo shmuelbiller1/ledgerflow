@@ -113,16 +113,16 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
           initial={{ opacity: 0, scale: 0.95, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[85vh]"
+          className="bg-[var(--panel)] border border-[var(--line)] rounded-2xl shadow-2xl w-full max-w-3xl overflow-hidden flex flex-col max-h-[85vh]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-slate-50/50">
+          <div className="flex items-center justify-between p-6 border-b border-[var(--line)] bg-[var(--surface)]/50">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
+              <div className="p-2.5 bg-[var(--brass-soft)] text-[var(--brass-text)] rounded-xl">
                 {activeTab === 'privacy' ? <ShieldCheck size={20} /> : <FileText size={20} />}
               </div>
               <div>
-                <h2 id={overlayTitleId} className="text-lg font-bold text-slate-900">
+                <h2 id={overlayTitleId} className="text-lg font-bold text-[var(--text)]">
                   {activeTab === 'privacy' ? 'Privacy Policy' : 'Terms of Service'}
                 </h2>
                 <p className="text-xs text-[var(--muted)] font-medium">Written in plain words. Questions? Use Report a problem.</p>
@@ -130,7 +130,7 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
             </div>
             <button
               onClick={onClose}
-              className="p-2 text-[var(--muted)] hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+              className="p-2 text-[var(--muted)] hover:text-[var(--muted)] hover:bg-[var(--surface)] rounded-lg transition-colors"
               aria-label="Close modal"
             >
               <X size={18} />
@@ -138,13 +138,13 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
           </div>
 
           {/* Navigation Tabs */}
-          <div className="flex border-b border-slate-100 bg-slate-50/30 px-6 gap-6 text-sm font-semibold text-slate-600">
+          <div className="flex border-b border-[var(--line)] bg-[var(--surface)]/30 px-6 gap-6 text-sm font-semibold text-[var(--muted)]">
             <button
               onClick={() => setActiveTab('terms')}
               className={`py-3 border-b-2 transition-all flex items-center gap-2 ${
                 activeTab === 'terms'
-                  ? 'border-indigo-600 text-indigo-600 font-bold'
-                  : 'border-transparent text-[var(--muted)] hover:text-slate-900'
+                  ? 'border-[var(--brass)] text-[var(--brass-text)] font-bold'
+                  : 'border-transparent text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
               <FileText size={16} />
@@ -154,8 +154,8 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
               onClick={() => setActiveTab('privacy')}
               className={`py-3 border-b-2 transition-all flex items-center gap-2 ${
                 activeTab === 'privacy'
-                  ? 'border-indigo-600 text-indigo-600 font-bold'
-                  : 'border-transparent text-[var(--muted)] hover:text-slate-900'
+                  ? 'border-[var(--brass)] text-[var(--brass-text)] font-bold'
+                  : 'border-transparent text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
               <ShieldCheck size={16} />
@@ -164,26 +164,26 @@ export default function LegalModal({ isOpen, onClose, initialTab = 'terms' }: Le
           </div>
 
           {/* Content Body */}
-          <div className="p-6 overflow-y-auto space-y-6 text-sm text-slate-600 leading-relaxed font-sans">
+          <div className="p-6 overflow-y-auto space-y-6 text-sm text-[var(--muted)] leading-relaxed font-sans">
             <p className="text-xs text-[var(--muted)]">Last updated {POLICY_UPDATED_LABEL} &middot; version {POLICY_VERSION}</p>
             {(activeTab === 'terms' ? TERMS : PRIVACY).map(section => (
               <section key={section.title}>
-                <h3 className="text-base font-bold text-slate-900 mb-2">{section.title}</h3>
+                <h3 className="text-base font-bold text-[var(--text)] mb-2">{section.title}</h3>
                 {section.body.map((line, i) => <p key={line} className={i ? "mt-2" : undefined}>{line}</p>)}
               </section>
             ))}
           </div>
 
           {/* Footer */}
-          <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+          <div className="p-4 bg-[var(--surface)] border-t border-[var(--line)] flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs text-[var(--muted)] font-medium">
               <Lock size={12} />
               <span>Version {POLICY_VERSION}</span>
             </div>
             <button
               onClick={onClose}
-              className="px-5 py-2 bg-slate-900 text-white hover:bg-slate-800 rounded-xl font-bold text-xs transition-colors"
-             >
+              className="px-5 py-2 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] hover:brightness-95 rounded-xl font-bold text-xs transition-colors"
+              aria-label="Close">
               Close
             </button>
           </div>

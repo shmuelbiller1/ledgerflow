@@ -170,7 +170,7 @@ export default function IlAllocationNumbersReportView({
       sheetId="il-allocation-numbers-sheet"
       headingId="il-allocation-numbers-heading"
       embedded={embedded}
-      icon={<FileSpreadsheet aria-hidden="true" size={18} className="text-[var(--brass)]" />}
+      icon={<FileSpreadsheet aria-hidden="true" size={18} className="text-[var(--brass-text)]" />}
       title={reportText('r.ila.title', 'Israel: Allocation numbers (מספר הקצאה)')}
       subtitle={reportText(
         'r.ila.subtitle',
@@ -239,7 +239,7 @@ export default function IlAllocationNumbersReportView({
                   <button
                     type="button"
                     onClick={() => openRecord({ type: 'invoice', id: r.invoiceId })}
-                    className="font-semibold text-[var(--brass)] underline-offset-2 hover:underline"
+                    className="font-semibold text-[var(--brass-text)] underline-offset-2 hover:underline"
                   >
                     {r.invoiceNumber}
                   </button>

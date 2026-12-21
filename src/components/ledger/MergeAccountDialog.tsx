@@ -81,13 +81,13 @@ export default function MergeAccountDialog({ account, accounts, onClose }: Props
         <div className="p-5 space-y-4">
           <div>
             <label htmlFor="merge-account-into" className="block text-xs font-semibold text-[var(--muted)] mb-1">Account to keep</label>
-            <select id="merge-account-into" value={intoId} onChange={e => setIntoId(e.target.value)} className="w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]">
+            <select id="merge-account-into" value={intoId} onChange={e => setIntoId(e.target.value)} className="input-field w-full px-3 py-2 text-sm bg-[var(--ink)] border border-[var(--line)] rounded-lg text-[var(--text)]">
               <option value="">Choose an account…</option>
               {options.map(a => <option key={a.id} value={a.id}>{label(a)}</option>)}
             </select>
             {options.length === 0 && <p className="text-xs text-[var(--muted)] mt-1">No other {account.type} account to merge into.</p>}
           </div>
-          {(localProblem || problem) && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{localProblem || problem}</p>}
+          {(localProblem || problem) && <p role="alert" className="text-xs text-[var(--neg)]">{localProblem || problem}</p>}
           {into && preview && (
             <p role="status" className="text-xs text-[var(--text)] bg-[var(--ink)] border border-[var(--line)] rounded-lg p-3">
               {preview.total ? `${describeChanges(preview.changes)} will use "${into.name}" instead.` : `Nothing uses "${account.name}" yet.`}{' '}
@@ -97,7 +97,7 @@ export default function MergeAccountDialog({ account, accounts, onClose }: Props
           )}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={requestClose} className="px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--ink)]">Cancel</button>
-            <button type="button" disabled={!preview || saving} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-rose-700 text-white disabled:opacity-50">
+            <button type="button" disabled={!preview || saving} onClick={submit} className="px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--neg)] text-[var(--on-neg)] disabled:opacity-50">
               {saving ? 'Merging…' : 'Merge'}
             </button>
           </div>

@@ -19,6 +19,7 @@ import {
 import { encodedPathPart, randomWarehouseToken, type WorkflowActor } from '../../lib/warehouseRecordUtils';
 import type { CreditNote, Customer, Invoice, InventoryItem } from '../../types';
 import ReportTableScroll from './ReportTableScroll';
+import ExpandableSection from '../ui/ExpandableSection';
 import { runCommand } from '../../lib/runCommand';
 import { useReportText, fill } from './useReportText';
 
@@ -229,14 +230,14 @@ export default function ReturnAuthorizationsPanel() {
     </div>
     <p className="text-sm text-[var(--muted)]">{reportText('r.rma-decisions-and-history-are-editable-workflow', 'RMA decisions and history are editable workflow notes, not a server-enforced two-person approval or an immutable audit trail. Financial returns still require the normal Sales return/credit-note workflow.')}</p>
     {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-invoices-customers-stock-items-and-credi', 'Loading invoices, customers, stock items and credit notes…')}</p>}
-    {partial && <p role="alert" className="text-sm text-[var(--warning,#b45309)]">{reportText('r.at-least-one-required-list-is-capped-or-failed-t', 'At least one required list is capped or failed. The requestable invoice and RMA lists may be incomplete; new requests are disabled until they are complete.')}</p>}
+    {partial && <p role="alert" className="text-sm text-[var(--warning,var(--muted))]">{reportText('r.at-least-one-required-list-is-capped-or-failed-t', 'At least one required list is capped or failed. The requestable invoice and RMA lists may be incomplete; new requests are disabled until they are complete.')}</p>}
     {creditNotesPartial && <p role="alert" className="text-sm text-[var(--muted)]">{reportText('r.the-credit-note-list-is-capped-or-failed-linking', 'The credit-note list is capped or failed. Linking a credit note is disabled until the list is complete.')}</p>}
 
     <div className="rounded border border-[var(--line)] p-3 space-y-3">
       <h4 className="font-semibold">{reportText('r.request-a-return', 'Request a return')}</h4>
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
         <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.issued-invoice-2', 'Issued invoice')}
-          <select aria-label={reportText('r.rma-invoice', 'RMA invoice')} className={`${field} max-w-lg`} value={selectedInvoice?.id || ''}
+          <select aria-label={reportText('r.rma-invoice', 'RMA invoice')} className={`input-field ${field} max-w-lg`} value={selectedInvoice?.id || ''}
             onChange={event => {
               const nextInvoiceId = event.target.value;
               setInvoiceId(nextInvoiceId);
@@ -291,7 +292,7 @@ export default function ReturnAuthorizationsPanel() {
                   max={line.quantity}
                   step="0.01"
                   inputMode="decimal"
-                  className={`${field} w-36 text-right`}
+                  className={`input-field ${field} w-36 text-right`}
                   value={activeQuantityDrafts[line.id] || ''}
                   onChange={(event) =>
                     setQuantityDrafts((current) => ({
@@ -308,7 +309,7 @@ export default function ReturnAuthorizationsPanel() {
       </ReportTableScroll>}
 
       <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm max-w-2xl">{reportText('r.reason-for-return', 'Reason for return')}
-        <textarea aria-label={reportText('r.rma-reason', 'RMA reason')} className={`${field} min-h-20`} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} placeholder={reportText('r.describe-why-the-customer-is-requesting-a-return', 'Describe why the customer is requesting a return')} />
+        <textarea aria-label={reportText('r.rma-reason', 'RMA reason')} className={`input-field ${field} min-h-20`} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} placeholder={reportText('r.describe-why-the-customer-is-requesting-a-return', 'Describe why the customer is requesting a return')} />
       </label>
       <button type="button" onClick={() => { void submitRequest(); }} disabled={!canEdit || loading || partial || savingRequest || !selectedInvoice || !selectedCustomer || !requestLines.length}
         className="min-h-11 px-4 rounded bg-[var(--text)] text-[var(--surface)] disabled:opacity-50">{savingRequest ? reportText('r.saving-rma-request', 'Saving RMA request…') : reportText('r.submit-rma-request', 'Submit RMA request')}</button>
@@ -342,7 +343,7 @@ export default function ReturnAuthorizationsPanel() {
 
           {rma.status === 'requested' && <div className="flex flex-wrap items-end gap-2" data-print-hide>
             <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.decision-note', 'Decision note')}{rma.status === 'requested' ? ` ${reportText('r.required-to-decline', '(required to decline)')}` : ''}
-              <input aria-label={fill(reportText('r.decision-note-for-0', 'Decision note for {0}'), { 0: rma.number })} className={`${field} w-64`} maxLength={1000} value={actionNote}
+              <input aria-label={fill(reportText('r.decision-note-for-0', 'Decision note for {0}'), { 0: rma.number })} className={`input-field ${field} w-64`} maxLength={1000} value={actionNote}
                 onChange={event => setDecisionNotes(current => ({ ...current, [rma.id]: event.target.value }))} />
             </label>
             {mayDecide && <>
@@ -357,7 +358,7 @@ export default function ReturnAuthorizationsPanel() {
 
           {rma.status === 'received' && <div className="flex flex-wrap items-end gap-3" data-print-hide>
             <label className="flex min-w-0 max-w-full flex-col gap-1 text-sm">{reportText('r.existing-sales-credit-note', 'Existing sales credit note')}
-              <select aria-label={fill(reportText('r.credit-note-for-0', 'Credit note for {0}'), { 0: rma.number })} className={`${field} max-w-lg`} value={chosenCreditId}
+              <select aria-label={fill(reportText('r.credit-note-for-0', 'Credit note for {0}'), { 0: rma.number })} className={`input-field ${field} max-w-lg`} value={chosenCreditId}
                 onChange={event => setSelectedCreditNotes(current => ({ ...current, [rma.id]: event.target.value }))} disabled={creditNotesPartial || !linkedCredits.length}>
                 {!linkedCredits.length && <option value="">{reportText('r.no-matching-customer-invoice-credit-note-loaded', 'No matching customer/invoice credit note loaded')}</option>}
                 {linkedCredits.map(note => <option key={note.id} value={note.id}>{note.number || note.id} · {note.status}</option>)}
@@ -377,12 +378,11 @@ export default function ReturnAuthorizationsPanel() {
 
           {actionProblems[rma.id] && <p role="alert" className="text-sm text-[var(--neg)]">{actionProblems[rma.id]}</p>}
 
-          <details>
-            <summary className="min-h-11 py-3 cursor-pointer text-sm">{reportText('r.status-history', 'Status history (')}{rma.events.length})</summary>
+          <ExpandableSection className="text-sm" title={<>{reportText('r.status-history', 'Status history (')}{rma.events.length})</>}>
             <ol className="mt-2 space-y-1 text-xs text-[var(--muted)]">
               {rma.events.map(event => <li key={`${event.status}:${event.at}:${event.byUid}`}>{event.status} · {event.byName || event.byUid} · {new Date(event.at).toLocaleString()}{event.note ? ` · ${event.note}` : ''}</li>)}
             </ol>
-          </details>
+          </ExpandableSection>
         </article>;
       })}
     </div>

@@ -52,17 +52,17 @@ export const Field: React.FC<FieldProps> = ({
       <div className="flex items-center justify-between">
         <Label.Root
           htmlFor={id}
-          className="text-xs font-semibold text-[var(--text,#171717)] flex items-center gap-1"
+          className="text-xs font-semibold text-[var(--text,var(--muted))] flex items-center gap-1"
         >
           {label}
-          {required && <span className="text-red-500 font-bold" aria-hidden="true">*</span>}
+          {required && <span className="text-[var(--neg)] font-bold" aria-hidden="true">*</span>}
         </Label.Root>
       </div>
 
       {renderChildren()}
 
       {hint && !error && (
-        <span id={hintId} className="text-xs text-[var(--text-muted,#737373)]">
+        <span id={hintId} className="text-xs text-[var(--text-muted,var(--muted))]">
           {hint}
         </span>
       )}
@@ -71,7 +71,7 @@ export const Field: React.FC<FieldProps> = ({
         <span
           id={errorId}
           role="alert"
-          className="text-xs font-medium text-red-600 dark:text-red-400 flex items-center gap-1"
+          className="text-xs font-medium text-[var(--neg)] flex items-center gap-1"
         >
           {error}
         </span>

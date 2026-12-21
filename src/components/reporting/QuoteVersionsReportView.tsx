@@ -111,7 +111,7 @@ export default function QuoteVersionsReportView() {
       <nav aria-label={reportText('r.estimates', 'Estimates')} className="space-y-2 min-w-56">
         {withVersions.map(entry => (
           <button key={entry.estimate.id} type="button"
-            className={`block w-full text-start rounded border px-3 py-2 min-h-11 ${chosen?.estimate.id === entry.estimate.id ? 'border-[var(--accent)]' : 'border-[var(--line)]'}`}
+            className="option-state block w-full text-start rounded-lg border border-[var(--line)] px-3 py-2 min-h-11 text-[var(--text)] hover:bg-[var(--elevated)]"
             aria-current={chosen?.estimate.id === entry.estimate.id ? 'true' : undefined}
             onClick={() => { setChosenId(entry.estimate.id); setFromIndex(''); setToIndex(CURRENT); }}>
             <bdi>{entry.estimate.number || entry.estimate.id}</bdi>
@@ -128,11 +128,11 @@ export default function QuoteVersionsReportView() {
         <h3 className="text-base font-semibold"><bdi>{chosen.estimate.number || chosen.estimate.id}</bdi> — {formatCurrency(chosen.estimate.amountCents || 0, (chosen.estimate as Estimate & { currency?: string }).currency || homeCurrency)} {reportText('r.now-2', 'now')}</h3>
 
         <div className="flex flex-wrap items-end gap-3" data-print-hide>
-          <button type="button" className="btn-secondary min-h-11 px-3" disabled={!canEdit || busy} onClick={record}>
+          <button type="button" className="btn-tonal min-h-11 px-3" disabled={!canEdit || busy} onClick={record}>
             {reportText('r.record-the-current-version', 'Record the current version')}
           </button>
           {!canEdit && <p className="text-xs text-[var(--muted)]">{reportText('r.a-viewer-or-a-guest-workspace-reads-the-history', 'A viewer or a guest workspace reads the history but cannot record a version.')}</p>}
-          <button type="button" className="btn-secondary min-h-11 px-3" disabled={!chosen.versions.length} onClick={() => downloadCsv(
+          <button type="button" className="btn-tonal min-h-11 px-3" disabled={!chosen.versions.length} onClick={() => downloadCsv(
             `quote-versions-${chosen.estimate.number || chosen.estimate.id}.csv`, QUOTE_VERSIONS_CSV_HEADERS, quoteVersionsCsvRows(chosen.versions),
           )}>{reportText('r.export-csv', 'Export CSV')}</button>
         </div>
@@ -201,7 +201,7 @@ export default function QuoteVersionsReportView() {
           <h4>{reportText('r.compare', 'Compare')}</h4>
           <div className="flex flex-wrap items-end gap-3" data-print-hide>
             <label className="flex flex-col gap-1">{reportText('r.from-version', 'From version')}
-              <select aria-label={reportText('r.compare-from-version', 'Compare from version')} className={field} value={fromIndex} onChange={event => setFromIndex(event.target.value)}>
+              <select aria-label={reportText('r.compare-from-version', 'Compare from version')} className={['input-field', field].filter(Boolean).join(' ')} value={fromIndex} onChange={event => setFromIndex(event.target.value)}>
                 <option value="">{reportText('r.choose-a-version', 'Choose a version')}</option>
                 {chosen.versions.map(version => {
                   const idx = chosen.versions.indexOf(version);
@@ -210,7 +210,7 @@ export default function QuoteVersionsReportView() {
               </select>
             </label>
             <label className="flex flex-col gap-1">{reportText('r.to-version', 'To version')}
-              <select aria-label={reportText('r.compare-to-version', 'Compare to version')} className={field} value={toIndex} onChange={event => setToIndex(event.target.value)}>
+              <select aria-label={reportText('r.compare-to-version', 'Compare to version')} className={['input-field', field].filter(Boolean).join(' ')} value={toIndex} onChange={event => setToIndex(event.target.value)}>
                 <option value={CURRENT}>{reportText('r.current-content', 'Current content')}</option>
                 {chosen.versions.map(version => {
                   const idx = chosen.versions.indexOf(version);

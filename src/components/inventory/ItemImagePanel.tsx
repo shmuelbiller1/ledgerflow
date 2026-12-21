@@ -109,12 +109,12 @@ export default function ItemImagePanel({
         <p className="text-xs text-[var(--muted)]">Optional visual reference shown on the inventory list. It does not appear on invoices and never changes stock, price, or tax. JPEG, PNG, or WebP, up to {formatBytes(MAX_ATTACHMENT_BYTES)}.</p>
       </div>
       {isGuest && <p className="text-sm text-[var(--muted)]">Item images are available for saved items in a signed-in workspace.</p>}
-      {!isGuest && !isCurrentWorkspace && <p role="alert" className="text-sm text-rose-700">This item belongs to a different workspace. Reopen it from the current workspace to manage its image.</p>}
+      {!isGuest && !isCurrentWorkspace && <p role="alert" className="text-sm text-[var(--neg)]">This item belongs to a different workspace. Reopen it from the current workspace to manage its image.</p>}
       {loading ? <p className="text-sm text-[var(--muted)]">Loading item image…</p> : image ? (
         <div className="flex flex-wrap items-center gap-3">
           {safeEmbeddedDocumentUrl(image.fileUrl)
             ? <img src={safeEmbeddedDocumentUrl(image.fileUrl) as string} alt={itemName} className="h-24 w-24 rounded-lg border border-[var(--line)] bg-[var(--panel)] object-contain" />
-            : <p role="alert" className="text-xs text-rose-700">This image has an address that is not a stored image or an https link, so it is not shown. Remove it and attach it again.</p>}
+            : <p role="alert" className="text-xs text-[var(--neg)]">This image has an address that is not a stored image or an https link, so it is not shown. Remove it and attach it again.</p>}
           <div className="flex flex-col gap-2">
             <span className="max-w-60 truncate text-xs text-[var(--muted)]" title={image.name}><bdi>{image.name}</bdi></span>
             {canWrite && isCurrentWorkspace && (
@@ -139,7 +139,7 @@ export default function ItemImagePanel({
         <input id={inputId} type="file" accept={ITEM_IMAGE_MIME_TYPES.join(',')} className="sr-only" aria-label={`Choose image for ${itemName}`} disabled={busy}
           onChange={event => { void upload(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
       )}
-      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
     </section>
   );
 }

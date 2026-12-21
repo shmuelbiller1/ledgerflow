@@ -76,13 +76,13 @@ export function VendorPriceHistoryPanel({ from = '', to = '' }: { from?: string;
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.vendor', 'Vendor')}
-        <select aria-label={reportText('r.vendor', 'Vendor')} className={field} value={vendorId} onChange={event => setVendorId(event.target.value)}>
+        <select aria-label={reportText('r.vendor', 'Vendor')} className={['input-field', field].filter(Boolean).join(' ')} value={vendorId} onChange={event => setVendorId(event.target.value)}>
           <option value="">{reportText('r.all-vendors', 'All vendors')}</option>
           {vendors.map(vendor => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}
         </select>
       </label>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.item-or-sku', 'Item or SKU')}
-        <input aria-label={reportText('r.item-or-sku', 'Item or SKU')} className={field} value={itemFilter} onChange={event => setItemFilter(event.target.value)} placeholder={reportText('r.search-items', 'Search items')} />
+        <input aria-label={reportText('r.item-or-sku', 'Item or SKU')} className={['input-field', field].filter(Boolean).join(' ')} value={itemFilter} onChange={event => setItemFilter(event.target.value)} placeholder={reportText('r.search-items', 'Search items')} />
       </label>
       <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" onClick={() => downloadCsv('vendor-price-history', VENDOR_PRICE_HISTORY_CSV_HEADERS, vendorPriceHistoryCsvRows(rows))} disabled={!rows.length}>{reportText('r.export-csv', 'Export CSV')}</button>
     </div>
@@ -139,7 +139,7 @@ function PriceChart({ row, rows, currency, onChoose, keyOf }: { row: VendorPrice
 
   return <div className="space-y-2">
     <label className="flex flex-col gap-1 text-sm w-fit" data-print-hide>{reportText('r.series-to-chart', 'Series to chart')}
-      <select aria-label={reportText('r.series-to-chart', 'Series to chart')} className={field} value={keyOf(row)} onChange={event => onChoose(event.target.value)}>
+      <select aria-label={reportText('r.series-to-chart', 'Series to chart')} className={['input-field', field].filter(Boolean).join(' ')} value={keyOf(row)} onChange={event => onChoose(event.target.value)}>
         {rows.map(option => <option key={keyOf(option)} value={keyOf(option)}>{option.vendorName} — {option.itemName} ({option.currency})</option>)}
       </select>
     </label>

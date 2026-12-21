@@ -385,7 +385,7 @@ function Vault() {
         </div>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0 bg-[var(--surface)] p-3 rounded-[32px] border border-[var(--line)] shadow-[0_20px_50px_-10px_rgba(0,0,0,0.1)]">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0 bg-[var(--surface)] p-3 rounded-xl border border-[var(--line)] shadow-[0_20px_50px_-10px_rgba(0,0,0,0.1)]">
         <div className="relative min-w-0 w-full sm:w-auto flex-1">
           <Search aria-hidden="true" className="absolute left-6 top-1/2 -translate-y-1/2 text-[var(--muted)] opacity-40" size={24} />
           <input 
@@ -393,19 +393,19 @@ function Vault() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search documents by name, tag, OCR text, or checksum..."
-            className="w-full pl-16 pr-6 h-12 bg-transparent border-none focus:ring-0 text-sm font-bold placeholder:opacity-30"
+            className="input-field w-full pl-16 pr-6 h-12 bg-transparent border-none focus:ring-0 text-sm font-bold placeholder:opacity-30"
           />
         </div>
-        <div className="hidden sm:block h-8 w-[1px] bg-slate-200" />
+        <div className="hidden sm:block h-8 w-[1px] bg-[var(--elevated)]" />
         <div className="flex items-center gap-3 p-1 min-w-0 max-w-full sm:max-w-[50%] overflow-x-auto shrink-0">
           {['all', ...allTags].map(tag => (
             <button
               key={tag}
               onClick={() => setFilterTag(tag === 'all' ? null : tag)}
               className={cn(
-                "shrink-0 px-6 h-11 rounded-[32px] text-xs font-black uppercase tracking-[0.2em] transition-all border",
+                "shrink-0 px-6 h-11 rounded-xl text-xs font-black uppercase tracking-[0.2em] transition-all border",
                 (filterTag === tag || (tag === 'all' && !filterTag))
-                  ? "bg-slate-900 text-white border-slate-800 shadow-lg" 
+                  ? "bg-[var(--contrast-bg)] text-[var(--contrast-fg)] border-[var(--line)] shadow-lg" 
                   : "bg-[var(--ink)]/50 text-[var(--muted)] border-[var(--line)] hover:bg-[var(--ink)]"
               )}
             >
@@ -420,7 +420,7 @@ function Vault() {
         <div className="space-y-1">
           <label htmlFor="doc-type" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">Type</label>
           <select id="doc-type" value={fileType} onChange={e => setFileType(e.target.value as DocumentFileType | 'all')}
-            className="h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
+            className="input-field h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
             <option value="all">All files ({counts.all ?? 0})</option>
             {(Object.keys(FILE_TYPE_LABELS) as DocumentFileType[]).map(type => (
               <option key={type} value={type}>{FILE_TYPE_LABELS[type]} ({counts[type] ?? 0})</option>
@@ -430,7 +430,7 @@ function Vault() {
         <div className="space-y-1">
           <label htmlFor="doc-linked" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">Belongs to</label>
           <select id="doc-linked" value={linkedTo} onChange={e => setLinkedTo(e.target.value as DocumentLinkKind | 'unlinked' | 'all')}
-            className="h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
+            className="input-field h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
             <option value="all">Anything</option>
             {DOCUMENT_LINK_KINDS.filter(kind => counts[kind]).map(kind => (
               <option key={kind} value={kind}>{kind === 'chartAccounts' ? 'Account' : kind === 'purchaseOrders' ? 'Purchase order' : kind === 'creditNotes' ? 'Credit note' : kind === 'vendorCredits' ? 'Vendor credit' : kind === 'supportTickets' ? 'Support ticket' : kind.charAt(0).toUpperCase() + kind.slice(1)} ({counts[kind]})</option>
@@ -441,7 +441,7 @@ function Vault() {
         <div className="space-y-1">
           <label htmlFor="doc-month" className="block text-xs font-black uppercase tracking-widest text-[var(--muted)]">Month</label>
           <select id="doc-month" value={month} onChange={e => setMonth(e.target.value)}
-            className="h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
+            className="input-field h-11 px-3 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
             <option value="all">Every month</option>
             {months.map(value => <option key={value} value={value}>{value}</option>)}
           </select>
@@ -465,19 +465,19 @@ function Vault() {
               layout
               key={docItem.uploadKey ?? docItem.id}
               onClick={() => selectDoc(docItem)}
-              className="bg-[var(--surface)] p-4 md:p-8 rounded-[32px] flex flex-col gap-6 group cursor-pointer border border-[var(--line)] hover:border-slate-800/20 shadow-[0_10px_30px_rgba(0,0,0,0.02)] hover:shadow-2xl hover:-translate-y-2 transition-all relative overflow-hidden"
+              className="bg-[var(--surface)] p-4 md:p-8 rounded-xl flex flex-col gap-6 group cursor-pointer border border-[var(--line)] hover:border-[var(--line)]/20 shadow-[0_10px_30px_rgba(0,0,0,0.02)] hover:shadow-2xl hover:-translate-y-2 transition-all relative overflow-hidden"
             >
               <div className="flex items-start justify-between">
-                <div className="w-16 h-16 bg-[var(--ink)] rounded-[32px] flex items-center justify-center text-slate-500 group-hover:bg-slate-900 group-hover:text-white transition-all shadow-sm">
+                <div className="w-16 h-16 bg-[var(--ink)] rounded-xl flex items-center justify-center text-[var(--muted)] group-hover:brightness-95 group-hover:text-[var(--contrast-fg)] transition-all shadow-sm">
                   <FileText aria-hidden="true" size={32} />
                 </div>
                 <div className="flex items-center gap-2">
                   {documentOwnerLabel(docItem) ? (
-                    <div className="w-8 h-8 flex items-center justify-center bg-emerald-50 text-emerald-500 rounded-xl border border-emerald-100" title={`Belongs to ${documentOwnerLabel(docItem)}`}>
+                    <div className="w-8 h-8 flex items-center justify-center bg-[var(--pos)]/10 text-[var(--pos)] rounded-xl border border-[var(--pos)]/30" title={`Belongs to ${documentOwnerLabel(docItem)}`}>
                       <Paperclip aria-hidden="true" size={16} />
                     </div>
                   ) : (
-                    <div className="w-8 h-8 flex items-center justify-center bg-amber-50 text-amber-500 rounded-xl border border-amber-100" title="Not attached to a record yet">
+                    <div className="w-8 h-8 flex items-center justify-center bg-[var(--warn-soft)] text-[var(--warn)] rounded-xl border border-[var(--warn-line)]" title="Not attached to a record yet">
                       <Clock aria-hidden="true" size={16} />
                     </div>
                   )}
@@ -488,16 +488,16 @@ function Vault() {
                 <h3 className="text-base font-black text-[var(--text)] line-clamp-1 leading-none tracking-tight">{docItem.name}</h3>
                 <div className="flex items-center gap-3 text-xs font-bold text-[var(--muted)] uppercase tracking-[0.1em] font-mono">
                   <span>{formatDocDate(docItem.createdAt, 'MMM dd, yyyy', 'No date')}</span>
-                  <span className="w-1 h-1 bg-slate-100 rounded-full" />
+                  <span className="w-1 h-1 bg-[var(--surface)] rounded-full" />
                   <span>{((docItem.sizeBytes || 0) / 1024).toFixed(1)} KB</span>
-                  <span className="w-1 h-1 bg-slate-100 rounded-full" />
+                  <span className="w-1 h-1 bg-[var(--surface)] rounded-full" />
                   <span>{documentFileType(docItem.mimeType)}</span>
                 </div>
                 <p className="text-xs text-[var(--muted)] line-clamp-1" title={documentOwnerLabel(docItem) || 'Not attached to a record yet'}>
                   {documentOwnerLabel(docItem) ? `Belongs to ${documentOwnerLabel(docItem)}` : 'Not attached to a record yet'}
                 </p>
                 {searchTerm.trim() && documentOcrMatchSnippet(docItem, searchTerm) && (
-                  <p data-testid="vault-ocr-snippet" className="text-xs font-medium text-emerald-600 line-clamp-2">
+                  <p data-testid="vault-ocr-snippet" className="text-xs font-medium text-[var(--pos)] line-clamp-2">
                     OCR match: {documentOcrMatchSnippet(docItem, searchTerm)}
                   </p>
                 )}
@@ -517,14 +517,14 @@ function Vault() {
                   aria-label={`Open ${docItem.name}`}
                   title="Open this file"
                   onClick={event => { event.stopPropagation(); selectDoc(docItem); }}
-                  className="w-10 h-10 flex items-center justify-center bg-slate-900 text-white rounded-[32px] hover:bg-slate-700 transition-all shadow-sm"
+                  className="w-10 h-10 flex items-center justify-center bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl hover:brightness-95 transition-all shadow-sm"
                 >
                   <ExternalLink aria-hidden="true" size={16} />
                 </button>
                  <AsyncButton 
                   aria-label={`Delete document ${docItem.name}`}
                   onClick={async event => { event.stopPropagation(); inBackground(handleDelete(docItem.id)); }}
-                  className="w-10 h-10 flex items-center justify-center bg-rose-50 text-rose-500 rounded-[32px] hover:bg-rose-500 hover:text-white transition-all shadow-sm border border-rose-100"
+                  className="w-10 h-10 flex items-center justify-center bg-[var(--neg)]/10 text-[var(--neg)] rounded-xl hover:bg-[var(--neg)] hover:text-[var(--on-neg)] transition-all shadow-sm border border-[var(--neg)]/30"
                 >
                   <Trash2 aria-hidden="true" size={18} />
                 </AsyncButton>
@@ -533,25 +533,25 @@ function Vault() {
           ))}
 
           {loadError && !loading && (
-            <div className="col-span-full py-20 flex flex-col items-center justify-center bg-[var(--surface)] border-2 border-[var(--neg)] rounded-[32px] text-center" role="alert">
+            <div className="col-span-full py-20 flex flex-col items-center justify-center bg-[var(--surface)] border-2 border-[var(--neg)] rounded-xl text-center" role="alert">
               <File aria-hidden="true" size={48} className="text-[var(--neg)] mb-4" />
               <h2 className="text-xl font-black text-[var(--text)] mb-2">Your documents could not be loaded</h2>
               <p className="text-sm text-[var(--muted)] max-w-md mx-auto mb-4">{loadError} Nothing has been deleted; this is a read failure.</p>
               <button type="button" onClick={() => { setLoadError(''); setLoading(true); setLoadVersion(v => v + 1); }}
-                className="h-11 px-5 rounded-lg bg-[var(--brass)] text-black font-bold text-sm">Try again</button>
+                className="h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">Try again</button>
             </div>
           )}
 
           {!loadError && filteredDocs.length === 0 && !loading && (
-            <div className="col-span-full py-40 flex flex-col items-center justify-center bg-[var(--ink)]/20 border-4 border-dashed border-[var(--line)] rounded-[32px] text-center">
-              <div className="w-32 h-32 bg-[var(--surface)] rounded-[32px] flex items-center justify-center text-slate-200 mb-8 shadow-sm">
+            <div className="col-span-full py-40 flex flex-col items-center justify-center bg-[var(--ink)]/20 border-4 border-dashed border-[var(--line)] rounded-xl text-center">
+              <div className="w-32 h-32 bg-[var(--surface)] rounded-xl flex items-center justify-center text-[var(--faint)] mb-8 shadow-sm">
                 <File aria-hidden="true" size={64} />
               </div>
               {documents.length > 0 && filtersActive ? (
                 <>
                   <h2 className="text-3xl font-black text-[var(--text)] tracking-tight mb-3">No file matches these filters</h2>
                   <p className="text-[var(--muted)] max-w-sm mx-auto text-xs font-black uppercase tracking-[0.2em] opacity-50">There {documents.length === 1 ? 'is' : 'are'} {documents.length} file{documents.length === 1 ? '' : 's'} here; none of them is a {fileType === 'all' ? 'match' : FILE_TYPE_LABELS[fileType].toLowerCase()}{month !== 'all' ? ` from ${month}` : ''}{linkedTo !== 'all' ? ` attached to ${linkedTo}` : ''}.</p>
-                  <button type="button" onClick={clearFilters} className="mt-6 h-11 px-5 rounded-lg bg-[var(--brass)] text-black font-bold text-sm">Clear the filters</button>
+                  <button type="button" onClick={clearFilters} className="mt-6 h-11 px-5 rounded-lg bg-[var(--brass)] text-[var(--on-brass)] font-bold text-sm">Clear the filters</button>
                 </>
               ) : (
                 <>
@@ -572,7 +572,7 @@ function Vault() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => selectDoc(null)}
-              className="absolute inset-0 bg-[#090A0C]/80 backdrop-blur-3xl"
+              className="absolute inset-0 bg-[var(--ink)]/80 backdrop-blur-3xl"
             />
             <motion.div
               initial={{ x: '100%' }}
@@ -583,7 +583,7 @@ function Vault() {
             >
               <div className="p-4 md:p-10 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/50">
                 <div className="flex items-center gap-6">
-                  <div className="w-16 h-16 bg-slate-900 text-white rounded-[32px] flex items-center justify-center shadow-xl">
+                  <div className="w-16 h-16 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-center shadow-xl">
                     <FileText aria-hidden="true" size={32} />
                   </div>
                   <div>
@@ -593,7 +593,7 @@ function Vault() {
                     </p>
                   </div>
                 </div>
-                <button onClick={() => selectDoc(null)} aria-label="Close document details" className="w-12 h-12 flex items-center justify-center hover:bg-[var(--ink)] rounded-[32px] transition-all text-[var(--muted)]">
+                <button onClick={() => selectDoc(null)} aria-label="Close document details" className="w-12 h-12 flex items-center justify-center hover:bg-[var(--ink)] rounded-xl transition-all text-[var(--muted)]">
                   <X aria-hidden="true" size={28} />
                 </button>
               </div>
@@ -603,7 +603,7 @@ function Vault() {
                   <img 
                     src={embedUrl} 
                     alt={selectedDoc.name}
-                    className="max-w-full max-h-full rounded-[32px] shadow-[0_40px_100px_rgba(0,0,0,0.2)] border border-[var(--line)] object-contain"
+                    className="max-w-full max-h-full rounded-xl shadow-[0_40px_100px_rgba(0,0,0,0.2)] border border-[var(--line)] object-contain"
                     referrerPolicy="no-referrer"
                   />
                 ) : selectedKind === 'pdf' && embedUrl ? (
@@ -620,7 +620,7 @@ function Vault() {
                         download={selectedDoc.name}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-11 px-6 bg-slate-900 text-white rounded-[32px] inline-flex items-center gap-2 font-black text-xs uppercase tracking-widest hover:bg-black shadow-md"
+                        className="h-11 px-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl inline-flex items-center gap-2 font-black text-xs uppercase tracking-widest hover:brightness-95 shadow-md"
                       >
                         <Download aria-hidden="true" size={16} />
                         Export to Reader
@@ -629,7 +629,7 @@ function Vault() {
                   </div>
                 ) : (
                   <div className="text-center space-y-6">
-                    <div className="w-24 h-24 bg-[var(--surface)] rounded-[32px] flex items-center justify-center text-slate-200 mx-auto shadow-sm">
+                    <div className="w-24 h-24 bg-[var(--surface)] rounded-xl flex items-center justify-center text-[var(--faint)] mx-auto shadow-sm">
                       <File aria-hidden="true" size={48} />
                     </div>
                     <div>
@@ -642,7 +642,7 @@ function Vault() {
                         download={selectedDoc.name}
                         target="_blank" 
                         rel="noopener noreferrer"
-                        className="h-14 px-8 bg-slate-900 text-white rounded-[32px] inline-flex items-center gap-3 font-black text-xs uppercase tracking-widest hover:bg-black shadow-xl"
+                        className="h-14 px-8 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl inline-flex items-center gap-3 font-black text-xs uppercase tracking-widest hover:brightness-95 shadow-xl"
                       >
                         <Download aria-hidden="true" size={20} />
                         Export to Reader
@@ -656,30 +656,30 @@ function Vault() {
 
               <div className="p-4 md:p-10 bg-[var(--surface)] border-t border-[var(--line)] space-y-8">
                  <div className="grid grid-cols-2 gap-6">
-                    <div className="p-6 bg-[var(--ink)]/30 rounded-[32px] border border-[var(--line)]">
+                    <div className="p-6 bg-[var(--ink)]/30 rounded-xl border border-[var(--line)]">
                        <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 mb-3">Protocol Status</p>
                        <div className="flex items-center gap-3 font-black text-xs tracking-widest">
                           {selectedOwner ? (
                             <>
-                              <div className="w-6 h-6 flex items-center justify-center bg-emerald-50 text-emerald-500 rounded-lg shrink-0">
+                              <div className="w-6 h-6 flex items-center justify-center bg-[var(--pos)]/10 text-[var(--pos)] rounded-lg shrink-0">
                                 <CheckCircle2 aria-hidden="true" size={16} />
                               </div>
                               <div className="min-w-0">
-                                <span className="text-emerald-600 block">CERTIFIED LINK</span>
+                                <span className="text-[var(--pos)] block">CERTIFIED LINK</span>
                                 <span className="text-xs font-semibold tracking-normal text-[var(--muted)] block truncate">Belongs to {selectedOwner}</span>
                               </div>
                             </>
                           ) : (
                             <>
-                              <div className="w-6 h-6 flex items-center justify-center bg-amber-50 text-amber-500 rounded-lg shrink-0">
+                              <div className="w-6 h-6 flex items-center justify-center bg-[var(--warn-soft)] text-[var(--warn)] rounded-lg shrink-0">
                                 <Clock aria-hidden="true" size={16} />
                               </div>
-                              <span className="text-amber-600">ISOLATED DEPOSIT</span>
+                              <span className="text-[var(--warn)]">ISOLATED DEPOSIT</span>
                             </>
                           )}
                        </div>
                     </div>
-                    <div className="p-6 bg-[var(--ink)]/30 rounded-[32px] border border-[var(--line)] font-mono">
+                    <div className="p-6 bg-[var(--ink)]/30 rounded-xl border border-[var(--line)] font-mono">
                        <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 mb-3">Data Magnitude</p>
                        <p className="font-black text-sm text-[var(--text)] tracking-tight">{((selectedDoc.sizeBytes || 0) / 1024).toFixed(1)} KB</p>
                     </div>
@@ -688,55 +688,55 @@ function Vault() {
                  {selectedDoc.linkedTransactionId && (
                    <div className="space-y-3">
                      <p className="text-xs font-black text-[var(--muted)] uppercase tracking-widest truncate opacity-40 px-1">Linked Transaction Association</p>
-                     <div className="p-6 bg-slate-900 text-white rounded-[32px] flex items-center justify-between border border-white/5 shadow-xl group cursor-pointer overflow-hidden relative">
+                     <div className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex items-center justify-between border border-white/5 shadow-xl group cursor-pointer overflow-hidden relative">
                         <div className="absolute inset-0 bg-[var(--surface)]/5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
                         <div className="relative z-10">
                           <p className="text-sm font-bold tracking-tight">
                             {transactions.find(t => t.id === selectedDoc.linkedTransactionId)?.description || 'Unknown Transaction'}
                           </p>
-                          <p className="text-xs font-black text-white/30 uppercase tracking-[0.3em] mt-2 font-mono">
+                          <p className="text-xs font-black text-[var(--contrast-fg)]/30 uppercase tracking-[0.3em] mt-2 font-mono">
                              ID: {selectedDoc.linkedTransactionId.substring(0, 8)} • {transactions.find(t => t.id === selectedDoc.linkedTransactionId)?.date || ''}
                           </p>
                         </div>
-                        <ExternalLink aria-hidden="true" size={20} className="text-white/20 group-hover:text-emerald-400 transition-colors z-10" />
+                        <ExternalLink aria-hidden="true" size={20} className="text-[var(--contrast-fg)]/20 group-hover:text-[var(--pos)] transition-colors z-10" />
                      </div>
                    </div>
                  )}
 
                  {extractedData && !selectedDoc.linkedTransactionId && (
                    <div className="space-y-3 pt-2">
-                     <p className="text-xs font-black text-emerald-600 uppercase tracking-widest truncate px-1">AI Extracted Geometry</p>
-                     <div className="p-6 bg-emerald-50 rounded-[32px] border border-emerald-200">
+                     <p className="text-xs font-black text-[var(--pos)] uppercase tracking-widest truncate px-1">AI Extracted Geometry</p>
+                     <div className="p-6 bg-[var(--pos)]/10 rounded-xl border border-[var(--pos)]/30">
                         <div className="grid grid-cols-2 gap-4">
                            <div>
-                              <p className="text-xs font-black text-emerald-800/50 uppercase tracking-widest mb-1">Detected Merchant</p>
-                              <p className="text-sm font-bold text-emerald-900">{extractedData.vendorName || extractedData.merchant || 'Unknown'}</p>
+                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">Detected Merchant</p>
+                              <p className="text-sm font-bold text-[var(--pos)]">{extractedData.vendorName || extractedData.merchant || 'Unknown'}</p>
                            </div>
                            <div>
-                              <p className="text-xs font-black text-emerald-800/50 uppercase tracking-widest mb-1">Parsed Date</p>
-                              <p className="text-sm font-bold text-emerald-900">{extractedData.date}</p>
+                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">Parsed Date</p>
+                              <p className="text-sm font-bold text-[var(--pos)]">{extractedData.date}</p>
                            </div>
                            <div>
-                              <p className="text-xs font-black text-emerald-800/50 uppercase tracking-widest mb-1">Total Amount</p>
-                              <p className="text-sm font-bold font-mono text-emerald-900 tabular-nums">{extractedData.totalAmountCents === undefined ? 'Not readable' : formatCurrency(extractedData.totalAmountCents)}</p>
+                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">Total Amount</p>
+                              <p className="text-sm font-bold font-mono text-[var(--pos)] tabular-nums">{extractedData.totalAmountCents === undefined ? 'Not readable' : formatCurrency(extractedData.totalAmountCents)}</p>
                            </div>
                            <div>
-                              <p className="text-xs font-black text-emerald-800/50 uppercase tracking-widest mb-1">Confidence</p>
-                              <p className="text-sm font-bold text-emerald-900">{Math.round(extractedData.confidence)}%</p>
+                              <p className="text-xs font-black text-[var(--pos)]/50 uppercase tracking-widest mb-1">Confidence</p>
+                              <p className="text-sm font-bold text-[var(--pos)]">{Math.round(extractedData.confidence)}%</p>
                            </div>
                         </div>
                         {!!extractedData.needsReview?.length && (
-                          <p className="mt-4 text-xs font-bold text-amber-700" role="status">Check before recording: {extractedData.needsReview.join(', ')}</p>
+                          <p className="mt-4 text-xs font-bold text-[var(--warn)]" role="status">Check before recording: {extractedData.needsReview.join(', ')}</p>
                         )}
                         {unsavedOcr?.docId === selectedDoc.id && (
-                          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-amber-100/70 px-3 py-2 text-xs font-bold text-amber-900" role="status">
+                          <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-[var(--warn-soft)] px-3 py-2 text-xs font-bold text-[var(--warn)]" role="status">
                             <span>Searchable OCR text is not saved yet.</span>
                             <button type="button" onClick={async () => { if (await persistDocOcr(selectedDoc, unsavedOcr.text)) toast.success('Searchable OCR text saved'); }} className="underline hover:opacity-80">Retry saving OCR text</button>
                           </div>
                         )}
                         <button 
                           onClick={handleInjectTransaction}
-                          className="w-full mt-6 h-12 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 shadow-sm"
+                          className="w-full mt-6 h-12 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-xl font-black text-xs uppercase tracking-[0.2em] transition-all flex items-center justify-center gap-2 shadow-sm"
                          aria-label="Inject & Sync Ledger">
                           <CheckCircle2 aria-hidden="true" size={16} />
                           Inject & Sync Ledger
@@ -749,15 +749,15 @@ function Vault() {
                     <button 
                       onClick={handleScanReceipt}
                       disabled={isScanning || !!selectedDoc.linkedTransactionId || !!extractedData}
-                      className="h-14 px-8 bg-slate-900 text-white rounded-[32px] flex-1 font-black text-xs uppercase tracking-[0.2em] shadow-xl hover:bg-black transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                      className="h-14 px-8 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl flex-1 font-black text-xs uppercase tracking-[0.2em] shadow-xl hover:brightness-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
                       {isScanning ? (
                         <>
-                          <Sparkles aria-hidden="true" size={16} className="animate-spin-slow text-emerald-400" />
-                          <span className="text-emerald-400">Scanning Tensor...</span>
+                          <Sparkles aria-hidden="true" size={16} className="animate-spin-slow text-[var(--pos)]" />
+                          <span className="text-[var(--pos)]">Scanning Tensor...</span>
                         </>
                       ) : (
                         <>
-                          <Brain aria-hidden="true" size={16} className={selectedDoc.linkedTransactionId ? "opacity-30" : "text-emerald-400"} />
+                          <Brain aria-hidden="true" size={16} className={selectedDoc.linkedTransactionId ? "opacity-30" : "text-[var(--pos)]"} />
                           {selectedDoc.linkedTransactionId ? 'Already Synced' : 'Deep OCR Scan'}
                         </>
                       )}
@@ -767,7 +767,7 @@ function Vault() {
                         href={downloadUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="h-14 px-8 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-[32px] flex-[0.7] font-black text-xs uppercase tracking-[0.2em] hover:bg-[var(--ink)] transition-all flex items-center justify-center gap-3"
+                        className="h-14 px-8 bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] rounded-xl flex-[0.7] font-black text-xs uppercase tracking-[0.2em] hover:bg-[var(--ink)] transition-all flex items-center justify-center gap-3"
                       >
                         <ExternalLink aria-hidden="true" size={18} />
                         Raw
@@ -775,7 +775,7 @@ function Vault() {
                     ) : null}
                     <AsyncButton aria-label={`Delete document ${selectedDoc.name}`}
                       onClick={async () => handleDelete(selectedDoc.id)}
-                      className="w-14 h-14 flex items-center justify-center bg-rose-50 text-rose-500 rounded-[32px] hover:bg-rose-500 hover:text-white transition-all shadow-sm border border-rose-100"
+                      className="w-14 h-14 flex items-center justify-center bg-[var(--neg)]/10 text-[var(--neg)] rounded-xl hover:bg-[var(--neg)] hover:text-[var(--on-neg)] transition-all shadow-sm border border-[var(--neg)]/30"
                     >
                       <Trash2 aria-hidden="true" size={24} />
                     </AsyncButton>

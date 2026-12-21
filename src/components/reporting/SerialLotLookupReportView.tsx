@@ -127,7 +127,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
         <label className="flex flex-col gap-1 text-sm">{reportText('r.find-a-serial-number', 'Find a serial number')}
           <input type="search" aria-label={reportText('r.find-a-serial-number', 'Find a serial number')} value={query} onChange={e => setQuery(e.target.value)}
             placeholder={reportText('r.type-part-of-the-serial', 'Type part of the serial')} dir="auto"
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-72" />
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-72" />
         </label>
         <button type="button" className="min-h-11 px-4 rounded border border-[var(--line)]" disabled={!matches.length || loading || ordersLoading || partial}
           onClick={() => downloadCsv('serial-lookup', SERIAL_LOOKUP_CSV_HEADERS, serialLookupCsvRows(
@@ -171,7 +171,7 @@ export default function SerialLotLookupReportView({ purchaseOrders: purchaseOrde
 
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
         <label className="flex flex-col gap-1 text-sm">{reportText('r.tracked-item', 'Tracked item')}
-          <select aria-label={reportText('r.tracked-item', 'Tracked item')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] max-w-md"
+          <select aria-label={reportText('r.tracked-item', 'Tracked item')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] max-w-md"
             value={selected?.id || ''} onChange={e => setItemId(e.target.value)}>
             {tracked.map(item => <option key={item.id} value={item.id}>{item.name || item.sku || item.id}</option>)}
           </select>

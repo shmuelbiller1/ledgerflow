@@ -21,6 +21,7 @@ import { RelatedRecordEditButton } from '../common/RelatedRecordEditButton';
 import CertificateReminderDrafts from './CertificateReminderDrafts';
 import type { Customer } from '../../types';
 import { useReportText } from './useReportText';
+import ExpandableSection from '../ui/ExpandableSection';
 
 interface Snapshot {customers:Customer[];assessed:string;retrieved:string;cache:Customer[]}
 export default function CustomerTaxCertificatesView(){
@@ -68,7 +69,7 @@ function ScopedCertificates(){
       caption={<>{reportText('r.current-customer-certificates-recorded-expiry-as', 'Current customer certificates — recorded expiry assessed on')} {today}</>}
       captionClassName="py-2 text-start font-semibold"
       tableClassName="report-schedule comparison-report-table w-full min-w-[640px] text-sm"
-      rowClassName={row => row.state==='Expired'?'bg-red-500/10':''}
+      rowClassName={row => row.state==='Expired'?'bg-[var(--neg)]/10':''}
       bodyClassName=""
       rows={report.rows} rowKey={row => row.id}
       columns={[
@@ -85,8 +86,7 @@ function ScopedCertificates(){
       entityName={workspaceName}
       emailsTrusted={Boolean(confirmed)}
     />
-    <details className="text-xs text-[var(--muted)] space-y-2 pt-2 border-t border-[var(--line)]">
-      <summary className="cursor-pointer font-medium text-[var(--text)]">{reportText('r.us-sales-tax-exemption-certificate-types-multist', 'US sales-tax exemption certificate types & multistate forms (reference)')}</summary>
+    <ExpandableSection className="text-xs text-[var(--muted)]" title={reportText('r.us-sales-tax-exemption-certificate-types-multist', 'US sales-tax exemption certificate types & multistate forms (reference)')}>
       <p>{reportText('r.streamlined-sales-tax-sst-full-member-states', 'Streamlined Sales Tax (SST) full member states (')}{SST_MEMBER_STATES.length}): {SST_MEMBER_STATES.join(', ')}{SST_ASSOCIATE_STATES.length>0?`; ${reportText('r.associate-member', 'associate member')} ${SST_ASSOCIATE_STATES.join(', ')}`:''}{reportText('r.each-state-s-own-instructions-govern-which-certi', '. Each state’s own instructions govern which certificates it accepts.')}</p>
       <dl className="space-y-1">
         {US_EXEMPTION_CERTIFICATE_TYPES.map(t=>(
@@ -96,6 +96,6 @@ function ScopedCertificates(){
           </div>
         ))}
       </dl>
-    </details>
+    </ExpandableSection>
   </section>;
 }

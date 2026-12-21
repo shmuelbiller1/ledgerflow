@@ -25,7 +25,7 @@ export default function SinceLastVisitCard() {
 
   return (
     <div role="status" className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
-      <Sparkles aria-hidden="true" size={15} className="text-[var(--brass)] shrink-0" />
+      <Sparkles aria-hidden="true" size={15} className="text-[var(--brass-text)] shrink-0" />
       <span>
         <span className="font-semibold">Since your last visit</span>
         <span className="text-[var(--muted)]"> ({formatDate(lastVisit.slice(0, 10))})</span>: {summary || 'nothing new.'}

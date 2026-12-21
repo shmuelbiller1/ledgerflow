@@ -116,7 +116,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="payroll-import-provider" className={label}>Provider</label>
-              <select id="payroll-import-provider" value={provider} onChange={e => setProvider(e.target.value as PayrollProvider)} className={field}>
+              <select id="payroll-import-provider" value={provider} onChange={e => setProvider(e.target.value as PayrollProvider)} className={['input-field', field].filter(Boolean).join(' ')}>
                 {(Object.keys(PAYROLL_COLUMN_SETS) as PayrollProvider[]).map(p => <option key={p} value={p}>{PAYROLL_COLUMN_SETS[p].name}</option>)}
               </select>
             </div>
@@ -126,7 +126,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="payroll-import-label" className={label}>Split costs by label (optional)</label>
-              <select id="payroll-import-label" value={labelDimensionId} onChange={e => setLabelDimensionId(e.target.value)} className={field}>
+              <select id="payroll-import-label" value={labelDimensionId} onChange={e => setLabelDimensionId(e.target.value)} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="">Do not split</option>
                 {dimensions.filter(d => !d.isWorld).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
@@ -140,7 +140,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
               {needed.map(r => (
                 <div key={r.role}>
                   <label htmlFor={`payroll-import-${r.role}`} className={label}>{r.label}</label>
-                  <select id={`payroll-import-${r.role}`} value={chosen[r.role] || ''} onChange={e => setChosen(c => ({ ...c, [r.role]: e.target.value || undefined }))} className={field}>
+                  <select id={`payroll-import-${r.role}`} value={chosen[r.role] || ''} onChange={e => setChosen(c => ({ ...c, [r.role]: e.target.value || undefined }))} className={['input-field', field].filter(Boolean).join(' ')}>
                     <option value="">Choose an account</option>
                     {choicesFor(r.side, r.role).map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                   </select>
@@ -150,10 +150,10 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
           )}
 
           {problems.length > 0 && csv && (
-            <ul role="alert" className="text-xs text-red-700 space-y-1 list-disc pl-5">{problems.map(p => <li key={p}>{p}</li>)}</ul>
+            <ul role="alert" className="text-xs text-[var(--neg)] space-y-1 list-disc pl-5">{problems.map(p => <li key={p}>{p}</li>)}</ul>
           )}
           {serverProblems.length > 0 && (
-            <ul role="alert" className="text-xs text-red-700 space-y-1 list-disc pl-5" data-testid="payroll-import-refused">{serverProblems.map(p => <li key={p}>{p}</li>)}</ul>
+            <ul role="alert" className="text-xs text-[var(--neg)] space-y-1 list-disc pl-5" data-testid="payroll-import-refused">{serverProblems.map(p => <li key={p}>{p}</li>)}</ul>
           )}
 
           {!problems.length && preview.payDates.map(p => (
@@ -196,7 +196,7 @@ export default function PayrollImportDialog({ workspaceId, accounts, dimensions,
           <p className="text-xs text-[var(--muted)]">The same file is refused a second time. To correct an imported pay date, reverse its entry (Reverse &amp; Correct), then import the corrected file. Pay the net amount from the bank to the payroll clearing account.</p>
           <div className="flex justify-end gap-3">
             <button type="button" onClick={guardedClose} className="min-h-11 px-4 py-2 text-sm rounded-lg text-[var(--text)] hover:bg-[var(--elevated)]">Cancel</button>
-            <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-neutral-900 text-white disabled:opacity-50">
+            <button type="submit" disabled={saving || !!problems.length || !preview.payDates.length} className="min-h-11 px-4 py-2 text-sm font-semibold rounded-lg bg-[var(--contrast-bg)] text-[var(--contrast-fg)] disabled:opacity-50">
               {saving ? 'Recording…' : `Record ${preview.payDates.length || ''} ${preview.payDates.length === 1 ? 'entry' : 'entries'}`.replace(/\s+/g, ' ')}
             </button>
           </div>

@@ -135,7 +135,7 @@ export default function ExpiringLotsReportView({ purchaseOrders: purchaseOrdersP
 
       {(loading || ordersLoading) && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-receipts-and-invoices', 'Loading receipts and invoices…')}</p>}
       {partial && (
-        <p role="alert" className="text-sm text-amber-700">
+        <p role="alert" className="text-sm text-[var(--warn)]">
           {reportText('r.items-invoices-or-purchase-orders-are-only-partl-2', 'Items, invoices or purchase orders are only partly loaded; lots outside the loaded lists are not shown.')}
         </p>
       )}
@@ -143,11 +143,11 @@ export default function ExpiringLotsReportView({ purchaseOrders: purchaseOrdersP
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
         <label className="flex flex-col gap-1 text-sm">{reportText('r.find-item-or-lot', 'Find item or lot')}
           <input aria-label={reportText('r.find-item-or-lot', 'Find item or lot')} dir="auto" value={search} onChange={e => setSearch(e.target.value)}
-            className="min-h-11 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]" />
+            className="input-field min-h-11 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]" />
         </label>
         <label className="flex flex-col gap-1 text-sm">{reportText('r.status', 'Status')}
           <select aria-label={reportText('r.status', 'Status')} value={status} onChange={e => setStatus(e.target.value as typeof status)}
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]">
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]">
             <option value="all">{reportText('r.all-statuses', 'All statuses')}</option>
             {(Object.keys(STATUS_LABEL) as LotExpiryStatus[]).map(s => <option key={s} value={s}>{STATUS_LABEL[s]} ({counts[s]})</option>)}
           </select>
@@ -155,7 +155,7 @@ export default function ExpiringLotsReportView({ purchaseOrders: purchaseOrdersP
         <label className="flex flex-col gap-1 text-sm">{reportText('r.expiring-soon-within-days', '“Expiring soon” within (days)')}
           <input aria-label={reportText('r.expiring-soon-within-days', '“Expiring soon” within (days)')} type="number" min="0" step="1" value={warnDays}
             onChange={e => setWarnDays(e.target.value)}
-            className="min-h-11 w-28 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" />
+            className="input-field min-h-11 w-28 border rounded px-3 bg-[var(--panel)] text-[var(--text)]" />
         </label>
       </div>
 

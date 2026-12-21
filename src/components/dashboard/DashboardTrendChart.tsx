@@ -6,7 +6,9 @@ import { useDialog } from "../../hooks/useDialog";
 import ChartKindPicker from "../charts/ChartKindPicker";
 import { ChartTooltip } from "../charts/ChartFrame";
 import { RowTable } from "../ui/RowTable";
+import ExpandableSection from "../ui/ExpandableSection";
 import { formatCurrency } from "../../lib/utils";
+import { uiLanguageNow } from "../../lib/i18n/uiLanguageNow";
 
 export type DashboardTrendTone = "in" | "out" | "balance";
 
@@ -29,9 +31,10 @@ const TONE_COLOR: Record<DashboardTrendTone, string> = {
 
 const shortMonth = (label: string) => {
   const date = new Date(`${label}-01T00:00:00Z`);
+  const locale = uiLanguageNow() === "he" ? "he-IL" : "en-US";
   return Number.isNaN(date.getTime())
     ? label
-    : date.toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
+    : date.toLocaleDateString(locale, { month: "short", timeZone: "UTC" });
 };
 
 export default function DashboardTrendChart(props: Props) {
@@ -61,12 +64,12 @@ function ScopedTrend({
   const min = Math.min(0, ...rows.map((row) => row.cents));
   const max = Math.max(0, ...rows.map((row) => row.cents));
   const span = max - min;
-  const width = 360;
-  const height = 130;
-  const plotLeft = 64;
-  const plotRight = 8;
-  const plotTop = 8;
-  const plotBottom = 28;
+  const width = 380;
+  const height = 150;
+  const plotLeft = 82;
+  const plotRight = 10;
+  const plotTop = 10;
+  const plotBottom = 30;
   const plotWidth = width - plotLeft - plotRight;
   const plotHeight = height - plotTop - plotBottom;
   const x = (index: number) =>
@@ -93,7 +96,7 @@ function ScopedTrend({
             viewBox={`0 0 ${width} ${height}`}
             role="img"
             aria-label={`${label}, last 12 months; values available in details`}
-            className="w-full h-28"
+            className="w-full h-40"
             style={{ color: toneColor }}
             onPointerMove={(event) => {
               if (!rows.length) return;
@@ -130,7 +133,7 @@ function ScopedTrend({
                   x={plotLeft - 6}
                   y={y(value) + 3}
                   textAnchor="end"
-                  fontSize={9}
+                  fontSize={11}
                   fill="var(--chart-axis)"
                 >
                   {formatCurrency(value, currency)}
@@ -143,7 +146,7 @@ function ScopedTrend({
                 x={x(index)}
                 y={height - 8}
                 textAnchor="middle"
-                fontSize={8}
+                fontSize={10}
                 fill="var(--chart-axis)"
               >
                 {shortMonth(row.label)}
@@ -200,7 +203,7 @@ function ScopedTrend({
             )}
           </svg>
           <div
-            className="h-20 flex items-center"
+            className="h-[4.5rem] flex items-center"
             data-testid={`${label} chart readout`}
           >
             {selectedRow ? (
@@ -280,7 +283,7 @@ function TrendDetails({
       />
       <aside
         {...dialogProps}
-        className="fixed top-0 right-0 bottom-0 z-[700] h-full w-full max-w-lg bg-[var(--surface)] text-[var(--text)] shadow-2xl flex flex-col border-l border-[var(--line)]"
+        className="fixed top-0 end-0 bottom-0 z-[700] h-full w-full max-w-lg bg-[var(--surface)] text-[var(--text)] shadow-2xl flex flex-col border-s border-[var(--line)]"
       >
         <div className="flex items-center justify-between p-5 border-b border-[var(--line)]">
           <h2 id={titleId} className="text-lg font-semibold">
@@ -320,7 +323,7 @@ function TrendDetails({
                 Inspect month
                 <select
                   aria-label={`${label} chart month`}
-                  className="block w-full min-h-11 px-2 border border-[var(--line)] bg-[var(--panel)] rounded-lg"
+                  className="input-field block w-full min-h-11 px-2 border border-[var(--line)] bg-[var(--panel)] rounded-lg"
                   value={
                     rows.some((row) => row.label === selected)
                       ? selected || ""
@@ -358,10 +361,7 @@ function TrendDetails({
               </div>
             </>
           )}
-          <details>
-            <summary className="cursor-pointer min-h-11 flex items-center">
-              Monthly values
-            </summary>
+          <ExpandableSection title="Monthly values">
             <RowTable
               caption={
                 periodEndDate
@@ -376,8 +376,8 @@ function TrendDetails({
               columns={[
                 {
                   header: "Month",
-                  className: "text-left font-normal",
-                  headClassName: "text-left",
+                  className: "text-start font-normal",
+                  headClassName: "text-start",
                   cell: (month) => month.label,
                 },
                 {
@@ -389,7 +389,7 @@ function TrendDetails({
                 },
               ]}
             />
-          </details>
+          </ExpandableSection>
         </div>
       </aside>
     </>,

@@ -52,17 +52,17 @@ export default function CustomerCohortsReportView({ endDate = '' }: { endDate?: 
     {report && report.excluded > 0 && <p role="status">{report.excluded} {reportText('r.issued-invoices-with-missing-or-invalid-customer', 'issued invoices with missing or invalid customer, date, or amount were excluded.')}</p>}
     <div data-print-hide className="flex flex-wrap gap-3 items-end">
       <label className="flex flex-col gap-1">{reportText('r.cohort-window', 'Cohort window')}
-        <select aria-label={reportText('r.cohort-window', 'Cohort window')} className="min-h-11 border rounded px-3 bg-[var(--panel)]" value={windowMonths} onChange={e => setWindowMonths(Number(e.target.value))}>
+        <select aria-label={reportText('r.cohort-window', 'Cohort window')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)]" value={windowMonths} onChange={e => setWindowMonths(Number(e.target.value))}>
           <option value={6}>{reportText('r.6-months', '6 months')}</option><option value={12}>{reportText('r.12-months', '12 months')}</option><option value={24}>{reportText('r.24-months', '24 months')}</option><option value={36}>{reportText('r.36-months', '36 months')}</option>
         </select>
       </label>
       <label className="flex flex-col gap-1">{reportText('r.months-after-first-invoice', 'Months after first invoice')}
-        <select aria-label={reportText('r.months-to-show', 'Months to show')} className="min-h-11 border rounded px-3 bg-[var(--panel)]" value={ageMonths} onChange={e => setAgeMonths(Number(e.target.value))}>
+        <select aria-label={reportText('r.months-to-show', 'Months to show')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)]" value={ageMonths} onChange={e => setAgeMonths(Number(e.target.value))}>
           <option value={6}>{reportText('r.6', '6')}</option><option value={12}>{reportText('r.12', '12')}</option><option value={24}>{reportText('r.24', '24')}</option>
         </select>
       </label>
       <label className="flex flex-col gap-1">{reportText('r.show', 'Show')}
-        <select aria-label={reportText('r.cohort-metric', 'Cohort metric')} className="min-h-11 border rounded px-3 bg-[var(--panel)]" value={mode} onChange={e => setMode(e.target.value as typeof mode)}>
+        <select aria-label={reportText('r.cohort-metric', 'Cohort metric')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)]" value={mode} onChange={e => setMode(e.target.value as typeof mode)}>
           <option value="amount">{reportText('r.amount-invoiced', 'Amount invoiced')}</option><option value="customers">{reportText('r.active-customers', 'Active customers')}</option><option value="percent">{reportText('r.active-customers-2', 'Active customers (%)')}</option>
         </select>
       </label>

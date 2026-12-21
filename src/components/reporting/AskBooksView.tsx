@@ -9,6 +9,7 @@ import { answerCents, readQuestion, type AskFilter, type AskReading } from '../.
 import ReportEmptyState from './ReportEmptyState';
 import { RowTable } from '../ui/RowTable';
 import { useReportText, fill } from './useReportText';
+import ExpandableSection from '../ui/ExpandableSection';
 
 interface Line { key: string; date: string; description: string; payee?: string; accountName: string; amountCents: number; document: { type: 'invoice' | 'bill' | 'transaction'; id: string } | null; bankMatched: boolean; attachments: number }
 interface Explanation { lines: Line[]; totalCents: number; entries: number }
@@ -84,27 +85,29 @@ export default function AskBooksView() {
       </div>
       <form className="flex flex-wrap gap-2" onSubmit={e => { e.preventDefault(); if (question.trim()) ask(question); }}>
         <label className="sr-only" htmlFor="ask-books-question">{reportText('r.your-question', 'Your question')}</label>
-        <input id="ask-books-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder={EXAMPLES[0]} className={`${field} flex-1 min-w-[16rem]`} />
-        <button type="submit" disabled={!question.trim()} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">{reportText('r.ask', 'Ask')}</button>
+        <input id="ask-books-question" value={question} onChange={e => setQuestion(e.target.value)} placeholder={EXAMPLES[0]} className={`input-field ${field} flex-1 min-w-[16rem]`} />
+        <button type="submit" disabled={!question.trim()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50">{reportText('r.ask', 'Ask')}</button>
       </form>
       {!reading && (
         <p className="text-xs text-[var(--muted)]">{reportText('r.for-example', 'For example:')} {EXAMPLES.map((ex, i) => (
-          <React.Fragment key={ex}>{i > 0 && ' · '}<button type="button" className="text-indigo-600 dark:text-indigo-400 hover:underline" onClick={() => ask(ex)}>{ex}</button></React.Fragment>
+          <React.Fragment key={ex}>{i > 0 && ' · '}<button type="button" className="text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => ask(ex)}>{ex}</button></React.Fragment>
         ))}</p>
       )}
       {reading && (
         <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3 text-sm">
           <h3 className="font-semibold text-[var(--text)]">{reportText('r.read-as', 'Read as')}</h3>
-          {reading.problem && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{reading.problem}{/[.?!]$/.test(reading.problem) ? '' : '.'}</p>}
+          {reading.problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reading.problem}{/[.?!]$/.test(reading.problem) ? '' : '.'}</p>}
           <dl className="grid gap-2 sm:grid-cols-[8rem_1fr]">
             <dt className="text-[var(--muted)]">{reportText('r.accounts', 'Accounts')}</dt>
             <dd>
-              <details>
-                <summary className="cursor-pointer text-[var(--text)]">
+              <ExpandableSection
+                className="text-sm"
+                title={<>
                   {!filter || filter.accountIds.length === 0 ? reportText('r.none-yet-choose-them', 'None yet: choose them')
                     : asRead ? reading.understood.accounts.join(', ') : filter.accountIds.map(id => named.get(id) || id).join(', ')}
                   {filter && filter.accountIds.length > 1 && <span className="text-[var(--muted)]"> ({filter.accountIds.length} {reportText('r.accounts-2', 'accounts)')}</span>}
-                </summary>
+                </>}
+              >
                 <div role="group" aria-label={reportText('r.accounts-asked-about', 'Accounts asked about')} className="mt-2 grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-2">
                   {live.map(a => (
                     <label key={a.id} className="flex items-center gap-2 text-xs text-[var(--text)]">
@@ -114,12 +117,12 @@ export default function AskBooksView() {
                     </label>
                   ))}
                 </div>
-              </details>
+              </ExpandableSection>
             </dd>
             <dt className="text-[var(--muted)]">{reportText('r.label', 'Label')}</dt>
             <dd>
               <label className="sr-only" htmlFor="ask-books-label">{reportText('r.label', 'Label')}</label>
-              <select id="ask-books-label" className={field} disabled={!filter}
+              <select id="ask-books-label" className={['input-field', field].filter(Boolean).join(' ')} disabled={!filter}
                 value={filter?.labels && !filter.label ? '\u0001read' : filter?.label ? `${filter.label.dimensionId}\u0000${filter.label.value}` : ''}
                 onChange={e => setFilter(f => {
                   if (!f) return f;
@@ -142,19 +145,19 @@ export default function AskBooksView() {
             <dt className="text-[var(--muted)]">{reportText('r.col-period', 'Period')}</dt>
             <dd className="flex flex-wrap items-center gap-2">
               <label className="sr-only" htmlFor="ask-books-from">{reportText('r.from', 'From')}</label>
-              <input id="ask-books-from" type="date" className={field} disabled={!filter} value={filter?.startDate || ''} onChange={e => setFilter(f => f && ({ ...f, startDate: e.target.value }))} />
+              <input id="ask-books-from" type="date" className={['input-field', field].filter(Boolean).join(' ')} disabled={!filter} value={filter?.startDate || ''} onChange={e => setFilter(f => f && ({ ...f, startDate: e.target.value }))} />
               <span aria-hidden="true">–</span>
               <label className="sr-only" htmlFor="ask-books-to">{reportText('r.to', 'To')}</label>
-              <input id="ask-books-to" type="date" className={field} disabled={!filter} value={filter?.endDate || ''} onChange={e => setFilter(f => f && ({ ...f, endDate: e.target.value }))} />
+              <input id="ask-books-to" type="date" className={['input-field', field].filter(Boolean).join(' ')} disabled={!filter} value={filter?.endDate || ''} onChange={e => setFilter(f => f && ({ ...f, endDate: e.target.value }))} />
               {filter && reading.filter && filter.startDate === reading.filter.startDate && filter.endDate === reading.filter.endDate && <span className="text-xs text-[var(--muted)]">{reading.understood.period}</span>}
             </dd>
           </dl>
           <p className="text-xs text-[var(--muted)]">{reportText('r.posted-entries-only-in', 'Posted entries only · in')} {currency} {reportText('r.from-the-full-history-under-your-own-access', '· from the full history, under your own access.')}</p>
         </div>
       )}
-      {filter && filter.startDate > filter.endDate && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
+      {filter && filter.startDate > filter.endDate && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.the-period-starts-after-it-ends', 'The period starts after it ends.')}</p>}
       {key && !shown && <p className="text-sm text-[var(--muted)]">{reportText('r.calculating', 'Calculating…')}</p>}
-      {shown?.error && <p role="alert" className="text-sm text-rose-600">{shown.error}</p>}
+      {shown?.error && <p role="alert" className="text-sm text-[var(--neg)]">{shown.error}</p>}
       {shown?.data && shown.data.lines.length === 0 && <ReportEmptyState title={reportText('r.no-posted-entries-match-this-question', 'No posted entries match this question')}
         description={reportText('r.clear-a-filter-widen-the-period-or-choose-an-acc', 'Clear a filter, widen the period, or choose an account with posted activity. A draft or an unposted document is not included in this answer.')} />}
       {shown?.data && (
@@ -176,7 +179,7 @@ export default function AskBooksView() {
               columns={[
                 { header: reportText('r.date-2', 'Date'), className: "py-1 font-mono text-xs", headClassName: "text-left font-semibold py-1", cell: (l) => l.date ? formatDate(l.date) : '' },
                 { header: reportText('r.entry', 'Entry'), className: "py-1", headClassName: "text-left font-semibold py-1", cell: (l) => (<>{l.document ? (
-                        <button type="button" className="text-left text-indigo-600 dark:text-indigo-400 hover:underline" onClick={() => openRecord({ type: l.document!.type, id: l.document!.id })}>
+                        <button type="button" className="text-left text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline" onClick={() => openRecord({ type: l.document!.type, id: l.document!.id })}>
                           <bdi>{l.description || l.payee || reportText('r.entry', 'Entry')}</bdi><span className="sr-only"> {reportText('r.open-the', '(open the')} {l.document.type === 'transaction' ? reportText('r.entry-2', 'entry') : l.document.type})</span>
                         </button>
                       ) : <bdi>{l.description}</bdi>}

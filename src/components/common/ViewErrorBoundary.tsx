@@ -79,8 +79,8 @@ export class ViewErrorBoundary extends Component<Props, State> {
         );
       }
       return (
-        <div className="p-8 max-w-xl mx-auto my-12 bg-[var(--surface)] border border-rose-500/30 rounded-[32px] shadow-2xl space-y-6 text-center">
-          <div className="w-16 h-16 mx-auto rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-600">
+        <div className="p-8 max-w-xl mx-auto my-12 bg-[var(--surface)] border border-[var(--neg)]/30/30 rounded-xl shadow-2xl space-y-6 text-center">
+          <div className="w-16 h-16 mx-auto rounded-full bg-[var(--neg)]/10 border border-[var(--neg)]/30/20 flex items-center justify-center text-[var(--neg)]">
             <AlertTriangle size={32} />
           </div>
 
@@ -99,7 +99,7 @@ export class ViewErrorBoundary extends Component<Props, State> {
           </div>
 
           {this.state.error && (
-            <div className="p-4 bg-[var(--ink)]/40 border border-[var(--line)] rounded-2xl text-left overflow-x-auto text-xs font-mono text-rose-400 max-h-36">
+            <div className="p-4 bg-[var(--ink)]/40 border border-[var(--line)] rounded-2xl text-left overflow-x-auto text-xs font-mono text-[var(--neg)] max-h-36">
               {this.state.error.message || 'Unknown render error'}
             </div>
           )}
@@ -107,7 +107,7 @@ export class ViewErrorBoundary extends Component<Props, State> {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               onClick={this.handleRetry}
-              className="px-5 py-2.5 btn-tonal hover:bg-indigo-700 font-bold text-xs rounded-xl flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition-all"
+              className="px-5 py-2.5 btn-tonal font-bold text-xs rounded-xl flex items-center gap-2 shadow-lg shadow-indigo-600/20 transition-all"
             >
               <RefreshCw size={14} />
               <span>Retry Rendering</span>

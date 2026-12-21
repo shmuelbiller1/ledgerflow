@@ -167,18 +167,18 @@ function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, 
         </div>
         <label className="flex flex-col gap-1 text-sm" data-print-hide>{reportText('r.as-of-2', 'As of')}
           <input type="date" aria-label={reportText('r.as-of-2', 'As of')} value={asOf} max={today} onChange={e => setAsOf(e.target.value)}
-            className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
+            className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
         </label>
       </div>
 
       {(itemsLoading || invoicesLoading || waitingForOrders) && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-items-invoices-and-receipts', 'Loading items, invoices and receipts…')}</p>}
       {partial && (
-        <p role="alert" className="text-sm text-amber-800 dark:text-amber-300">
+        <p role="alert" className="text-sm text-[var(--warn)] dark:text-[var(--warn)]">
           {reportText('r.items-invoices-or-purchase-orders-are-only-partl', 'Items, invoices or purchase orders are only partly loaded; stock outside the loaded lists is not shown.')}
         </p>
       )}
       {asOf > today && (
-        <p role="status" className="text-sm text-amber-700 dark:text-amber-400">{reportText('r.a-future-date-is-not-a-valuation-date-showing', 'A future date is not a valuation date; showing')} {dates.dateText(today)}.</p>
+        <p role="status" className="text-sm text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.a-future-date-is-not-a-valuation-date-showing', 'A future date is not a valuation date; showing')} {dates.dateText(today)}.</p>
       )}
 
       <section aria-label={reportText('r.value-by-location', 'Value by location')} className="space-y-3">
@@ -207,7 +207,7 @@ function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, 
                 { header: reportText('r.location', 'Location'), cell: ({ location }) => location === null ? '—' :
                   <bdi>{location.locationId ? locationName.get(location.locationId) || location.locationId : reportText('r.no-location', 'No location')}</bdi> },
                 { header: reportText('r.item', 'Item'), rowHeader: true, cell: ({ item }) => <>
-                  <bdi>{item.itemName}</bdi>{item.unknownReason && <span className="block text-xs text-amber-800 dark:text-amber-300">{item.unknownReason}</span>}
+                  <bdi>{item.itemName}</bdi>{item.unknownReason && <span className="block text-xs text-[var(--warn)] dark:text-[var(--warn)]">{item.unknownReason}</span>}
                   {item.note && <span className="block text-xs text-[var(--muted)]">{item.note}</span>}</> },
                 { header: reportText('r.quantity', 'Quantity'), align: 'right', cell: r => r.quantity ?? '' },
                 { header: reportText('r.value', 'Value'), align: 'right', cell: r => r.value === null ? '' : money(r.value) },
@@ -247,7 +247,7 @@ function StockValue({ purchaseOrders: purchaseOrdersProp, history: historyProp, 
             {reportText('r.download-csv', 'Download CSV')}
           </button>
         </div>
-        <p role="note" className="text-sm text-amber-800 dark:text-amber-300">{reportText('r.lot-scope', 'Lot figures cover all loaded receipts and sales, not stock on the valuation date. On-hand per lot is not tracked.')}</p>
+        <p role="note" className="text-sm text-[var(--warn)] dark:text-[var(--warn)]">{reportText('r.lot-scope', 'Lot figures cover all loaded receipts and sales, not stock on the valuation date. On-hand per lot is not tracked.')}</p>
         {ordersError && !purchaseOrdersProp && <div role="alert">{ordersError.message}
           <button className="ms-2 min-h-11 px-3 rounded border" type="button" onClick={retryOrders}>{reportText('r.retry', 'Retry')}</button></div>}
         {lots.rows.length === 0 ? !lotIncomplete && (

@@ -160,7 +160,7 @@ export default function ReportPackDialog({ startDate, endDate, onClose }: { star
       {vatDocsLoading && <p role="status">{reportText('r.pack.vat-loading', 'Loading the documents the Israel VAT section needs…')}</p>}
       {busy && <><p role="status">{reportText('r.pack.reading', 'Reading all selected reports…')}</p><ReportSkeleton rows={6} columns={2} label={reportText('r.pack.skeleton-label', 'Reading the selected reports for the pack')} /></>}{error && <p role="alert">{error}</p>}
     </div>
-    {snapshot && <article id="report-pack-sheet" data-print-root data-report-pack-print className="report-pack-paper max-w-4xl mx-auto mt-6 bg-white text-black p-4">
+    {snapshot && <article id="report-pack-sheet" data-print-root data-report-pack-print className="report-pack-paper max-w-4xl mx-auto mt-6 bg-[var(--paper)] text-[var(--paper-ink)] p-4">
       <section className="report-pack-cover"><h1 className="text-3xl font-bold">{reportText('r.pack.title', 'Report pack')}</h1><h2 className="text-xl"><bdi dir="auto">{workspace?.name || workspaceId}</bdi></h2>
         {/* H-8 (AI #10): the cover writes the period the way the reader's date format does, so the
             pack and the screen reports it repeats agree on the same day. */}

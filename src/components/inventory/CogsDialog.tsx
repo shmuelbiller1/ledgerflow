@@ -59,8 +59,8 @@ export default function CogsDialog({ item, workspaceId, accounts, currency, onCl
   };
 
   return (
-    <div {...dialogProps} className="fixed inset-0 z-[200] flex items-center justify-center bg-zinc-900/60 p-4">
-      <div className="relative w-full max-w-md bg-[var(--surface)] rounded-[32px] shadow-2xl border border-[var(--line)] overflow-hidden">
+    <div {...dialogProps} className="fixed inset-0 z-[200] flex items-center justify-center bg-[var(--surface)]/60 p-4">
+      <div className="relative w-full max-w-md bg-[var(--surface)] rounded-xl shadow-2xl border border-[var(--line)] overflow-hidden">
         <div className="p-6 border-b border-[var(--line)] flex items-center justify-between">
           <div>
             <h2 id={titleId} className="text-lg font-black text-[var(--text)] tracking-tight">Recognize COGS / Record Sale</h2>
@@ -82,19 +82,19 @@ export default function CogsDialog({ item, workspaceId, accounts, currency, onCl
             </div>
             <div className="flex justify-between">
               <span className="text-[var(--muted)]">Total Cost of Goods Sold:</span>
-              <span className="font-bold text-emerald-600 font-mono tabular-nums">{formatCurrency(quantity * unitCost, currency)}</span>
+              <span className="font-bold text-[var(--pos)] font-mono tabular-nums">{formatCurrency(quantity * unitCost, currency)}</span>
             </div>
           </div>
           <Labelled labelClassName="text-xs font-bold text-[var(--muted)] uppercase tracking-widest" label="Units Sold / Dispatched">
             <input
               type="number" min="1" max={item.quantityAtHand} value={quantity} required
               onChange={(e) => setQuantity(Math.max(1, Number.parseInt(e.target.value, 10) || 1))}
-              className="w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl focus:outline-none focus:ring-2 focus:ring-zinc-900 font-bold"
+              className="input-field w-full px-5 py-3 bg-[var(--ink)] border border-[var(--line)] rounded-2xl focus:outline-none focus:ring-2 focus:ring-[var(--line)] font-bold"
             />
           </Labelled>
           <button
             type="submit" disabled={posting || unitCost <= 0}
-            className="w-full py-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl font-bold text-sm transition-all disabled:opacity-50"
+            className="w-full py-4 bg-[var(--pos)] hover:bg-[var(--pos)] text-[var(--on-pos)] rounded-2xl font-bold text-sm transition-all disabled:opacity-50"
           >
             {posting ? 'Posting to Ledger...' : unitCost <= 0 ? 'Set the unit cost first' : `Post ${quantity} Units COGS to Ledger`}
           </button>

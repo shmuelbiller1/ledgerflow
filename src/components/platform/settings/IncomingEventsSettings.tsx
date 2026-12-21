@@ -13,7 +13,7 @@ import type { EventSource, EventTone, IncomingEvent } from '../../../lib/incomin
  * only; owners and accountants.
  */
 const TONE_ICON: Record<EventTone, typeof CheckCircle2> = { ok: CheckCircle2, waiting: Clock, problem: AlertTriangle, info: Info };
-const TONE_CLASS: Record<EventTone, string> = { ok: 'text-emerald-600', waiting: 'text-amber-600', problem: 'text-rose-600', info: 'text-[var(--muted)]' };
+const TONE_CLASS: Record<EventTone, string> = { ok: 'text-[var(--pos)]', waiting: 'text-[var(--warn)]', problem: 'text-[var(--neg)]', info: 'text-[var(--muted)]' };
 const SOURCES: Array<{ id: EventSource | 'all'; label: string }> = [
   { id: 'all', label: 'All' }, { id: 'stripe', label: 'Online payments' }, { id: 'email', label: 'Email delivery' },
 ];
@@ -63,7 +63,7 @@ export default function IncomingEventsSettings() {
           <h2 id="incoming-title" className="text-lg font-bold text-[var(--text)]">Incoming events</h2>
           <p className="text-sm text-[var(--muted)]">What Stripe and the email provider told us about this workspace, and what came of it. Newest first.</p>
         </div>
-        <button type="button" onClick={() => setAsked(n => n + 1)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[var(--line)] rounded-lg hover:bg-[var(--panel)]">
+        <button type="button" onClick={() => setAsked(n => n + 1)} className="btn-tonal min-h-11 px-3">
           <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> Refresh
         </button>
       </div>
@@ -71,14 +71,14 @@ export default function IncomingEventsSettings() {
         <div role="group" aria-label="Show" className="flex gap-1">
           {SOURCES.map(s => (
             <button key={s.id} type="button" aria-pressed={source === s.id} onClick={() => setSource(s.id)}
-              className={`px-3 py-1 rounded-full border font-semibold ${source === s.id ? 'bg-[var(--text)] text-[var(--surface)] border-transparent' : 'border-[var(--line)] text-[var(--muted)]'}`}>{s.label}</button>
+              className="option-state min-h-9 px-3 py-1 rounded-full border border-[var(--line)] text-xs font-medium text-[var(--muted)] hover:text-[var(--text)]">{s.label}</button>
           ))}
         </div>
         <label className="flex items-center gap-1.5 ml-2">
           <input type="checkbox" checked={problemsOnly} onChange={e => setProblemsOnly(e.target.checked)} /> Only problems ({problems})
         </label>
       </div>
-      {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">{error}</p>}
+      {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       {events === null ? (
         <p className="text-sm text-[var(--muted)]">Loading…</p>
       ) : shown.length === 0 ? (
@@ -92,7 +92,7 @@ export default function IncomingEventsSettings() {
                 <Icon aria-hidden="true" className={`mt-0.5 w-4 h-4 shrink-0 ${TONE_CLASS[e.tone]}`} />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-[var(--text)]">{e.what}{e.detail && <span className="font-normal text-[var(--muted)]"> · <bdi>{e.detail}</bdi></span>}</p>
-                  <p className={`text-xs ${e.tone === 'problem' ? 'text-rose-700' : 'text-[var(--muted)]'}`}>{e.outcome}</p>
+                  <p className={`text-xs ${e.tone === 'problem' ? 'text-[var(--neg)]' : 'text-[var(--muted)]'}`}>{e.outcome}</p>
                 </div>
                 <time dateTime={e.at} className="text-xs text-[var(--muted)] tabular-nums shrink-0">{e.at ? e.at.slice(0, 16).replace('T', ' ') : ''}</time>
               </li>

@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
-import { Check, ChevronDown, Paperclip, Settings, Sparkles } from 'lucide-react';
+import ExpandableSection from '../ui/ExpandableSection';
+import { Check, Paperclip, Settings, Sparkles } from 'lucide-react';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { runCommand } from '../../lib/runCommand';
@@ -210,16 +211,15 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
       <FloMemorySettings base={base} workspaceId={workspaceId} />
       {!preservePage && <button type="button" onClick={openAiSettings} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('More AI settings')}</button>}
     </div>}
-    {preservePage && <details className="group text-sm text-[var(--muted)]">
-      <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-[var(--text)]"><ChevronDown aria-hidden="true" size={16} className="transition-transform group-open:rotate-180" />{t('How this assistant works')}</summary>
+    {preservePage && <ExpandableSection className="text-sm text-[var(--muted)]" title={t('How this assistant works')}>
       <p>{canOpenDraft && `${t('Drafts open in a new tab so this page stays open. Check the workspace and choose the matching draft ID there.')} `}{t('The assistant cannot see page content unless you choose to share text below. It does not read form values.')}{' '}
         {/* the shortcuts are English words, said as such */}
         {(() => { const [before, middle, after] = t('For a page shortcut, try {first} or {second}; it opens in a new tab.').split(/\{first\}|\{second\}/); return <>{before}<bdi lang="en">“open sales”</bdi>{middle}<bdi lang="en">“open reports”</bdi>{after}</>; })()}{' '}<a href="#help" target="_blank" rel="noopener noreferrer" className="underline font-semibold text-[var(--text)]">{t('Learn what Flo can and cannot do.')}</a></p>
-    </details>}
-    {error && <p role="alert" className="rounded-lg border border-rose-300 bg-[var(--surface)] p-3 text-sm text-rose-700 dark:text-rose-400">{error}</p>}
+    </ExpandableSection>}
+    {error && <p role="alert" className="rounded-lg border border-[var(--neg)]/30 bg-[var(--surface)] p-3 text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
     {canOpenDraft && (sandboxes === null ? (error ? <button type="button" onClick={() => { setError(''); setListTick(t => t + 1); }} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">{t('Retry loading assistant')}</button> : <p role="status">{t('Loading assistant…')}</p>) : <div className="flex flex-wrap items-end gap-3">
       {sandboxes.length > 0 && <div className="flex-1 min-w-0"><label htmlFor={`${id}-sandbox`} className="block text-sm font-semibold">{t('Draft workspace')}</label>
-        <select id={`${id}-sandbox`} value={sandboxId} disabled={busy || draftBusy} onChange={e => { setSandboxId(e.target.value); setMessages([]); }} className="mt-1 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
+        <select id={`${id}-sandbox`} value={sandboxId} disabled={busy || draftBusy} onChange={e => { setSandboxId(e.target.value); setMessages([]); }} className="input-field mt-1 min-h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
           {sandboxes.map(s => <option key={s.id} value={s.id}>{t('{opened} · {count} pending · {id}', { opened: new Date(s.createdAt).toLocaleString(language === 'he' ? 'he-IL' : undefined), count: s.pendingSteps, id: s.id })}</option>)}
         </select></div>}
       <button type="button" onClick={() => void start()} disabled={busy || draftBusy || !canOpenDraft || sandboxes.length >= 3} className="min-h-11 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold disabled:opacity-50">{sandboxes.length ? t('Open another draft') : t('Start assistant')}</button>
@@ -236,26 +236,26 @@ function AssistantChat({ workspaceId, sessionKey, preservePage, canOpenDraft }: 
       onChanged={() => { setDraftTick(t => t + 1); setListTick(t => t + 1); }} />}
     <form onSubmit={event => void ask(event)} className="space-y-2">
       <label htmlFor={`${id}-question`} className="text-sm font-semibold">{t('Your question')}</label>
-      <textarea id={`${id}-question`} value={question} onChange={e => setQuestion(e.target.value)} maxLength={2000} rows={3} disabled={busy || draftBusy} placeholder={canOpenDraft ? t('Ask about your books, or describe a draft…') : t('Ask about your books…')} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)] disabled:opacity-50" />
+      <textarea id={`${id}-question`} value={question} onChange={e => setQuestion(e.target.value)} maxLength={2000} rows={3} disabled={busy || draftBusy} placeholder={canOpenDraft ? t('Ask about your books, or describe a draft…') : t('Ask about your books…')} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)] disabled:opacity-50" />
       {preservePage && <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
         <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold"><span className="relative inline-flex h-11 w-11 shrink-0 items-center justify-center">
           <input type="checkbox" className="peer absolute inset-0 m-0 h-11 w-11 cursor-pointer opacity-0" checked={sharePage} onChange={e => { setSharePage(e.target.checked); if (!e.target.checked) setPageText(null); }} />
-          <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded border border-[var(--muted)] bg-[var(--surface)] peer-checked:border-indigo-700 peer-checked:bg-indigo-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--brass)]">{sharePage && <Check size={14} className="text-white" />}</span>
+          <span aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded border border-[var(--muted)] bg-[var(--surface)] peer-checked:border-[var(--brass-line)] peer-checked:bg-[var(--brass)] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--focus)]">{sharePage && <Check size={14} className="text-[var(--on-brass)]" />}</span>
         </span>{t('Share page text with the assistant')}</label>
         {sharePage && <>
           <p className="text-sm text-[var(--muted)]">{t('Optional: capture up to {limit} characters of visible page text, then review or edit it before sending. Capture again if the page changes. Text is sent with your question and may be processed by the AI provider. Form values are not captured. Remove anything sensitive; masking is not guaranteed.', { limit: PAGE_TEXT_LIMIT })}</p>
           <button type="button" onClick={() => capture(false)} className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold">{t('Capture page text')}</button>
           <button type="button" onClick={() => capture(true)} className="min-h-11 rounded-lg border border-[var(--line)] px-3 text-sm font-semibold">{t('Capture highlighted text')}</button>
           {pageText !== null && <><label htmlFor={`${id}-page-text`} className="block text-sm font-semibold">{t('Page text to share')}</label>
-            <textarea id={`${id}-page-text`} value={pageText} onChange={e => setPageText(e.target.value.slice(0, PAGE_TEXT_LIMIT))} maxLength={PAGE_TEXT_LIMIT} rows={4} className="w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)]" />
+            <textarea id={`${id}-page-text`} value={pageText} onChange={e => setPageText(e.target.value.slice(0, PAGE_TEXT_LIMIT))} maxLength={PAGE_TEXT_LIMIT} rows={4} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] p-3 text-[var(--text)]" />
             {!pageText && <p className="text-sm text-[var(--muted)]">{t('No eligible page text was found. You can type the relevant context here.')}</p>}
           </>}
         </>}
       </div>}
       <div className="flex flex-wrap items-center gap-2">
         <VoiceInputButton value={question} onChange={setQuestion} language={language} disabled={busy || draftBusy} />
-        <button type="submit" disabled={busy || draftBusy || !question.trim()} className="min-h-11 rounded-lg bg-indigo-600 px-5 text-sm font-semibold text-white disabled:opacity-50">{t('Send question')}</button>
-        {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--brass)] ${busy || draftBusy ? 'pointer-events-none opacity-50' : ''}`}>
+        <button type="submit" disabled={busy || draftBusy || !question.trim()} className="min-h-11 rounded-lg bg-[var(--brass)] px-5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50">{t('Send question')}</button>
+        {canOpenDraft && <label className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus)] ${busy || draftBusy ? 'pointer-events-none opacity-50' : ''}`}>
           <Paperclip aria-hidden="true" size={16} /> {t('Attach a receipt or bill')}
           <input type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,application/pdf" disabled={busy || draftBusy} className="sr-only"
             onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void attach(file); }} />

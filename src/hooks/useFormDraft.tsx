@@ -73,9 +73,9 @@ export function useFormDraft<T>(opts: { form: string; label: string; workspaceId
   const decline = useCallback(() => clear(), [clear]);
 
   const banner = offer ? (
-    <div role="status" className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+    <div role="status" className="mx-4 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-[var(--warn-line)] bg-[var(--warn-soft)] px-3 py-2 text-sm text-[var(--warn)]">
       <span className="flex-1">Continue your unsaved {label}? (kept in this browser {new Date(offer.savedAt).toLocaleString()})</span>
-      <button type="button" onClick={accept} className="min-h-11 min-w-11 rounded border border-amber-400 bg-white px-2.5 py-1 font-semibold">Continue</button>
+      <button type="button" onClick={accept} className="min-h-11 min-w-11 rounded border border-[var(--warn-line)] bg-[var(--panel)] px-2.5 py-1 font-semibold">Continue</button>
       <button type="button" onClick={decline} className="min-h-11 min-w-11 rounded px-2.5 py-1 font-semibold underline">Discard</button>
     </div>
   ) : null;

@@ -75,7 +75,7 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff, initia
       <div className="space-y-2 rounded-lg border border-[var(--line)] p-3">
         <label htmlFor="assistant-world-scope" className="block text-sm font-semibold">Assistant world read boundary</label>
         <p className="text-xs text-[var(--muted)]">When set, record lookups require an exact world tag. Broad report and book-question tools are disabled because they cannot guarantee a world-only result; chat history and turn-result replay are also withheld. This does not change what workspace members can read elsewhere.</p>
-        <select id="assistant-world-scope" value={worldScope} onChange={event => setWorldScope(event.target.value)} disabled={!workspaceId || savingWorldScope} className="min-h-10 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
+        <select id="assistant-world-scope" value={worldScope} onChange={event => setWorldScope(event.target.value)} disabled={!workspaceId || savingWorldScope} className="input-field min-h-10 w-full rounded border border-[var(--line)] bg-[var(--surface)] px-3 text-sm">
           <option value="">No world boundary</option>
           {worldNodes.map(node => <option key={node.id} value={node.id}>{node.name}</option>)}
         </select>
@@ -89,7 +89,7 @@ function AISettingsContent({ workspaceId, initialThreshold, initialAiOff, initia
         <label className="flex items-start gap-2 text-sm"><input type="radio" name="ai-answers" checked={aiOff} onChange={() => void saveAi(true)} className="mt-1" />
           <span><b>Off</b>: only answers calculated from your books. No AI is used and no AI credits are spent.</span></label>
       </fieldset>
-      <button type="button" onClick={() => navigate('copilot')} className="min-h-11 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white">Open AI assistant</button>
+      <button type="button" onClick={() => navigate('copilot')} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 text-sm font-semibold text-[var(--on-brass)]">Open AI assistant</button>
     </section>
     <RememberedChoices />
     <section className="ledger-card space-y-4 p-6" aria-labelledby="matching-title">

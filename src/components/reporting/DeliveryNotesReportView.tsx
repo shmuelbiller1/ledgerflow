@@ -274,7 +274,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
 
       {loading && <p role="status" className="text-sm text-[var(--muted)]">{reportText('r.loading-orders-and-invoices', 'Loading orders and invoices…')}</p>}
       {partial && (
-        <p role="alert" className="text-sm text-amber-700">
+        <p role="alert" className="text-sm text-[var(--warn)]">
           {reportText('r.orders-invoices-items-or-customers-are-only-part', 'Orders, invoices, items or customers are only partly loaded; documents outside the loaded list are not shown.')}
         </p>
       )}
@@ -282,11 +282,11 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
       <div className="flex flex-wrap items-end gap-3" data-print-hide>
         <label className="flex flex-col gap-1 text-sm">{reportText('r.find-source-document', 'Find source document')}
           <input aria-label={reportText('r.find-source-document', 'Find source document')} dir="auto" value={search} onChange={event => setSearch(event.target.value)}
-            className="min-h-11 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]" />
+            className="input-field min-h-11 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]" />
         </label>
         <label className="flex flex-col gap-1 text-sm">{reportText('r.source-type', 'Source type')}
           <select aria-label={reportText('r.source-type', 'Source type')} value={sourceType} onChange={event => setSourceType(event.target.value)}
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]">
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]">
             <option value="all">{reportText('r.all-sources', 'All sources')}</option><option value="order">{reportText('r.sales-orders-and-deliveries', 'Sales orders and deliveries')}</option><option value="invoice">{reportText('r.invoices-2', 'Invoices')}</option>
           </select>
         </label>
@@ -297,7 +297,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
             disabled={!filteredSources.length}
             value={selected?.key || ''}
             onChange={e => setSelectedKey(e.target.value)}
-            className="min-h-11 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+            className="input-field min-h-11 max-w-full border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           >
             {!filteredSources.length && <option value="">{reportText('r.no-matching-sources', 'No matching sources')}</option>}
             {filteredSources.map(s => (
@@ -312,7 +312,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
             aria-label={reportText('r.delivery-note-language', 'Delivery note language')}
             value={language}
             onChange={e => setLanguage(e.target.value as DeliveryNoteLanguage)}
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           >
             <option value="en">{reportText('r.english-ltr', 'English (LTR)')}</option>
             <option value="he">{reportText('r.hebrew-rtl', 'עברית / Hebrew (RTL)')}</option>
@@ -327,7 +327,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
             value={customNumber}
             placeholder={defaultNextNumber}
             onChange={e => setCustomNumber(e.target.value)}
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-44"
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)] w-44"
           />
         </label>
 
@@ -338,7 +338,7 @@ function DeliveryNotesContent({ embedded }: { embedded: boolean }) {
             type="date"
             value={effectiveDate}
             onChange={e => setCustomDate(e.target.value)}
-            className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+            className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           />
         </label>
 

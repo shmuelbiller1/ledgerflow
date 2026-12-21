@@ -10,7 +10,7 @@ export function BudgetComparisonNotice({ labelFiltered }: { labelFiltered: boole
   const { loading } = useLedgerCollections('budgets');
   const health = useScreenDataHealth(['budgets']);
   const truncated = useLedgerStore(s => Boolean(s.truncatedCollections?.budgets));
-  const tone = 'text-sm text-amber-700 dark:text-amber-300';
+  const tone = 'text-sm text-[var(--warn)] dark:text-[var(--warn)]';
   const data = health.failedKeys.length > 0
     ? 'The budgets could not be loaded: the budget column may be incomplete. Try again from the notice above.'
     : loading ? 'Budgets are still loading: the budget column may be incomplete.'

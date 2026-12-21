@@ -45,7 +45,7 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
     <div ref={rootRef} className="w-full relative">
       <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => { setOpen(o => !o); setActive(0); }}
         className="w-full flex items-center gap-3 text-left">
-        <span className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass)] shrink-0 shadow-sm">
+        <span className="w-8 h-8 rounded-lg bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)] shrink-0 shadow-sm">
           <Compass aria-hidden="true" size={18} />
         </span>
         <span className="flex-1 overflow-hidden">
@@ -61,14 +61,14 @@ export default function WorkspaceSwitcher({ onSelect, onNewWorkspace }: { onSele
           <input ref={el => el?.focus()} aria-label="Find a workspace" value={query} placeholder="Type a name…"
             onChange={e => { setQuery(e.target.value); setActive(0); }} onKeyDown={onKey}
             aria-controls="workspace-switcher-list" aria-activedescendant={rows[active] ? `ws-opt-${rows[active].id}` : undefined}
-            className="w-full px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
+            className="input-field w-full px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]" />
           <ul id="workspace-switcher-list" role="listbox" aria-label="Workspaces" className="max-h-72 overflow-y-auto">
             {rows.map((w, i) => (
               <li key={w.id} id={`ws-opt-${w.id}`} role="option" aria-selected={i === active}
                 onMouseDown={e => { e.preventDefault(); choose(w.id); }} onMouseEnter={() => setActive(i)}
-                className={cn('option-state min-h-11 flex items-center justify-between gap-2 px-2 py-1.5 rounded text-[0.8125rem] cursor-pointer', i === active ? '' : 'text-[var(--text)]', w.current ? 'font-semibold' : '')}>
+                className={cn('option-state min-h-11 flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg border border-transparent text-[0.8125rem] cursor-pointer')}>
                 <bdi className="truncate">{w.name}</bdi>
-                <span className="shrink-0 text-xs text-[var(--muted)]">{w.current && <span className="me-1 font-semibold text-[var(--brass)]">Current ·</span>}{w.role}{w.currency ? ` · ${w.currency}` : ''}</span>
+                <span className="shrink-0 text-xs text-[var(--muted)]">{w.current && <span className="me-1 font-semibold text-[var(--brass-text)]">Current ·</span>}{w.role}{w.currency ? ` · ${w.currency}` : ''}</span>
               </li>
             ))}
             {rows.length === 0 && <li className="px-2 py-1.5 text-xs text-[var(--muted)]">No workspace has that name.</li>}

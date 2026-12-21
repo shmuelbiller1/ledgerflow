@@ -9,7 +9,7 @@ export function ApiHubArchitecture(_props: { model: ReturnType<typeof useApiHubM
  return (<div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="ledger-card p-6 md:col-span-2 space-y-6">
             <h2 className="font-bold flex items-center gap-2 text-lg">
-              <Activity aria-hidden="true" className="text-indigo-600" size={20} />
+              <Activity aria-hidden="true" className="text-[var(--brass-text)]" size={20} />
               Platform Architecture
             </h2>
             <p className="text-sm text-[var(--muted)] leading-relaxed">
@@ -38,13 +38,13 @@ export function ApiHubArchitecture(_props: { model: ReturnType<typeof useApiHubM
           </div>
           <div className="ledger-card p-6">
              <h2 className="font-bold flex items-center gap-2 mb-4">
-               <CpuIcon aria-hidden="true" className="text-emerald-500" size={18} />
+               <CpuIcon aria-hidden="true" className="text-[var(--pos)]" size={18} />
                Brain Integration
              </h2>
              <p className="text-xs text-[var(--muted)] mb-4">
                The API exposes a direct line to the {BRAND_NAME} AI (`/brain/analyze`), allowing your external services to query the intelligent agent based on live ledger data.
              </p>
-             <div className="p-3 bg-slate-900 text-white rounded-lg font-mono text-xs break-all">
+             <div className="p-3 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-lg font-mono text-xs break-all">
                 POST /api/v1/brain/analyze<br/>
                 &#123;<br/>
                 &nbsp;&nbsp;"prompt": "Analyze our runway based on recent MRR..."<br/>

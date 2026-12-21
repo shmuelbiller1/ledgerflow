@@ -110,7 +110,7 @@ export default function AccountArchive() {
     <p className="text-sm text-[var(--muted)]">One file with every workspace you own: the books, attached files, settings, your Flo memory and your templates,
       signed by {BRAND.name} so a changed file is refused. You can delete your account, sign up again and import it.
       Not carried: members and invitations, API keys, bank and payment connections, your password and two-step sign-in, and workspaces you only belong to.</p>
-    {error && <p role="alert" className="text-sm text-rose-700 dark:text-rose-400">{error}</p>}
+    {error && <p role="alert" className="text-sm text-[var(--neg)] dark:text-[var(--neg)]">{error}</p>}
     <div className="flex flex-wrap gap-2">
       <button type="button" onClick={download} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--line)] px-4 text-sm font-semibold">
         <Download aria-hidden="true" size={16} /> Download full archive</button>
@@ -120,13 +120,13 @@ export default function AccountArchive() {
     </div>
     {loaded && <div className="space-y-2 text-sm">
       <label className="flex flex-wrap items-center gap-2">Archived workspace
-        <select value={from} onChange={e => setFrom(e.target.value)} className="min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2">
+        <select value={from} onChange={e => setFrom(e.target.value)} className="input-field min-h-11 rounded border border-[var(--line)] bg-[var(--surface)] px-2">
           {loaded.parsed.workspaces?.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
         </select></label>
-      {loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport && <p role="alert" className="text-rose-700 dark:text-rose-400">
+      {loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport && <p role="alert" className="text-[var(--neg)] dark:text-[var(--neg)]">
         This workspace is larger than one upload can carry (about 48 MB, mostly attached files). It is saved in the archive, but it cannot be imported in one piece yet.</p>}
       {!loaded.parsed.workspaces?.length && <p>This archive holds no workspaces you owned, only your personal templates. Import restores the templates.</p>}
-      <button type="button" onClick={importNow} disabled={busy || (Boolean(loaded.parsed.workspaces?.length) && !from) || Boolean(loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport)} className="min-h-11 rounded-lg bg-indigo-600 px-4 font-semibold text-white disabled:opacity-50">Import</button>
+      <button type="button" onClick={importNow} disabled={busy || (Boolean(loaded.parsed.workspaces?.length) && !from) || Boolean(loaded.parsed.workspaces?.find(w => w.id === from)?.tooLargeToImport)} className="min-h-11 rounded-lg bg-[var(--brass)] px-4 font-semibold text-[var(--on-brass)] disabled:opacity-50">Import</button>
     </div>}
   </section>;
 }

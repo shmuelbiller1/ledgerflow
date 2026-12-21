@@ -48,7 +48,7 @@ export default function BudgetControlSetting() {
     <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-[var(--text)]">
       <label htmlFor={id} className="font-semibold">When a posting goes over a budget</label>
       <select id={id} value={value} disabled={!isOwner || busy} onChange={e => change(e.target.value as BudgetControl)}
-        className="px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
+        className="input-field px-2 py-1.5 border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]">
         {CHOICES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
       </select>
       {!isOwner && <span className="text-[var(--muted)]">Only owners change this.</span>}

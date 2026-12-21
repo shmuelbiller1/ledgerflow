@@ -102,8 +102,8 @@ export default function PartyLinkPanel({ side, partyId, directParty, scopedWorks
   if (side === 'vendor' && !pair && !truncated.customers && customersReady) return null; // hide only once customers loaded and nothing links here
 
   return (
-    <section aria-labelledby={`${id}-title`} className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-3">
-      <h2 id={`${id}-title`} className="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-2">
+    <section aria-labelledby={`${id}-title`} className="bg-[var(--panel)] p-4 rounded-xl border border-[var(--line)] space-y-3">
+      <h2 id={`${id}-title`} className="font-bold text-[var(--text)] text-sm flex items-center gap-2">
         <Link2 aria-hidden="true" className="w-4 h-4" /> Same business as a {side === 'customer' ? 'vendor' : 'customer'}
       </h2>
       {side === 'customer' && (canEdit ? (
@@ -115,7 +115,7 @@ export default function PartyLinkPanel({ side, partyId, directParty, scopedWorks
             disabled={saving}
             aria-busy={saving}
             onChange={e => link(e.target.value)}
-            className="p-2 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
+            className="input-field p-2 bg-[var(--panel)] border border-[var(--line)] rounded-lg text-sm text-[var(--text)]"
           >
             <option value="">Not linked</option>
             {pair && !choices.includes(pair.vendorId) && <option value={pair.vendorId}>{other?.name || pair.vendorId}</option>}
@@ -123,7 +123,7 @@ export default function PartyLinkPanel({ side, partyId, directParty, scopedWorks
             {choices.map(vid => <option key={vid} value={vid}>{vendors.find(v => v.id === vid)?.name || vid}</option>)}
           </select>
           {pending !== null && !saving && (
-            <span className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400" role="status">
+            <span className="flex items-center gap-2 text-xs text-[var(--warn)] dark:text-[var(--warn)]" role="status">
               Not saved
               <button type="button" onClick={() => link(pending)} className="min-h-11 px-3 border border-[var(--line)] rounded-lg text-[var(--text)]">Try again</button>
             </span>
@@ -135,7 +135,7 @@ export default function PartyLinkPanel({ side, partyId, directParty, scopedWorks
       ))}
       {side === 'vendor' && other && <p className="text-sm text-[var(--text)]">Linked to customer {other.name} <RelatedRecordEditButton target={{ kind: 'customers', id: other.id }} /></p>}
       {incomplete && (
-        <p className="text-xs text-amber-700 dark:text-amber-400">
+        <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">
           Not every contact or document is loaded in this browser, so a link or part of these totals may be missing. Check the receivables and payables reports for the full figures.
         </p>
       )}

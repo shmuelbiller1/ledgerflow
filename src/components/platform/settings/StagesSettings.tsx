@@ -74,13 +74,13 @@ export default function StagesSettings() {
         <fieldset disabled={!canChange || busy} className="grid gap-4 md:grid-cols-2">
           {(['invoice', 'bill'] as StageKind[]).map(kind => (
             <label key={kind} className="flex flex-col gap-1 text-sm text-[var(--muted)]">{LABEL[kind]}: one stage a line, in order (up to {MAX_STAGES})
-              <textarea rows={5} value={text[kind]} placeholder={EXAMPLE[kind].split(', ').join('\n')} onChange={e => setText(t => t && { ...t, [kind]: e.target.value })} className={field} />
+              <textarea rows={5} value={text[kind]} placeholder={EXAMPLE[kind].split(', ').join('\n')} onChange={e => setText(t => t && { ...t, [kind]: e.target.value })} className={['input-field', field].filter(Boolean).join(' ')} />
             </label>
           ))}
         </fieldset>
       )}
-      {problem && <p role="status" className="text-xs text-amber-700 dark:text-amber-400">{problem}</p>}
-      {canChange && text && <button type="button" disabled={Boolean(problem) || busy} onClick={() => void save()} className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">Save stages</button>}
+      {problem && <p role="status" className="text-xs text-[var(--warn)] dark:text-[var(--warn)]">{problem}</p>}
+      {canChange && text && <button type="button" disabled={Boolean(problem) || busy} onClick={() => void save()} className="rounded-lg bg-[var(--brass)] px-3 py-1.5 text-sm font-semibold text-[var(--on-brass)] disabled:opacity-50">Save stages</button>}
     </section>
   );
 }

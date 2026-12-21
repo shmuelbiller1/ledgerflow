@@ -292,7 +292,7 @@ function LoansView() {
         <ScreenDataNotice failedKeys={dataHealth.failedKeys} message={dataHealth.message} onRetry={dataHealth.retry} what="your loans" />
         {/* every screen has its page heading, the empty one too */}
         <h1 className="max-w-5xl mx-auto text-xl font-bold text-[var(--text)] flex items-center gap-2">
-          <Banknote className="w-5 h-5 text-[var(--brass)]" aria-hidden="true" /> Loans
+          <Banknote className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Loans
         </h1>
         <EmptyState
           title="No loans yet"
@@ -313,7 +313,7 @@ function LoansView() {
         <div className="flex items-end justify-between gap-4 flex-wrap">
           <div>
             <h1 className="text-xl font-bold text-[var(--text)] flex items-center gap-2">
-              <Banknote className="w-5 h-5 text-[var(--brass)]" aria-hidden="true" /> Loans
+              <Banknote className="w-5 h-5 text-[var(--brass-text)]" aria-hidden="true" /> Loans
             </h1>
             <p className="text-sm text-[var(--muted)] mt-1">
               Every payment is split into interest and principal to the cent; the last payment takes the remainder, so the loan closes at exactly zero.
@@ -326,7 +326,7 @@ function LoansView() {
           <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-4" aria-labelledby="new-loan">
             <h2 id="new-loan" className="text-lg font-medium text-[var(--text)]">A new loan</h2>
             {!chartReady && (
-              <p role="alert" className="text-sm text-amber-800 dark:text-amber-300 flex items-start gap-2">
+              <p role="alert" className="text-sm text-[var(--warn)] dark:text-[var(--warn)] flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 mt-0.5" aria-hidden="true" />
                 <span>
                   {!liabilityAccounts.length && 'This workspace has no liability account. '}
@@ -339,52 +339,52 @@ function LoansView() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">
                 <label htmlFor="loan-lender" className="block text-xs font-semibold text-[var(--muted)] mb-1">Lender</label>
-                <input id="loan-lender" value={form.lender} onChange={e => set({ lender: e.target.value })} placeholder="e.g. Northwind Bank" className={inputClass} />
+                <input id="loan-lender" value={form.lender} onChange={e => set({ lender: e.target.value })} placeholder="e.g. Northwind Bank" className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
                 <label htmlFor="loan-principal" className="block text-xs font-semibold text-[var(--muted)] mb-1">Principal</label>
-                <input id="loan-principal" inputMode="decimal" value={form.principal} onChange={e => set({ principal: e.target.value })} placeholder="0.00" className={inputClass} />
+                <input id="loan-principal" inputMode="decimal" value={form.principal} onChange={e => set({ principal: e.target.value })} placeholder="0.00" className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
                 <label htmlFor="loan-rate" className="block text-xs font-semibold text-[var(--muted)] mb-1">Rate (% a year)</label>
-                <input id="loan-rate" inputMode="decimal" value={form.ratePercent} onChange={e => set({ ratePercent: e.target.value })} placeholder="6.5" className={inputClass} />
+                <input id="loan-rate" inputMode="decimal" value={form.ratePercent} onChange={e => set({ ratePercent: e.target.value })} placeholder="6.5" className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
                 <label htmlFor="loan-term" className="block text-xs font-semibold text-[var(--muted)] mb-1">Term (monthly payments)</label>
-                <input id="loan-term" inputMode="numeric" value={form.termMonths} onChange={e => set({ termMonths: e.target.value })} className={inputClass} />
+                <input id="loan-term" inputMode="numeric" value={form.termMonths} onChange={e => set({ termMonths: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
                 <label htmlFor="loan-start" className="block text-xs font-semibold text-[var(--muted)] mb-1">Money arrived</label>
-                <input id="loan-start" type="date" value={form.startDate} onChange={e => set({ startDate: e.target.value })} className={inputClass} />
+                <input id="loan-start" type="date" value={form.startDate} onChange={e => set({ startDate: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
                 <label htmlFor="loan-first-payment" className="block text-xs font-semibold text-[var(--muted)] mb-1">First payment</label>
-                <input id="loan-first-payment" type="date" value={form.firstPaymentDate} onChange={e => set({ firstPaymentDate: e.target.value })} className={inputClass} />
+                <input id="loan-first-payment" type="date" value={form.firstPaymentDate} onChange={e => set({ firstPaymentDate: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
               <div>
                 <label htmlFor="loan-liability" className="block text-xs font-semibold text-[var(--muted)] mb-1">Loan (liability) account</label>
-                <select id="loan-liability" value={form.liabilityAccountId} onChange={e => set({ liabilityAccountId: e.target.value })} className={inputClass}>
+                <select id="loan-liability" value={form.liabilityAccountId} onChange={e => set({ liabilityAccountId: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                   <option value="">Choose an account…</option>
                   {liabilityAccounts.map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               </div>
               <div>
                 <label htmlFor="loan-interest" className="block text-xs font-semibold text-[var(--muted)] mb-1">Interest expense account</label>
-                <select id="loan-interest" value={form.interestAccountId} onChange={e => set({ interestAccountId: e.target.value })} className={inputClass}>
+                <select id="loan-interest" value={form.interestAccountId} onChange={e => set({ interestAccountId: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                   <option value="">Choose an account…</option>
                   {interestAccounts.map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               </div>
               <div>
                 <label htmlFor="loan-bank" className="block text-xs font-semibold text-[var(--muted)] mb-1">Bank the money comes to</label>
-                <select id="loan-bank" value={form.bankAccountId} onChange={e => set({ bankAccountId: e.target.value })} className={inputClass}>
+                <select id="loan-bank" value={form.bankAccountId} onChange={e => set({ bankAccountId: e.target.value })} className={['input-field', inputClass].filter(Boolean).join(' ')}>
                   <option value="">Choose an account…</option>
                   {bankAccounts.map(a => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
                 </select>
               </div>
               <div className="sm:col-span-3">
                 <label htmlFor="loan-note" className="block text-xs font-semibold text-[var(--muted)] mb-1">Note (optional)</label>
-                <input id="loan-note" value={form.note} onChange={e => set({ note: e.target.value })} placeholder="e.g. equipment loan" className={inputClass} />
+                <input id="loan-note" value={form.note} onChange={e => set({ note: e.target.value })} placeholder="e.g. equipment loan" className={['input-field', inputClass].filter(Boolean).join(' ')} />
               </div>
             </div>
             {refused && <p role="alert" className="text-sm text-[var(--neg)]">{refused}</p>}
@@ -422,9 +422,9 @@ function LoansView() {
                   <div className="flex items-center gap-3">
                     {posted
                       ? <span className="text-xs font-semibold text-[var(--pos)] inline-flex items-center gap-1"><BadgeCheck className="w-4 h-4" aria-hidden="true" /> In the books</span>
-                      : <span className="text-xs font-semibold text-amber-800 dark:text-amber-300 inline-flex items-center gap-1"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> Not in the books yet</span>}
+                      : <span className="text-xs font-semibold text-[var(--warn)] dark:text-[var(--warn)] inline-flex items-center gap-1"><AlertTriangle className="w-4 h-4" aria-hidden="true" /> Not in the books yet</span>}
                     {!isOpen && (
-                      <button type="button" onClick={() => setOpenLoanId(loan.id)} className="text-xs font-semibold text-[var(--brass)] hover:underline">
+                      <button type="button" onClick={() => setOpenLoanId(loan.id)} className="text-xs font-semibold text-[var(--brass-text)] hover:underline">
                         Open the schedule
                       </button>
                     )}
@@ -510,7 +510,7 @@ function LoansView() {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => recordPayment(loan, installment)}
-                                  className="text-xs font-semibold text-[var(--brass)] hover:underline disabled:opacity-50"
+                                  className="text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50"
                                 >
                                   Record payment
                                 </button>
@@ -537,7 +537,7 @@ function LoansView() {
                               type="date"
                               value={paymentDates[loan.id] ?? next.dueDate}
                               onChange={e => setPaymentDates(current => ({ ...current, [loan.id]: e.target.value }))}
-                              className={inputClass}
+                              className={['input-field', inputClass].filter(Boolean).join(' ')}
                             />
                           </div>
                         </div>
@@ -547,7 +547,7 @@ function LoansView() {
                     {notices[loan.id] && <p role="status" className="text-sm text-[var(--text)]">{notices[loan.id]}</p>}
 
                     {posted ? (
-                      <p className={cn('text-sm font-medium', Math.abs(ledgerOwed - scheduleOwed) > 0.5 ? 'text-amber-800 dark:text-amber-300' : 'text-[var(--pos)]')}>
+                      <p className={cn('text-sm font-medium', Math.abs(ledgerOwed - scheduleOwed) > 0.5 ? 'text-[var(--warn)] dark:text-[var(--warn)]' : 'text-[var(--pos)]')}>
                         {Math.abs(ledgerOwed - scheduleOwed) > 0.5
                           ? `The ledger says ${money(ledgerOwed)} is owed; the schedule says ${money(scheduleOwed)}. The difference is entries made without this loan's reference.`
                           : `The ledger agrees: ${money(ledgerOwed)} owed on ${liability ? liability.name : 'the loan account'}.`}

@@ -173,24 +173,24 @@ export default function SetupWizard({ onStarted, onDone }: Props) {
             </p>
             <div className="space-y-1">
               <label htmlFor="setup-name" className="micro-label">{t('setup.field.name')}</label>
-              <input id="setup-name" className={field} value={name} onChange={e => setName(e.target.value)} />
+              <input id="setup-name" className={['input-field', field].filter(Boolean).join(' ')} value={name} onChange={e => setName(e.target.value)} />
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1">
                 <label htmlFor="setup-currency" className="micro-label">{t('setup.field.currency')}</label>
-                <select id="setup-currency" className={field} value={currency} onChange={e => setCurrency(e.target.value)}>
+                <select id="setup-currency" className={['input-field', field].filter(Boolean).join(' ')} value={currency} onChange={e => setCurrency(e.target.value)}>
                   {[...new Set([currency, ...CURRENCIES])].map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <div className="space-y-1">
                 <label htmlFor="setup-fiscal" className="micro-label">{t('setup.field.fiscal')}</label>
-                <select id="setup-fiscal" className={field} value={fiscalStart} onChange={e => setFiscalStart(Number(e.target.value))}>
+                <select id="setup-fiscal" className={['input-field', field].filter(Boolean).join(' ')} value={fiscalStart} onChange={e => setFiscalStart(Number(e.target.value))}>
                   {monthNames(language).map((m, i) => <option key={m} value={i + 1} dir="auto">{m}</option>)}
                 </select>
               </div>
               <div className="space-y-1">
                 <label htmlFor="setup-tz" className="micro-label">{t('setup.field.timezone')}</label>
-                <select id="setup-tz" className={field} value={timezone} onChange={e => setTimezone(e.target.value)}>
+                <select id="setup-tz" className={['input-field', field].filter(Boolean).join(' ')} value={timezone} onChange={e => setTimezone(e.target.value)}>
                   {timeZones(timezone).map(z => <option key={z} value={z} dir="ltr">{z}</option>)}
                 </select>
               </div>

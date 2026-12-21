@@ -58,14 +58,14 @@ export default function IsraeliDocumentTypesView() {
       <h3 className="font-semibold">{reportText('r.try-classification', 'Try classification')}</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <label className="block text-sm">{reportText('r.source', 'Source')}
-          <select className={field + ' w-full mt-1'} value={source} onChange={e => setSource(e.target.value as typeof source)}>
+          <select className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={source} onChange={e => setSource(e.target.value as typeof source)}>
             <option value="invoice">{reportText('r.opt.invoice', 'invoice')}</option>
             <option value="payment">{reportText('r.opt.payment', 'payment')}</option>
             <option value="credit-note">{reportText('r.opt.credit-note', 'credit-note')}</option>
           </select>
         </label>
         <label className="block text-sm">{reportText('r.lifecycle', 'Lifecycle')}
-          <select className={field + ' w-full mt-1'} value={lifecycle} onChange={e => setLifecycle(e.target.value as typeof lifecycle)}>
+          <select className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={lifecycle} onChange={e => setLifecycle(e.target.value as typeof lifecycle)}>
             <option value="draft">{reportText('r.opt.draft', 'draft')}</option>
             <option value="issued">{reportText('r.opt.issued', 'issued')}</option>
             <option value="void">{reportText('r.opt.void', 'void')}</option>
@@ -73,7 +73,7 @@ export default function IsraeliDocumentTypesView() {
         </label>
         {source === 'invoice' && <>
           <label className="block text-sm">{reportText('r.issued-as', 'Issued as')}
-            <select className={field + ' w-full mt-1'} value={issuedAs} onChange={e => setIssuedAs(e.target.value as typeof issuedAs)}>
+            <select className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={issuedAs} onChange={e => setIssuedAs(e.target.value as typeof issuedAs)}>
               <option value="tax-invoice">{reportText('r.opt.tax-invoice', 'tax-invoice')}</option>
               <option value="tax-invoice-receipt">{reportText('r.opt.tax-invoice-receipt', 'tax-invoice-receipt')}</option>
               <option value="transaction-invoice">{reportText('r.opt.transaction-invoice', 'transaction-invoice')}</option>
@@ -81,14 +81,14 @@ export default function IsraeliDocumentTypesView() {
             </select>
           </label>
           <label className="block text-sm">{reportText('r.vat-status', 'VAT status')}
-            <select className={field + ' w-full mt-1'} value={vatStatus} onChange={e => setVatStatus(e.target.value as typeof vatStatus)}>
+            <select className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={vatStatus} onChange={e => setVatStatus(e.target.value as typeof vatStatus)}>
               <option value="registered">{reportText('r.opt.registered', 'registered')}</option>
               <option value="exempt">{reportText('r.opt.exempt', 'exempt')}</option>
               <option value="unknown">{reportText('r.opt.unknown', 'unknown')}</option>
             </select>
           </label>
           <label className="block text-sm">{reportText('r.receipt-on-same-document', 'Receipt on same document?')}
-            <select className={field + ' w-full mt-1'} value={receiptSame} onChange={e => setReceiptSame(e.target.value as never)}>
+            <select className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={receiptSame} onChange={e => setReceiptSame(e.target.value as never)}>
               <option value="">{reportText('r.opt.not-set', 'not set')}</option>
               <option value="true">{reportText('r.opt.true', 'true')}</option>
               <option value="false">{reportText('r.opt.false', 'false')}</option>
@@ -97,13 +97,13 @@ export default function IsraeliDocumentTypesView() {
         </>}
         {source === 'payment' && <>
           <label className="block text-sm">{reportText('r.direction', 'Direction')}
-            <select className={field + ' w-full mt-1'} value={direction} onChange={e => setDirection(e.target.value as typeof direction)}>
+            <select className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={direction} onChange={e => setDirection(e.target.value as typeof direction)}>
               <option value="received">{reportText('r.opt.received', 'received')}</option>
               <option value="made">{reportText('r.opt.made', 'made')}</option>
             </select>
           </label>
           <label className="block text-sm">{reportText('r.receipt-issued', 'Receipt issued?')}
-            <select className={field + ' w-full mt-1'} value={receiptIssued} onChange={e => setReceiptIssued(e.target.value as never)}>
+            <select className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={receiptIssued} onChange={e => setReceiptIssued(e.target.value as never)}>
               <option value="true">{reportText('r.opt.true', 'true')}</option>
               <option value="false">{reportText('r.opt.false', 'false')}</option>
             </select>
@@ -111,21 +111,21 @@ export default function IsraeliDocumentTypesView() {
         </>}
         {source === 'credit-note' && <>
           <label className="block text-sm">{reportText('r.credits', 'Credits')}
-            <select className={field + ' w-full mt-1'} value={credits} onChange={e => setCredits(e.target.value as typeof credits)}>
+            <select className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={credits} onChange={e => setCredits(e.target.value as typeof credits)}>
               <option value="tax-invoice">{reportText('r.opt.tax-invoice', 'tax-invoice')}</option>
               <option value="other">{reportText('r.opt.other', 'other')}</option>
               <option value="unknown">{reportText('r.opt.unknown', 'unknown')}</option>
             </select>
           </label>
           <label className="block text-sm">{reportText('r.vat-status', 'VAT status')}
-            <select className={field + ' w-full mt-1'} value={vatStatus} onChange={e => setVatStatus(e.target.value as typeof vatStatus)}>
+            <select className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={vatStatus} onChange={e => setVatStatus(e.target.value as typeof vatStatus)}>
               <option value="registered">{reportText('r.opt.registered', 'registered')}</option>
               <option value="exempt">{reportText('r.opt.exempt', 'exempt')}</option>
               <option value="unknown">{reportText('r.opt.unknown', 'unknown')}</option>
             </select>
           </label>
           <label className="block text-sm">{reportText('r.original-invoice-ref', 'Original invoice ref')}
-            <input className={field + ' w-full mt-1'} value={originalRef} onChange={e => setOriginalRef(e.target.value)} />
+            <input className={['input-field', field + ' w-full mt-1'].filter(Boolean).join(' ')} value={originalRef} onChange={e => setOriginalRef(e.target.value)} />
           </label>
         </>}
       </div>

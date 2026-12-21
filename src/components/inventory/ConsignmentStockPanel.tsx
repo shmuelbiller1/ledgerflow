@@ -243,7 +243,7 @@ export default function ConsignmentStockPanel({
               aria-label="Consignee location"
               value={selectedLocId}
               onChange={e => setSelectedLocId(e.target.value)}
-              className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
+              className="input-field min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
             >
               <option value="">Choose a location…</option>
               {locationNodes.map(loc => (
@@ -259,7 +259,7 @@ export default function ConsignmentStockPanel({
               aria-label="Held at customer"
               value={selectedCustomerId}
               onChange={e => setSelectedCustomerId(e.target.value)}
-              className="min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
+              className="input-field min-h-9 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-2 text-[var(--text)]"
             >
               <option value="">Choose a customer…</option>
               {customers.map(c => (
@@ -284,7 +284,7 @@ export default function ConsignmentStockPanel({
                 type="button"
                 disabled={savingMark}
                 onClick={() => void assignConsignee(cn.id, null)}
-                className="text-rose-600 hover:underline"
+                className="text-[var(--neg)] hover:underline"
               >
                 Unmark<span className="sr-only"> {cn.description || cn.id}</span>
               </button>
@@ -302,7 +302,7 @@ export default function ConsignmentStockPanel({
             rowKey={row => row.rowKey}
             tableClassName="w-full text-left border-collapse"
             headRowClassName="border-b border-[var(--line)]"
-            bodyClassName="divide-y divide-zinc-100"
+            bodyClassName="divide-y divide-[var(--line)]"
             footer={
               <tr className="border-t border-[var(--line)]">
                 <th scope="row" colSpan={5} className="px-4 py-3 text-right text-xs font-black uppercase tracking-widest text-[var(--muted)]">
@@ -312,12 +312,12 @@ export default function ConsignmentStockPanel({
               </tr>
             }
             columns={[
-              { header: 'Location', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => <bdi>{row.locationName}</bdi> },
-              { header: 'Customer', className: 'px-4 py-3 text-sm text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => <bdi>{row.customerName}</bdi> },
-              { header: 'Item', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => <>{row.itemName}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</> },
-              { header: 'Quantity', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => <>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</> },
-              { header: 'Unit cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => money(row.unitCostCents) },
-              { header: 'Value at cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums font-bold', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => money(row.valueCents) },
+              { header: 'Location', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <bdi>{row.locationName}</bdi> },
+              { header: 'Customer', className: 'px-4 py-3 text-sm text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <bdi>{row.customerName}</bdi> },
+              { header: 'Item', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.itemName}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</> },
+              { header: 'Quantity', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</> },
+              { header: 'Unit cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.unitCostCents) },
+              { header: 'Value at cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums font-bold', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.valueCents) },
             ]}
           />
         </div>
@@ -343,7 +343,7 @@ export default function ConsignmentStockPanel({
       />
 
       {legacyRows.length > 0 && !legacyPromptDismissed && (
-        <div role="note" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300/60 bg-amber-500/10 p-4 text-xs text-[var(--text)]">
+        <div role="note" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--warn-line)]/60 bg-[var(--warn)]/10 p-4 text-xs text-[var(--text)]">
           <div>
             <strong>Legacy item-level consignment detected ({legacyRows.length} item{legacyRows.length === 1 ? '' : 's'}):</strong>{' '}
             consignment is now tracked per Location label (held at a customer or held from a supplier) so mixed owned and consigned stock stay separate. Move these units to a marked Location above, then edit the item to clear its legacy mark.
@@ -370,7 +370,7 @@ export default function ConsignmentStockPanel({
             rowKey={row => row.id}
             tableClassName="w-full text-left border-collapse"
             headRowClassName="border-b border-[var(--line)]"
-            bodyClassName="divide-y divide-zinc-100"
+            bodyClassName="divide-y divide-[var(--line)]"
             footer={
               <tr className="border-t border-[var(--line)]">
                 <th scope="row" colSpan={4} className="px-4 py-3 text-right text-xs font-black uppercase tracking-widest text-[var(--muted)]">
@@ -380,11 +380,11 @@ export default function ConsignmentStockPanel({
               </tr>
             }
             columns={[
-              { header: 'Item', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => <>{row.name}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</> },
-              { header: 'Direction', className: 'px-4 py-3 text-xs font-semibold text-[var(--muted)]', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => row.directionLabel },
-              { header: 'Quantity', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => <>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</> },
-              { header: 'Unit cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => money(row.unitCostCents) },
-              { header: 'Value at cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums font-bold', headClassName: 'px-4 py-3 text-xs font-black text-zinc-400 uppercase tracking-widest', cell: row => money(row.valueCents) },
+              { header: 'Item', className: 'px-4 py-3 text-sm font-semibold text-[var(--text)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.name}{row.sku ? <span className="text-[var(--muted)] font-mono text-xs"> · {row.sku}</span> : null}</> },
+              { header: 'Direction', className: 'px-4 py-3 text-xs font-semibold text-[var(--muted)]', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => row.directionLabel },
+              { header: 'Quantity', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => <>{row.quantity}{row.measurementUnit ? ` ${row.measurementUnit}` : ''}</> },
+              { header: 'Unit cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.unitCostCents) },
+              { header: 'Value at cost', align: 'right', className: 'px-4 py-3 text-sm tabular-nums font-bold', headClassName: 'px-4 py-3 text-xs font-black text-[var(--faint)] uppercase tracking-widest', cell: row => money(row.valueCents) },
             ]}
           />
         </div>

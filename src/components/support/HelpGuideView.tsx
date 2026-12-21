@@ -208,7 +208,7 @@ export default function HelpGuideView() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass)]">
+              <div className="w-10 h-10 rounded-xl bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)]">
                 <BookOpen aria-hidden="true" size={20} />
               </div>
               <div>
@@ -226,7 +226,7 @@ export default function HelpGuideView() {
               placeholder={helpText('helpView.searchPlaceholder', 'Search guide & workflows (EN / עברית)...')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-[var(--panel)] border border-[var(--line)] rounded-xl text-sm font-medium outline-none focus:border-[var(--brass)] transition-colors placeholder:text-[var(--faint)]"
+              className="input-field w-full pl-10 pr-4 py-2.5 bg-[var(--panel)] border border-[var(--line)] rounded-xl text-sm font-medium outline-none focus:border-[var(--focus)] transition-colors placeholder:text-[var(--faint)]"
             />
           </div>
         </div>
@@ -302,7 +302,7 @@ export default function HelpGuideView() {
                   <button
                     type="button"
                     onClick={() => goToPage({ tab: article.target.tab, ...(article.target.sub ? { sub: article.target.sub } : {}) })}
-                    className="btn-secondary min-h-11 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                    className="btn-tonal min-h-11 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                   >
                     <span>{helpText('helpView.library.open', 'Open screen', undefined, howToLang)}</span>
                     <ArrowRight size={14} aria-hidden="true" />
@@ -332,7 +332,7 @@ export default function HelpGuideView() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <span className="text-xs uppercase tracking-wider font-mono font-bold text-[var(--muted)]">{section.category}</span>
-                    <ChevronRight aria-hidden="true" size={14} className={isSelected ? "text-[var(--brass)]" : "text-transparent"} />
+                    <ChevronRight aria-hidden="true" size={14} className={isSelected ? "text-[var(--brass-text)]" : "text-transparent"} />
                   </div>
                   <h2 className="text-sm font-bold truncate mt-0.5">{section.title}</h2>
                   <p className="text-xs text-[var(--muted)] line-clamp-1 mt-0.5">{section.summary}</p>
@@ -351,11 +351,11 @@ export default function HelpGuideView() {
             className="space-y-6 max-w-3xl"
           >
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass)]">
+              <div className="w-12 h-12 rounded-xl bg-[var(--brass-soft)] border border-[var(--brass-line)] flex items-center justify-center text-[var(--brass-text)]">
                 <selectedSection.icon size={24} />
               </div>
               <div>
-                <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--brass)]">{selectedSection.category}</span>
+                <span className="text-xs font-mono font-bold uppercase tracking-widest text-[var(--brass-text)]">{selectedSection.category}</span>
                 <h2 className="text-2xl font-black tracking-tight">{selectedSection.title}</h2>
               </div>
             </div>
@@ -369,7 +369,7 @@ export default function HelpGuideView() {
               <div className="space-y-3">
                 {selectedSection.steps.map((step, idx) => (
                   <div key={step} className="flex items-start gap-3 p-3.5 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
-                    <span className="w-6 h-6 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-xs font-mono font-bold shrink-0 text-[var(--brass)]">
+                    <span className="w-6 h-6 rounded-full bg-[var(--surface)] border border-[var(--line)] flex items-center justify-center text-xs font-mono font-bold shrink-0 text-[var(--brass-text)]">
                       {idx + 1}
                     </span>
                     <p className="text-sm font-medium leading-normal">{step}</p>
@@ -380,7 +380,7 @@ export default function HelpGuideView() {
 
             {selectedSection.tips && selectedSection.tips.length > 0 && (
               <div className="space-y-3 bg-[var(--brass-soft)] border border-[var(--brass-line)] p-4 rounded-xl">
-                <div className="flex items-center gap-2 text-[var(--brass)] font-bold text-xs uppercase tracking-wider">
+                <div className="flex items-center gap-2 text-[var(--brass-text)] font-bold text-xs uppercase tracking-wider">
                   <Sparkles aria-hidden="true" size={14} />
                   <span>{helpText('helpView.tips', 'Important Operational Tips')}</span>
                 </div>

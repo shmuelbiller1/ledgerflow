@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import ExpandableSection from '../ui/ExpandableSection';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
@@ -72,16 +73,16 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1">{reportText('r.as-of-2', 'As of')}
-        <input aria-label={reportText('r.threshold-watch-as-of-date', 'Threshold watch as of date')} type="date" className={field} value={asOf} onChange={event => setChosenAsOf(event.target.value)} />
+        <input aria-label={reportText('r.threshold-watch-as-of-date', 'Threshold watch as of date')} type="date" className={['input-field', field].filter(Boolean).join(' ')} value={asOf} onChange={event => setChosenAsOf(event.target.value)} />
       </label>
       <label className="flex flex-col gap-1">{reportText('r.entity-dimension', 'Entity dimension')}
-        <select aria-label={reportText('r.threshold-watch-entity-dimension', 'Threshold watch entity dimension')} className={field} value={entityDimensionId} onChange={event => setEntityDimension(event.target.value)}>
+        <select aria-label={reportText('r.threshold-watch-entity-dimension', 'Threshold watch entity dimension')} className={['input-field', field].filter(Boolean).join(' ')} value={entityDimensionId} onChange={event => setEntityDimension(event.target.value)}>
           <option value="">{reportText('r.books-profile-only-no-entity-grouping', 'Books profile only (no entity grouping)')}</option>
           {dimensions.map(dimension => <option key={dimension.id} value={dimension.id}>{dimension.name || dimension.id}</option>)}
         </select>
       </label>
       <label className="flex flex-col gap-1">{reportText('r.activity-labels-dimension', 'Activity labels dimension')}
-        <select aria-label={reportText('r.threshold-watch-activity-dimension', 'Threshold watch activity dimension')} className={field} value={activityDimensionId} onChange={event => setActivityDimension(event.target.value)}>
+        <select aria-label={reportText('r.threshold-watch-activity-dimension', 'Threshold watch activity dimension')} className={['input-field', field].filter(Boolean).join(' ')} value={activityDimensionId} onChange={event => setActivityDimension(event.target.value)}>
           <option value="">{reportText('r.choose-a-dimension', 'Choose a dimension…')}</option>
           {dimensions.filter(dimension => dimension.id !== entityDimensionId).map(dimension => <option key={dimension.id} value={dimension.id}>{dimension.name || dimension.id}</option>)}
         </select>
@@ -138,8 +139,11 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
       ]}
     /></ReportTableScroll>}
     {report && report.rows.length === 0 && !waiting && <p>{reportText('r.no-threshold-comparison-can-be-made-from-the-rec', 'No threshold comparison can be made from the recognized posted sales. Configure an entity country in Tax profiles and assign a supported activity label to revenue lines; unclassified or absent activity is not assumed to be zero.')}</p>}
-    <details className="text-sm" data-osek-patur-history>
-      <summary className="min-h-11 cursor-pointer">{reportText('r.israel-the-osek-patur-ceiling-year-by-year-a-100', 'Israel: the osek patur ceiling, year by year (A-100)')}</summary>
+    <ExpandableSection
+      title={reportText('r.israel-the-osek-patur-ceiling-year-by-year-a-100', 'Israel: the osek patur ceiling, year by year (A-100)')}
+      className="text-sm"
+      dataAttributes={{ 'data-osek-patur-history': '' }}
+    >
       <p className="text-[var(--muted)]">
         {reportText('r.every-year-this-table-answers-for-with-the-day-i', 'Every year this table answers for, with the day its figure starts (1 January, the VAT Law’s indexation date) and the page it was read from. The ceiling is the comparison only: “does not exceed” means a year at the figure is inside it, and eligibility also turns on the occupation list in Regulation 13, the prior-year / expected-turnover basis, equipment sales left out of “מחזור עסקאות”, and every business the person runs — none of which this list can see. A year that is not listed is unknown, never zero, and the three years the comparison above uses are built from these rows rather than typed twice.')}
       </p>
@@ -165,8 +169,8 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
         ]}
       />
       </ReportTableScroll>
-    </details>
+    </ExpandableSection>
 
-    {report?.rows.length ? <details className="text-sm"><summary className="min-h-11 cursor-pointer">{reportText('r.scope-and-statutory-limits', 'Scope and statutory limits')}</summary><ul className="list-disc pl-5 space-y-1">{report.rows.filter((row, index, rows) => rows.findIndex(candidate => candidate.rule.id === row.rule.id) === index).map(row => <li key={row.rule.id}><bdi>{row.rule.name}:</bdi> {row.rule.effect.kind === 'registration-threshold' ? row.rule.effect.note : ''}</li>)}</ul></details> : null}
+    {report?.rows.length ? <ExpandableSection title={reportText('r.scope-and-statutory-limits', 'Scope and statutory limits')} className="text-sm"><ul className="list-disc pl-5 space-y-1">{report.rows.filter((row, index, rows) => rows.findIndex(candidate => candidate.rule.id === row.rule.id) === index).map(row => <li key={row.rule.id}><bdi>{row.rule.name}:</bdi> {row.rule.effect.kind === 'registration-threshold' ? row.rule.effect.note : ''}</li>)}</ul></ExpandableSection> : null}
   </section>;
 }

@@ -107,7 +107,7 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">
           {reportText('r.charge-to-land', 'Charge to land')}
-          <select aria-label={reportText('r.charge-to-land', 'Charge to land')} value={chargeKey} onChange={e => change(() => setChargeKey(e.target.value))} className={field}>
+          <select aria-label={reportText('r.charge-to-land', 'Charge to land')} value={chargeKey} onChange={e => change(() => setChargeKey(e.target.value))} className={['input-field', field].filter(Boolean).join(' ')}>
             {charges.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
             <option value={MANUAL}>{reportText('r.a-manual-amount', 'A manual amount')}</option>
           </select>
@@ -116,11 +116,11 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
           <>
             <label className="flex flex-col gap-1 text-sm">
               {reportText('r.amount-3', 'Amount (')}{currency})
-              <input aria-label={reportText('r.amount-to-land', 'Amount to land')} type="text" inputMode="decimal" value={amount} onChange={e => change(() => setAmount(e.target.value))} className={`${field} w-36`} />
+              <input aria-label={reportText('r.amount-to-land', 'Amount to land')} type="text" inputMode="decimal" value={amount} onChange={e => change(() => setAmount(e.target.value))} className={`input-field ${field} w-36`} />
             </label>
             <label className="flex flex-col gap-1 text-sm">
               {reportText('r.offset-account', 'Offset account')}
-              <select aria-label={reportText('r.offset-account', 'Offset account')} value={offsetId} onChange={e => change(() => setOffsetId(e.target.value))} className={field}>
+              <select aria-label={reportText('r.offset-account', 'Offset account')} value={offsetId} onChange={e => change(() => setOffsetId(e.target.value))} className={['input-field', field].filter(Boolean).join(' ')}>
                 <option value="">{reportText('r.choose', 'Choose…')}</option>
                 {accounts.filter(a => !a.isArchived).map(a => <option key={a.id} value={a.id}>{a.code ? `${a.code} ` : ''}{a.name}</option>)}
               </select>
@@ -129,7 +129,7 @@ export default function LandedCostPostPanel({ workspaceId, currency, bills, acco
         )}
         <label className="flex flex-col gap-1 text-sm">
           {reportText('r.spread-by', 'Spread by')}
-          <select aria-label={reportText('r.post-spread-basis', 'Post spread basis')} value={basis} onChange={e => change(() => setBasis(e.target.value as SpreadBasis))} className={field}>
+          <select aria-label={reportText('r.post-spread-basis', 'Post spread basis')} value={basis} onChange={e => change(() => setBasis(e.target.value as SpreadBasis))} className={['input-field', field].filter(Boolean).join(' ')}>
             <option value="value">{reportText('r.value', 'Value')}</option>
             <option value="quantity">{reportText('r.quantity', 'Quantity')}</option>
           </select>

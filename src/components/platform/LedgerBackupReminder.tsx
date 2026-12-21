@@ -25,9 +25,9 @@ export const LedgerBackupReminder: React.FC = () => {
 
   const showBackup = !isGuest && health.isDue && !isDismissed;
   if (!userId && isGuest) return (
-    <div role="status" aria-label="Sample company" className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-purple-500/20 bg-purple-600/10 px-3 py-2 text-xs text-purple-900 dark:text-purple-200">
-      <span>Sample company — sign up to keep your own</span>
-      <button type="button" onClick={() => useAuthStore.getState().setIsGuest(false)} className="min-h-11 shrink-0 rounded border border-current px-3 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">Sign up</button>
+    <div role="status" aria-label="Sample company" className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--brass-line)] bg-[var(--brass-soft)] px-3 py-1.5 text-xs text-[var(--text)]">
+      <span className="min-w-0">Sample company — sign up to keep your own</span>
+      <button type="button" onClick={() => useAuthStore.getState().setIsGuest(false)} className="btn-tonal min-h-11 shrink-0 px-3 text-xs">Sign up</button>
     </div>
   );
   if (!showBackup) {
@@ -45,11 +45,11 @@ export const LedgerBackupReminder: React.FC = () => {
         Backup due
       </span>
       {showBackup && <button onClick={handleGoToBackup} aria-label="Export backup" title="Export backup"
-        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
+        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
         <Download aria-hidden="true" className="w-4 h-4" />
       </button>}
       <button onClick={() => setIsDismissed(true)} aria-label="Dismiss notices" title="Dismiss notices"
-        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brass)]">
+        className="min-h-11 min-w-11 inline-flex items-center justify-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--focus)]">
         <X aria-hidden="true" className="w-4 h-4" />
       </button>
     </div>
@@ -57,10 +57,10 @@ export const LedgerBackupReminder: React.FC = () => {
     <div 
       role="status"
       id="ledger-backup-reminder-banner"
-      className="hidden sm:flex bg-amber-500/10 border-b border-amber-500/20 text-amber-900 dark:text-amber-300 px-4 py-1 min-h-9 items-center justify-between text-xs font-medium transition-colors"
+      className="hidden sm:flex bg-[var(--warn)]/10 border-b border-[var(--warn-line)]/20 text-[var(--warn)] dark:text-[var(--warn)] px-4 py-1 min-h-9 items-center justify-between text-xs font-medium transition-colors"
     >
       <div className="flex items-center gap-2.5 overflow-hidden">
-        <ShieldAlert className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" aria-hidden="true" />
+        <ShieldAlert className="w-4 h-4 text-[var(--warn)] dark:text-[var(--warn)] shrink-0" aria-hidden="true" />
         <span className="min-w-0">
           {health.status === 'never'
             ? "You've never exported a backup. Export a copy to protect your books."
@@ -72,7 +72,7 @@ export const LedgerBackupReminder: React.FC = () => {
         <button
           onClick={handleGoToBackup}
           id="btn-backup-reminder-export"
-          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 dark:text-amber-200 border border-amber-500/30 rounded text-xs font-semibold transition"
+          className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-[var(--warn)]/20 hover:bg-[var(--warn)]/30 text-[var(--warn)] dark:text-[var(--warn)] border border-[var(--warn-line)]/30 rounded text-xs font-semibold transition"
         >
           <Download className="w-3.5 h-3.5" />
           <span>Export backup</span>
@@ -81,7 +81,7 @@ export const LedgerBackupReminder: React.FC = () => {
           onClick={() => setIsDismissed(true)}
           id="btn-backup-reminder-dismiss"
           aria-label="Dismiss backup reminder"
-          className="p-1 hover:bg-amber-500/20 rounded text-amber-800 dark:text-amber-400/80 hover:text-amber-950 dark:hover:text-amber-200 transition"
+          className="p-1 hover:bg-[var(--warn)]/20 rounded text-[var(--warn)] dark:text-[var(--warn)]/80 hover:text-[var(--warn)] dark:hover:text-[var(--warn)] transition"
         >
           <X className="w-4 h-4" />
         </button>

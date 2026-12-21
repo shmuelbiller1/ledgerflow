@@ -8,7 +8,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { currentReportExportContext, exportToExcel } from '../../lib/excelExport';
 import { pivotCsvRows, pivotFlatTable, pivotMatrixTable, pivotXlsxRows, type PivotGroup, type PivotMatrix, type PivotTable } from '../../lib/pivotSheetExport';
 
-const buttonClass = 'h-9 px-3 border border-[var(--line)] hover:border-slate-350 bg-[var(--surface)] hover:bg-[var(--ink)] rounded-xl flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0';
+const buttonClass = 'h-9 px-3 border border-[var(--line)] hover:border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--ink)] rounded-xl flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shrink-0';
 
 /**
  * Labels out: the pivot exactly as shown (the same groups, cells and totals, the per-line label rule of ARCH-5),

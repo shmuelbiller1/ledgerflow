@@ -155,9 +155,9 @@ export function GlobalDefaultsPanel() {
   };
 
   return (
-    <div className="bg-[var(--surface)] border border-[var(--line)] rounded-[32px] shadow-3xs overflow-hidden">
+    <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">
       <div className="p-4 md:p-6 border-b border-[var(--line)] flex items-center gap-3">
-        <Sliders aria-hidden="true" size={16} className="text-[#0047AB]" />
+        <Sliders aria-hidden="true" size={16} className="text-[var(--brass-text)]" />
         <h2 className="text-xs font-black uppercase tracking-widest text-[var(--text)]">Global workspace policy defaults</h2>
       </div>
       <div className="p-6 md:p-8 space-y-6">
@@ -171,14 +171,14 @@ export function GlobalDefaultsPanel() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {NUMBER_FIELDS.map(f => (
             <div key={f.key} className="space-y-1">
-              <Labelled label={f.label} labelClassName="block text-xs font-bold text-slate-700 tracking-wide">
+              <Labelled label={f.label} labelClassName="block text-xs font-bold text-[var(--text)] tracking-wide">
                 <input
                   type="number"
                   aria-label={f.label}
                   value={String(form[f.key] ?? '')}
                   disabled={applying}
                   onChange={e => updateField(f.key, e.target.value === '' ? undefined : Number(e.target.value))}
-                  className="w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-sm font-mono focus:border-[#0047AB] focus:ring-2 focus:ring-[#0047AB]/20 transition-all"
+                  className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-sm font-mono focus:border-[var(--focus)] focus:ring-2 focus:ring-[var(--focus)] transition-all"
                 />
               </Labelled>
               <p className="text-xs text-[var(--muted)]">{f.hint}</p>
@@ -191,7 +191,7 @@ export function GlobalDefaultsPanel() {
             type="button"
             onClick={runPreview}
             disabled={loading || applying}
-            className="px-4 py-2 rounded-xl bg-[var(--ink)] text-[var(--text)] text-xs font-black uppercase tracking-widest border border-[var(--line)] hover:bg-[#0047AB] hover:text-white transition-all cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-xl bg-[var(--ink)] text-[var(--text)] text-xs font-black uppercase tracking-widest border border-[var(--line)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)] transition-all cursor-pointer disabled:opacity-50"
           >
             {loading ? <Loader2 aria-hidden="true" size={12} className="animate-spin inline mr-1.5" /> : null}
             Preview affected workspaces
@@ -208,7 +208,7 @@ export function GlobalDefaultsPanel() {
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 text-sm text-rose-600"><AlertOctagon aria-hidden="true" size={14} /> {error}</div>
+          <div className="flex items-center gap-2 text-sm text-[var(--neg)]"><AlertOctagon aria-hidden="true" size={14} /> {error}</div>
         )}
 
         {outcome && (
@@ -238,21 +238,21 @@ export function GlobalDefaultsPanel() {
                       checked={selected.has(w.id)}
                       disabled={applying}
                       onChange={() => toggle(w.id)}
-                      className="accent-[#0047AB]"
+                      className="accent-[var(--brass)]"
                     />
                     <span className="text-sm font-bold text-[var(--text)]">{w.name}</span>
                     <span className="text-xs font-mono text-[var(--muted)]">{w.id}</span>
                   </label>
                   {w.diffs.length === 0 ? (
                     <p className="ml-6 text-xs text-[var(--muted)] mt-1 flex items-center gap-1">
-                      <CheckCircle2 aria-hidden="true" size={12} className="text-emerald-500" />
+                      <CheckCircle2 aria-hidden="true" size={12} className="text-[var(--pos)]" />
                       Already matches the proposed defaults — nothing would change.
                     </p>
                   ) : (
                     <ul className="ml-6 mt-1 space-y-0.5">
                       {w.diffs.map(d => (
                         <li key={d.field} className="text-xs font-mono text-[var(--muted)]">
-                          {d.field}: <span className="text-rose-500">{d.current === null ? 'not set' : String(d.current)}</span> → <span className="text-emerald-600">{String(d.default)}</span>
+                          {d.field}: <span className="text-[var(--neg)]">{d.current === null ? 'not set' : String(d.current)}</span> → <span className="text-[var(--pos)]">{String(d.default)}</span>
                         </li>
                       ))}
                     </ul>

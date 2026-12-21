@@ -58,7 +58,7 @@ export default function GrossMarginByItemGroupReportView() {
 
     <div className="flex flex-wrap items-end gap-3" data-print-hide>
       <label className="flex flex-col gap-1 text-sm">{reportText('r.year', 'Year')}
-        <select aria-label={reportText('r.year', 'Year')} className="min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
+        <select aria-label={reportText('r.year', 'Year')} className="input-field min-h-11 border rounded px-3 bg-[var(--panel)] text-[var(--text)]"
           value={year} onChange={e => setYear(Number(e.target.value))}>
           {[thisYear - 2, thisYear - 1, thisYear, thisYear + 1].map(y => <option key={y} value={y}>{y}</option>)}
         </select>

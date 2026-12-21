@@ -129,7 +129,7 @@ export default function CashFlowPredictor() {
       <div className="px-8 py-6 bg-[var(--surface)] border-b border-[var(--line)] text-[var(--text)] flex justify-between items-start shadow-sm">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-3 text-[var(--text)]">
-            <TrendingUp className="w-6 h-6 text-emerald-500" />
+            <TrendingUp className="w-6 h-6 text-[var(--pos)]" />
             {forecastText('forecast.title', 'Cash Forecasting')}
           </h1>
           <p className="text-sm text-[var(--muted)] mt-1">
@@ -150,7 +150,7 @@ export default function CashFlowPredictor() {
                 onClick={() => setActiveTab(tab.id as 'forecast' | 'trends' | 'advisor')}
                 className={cn(
                    "px-6 py-2 rounded-lg text-sm font-bold flex items-center gap-2 transition-all",
-                   activeTab === tab.id ? "bg-slate-900 text-white" : "text-slate-500 dark:text-slate-400 hover:bg-[var(--ink)]"
+                   activeTab === tab.id ? "bg-[var(--contrast-bg)] text-[var(--contrast-fg)]" : "text-[var(--muted)] hover:bg-[var(--ink)]"
                 )}
              >
                 <tab.icon className="w-4 h-4" /> {tab.label}
@@ -163,19 +163,19 @@ export default function CashFlowPredictor() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className={cn(
                 "p-4 rounded-2xl border flex items-start gap-4",
-                forecastData.riskLevel === 'low' ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200" : "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800"
+                forecastData.riskLevel === 'low' ? "bg-[var(--pos)]/10 border-[var(--pos)]/30" : "bg-[var(--warn-soft)] border-[var(--warn-line)] dark:border-[var(--warn-line)]"
               )}>
-                {forecastData.riskLevel === 'low' ? <CheckCircle2 className="text-emerald-500" /> : <ShieldAlert className="text-amber-500" />}
+                {forecastData.riskLevel === 'low' ? <CheckCircle2 className="text-[var(--pos)]" /> : <ShieldAlert className="text-[var(--warn)]" />}
                 <div>
-                  <h2 className="font-bold text-slate-900 dark:text-slate-100 capitalize">{riskTitle(forecastData.riskLevel)}</h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{forecastData.insights[0]}</p>
+                  <h2 className="font-bold text-[var(--text)] capitalize">{riskTitle(forecastData.riskLevel)}</h2>
+                  <p className="text-xs text-[var(--muted)] mt-1">{forecastData.insights[0]}</p>
                 </div>
               </div>
-              <div className="p-4 rounded-2xl border bg-indigo-50 dark:bg-indigo-950/40 border-indigo-200 flex items-start gap-4">
-                <Zap className="text-indigo-500" />
+              <div className="p-4 rounded-2xl border bg-[var(--brass-soft)] border-[var(--brass-line)] flex items-start gap-4">
+                <Zap className="text-[var(--brass-text)]" />
                 <div>
-                  <h2 className="font-bold text-slate-900 dark:text-slate-100">{forecastText('forecast.recommendation', 'Strategic Recommendation')}</h2>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{forecastData.recommendations[0]}</p>
+                  <h2 className="font-bold text-[var(--text)]">{forecastText('forecast.recommendation', 'Strategic Recommendation')}</h2>
+                  <p className="text-xs text-[var(--muted)] mt-1">{forecastData.recommendations[0]}</p>
                 </div>
               </div>
             </div>
@@ -183,7 +183,7 @@ export default function CashFlowPredictor() {
             <div className="bg-[var(--surface)] border border-[var(--line)] rounded-2xl overflow-hidden shadow-sm">
               <div className="p-4 border-b border-[var(--line)] bg-[var(--ink)] flex items-center justify-between">
                  <h2 className="text-sm font-bold text-[var(--text)] flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-emerald-500" />
+                    <Zap className="w-4 h-4 text-[var(--pos)]" />
                     {forecastText('forecast.projections', 'Liquidity Projections (Deterministic & Statistical)')}
                  </h2>
               </div>
@@ -193,20 +193,20 @@ export default function CashFlowPredictor() {
                 <div className="col-span-3 text-right">{forecastText('forecast.col.outflow', 'Outflow')}</div>
                 <div className="col-span-3 text-right">{forecastText('forecast.col.balance', 'Proj. Balance')}</div>
               </div>
-              <div className="divide-y divide-slate-200">
+              <div className="divide-y divide-[var(--line)]">
                 {forecastData.projections.map((p) => (
                   <div key={p.month} className="grid grid-cols-12 p-4 items-center hover:bg-[var(--ink)] transition-colors">
                     <div className="col-span-3 flex items-center gap-2">
                        <Calendar className="w-4 h-4 text-[var(--muted)]" />
                        <span className="font-bold text-[var(--text)]">{p.month}</span>
                     </div>
-                    <div className="col-span-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                    <div className="col-span-3 text-right font-mono font-bold text-[var(--pos)] tabular-nums">
                        +{formatCurrency(p.inflow * 100)}
                     </div>
-                    <div className="col-span-3 text-right font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                    <div className="col-span-3 text-right font-mono font-bold text-[var(--neg)] tabular-nums">
                        -{formatCurrency(p.outflow * 100)}
                     </div>
-                    <div className="col-span-3 text-right font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                    <div className="col-span-3 text-right font-mono font-bold text-[var(--text)] tabular-nums">
                        {formatCurrency(p.balance * 100)}
                     </div>
                   </div>
@@ -226,9 +226,9 @@ export default function CashFlowPredictor() {
                       <div key={d.month} className="flex-1 flex flex-col justify-end items-center gap-2 group relative">
                          <div className={cn(
                            "w-full rounded-t-sm transition-colors relative",
-                           d.value >= 0 ? "bg-emerald-200 hover:bg-emerald-300" : "bg-rose-200 hover:bg-rose-300"
+                           d.value >= 0 ? "bg-[var(--pos)]/10 hover:bg-[var(--pos)]/10" : "bg-[var(--neg)]/10 hover:bg-[var(--neg)]/10"
                          )} style={{ height: `${height}%` }}>
-                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity bg-slate-900 text-white text-xs py-1 px-2 rounded whitespace-nowrap pointer-events-none z-10 tabular-nums">
+                            <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity bg-[var(--contrast-bg)] text-[var(--contrast-fg)] text-xs py-1 px-2 rounded whitespace-nowrap pointer-events-none z-10 tabular-nums">
                                {formatCurrency(d.value * 100)}
                             </div>
                          </div>
@@ -243,7 +243,7 @@ export default function CashFlowPredictor() {
         {activeTab === 'advisor' && (
           <div className="space-y-6">
             {advisorLoadError ? (
-              <div role="alert" className="p-4 rounded-2xl border border-rose-500/40 bg-rose-500/10 text-xs text-[var(--text)]">
+              <div role="alert" className="p-4 rounded-2xl border border-[var(--neg)]/30/40 bg-[var(--neg)]/10 text-xs text-[var(--text)]">
                 {forecastText('forecast.loadError', 'Could not load the documents required for cash runway and hiring analysis: {reason}', { reason: advisorLoadError })}
               </div>
             ) : (collectionsLoading || !balancesReady) ? (
@@ -251,7 +251,7 @@ export default function CashFlowPredictor() {
             ) : (
               <>
                 {!hasAdvisorIncluded && (
-                  <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 text-xs text-[var(--text)] flex items-center justify-between gap-4">
+                  <div className="p-4 rounded-2xl border border-[var(--warn-line)]/30 bg-[var(--warn)]/5 text-xs text-[var(--text)] flex items-center justify-between gap-4">
                     <span>
                       <strong>{forecastText('forecast.preview', 'Owner Advisor Preview:')}</strong> {forecastText('forecast.previewPlans', 'This preview is available on your current plan.')}
                     </span>
@@ -259,7 +259,7 @@ export default function CashFlowPredictor() {
                 )}
 
                 {cappedAdvisorSources.length > 0 && (
-                  <div role="status" className="p-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-xs text-[var(--text)]">
+                  <div role="status" className="p-4 rounded-2xl border border-[var(--warn-line)]/40 bg-[var(--warn)]/10 text-xs text-[var(--text)]">
                     <strong>{forecastText('forecast.capped', 'Incomplete local window:')}</strong> {forecastText('forecast.cappedDetail', 'Browser cache is capped for {sources}. Runway and customer payment speed reflect the loaded window only.', { sources: cappedAdvisorSources.join(', ') })}
                   </div>
                 )}
@@ -272,7 +272,7 @@ export default function CashFlowPredictor() {
                   </div>
                   <div className="p-5 rounded-2xl bg-[var(--surface)] border border-[var(--line)]">
                     <p className="text-xs font-bold uppercase text-[var(--muted)]">{forecastText('forecast.lowest', '13-Wk Lowest Spendable Cash')}</p>
-                    <p className={cn("text-2xl font-black mt-1 tabular-nums", thirteenWeek.lowestSpendableCashCents >= 0 ? "text-emerald-600" : "text-rose-600")}>
+                    <p className={cn("text-2xl font-black mt-1 tabular-nums", thirteenWeek.lowestSpendableCashCents >= 0 ? "text-[var(--pos)]" : "text-[var(--neg)]")}>
                       {formatCurrency(thirteenWeek.lowestSpendableCashCents)}
                     </p>
                     <p className="text-xs text-[var(--muted)] mt-1">{forecastText('forecast.lowestWeek', 'Week {week} ({start}) after 20% tax reserve', { week: thirteenWeek.lowestWeekNumber, start: thirteenWeek.lowestWeekStart })}</p>
@@ -298,7 +298,7 @@ export default function CashFlowPredictor() {
                         step={5000}
                         value={hireSalaryDollars}
                         onChange={e => setHireSalaryDollars(Number(e.target.value) || 0)}
-                        className="mt-1 block w-full px-3 py-2 rounded-xl bg-[var(--ink)] border border-[var(--line)] text-sm font-mono text-[var(--text)]"
+                        className="input-field mt-1 block w-full px-3 py-2 rounded-xl bg-[var(--ink)] border border-[var(--line)] text-sm font-mono text-[var(--text)]"
                       />
                     </label>
                     <label className="block text-xs font-bold text-[var(--muted)]">
@@ -309,7 +309,7 @@ export default function CashFlowPredictor() {
                         max={13}
                         value={hireStartWeek}
                         onChange={e => setHireStartWeek(Math.min(13, Math.max(1, Number(e.target.value) || 1)))}
-                        className="mt-1 block w-full px-3 py-2 rounded-xl bg-[var(--ink)] border border-[var(--line)] text-sm font-mono text-[var(--text)]"
+                        className="input-field mt-1 block w-full px-3 py-2 rounded-xl bg-[var(--ink)] border border-[var(--line)] text-sm font-mono text-[var(--text)]"
                       />
                     </label>
                   </div>

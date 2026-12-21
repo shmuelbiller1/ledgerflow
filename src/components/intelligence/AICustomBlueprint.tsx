@@ -141,47 +141,47 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
         {/* Header */}
         <div className="p-4 md:p-10 border-b border-[var(--line)] flex items-center justify-between bg-[var(--ink)]/50">
           <div className="flex items-center gap-5">
-            <div className="w-16 h-16 bg-orange-50 rounded-[32px] flex items-center justify-center text-orange-600 border border-orange-100">
+            <div className="w-16 h-16 bg-[var(--warn-soft)] rounded-xl flex items-center justify-center text-[var(--warn)] border border-[var(--warn-line)]">
               <Sparkles size={32} />
             </div>
             <div>
               <h2 id={overlayTitleId} className="text-2xl font-black text-[var(--text)] tracking-tight">Analytical Architect</h2>
-              <p className="text-sm text-zinc-500">Describe your business model, and we'll architect the system structure.</p>
+              <p className="text-sm text-[var(--muted)]">Describe your business model, and we'll architect the system structure.</p>
             </div>
           </div>
-          <button aria-label="Close" onClick={onClose} className="p-3 hover:bg-zinc-100 rounded-full transition-colors"><X size={24} className="text-zinc-400" /></button>
+          <button aria-label="Close" onClick={onClose} className="p-3 hover:bg-[var(--surface)] rounded-full transition-colors"><X size={24} className="text-[var(--faint)]" /></button>
         </div>
 
         <div className="flex-1 overflow-auto p-4 md:p-10">
           {!generatedData ? (
             <div className="max-w-2xl mx-auto space-y-8 py-10">
               <div className="space-y-4">
-                <Labelled labelClassName="block text-xs font-medium uppercase tracking-wider text-zinc-400" label="How does your business work?">
+                <Labelled labelClassName="block text-xs font-medium uppercase tracking-wider text-[var(--faint)]" label="How does your business work?">
                   <textarea 
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="e.g., I run a boutique coffee shop that also sells beans online. I have 3 employees and rent a space in downtown..."
-                    className="w-full h-48 px-8 py-6 bg-[var(--ink)] border-2 border-[var(--line)] rounded-[32px] focus:outline-none focus:border-orange-500 transition-all text-lg leading-relaxed resize-none"
+                    className="input-field w-full h-48 px-8 py-6 bg-[var(--ink)] border-2 border-[var(--line)] rounded-xl focus:outline-none focus:border-[var(--warn-line)] transition-all text-lg leading-relaxed resize-none"
                   />
                 </Labelled>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="p-6 bg-[var(--ink)] rounded-[32px] border border-[var(--line)] space-y-3">
+                <div className="p-6 bg-[var(--ink)] rounded-xl border border-[var(--line)] space-y-3">
                   <div className="w-10 h-10 bg-[var(--surface)] rounded-xl flex items-center justify-center text-[var(--text)] shadow-sm">
                     <BookOpen size={20} />
                   </div>
                   <h4 className="font-bold text-[var(--text)]">Custom COA</h4>
-                  <p className="text-xs text-zinc-500 leading-relaxed">
+                  <p className="text-xs text-[var(--muted)] leading-relaxed">
                     AI will generate a Chart of Accounts tailored to your specific industry and revenue streams.
                   </p>
                 </div>
-                <div className="p-6 bg-[var(--ink)] rounded-[32px] border border-[var(--line)] space-y-3">
+                <div className="p-6 bg-[var(--ink)] rounded-xl border border-[var(--line)] space-y-3">
                   <div className="w-10 h-10 bg-[var(--surface)] rounded-xl flex items-center justify-center text-[var(--text)] shadow-sm">
                     <Layout size={20} />
                   </div>
                   <h4 className="font-bold text-[var(--text)]">Visual Topology</h4>
-                  <p className="text-xs text-zinc-500 leading-relaxed">
+                  <p className="text-xs text-[var(--muted)] leading-relaxed">
                     A custom dashboard schema will be built to visualize your unique money flow.
                   </p>
                 </div>
@@ -191,10 +191,10 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                 onClick={handleGenerate}
                 disabled={isGenerating || !description.trim()}
                 className={cn(
-                  "w-full py-6 rounded-[32px] font-black text-lg flex items-center justify-center gap-3 transition-all shadow-xl shadow-orange-500/20",
+                  "w-full py-6 rounded-xl font-black text-lg flex items-center justify-center gap-3 transition-all shadow-xl shadow-orange-500/20",
                   isGenerating 
-                    ? "bg-zinc-100 text-zinc-400 cursor-not-allowed" 
-                    : "bg-orange-500 text-white hover:bg-orange-600"
+                    ? "bg-[var(--surface)] text-[var(--faint)] cursor-not-allowed" 
+                    : "bg-[var(--warn)] text-[var(--on-warn)] hover:bg-[var(--warn)]"
                 )}
                aria-label="Loader2 action">
                 {isGenerating ? (
@@ -212,24 +212,24 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
             </div>
           ) : (
             <div className="space-y-10">
-              <div className="p-4 md:p-8 bg-emerald-50 border border-emerald-100 rounded-[32px] flex items-center gap-6">
-                <div className="w-16 h-16 bg-[var(--surface)] rounded-[32px] flex items-center justify-center text-emerald-600 shadow-sm border border-emerald-100">
+              <div className="p-4 md:p-8 bg-[var(--pos)]/10 border border-[var(--pos)]/30 rounded-xl flex items-center gap-6">
+                <div className="w-16 h-16 bg-[var(--surface)] rounded-xl flex items-center justify-center text-[var(--pos)] shadow-sm border border-[var(--pos)]/30">
                   <CheckCircle2 size={32} />
                 </div>
                 <div>
-                  <h3 className="text-xl font-black text-emerald-900">{generatedData.name}</h3>
-                  <p className="text-sm text-emerald-700">{generatedData.description}</p>
+                  <h3 className="text-xl font-black text-[var(--pos)]">{generatedData.name}</h3>
+                  <p className="text-sm text-[var(--pos)]">{generatedData.description}</p>
                 </div>
               </div>
 
               {/* Strategic Advice Section */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {withStableKeys(generatedData.strategicAdvice ?? [], (advice: string) => advice).map(({ item: advice, key }, i) => (
-                  <div key={key} className="p-6 bg-zinc-900 text-white rounded-[32px] relative overflow-hidden group">
+                  <div key={key} className="p-6 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl relative overflow-hidden group">
                     <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
                       <Sparkles size={40} />
                     </div>
-                    <span className="text-xs font-medium uppercase tracking-wider text-zinc-500 mb-4 block">Strategy 0{i+1}</span>
+                    <span className="text-xs font-medium uppercase tracking-wider text-[var(--muted)] mb-4 block">Strategy 0{i+1}</span>
                     <p className="text-sm font-medium leading-relaxed">{advice}</p>
                   </div>
                 ))}
@@ -238,8 +238,8 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
               <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                 <div className="space-y-6">
                   <h4 className="micro-label">Generated Chart of Accounts</h4>
-                  <div className="bg-[var(--ink)] rounded-[32px] border border-[var(--line)] overflow-hidden">
-                    <div className="divide-y divide-zinc-200">
+                  <div className="bg-[var(--ink)] rounded-xl border border-[var(--line)] overflow-hidden">
+                    <div className="divide-y divide-[var(--line)]">
                       {withStableKeys(showAllAccounts ? generatedData.chartOfAccounts : generatedData.chartOfAccounts.slice(0, 8), (acc) => JSON.stringify(
                         acc.id != null ? ['id', acc.id] : ['account', acc.code, acc.name, acc.type, acc.category]
                       )).map(({ item: acc, key }) => (
@@ -250,16 +250,16 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
                           </div>
                           <span className={cn(
                             "text-xs font-medium uppercase tracking-wider px-2 py-1 rounded-md",
-                            acc.type === 'income' ? 'bg-emerald-100 text-emerald-700' :
-                            acc.type === 'expense' ? 'bg-rose-100 text-rose-700' :
-                            'bg-blue-100 text-blue-700'
+                            acc.type === 'income' ? 'bg-[var(--pos)]/10 text-[var(--pos)]' :
+                            acc.type === 'expense' ? 'bg-[var(--neg)]/10 text-[var(--neg)]' :
+                            'bg-[var(--brass-soft)] text-[var(--brass-text)]'
                           )}>{acc.type}</span>
                         </div>
                       ))}
                       {generatedData.chartOfAccounts.length > 8 && (
                         <button 
                           onClick={() => setShowAllAccounts(!showAllAccounts)}
-                          className="w-full p-4 text-center text-xs text-indigo-600 font-bold hover:underline cursor-pointer bg-[var(--surface)]/30"
+                          className="w-full p-4 text-center text-xs text-[var(--brass-text)] font-bold hover:underline cursor-pointer bg-[var(--surface)]/30"
                         >
                           {showAllAccounts ? 'Show Top 8 Accounts' : `+ ${generatedData.chartOfAccounts.length - 8} more accounts (Click to expand)`}
                         </button>
@@ -270,12 +270,12 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
 
                 <div className="space-y-6">
                   <h4 className="micro-label">Dashboard Structure</h4>
-                  <div className="bg-[var(--ink)] rounded-[32px] border border-[var(--line)] p-4 md:p-8 flex flex-col items-center justify-center text-center min-h-[300px]">
-                    <div className="w-20 h-20 bg-[var(--surface)] rounded-[32px] flex items-center justify-center text-zinc-300 mb-6 border border-[var(--line)] shadow-sm">
+                  <div className="bg-[var(--ink)] rounded-xl border border-[var(--line)] p-4 md:p-8 flex flex-col items-center justify-center text-center min-h-[300px]">
+                    <div className="w-20 h-20 bg-[var(--surface)] rounded-xl flex items-center justify-center text-[var(--faint)] mb-6 border border-[var(--line)] shadow-sm">
                       <Layout size={40} />
                     </div>
                     <p className="text-sm font-bold text-[var(--text)] mb-2">Structure Ready</p>
-                    <p className="text-xs text-zinc-500 leading-relaxed">
+                    <p className="text-xs text-[var(--muted)] leading-relaxed">
                       {generatedData.dashboardSchema.nodes!.length} nodes and {generatedData.dashboardSchema.links!.length} connections mapped to your business model.
                     </p>
                   </div>
@@ -285,13 +285,13 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
               <div className="flex gap-4">
                 <button 
                   onClick={() => setGeneratedData(null)}
-                  className="px-10 py-5 bg-[var(--surface)] text-zinc-600 rounded-[32px] font-black border border-[var(--line)] hover:bg-[var(--ink)] transition-all"
+                  className="px-10 py-5 bg-[var(--surface)] text-[var(--muted)] rounded-xl font-black border border-[var(--line)] hover:bg-[var(--ink)] transition-all"
                 >
                   Start Over
                 </button>
                 <button 
                   onClick={handleApply}
-                  className="flex-1 py-5 bg-zinc-900 text-white rounded-[32px] font-black hover:bg-zinc-800 transition-all shadow-xl shadow-zinc-900/20 flex items-center justify-center gap-2"
+                  className="flex-1 py-5 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] rounded-xl font-black hover:brightness-95 transition-all shadow-xl shadow-zinc-900/20 flex items-center justify-center gap-2"
                  aria-label="Apply & Save Blueprint">
                   Apply & Save Blueprint
                   <ArrowRight size={20} />
@@ -302,8 +302,8 @@ export default function AICustomBlueprint({ isOpen, onClose, onGenerated }: AICu
         </div>
 
         <div className="p-4 md:p-8 bg-[var(--ink)] border-t border-[var(--line)] flex items-center gap-4">
-          <AlertCircle className="text-zinc-400" size={20} />
-          <p className="text-xs text-zinc-500 font-medium">
+          <AlertCircle className="text-[var(--faint)]" size={20} />
+          <p className="text-xs text-[var(--muted)] font-medium">
             AI-generated blueprints are starting points. You can always customize accounts and dashboard nodes later.
           </p>
         </div>
