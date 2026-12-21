@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ADMIN_STEP_UP_MAX_AGE_SEC, adminStepUpState } from '../server/services/adminStepUpService';
+import { requireAdmin } from '../server/http/serverKit';
 
 const now = Date.parse('2026-12-21T12:00:00.000Z');
 const nowSec = Math.floor(now / 1000);
@@ -62,5 +63,40 @@ test('B4: every sensitive admin write route is wired to requireAdminStepUp', () 
     'app.put("/api/v1/admin/workspace-defaults", authenticate, requireAdmin, requireAdminStepUp',
   ]) {
     assert.ok(admin.includes(route), `missing step-up guard: ${route}`);
+  }
+  for (const route of [
+    'app.post("/api/v1/system/recurring/process", requireSystemJobOrAdmin',
+    'app.post("/api/v1/system/telemetry/errors/digest", requireSystemJobOrAdmin',
+  ]) {
+    assert.ok(admin.includes(route), `missing guarded system write: ${route}`);
+  }
+  // The system-write guard applies the same directory admin check and fresh MFA step-up to a Bearer person session.
+  const systemAuth = fs.readFileSync(path.join(process.cwd(), 'src/server/auth/systemJobAuth.ts'), 'utf8');
+  assert.match(systemAuth, /requireAdmin\(req, res/);
+  assert.match(systemAuth, /requireAdminStepUp\(req, res, next\)/);
+});
+
+test('requireAdmin refuses when no database is configured to verify the admin directory', async () => {
+  const keys = ['DATABASE_URL', 'POSTGRES_URL', 'SUPABASE_DB_URL'] as const;
+  const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]));
+  for (const key of keys) delete process.env[key];
+  try {
+    let status = 0;
+    let body: Record<string, unknown> = {};
+    let nextCalled = false;
+    const req = { user: { uid: 'admin-1', admin: true, role: 'admin' } };
+    const res = {
+      status(code: number) { status = code; return this; },
+      json(payload: Record<string, unknown>) { body = payload; return this; },
+    };
+    await requireAdmin(req as never, res as never, () => { nextCalled = true; });
+    assert.equal(nextCalled, false, 'the request must not continue without an admin directory check');
+    assert.equal(status, 503);
+    assert.match(String(body.message), /Admin verification is unavailable/);
+  } finally {
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
   }
 });

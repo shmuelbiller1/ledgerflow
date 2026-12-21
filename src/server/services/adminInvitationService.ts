@@ -164,13 +164,17 @@ export async function createAdminInvitation(
     + `Sign up or sign in with ${email}, verify your email, then open this link to accept:\n${link}\n\n`
     + `The invitation ends on ${expiresAt}.`;
 
+  // Save the pending record before the email. If the save fails, no email leaves the building.
+  const invitationRef = db.collection('adminInvitations').doc(id);
+  await invitationRef.set(invitation);
   try {
     await sendMail({ to: email, subject: `${BRAND.name} platform team invitation`, html, text });
   } catch (err) {
+    // The email was not accepted by the provider: remove the pending record so the address can be invited again.
+    await invitationRef.delete().catch(() => undefined);
     throw httpError(502, `The invitation email could not be sent: ${err instanceof Error ? err.message : 'provider error'}`);
   }
 
-  await db.collection('adminInvitations').doc(id).set(invitation);
   await writeServerAuditLog({
     workspaceId: 'system', uid: actor.uid, email: actor.email,
     action: 'STAFF_INVITATION_SENT', entityType: 'adminInvitations', entityId: id,

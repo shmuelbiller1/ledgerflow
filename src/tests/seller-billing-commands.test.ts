@@ -161,6 +161,37 @@ test('metering preview and run use caller rates in KWD and never save an invoice
   assert.equal(db.entries('sellerBillingRuns').length, 1);
 });
 
+test('group metering refuses a foreign workspace in the group and never bills it', async () => {
+  const db = setup();
+  db.seed('workspaces/ws_own', { uid: owner.uid, name: 'Own Book', currency: 'KWD', members: [owner.uid] });
+  db.seed('workspaces/ws_client', { uid: 'client-owner', name: 'Client Book', currency: 'KWD', members: ['client-owner'], provisionedBySeller: { sellerWorkspaceId } });
+  // The seller is only a member here; another owner holds this book, and it has no seller marker.
+  db.seed('workspaces/ws_foreign', { uid: 'other-owner', name: 'Foreign Book', currency: 'KWD', members: [owner.uid, 'other-owner'] });
+  db.seed('workspaceGroups/grp_seller', { ownerUid: owner.uid, name: 'Seller Clients', workspaceIds: [sellerWorkspaceId, 'ws_own', 'ws_client', 'ws_foreign'], createdAt: '2026-01-01' });
+  const kwdPlan = { currency: 'KWD', perBookMinor: 1_000 };
+
+  const preview = await run(db, sellerMeteringPreviewCommand, { plan: kwdPlan, groupId: 'grp_seller', customerId: 'cust-1' }, undefined, owner);
+  assert.equal(preview.ok, true, !preview.ok ? preview.message : '');
+  if (!preview.ok) return;
+  const data = preview.data as {
+    usage: { independentBooks: number }; workspaceIds: string[]; clients: Array<{ id: string }>;
+    subtotalMinor: number; lines: Array<{ quantity: number; amountMinor: number }>;
+  };
+  assert.deepEqual([...data.workspaceIds].sort(), ['ws_client', 'ws_own']);
+  assert.equal(data.workspaceIds.includes('ws_foreign'), false, 'foreign book is refused');
+  assert.equal(data.clients.some(c => c.id === 'ws_foreign'), false, 'foreign book is not a metered client');
+  assert.equal(data.usage.independentBooks, 2, 'only the seller-owned and seller-provisioned books count');
+  assert.equal(data.subtotalMinor, 2_000, 'the foreign book adds no charge');
+  assert.deepEqual(data.lines.map(l => [l.quantity, l.amountMinor]), [[2, 2_000]]);
+
+  const meter = await run(db, sellerMeteringRunCommand, { plan: kwdPlan, groupId: 'grp_seller', period: '2026-11', customerId: 'cust-1' }, 'foreign-meter', owner);
+  assert.equal(meter.ok, true, !meter.ok ? meter.message : '');
+  const stored = db.read(`sellerBillingRuns/${sellerBillingRunId(sellerWorkspaceId, '2026-11')}`)!;
+  assert.deepEqual([...(stored.workspaceIds as string[])].sort(), ['ws_client', 'ws_own']);
+  assert.equal(JSON.stringify(stored).includes('ws_foreign'), false, 'the snapshot does not mention or bill the foreign book');
+  assert.equal(stored.subtotalMinor, 2_000);
+});
+
 test('seller plan is saved by the owner only and never changes platform billing fields', async () => {
   const db = setup();
   const saved = await run(db, sellerSavePlanCommand, { plan: { currency: 'JPY', perBookMinor: 3_000 }, autoRun: true, groupId: 'grp_seller', customerId: 'cust-1' }, 'plan-1', owner);

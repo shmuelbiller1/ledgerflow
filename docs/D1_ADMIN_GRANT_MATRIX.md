@@ -52,6 +52,8 @@ point it at a real database.
 | `POST /api/v1/admin/users/:userId/suspend` / `reactivate` / `revoke-sessions` / `identity/reconcile` | `requireAdminStepUp` |
 | `PUT /api/v1/admin/users/:userId` and `/role` | `requireAdminStepUp` |
 | `PUT /api/v1/admin/workspaces/:workspaceId`, `/global-config`, `/workspace-defaults` | `requireAdminStepUp` |
+| `POST /api/v1/system/recurring/process` | `requireSystemJobOrAdmin`: cron secret OR `requireAdmin` + `requireAdminStepUp` |
+| `POST /api/v1/system/telemetry/errors/digest` | `requireSystemJobOrAdmin`: cron secret OR `requireAdmin` + `requireAdminStepUp` |
 
 Policy implemented: AAL2 person session (no API key), latest sign-in time verified and not older
 than **900 seconds**; missing/zero or >60 s future sign-in time is refused. Refusal is HTTP 403

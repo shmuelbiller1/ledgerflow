@@ -270,8 +270,12 @@ describe('SEC-13(a,b) Express HTTP middleware & token/webhook boundaries (always
     }
 
     const adminConfigOk = await request(base, 'GET', '/api/v1/admin/global-config', tokAdmin);
-    assert.equal(adminConfigOk.status, 200, 'platform admin GET /api/v1/admin/global-config succeeds');
-    assert.equal((adminConfigOk.json as { status?: string }).status, 'success');
+    if ((process.env.DATABASE_URL || '').startsWith('postgres')) {
+      assert.equal(adminConfigOk.status, 200, 'platform admin GET /api/v1/admin/global-config succeeds');
+      assert.equal((adminConfigOk.json as { status?: string }).status, 'success');
+    } else {
+      assert.equal(adminConfigOk.status, 503, 'without a database the admin directory check refuses');
+    }
   });
 
   it('refuses signed-out callers on portal-link, sign-link, and status routes, and hides totalUsers on unauthenticated registration-status', async () => {
@@ -578,17 +582,16 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
   let tokBookkeeperA = '';
   let tokViewerA = '';
 
-  const mintPlatformAdminJwt = async (uid: string, email: string) => {
-    const nowSec = Math.floor(Date.now() / 1000);
+  const mintPlatformAdminJwt = async (uid: string, email: string, authTimeSec = Math.floor(Date.now() / 1000), aal: 'aal1' | 'aal2' = 'aal2') => {
     return new SignJWT({
       email,
       email_verified: true,
-      aal: 'aal2',
+      aal,
       role: 'authenticated',
       app_metadata: { admin: true, role: 'admin', provider: 'email' },
       user_metadata: { email_verified: true },
-      auth_time: nowSec,
-      amr: [{ method: 'password', timestamp: nowSec }],
+      auth_time: authTimeSec,
+      amr: [{ method: 'password', timestamp: authTimeSec }],
     })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(uid)
@@ -735,6 +738,16 @@ describe('SEC-13(a,b) full createApp + PostgreSQL integration matrix', { skip: !
         body: '{}',
       });
       assert.equal(cronRes.status, 200, `valid cron secret on ${sysPath} must succeed`);
+    }
+
+    // A person-triggered system write uses the same admin directory and fresh MFA step-up guards.
+    const staleAdmin = await mintPlatformAdminJwt(adminUid, `sysadmin_${tag}@sec13.test`, Math.floor(Date.now() / 1000) - 3_600);
+    for (const sysPath of ['/api/v1/system/recurring/process', '/api/v1/system/telemetry/errors/digest']) {
+      const stale = await request(base, 'POST', sysPath, staleAdmin, {});
+      assert.equal(stale.status, 403, `stale admin token on ${sysPath} must be refused`);
+      assert.equal((stale.json as { code?: string }).code, 'ADMIN_STEP_UP_REQUIRED', `stale admin token on ${sysPath} needs step-up`);
+      const fresh = await request(base, 'POST', sysPath, tokAdmin, {});
+      assert.equal(fresh.status, 200, `fresh admin with MFA on ${sysPath} must succeed`);
     }
   });
 

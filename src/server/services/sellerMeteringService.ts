@@ -89,7 +89,11 @@ function activeMembersOf(data: Record<string, unknown>): string[] {
   return ids;
 }
 
-/** Load the seller's billable client books under the seller's own workspace/group scope. */
+/**
+ * Load the seller's billable client books under the seller's own workspace/group scope. A group id
+ * alone is never enough: every workspace must be owned by the seller or carry this seller's
+ * `provisionedBySeller.sellerWorkspaceId` marker, so a foreign workspace in the group is ignored.
+ */
 export async function loadSellerWorkspaces(
   db: Firestore,
   input: { sellerWorkspaceId: string; sellerUid: string; groupId?: string },
@@ -113,6 +117,9 @@ export async function loadSellerWorkspaces(
     const ws = (await db.collection('workspaces').doc(id).get()).data();
     if (!ws) continue;
     const marker = (ws.provisionedBySeller || {}) as Record<string, unknown>;
+    const ownedBySeller = ws.uid === input.sellerUid;
+    const provisionedBySeller = marker.sellerWorkspaceId === input.sellerWorkspaceId;
+    if (!ownedBySeller && !provisionedBySeller) continue;
     const kind: SellerMeterWorkspace['kind'] = marker.kind === 'path_b_entity' ? 'path_b_entity' : 'independent_book';
     let worldValueCount = 0;
     if (kind === 'path_b_entity') {

@@ -73,13 +73,14 @@ PDF/email sends the typed invoice data to the server while printing stays in the
   Request bodies use the global 1 MB JSON limit; schema and line/text limits reject oversized forms.
 - Responses set `Cache-Control: private, no-store`; the PDF route sets `nosniff` and an inline
   filename from the printable invoice number only (not the internal record id).
-- The record expires after 30 days: PDF and email stop working at expiry. `purgeExpiredPublicFreeInvoices`
-  exports a bounded cleanup helper, but no scheduled purge job is wired here yet (see Limits).
+- The record expires after 30 days: PDF and email stop working at expiry. The daily `retention`
+  job runs `purgeExpiredPublicFreeInvoices` (`retentionService.applyRetention`) and deletes expired
+  rows in bounded batches; a live row is kept.
 
 ### Limits and follow-ups
 
-- No scheduled expiry cleanup job yet: expired rows stop answering, but their stored data remains
-  until a cleanup job runs `purgeExpiredPublicFreeInvoices`.
+- Expired rows stop answering at once and are deleted by the next daily `retention` run (up to
+  the batch limit per run; the next run continues).
 - The public email path uses the built-in invoice template (no workspace template customisation,
   approval, two-person rule, copy mark or payment link, because there is no workspace or payable
   invoice).

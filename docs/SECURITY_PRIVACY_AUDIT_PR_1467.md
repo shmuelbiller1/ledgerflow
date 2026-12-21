@@ -33,7 +33,9 @@ workspace, ledger, posting, numbering sequence or actor.
   `src/lib/freeInvoice.ts` and again on the server.
 - Token: random high-entropy `free_` capability token is returned once; only a hash is stored.
   The token identifies one saved free invoice.
-- Expiry: record expires after 30 days; PDF and email both refuse expired records.
+- Expiry: record expires after 30 days; PDF and email both refuse expired records. The daily
+  `retention` job calls `purgeExpiredPublicFreeInvoices` (`retentionService.applyRetention`) and
+  deletes expired rows in bounded batches; live rows stay.
 - Uniform response: unknown, malformed and expired tokens return the same 404 for PDF.
 - PDF: `GET /:token/pdf` requires no session, supports `a4`/`letter` and `format=json`, uses the
   shared document PDF generator, and leaks no internal ids. Responses are `no-store`.
@@ -60,7 +62,10 @@ fields.
   billing fields. It refuses foreign groups, groups without the seller workspace, viewers and
   wrongly scoped keys.
 - Metering preview and run use caller-entered rates in KWD and never save an invoice or charge.
-  Snapshots use `chargeStatus: 'not_charged'`.
+  Snapshots use `chargeStatus: 'not_charged'`. A group id only scopes candidates: metering keeps a
+  workspace only when the seller owns it (`uid === sellerUid`) or it is marked
+  `provisionedBySeller.sellerWorkspaceId === sellerWorkspaceId`. A foreign workspace in the group
+  is ignored and never billed.
 - Plan save is owner-only and cannot change platform billing fields.
 - Daily job `sellerMetering` creates one idempotent snapshot per opted-in seller and previous
   month; bad plans are skipped.
@@ -85,7 +90,11 @@ Boundary: authenticated platform admin with support capability → admin APIs.
   The verified user carries an explicit `auth_time_claim_present` marker; a token with no
   `auth_time` or `amr` timestamp claim is refused as `stale_auth` rather than treated as fresh.
   It is applied to admin writes in `adminDirectoryRoutes.ts`, `adminRoutes.ts` and the admin
-  operations router.
+  operations router. The two admin-triggered system writes (`POST /api/v1/system/recurring/process`
+  and `POST /api/v1/system/telemetry/errors/digest`) use `requireSystemJobOrAdmin`: a valid
+  `X-Cron-Secret` is a system job, while a Bearer person session must pass the same directory-backed
+  `requireAdmin` and fresh-AAL2 `requireAdminStepUp` guards. `requireAdmin` refuses with 503 when no
+  database is configured to verify the admin directory instead of calling `next()`.
 - AI credits are a whole number with ceiling 10,000,000, previewed before grant, mirrored to
   `aiCreditsGranted`/`aiCreditsGrantedMonth` with `aiCreditsGrantSource`, enforced at read time in
   plan capacity for expiry and revocation, and protected from browser/restore overwrite
@@ -106,7 +115,9 @@ matrix in `src/lib/supportRoles.ts`.
   authentication before any handler runs. Except for the self endpoint `/me` and the invitation
   acceptance endpoint, every operation route also checks the support capability matrix; writes
   require step-up and write audit entries.
-- E4 invitations use Supabase invite; no password bypass.
+- E4 invitations use Supabase invite; no password bypass. The pending invitation record is saved
+  before the email is sent: if the save fails, no email leaves. If the mail provider fails after
+  the save, the pending record is removed so the address can be invited again.
 - E6 support roles are least privilege and keep staff roles separate from platform admin.
 - E7 tester cohort feedback and environment reset: reset only for a tester-owned, isolated,
   unpaid environment, with confirmation and audit.
@@ -233,10 +244,20 @@ Modified (security-relevant):
 
 ## 4. Evidence
 
-Local checks on 21 December 2026 (Node v24.22.1, portable PostgreSQL 17.2 for the CR10 run):
+Local checks on 21 December 2026 (Node v24.22.1, portable PostgreSQL 17.2):
 
 - `npx tsc --noEmit` — exit 0.
 - ESLint on every changed/new TS/TSX/MJS file — exit 0.
+- `node scripts/d1-admin-grant-matrix-ci.mjs` against a disposable loopback PostgreSQL database —
+  exit 0 (6/6 D1/B3/B6/C7 matrix tests).
+- Independent-audit regression tests — pass: `seller-billing-commands` (foreign workspace in group
+  refused and not billed), `free-invoice-server` (expired row removed, live row stays),
+  `retention` with PostgreSQL (expired public free invoice purged, live row kept),
+  `b4-admin-step-up` (system writes guarded; `requireAdmin` refuses with no database),
+  `admin-support-roles` (invitation saved before email; save failure sends no email; email failure
+  removes the record), `security-sec13ab-admin-and-public-routes` (stale admin token refused on
+  both system writes, fresh admin with MFA passes), `admin-operations-routes`,
+  `aud05-job-registry`, `job-schedule`, `auth-gates`.
 - `npx tsx --test` on guard suites — pass:
   `commands-baseline`, `commands-generated`, `quality-ratchet`, `rules-coverage-guard`,
   `allowed-fields-guard`, `schema-drift`, `bug-patterns`, `authz-inventory`,
@@ -257,49 +278,63 @@ Local checks on 21 December 2026 (Node v24.22.1, portable PostgreSQL 17.2 for th
 GitHub CI evidence is in PR #1467 checks on the head commit of this branch. The final status and
 head sha are recorded in the PR description and the hand-off reply.
 
-## 5. Needs independent review (D5/E16)
+## 5. Independent review status (D5/E16)
 
-This list is not optional. Every item below needs a second human or agent reviewer before release:
+Independent reviewer findings on `2e75d61b990e995768ca9ec956cb3e344feb0a52` are fixed on this
+branch. Each item is marked **Fixed** or **Still open**. D5/E16 approval itself still needs the
+second reviewer to recheck the new head; this document is not self-approval.
 
-1. **Seat-policy and entitlement semantics** — `src/lib/entitlements.ts`,
-   `planCapacity.ts`, `platformGrantCredits.ts`, and the interaction between plan capacity,
-   AI-credit grants, expiry and revocation. Confirm no alternative entitlement source exists.
-2. **B4 admin step-up** — `adminStepUpService.ts` and every admin write it guards. Confirm the
-   900-second window, AAL2 freshness, refusal of API keys, and that no admin write was missed.
-3. **B6/C7 legacy give-access retirement** — confirm no client, script, integration or admin
-   workflow still depends on `POST /api/v1/admin/give-access` and that the 410 path writes
-   nothing.
-4. **Public free-invoice capability** — token entropy/hash, rate limits, expiry, uniform 404,
-   recipient lock, suppression, `no-store`, PDF content/leakage and the email path. Confirm use of
-   the shared template/mail/PDF stack is acceptable without calling `documentEmailService.emailInvoice`.
-5. **Admin data rights and tester reset (E7/E12)** — `dataRightsService.ts`,
-   `testerCohortService.ts`, `adminOperationsRoutes.ts`. Confirm confirmation checks, scope,
-   audit, and that export/delete cannot affect another workspace or paid environment. These were
-   not executed in this PR.
-6. **Admin invitations and support roles (E4/E6)** — capability matrix approval is still an owner
-   policy decision; confirm least privilege and separation from platform admin.
-7. **Seller provisioning, metering and billing snapshots** — `sellerProvisioningService.ts`,
-   `sellerMeteringService.ts`, `sellerBillingRunService.ts`, `sellerRoutes.ts`,
-   `SellerBillingPanel.tsx`. Confirm seller scoping, owner-only plan save, no charge/invoice
-   creation, Path B exclusion and idempotent daily snapshots.
-8. **Group dashboard and Path B eliminations** — `groupDashboardService.ts`,
-   `groupDashboardRoutes.ts`, `worldEliminationService.ts`, `worldEliminations.ts`. Confirm the
-   15-entity cap, caller access filtering, profile data minimization, and that eliminations post
-   only through the command path.
-9. **Database RLS and server-only tables** — all four new migrations and `rls.test.sql`. Confirm
-   server-only access lists, purge/preserve classification, and checksums.
-10. **Financial, tax, PDF and email paths** — shared PDF/email behavior, free-invoice email
-    recipient handling, and any amount/currency formatting in seller previews. No final prices or
-    money policy were chosen here; confirm none slipped in.
-11. **D1 PostgreSQL-backed grant matrix in CI** — `d1-admin-grant-matrix-ci.mjs`,
-    `d1-admin-grant-api-matrix.test.ts`. Confirm the CI database is disposable, not production,
-    and the matrix covers step-up, AI credits, plan override and legacy 410.
-12. **D3 browser journeys** — `e2e/d3-admin-grant-journey.spec.ts`,
-    `e2e/d3-customer-billing-journey.spec.ts`. These use mocked APIs and could not run in the local
-    browser; confirm they run in CI and cover the real admin and customer billing journeys.
-13. **CR10/CR11 evidence** — `docs/perf.md`, `docs/COST_AND_PRICING_MODEL.md`,
-    `scripts/cr11-pricing-model.mjs`. Confirm benchmark methodology, that recorded numbers match
-    the run, and that provider-cost unknowns are explicit nulls rather than invented figures.
+1. **Seat-policy and entitlement semantics** — **Fixed.** Free is 1 seat, paid plans keep
+   5/25/1,000, the floor of 5 is removed, and the effective-entitlement resolver is the only
+   source. Covered by `cr5-seat-policy`, `planCapacity`, `b7-customer-effective-policy` and
+   `workspace-usage` tests.
+2. **B4 admin step-up** — **Fixed.** Every admin-triggered system write now uses the same admin
+   directory check and fresh-AAL2 step-up as other admin writes. The two routes are
+   `POST /api/v1/system/recurring/process` and `POST /api/v1/system/telemetry/errors/digest`.
+   `requireAdmin` now refuses with 503 when no database is configured. Tests: `b4-admin-step-up`
+   (no-database refusal and source guards) and `security-sec13ab-admin-and-public-routes` (stale
+   admin refused, fresh admin with MFA passes, cron secret still works).
+3. **B6/C7 legacy give-access retirement** — **Fixed.** `POST /api/v1/admin/give-access` returns
+   410 `LEGACY_GIVE_ACCESS_RETIRED` and writes nothing; `GiveAccessPanel` uses the canonical
+   grant panel. No client, script or admin workflow still depends on the retired route
+   (`b6-give-access-retired`, D1 matrix).
+4. **Public free-invoice capability** — **Fixed for code findings; Still open for Shmuel.**
+   Token entropy/hash, rate limits, expiry, uniform 404, recipient lock, suppression, `no-store`,
+   PDF leakage and the shared template/mail/PDF stack are covered. The daily `retention` job now
+   deletes expired rows and keeps live rows (`free-invoice-server`, `retention` database tests).
+   **Still open for Shmuel:** whether the emailed PDF link should carry the capability token.
+5. **Admin data rights and tester reset (E7/E12)** — **Fixed.** Confirmation checks, scope,
+   audit, tester-only reset and paid-environment refusal are covered by
+   `admin-operations-routes` against PostgreSQL. Export/delete were confirmed in tests, not run
+   on production data.
+6. **Admin invitations and support roles (E4/E6)** — **Fixed for code findings; Still open for
+   Shmuel:** capability-matrix approval is an owner policy decision. Invitation records are now
+   saved before the email; a save failure sends no email and a provider failure removes the
+   pending record (`admin-support-roles` tests). Least privilege and separation from platform
+   admin are covered (`admin-support-roles`, `admin-operations-routes`).
+7. **Seller provisioning, metering and billing snapshots** — **Fixed.** Group metering now keeps
+   only workspaces owned by the seller or marked `provisionedBySeller.sellerWorkspaceId ===
+   sellerWorkspaceId`; a foreign workspace in the group is refused and not billed. Owner-only
+   plan save, no charge/invoice creation, Path B exclusion and idempotent daily snapshots are
+   covered by `seller-billing-commands` and `seller-billing-panel` tests.
+8. **Group dashboard and Path B eliminations** — **Fixed.** No finding; the 15-entity cap, caller
+   access filtering, profile data minimization and command-only eliminations post are covered by
+   `group-dashboard` and `world-eliminations` tests.
+9. **Database RLS and server-only tables** — **Fixed.** No finding; all five new migrations are
+   additive/server-only where required, `publicFreeInvoices` and `sellerBillingRuns` are in the
+   `rls.test.sql` server-only/sandbox checks, and migration checksums match.
+10. **Financial, tax, PDF and email paths** — **Fixed.** No price, charge or money policy was
+    added; shared PDF/email behavior and recipient handling are tested. **Still open for Shmuel:**
+    the emailed PDF link capability-token decision (same decision as item 4).
+11. **D1 PostgreSQL-backed grant matrix in CI** — **Fixed.** `node
+    scripts/d1-admin-grant-matrix-ci.mjs` passes 6/6 locally against a disposable loopback
+    PostgreSQL, and the full GitHub CI runs the matrix. It covers step-up, AI credits, plan
+    override and legacy 410.
+12. **D3 browser journeys** — **Fixed.** Both mocked browser specs passed in GitHub CI browser
+    shards on the previous head; the new head is rechecked by full CI before hand-off.
+13. **CR10/CR11 evidence** — **Fixed.** No finding; benchmark numbers are in `docs/perf.md`,
+    regenerated cost ranges and explicit nulls are in `docs/COST_AND_PRICING_MODEL.md`, and CR5 is
+    recorded as decided (Free 1 seat).
 
 ## 6. Known limits of this audit
 
@@ -307,6 +342,6 @@ This list is not optional. Every item below needs a second human or agent review
 - Local browser/Playwright could not run in the workspace; D3 journeys and UI behavior are verified
   only through CI where available.
 - The both-invoice-entry-points database test is DB-gated and runs in CI, not locally by default.
-- Owner decisions on prices, fee payer, allowances, seller rates, AI-credit policy, support-role
-  policy, production grant migration and legacy retirement timing remain open for Shmuel; see the
-  PR description table.
+- Owner decisions on the emailed PDF link capability token (review item 4), prices, fee payer,
+  allowances, seller rates, AI-credit policy, support-role policy, production grant migration and
+  legacy retirement timing remain open for Shmuel; see the PR description table.

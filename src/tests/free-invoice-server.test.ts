@@ -21,6 +21,7 @@ import {
   publicFreeInvoiceEmailContent,
   publicFreeInvoicePdfDocument,
   publicFreeInvoicePdfWorkspace,
+  purgeExpiredPublicFreeInvoices,
   renderPublicFreeInvoicePdf,
   sendPublicFreeInvoiceEmail,
 } from '../server/services/freeInvoiceService';
@@ -174,6 +175,24 @@ describe('public free invoice: pure record and shared PDF/email contract', () =>
       due_date: '2026-11-30', days_overdue: '0', link: 'https://app.test/pdf',
     };
     assert.deepEqual(content, renderEmail(resolveTemplate('invoice'), values));
+  });
+});
+
+describe('public free invoice expiry purge', () => {
+  test('an expired row is removed and a live row stays', async () => {
+    const db = memoryDb();
+    const now = new Date('2026-12-21T10:00:00.000Z');
+    const expired = buildPublicFreeInvoiceRecord(VALID, new Date('2026-11-01T10:00:00.000Z'));
+    const live = buildPublicFreeInvoiceRecord(VALID, new Date('2026-12-20T10:00:00.000Z'));
+    await db.collection(PUBLIC_FREE_INVOICE_COLLECTION).doc(expired.record.id).set(expired.record as unknown as Row);
+    await db.collection(PUBLIC_FREE_INVOICE_COLLECTION).doc(live.record.id).set(live.record as unknown as Row);
+
+    assert.equal(await purgeExpiredPublicFreeInvoices(db, now), 1);
+    const rows = db.tables.get(PUBLIC_FREE_INVOICE_COLLECTION)!;
+    assert.equal(rows.has(expired.record.id), false, 'the expired row is removed');
+    assert.equal(rows.has(live.record.id), true, 'the live row stays');
+    assert.equal(await purgeExpiredPublicFreeInvoices(db, now), 0, 'a second pass removes nothing');
+    assert.ok(await findPublicFreeInvoice(db, live.token, now), 'the live token still works');
   });
 });
 

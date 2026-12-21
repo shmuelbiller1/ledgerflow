@@ -6,6 +6,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { Firestore } from '../server/db/firestore';
+import { createAdminInvitation } from '../server/services/adminInvitationService';
+import { setMailTransportForTests } from '../server/services/mailer';
+import { MemoryDb } from './helpers/commandTestUtils';
 import {
   PLATFORM_ADMIN_CAPABILITIES, SUPPORT_CAPABILITY_IDS, SUPPORT_ROLE_IDS, SUPPORT_ROLE_MATRIX,
   capabilitiesFor, hasSupportCapability, normalizeSupportRoles, supportRoleMatrix,
@@ -46,6 +49,42 @@ test('E6: role list normalization refuses empty/unknown and de-duplicates', () =
   assert.throws(() => normalizeSupportRoles([]), /at least one/);
   assert.throws(() => normalizeSupportRoles(['owner']), /Unknown support role/);
   assert.throws(() => normalizeSupportRoles('support_viewer'), /at least one/);
+});
+
+test('E4: invitation record is saved before email; save failure sends no email and email failure removes the record', async () => {
+  const actor = { uid: 'admin_1', email: 'admin@example.test', platformAdmin: true };
+  const input = { email: 'invitee@example.test', role: 'support_viewer', reason: 'Help with support inbox' };
+  let sends = 0;
+  setMailTransportForTests(async () => { sends += 1; return { delivered: true, provider: 'test' }; });
+  try {
+    const base = new MemoryDb();
+    const failingSave = {
+      collection(name: string) {
+        const coll = base.collection(name);
+        if (name !== 'adminInvitations') return coll;
+        return {
+          where: (field: string, op: string, value: unknown) => coll.where(field, op, value),
+          doc: (id?: string) => {
+            const ref = coll.doc(id);
+            return { get: () => ref.get(), set: async () => { throw new Error('invitation save failed'); }, delete: () => ref.delete() };
+          },
+        };
+      },
+    } as unknown as Firestore;
+    await assert.rejects(() => createAdminInvitation(failingSave, actor, input), /invitation save failed/);
+    assert.equal(sends, 0, 'no email is sent when the record cannot be saved first');
+
+    const db = new MemoryDb();
+    setMailTransportForTests(async () => { sends += 1; throw new Error('mail provider down'); });
+    await assert.rejects(
+      () => createAdminInvitation(db as unknown as Firestore, actor, input),
+      (err: unknown) => (err as { status?: number }).status === 502,
+    );
+    assert.equal(sends, 1, 'the email was attempted after the record was saved');
+    assert.equal(db.entries('adminInvitations').length, 0, 'the failed send leaves no pending invitation record');
+  } finally {
+    setMailTransportForTests(null);
+  }
 });
 
 test('E7: only a tester-owned, isolated, unpaid environment can be reset', () => {

@@ -1,6 +1,8 @@
 import crypto from 'crypto';
 import type express from 'express';
 import { verifyIdToken, type DecodedIdToken } from './supabaseAuth';
+import { requireAdmin } from '../http/serverKit';
+import { requireAdminStepUp } from '../services/adminStepUpService';
 
 export function isSystemJobAuthorized(
   decodedToken?: Record<string, unknown> | null,
@@ -22,7 +24,9 @@ export function isSystemJobAuthorized(
 
 /**
  * Shared route middleware for scheduled/system endpoints that accept either
- * X-Cron-Secret (CRON_SECRET) or a platform-admin Bearer token.
+ * X-Cron-Secret (CRON_SECRET) or a platform-admin Bearer token. The cron path is a system job.
+ * A person using a Bearer token must pass the same directory-backed `requireAdmin` and fresh
+ * MFA `requireAdminStepUp` guards as every other platform-admin write.
  */
 export async function requireSystemJobOrAdmin(
   req: express.Request,
@@ -43,7 +47,12 @@ export async function requireSystemJobOrAdmin(
     }
   }
 
-  if (!isSystemJobAuthorized(decodedToken as unknown as Record<string, unknown> | null, providedSecret, cronSecret)) {
+  // A valid cron secret is a system job and does not need an admin session.
+  if (isSystemJobAuthorized(null, providedSecret, cronSecret)) {
+    next();
+    return;
+  }
+  if (!decodedToken || !isSystemJobAuthorized(decodedToken as unknown as Record<string, unknown>, undefined, undefined)) {
     res.status(403).json({
       status: 'error',
       message: 'Forbidden: Requires admin authorization or valid cron secret.',
@@ -51,8 +60,12 @@ export async function requireSystemJobOrAdmin(
     return;
   }
 
-  if (decodedToken) {
-    (req as express.Request & { user?: DecodedIdToken }).user = decodedToken;
-  }
-  next();
+  (req as express.Request & { user?: DecodedIdToken }).user = decodedToken;
+  requireAdmin(req, res, (err?: unknown) => {
+    if (err) {
+      next(err);
+      return;
+    }
+    void requireAdminStepUp(req, res, next);
+  });
 }

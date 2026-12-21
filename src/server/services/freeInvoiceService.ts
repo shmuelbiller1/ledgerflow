@@ -308,7 +308,7 @@ export async function sendPublicFreeInvoiceEmail(
   return { sentAt, to, logRecorded };
 }
 
-/** Best-effort cleanup for expired public records (not scheduled here; caller/job decides). */
+/** Bounded cleanup for expired public records; called by the daily retention job. */
 export async function purgeExpiredPublicFreeInvoices(db: Firestore, now = new Date(), limit = 100): Promise<number> {
   const snap = await db.collection(PUBLIC_FREE_INVOICE_COLLECTION)
     .where('expiresAt', '<=', now.toISOString()).limit(Math.max(1, Math.min(500, Math.trunc(limit)))).get();
