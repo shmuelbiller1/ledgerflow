@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import {
   grantAiCreditsForMonth,
@@ -52,6 +53,8 @@ export interface GrantPreviewWorkspace {
 
 export interface PreviewGrantResult {
   ok: boolean;
+  /** Server-issued proof that this exact preview input was seen; required by the create route. */
+  previewId: string;
   blockingReason: string | null;
   coversFutureWorkspaces: boolean;
   rejectedWorkspaceIds: string[];
@@ -60,6 +63,33 @@ export interface PreviewGrantResult {
   expiresAt: string | null;
   /** The explicit AI-credit amount and the month it applies to (one month, no rollover). */
   aiCredits: { grant: number; month: string; appliesTo: string };
+}
+
+/** Stable token over the canonical preview input and its outcome, keyed by the server secret. */
+export function grantPreviewToken(input: PreviewGrantInput, ok: boolean): string {
+  const canonical = {
+    uid: input.uid,
+    kind: input.kind,
+    level: input.kind === 'complimentary' ? input.level ?? null : null,
+    scope: input.scope || 'all_owned_workspaces',
+    workspaceIds: (input.scope || 'all_owned_workspaces') === 'selected_workspaces'
+      ? [...(input.workspaceIds || [])].map(String).sort()
+      : [],
+    durationDays: input.durationDays ?? null,
+    expiresAt: input.durationDays ? null : (input.expiresAt ?? null),
+    aiCredits: input.aiCredits ?? null,
+    ok,
+  };
+  const secret = process.env.SYSTEM_SALT || 'ledgerflow-grant-preview';
+  return createHmac('sha256', secret).update(JSON.stringify(canonical), 'utf8').digest('hex');
+}
+
+/** Constant-time comparison of a caller-supplied previewId with the expected token. */
+export function grantPreviewTokenMatches(input: PreviewGrantInput, ok: boolean, previewId: string): boolean {
+  const expected = grantPreviewToken(input, ok);
+  const a = Buffer.from(previewId, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export async function previewPlatformGrant(
@@ -133,8 +163,10 @@ export async function previewPlatformGrant(
       stillBilled: Boolean(wsData.stripeSubscriptionId),
     });
   }
+  const ok = blockingReason === null;
   return {
-    ok: blockingReason === null,
+    ok,
+    previewId: grantPreviewToken(input, ok),
     blockingReason,
     coversFutureWorkspaces: scope === 'all_owned_workspaces',
     rejectedWorkspaceIds: rejected,

@@ -75,10 +75,11 @@ function dataUriBytes(url: string): number {
 export function storedFileBytes(data: Record<string, unknown> | undefined): number {
   const url = typeof data?.fileUrl === 'string' ? data.fileUrl : '';
   if (!url) return 0;
-  const recorded = Number(data?.sizeBytes);
-  if (Number.isFinite(recorded) && recorded >= 0) return Math.trunc(recorded);
-  if (url.startsWith('data:')) return dataUriBytes(url);
-  return 0;
+  const recordedRaw = Number(data?.sizeBytes);
+  const recorded = Number.isFinite(recordedRaw) && recordedRaw >= 0 ? Math.trunc(recordedRaw) : 0;
+  // A caller-supplied sizeBytes must never lower the real bytes carried by a data URI.
+  if (url.startsWith('data:')) return Math.max(recorded, dataUriBytes(url));
+  return recorded;
 }
 
 function formatMb(bytes: number): string {

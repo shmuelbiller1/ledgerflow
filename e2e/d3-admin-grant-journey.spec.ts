@@ -54,7 +54,7 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
         return json({
           status: 'success',
           data: {
-            ok: true, blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: [],
+            ok: true, previewId: 'd3-preview-ok', blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: [],
             expiresAt: null, aiCredits: { grant: 2500, month: '2026-12', appliesTo: 'each covered workspace in the grant month; not rolled over' },
             workspaces: [{
               id: 'ws-bob', name: 'Bob Books',

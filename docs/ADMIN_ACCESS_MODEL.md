@@ -195,8 +195,8 @@ Recorded from the route, service and RLS inspection on this branch (no new acces
 Support-role capability checks (`supportRolesService.ts`, E6) and admin-assisted data-rights requests
 (`dataRightsService.ts` / `adminOperationsRoutes.ts`, E12) are implemented. E12 now requires an
 identity-verification method and reference on every new request (signed-in session, verified email
-or support ticket), stores it on the request and initial history entry, and records the method and
-reference in the audit details. An independent third-party security review (E16) remains open for
+or support ticket), stores it on the request, records the method in the initial history note, and
+records the method and reference in the audit details. An independent third-party security review (E16) remains open for
 the owner.
 
 ### 5. Audit & operations

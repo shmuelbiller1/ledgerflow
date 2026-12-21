@@ -9,6 +9,8 @@ import { executeCommand, runRegisteredCommand } from '../server/utils/commandExe
 import type { CommandExecutionOutcome } from '../server/commands/types';
 import { documentSaveCommand, documentSaveInput } from '../server/commands/attachments';
 import { sellerProvisionClientCommand } from '../server/commands/sellerBilling';
+import { billCreateCommand } from '../server/commands/documents';
+import { buildEmailStagedDraftBill } from '../lib/receiptEmailParser';
 import { workspaceCreateCommand, workspaceCreateInput } from '../server/commands/bootstrap';
 import {
   assertPaymentVolumeCapacity,
@@ -57,12 +59,71 @@ test('CR6 storage: document.save refuses over the existing plan storage cap and 
   assert.equal(bypassDb.entries('documents').length, 2);
 });
 
-test('CR6 storage: stored bytes come from recorded sizeBytes or base64 data URI length', () => {
+test('CR6 storage: stored bytes come from recorded sizeBytes or base64 data URI length, never the smaller of the two', () => {
   assert.equal(storedFileBytes({ fileUrl: 'https://x.test/a.pdf', sizeBytes: 1234 }), 1234);
   // "hello" is 5 bytes -> base64 "aGVsbG8="
   assert.equal(storedFileBytes({ fileUrl: 'data:text/plain;base64,aGVsbG8=' }), 5);
+  // A supplied sizeBytes must never lower the real data URI byte count.
+  assert.equal(storedFileBytes({ fileUrl: 'data:text/plain;base64,aGVsbG8=', sizeBytes: 0 }), 5);
+  assert.equal(storedFileBytes({ fileUrl: 'data:text/plain;base64,aGVsbG8=', sizeBytes: 1 }), 5);
+  assert.equal(storedFileBytes({ fileUrl: 'data:text/plain;base64,aGVsbG8=', sizeBytes: 50 }), 50);
   assert.equal(storedFileBytes({ fileUrl: '' }), 0);
   assert.equal(storedFileBytes(undefined), 0);
+});
+
+test('CR6 storage: document.save with sizeBytes 0 and a large data URI is still counted and refused over the cap', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { plan: 'free', maxStorageMb: 1 });
+  db.seed('bills/bill-1', { id: 'bill-1', workspaceId, status: 'draft' });
+  // 2,000,000 base64 characters decode to 1,500,000 bytes, above the 1 MB cap, while sizeBytes claims 0.
+  const fileUrl = `data:application/octet-stream;base64,${'A'.repeat(2_000_000)}`;
+  const input = documentSaveInput.parse({
+    name: 'big.bin', fileUrl, mimeType: 'application/octet-stream', sizeBytes: 0,
+    linkedCollection: 'bills', linkedId: 'bill-1',
+  });
+  const refused = await runCommand(db, documentSaveCommand, input);
+  assert.equal(refused.ok, false);
+  if (!refused.ok) {
+    assert.equal(refused.status, 402);
+    assert.equal(refused.code, 'STORAGE_CAPACITY_EXCEEDED');
+    assert.match(refused.message, /Plan storage limit reached/i);
+  }
+  assert.equal(db.entries('documents').length, 0, 'the under-reported file row is not saved');
+});
+
+test('CR6 storage: bill.create email receipt with a small sizeBytes and a large data URI is refused over the cap', async () => {
+  const db = new MemoryDb();
+  const ws = 'ws_email_receipt_cr6';
+  Object.assign(db, { tablesExist: async () => true });
+  seedWorkspace(db, ws, { currency: 'USD', defaultCurrency: 'USD', plan: 'free', maxStorageMb: 1 });
+  for (const acc of [
+    { id: `${ws}_cash`, name: 'Cash', type: 'asset', category: 'Cash & Cash Equivalents', code: '1000' },
+    { id: `${ws}_ap`, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2000' },
+    { id: `${ws}_exp`, name: 'Operating Expense', type: 'expense', category: 'Expense', code: '6000' },
+  ]) {
+    db.seed(`chartAccounts/${acc.id}`, { workspaceId: ws, uid: owner.uid, balanceCents: 0, ...acc });
+  }
+  db.seed(`vendors/${ws}_v1`, { id: `${ws}_v1`, workspaceId: ws, uid: owner.uid, name: 'CloudHost Inc' });
+  db.seed('documents/existing', { id: 'existing', workspaceId: ws, fileUrl: 'https://x.test/a.pdf', sizeBytes: 500_000 });
+  const pngBytes = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.alloc(599_992, 0x41),
+  ]); // 600,000 bytes with a valid PNG signature
+  const fileUrl = `data:image/png;base64,${pngBytes.toString('base64')}`;
+  const input = {
+    bill: buildEmailStagedDraftBill({ vendorId: `${ws}_v1`, vendorName: 'CloudHost Inc', currency: 'USD',
+      amountCents: 12_500, taxAmountCents: 0, date: '2026-11-20', receiptDocId: '' }),
+    emailReceipt: { name: 'receipt.png', mimeType: 'image/png' as const, sizeBytes: 1,
+      fileUrl, messageId: '<storage-cap@example.test>' },
+  };
+  const refused = await runCommand(db, billCreateCommand, input, ws);
+  assert.equal(refused.ok, false);
+  if (!refused.ok) {
+    assert.equal(refused.status, 402);
+    assert.equal(refused.code, 'STORAGE_CAPACITY_EXCEEDED');
+  }
+  assert.equal(db.entries('bills').length, 0, 'no bill is saved when the receipt exceeds the storage cap');
+  assert.equal(db.entries('documents').length, 1, 'only the pre-existing document remains');
 });
 
 test('CR6 firm clients: seller.provisionclient enforces the seller plan allowance from durable markers', async () => {

@@ -65,7 +65,7 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       }
       if (url.includes('/api/v1/admin/platform-grants/preview') && init?.method === 'POST') {
         return new Response(JSON.stringify({ status: 'success', data: {
-          ok: true, blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: ['ws-2'], expiresAt: null,
+          ok: true, previewId: 'preview-token-ok', blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: ['ws-2'], expiresAt: null,
           workspaces: [{
             id: 'ws-1', name: 'Acme',
             before: { effectivePlan: 'free', planSource: 'default_free', billingBypassed: false, tester: false },
@@ -80,6 +80,7 @@ describe('B3: GrantManagementPanel grant ledger', () => {
         assert.ok(parsed.operationId, 'a stable operation id is sent for idempotent replay');
         assert.equal(parsed.kind, 'tester');
         assert.equal(parsed.reason, 'New tester');
+        assert.equal(parsed.previewId, 'preview-token-ok', 'the previewId from the preview is sent on create');
         grants = [...grants, grant({ id: 'grant-2', uid: 'u-2', email: parsed.email as string, reason: parsed.reason as string })];
         return new Response(JSON.stringify({
           status: 'success',
@@ -130,7 +131,7 @@ describe('B3: GrantManagementPanel grant ledger', () => {
       const url = String(input);
       if (url === '/api/v1/admin/platform-grants/preview' && init?.method === 'POST') {
         return new Response(JSON.stringify({ status: 'success', data: {
-          ok: true, blockingReason: null, coversFutureWorkspaces: false, rejectedWorkspaceIds: [], stillBilled: [], expiresAt: null,
+          ok: true, previewId: 'preview-token-ok', blockingReason: null, coversFutureWorkspaces: false, rejectedWorkspaceIds: [], stillBilled: [], expiresAt: null,
           workspaces: [{
             id: 'ws-1', name: 'Acme Books',
             before: { effectivePlan: 'free', planSource: 'default_free', billingBypassed: false, tester: false },
@@ -305,6 +306,7 @@ describe('B3: GrantManagementPanel grant ledger', () => {
           status: 'success',
           data: {
             ok: true,
+            previewId: 'preview-token-ok',
             blockingReason: null,
             coversFutureWorkspaces: true,
             rejectedWorkspaceIds: [],
@@ -366,7 +368,7 @@ describe('B3: GrantManagementPanel grant ledger', () => {
         const body = JSON.parse(String(init.body || '{}')) as Record<string, unknown>;
         previewBodies.push(body);
         return new Response(JSON.stringify({ status: 'success', data: {
-          ok: true, blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: [], expiresAt: null,
+          ok: true, previewId: 'preview-token-ok', blockingReason: null, coversFutureWorkspaces: true, rejectedWorkspaceIds: [], stillBilled: [], expiresAt: null,
           aiCredits: { grant: 2500, month: '2026-12', appliesTo: 'each covered workspace in the grant month; not rolled over' },
           workspaces: [{
             id: 'ws-1', name: 'Acme',

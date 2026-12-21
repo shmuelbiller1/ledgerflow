@@ -32,17 +32,21 @@ test('grant route contracts accept every offered plan and enforce scope, reasons
     const parsed = GrantCreateBody.parse({
       email: 'tester@example.com', kind: 'complimentary', level,
       scope: 'selected_workspaces', workspaceIds: ['ws-1'], reason: 'Approved cohort', operationId: 'operation-123',
+      previewId: 'a'.repeat(64),
     });
     assert.equal(parsed.level, level);
     assert.deepEqual(parsed.workspaceIds, ['ws-1']);
     assert.equal(parsed.operationId, 'operation-123');
   }
   assert.throws(() => GrantCreateBody.parse({
-    email: 'tester@example.com', kind: 'tester', level: 'pro', reason: 'Approved cohort',
+    email: 'tester@example.com', kind: 'tester', level: 'pro', reason: 'Approved cohort', previewId: 'a'.repeat(64),
   }), /does not raise the plan meter/);
   assert.throws(() => GrantCreateBody.parse({
-    email: 'tester@example.com', kind: 'tester', scope: 'selected_workspaces', reason: 'Approved cohort',
+    email: 'tester@example.com', kind: 'tester', scope: 'selected_workspaces', reason: 'Approved cohort', previewId: 'a'.repeat(64),
   }), /Select at least one workspace/);
+  assert.throws(() => GrantCreateBody.parse({
+    email: 'tester@example.com', kind: 'tester', reason: 'Approved cohort',
+  }), /previewId|Preview the grant effect/i);
   assert.throws(() => GrantExtendBody.parse({ expiresAt: '2027-01-01T00:00:00.000Z', reason: 'short' }), /at least 8/);
   assert.equal(GrantExtendBody.parse({
     expiresAt: '2027-01-01T00:00:00.000Z', reason: 'Extended cohort', operationId: 'operation-123',
@@ -72,6 +76,16 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
 
   const api = (method: string, routePath: string, token: string, body?: unknown) =>
     callApi(base, method, routePath, { token, body });
+  // E15: the server issues a previewId and requires it on create for the same input.
+  const previewGrant = async (body: Record<string, unknown>, token = adminToken) => {
+    const preview = await api('POST', '/api/v1/admin/platform-grants/preview', token, body);
+    assert.equal(preview.status, 200, JSON.stringify(preview.json));
+    return (preview.json as { data: { previewId: string; ok: boolean; blockingReason: string | null } }).data;
+  };
+  const createGrant = async (body: Record<string, unknown>) => {
+    const preview = await previewGrant(body);
+    return api('POST', '/api/v1/admin/platform-grants', adminToken, { ...body, previewId: preview.previewId });
+  };
 
   before(async () => {
     prevEnv = useLiveApiEnv('acc6-directory');
@@ -182,8 +196,56 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     assert.equal(orphan!.email, lonelyEmail);
   });
 
+  it('E15: grant creation requires a matching successful previewId on the server', async () => {
+    const body = { uid: targetUid, kind: 'tester', scope: 'all_owned_workspaces', reason: 'E15 server preview enforcement fixture' };
+    const activeCount = async () => (await db.collection('platformGrants').where('uid', '==', targetUid).get())
+      .docs.filter(d => d.data().status === 'active').length;
+    const before = await activeCount();
+    let createdId = '';
+    try {
+      // 1. No previewId at all: the schema refuses it.
+      const noPreview = await api('POST', '/api/v1/admin/platform-grants', adminToken, body);
+      assert.equal(noPreview.status, 400, JSON.stringify(noPreview.json));
+
+      // 2. A made-up token that matches no preview is refused.
+      const forged = await api('POST', '/api/v1/admin/platform-grants', adminToken, { ...body, previewId: 'f'.repeat(64) });
+      assert.equal(forged.status, 409, JSON.stringify(forged.json));
+      assert.match((forged.json as { message?: string }).message || '', /preview does not match/i);
+
+      // 3. A preview token for different input is refused.
+      const testerPreview = await previewGrant(body);
+      const mismatched = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+        ...body, kind: 'complimentary', level: 'full', previewId: testerPreview.previewId,
+      });
+      assert.equal(mismatched.status, 409, JSON.stringify(mismatched.json));
+
+      // 4. A preview that is not ok (non-owned selected workspace) cannot be used to create.
+      const refusedPreview = await previewGrant({
+        uid: targetUid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: [wsStranger],
+      });
+      assert.equal(refusedPreview.ok, false);
+      const notOk = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+        uid: targetUid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: [wsStranger],
+        reason: 'E15 preview not ok fixture', previewId: refusedPreview.previewId,
+      });
+      assert.equal(notOk.status, 400, JSON.stringify(notOk.json));
+      assert.match((notOk.json as { message?: string }).message || '', /not owned by this person/i);
+      assert.equal(await activeCount(), before, 'refused creates wrote no grant');
+
+      // 5. The matching, successful preview token creates the grant.
+      const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+        ...body, previewId: testerPreview.previewId,
+      });
+      assert.equal(created.status, 200, JSON.stringify(created.json));
+      createdId = (created.json as { data: { grant: { id: string } } }).data.grant.id;
+      assert.equal(await activeCount(), before + 1);
+    } finally {
+      if (createdId) await db.pool.query(`delete from public."platformGrants" where id = $1`, [createdId]);
+    }
+  });
+
   it('review P2: an expired grant the sweep has not run is never reported as active access', async () => {
-    const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+    const created = await createGrant({
       uid: targetUid, kind: 'tester', scope: 'all_owned_workspaces',
       durationDays: 14, reason: 'aged past expiry before the sweep',
     });
@@ -326,16 +388,17 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
       uid: targetUid, kind: 'tester', scope: 'all_owned_workspaces',
       reason: 'expiry policy fingerprint at the route', durationDays: 14, operationId,
     };
-    const first = await api('POST', '/api/v1/admin/platform-grants', adminToken, body);
+    const previewId = (await previewGrant(body)).previewId;
+    const first = await api('POST', '/api/v1/admin/platform-grants', adminToken, { ...body, previewId });
     assert.equal(first.status, 200, JSON.stringify(first.json));
     const grantId = (first.json as { data: { grant: { id: string } } }).data.grant.id;
     try {
-      const retry = await api('POST', '/api/v1/admin/platform-grants', adminToken, body);
+      const retry = await api('POST', '/api/v1/admin/platform-grants', adminToken, { ...body, previewId });
       assert.equal(retry.status, 200, JSON.stringify(retry.json));
       assert.equal((retry.json as { data: { grant: { id: string } } }).data.grant.id, grantId,
         'an unchanged retry replays the committed grant');
 
-      const changed = await api('POST', '/api/v1/admin/platform-grants', adminToken, { ...body, durationDays: 30 });
+      const changed = await createGrant({ ...body, durationDays: 30 });
       assert.equal(changed.status, 409,
         'the same operation id with a different expiry policy is refused, not silently replayed');
     } finally {
@@ -375,7 +438,7 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
   });
 
   it('B2/E7/E8: detail shows relationships, grants and effective entitlements — and no transactions', async () => {
-    const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+    const created = await createGrant({
       uid: targetUid, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces',
       durationDays: 30, reason: 'Complimentary access for the acceptance run', purpose: 'acc6 cohort',
     });
@@ -596,7 +659,7 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
        values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb)`, [nobodyUid, nobodyEmail]);
     await db.collection('users').doc(nobodyUid).set({ uid: nobodyUid, email: nobodyEmail, role: 'client', updatedAt: new Date().toISOString() });
     try {
-      const created = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+      const created = await createGrant({
         uid: nobodyUid, kind: 'tester', scope: 'all_owned_workspaces',
         durationDays: 14, reason: 'Tester access before any workspace exists', purpose: 'pre-workspace cohort',
       });
@@ -606,7 +669,7 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
       assert.equal(data.coversFutureWorkspaces, true, 'an approved pre-workspace grant is allowed and explicit (B3)');
       assert.deepEqual(data.rejectedWorkspaceIds, [], 'nothing was rejected');
 
-      const badScope = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+      const badScope = await createGrant({
         uid: targetUid, kind: 'tester', scope: 'selected_workspaces', workspaceIds: [wsStranger],
         reason: 'Selecting a workspace this person does not own must not silently pass',
       });
@@ -663,12 +726,12 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     await db.collection('users').doc(testerUid).set({ uid: testerUid, email: testerEmail, role: 'client', updatedAt: new Date().toISOString() });
     await db.collection('users').doc(compUid).set({ uid: compUid, email: compEmail, role: 'client', updatedAt: new Date().toISOString() });
     try {
-      const testerGrant = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+      const testerGrant = await createGrant({
         uid: testerUid, kind: 'tester', scope: 'all_owned_workspaces',
         durationDays: 14, reason: 'Kind-filter fixture: tester cohort', purpose: 'b1 kind filter',
       });
       assert.equal(testerGrant.status, 200, JSON.stringify(testerGrant.json));
-      const compGrant = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+      const compGrant = await createGrant({
         uid: compUid, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces',
         durationDays: 14, reason: 'Kind-filter fixture: complimentary access',
       });
@@ -704,12 +767,12 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
        values ($1::uuid, $2, now(), '{"provider":"password"}'::jsonb)`, [dualUid, dualEmail]);
     await db.collection('users').doc(dualUid).set({ uid: dualUid, email: dualEmail, role: 'client', updatedAt: new Date().toISOString() });
     try {
-      const t1 = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+      const t1 = await createGrant({
         uid: dualUid, kind: 'tester', scope: 'all_owned_workspaces',
         durationDays: 14, reason: 'dual grants: tester first', purpose: 'round4 kind',
       });
       assert.equal(t1.status, 200, JSON.stringify(t1.json));
-      const t2 = await api('POST', '/api/v1/admin/platform-grants', adminToken, {
+      const t2 = await createGrant({
         uid: dualUid, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces',
         durationDays: 14, reason: 'dual grants: complimentary second', purpose: 'round4 kind',
       });

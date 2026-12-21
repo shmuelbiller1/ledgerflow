@@ -44,6 +44,7 @@ interface PlatformAdminRow {
 }
 interface GrantPreviewResult {
   ok: boolean;
+  previewId: string;
   blockingReason: string | null;
   coversFutureWorkspaces: boolean;
   rejectedWorkspaceIds: string[];
@@ -323,6 +324,7 @@ export function GrantManagementPanel() {
     };
     if (grantDuration) body.durationDays = Number(grantDuration);
     if (grantAiCredits.trim()) body.aiCredits = Number(grantAiCredits);
+    body.previewId = currentPreview.previewId;
     body.operationId = operationIdFor('grant-create', body);
     setCreating(true);
     try {
