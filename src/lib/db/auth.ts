@@ -416,7 +416,7 @@ export const TotpMultiFactorGenerator = {
       factorType: 'totp',
       // Unique per setup: Supabase refuses a second factor with the same name, so a minute-stamped name
       // made a retry within the same minute fail.
-      friendlyName: `Authenticator ${new Date().toISOString().slice(0, 19).replace('T', ' ')} ${Math.random().toString(36).slice(2, 6)}`,
+      friendlyName: `Authenticator ${new Date().toISOString().slice(0, 19).replace('T', ' ')} ${crypto.randomUUID().slice(0, 4)}`,
     });
     if (error || !data) fail(error, 'mfa-enroll-failed');
     const totp = (data as { id: string; totp: { secret: string; uri: string; qr_code: string } });
