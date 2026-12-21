@@ -3319,5 +3319,6 @@
   "GitHub #1456:From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite. — bui": "OPEN-3318",
   "GitHub #1456:Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project. — built in #1466 (265c6a1); check": "OPEN-3319",
   "GitHub #1456:Three modes: standard diagnostics (metadata), shared support case (only what the customer shared), and emergency access (exceptional). — fixed in #1466 (265c6a1)": "OPEN-3320",
-  "GitHub #1456:Log every admin view of customer data (not only grants). Add an access-history view. — fixed in #1466 (265c6a1)": "OPEN-3321"
+  "GitHub #1456:Log every admin view of customer data (not only grants). Add an access-history view. — fixed in #1466 (265c6a1)": "OPEN-3321",
+  "docs/FOR_YOU.md:21 Dec — #1466 Flo quality database changes: applied (done)": "OPEN-3322"
 }
