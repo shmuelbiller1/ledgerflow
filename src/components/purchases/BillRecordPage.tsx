@@ -162,23 +162,23 @@ export default function BillRecordPage({
     if (!approvalRecord) {
       if (rejectionReason) return t('billRecordPage.approvalNotice.thisBillWasRejected');
       if (bill.status !== 'pending') return null;
-      return t('billRecordPage.approvalNotice.waitingForApprovalA');
+      return t('billRecordPage.approvalNotice.waitingApprovalBillOverLimit');
     }
     const iso = approvalRecord.decidedAt || approvalRecord.requestedAt;
     const date = iso ? formatDate(iso.slice(0, 10)) : '—';
     const asked = approvalRecord.state === 'awaiting';
     const who = nameOf(asked ? approvalRecord.requestedBy : approvalRecord.decidedBy);
     const self = approvalRecord.selfApproved
-      ? (t('billRecordPage.self.approvedTheirOwnOnly'))
+      ? (t('billRecordPage.self.approvedTheirOwnOnlyApprover'))
       : '';
     if (asked) {
       const limit = formatCurrency(approvalRecord.thresholdCents, homeCurrency);
-      return t('billRecordPage.approvalNotice.waitingForApprovalOver', { limit: limit, who: who, date: date });
+      return t('billRecordPage.approvalNotice.waitingApprovalOverLimitAsked', { limit, who, date });
     }
     if (approvalRecord.state === 'approved') {
-      return t('billRecordPage.approvalNotice.approvedByOn', { who: who, date: date, self: self });
+      return t('billRecordPage.approvalNotice.approvedWhoDateSelf', { who, date, self });
     }
-    return t('billRecordPage.approvalNotice.rejectedByOn', { who: who, date: date, self: self });
+    return t('billRecordPage.approvalNotice.rejectedWhoDateSelf', { who, date, self });
   })();
   const canEdit = role !== 'viewer';
   // P-1: a bill held over the limit is decided here by whoever may decide it — the same people the bill
@@ -264,7 +264,7 @@ export default function BillRecordPage({
         className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-sm text-[var(--text)]">
         {approvalNotice}
         {rejectionReason && <span data-testid="bill-rejection-reason" className="block mt-1 font-semibold">
-          {t('billRecordPage.BillRecordPage.reason')}<bdi>{rejectionReason}</bdi>
+          {t('billRecordPage.billRejectionReason.reason')}<bdi>{rejectionReason}</bdi>
         </span>}
       </p>}{showDecision && <BillApprovalDecision billLabel={label} onDecide={decide} />}{claim?.state === 'submitted' && <p role="status" className="p-3 rounded-xl border border-[var(--warn-line)] dark:border-[var(--warn-line)] bg-[var(--warn-soft)] text-sm text-[var(--text)]">
         Expense claim awaiting approval. {decisionProblem(claim, role, actor) || 'Review it before the bill can be paid.'}

@@ -79,13 +79,16 @@ function loadArea(rootDir: string, area: string): AreaState {
   return { en, he, pairToId, added: [], newCount: 0, reusedCount: 0 };
 }
 
-function slugWords(text: string, maxWords = 4): string {
+const SLUG_STOP_WORDS = new Set(['a', 'an', 'the', 'of', 'to', 'for', 'on', 'in', 'at', 'with', 'and', 'or', 'by']);
+
+function slugWords(text: string, maxWords = 5): string {
   const words = text
-    .replace(/\{[^}]*\}/g, ' ')
+    .replace(/\{(\w+)\}/g, ' $1 ')
     .replace(/[^A-Za-z0-9 ]+/g, ' ')
     .trim()
     .split(/\s+/)
     .filter(Boolean)
+    .filter(word => !SLUG_STOP_WORDS.has(word.toLowerCase()))
     .slice(0, maxWords);
   if (!words.length) return '';
   return words
@@ -183,11 +186,34 @@ function pairFromDeclaration(node: ts.VariableDeclaration): LiteralPair | undefi
   return { en, he, decl: node, statement, name: node.name.text };
 }
 
+function camelFromWords(text: string): string {
+  const words = text.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  if (!words.length) return '';
+  return words.map((word, index) => {
+    const lower = word.toLowerCase();
+    return index === 0 ? lower : lower.charAt(0).toUpperCase() + lower.slice(1);
+  }).join('');
+}
+
 function nearestName(node: ts.Node): string {
+  const fallback = lowerFirst(fileBase(node.getSourceFile().fileName));
   let cur: ts.Node | undefined = node.parent;
   while (cur && !ts.isSourceFile(cur)) {
-    if (ts.isVariableDeclaration(cur) && ts.isIdentifier(cur.name)) return cur.name.text;
-    if ((ts.isFunctionDeclaration(cur) || ts.isFunctionExpression(cur)) && cur.name) return cur.name.text;
+    if (ts.isJsxElement(cur) || ts.isJsxSelfClosingElement(cur)) {
+      const attributes = ts.isJsxElement(cur) ? cur.openingElement.attributes : cur.attributes;
+      for (const prop of attributes.properties) {
+        if (ts.isJsxAttribute(prop) && prop.name.getText() === 'data-testid' && prop.initializer && ts.isStringLiteral(prop.initializer)) {
+          const testId = camelFromWords(prop.initializer.text);
+          if (testId) return testId;
+        }
+      }
+    }
+    if (ts.isVariableDeclaration(cur) && ts.isIdentifier(cur.name)) {
+      if (cur.name.text !== fallback) return cur.name.text;
+    }
+    if ((ts.isFunctionDeclaration(cur) || ts.isFunctionExpression(cur)) && cur.name) {
+      if (lowerFirst(cur.name.text) !== fallback) return cur.name.text;
+    }
     if (ts.isMethodDeclaration(cur) && ts.isIdentifier(cur.name)) return cur.name.text;
     if (ts.isPropertyAssignment(cur)) {
       const name = propertyNameText(cur);
@@ -195,7 +221,7 @@ function nearestName(node: ts.Node): string {
     }
     cur = cur.parent;
   }
-  return 'text';
+  return 'screen';
 }
 
 function fileBase(file: string): string {
@@ -354,12 +380,6 @@ function callText(tName: string, id: string, template: TemplateResult): string {
   return `${tName}('${id}', { ${entries} })`;
 }
 
-function languageSelector(cond: ts.Expression, sf: ts.SourceFile): string {
-  const polarity = languageCondition(cond, sf);
-  const condText = cond.getText(sf);
-  return polarity === 'heFalse' ? `(${condText} ? 'en' : 'he')` : `(${condText} ? 'he' : 'en')`;
-}
-
 function findComponentFunction(node: ts.Node): ts.FunctionLikeDeclaration | undefined {
   let cur: ts.Node | undefined = node.parent;
   while (cur && !ts.isSourceFile(cur)) {
@@ -508,42 +528,30 @@ function convertFile(
 
     const component = findComponentFunction(node);
     const useHook = component && component.body && ts.isBlock(component.body) && conditionUsesComponentLanguage(node.condition, component, sf);
-    let tName: string;
-    if (useHook && component) {
-      const compName = componentName(component);
-      let entry = hookByName.get(compName);
-      if (!entry) {
-        const bodyText = component.body!.getText(sf);
-        const existing = /\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*useArea\(/.exec(bodyText);
-        const name = existing ? existing[1] : /\b(?:const|let|var|function)\s+t\b/.test(bodyText) ? 'tr' : 't';
-        entry = { fn: component, name };
-        hookByName.set(compName, entry);
-        if (!existing) {
-          const body = component.body as ts.Block;
-          const braceStart = body.getStart(sf);
-          const lineStart = text.lastIndexOf('\n', braceStart) + 1;
-          const indent = (text.slice(lineStart, braceStart).match(/^\s*/) ?? [''])[0] + '  ';
-          edits.push({ start: braceStart + 1, end: braceStart + 1, text: `\n${indent}const ${name} = useArea(${area});` });
-        }
+    // A non-hook call would read the chosen column without downloading it, so a Hebrew reader would
+    // see English. Leave those expressions in the code and let the review list name them.
+    if (!useHook || !component) return false;
+    const compName = componentName(component);
+    let entry = hookByName.get(compName);
+    if (!entry) {
+      const bodyText = component.body!.getText(sf);
+      const existing = /\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*useArea\(/.exec(bodyText);
+      const name = existing ? existing[1] : /\b(?:const|let|var|function)\s+t\b/.test(bodyText) ? 'tr' : 't';
+      entry = { fn: component, name };
+      hookByName.set(compName, entry);
+      if (!existing) {
+        const body = component.body as ts.Block;
+        const braceStart = body.getStart(sf);
+        const lineStart = text.lastIndexOf('\n', braceStart) + 1;
+        const indent = (text.slice(lineStart, braceStart).match(/^\s*/) ?? [''])[0] + '  ';
+        edits.push({ start: braceStart + 1, end: braceStart + 1, text: `\n${indent}const ${name} = useArea(${area});` });
       }
-      tName = entry.name;
-    } else {
-      tName = area;
     }
+    const tName = entry.name;
 
     const candidateBase = `${lowerFirst(fileBase(file))}.${nearestName(node)}.${slugWords(enTemplate.template) || 'text'}`;
     const id = uniqueId(state, candidateBase, enTemplate.template, heTemplate.template);
-    const call = useHook ? callText(tName, id, heTemplate.values.length ? heTemplate : enTemplate) : callText(`${area}.t`, id, heTemplate.values.length ? heTemplate : enTemplate);
-    let replacement: string;
-    if (useHook) {
-      replacement = call;
-    } else {
-      const valuesArg = (heTemplate.values.length ? heTemplate.values : enTemplate.values);
-      const entries = valuesArg.map(v => `${v.name}: ${v.expr}`).join(', ');
-      replacement = entries
-        ? `${area}.t('${id}', { ${entries} }, ${languageSelector(node.condition, sf)})`
-        : `${area}.t('${id}', undefined, ${languageSelector(node.condition, sf)})`;
-    }
+    const replacement = callText(tName, id, heTemplate.values.length ? heTemplate : enTemplate);
     edits.push({ start: node.getStart(sf), end: node.getEnd(), text: replacement });
     convertedRanges.push({ start: node.getStart(sf), end: node.getEnd() });
     convertedExpressions++;
@@ -584,11 +592,10 @@ function convertFile(
 
   // Source replacements and hook inserts use the original file's offsets; imports are added last.
   const needsHook = hookByName.size > 0;
-  const needsAreaModule = convertedExpressions > 0 && !needsHook;
   let mutableText = text;
   if (convertedExpressions > 0 || edits.length > 0) {
     const withoutImports = applyEdits(text, edits);
-    mutableText = addImportLinesOnly(withoutImports, file, rootDir, area, needsHook, needsAreaModule);
+    mutableText = addImportLinesOnly(withoutImports, file, rootDir, area, needsHook);
   }
 
   const changed = mutableText !== text;
@@ -613,15 +620,12 @@ function addImportLinesOnly(
   file: string,
   rootDir: string,
   area: string,
-  needsHook: boolean,
-  needsAreaModule: boolean
+  needsHook: boolean
 ): string {
   let out = text;
   if (needsHook) {
     const useAreaImport = relativeImport(file, rootDir, 'src/locales/useArea.ts').replace(/\.ts$/, '');
     out = addImport(out, `import { useArea } from '${useAreaImport}';`, /from ['"][^'"]*locales\/useArea['"]/);
-  }
-  if (needsHook || needsAreaModule) {
     const areaImport = relativeImport(file, rootDir, path.join('src', 'locales', 'areas', `${area}.ts`).replace(/\.ts$/, ''));
     out = addImport(out, `import { ${area} } from '${areaImport}';`, new RegExp(`from ['"][^'"]*locales/areas/${area}['"]`));
   }

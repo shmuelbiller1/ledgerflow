@@ -28,6 +28,10 @@ describe('i18n:convert', () => {
         '  return <div>{label}{msg}<span>טקסט בלבד</span>{/* הערה */}<input id="שם" /></div>;',
         '}',
         '',
+        'export function helper(language: string) {',
+        "  return language === 'he' ? 'עזרה' : 'Help';",
+        '}',
+        '',
       ].join('\n');
       fs.writeFileSync(component, source);
 
@@ -54,6 +58,7 @@ describe('i18n:convert', () => {
       assert.match(converted, /טקסט בלבד/, 'Hebrew-only text is never rewritten');
       assert.match(converted, /\/\* הערה \*\//, 'Hebrew in comments is never touched');
       assert.match(converted, /id="שם"/, 'a Hebrew key or id is never touched');
+      assert.match(converted, /language === 'he' \? 'עזרה' : 'Help'/, 'a helper without useArea stays untouched: area.t would not load the column');
 
       const reviewCsv = fs.readFileSync(path.join(dir, 'i18n-review/demo.csv'), 'utf8');
       const rows = reviewCsv.trim().split('\n').slice(1).map(line => line.split(','));
