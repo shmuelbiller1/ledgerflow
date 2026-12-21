@@ -40,6 +40,10 @@ async function look(locator: Locator): Promise<ControlLook> {
   });
 }
 
+async function settled(locator: Locator): Promise<void> {
+  await locator.evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => undefined))));
+}
+
 test.describe.configure({ mode: 'parallel' });
 
 for (const viewport of VIEWPORTS) {
@@ -60,9 +64,11 @@ for (const viewport of VIEWPORTS) {
       const appearance = sections.getByRole('button', { name: 'Appearance & Display' });
       const team = sections.getByRole('button', { name: 'Team & Invites' });
       await expect(appearance).toBeVisible({ timeout: 20_000 });
+      await appearance.click();
       await expect(appearance).toHaveAttribute('aria-current', 'page');
       await expect(appearance).toHaveClass(/option-state/);
       await expect(team).not.toHaveAttribute('aria-current', 'page');
+      await settled(appearance);
 
       const selected = await look(appearance);
       const unselected = await look(team);
@@ -105,9 +111,12 @@ for (const viewport of VIEWPORTS) {
       await team.click();
       await expect(team).toHaveAttribute('aria-current', 'page');
       await expect(appearance).not.toHaveAttribute('aria-current', 'page');
+      await settled(team);
+      await settled(appearance);
       await expect.poll(async () => (await look(team)).fontWeight).toBe('600');
       expect((await look(appearance)).fontWeight).not.toBe('600');
       await appearance.click();
+      await settled(appearance);
 
       // An icon-only control toggles aria-pressed without changing its 44px box.
       const pin = page.getByRole('button', { name: 'Pin this page' });
@@ -118,6 +127,7 @@ for (const viewport of VIEWPORTS) {
       await pin.click();
       const unpin = page.getByRole('button', { name: 'Unpin this page' });
       await expect(unpin).toHaveAttribute('aria-pressed', 'true');
+      await settled(unpin);
       const pinnedLook = await look(unpin);
       expect(pinnedLook.fontWeight).toBe('600');
       expect(pinnedLook.borderColor).not.toBe(unselected.borderColor);
@@ -186,7 +196,10 @@ test('Text size presets scale the app without horizontal overflow at phone and d
   await page.goto('/#settings', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
   const sections = page.getByRole('navigation', { name: 'Settings sections' });
-  const xlarge = sections.getByRole('button', { name: /Extra Large\s*130%/ });
+  await sections.getByRole('button', { name: 'Appearance & Display' }).click();
+  const panel = page.locator('[data-settings-section="appearance"]');
+  await expect(panel).toBeVisible({ timeout: 30_000 });
+  const xlarge = panel.getByRole('button', { name: /Extra Large\s*130%/ });
   await expect(xlarge).toBeVisible({ timeout: 20_000 });
 
   await xlarge.click();
@@ -209,11 +222,13 @@ test('Text size presets scale the app without horizontal overflow at phone and d
 
   await page.goto('/#settings', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('navigation', { name: 'Settings sections' })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: /Small\s*90%/ }).click();
+  const presets = page.locator('[data-settings-section="appearance"]');
+  await expect(presets).toBeVisible({ timeout: 30_000 });
+  await presets.getByRole('button', { name: /Small\s*90%/ }).click();
   await expect.poll(() => page.evaluate(() => document.documentElement.style.fontSize)).toBe('90%');
   const smallRoot = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   expect(Math.abs(smallRoot - 14.4)).toBeLessThan(0.25);
-  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: /Normal\s*100%/ }).click();
+  await presets.getByRole('button', { name: /Normal\s*100%/ }).click();
   await expect.poll(() => page.evaluate(() => document.documentElement.style.fontSize)).toBe('100%');
 });
 
@@ -222,6 +237,8 @@ test('High contrast preference applies stronger tokens and a 3px keyboard ring i
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto('/#settings', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#main-content').getByRole('heading').first()).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Appearance & Display' }).click();
+  await expect(page.locator('[data-settings-section="appearance"]')).toBeVisible({ timeout: 30_000 });
   const root = page.locator('html');
   const tokens = () => page.evaluate(() => {
     const style = getComputedStyle(document.documentElement);

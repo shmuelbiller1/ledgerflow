@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { installFinalQueueBooks } from './finalQueueBooks';
 import { scrollBoxProblems } from './phoneGeometry';
 
