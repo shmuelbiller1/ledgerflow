@@ -27,7 +27,7 @@ const PER_MONTH: Record<string, number> = { monthly: 1, quarterly: 1 / 3, yearly
 
 /**
  * The one value a budget's label means, as a comparable key — or null when it is a shared name. Then the budget is
- * credited to none of the values sharing it (AI #1 on #1349: a budget saved as "House 1", P1's name and P3's alias,
+ * credited to none of the values sharing it (AI #1 on #1349: a budget saved as "North", P1's name and P3's alias,
  * was P1's budget and variance), and the report lists it as not attributed (unattributedBudgets).
  */
 export function budgetValueKey(raw: string, dimensionId: string, nodes: readonly DimensionNode[] = []): string | null {

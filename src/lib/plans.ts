@@ -86,7 +86,7 @@ export const PLANS: Plan[] = [
   },
   {
     id: 'growth', name: 'Growth', monthlyUsd: 29,
-    description: 'For active businesses, landlords and boutique bookkeepers',
+    description: 'For active businesses, growing teams and boutique bookkeepers',
     limits: {
       transactions: null,
       entities: 1,

@@ -25,7 +25,7 @@ export interface AskFilter {
   label?: { dimensionId: string; value: string };
   /**
    * RCC-1: every label the question names, as one filter (labelExpression.ts text form): values of different labels
-   * must all hold ("House 1 on the Roof job"), a value with values beneath it takes them in, and a value after
+   * must all hold ("North branch on the Website job"), a value with values beneath it takes them in, and a value after
    * "excluding" is left out. Two values of the same label are never guessed at: the reading asks instead.
    */
   labels?: string;
@@ -99,7 +99,7 @@ export function readPeriod(text: string, today: string, fiscalYearStartMonth = 1
   return { startDate: b.startDate, endDate: today, said: `this ${calendar ? '' : 'fiscal '}year so far (${b.startDate} to ${today}), as no period was named` };
 }
 
-/** Words that may join the values an exclusion lists ("excluding House 2 and House 3"); anything else ends the list. */
+/** Words that may join the values an exclusion lists ("excluding South and East"); anything else ends the list. */
 /** "or" between two labels' values (English and Hebrew): either one, which a label filter cannot say. */
 const OR_WORDS = new Set(['or', 'either', 'או']);
 const EXCLUSION_LIST_WORDS = new Set(['and', 'or', 'nor', 'the', 'both', 'either', 'או', 'ו']);
@@ -147,9 +147,9 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
   }
   // in the order the question names them, so the same question always gives the same filter
   hits.sort((a, b) => a.at - b.at);
-  // Codex P2 on #1349: "excluding" leaves out what it names — the values right after it ("excluding House 2 and
-  // House 3"). A value further on, past other words ("Utilities excluding Water at House 1"), may be where the
-  // question is asked or part of what is left out (House 1's water), so it is asked, never read as an exclusion.
+  // Codex P2 on #1349: "excluding" leaves out what it names — the values right after it ("excluding South and
+  // East"). A value further on, past other words ("Utilities excluding Water at North"), may be where the
+  // question is asked or part of what is left out (North's water), so it is asked, never read as an exclusion.
   const strayAfterCut = cutAt === null ? undefined : hits.find(h => h.exclude
     && left.slice(cutAt.end, h.at).split(/[\s,&]+/).some(w => w && !EXCLUSION_LIST_WORDS.has(w)));
   if (hits.length) {
@@ -163,7 +163,7 @@ export function readQuestion(text: string, ctx: { accounts: ChartAccount[]; dime
       byDim.set(h.node.dimensionId, g);
     }
     const clash = [...byDim.entries()].find(([, g]) => g.include.length > 1);
-    // Codex P2 on #1349: "House 1 or Roof job" joins two labels with "or": either one. A filter can only say both
+    // Codex P2 on #1349: "North or Website job" joins two labels with "or": either one. A filter can only say both
     // (an entry carrying each), so it is asked, never answered as "and" (that gave 2,000 for 12,000)
     const includedHits = hits.filter(h => !h.exclude);
     const eitherOr = includedHits.findIndex((h, i) => i > 0 && h.node.dimensionId !== includedHits[i - 1].node.dimensionId
