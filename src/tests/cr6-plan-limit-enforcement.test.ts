@@ -417,6 +417,24 @@ test('CR6 payment volume: an unknown payout outcome is counted and its retry is 
   assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 1_100_000, 'the retried payout is counted once, not twice');
 });
 
+test('CR6 payment volume: a rejected retry keeps an unknown payout outcome counted until reconciled', async () => {
+  const db = new MemoryDb();
+  const ws = 'ws_payout_unknown_reject_cr6';
+  const { call } = payoutRunFixture(db, ws, 'op-unknown-reject');
+  const lostResponse = { transfers: { create: async () => { throw new Error('socket hang up'); } } };
+  const first = await call(lostResponse);
+  assert.equal(first.status, 200, JSON.stringify(first.payload));
+  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000);
+
+  const rejected = Object.assign(new Error('Transfer rejected by processor'), { type: 'StripeInvalidRequestError', statusCode: 400 });
+  const retry = await call({ transfers: { create: async () => { throw rejected; } } });
+  assert.equal(retry.status, 200, JSON.stringify(retry.payload));
+  assert.equal((retry.payload.failed as Array<unknown>).length, 1);
+  const stored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
+  assert.equal(stored?.data.payoutTransferStatus, 'unknown', 'a rejected retry does not turn an unknown outcome into a confirmed failure');
+  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'the possibly successful transfer stays counted');
+});
+
 test('CR6 payment volume: a payout whose reference write fails is counted as unknown and recovers on retry', async () => {
   const db = new MemoryDb();
   const ws = 'ws_payout_ref_write_cr6';

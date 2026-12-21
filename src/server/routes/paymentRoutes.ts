@@ -347,9 +347,15 @@ export async function handlePayoutRun(
         };
         const sendTransfer = async (paymentId: string, currency: string, destination: string, metadataVersion: unknown) => {
           const paymentRef = db.collection('payments').doc(paymentId);
+          const previousSnap = await paymentRef.get();
+          const previousStatus = previousSnap.exists && previousSnap.data()
+            ? String((previousSnap.data() as Record<string, unknown>).payoutTransferStatus || '')
+            : '';
+          const preserveUnknown = previousStatus === 'unknown';
           // Count it from the moment the request can reach Stripe. If the response or the reference
-          // write is lost, this pending/unknown marker keeps the transfer in monthly usage.
-          await paymentRef.update({ payoutTransferStatus: 'pending' });
+          // write is lost, this pending/unknown marker keeps the transfer in monthly usage. An
+          // existing unknown outcome stays unknown until a retry actually reconciles it.
+          if (!preserveUnknown) await paymentRef.update({ payoutTransferStatus: 'pending' });
           let transfer: { id: string };
           try {
             transfer = await stripe.transfers.create({
@@ -368,7 +374,7 @@ export async function handlePayoutRun(
             }, { idempotencyKey: `payout_${workspaceId}_${item.operationId}`.slice(0, 255) });
           } catch (transferErr) {
             await paymentRef.update({
-              payoutTransferStatus: confirmedTransferFailure(transferErr) ? 'failed' : 'unknown',
+              payoutTransferStatus: preserveUnknown || !confirmedTransferFailure(transferErr) ? 'unknown' : 'failed',
             }).catch(() => undefined);
             throw transferErr;
           }
