@@ -44,6 +44,7 @@ const SETUP_STRINGS = {
   'setup.blueprint.heading': { en: 'Multi-entity starting point (optional)', he: 'נקודת פתיחה לריבוי ישויות (אופציונלי)' },
   'setup.blueprint.legend': { en: 'Adds reporting labels and sample values for a multi-entity workspace. Existing labels and values stay; nothing is posted.', he: 'מוסיף תגיות דיווח וערכי דוגמה לסביבת עבודה עם כמה ישויות. תגיות וערכים קיימים נשמרים; דבר אינו נרשם.' },
   'setup.blueprint.none': { en: 'No multi-entity preset', he: 'ללא תבנית ריבוי ישויות' },
+  'setup.blueprint.suffix': { en: 'preset', he: 'תבנית' },
   'setup.blueprint.axes': { en: 'Labels', he: 'תגיות' },
   'setup.blueprint.values': { en: 'Sample values to replace', he: 'ערכי דוגמה להחלפה' },
   'setup.blueprint.taxNote': { en: 'The preset does not create tax registrations, tax profiles or legal identities. Add each entity’s real details in Settings before posting.', he: 'התבנית אינה יוצרת רישומי מס, פרופילי מס או זהויות משפטיות. הוסיפו את הפרטים האמיתיים של כל ישות בהגדרות לפני הרישום.' },
