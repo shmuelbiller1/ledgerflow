@@ -110,7 +110,7 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   STORAGE_CAPACITY_EXCEEDED: {
     en: { title: 'This plan’s storage limit is reached', remedy: 'Remove old files, or an owner can choose a larger plan in Settings → Billing.' },
     he: { title: 'הגעתם למגבלת האחסון במנוי', remedy: 'יש להסיר קבצים ישנים, או שבעל העסק יבחר מנוי גדול יותר בהגדרות ← חיוב.' } },
-  PAYMENT_VOLUME_CAPACITY_EXCEEDED: {
+  PAYMENT_VOLUME_CAPACITY_EXCEEDED: { keepsServerWords: true,
     en: { title: 'This plan’s monthly payment limit is reached', remedy: 'An owner can choose a larger plan in Settings → Billing. If this payment fits within the monthly allowance, try again next month.' },
     he: { title: 'הגעתם למגבלת התשלומים החודשית במנוי', remedy: 'בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב. אם התשלום הזה נכנס למגבלה החודשית, אפשר לנסות שוב בחודש הבא.' } },
   CONNECTION_IDENTITY_MISMATCH: {

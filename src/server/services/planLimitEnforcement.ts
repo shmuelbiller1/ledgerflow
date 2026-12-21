@@ -191,9 +191,17 @@ export async function assertEntityCapacity(
   }
 }
 
-/** Processor-backed payments only: online invoice checkout and vendor payouts, not ordinary accounting rows. */
+/**
+ * Processor-backed payments only: settled online invoice checkout and issued vendor payouts, not
+ * ordinary accounting rows. Provenance is server-owned: checkout rows get `stripeSessionId` from
+ * the verified webhook, and payout rows get `payoutTransferMetadataVersion` only from the payout
+ * route's server authorization, plus a transfer reference once Stripe issued it.
+ */
 function isOnlinePayment(data: WsData): boolean {
-  if (data.paymentMethod === 'vendor_payout') return true;
+  const payoutRef = typeof data.reference === 'string' && data.reference.length > 0
+    ? data.reference
+    : (typeof data.referenceNumber === 'string' ? data.referenceNumber : '');
+  if (data.payoutTransferMetadataVersion === 1 && payoutRef.length > 0) return true;
   const metadata = data.metadata && typeof data.metadata === 'object' && !Array.isArray(data.metadata)
     ? data.metadata as WsData
     : undefined;

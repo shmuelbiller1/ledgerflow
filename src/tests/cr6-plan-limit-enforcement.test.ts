@@ -230,9 +230,11 @@ test('CR6 entities: workspace.create enforces owned-workspace allowance, exclude
   assert.equal(scopedBlocked.status, 402);
   assert.equal(scopedBlocked.code, 'ENTITY_CAPACITY_EXCEEDED');
 
-  // A legacy unscoped bypass still waives the gate, even alongside a scoped grant.
+  // A legacy unscoped bypass still waives the gate, even alongside an active scoped grant and
+  // the grant-backed mirror fields (so workspaceGrantState reads the grant instead of returning early).
   scopedDb.seed('workspaces/ws_scoped', {
-    id: 'ws_scoped', uid: owner.uid, name: 'Scoped', currency: 'USD', plan: 'free', bypassBilling: true,
+    id: 'ws_scoped', uid: owner.uid, name: 'Scoped', currency: 'USD', plan: 'free',
+    bypassBilling: true, bypassBillingGrantId: 'grant_scoped', legacyBypassBilling: true,
   });
   const legacyAllowed = await executeCommand(fakeRequest(owner, { input }), captureResponse().response,
     { definition: workspaceCreateCommand, workspaceId: '', input }, runnerDependencies(scopedDb));
@@ -252,6 +254,8 @@ test('CR6 payment volume: sums current UTC month non-void payments inside the ex
   db.seed('payments/p4', { workspaceId: ws, status: 'posted', amountCents: 500_000, paymentDate: previous, paymentMethod: 'vendor_payout' });
   // Ordinary accounting payments (cash, checks, manual cards) do not use the online allowance.
   db.seed('payments/p5', { workspaceId: ws, status: 'posted', amountCents: 900_000, paymentDate: `${month}-13`, paymentMethod: 'cash' });
+  // A manual payment cannot borrow the payout method label without server provenance and a transfer reference.
+  db.seed('payments/p6', { workspaceId: ws, status: 'posted', amountCents: 900_000, paymentDate: `${month}-14`, paymentMethod: 'vendor_payout' });
 
   assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 400_000);
   await assert.doesNotReject(() => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'USD' }, 600_000));
@@ -270,7 +274,7 @@ test('CR6 payment volume: vendor payout run refuses with 402 before calling Stri
   const ws = 'ws_payout_cr6';
   seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
   const month = new Date().toISOString().slice(0, 7);
-  db.seed('payments/spent', { workspaceId: ws, status: 'posted', paymentMethod: 'vendor_payout', amountCents: 900_000, paymentDate: `${month}-02` });
+  db.seed('payments/spent', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_spent', amountCents: 900_000, paymentDate: `${month}-02` });
   const req = {
     user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
     body: {
@@ -294,9 +298,9 @@ test('CR6 payment volume: retrying a committed payout operation does not count i
   const month = new Date().toISOString().slice(0, 7);
   const op = 'op-retry';
   const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
-  db.seed('payments/spent', { workspaceId: ws, status: 'posted', paymentMethod: 'vendor_payout', amountCents: 700_000, paymentDate: `${month}-02`, currency: 'USD' });
+  db.seed('payments/spent', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_spent', amountCents: 700_000, paymentDate: `${month}-02`, currency: 'USD' });
   db.seed('payments/p_committed', {
-    id: 'p_committed', workspaceId: ws, status: 'posted', paymentMethod: 'vendor_payout', amountCents: 200_000,
+    id: 'p_committed', workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, amountCents: 200_000,
     paymentDate: `${month}-03`, currency: 'USD', referenceNumber: 'tr_existing',
   });
   const effectiveDate = getDateInTimezoneISO(new Date(), undefined);
@@ -326,6 +330,44 @@ test('CR6 payment volume: retrying a committed payout operation does not count i
   assert.equal((body.completed as Array<unknown>).length, 1);
   assert.equal((body.failed as Array<unknown>).length, 0);
   assert.equal(transferCalls, 0, 'the committed transfer is replayed, not sent again');
+});
+
+test('CR6 payment volume: a failed payout transfer is not counted until its transfer reference exists', async () => {
+  const db = new MemoryDb();
+  const ws = 'ws_payout_fail_cr6';
+  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
+  db.seed('vendors/v1', { id: 'v1', workspaceId: ws, name: 'Vendor', stripeConnectAccountId: 'acct_connect_1', createdAt: '2026-12-01T00:00:00.000Z' });
+  db.seed('chartAccounts/cash-1', { id: 'cash-1', workspaceId: ws, name: 'Cash', type: 'asset', category: 'Cash', code: '1010', currency: 'USD', status: 'active', isActive: true });
+  db.seed('chartAccounts/ap-1', { id: 'ap-1', workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', status: 'active', isActive: true });
+  db.seed('bills/bill-1', {
+    id: 'bill-1', workspaceId: ws, vendorId: 'v1', vendorName: 'Vendor', number: 'BIL-1', date: '2026-12-01', dueDate: '2027-01-01',
+    status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
+  });
+  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
+  const body = {
+    workspaceId: ws, cashAccountId: 'cash-1',
+    payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: 'op-fail', allocations }],
+  };
+  const req = {
+    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
+    body,
+  } as never;
+  const call = async (stripe: { transfers: { create: () => Promise<{ id: string }> } }) => {
+    let status = 0;
+    let payload: Record<string, unknown> = {};
+    const res = { status(code: number) { status = code; return this; }, json(data: Record<string, unknown>) { status = status || 200; payload = data; return this; } } as never;
+    await handlePayoutRun(req, res, { db: db as never, stripe: stripe as never });
+    return { status, payload };
+  };
+  const first = await call({ transfers: { create: async () => { throw new Error('Transfer rejected by processor'); } } });
+  assert.equal(first.status, 200, JSON.stringify(first.payload));
+  assert.equal((first.payload.failed as Array<{ message: string }>)[0]?.message.includes('Transfer rejected'), true);
+  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 0, 'a payout without an issued transfer reference is not counted');
+
+  const retry = await call({ transfers: { create: async () => ({ id: 'tr_retry_ok' }) } });
+  assert.equal(retry.status, 200, JSON.stringify(retry.payload));
+  assert.equal((retry.payload.completed as Array<{ payoutReference: string }>)[0]?.payoutReference, 'tr_retry_ok');
+  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'the issued transfer is counted after recovery');
 });
 
 test('CR6 storage helper refuses direct over-cap writes inside a transaction with a clear message', async () => {
