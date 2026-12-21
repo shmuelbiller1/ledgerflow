@@ -203,17 +203,38 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
     assert.strictEqual(clientRes.jsonBody.code, 'FIRM_CLIENT_CAPACITY_EXCEEDED');
     assert.strictEqual(clientNext, false);
 
+    // CR5: Free has 1 seat on every entry point. The creator occupies it, so the workspace cannot
+    // add a second member and the refusal reports the same 1/1 limit the screens show.
+    const emptyQuery = (): Record<string, unknown> => ({ where: emptyQuery, get: async () => ({ docs: [] }) });
+    const freeSeats = (plan: string, members: string[]) => ({
+      collection: (name: string) => name === 'workspaces'
+        ? { doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan, uid: 'owner-1', members }) }) }) }
+        : { where: emptyQuery },
+    });
     const seatRes = makeRes();
     let seatNext = false;
-    await requirePlanCapacity('seats', {
-      collection: () => ({
-        doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan: 'free', members: ['user-1'] }) }) }),
-      }),
-    })({ params: { workspaceId: 'ws-seat-cap-test' } } as unknown as Request, seatRes, () => {
-      seatNext = true;
-    });
+    await requirePlanCapacity('seats', freeSeats('free', []))(
+      { params: { workspaceId: 'ws-seat-cap-test' } } as unknown as Request, seatRes, () => {
+        seatNext = true;
+      },
+    );
     assert.strictEqual(seatRes.statusCode, 402);
     assert.strictEqual(seatRes.jsonBody.code, 'SEAT_CAPACITY_EXCEEDED');
+    assert.strictEqual(seatRes.jsonBody.cap, 1, 'Free has 1 seat, not 5');
+    assert.strictEqual(seatRes.jsonBody.current, 1, 'the owner fills the only Free seat');
     assert.strictEqual(seatNext, false);
+
+    // Paid plans keep their current numbers: Growth has 5 seats and refuses the sixth person.
+    const growthRes = makeRes();
+    let growthNext = false;
+    await requirePlanCapacity('seats', freeSeats('growth', ['user-1', 'user-2', 'user-3', 'user-4']))(
+      { params: { workspaceId: 'ws-seat-cap-growth' } } as unknown as Request, growthRes, () => {
+        growthNext = true;
+      },
+    );
+    assert.strictEqual(growthRes.statusCode, 402);
+    assert.strictEqual(growthRes.jsonBody.cap, 5, 'Growth keeps 5 seats');
+    assert.strictEqual(growthRes.jsonBody.current, 5);
+    assert.strictEqual(growthNext, false);
   });
 });

@@ -12,6 +12,7 @@ import { Labelled } from '../ui/Labelled';
 
 import { SystemUsersPanel } from './SystemUsersPanel';
 import { GrantManagementPanel } from './GrantManagementPanel';
+import { AdminOperationsPanel } from './AdminOperationsPanel';
 import { SystemTelemetryPanel } from './SystemTelemetryPanel';
 import { WorkspacePolicyDialog } from './WorkspacePolicyDialog';
 import { StressTestPanel } from './StressTestPanel';
@@ -141,6 +142,7 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
           ) : activeMainTab === 'users' ? (
             <>
               <GrantManagementPanel />
+              <AdminOperationsPanel />
               <SystemUsersPanel model={model} />
             </>
           ) : loading && !telemetry ? (

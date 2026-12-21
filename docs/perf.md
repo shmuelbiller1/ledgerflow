@@ -261,6 +261,20 @@ These are two sequential observations per synthetic fixture, local Node v22 and 
 
 These are single runs, Node v22 and disposable PostgreSQL 17.7 on x86-64, with injected identity, USD only, one workspace and one request at a time. Helper generation excludes database inserts; report times exclude setup and cleanup. Trial balance precedes the pivot and can warm database/OS caches; application cache is invalidated. Node-only CPU and RSS snapshots are emitted, not peak or DB resources. Two 5,000-entry fixture deletes logged 10.5 and 11.4 seconds, outside reported request times and not a production deletion benchmark. The harness checks its fixture was removed. These numbers do not establish real posting behavior, concurrency, hosted capacity, representative costs or percentiles, and they justify no new limit.
 
+## CR10 synthesis: what the saved benchmark evidence supports (collated for #1423)
+
+All CR10 runs above are local, disposable synthetic fixtures (PostgreSQL 17.7, Node 22, 2–4 GiB host, injected identities). They are not hosted percentiles, production user capacities or provider costs, and they do not set a workload limit.
+
+| Area | Best local observations saved | Still missing before a limit or queue decision |
+|---|---|---|
+| P&L / report reads | 10k entries: 313–374 ms single; 100k lines: 5,635 ms single, 10,979 ms wall at four concurrent requests | Hosted provider tier, 10/50/100/500-user staged runs, p95/p99, mixed workspaces, error rates and DB/Vercel resource telemetry |
+| Label pivots | 1,000 values / 10k entries: ~278–455 ms single; 10,000 values: 1,678 ms; 50k/100k entries: 5,682/11,993 ms; 4-axis aligned fixtures checked every column | True industry-equivalent business workloads, hierarchical/self-balancing postings, concurrency beyond one for large pivots, query plans and provider cost |
+| Writes and imports | 160 entries: 493 ms serial / 542 ms wall at 4; 160 customers: 204 ms serial / 380 ms wall at 4; replay and rejection checks passed | Large files, transaction imports, long mixed runs, hosted auth/network and safe throughput ceilings |
+| Close / tax | Hard close 10k/20k entries: 193/303 ms; tax preview 10k/20k invoices: 69–188 ms | Complex multi-account/multi-jurisdiction fixtures, concurrent close/tax load, real filing validation and hosted cost |
+| Self-balancing-generated lines | 5k entries / 1k values: helper 54 ms, trial balance 149 ms, pivot 229 ms (seeded directly) | Actual posting path, hierarchy, mixed axes and concurrency |
+
+What this supports today: keep reports complete and untruncated; measure query plans and consider report caching/coalescing and pagination for large books; define explicit refusal/queue behaviour only after hosted measurements. It does **not** justify a production concurrency cap, report-size limit, fair-scheduling policy or overage price. The full evidence-based pricing worksheet that uses these observations is [`docs/COST_AND_PRICING_MODEL.md`](COST_AND_PRICING_MODEL.md).
+
 ## F-6 and R-5 timing gates under shared CI load (20 Dec 2026)
 
 Both timing gates previously failed once on a shared GitHub runner when another parallel job paused the
@@ -279,3 +293,65 @@ up-to-three mounts. A real regression exceeds the budget in every sample.
 
 Neither change raises the budget or weakens the regression signal: the ceiling remains the product
 budget multiplied by the documented CI allowance, and the evidence is attached/printed per run.
+
+## CR10 large-report benchmark — 21 Dec 2026 local run
+
+This run repeats the large-report cases with the existing harness on a new disposable local host.
+**Environment:** portable PostgreSQL **17.2** (zonky embedded binary extracted under `/tmp`), Node
+**v24.22.1**, Linux x86-64, **15,988 MiB RAM** visible, no remote network; test migrations applied
+with `npm run db:test-setup`; synthetic fixture and injected test identity; each run creates and
+removes its own random workspace. This host has more memory than the 2–4 GiB hosts used in the
+earlier notes, so timings are **not** a before/after trend. Exact setup outside the repository:
+`initdb -D /tmp/pgport/data -U postgres -A trust --no-locale -E UTF8`, start on
+`127.0.0.1:55432`, create database `lf_test`, then
+`LF_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/lf_test NODE_ENV=test npx tsx scripts/db-test.ts setup`.
+
+Every response checked exact totals ($10,000 per entry), every pivot column, balanced trial figures
+where applicable and no errors. Raw JSON lines were printed by the harness (fields: `report`,
+`axis`, `axisCount`, `axisPattern`, `populatedCombinations`, `workspaceUnits`, `entries`,
+`concurrency`, `runs`, `wallMs`, `requestMs`, `processResources`, plus p50/p95/p99 only when a
+sample has at least 20 observations). Node CPU and RSS are process snapshots around each burst;
+they exclude PostgreSQL and are not peak memory.
+
+```bash
+export NODE_ENV=test LF_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55432/lf_test
+CR10_RUNS=3 CR10_AXIS=custom npx tsx perf/cr10-report-benchmark.ts 1000 10000 10
+CR10_REPORT=label CR10_RUNS=3 CR10_AXIS=custom npx tsx perf/cr10-report-benchmark.ts 1000 10000 4
+CR10_REPORT=label CR10_AXIS=custom npx tsx perf/cr10-report-benchmark.ts 10000 10000 1
+CR10_REPORT=label CR10_AXIS=custom CR10_AXIS_COUNT=4 CR10_AXIS_PATTERN=independent npx tsx perf/cr10-report-benchmark.ts 1000 10000 1
+npx tsx perf/cr10-report-benchmark.ts 2000 50000 4
+CR10_REPORT=label CR10_AXIS=custom npx tsx perf/cr10-report-benchmark.ts 1000 50000 1
+CR10_REPORT=label CR10_AXIS=custom CR10_AXIS_COUNT=4 CR10_AXIS_PATTERN=independent npx tsx perf/cr10-report-benchmark.ts 1000 50000 1
+```
+
+| Case (cold report cache per burst) | Concurrency | Runs | Wall time per burst | Request observations / percentiles |
+|---|---:|---:|---|---|
+| P&L, 1,000 units / 10,000 entries / 20,000 lines, custom axis | 1 | 3 | 275, 218, 210 ms | 274, 218, 210 ms |
+| same | 4 | 3 | 345, 314, 332 ms | 296–344 ms |
+| same | 8 | 3 | 589, 590, 637 ms | p50 577 / p95 637 / p99 637 ms (24 obs) |
+| same | 10 | 3 | 731, 722, 823 ms | p50 716 / p95 822 / p99 823 ms (30 obs) |
+| Profit-by-label, 1,000 populated values / 10,000 entries, custom axis | 1 | 3 | 306, 251, 247 ms | 306, 251, 247 ms |
+| same | 4 | 3 | 391, 392, 403 ms | 293–403 ms |
+| Profit-by-label, 10,000 populated values / 10,000 entries | 1 | 1 | 495 ms | 495 ms; every unique column and total checked |
+| Profit-by-label, 4 independent axes, 1,000 primary values / 10,000 entries / 10,000 distinct coordinate maps | 1 | 1 | 261 ms (primary pivot; all auxiliary pivots verified first) | 261 ms |
+| P&L, 2,000 units / 50,000 entries / 100,000 lines | 1 | 1 | 4,010 ms | 4,010 ms |
+| same | 4 | 1 | 4,585 ms | 4,413, 4,499, 4,584, 4,558 ms |
+| Profit-by-label, 1,000 values / 50,000 entries / 100,000 lines | 1 | 1 | 4,220 ms | 4,220 ms; all 1,000 columns and $5m total checked |
+| Profit-by-label, 4 independent axes, 1,000 primary values / 50,000 entries / 50,000 distinct coordinate maps | 1 | 1 | 527 ms (primary pivot; auxiliaries verified first) | 527 ms; all columns and $5m total checked |
+
+Node process resource snapshots: P&L 10k-entry run RSS rose across the measured bursts from
+174,039,040 to 592,998,400 bytes; the 50k-entry P&L burst went 173,649,920→300,253,184 bytes at
+concurrency 1 and 300,253,184→449,990,656 bytes at concurrency 4 (user CPU 530 ms / 1,451 ms).
+The 1,000-value / 50k-entry label pivot went 170,917,888→327,966,720 bytes (user CPU 645 ms);
+the 4-axis 50k-entry run started at 695,308,288 and ended at 724,656,128 bytes (user CPU 460 ms).
+The 50k-entry seed SQL itself took about 4 s and teardown about 20–27 s per run, outside report
+timing. The 10,000-value pivot at 50,000 entries is refused by the harness safety rule (>1,000
+values with >10,000 entries); no truncation was accepted.
+
+**What this adds and what it does not prove:** the large cases stayed complete and returned correct
+values at every level measured. The 4-axis primary pivot measured here is fast because auxiliary
+verification reads precede the timed request and may warm database/OS caches; the 50k-entry runs
+are one burst each and cannot support tail percentiles. This still does **not** measure hosted
+provider tiers, 10/50/100/500 simultaneous realistic users, mixed workspaces, hierarchical or
+self-balancing entries, tax/close/post/import at the same time, DB CPU/RAM/connections/WAL/egress or
+cost. No capacity limit, queue or pricing conclusion follows; see `docs/COST_AND_PRICING_MODEL.md`.

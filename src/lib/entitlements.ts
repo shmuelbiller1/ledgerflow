@@ -73,6 +73,8 @@ export interface PlatformGrantRecord {
   reason: string;
   /** Tester purpose / cohort note (E7); optional, never a substitute for `reason`. */
   purpose?: string;
+  /** Explicit AI credits the admin chose for the grant month (B3). No price or cost policy is implied. */
+  aiCredits?: number;
   grantedBy: PlatformGrantActor;
   grantedAt: string;
   /** ISO timestamp, or null for a grant with no expiry. */
@@ -81,6 +83,26 @@ export interface PlatformGrantRecord {
   revokedAt?: string | null;
   revokedBy?: PlatformGrantActor | null;
   revokeReason?: string | null;
+}
+
+/**
+ * Safety ceiling for one explicit AI-credit grant (technical bound only, not a price or allowance
+ * policy). Credits follow the existing one-month `aiCreditsGrantedMonth` rule: they count only in
+ * the UTC month of `grantedAt`, while the grant is active, and never roll over.
+ */
+export const MAX_GRANT_AI_CREDITS = 10_000_000;
+
+/** Credits granted by currently active grants for the UTC month of `now`. */
+export function grantAiCreditsForMonth(grants: PlatformGrantRecord[], now: Date): number {
+  const month = now.toISOString().slice(0, 7);
+  let total = 0;
+  for (const g of grants) {
+    if (!platformGrantActive(g, now)) continue;
+    if (typeof g.aiCredits !== 'number' || !Number.isSafeInteger(g.aiCredits) || g.aiCredits < 1 || g.aiCredits > MAX_GRANT_AI_CREDITS) continue;
+    if (String(g.grantedAt || '').slice(0, 7) !== month) continue;
+    total += g.aiCredits;
+  }
+  return Math.min(MAX_GRANT_AI_CREDITS, total);
 }
 
 /** The plan meter a complimentary grant raises a workspace to. */

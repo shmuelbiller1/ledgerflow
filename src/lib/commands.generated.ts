@@ -47,6 +47,7 @@ import { REVENUE_COMMAND_MANIFEST } from './commandManifests.generated/revenue';
 import { RMA_COMMAND_MANIFEST } from './commandManifests.generated/rma';
 import { SAVEDLIST_COMMAND_MANIFEST } from './commandManifests.generated/savedlist';
 import { SECURITY_COMMAND_MANIFEST } from './commandManifests.generated/security';
+import { SELLER_COMMAND_MANIFEST } from './commandManifests.generated/seller';
 import { STAGES_COMMAND_MANIFEST } from './commandManifests.generated/stages';
 import { SUPPORT_COMMAND_MANIFEST } from './commandManifests.generated/support';
 import { TAG_COMMAND_MANIFEST } from './commandManifests.generated/tag';
@@ -112,6 +113,7 @@ export const COMMAND_MANIFEST = [
   ...RMA_COMMAND_MANIFEST,
   ...SAVEDLIST_COMMAND_MANIFEST,
   ...SECURITY_COMMAND_MANIFEST,
+  ...SELLER_COMMAND_MANIFEST,
   ...STAGES_COMMAND_MANIFEST,
   ...SUPPORT_COMMAND_MANIFEST,
   ...TAG_COMMAND_MANIFEST,

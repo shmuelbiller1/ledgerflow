@@ -22,7 +22,7 @@ import { nextDocumentNumber } from '../../services/documentNumbers';
 import PdfPreviewModal from '../ui/PdfPreviewModal';
 import { formatCurrency, safeConfirm } from '../../lib/utils';
 import TaxExemptionNotice from './TaxExemptionNotice'; import { taxChoiceFor, type TaxJurisdictionPart } from '../../lib/tax/resolveLineTax'; import { lineTaxCategory, saleDestinationSnapshot } from '../../lib/tax/usInvoiceTax'; import CreditLimitRefusalPanel from './CreditLimitRefusalPanel'; import { reportCreditLimitRefusal } from '../../lib/creditLimitPrompt'; import { TaxCodeSuggestionPanel } from '../transactions/TaxCodeSuggestionPanel';
-import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, TAX_TREATMENTS } from '../../lib/taxCodes';
+import { customRateCode, documentTotals, effectiveRate, taxCodeFromRate, taxPercentShown as percentShown, taxPercentStored as percentStored, TAX_TREATMENTS } from '../../lib/taxCodes';
 import { depositAppliedCents } from '../../lib/documentMath';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import DocumentLineEditor, { type InvoiceEditorLine } from '../common/DocumentLineEditor';
@@ -72,8 +72,7 @@ function createInvoiceFormState(initialInvoice?: Partial<Invoice>): Partial<Invo
 /** Modal form for creating or editing a customer invoice or sales receipt and its line-level dimension labels. */
 /** The custom rate is a percent above 1 and a fraction from 0 to 1 (how customRateCode reads it):
  *  show it as the percent it charges, and store a typed 1% or less as its fraction. */
-const percentShown = (rate: number | undefined) => { const r = Number(rate) || 0; return r > 0 && r <= 1 ? Math.round(r * 100_000) / 1000 : r; };
-const percentStored = (pct: number) => (pct > 0 && pct <= 1 ? pct / 100 : pct);
+// percentShown / percentStored are the shared tax percent helpers (taxCodes.ts)
 
 export default function InvoiceModal({ isOpen, onClose, onSave, customers = [], accounts = [], initialInvoice, receipt = false, saveFailure, onRetrySave, onDismissSaveFailure }: InvoiceModalProps) {
   const isGuest = useAuthStore(s => s.isGuest && !s.user);

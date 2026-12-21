@@ -3,6 +3,7 @@ import type { Query } from '../db/pgFirestore';
 import { RETENTION_DEFAULTS, retentionFor, RetentionSettingsSchema, type RetentionSettings } from '../../lib/retention';
 import { workspaceRole } from '../../lib/periodLock';
 import { writeServerAuditLog } from './auditLogService';
+import { purgeExpiredPublicFreeInvoices } from './freeInvoiceService';
 
 /**
  * Retention (L-08, BJ-05): owners set how long each workspace's logs are kept, and can put the
@@ -14,7 +15,8 @@ import { writeServerAuditLog } from './auditLogService';
  * `deleteAfter` has passed (`vendorupload.reject` sets it 30 days on). Only `source: 'vendor_portal'`
  * documents still linked to the vendor are touched: a file someone has since attached to a bill or an entry
  * (`document.save`) is evidence and stays. The rejected inbox row stays, with its reason, and a legal hold
- * keeps the file.
+ * keeps the file. Records in the server-only `publicFreeInvoices` table that are past their 30-day
+ * expiry are removed by the same daily pass (they are not workspace data, so no legal hold applies).
  */
 
 export class RetentionError extends Error {
@@ -105,8 +107,8 @@ async function deleteAll(db: Firestore, query: Query): Promise<number> {
 }
 
 /** The daily pruning, workspace by workspace under its own settings. */
-export async function applyRetention(db: Firestore, now = new Date()): Promise<{ emailEvents: number; errorLogs: number; held: number; rejectedVendorFiles: number }> {
-  const result = { emailEvents: 0, errorLogs: 0, held: 0, rejectedVendorFiles: 0 };
+export async function applyRetention(db: Firestore, now = new Date()): Promise<{ emailEvents: number; errorLogs: number; held: number; rejectedVendorFiles: number; publicFreeInvoices: number }> {
+  const result = { emailEvents: 0, errorLogs: 0, held: 0, rejectedVendorFiles: 0, publicFreeInvoices: 0 };
   const cutoff = (daysKept: number) => new Date(now.getTime() - daysKept * 86_400_000).toISOString();
   const workspaces = await db.collection('workspaces').get();
   for (const doc of workspaces.docs) {
@@ -136,6 +138,7 @@ export async function applyRetention(db: Firestore, now = new Date()): Promise<{
   // error reports from before sign-in belong to no workspace: the default period
   result.errorLogs += await deleteAll(db, db.collection('errorLogs')
     .where('workspaceId', '==', 'unauthenticated').where('createdAt', '<', cutoff(RETENTION_DEFAULTS.errorLogDays)));
+  result.publicFreeInvoices += await purgeExpiredPublicFreeInvoices(db, now, BATCH);
   return result;
 }
 

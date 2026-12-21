@@ -8,7 +8,7 @@ import { dimensionAxesCommand, dimensionNodeCommand } from '../server/commands/d
 import type { AnyCommandDefinition } from '../server/commands/types';
 import { fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 
-function setup() { const db = new MemoryDb(); seedWorkspace(db, workspaceId, { members: [owner.uid, 'staff'], roles: { staff: 'bookkeeper' } }); return db; }
+function setup() { const db = new MemoryDb(); seedWorkspace(db, workspaceId, { plan: 'growth', members: [owner.uid, 'staff'], roles: { staff: 'bookkeeper' } }); return db; }
 function run(db: MemoryDb, definition: AnyCommandDefinition, input: unknown, key?: string, user = owner, legacyRoute = false) {
   return runRegisteredCommand(fakeRequest(user, input, key), { definition, workspaceId, input, legacyRoute }, runnerDependencies(db));
 }
@@ -183,7 +183,8 @@ test('a workspace-scoped API key provisions a Path B world with its tax and lega
 
 test('the seat-cap gate runs for a new add, but not for the replay that filled the last seat', async () => {
   const db = setup();
-  seedWorkspace(db, workspaceId, { members: [] });
+  // explicit two-seat override: this test proves the replay/capacity gate, not the Free 1-seat limit
+  seedWorkspace(db, workspaceId, { members: [], maxSeats: 2 });
   let checks = 0;
   const deps = { ...runnerDependencies(db), async checkCapacity() {
     checks++;

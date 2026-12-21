@@ -149,10 +149,11 @@ async function closeServer(server: Server | undefined): Promise<void> {
 }
 
 const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
-  'server.ts': 34,
+  'server.ts': 35,
   'src/server/http/securityMiddleware.ts': 9,
   'src/server/http/serveApp.ts': 3,
   // RCC-1: + the report-contract check mounted first (refuses parameters a route does not take; grants nothing)
+  'src/server/routes/adminOperationsRoutes.ts': 1,
   'src/server/routes/balanceRoutes.ts': 2,
   'src/server/routes/documentRoutes.ts': 1,
   // FLO-Q (#1456): the person's own Flo router, mounted before the workspace router
@@ -160,6 +161,7 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/routes/inventoryRoutes.ts': 1,
   'src/server/routes/invitePublicRoutes.ts': 1,
   'src/server/routes/payRunRoutes.ts': 1,
+  'src/server/routes/publicFreeInvoiceRoutes.ts': 1,
   'src/server/routes/publicInvoiceRoutes.ts': 2,
   'src/server/routes/reportRoutes.ts': 4,
   'src/server/routes/sandboxRoutes.ts': 5,
@@ -183,7 +185,7 @@ const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
 
 const ALL_SURFACES = collectAuthzInventory();
 
-describe('SEC-13(k) Part 1 — All 108 express-mount surfaces & runtime guard inheritance', () => {
+describe('SEC-13(k) Part 1 — All 111 express-mount surfaces & runtime guard inheritance', () => {
   let appServer: Server | undefined;
   let baseUrl = '';
   let runtimeRoutesCount = 0;
@@ -248,9 +250,9 @@ describe('SEC-13(k) Part 1 — All 108 express-mount surfaces & runtime guard in
     await closeServer(appServer);
   });
 
-  test('all 108 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
+  test('all 111 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
     const mounts = ALL_SURFACES.filter((entry) => entry.kind === 'express-mount');
-    assert.equal(mounts.length, 108, `Expected 108 express-mount surfaces, got ${mounts.length}`);
+    assert.equal(mounts.length, 111, `Expected 111 express-mount surfaces, got ${mounts.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const m of mounts) {
@@ -284,6 +286,7 @@ describe('SEC-13(k) Part 1 — All 108 express-mount surfaces & runtime guard in
       'express-mount:server.ts:app.use "/api/v1/email-events"#1', // provider token verified inside router
       'express-mount:server.ts:app.use "/api/v1/invites"#1', // public invite lookup + accept auth inside router
       'express-mount:server.ts:app.use "/api/v1/invoices/public"#1', // publicInvoiceLimiter + payment/sign token
+      'express-mount:server.ts:app.use "/api/v1/invoices/public/free"#1', // publicInvoiceLimiter + free-invoice token capability
       "express-mount:server.ts:app.use '/api'#1", // terminal /api 404 handler
       'express-mount:server.ts:app.use (pathless middleware)#1', // csrfProtection
       'express-mount:server.ts:app.use CRON_MOUNT#1', // CRON_SECRET verified inside cronRouter

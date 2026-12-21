@@ -62,12 +62,15 @@ describe('S-8 / S-38 / S-39: tenant BOLA, role escalation, and PostgreSQL RLS is
 
   async function mintJwt(uid: string, email: string, extra: Record<string, unknown> = {}): Promise<string> {
     const secret = new TextEncoder().encode(process.env.SUPABASE_JWT_SECRET!);
+    const nowSec = Math.floor(Date.now() / 1000);
     return new SignJWT({
       email,
       email_verified: true,
       aal: 'aal2',
       role: 'authenticated',
       user_metadata: { email_verified: true },
+      auth_time: nowSec,
+      amr: [{ method: 'password', timestamp: nowSec }],
       ...extra,
     })
       .setProtectedHeader({ alg: 'HS256' })

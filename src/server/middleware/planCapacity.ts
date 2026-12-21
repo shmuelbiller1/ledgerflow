@@ -8,6 +8,8 @@ import { getDb, requireLiveDb } from '../db/firestore';
 import type { Firestore } from '../db/firestore';
 import { monthlyEntriesUsed, monthlyEntryLimit } from '../quotaMeter';
 import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
+import { effectiveGrantAiCredits } from '../services/platformGrantCredits';
+import { pendingInviteSeats, resolveWorkspaceSeatPolicy } from '../services/workspaceSeatPolicy';
 
 export type MeteredResource =
   | 'entities'
@@ -127,17 +129,18 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
           });
         }
       } else if (resource === 'seats') {
-        const seatCap = wsData.concurrentUserLimit || wsData.maxSeats || limits.seats;
-        const members = wsData.members || [];
-        const memberCount = Array.isArray(members) ? members.length : 1;
-
-        if (memberCount >= seatCap) {
+        // CR5 + #1335 B7: the one seat-policy answer shared with workspace.invite,
+        // invite.accept, workspace.addmember and the billing/usage screens. The plan limit (1 on
+        // Free), an explicit maxSeats, the effective plan (expired/revoked grants stop widening),
+        // the creator counted once and pending invitations all come from the same helper.
+        const seat = await resolveWorkspaceSeatPolicy(db, workspaceId, wsData);
+        if (!seat.bypassed && seat.usedSeats >= seat.maxSeats) {
           return res.status(402).json({
             status: 'error',
-            message: `Payment Required: Plan user seat limit reached (${memberCount}/${seatCap}). Upgrade workspace plan to invite more team members.`,
+            message: `Payment Required: Plan user seat limit reached (${seat.usedSeats}/${seat.maxSeats}). Upgrade workspace plan to invite more team members.`,
             code: 'SEAT_CAPACITY_EXCEEDED',
-            cap: seatCap,
-            current: memberCount,
+            cap: seat.maxSeats,
+            current: seat.usedSeats,
           });
         }
       } else if (resource === 'storage') {
@@ -212,7 +215,7 @@ type Runner = Pick<Firestore['pool'], 'query'>;
 /** How long an unsettled credit hold counts before it lapses (a turn is far shorter than this). */
 const HOLD_LAPSES_AFTER_MS = 10 * 60 * 1000;
 
-export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Record<string, unknown>, now = new Date(), runner: Runner = db.pool, spendBypassed?: boolean, testerGrant = false): Promise<AssistantUsage | null> {
+export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Record<string, unknown>, now = new Date(), runner: Runner = db.pool, spendBypassed?: boolean, testerGrant = false, coveringGrants?: PlatformGrantRecord[]): Promise<AssistantUsage | null> {
   requireLiveDb(db, 'Assistant usage');
   const workspace = ws ?? (await db.collection('workspaces').doc(workspaceId).get()).data();
   if (!workspace) return null;
@@ -223,9 +226,12 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
   // and tester answers in so no second pool slot is needed.
   let bypassed: boolean;
   let isTesterGrant = testerGrant;
-  let covering: PlatformGrantRecord[] = [];
+  let covering: PlatformGrantRecord[];
   if (spendBypassed !== undefined) {
     bypassed = spendBypassed;
+    // Credits still follow the active covering grants (B3): when the caller already resolved
+    // them, reuse that answer; otherwise resolve only the grants (one read) for expiry accuracy.
+    covering = coveringGrants ?? (await workspaceGrantState(db, workspace, workspaceId, now)).covering;
   } else {
     const state = await workspaceGrantState(db, workspace, workspaceId, now);
     bypassed = state.bypassed;
@@ -282,7 +288,10 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
     // `bypassBilling: true` left behind by an expired grant would keep credits unlimited (review).
     // Its plan is the same enforced plan the limits above use (review P1).
     credits: withBypassUnlimited(
-      aiCreditBalance({ ...workspace, plan: enforcedPlan, bypassBilling: assistantSpendBypassed }, Number(row?.legacy_cents ?? 0), now, Number(row?.credits ?? 0)),
+      aiCreditBalance(
+        { ...workspace, ...grantCreditsFields(workspace, covering, now), plan: enforcedPlan, bypassBilling: assistantSpendBypassed },
+        Number(row?.legacy_cents ?? 0), now, Number(row?.credits ?? 0),
+      ),
       assistantSpendBypassed),
   };
 }
@@ -290,6 +299,12 @@ export async function assistantUsage(db: Firestore, workspaceId: string, ws?: Re
 /** The balance's `unlimited` flag follows the one bypass answer (A3), whatever set it. */
 function withBypassUnlimited(balance: AiCreditBalance, bypassed: boolean): AiCreditBalance {
   return bypassed && !balance.unlimited ? { ...balance, unlimited: true } : balance;
+}
+
+/** B3: an active grant's explicit credits are the authority; expired grants stop counting before the sweep. */
+function grantCreditsFields(workspace: Record<string, unknown>, covering: PlatformGrantRecord[], now: Date): Record<string, unknown> {
+  const mirror = effectiveGrantAiCredits(workspace, covering, now);
+  return mirror.owned ? { aiCreditsGranted: mirror.granted, aiCreditsGrantedMonth: mirror.month } : {};
 }
 
 /** The polite refusal when this month's assistant allowance is used up, or null while there is room. */
@@ -381,6 +396,11 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
 
   const rentalUnitsFromWs = Array.isArray(ws.rentalUnits) ? ws.rentalUnits.length : 0;
   const assistant = (await assistantUsage(db, workspaceId, ws))!;
+  const pendingInvites = await pendingInviteSeats(db, workspaceId, query => query.get());
+  const memberSet = new Set<string>([
+    ...(Array.isArray(ws.members) ? ws.members.map(String) : []),
+    String(ws.uid || 'owner'),
+  ]);
 
   return {
     plan,
@@ -415,7 +435,9 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
       reliable: false,
     },
     seats: {
-      used: Array.isArray(ws.members) ? ws.members.length : 1,
+      // CR5: the same occupied-seat count as the invitation command, member-add gate and billing
+      // status: unique members plus the creator plus pending, unexpired invitations.
+      used: memberSet.size + pendingInvites,
       // the same seat-limit rule the invite command and the billing status payload resolve
       // (B7 review P1): the effective plan's limit, with the raw fields only as a floor
       limit: seatLimitFor(plan, ws.maxSeats),
@@ -476,7 +498,7 @@ export async function reserveAssistantModelTurn(db: Firestore, workspaceId: stri
     await client.query('begin');
     await client.query(`set local lock_timeout = '5s'`);
     await client.query(`select pg_advisory_xact_lock(hashtextextended($1, 0))`, [`assistant-allowance:${workspaceId}`]);
-    const usage = await assistantUsage(db, workspaceId, ws, new Date(), client, grantState.bypassed, grantState.tester);
+    const usage = await assistantUsage(db, workspaceId, ws, new Date(), client, grantState.bypassed, grantState.tester, grantState.covering);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     if (refusal) {
       await client.query('rollback');

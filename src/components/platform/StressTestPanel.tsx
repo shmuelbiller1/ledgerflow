@@ -126,6 +126,20 @@ export function StressTestPanel({ model }: { model: SystemCommandCenterModel }) 
                     );
                   })
                 )}
+                {simulatedLogs.length > 0 && (
+                  <div role="region" aria-label="Simulated test events" className="space-y-2 border-t border-dashed border-[var(--line)] pt-3">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[var(--warn)]">Simulated test events — local only, not server telemetry</p>
+                    {withOccurrenceKeys(simulatedLogs, log => log.id || JSON.stringify([log.timestamp, log.method, log.path, log.statusCode, log.ip, log.apiKeyUsed])).map(({ item: log, key }) => (
+                      <div key={key} className="p-3 border border-dashed border-[var(--warn-line)] rounded-xl bg-[var(--warn-soft)]">
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-xs font-bold px-1.5 py-0.5 rounded-md border bg-[var(--warn)]/10 text-[var(--warn)] border-[var(--warn-line)]">HTTP_{log.statusCode} [SIMULATED]</span>
+                          <span className="text-[var(--muted)] text-xs">{new Date(log.timestamp).toLocaleTimeString()}</span>
+                        </div>
+                        <div className="font-black text-[var(--text)] break-all text-xs">{log.method} {log.path}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 

@@ -413,12 +413,15 @@ export const requireAdmin = async (req: express.Request, res: express.Response, 
   if (!claimsAdmin) {
     return res.status(403).json({ status: "error", message: "Forbidden: Admin privileges required." });
   }
-  // the same sources the pool accepts — with none of them set there is no directory to consult, and
-  // any admin mutation would fail on its own database work a moment later. Production always has
+  // the same sources the pool accepts — with none of them set there is no directory to consult, so
+  // refuse: an admin route that cannot verify admin rights must not run. Production always has
   // DATABASE_URL, so the directory check is the normal path.
   const configuredDbUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.SUPABASE_DB_URL || '';
   if (!configuredDbUrl.startsWith('postgres')) {
-    return next();
+    return res.status(503).json({
+      status: "error",
+      message: "Admin verification is unavailable right now; try again.",
+    });
   }
   try {
     const db = getDb();

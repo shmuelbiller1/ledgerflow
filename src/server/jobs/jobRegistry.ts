@@ -16,6 +16,7 @@ import { runDailyIntegrationSync } from '../services/integrationSyncService';
 import { runDailyPlatformGrantExpiry } from '../services/platformGrantService';
 import { runDailyOnboardingEmails } from '../services/onboardingEmailService';
 import { runDailyFloRetention } from '../services/floRetentionService';
+import { runDailySellerMetering } from '../services/sellerBillingRunService';
 import { getDb, type Firestore } from '../db/firestore';
 
 /**
@@ -85,6 +86,7 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
   // FLO-Q D1/D3: diagnostics after 30 days, Flo quality metadata after 90 days, shared support content
   // 30 days after its case closes. Due-date paged and idempotent, so a retried run changes nothing twice.
   { id: 'floQualityRetention', cron: 'daily', run: runDailyFloRetention },
+  { id: 'sellerMetering', cron: 'daily', run: runDailySellerMetering },
 ];
 
 export const jobsFor = (cronId: string): BackgroundJob[] => BACKGROUND_JOBS.filter(j => j.cron === cronId);

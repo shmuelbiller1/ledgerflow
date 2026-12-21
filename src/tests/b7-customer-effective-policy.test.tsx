@@ -125,14 +125,10 @@ describe('B7: the billing status endpoint reports the effective policy', { skip:
     const statusBody = await statusRes.json() as Record<string, unknown>;
     assert.equal(statusRes.status, 200, JSON.stringify(statusBody));
     assert.equal(statusBody.effectivePlan, 'free', 'the expired grant does not cover');
-    assert.equal(statusBody.effectiveSeatLimit, 5, 'the status reports the free plan seat floor');
+    assert.equal(statusBody.effectiveSeatLimit, 1, 'the status reports the Free 1-seat limit');
 
-    // fill the effective cap (owner + 4 members = 5 seats), then the next invitation must be
-    // refused at the effective limit — not at the mirrored enterprise seats
-    await db.collection('workspaces').doc(ws).update({
-      members: [owner, 'm1', 'm2', 'm3', 'm4'],
-      roles: { [owner]: 'owner', m1: 'viewer', m2: 'viewer', m3: 'viewer', m4: 'viewer' },
-    });
+    // the owner fills the only Free seat, so the next invitation must be refused at the effective
+    // 1-seat limit — not at the mirrored enterprise seats
     const inviteRes = await fetch(`${base}/api/v1/workspaces/${ws}/invites`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -140,7 +136,7 @@ describe('B7: the billing status endpoint reports the effective policy', { skip:
     });
     const inviteBody = await inviteRes.json() as Record<string, unknown>;
     assert.equal(inviteRes.status, 402, JSON.stringify(inviteBody));
-    assert.match(String(inviteBody.message || ''), /5 seats used/, 'the invitation is refused at the effective seat limit');
+    assert.match(String(inviteBody.message || ''), /1\/1 seats used/, 'the invitation is refused at the effective 1-seat limit');
   });
 });
 
@@ -172,23 +168,24 @@ describe('B7: the Team screen reports the effective seat policy', () => {
     });
   });
 
-  it('falls back to the raw plan seat limit when the billing payload has no effective fields', async () => {
-    asAdmin();
+  it('falls back to the raw plan seat limit (Free 1) when the billing payload has no effective fields', async () => {
+    setComponentWorkspace('owner');
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/api/v1/billing/status')) {
         // an older server or a payload without the B7 fields: the raw fields stay authoritative
         return json({ plan: 'free', hasSubscription: false });
       }
-      if (url.endsWith('/members')) return json({ status: 'success', members: ['member-1'], ownerUid: 'test-user' });
-      if (url.endsWith('/roles')) return json({ status: 'success', roles: { 'member-1': 'viewer' } });
+      if (url.endsWith('/members')) return json({ status: 'success', members: [], ownerUid: 'test-user' });
+      if (url.endsWith('/roles')) return json({ status: 'success', roles: {} });
       return json({ status: 'success', invites: [] });
     }) as typeof fetch;
 
     render(<TeamSettings />);
     await waitFor(() => {
-      // free plan seats = 1, at least 5 by the ACC-1 display rule: raw fallback keeps the old behaviour
-      assert.ok(screen.getByText('2 / 5 Used'), 'the raw seat limit is shown when no effective policy arrives');
+      assert.ok(screen.getByText('1 / 1 Used'), 'the Free fallback shows 1 of 1 seats');
+      assert.ok(screen.getByText('Limit reached · Upgrade required'));
+      assert.equal((screen.getByRole('textbox', { name: 'Invite team member email' }) as HTMLInputElement).disabled, true, 'the invite check blocks a second Free member');
     });
   });
 
@@ -206,22 +203,23 @@ describe('B7: the Team screen reports the effective seat policy', () => {
 
     render(<TeamSettings />);
     await waitFor(() => {
-      // the team data loads even though the billing call failed; the seat badge falls back to raw
+      // the team data loads even though the billing call failed; the seat badge falls back to raw (Free 1)
       assert.ok(screen.getByRole('button', { name: inlineEditName('Edit Role of member-1') }), 'the members render despite the billing failure');
-      assert.ok(screen.getByText('2 / 5 Used'), 'the seat badge falls back to the raw limit');
+      assert.ok(screen.getByText('2 / 1 Used'), 'the seat badge falls back to the Free 1-seat limit');
     });
   });
 });
 
 describe('B7: the seat-limit rule is the one the invitation command enforces', () => {
   // The invite command and the billing status endpoint must resolve the same limit (review P1):
-  // the same helper computes both, so a new Free workspace reports 5 seats, not 1.
+  // the same helper computes both, so a new Free workspace reports 1 seat everywhere.
   it('seatLimitFor is the invite-command rule for every plan', () => {
-    assert.equal(seatLimitFor('free', undefined), Math.max(5, planFor('free').limits.seats), 'free floors to 5');
+    assert.equal(seatLimitFor('free', undefined), 1, 'Free has 1 seat (CR5)');
+    assert.equal(seatLimitFor('free', undefined), planFor('free').limits.seats);
     assert.equal(seatLimitFor('free', 2), 2, 'an explicit maxSeats wins');
-    assert.equal(seatLimitFor('pro', undefined), planFor('pro').limits.seats, 'pro keeps its plan seats');
-    assert.equal(seatLimitFor('growth', undefined), planFor('growth').limits.seats, 'growth keeps its plan seats');
-    assert.equal(seatLimitFor('enterprise', undefined), planFor('enterprise').limits.seats, 'enterprise keeps its plan seats');
+    assert.equal(seatLimitFor('pro', undefined), 25, 'Pro keeps its 25 seats');
+    assert.equal(seatLimitFor('growth', undefined), 5, 'Growth keeps its 5 seats');
+    assert.equal(seatLimitFor('enterprise', undefined), 1000, 'Enterprise keeps its 1,000 seats');
   });
 });
 

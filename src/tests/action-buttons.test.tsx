@@ -49,10 +49,10 @@ test('pricing shows monthly prices without an unavailable annual billing option'
   assert.equal(screen.queryByText(/save 20%/i),null);
   for (const price of ['$0', '$29', '$99', '$299']) assert.ok(screen.getByText(price));
 });
-test('every pricing tier includes uncapped rental units',()=>{
+test('every pricing tier offers industry-neutral custom dimensions without rental-unit limits',()=>{
   render(<PricingPage/>);
-  assert.equal(screen.getAllByText(/unlimited rental units/i).length,4);
-  assert.equal(screen.queryByText(/(?:up to|\d+) rental units/i),null);
+  assert.equal(screen.getAllByText(/unlimited custom dimensions & labels/i).length,4);
+  assert.equal(screen.queryByText(/rental units?/i),null, 'no industry-specific rental-unit claim');
   assert.equal(screen.queryByText(/\$39\/extra/i),null, 'no unpurchasable entity add-on');
 });
 

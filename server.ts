@@ -23,7 +23,7 @@ import { accountRouter } from "./src/server/routes/accountRoutes";
 import { workspaceRouter } from "./src/server/routes/workspaceRoutes"; import { registerSandboxRoutes } from "./src/server/routes/sandboxRoutes"; import { registerFloQualityRoutes } from "./src/server/routes/floQualityRoutes";
 import { invitePublicRouter } from "./src/server/routes/invitePublicRoutes";
 import { emailWebhookRouter } from "./src/server/routes/emailRoutes";
-import { publicInvoiceRouter } from "./src/server/routes/publicInvoiceRoutes";
+import { publicInvoiceRouter } from "./src/server/routes/publicInvoiceRoutes"; import { publicFreeInvoiceRouter } from "./src/server/routes/publicFreeInvoiceRoutes"; import { registerSellerRoutes } from "./src/server/routes/sellerRoutes"; import { registerGroupDashboardRoutes } from "./src/server/routes/groupDashboardRoutes"; import { registerAdminOperationsRoutes } from "./src/server/routes/adminOperationsRoutes";
 import { commandRouter, transactionRouter } from "./src/server/routes/kernelRoutes";
 import { revenueRouter } from "./src/server/routes/revenueRoutes";
 import { consolidationRouter } from "./src/server/routes/consolidationRoutes";
@@ -111,7 +111,7 @@ async function buildApp(): Promise<{ app: ExpressApp; port: number }> {
 
   registerBrainRoutes(app, routeContext);
 
-  registerAdminRoutes(app, routeContext);
+  registerAdminRoutes(app, routeContext); registerAdminOperationsRoutes(app); registerSellerRoutes(app);
 
   // --- Corporate Billing and Compute Metering Endpoints ---
   app.use("/api/v1/billing", apiAuthenticate, billingRouter);
@@ -125,7 +125,7 @@ async function buildApp(): Promise<{ app: ExpressApp; port: number }> {
   // --- Plaid Integration ---
   app.use("/api/v1/plaid", authenticate, plaidRouter);
 
-  app.use("/api/reports", authenticate, reportRouter);
+  registerGroupDashboardRoutes(app); app.use("/api/reports", authenticate, reportRouter);
   app.use("/api/v1/balances", apiAuthenticate, balanceRouter); // L-123 step 3; /api/v1/reports is mounted once, with apiAuthenticate (signed-in users and API keys), below
 
   registerLabelingRoutes(app, routeContext);
@@ -144,7 +144,7 @@ async function buildApp(): Promise<{ app: ExpressApp; port: number }> {
   app.use("/api/v1/support", authenticate, supportRouter);
   app.use("/api/v1/payments", apiAuthenticate, paymentRouter);
   app.use("/api/v1/documents", apiAuthenticate, documentRouter).use("/api/v1/open-items", apiAuthenticate, (await import("./src/server/routes/openItemImportRoutes")).openItemImportRouter); // EG-14
-  app.use("/api/v1/invoices/public", publicInvoiceLimiter, publicInvoiceRouter);
+  app.use("/api/v1/invoices/public/free", publicInvoiceLimiter, publicFreeInvoiceRouter); app.use("/api/v1/invoices/public", publicInvoiceLimiter, publicInvoiceRouter);
   app.use("/api/v1/email-events", emailWebhookRouter); // provider bounce/complaint reports (secret token)
   app.use("/api/ai", aiRouter);
   app.use("/api/v1/ai", aiRouter);

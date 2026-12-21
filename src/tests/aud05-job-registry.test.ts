@@ -53,6 +53,7 @@ const HAND_WORKED = [
   'platformGrantExpiry', // #1335: ends grants past their expiry and restores plan mirrors
   'onboardingEmails', // G-8: delivers the Day 1/3/7 workspace owner ramp
   'floQualityRetention', // FLO-Q D1/D3: the Flo quality and support-content retention sweep
+  'sellerMetering', // #1319: daily seller metering snapshots (no invoice, no charge)
 ].map(id => ({ id, cron: 'daily', path: `/api/cron/daily`, schedule: '10 6 * * *', standaloneBoot: id === 'recurring' || id === 'outboxSweep' }));
 
 /** every server-side source file: server.ts, api/, src/server/ (no tests) */

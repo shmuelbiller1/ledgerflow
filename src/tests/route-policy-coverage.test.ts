@@ -201,6 +201,7 @@ describe('Route Policy Coverage Suite (D-30 / F-02: Per-Registration & Tenant Wa
       'invitePublicRoutes.ts',
       'customerPortalRoutes.ts',
       'publicInvoiceRoutes.ts',
+      'publicFreeInvoiceRoutes.ts',
       'estimateSignRoutes.ts',
       'emailRoutes.ts', // emailWebhookRouter verifies provider token; emailRouter is mounted in workspaceRoutes
       'cronRoutes.ts', // verifies CRON_SECRET on every job invocation

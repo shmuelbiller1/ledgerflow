@@ -15,7 +15,7 @@ interface Line { key: string; date: string; description: string; payee?: string;
 interface Explanation { lines: Line[]; totalCents: number; entries: number }
 
 const field = 'px-2 py-1.5 text-sm border border-[var(--line)] rounded bg-[var(--panel)] text-[var(--text)]';
-const EXAMPLES = ['How much did we spend on rent last year?', 'Sales in March 2026', 'Electricity for Property 5 this year'];
+const EXAMPLES = ['How much did we spend on rent last year?', 'Sales in March 2026', 'Electricity for the Riverside branch this year'];
 
 /**
  * Ask the books (DA-03): a question in words, the filters it was read as (accounts, label, dates),

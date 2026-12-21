@@ -97,6 +97,8 @@ export const MAIN_SCREEN_TRANSLATIONS: readonly ScreenTranslationBundle[] = [
       { key: 'table.actions', en: 'Actions', he: 'פעולות' },
       { key: 'common.of', en: 'of', he: 'מתוך' },
       { key: 'status.refreshing', en: 'Refreshing this screen…', he: 'מרענן את המסך…' },
+      { key: 'freeDraft.notice', en: 'You have an invoice from the free invoice maker. Open it in these books without typing it again.', he: 'יש לך חשבונית מיוצר החשבוניות החינמי. פתחו אותה בספרים האלה בלי להקליד אותה שוב.' },
+      { key: 'freeDraft.open', en: 'Open the free invoice in these books', he: 'פתח את החשבונית החינמית בספרים האלה' },
       { key: 'status.daysLeft', en: 'T-Days Left', he: 'ימים עד לתשלום' },
       { key: 'status.receipt', en: 'Receipt', he: 'קבלה' },
       { key: 'status.writtenOff', en: 'written off', he: 'נמחק כחוב אבוד' },

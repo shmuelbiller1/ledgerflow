@@ -23,6 +23,7 @@ import { requireSystemJobOrAdmin } from "../auth/systemJobAuth";
 import { registerGiveAccessRoutes } from "./giveAccessRoutes";
 import { registerAdminDirectoryRoutes } from "./adminDirectoryRoutes";
 import { assertPlatformAdminRoleAllowed, assertNotLastPlatformAdmin, stagePlatformAdminRole, syncAdminClaims } from "../services/adminIdentityService";
+import { requireAdminStepUp } from "../services/adminStepUpService";
 
 const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -149,7 +150,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     }
   });
 
-  app.put("/api/v1/admin/workspaces/:workspaceId", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+  app.put("/api/v1/admin/workspaces/:workspaceId", authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
     try {
       const { workspaceId } = req.params as Record<string, string>;
       const validated = AdminWorkspaceUpdateSchema.parse(req.body);
@@ -211,7 +212,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
   // #1335 B1/E1: GET /api/v1/admin/users moved to adminDirectoryRoutes (registered below) — the
   // complete directory with search, filters, keyset paging and counts has exactly one read path.
 
-  app.put(["/api/v1/admin/users/:userId", "/api/v1/admin/users/:userId/role"], authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+  app.put(["/api/v1/admin/users/:userId", "/api/v1/admin/users/:userId/role"], authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
     try {
       const { userId } = req.params as Record<string, string>;
       // #943 (Gitar): a person's id is a Supabase user id; any other segment (e.g. `globalConfig`, which
@@ -401,7 +402,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     }
   });
 
-  app.put("/api/v1/admin/global-config", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+  app.put("/api/v1/admin/global-config", authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
     try {
       const validated = AdminGlobalConfigSchema.parse(req.body);
       const authReq = req as AuthenticatedRequest;
@@ -533,7 +534,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
     }
   });
 
-  app.put("/api/v1/admin/workspace-defaults", authenticate, requireAdmin, async (req: express.Request, res: express.Response) => {
+  app.put("/api/v1/admin/workspace-defaults", authenticate, requireAdmin, requireAdminStepUp, async (req: express.Request, res: express.Response) => {
     try {
       const validated = AdminWorkspaceDefaultsApplySchema.parse(req.body);
       const authReq = req as AuthenticatedRequest;
