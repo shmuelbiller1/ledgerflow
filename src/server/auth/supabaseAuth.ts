@@ -285,7 +285,9 @@ export async function verifyIdToken(token: string, opts: { firstStepOnly?: boole
   const appMeta = (payload.app_metadata || {}) as Record<string, unknown>;
   const isAnonymous = payload.is_anonymous === true;
   if (!opts.firstStepOnly && payload.aal !== 'aal2' && !isAnonymous) {
-    if (await hasVerifiedAuthenticator(payload.sub)) {
+    // A cached "has an authenticator" can be up to a minute old: someone who just removed their last one
+    // would be refused. Before refusing, ask the database fresh (only this rare path pays for it).
+    if (await hasVerifiedAuthenticator(payload.sub) && await hasVerifiedAuthenticator(payload.sub, { fresh: true })) {
       throw new AuthError('auth/multi-factor-auth-required', 'Two-step verification is required for this account');
     }
     if (!opts.setupCheck && (await workspacesRequiringTwoStep(payload.sub)).length > 0) {

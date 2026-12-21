@@ -8,6 +8,7 @@ import { uiLanguageNow } from '../../../lib/i18n/uiLanguageNow';
 import { useAuthStore } from '../../../stores/useAuthStore';
 import { useTransactionActions } from '../../../hooks/useTransactionActions';
 import { multiFactor, TotpMultiFactorGenerator, type TotpSecret } from '../../../lib/db/auth';
+import { totpDigits } from '../../../lib/totpCode';
 import { auth } from '../../../firebase';
 import { toast } from 'sonner';
 import { RequireRole } from '../../ui/RequireRole';
@@ -15,7 +16,8 @@ import { useUIStore } from '../../../stores/useUIStore';
 import RetentionSettingsPanel from './RetentionSettingsPanel';
 import { retentionFor } from '../../../lib/retentionPolicy';
 import AsyncButton from '../../ui/AsyncButton';
-import RecoveryCodesPanel from './RecoveryCodesPanel';
+import RecoveryCodesPanel, { RecoveryCodesList } from './RecoveryCodesPanel';
+import { recoveryCodesCall } from './recoveryCodesApi';
 import PasskeySettings from './PasskeySettings';
 import RequireTwoStepPanel from './RequireTwoStepPanel';
 import TwoPersonRulePanel from './TwoPersonRulePanel';
@@ -91,14 +93,14 @@ export function RecentSignInsSection() {
 }
 
 /** Personal account settings: independent of the user's workspace role. */
-export function TwoStepLoginSettings() {
+export function TwoStepLoginSettings({ onRecoveryCodesPending }: { onRecoveryCodesPending?: (pending: boolean) => void } = {}) {
   const uid = useAuthStore(s => s.user?.uid);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const available = useAuthStore(s => Boolean(s.user && !s.user.isAnonymous && !s.isGuest));
-  return <TwoStepLoginPanel key={JSON.stringify([uid, workspaceId, available])} />;
+  return <TwoStepLoginPanel key={JSON.stringify([uid, workspaceId, available])} onRecoveryCodesPending={onRecoveryCodesPending} />;
 }
 
-function TwoStepLoginPanel() {
+function TwoStepLoginPanel({ onRecoveryCodesPending }: { onRecoveryCodesPending?: (pending: boolean) => void }) {
   const [user] = useState(() => useAuthStore.getState().user);
   const [workspaceId] = useState(() => useAuthStore.getState().currentWorkspaceId);
   const [available] = useState(() => Boolean(user && !user.isAnonymous && !useAuthStore.getState().isGuest));
@@ -109,6 +111,9 @@ function TwoStepLoginPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  // Recovery codes made right after an authenticator is verified: setup is not finished until they are saved.
+  const [freshCodes, setFreshCodes] = useState<string[] | null>(null);
+  const [codesPending, setCodesPending] = useState(false);
   const generation = useRef(0);
   const running = useRef(false);
   const codeRef = useRef<HTMLInputElement>(null);
@@ -126,6 +131,22 @@ function TwoStepLoginPanel() {
 
   useEffect(() => { if (secret || removing) codeRef.current?.focus(); }, [secret, removing]);
 
+  const makeFreshCodes = async () => {
+    setError('');
+    try {
+      const made = await recoveryCodesCall('POST');
+      if (!made.codes?.length) throw new Error('No recovery codes came back.');
+      setFreshCodes(made.codes);
+    } catch (e) {
+      setError(`Recovery codes could not be made: ${e instanceof Error ? e.message : 'please retry'}. Two-step login is on; make the codes before you leave this page.`);
+    }
+  };
+  const finishCodes = () => {
+    setFreshCodes(null); setCodesPending(false); setNotice('Two-step login is on and your recovery codes are saved.');
+    onRecoveryCodesPending?.(false);
+    statusRef.current?.focus();
+  };
+
   const run = async (action: 'reload' | 'add' | 'verify' | 'remove' | 'cancel', factor?: AuthenticatorFactor) => {
     if (!available || !user || running.current) return;
     const version = generation.current;
@@ -133,13 +154,28 @@ function TwoStepLoginPanel() {
     try {
       const mfa = multiFactor(user);
       if (action === 'add') {
+        // An abandoned setup (page closed mid-way) stays in the account; clear it first so they never pile up
+        // to Supabase's factor limit or block a new setup.
+        for (const stale of (await mfa.getFactors()).filter(f => f.status === 'unverified')) {
+          await mfa.cancelEnrollment(stale.id).catch((err) => { console.warn('[SecuritySettings] Unfinished setup cleanup failed:', err); });
+        }
         const next = await TotpMultiFactorGenerator.generateSecret(await mfa.getSession());
         if (current(version)) { setSecret(next); setCode(''); }
         else { await mfa.cancelEnrollment(next.factorId).catch((err) => { console.warn('[SecuritySettings] Stale MFA enrollment cleanup failed:', err); }); }
       } else if (action === 'verify' && secret) {
         await mfa.enroll(TotpMultiFactorGenerator.assertionForEnrollment(secret, code));
         if (!current(version)) return;
-        setSecret(null); setCode(''); setNotice('Authenticator added. Two-step login is on.');
+        setSecret(null); setCode('');
+        // Recovery codes are made with the first authenticator. Adding a backup app keeps the codes already
+        // saved (making new ones would silently end them); a status that cannot be read is treated as none.
+        const existing = await recoveryCodesCall('GET').then(r => r.left ?? 0).catch(() => 0);
+        if (!current(version)) return;
+        if (existing > 0) setNotice('Authenticator added. Your saved recovery codes still work.');
+        else {
+          setNotice('Authenticator added. Two-step login is on. Now save your recovery codes.');
+          setCodesPending(true); onRecoveryCodesPending?.(true);
+          void makeFreshCodes();
+        }
         // window.Event, not the bare global: a test document rejects an Event from another realm.
         window.dispatchEvent(new window.Event(TWO_STEP_CHANGED));
       } else if (action === 'remove' && removing) {
@@ -176,7 +212,14 @@ function TwoStepLoginPanel() {
       <p ref={statusRef} tabIndex={-1} role="status" className="text-sm text-[var(--text)]">{!available ? 'Sign in to manage your authenticators.' : factors === null ? 'Authenticator status is unavailable until it loads.' : verified.length ? `Two-step login is on (${verified.length} authenticator${verified.length === 1 ? '' : 's'}).` : 'Two-step login is off.'}</p>
       {error && <p role="alert" className="text-sm text-[var(--neg)] break-words">{error}</p>}
       {notice && <p role="status" className="text-sm text-[var(--pos)]">{notice}</p>}
-      {available && !setup && <>
+      {codesPending && <div className="space-y-3 border-t border-[var(--line)] pt-4" role="group" aria-label="Save your recovery codes">
+        <h4 className="text-sm font-bold text-[var(--text)]">Save your recovery codes</h4>
+        <p className="text-xs text-[var(--muted)]">If you lose the device with your authenticator, one of these codes lets you sign in. Without them, a lost phone can lock you out.</p>
+        {freshCodes
+          ? <RecoveryCodesList codes={freshCodes} onDone={finishCodes} requireConfirm />
+          : <AsyncButton type="button" variant="primary" className={buttonClass} onClick={makeFreshCodes}>Make recovery codes</AsyncButton>}
+      </div>}
+      {available && !setup && !codesPending && <>
         <ul className="space-y-3">{factors?.map(factor => <li key={factor.id} className="flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 break-words text-sm">{factor.friendly_name || 'Authenticator'} — {factor.status === 'verified' ? 'verified' : 'unfinished setup'}</span>
           {factor.status === 'verified' ? <button type="button" disabled={busy} className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} onClick={() => { setRemoving(factor); setCode(''); setError(''); setNotice(''); }}>Remove {factor.friendly_name || 'authenticator'}</button> : <AsyncButton type="button" disabled={busy} variant="secondary" className={buttonClass} onClick={() => run('cancel', factor)}>Cancel unfinished setup</AsyncButton>}
@@ -194,7 +237,7 @@ function TwoStepLoginPanel() {
           <code className="block break-all text-sm text-[var(--text)]">{secret.secretKey}</code>
         </> : <p className="text-sm">To remove {removing?.friendly_name || 'this authenticator'}, enter a current code from that app. {verified.length === 1 && 'Removing your last authenticator turns off two-step login.'}</p>}
         <label htmlFor={`${id}-code`} className="block text-sm">Current 6-digit authenticator code</label>
-        <input ref={codeRef} id={`${id}-code`} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} readOnly={busy} onChange={e => setCode(e.target.value)} className="input-field min-h-11 w-full max-w-48 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
+        <input ref={codeRef} id={`${id}-code`} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={9} value={code} readOnly={busy} onChange={e => setCode(totpDigits(e.target.value))} className="input-field min-h-11 w-full max-w-48 px-3 bg-[var(--surface)] border border-[var(--line)] rounded-xl text-[var(--text)]" />
         <div className="flex flex-wrap gap-3">
           <AsyncButton type="button" disabled={busy || !/^\d{6}$/.test(code)} className={buttonClass} variant={secret ? 'primary' : 'danger'} onClick={() => run(secret ? 'verify' : 'remove')}>{secret ? 'Verify and add' : 'Verify and remove'}</AsyncButton>
           {secret ? <AsyncButton type="button" variant="secondary" className={buttonClass} disabled={busy} onClick={() => run('cancel')}>Cancel setup</AsyncButton> : <button type="button" className={`${buttonClass} px-4 border border-[var(--line)] rounded-xl`} disabled={busy} onClick={() => { setRemoving(null); setCode(''); setError(''); statusRef.current?.focus(); }}>Cancel removal</button>}
