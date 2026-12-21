@@ -110,12 +110,13 @@ test.describe('IIF files in QuickBooks Desktop\'s real export shape (#1477)', ()
       ['!ACCNT', 'NAME', 'ACCNTTYPE', 'DESC', ''],
       ['ACCNT', 'Lawn sales', 'INC', '', ''],
       ['ACCNT', 'Mower fuel', 'EXP', '', ''],
+      ['ACCNT', 'Loan interest', 'OTHEXP', '', ''],
       ['ACCNT', 'Quotes', 'NONPOSTING', '', ''],
       ['!INVITEM', 'NAME', 'INVITEMTYPE', 'DESC', 'PRICE', 'COST', ''],
       ['INVITEM', 'Hedge trim', 'SERV', 'Per hour', '45.00', '0.00', ''],
     ]));
-    assert.equal(result.counts.accounts, 2);
-    assert.deepEqual(result.tables.accounts.slice(1).map(r => r[2]), ['Income', 'Expense']);
+    assert.equal(result.counts.accounts, 3);
+    assert.deepEqual(result.tables.accounts.slice(1).map(r => r[2]), ['Income', 'Expense', 'Other Expense']);
     assert.equal(result.counts.items, 1);
     assert.equal(result.tables.items[1][0], 'Hedge trim');
     assert.equal(result.skipped.length, 1, 'a non-posting account is reported, never given a guessed type');

@@ -62,6 +62,8 @@ const ACCOUNT_TYPES: Record<string, string> = {
   EXP: 'Expense',
   EXINC: 'Other Income',
   EXEXP: 'Other Expense',
+  OTHEXP: 'Other Expense',
+  OTHINC: 'Other Income',
 };
 
 const SECTION_KIND: Record<string, IifKind> = { ACCNT: 'accounts', CUST: 'customers', VEND: 'vendors', ITEM: 'items', INVITEM: 'items' };
