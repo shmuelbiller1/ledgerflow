@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T19:57:07.030Z",
+  "generatedAt": "2026-12-21T20:00:31.584Z",
   "issues": [
     {
       "number": 150,
@@ -2419,7 +2419,7 @@
       "number": 1423,
       "title": "Cost and pricing review (17 Dec): money leaks, unenforced limits, Gemini defaults",
       "state": "open",
-      "owner": "AI #1",
+      "owner": "unassigned",
       "checkboxes": [
         {
           "id": "CR-D1",
@@ -3058,7 +3058,8 @@
         {
           "id": "Q2",
           "checked": false,
-          "text": "Q2 Intuit's official IIF sample files (iif1.zip sales tax on, iif2.zip sales tax off) and the Import Kit header spec. Check Intuit's terms before committing; otherwise keep them out of the repo and describe them in the test."
+          "partial": true,
+          "text": "Q2 Intuit's official IIF sample files (iif1.zip sales tax on, iif2.zip sales tax off) and the Import Kit header spec. Check Intuit's terms before committing; otherwise keep them out of the repo and describe them in the test. — partial in #1479 (adb74aa): reader checked on all 85 Import Kit files, 0 errors; iif1/iif2.zip still needed"
         },
         {
           "id": "Q3",
@@ -3073,7 +3074,8 @@
         {
           "id": "Q5",
           "checked": false,
-          "text": "Q5 Our IIF export (`src/lib/iifExport.ts`) produces headers and rows that match Intuit's sample format (!ACCNT, !CUST, !VEND, !INVITEM, !TRNS/!SPL/!ENDTRNS)."
+          "partial": true,
+          "text": "Q5 Our IIF export (`src/lib/iifExport.ts`) produces headers and rows that match Intuit's sample format (!ACCNT, !CUST, !VEND, !INVITEM, !TRNS/!SPL/!ENDTRNS). — partial in #1479 (adb74aa): export writes !INVITEM (was !ITEM, which QuickBooks does not import as items)"
         },
         {
           "id": "Q6",
@@ -3083,7 +3085,8 @@
         {
           "id": "Q7",
           "checked": false,
-          "text": "Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; an unbalanced group is refused with its line numbers. Duplicate re-import is detected by source id."
+          "partial": true,
+          "text": "Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; an unbalanced group is refused with its line numbers. Duplicate re-import is detected by source id. — lists part done in #1479 (adb74aa): INVITEM, INC/EXP/OTHEXP/OTHINC, Windows-1252, transaction-only files; transaction import still open"
         },
         {
           "id": "Q8",
