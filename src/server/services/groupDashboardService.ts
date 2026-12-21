@@ -111,7 +111,7 @@ export function buildGroupDashboard(
   const members: GroupDashboardMember[] = summary.members.map(m => {
     const locks = workspaceLocks[m.workspaceId];
     const closedThrough = locks
-      ? [locks.lockDate || '', locks.softLockDate || '', ...Object.values(locks.worldPeriodLocks || {}).flatMap(w => [w?.lockDate || '', w?.softLockDate || ''])].sort().pop() || ''
+      ? [locks.lockDate || '', locks.softLockDate || '', ...Object.values(locks.worldPeriodLocks || {}).flatMap(w => [w?.lockDate || '', w?.softLockDate || ''])].reduce((latest, value) => (value > latest ? value : latest), '')
       : '';
     return {
     workspaceId: m.workspaceId,

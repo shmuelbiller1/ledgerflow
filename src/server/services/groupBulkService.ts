@@ -5,11 +5,12 @@
  *   `monthCloseState` and lock fields the close itself uses. Members the caller cannot open stay
  *   out (state null, name hidden), exactly as the group reports do.
  * - `closeGroupPeriods`: closes a month across selected member workspaces, one workspace at a
- *   time through `closePeriod` (the single authoritative close). Every workspace is authorized
- *   on its own (owner/accountant there), its own drafts/locks are checked, and its own audit row
- *   is written. One refusal does not silently close another; results are reported per workspace.
+ *   time through `closePeriod` (the single authoritative close), each in its own database
+ *   transaction. Every workspace is authorized on its own (owner/accountant there), its own
+ *   drafts/locks are checked, and its own audit row is written. One refusal does not silently
+ *   close another; results are reported per workspace.
  */
-import type { Firestore, Transaction } from '../db/firestore';
+import type { Firestore } from '../db/firestore';
 import { canReadGroup, openable, WorkspaceGroupError } from './workspaceGroupService';
 import { closePeriod, PeriodCloseError } from './periodCloseService';
 import { CLOSE_ROLES, monthCloseState, monthEnd, workspaceRole, type MonthCloseState, type PeriodLockSettings } from '../../lib/periodLock';
@@ -108,7 +109,7 @@ export interface GroupClosePeriodsResult {
 
 export async function closeGroupPeriods(db: Firestore, input: {
   uid: string; email?: string; groupId: string; month: string; mode: 'soft' | 'hard'; workspaceIds?: string[];
-}, tx?: Transaction): Promise<GroupClosePeriodsResult> {
+}): Promise<GroupClosePeriodsResult> {
   validateMonth(input.month);
   if (input.mode !== 'soft' && input.mode !== 'hard') throw new WorkspaceGroupError(400, 'Choose a soft or hard close');
   const group = await readGroup(db, input.uid, input.groupId);
@@ -126,7 +127,7 @@ export async function closeGroupPeriods(db: Firestore, input: {
       const result = await closePeriod(db, {
         workspaceId, uid: input.uid, ...(input.email ? { email: input.email } : {}),
         month: input.month, mode: input.mode,
-      }, tx);
+      });
       results.push({ workspaceId, status: 'closed', lockDate: result.lockDate ?? null, softLockDate: result.softLockDate ?? null });
     } catch (error) {
       if (error instanceof PeriodCloseError) {

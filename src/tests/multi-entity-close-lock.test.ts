@@ -11,7 +11,9 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { MemoryDb, owner, seedWorkspace } from './helpers/commandTestUtils';
 import type { Firestore } from '../server/db/firestore';
-import { closePeriod, reopenPeriod, PeriodCloseError } from '../server/services/periodCloseService';
+import { closePeriod, partialUnlock, reopenPeriod, PeriodCloseError } from '../server/services/periodCloseService';
+import { batchWrites } from '../server/services/ledgerBatchUpdate';
+import { periodRelockCommand } from '../server/commands/periods';
 import { closeGroupPeriods, groupCloseStatus } from '../server/services/groupBulkService';
 import { TransactionValidator } from '../kernel/validation/TransactionValidator';
 import { monthCloseState, postingLock } from '../lib/periodLock';
@@ -109,6 +111,65 @@ describe('Path B per-world close and lock (#1319)', () => {
       closePeriod(db(memory), { workspaceId: 'ws-world', uid: owner.uid, month: '2026-10', mode: 'soft', world: 'east' }),
       /2026-10 for world east is already closed/,
     );
+  });
+
+  test('a per-world soft close keeps the workspace role rule: owners and accountants post, bookkeepers do not', () => {
+    const ws = {
+      uid: 'owner-1', roles: { 'acct-1': 'accountant', 'book-1': 'bookkeeper' },
+      worldPeriodLocks: { east: { softLockDate: '2026-10-31', updatedAt: '2026-11-01' } },
+    };
+    assert.equal(postingLock('2026-10-15', ws, 'owner-1', ['east']), null);
+    assert.equal(postingLock('2026-10-15', ws, 'acct-1', ['east']), null);
+    assert.deepEqual(postingLock('2026-10-15', ws, 'book-1', ['east']), { kind: 'soft', through: '2026-10-31', world: 'east' });
+    assert.equal(postingLock('2026-10-15', ws, 'book-1', ['west']), null, 'another world is not soft-closed');
+  });
+
+  test('a batch update cannot change an entry in a closed world, from either its stored or proposed world', async () => {
+    const memory = new MemoryDb();
+    seedWorkspace(memory, 'ws-world', worldWs);
+    memory.seed('transactions/t-east', {
+      workspaceId: 'ws-world', date: '2026-10-15', status: 'completed', description: 'old', number: 'JE-1',
+      dimensions: { world: 'east' }, lines: [{ accountId: 'cash', amountCents: 100, dimensions: { world: 'east' } }, { accountId: 'rev', amountCents: -100, dimensions: { world: 'east' } }],
+    });
+    memory.seed('transactions/t-west', {
+      workspaceId: 'ws-world', date: '2026-10-15', status: 'completed', description: 'old', number: 'JE-2',
+      dimensions: { world: 'west' }, lines: [{ accountId: 'cash', amountCents: 100, dimensions: { world: 'west' } }, { accountId: 'rev', amountCents: -100, dimensions: { world: 'west' } }],
+    });
+    await closePeriod(db(memory), { workspaceId: 'ws-world', uid: owner.uid, email: owner.email, month: '2026-10', mode: 'hard', world: 'east' });
+    await assert.rejects(
+      batchWrites(db(memory), { workspaceId: 'ws-world', uid: owner.uid }, [{ id: 't-east', data: { description: 'changed' } }]),
+      /closed period for world east/,
+    );
+    // Moving an open-world entry into the closed world is refused too.
+    await assert.rejects(
+      batchWrites(db(memory), { workspaceId: 'ws-world', uid: owner.uid }, [{ id: 't-west', data: { dimensions: { world: 'east' } } }]),
+      /closed period for world east/,
+    );
+    const ok = await batchWrites(db(memory), { workspaceId: 'ws-world', uid: owner.uid }, [{ id: 't-west', data: { description: 'changed' } }]);
+    assert.equal(ok.updated, 1);
+    assert.equal(memory.read('transactions/t-east')!.description, 'old');
+    assert.equal(memory.read('transactions/t-west')!.description, 'changed');
+  });
+
+  test('an accountant cannot reopen a hard-closed world after the owner partially unlocked it; relock forwards the world', async () => {
+    const memory = new MemoryDb();
+    seedWorkspace(memory, 'ws-world', { ...worldWs, members: [owner.uid, 'acct-1'], roles: { 'acct-1': 'accountant' } });
+    await closePeriod(db(memory), { workspaceId: 'ws-world', uid: owner.uid, email: owner.email, month: '2026-10', mode: 'hard', world: 'east' });
+    await partialUnlock(db(memory), { workspaceId: 'ws-world', uid: owner.uid, email: owner.email, fromDate: '2026-10-05', toDate: '2026-10-06', reason: 'Fix one entry', world: 'east' });
+    await assert.rejects(
+      reopenPeriod(db(memory), { workspaceId: 'ws-world', uid: 'acct-1', month: '2026-10', reason: 'Late statement', world: 'east' }),
+      (error: unknown) => error instanceof PeriodCloseError && error.status === 403,
+    );
+    assert.equal(monthCloseState('2026-10', memory.read('workspaces/ws-world') as never, 'east'), 'partly-open', 'the failed reopen changed nothing');
+
+    const ctx = {
+      db: db(memory), workspace: memory.read('workspaces/ws-world'), workspaceId: 'ws-world', actor: owner.uid, email: owner.email,
+      role: 'owner', user: owner, afterCommit() {},
+    } as never;
+    await periodRelockCommand.handler(ctx, undefined as never, { world: 'east' });
+    const ws = memory.read('workspaces/ws-world')!;
+    assert.equal((ws.worldPeriodLocks as Record<string, { lockException?: unknown }>).east.lockException, null);
+    assert.equal(monthCloseState('2026-10', ws as never, 'east'), 'hard');
   });
 
   test('closing a world needs a world axis and a real world value', async () => {

@@ -296,7 +296,17 @@ export async function reopenPeriod(db: Firestore, input: Actor & { month: string
     if (world) requireWorldAxis(ws, world);
     const state = monthCloseState(input.month, { ...ws, lockException: null }, world);
     if (state === 'open') throw new PeriodCloseError(409, `${world ? `${input.month} for world ${world}` : input.month} is not closed`);
-    if (state === 'hard' && role !== 'owner') throw new PeriodCloseError(403, 'Only the owner can reopen a hard-closed period');
+    // #1493 review: decide the owner-only hard-close guard from the lock dates without any exception,
+    // so a partial unlock (whole book or the selected world) cannot turn a hard reopen into a soft one.
+    const ownForAuth = world ? (worldLockMap(ws)[world] || {}) : undefined;
+    const authSettings: PeriodLockSettings = world
+      ? {
+          ...ws, lockException: null,
+          worldPeriodLocks: { ...(ws.worldPeriodLocks || {}), [world!]: { ...ownForAuth, lockException: null } },
+        }
+      : { ...ws, lockException: null };
+    const authState = monthCloseState(input.month, authSettings, world);
+    if (authState === 'hard' && role !== 'owner') throw new PeriodCloseError(403, 'Only the owner can reopen a hard-closed period');
 
     const before = dayBefore(`${input.month}-01`);
     const now = new Date().toISOString();
@@ -358,7 +368,7 @@ export async function partialUnlock(db: Firestore, input: Actor & { fromDate: st
   });
 }
 
-export async function relock(db: Firestore, input: Actor, tx?: Transaction) {
+export async function relock(db: Firestore, input: Actor & { world?: string }, tx?: Transaction) {
   const world = validateWorldInput(input.world);
   const result = await inTransaction(db, tx, async (t) => {
     const { ref, ws } = await loadWorkspace(db, t, input, CLOSE_ROLES, 'lock the period again');

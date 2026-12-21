@@ -168,8 +168,11 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
   const isFutureMonth = end > getLocalDateISO();
   const fiscalEndMonth = ((workspace?.fiscalYearStartMonth || 1) + 10) % 12 + 1;
   const isFiscalYearEnd = Number(month.slice(5, 7)) === fiscalEndMonth;
-  const worldLocks = (workspace as unknown as { worldPeriodLocks?: Record<string, { lockException?: Workspace['lockException'] }> } | undefined)?.worldPeriodLocks;
+  const worldLocks = (workspace as unknown as { worldPeriodLocks?: Record<string, { lockDate?: string; softLockDate?: string; lockException?: Workspace['lockException'] }> } | undefined)?.worldPeriodLocks;
   const lockException = activeWorld ? worldLocks?.[activeWorld]?.lockException : workspace?.lockException;
+  const hasLockScope = activeWorld
+    ? Boolean(worldLocks?.[activeWorld]?.lockDate || worldLocks?.[activeWorld]?.softLockDate)
+    : Boolean(workspace?.lockDate || workspace?.softLockDate);
 
   const patchWorkspace = (fields: Partial<Workspace>) => {
     const auth = useAuthStore.getState();
@@ -476,25 +479,25 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
           )}
 
           <div className="p-5 border-t border-[var(--line)] space-y-4">
+            {canClose && worldOptions.length > 0 && (
+              <div className="flex items-end gap-2 flex-wrap">
+                <div>
+                  <label htmlFor="close-world" className="block text-xs font-semibold text-[var(--muted)] mb-1">{worldAxis?.name || 'World / Entity'} to close</label>
+                  <select id="close-world" value={closeWorld} onChange={e => setCloseWorld(e.target.value)}
+                    className="input-field px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
+                    <option value="">Whole workspace (all worlds)</option>
+                    {worldOptions.map(value => <option key={value} value={value}>{value} only</option>)}
+                  </select>
+                </div>
+                <p className="text-xs text-[var(--muted)] max-w-md">Choose one world to close, reopen or unlock it without locking the other worlds. “Whole workspace” closes every world at once.</p>
+              </div>
+            )}
             {!canClose ? (
               <p className="text-sm text-[var(--muted)]">Owners and accountants close and reopen periods. You can sign off the items you reviewed.</p>
             ) : state === 'open' ? (
               <div className="space-y-2">
                 {checklistReady && !readiness.ready && <p className="text-sm text-[var(--muted)]">{readiness.reason}</p>}
                 {isFutureMonth && <p className="text-sm text-[var(--muted)]">This month hasn't ended yet.</p>}
-                {worldOptions.length > 0 && (
-                  <div className="flex items-end gap-2 flex-wrap">
-                    <div>
-                      <label htmlFor="close-world" className="block text-xs font-semibold text-[var(--muted)] mb-1">{worldAxis?.name || 'World / Entity'} to close</label>
-                      <select id="close-world" value={closeWorld} onChange={e => setCloseWorld(e.target.value)}
-                        className="input-field px-3 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm text-[var(--text)]">
-                        <option value="">Whole workspace (all worlds)</option>
-                        {worldOptions.map(value => <option key={value} value={value}>{value} only</option>)}
-                      </select>
-                    </div>
-                    <p className="text-xs text-[var(--muted)] max-w-md">Choose one world to close, reopen or unlock it without locking the other worlds. “Whole workspace” closes every world at once.</p>
-                  </div>
-                )}
                 <div className="flex gap-3 flex-wrap">
                   <button type="button" disabled={busy || !checklistReady || isFutureMonth || items.some(i => i.status === 'blocker')} onClick={() => close('soft')}
                     className="px-4 py-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] text-sm font-semibold text-[var(--text)] disabled:opacity-50">
@@ -557,7 +560,7 @@ function WorkspaceCloseView({ workspaceId }: { workspaceId: string }) {
         {/* BD-04: per account and month, the balance at month end, a note, files and a review mark. */}
         <WorkpapersPanel month={month} currency={workspace?.currency} />
 
-        {canClose && (workspace?.lockDate || workspace?.softLockDate) && (
+        {canClose && hasLockScope && (
           <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-5 space-y-3" aria-labelledby="partial-unlock">
             <h2 id="partial-unlock" className="text-sm font-semibold text-[var(--text)]">Unlock a few dates</h2>
             <p className="text-xs text-[var(--muted)]">Open a date range inside the closed period (for example to fix one entry) without reopening whole months. Close it again when done.</p>

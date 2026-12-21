@@ -116,10 +116,11 @@ export function postingLock(date: string | null | undefined, ws: PeriodLockSetti
   if (bookLock) return bookLock;
   const list = Array.isArray(worlds) ? worlds : worlds ? [worlds] : [];
   if (!list.length || !ws.worldPeriodLocks || typeof ws.worldPeriodLocks !== 'object') return null;
-  for (const world of [...new Set(list)].sort()) {
+  for (const world of [...new Set(list)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
     const own = ws.worldPeriodLocks[world];
     if (!own || typeof own !== 'object') continue;
-    const lock = lockForSettings(date, own as PeriodLockSettings, uid);
+    // Carries the workspace's owner/roles: a per-world soft close blocks bookkeepers/viewers, not owners/accountants.
+    const lock = lockForSettings(date, { ...own, uid: ws.uid, roles: ws.roles }, uid);
     if (lock) return { ...lock, world };
   }
   return null;

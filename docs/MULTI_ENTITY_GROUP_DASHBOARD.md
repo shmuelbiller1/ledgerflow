@@ -36,9 +36,9 @@ translation rules, associates/ownership treatment, eliminations, intercompany ma
   `PERIOD_CLOSED` audit row. Refusals are reported per workspace (`ROLE_REQUIRED`, `CONFLICT`,
   `NOT_IN_GROUP`, etc.) and never silently change a different workspace. A caller who is not a
   member or close-role holder in a workspace gets that workspace refused; they cannot bypass it.
-- The command runner passes one transaction through the batch: all successful closes in a batch
-  commit together, and an unexpected database error rolls the batch back; expected per-workspace
-  refusals are reported without aborting the others.
+- Each member closes in its own database transaction (the authoritative `closePeriod` reads,
+  checks and writes that workspace atomically); a batch is not one all-or-nothing transaction
+  across workspaces. Expected per-workspace refusals are reported without aborting the others.
 
 ## Access and limits
 

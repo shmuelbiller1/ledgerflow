@@ -549,12 +549,14 @@ export const groupClosePeriodCommand: CommandDefinition<typeof groupClosePeriodI
   input: groupClosePeriodInput,
   roles: COMMAND_ROLES,
   scope: 'person',
-  async handler(ctx, tx, input: GroupClosePeriodInput) {
+  async handler(ctx, _tx, input: GroupClosePeriodInput) {
+    // Each member closes in its own transaction: the authoritative close reads, checks and writes
+    // that workspace atomically. (Passing the runner's transaction would put reads after writes.)
     return closeGroupPeriods(ctx.db, {
       uid: ctx.actor, ...(ctx.email ? { email: ctx.email } : {}),
       groupId: input.groupId, month: input.month, mode: input.mode,
       ...(input.workspaceIds ? { workspaceIds: input.workspaceIds } : {}),
-    }, tx);
+    });
   },
   async preview(ctx, input: GroupClosePeriodInput) {
     const status = await groupCloseStatus(ctx.db, { uid: ctx.actor, groupId: input.groupId, month: input.month });

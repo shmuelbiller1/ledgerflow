@@ -421,7 +421,7 @@ export const periodUnlockCommand: CommandDefinition<typeof periodUnlockInput, Pe
     };
   },
   audit() { return null; },
-  inverse() { return { command: 'period.relock', input: {} }; },
+  inverse(input) { return { command: 'period.relock', input: input.world ? { world: input.world } : {} }; },
   risk: 'normal',
   describe: {
     sentence: 'Temporarily unlock up to three months inside a closed period with a reason; do not use this to reopen the entire period.',
@@ -435,23 +435,27 @@ export const periodUnlockCommand: CommandDefinition<typeof periodUnlockInput, Pe
 };
 
 export const periodRelockInput = z.object({ world: worldValue }).strict();
+type PeriodRelockInput = z.output<typeof periodRelockInput>;
 type PeriodRelockResult = Awaited<ReturnType<typeof relock>>;
 
 export const periodRelockCommand: CommandDefinition<typeof periodRelockInput, PeriodRelockResult> = {
   name: 'period.relock', apiKeyScope: 'write:workspaces',
   input: periodRelockInput,
   roles: ACCOUNTANTS,
-  async handler(ctx, tx) {
-    const result = await relock(ctx.db, actor(ctx), tx);
-    ctx.afterCommit(async () => {
-      await rebuildSnapshots(ctx.db, ctx.workspaceId, ctx.actor).catch(err => {
-        console.warn('[balances] rebuilding after the relock failed:', err instanceof Error ? err.message : err);
+  async handler(ctx, tx, input: PeriodRelockInput) {
+    const result = await relock(ctx.db, { ...actor(ctx), ...(input.world ? { world: input.world } : {}) }, tx);
+    if (!input.world) {
+      ctx.afterCommit(async () => {
+        await rebuildSnapshots(ctx.db, ctx.workspaceId, ctx.actor).catch(err => {
+          console.warn('[balances] rebuilding after the relock failed:', err instanceof Error ? err.message : err);
+        });
       });
-    });
+    }
     return result;
   },
-  async preview(ctx) {
-    const exception = (ctx.workspace as PeriodLockSettings).lockException;
+  async preview(ctx, input: PeriodRelockInput) {
+    const lockSettings = ctx.workspace as PeriodLockSettings;
+    const exception = input.world ? lockSettings.worldPeriodLocks?.[input.world]?.lockException : lockSettings.lockException;
     return {
     title: 'Re-lock the temporarily unlocked dates',
       lines: exception
