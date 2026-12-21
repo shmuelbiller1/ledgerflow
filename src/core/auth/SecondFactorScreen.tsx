@@ -85,7 +85,7 @@ export function SecondFactorScreen({ onVerify, onCancel, onRecover }: SecondFact
             inputMode="numeric"
             autoComplete="one-time-code"
             pattern="[0-9]{6}"
-            maxLength={6}
+            maxLength={9}
             value={code}
             onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
             aria-invalid={error ? true : undefined}

@@ -9,6 +9,7 @@
  * Admin status comes from app_metadata (only the server can set it), exposed as
  * claims.admin / claims.role like Firebase custom claims.
  */
+import { totpDigits } from '../totpCode';
 import { policyAcceptanceRecord, readPolicyAcceptance, type PolicyAcceptance } from '../legal/policy';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import { getSupabase } from './client';
@@ -270,8 +271,23 @@ export function onSecondFactorRequired(auth: Auth, listener: FactorListener): ()
 export async function verifySecondFactor(auth: Auth, code: string): Promise<void> {
   const factorId = auth.pendingSecondFactor;
   if (!factorId) return;
-  const { error } = await getSupabase().auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
-  if (error) fail(error, 'invalid-verification-code');
+  const current = requireTotpCode(code);
+  // A person may have more than one authenticator (a backup app): the code is accepted from any of them,
+  // the pending one first. Without this a code from the second app is always refused.
+  let others: string[] = [];
+  try {
+    const { data } = await getSupabase().auth.mfa.listFactors();
+    others = (data?.totp || []).filter(f => f.status === 'verified' && f.id !== factorId).map(f => f.id);
+  } catch {
+    // the list is only for trying a second authenticator; the pending one is still checked below
+  }
+  let lastError: unknown = null;
+  for (const id of [factorId, ...others]) {
+    const { error } = await getSupabase().auth.mfa.challengeAndVerify({ factorId: id, code: current });
+    if (!error) return;
+    lastError = error;
+  }
+  fail(lastError as { message: string; code?: string } | null, 'invalid-verification-code');
 }
 
 export async function createUserWithEmailAndPassword(_auth: Auth, email: string, password: string): Promise<UserCredential> {
@@ -387,7 +403,7 @@ async function requireMfaUser(userId: string): Promise<void> {
 }
 
 function requireTotpCode(code: string): string {
-  const trimmed = code.trim();
+  const trimmed = totpDigits(code);
   if (!/^\d{6}$/.test(trimmed)) throw new AuthError('auth/invalid-verification-code', 'Enter the current 6-digit authenticator code.');
   return trimmed;
 }
@@ -398,7 +414,9 @@ export const TotpMultiFactorGenerator = {
     await requireMfaUser(session.userId);
     const { data, error } = await getSupabase().auth.mfa.enroll({
       factorType: 'totp',
-      friendlyName: `Authenticator ${new Date().toISOString().slice(0, 16)}`,
+      // Unique per setup: Supabase refuses a second factor with the same name, so a minute-stamped name
+      // made a retry within the same minute fail.
+      friendlyName: `Authenticator ${new Date().toISOString().slice(0, 19).replace('T', ' ')} ${crypto.randomUUID().slice(0, 4)}`,
     });
     if (error || !data) fail(error, 'mfa-enroll-failed');
     const totp = (data as { id: string; totp: { secret: string; uri: string; qr_code: string } });

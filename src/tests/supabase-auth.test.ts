@@ -124,6 +124,17 @@ describe('email confirmation and account operations', { skip: !dbUrl && 'LF_TEST
     assert.equal((await verifyIdToken(otherAal2)).uid, other);
   });
 
+  test('two-step login: removing the last authenticator is seen at once, not after the one-minute cache', async () => {
+    const id = await addUser(`mfa3-${crypto.randomBytes(3).toString('hex')}@example.com`, true);
+    const factor = uid();
+    await getDb().pool.query("insert into auth.mfa_factors (id, user_id, factor_type, status) values ($1, $2, 'totp', 'verified')", [factor, id]);
+    const aal1 = await token({ sub: id, email: 'y@example.com', role: 'authenticated', aal: 'aal1', app_metadata: { provider: 'email' } });
+    await assert.rejects(verifyIdToken(aal1), (err: unknown) => authCode(err) === 'auth/multi-factor-auth-required'); // cached: has one
+    // removed directly in Supabase (Settings → remove, or the owner in the dashboard): the cache still says "has one"
+    await getDb().pool.query('delete from auth.mfa_factors where id = $1', [factor]);
+    assert.equal((await verifyIdToken(aal1)).uid, id, 'a password-only sign-in works straight after the removal');
+  });
+
   test('look users up by id or email (any case); unknown users are not found', async () => {
     const email = `Look-${crypto.randomBytes(3).toString('hex')}@Example.com`;
     const id = await addUser(email.toLowerCase(), true);
