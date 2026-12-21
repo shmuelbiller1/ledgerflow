@@ -17,6 +17,8 @@ export interface FakeDocRef {
   id: string;
   get: () => Promise<{ exists: boolean; id: string; data: () => Row | undefined; ref: FakeDocRef }>;
   set: (row: Row, options?: { merge?: boolean }) => Promise<void>;
+  /** Firestore `update()`: dotted keys reach into the document and `FieldValue.delete()` removes the path. */
+  update: (row: Row) => Promise<void>;
   delete: () => Promise<void>;
 }
 
@@ -105,6 +107,14 @@ export function floQualityMemoryDb(): FloQualityMemoryDb {
     },
     set: async (row: Row, options?: { merge?: boolean }) => {
       rows(collection).set(id, applyWrite(rows(collection).get(id), row, options?.merge === true));
+    },
+    update: async (row: Row) => {
+      const existing = rows(collection).get(id);
+      if (!existing) throw new Error(`No document to update: ${collection}/${id}`);
+      // No deep merge here: an object value replaces its whole branch, exactly as `lf_set_path` does.
+      const next: Row = { ...existing };
+      for (const [key, value] of Object.entries(row)) writePath(next, key, value);
+      rows(collection).set(id, next);
     },
     delete: async () => { rows(collection).delete(id); },
   });

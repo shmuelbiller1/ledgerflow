@@ -76,6 +76,9 @@ export function buildFloExecutionRecord(input: BuildExecutionInput): FloExecutio
       input: metric.inputTokens,
       output: metric.outputTokens,
       cached: metric.cachedInputTokens,
+      // A call whose usage never came back is not a zero-token call: keep the count, and let it reach the
+      // failure codes below, so an incomplete turn is not counted as a complete one.
+      ...(metric.unreportedTokenCalls ? { unreportedCalls: metric.unreportedTokenCalls } : {}),
     },
     retries: { count: facts.retryReasons.length, reasons: facts.retryReasons.slice(0, 5).map(reason => reason.slice(0, 60)) },
     fallbacks: { count: facts.fallbackReasons.length, reasons: facts.fallbackReasons.slice(0, 5).map(reason => reason.slice(0, 60)) },
@@ -104,6 +107,7 @@ export function buildFloExecutionRecord(input: BuildExecutionInput): FloExecutio
         answered: facts.answered,
         path: facts.path,
         costCents: metric.costCents,
+        ...(metric.unreportedTokenCalls ? { unreportedTokenCalls: metric.unreportedTokenCalls } : {}),
         ...(input.cleaningFailed ? { cleaningFailed: true } : {}),
         ...(input.modelError ? { modelError: true } : {}),
         ...(input.stepLimitReached ? { stepLimitReached: true } : {}),

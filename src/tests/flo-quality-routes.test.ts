@@ -18,6 +18,11 @@ import { recordFloExecution } from '../server/services/floQualityService';
 import { listFloExecutionsWindow, listFloOpportunities, opportunitiesFrom } from '../server/services/floQualityReads';
 import { maskExecutionForDeveloper } from '../server/services/floQualityInspection';
 import { createFloQualityPersonRouter, registerFloQualityAdminRoutes, registerFloQualityRoutes } from '../server/routes/floQualityRoutes';
+import { requireAdmin } from '../server/http/serverKit';
+
+/** The two shapes this file reads off an Express router: a mount layer and a route with its handlers. */
+interface RouteLayer { path: string; methods: Record<string, boolean>; stack: Array<{ handle: unknown }> }
+interface StackLayer { route?: RouteLayer }
 
 
 const facts: FloTurnFacts = {
@@ -158,11 +163,13 @@ test('a report records a feedback row, and an unknown answer is refused', async 
   assert.equal(unknown.status, 404);
   assert.equal(unknown.body.code, 'EXECUTION_NOT_FOUND');
 
-  const outcome = await call(base, '/api/v1/workspaces/w/flo/proposals/outcome', 'viewer', 'POST', {
-    executionId: 'flo-exec-missing', stepId: 'step-1', outcome: 'rejected',
+  // A member cannot state an outcome: the route that used to accept one is gone, because the sandbox
+  // route that commits the decision is the only writer. The address must not answer at all.
+  const outcome = await fetch(`${base}/api/v1/workspaces/w/flo/proposals/outcome`, {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': 'viewer' },
+    body: JSON.stringify({ executionId: 'flo-exec-missing', stepId: 'step-1', outcome: 'rejected' }),
   });
-  assert.equal(outcome.status, 404);
-  assert.equal(outcome.body.code, 'EXECUTION_NOT_FOUND');
+  assert.equal(outcome.status, 404, 'the client-controlled outcome route is retired');
 });
 
 test('the admin half is registered under its own address and refuses a caller with no token', async t => {
@@ -187,6 +194,31 @@ test('the admin half is registered under its own address and refuses a caller wi
   ] as const) {
     const response = await call(base, path, 'owner', method, method === 'POST' ? {} : undefined);
     assert.equal(response.status, 401, `${method} ${path} answered ${response.status}`);
+  }
+
+  // A *signed-in* person who is not an admin never reaches a body: `authenticate` answers 401 first, so the
+  // 401s above would still pass if the admin guard were removed. Two checks close that hole: the guard
+  // itself refuses a viewer, and every admin route really carries it.
+  const guardApp = express(); guardApp.use(express.json());
+  guardApp.get('/probe', (req, _res, next) => {
+    (req as unknown as { user: Record<string, unknown> }).user = { uid: 'member-1', email: 'member@example.test', role: 'viewer', admin: false };
+    next();
+  }, requireAdmin, (_req, res) => res.json({ status: 'success', reached: true }));
+  const guarded = await serve(guardApp);
+  t.after(guarded.close);
+  const refused = await fetch(`${guarded.base}/probe`);
+  assert.equal(refused.status, 403, 'a signed-in viewer is refused by requireAdmin');
+  assert.match(String((await refused.json() as Row).message), /Admin privileges required/);
+
+  // Structural: the guard is on the route, not in the handler it protects.
+  const routes = ((app as unknown as { router?: { stack: StackLayer[] }; _router?: { stack: StackLayer[] } }).router
+    ?? (app as unknown as { _router: { stack: StackLayer[] } })._router).stack
+    .filter((layer): layer is StackLayer & { route: RouteLayer } => Boolean(layer.route))
+    .filter(layer => layer.route.path.startsWith('/api/v1/admin/flo'));
+  assert.ok(routes.length >= 10, `expected the admin routes to be registered, found ${routes.length}`);
+  for (const { route } of routes) {
+    assert.ok(route.stack.some(handler => handler.handle === requireAdmin),
+      `${Object.keys(route.methods).join('/').toUpperCase()} ${route.path} is missing requireAdmin`);
   }
 
   // A signed-in person who is not an admin is stopped by the admin guard, not by the route body.

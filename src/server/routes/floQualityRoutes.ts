@@ -6,7 +6,11 @@
  *   POST feedback                    a rating, an optional note, and only the ticked content (cleaned)
  *   POST preferences/diagnostics     free: cleaned by default; paid: metadata unless opted in
  *   POST preferences/content-sharing owner/accountant only: members | managers | off
- *   POST proposals/outcome           what happened to a drafted step (accepted, edited, rejected)
+ *
+ * There is deliberately no "what happened to the step" endpoint: an outcome is written by the sandbox
+ * route that committed the decision, from the record it just wrote. Accepting the person's word for it
+ * would let any member claim an acceptance that never happened, and the real decision would then be
+ * ignored as a repeat.
  *
  * Developer-facing (`/api/v1/admin/flo`, admin only): the overview, the execution trace, the queues,
  * the access history and emergency access. Every one of these writes an access-log line *before* it
@@ -28,7 +32,7 @@ import { verifyAccessLogChain, type AccessLogEntry, type EmergencyMinutes, type 
 import { buildRegressionCase, caseIdFromSignal, renderCaseYaml } from '../../lib/floQuality/regression';
 import {
   approveEmergencyGrant, createEmergencyGrant, listAccessLog, listEmergencyGrants, logFloAccess,
-  readFloContent, recordFloFeedback, recordProposalOutcome, revokeEmergencyGrant,
+  readFloContent, recordFloFeedback, revokeEmergencyGrant,
   workspaceQualitySettings, writeContentSharingPolicy, writeDiagnosticsPreference,
 } from '../services/floQualityService';
 import {
@@ -51,12 +55,6 @@ const feedbackBody = z.object({
     previousMessages: z.array(z.object({ role: z.enum(['person', 'flo']), text: z.string().max(8000) }).strict()).max(40).optional(),
     selectedAccountingDetails: z.record(z.string().max(80), z.union([z.string().max(500), z.number(), z.boolean(), z.null()])).optional(),
   }).strict().optional(),
-}).strict();
-
-const outcomeBody = z.object({
-  executionId: z.string().min(8).max(200),
-  stepId: z.string().min(1).max(200),
-  outcome: z.enum(['accepted_unchanged', 'edited', 'heavily_edited', 'rejected']),
 }).strict();
 
 const daysQuery = (value: unknown, fallback = 7): number => {
@@ -179,18 +177,6 @@ export function createFloQualityPersonRouter(live: Firestore = getDb()): express
     } catch (error) { send(res, error); }
   });
 
-  router.post('/proposals/outcome', async (req, res) => {
-    try {
-      const parsed = outcomeBody.safeParse(req.body);
-      if (!parsed.success) throw new CommandRefusal('Unknown proposal outcome', 400, 'INVALID_INPUT');
-      const { workspaceId } = await memberWorkspace(live, req);
-      const execution = await getFloExecution(live, parsed.data.executionId);
-      if (!execution || execution.workspaceId !== workspaceId) throw new CommandRefusal('Unknown answer', 404, 'EXECUTION_NOT_FOUND');
-      await recordProposalOutcome(live, { workspaceId, executionId: parsed.data.executionId, stepId: parsed.data.stepId, outcome: parsed.data.outcome });
-      res.json({ status: 'success' });
-    } catch (error) { send(res, error); }
-  });
-
   return router;
 }
 
@@ -292,18 +278,31 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
 
   app.get('/api/v1/admin/flo/access-log', authenticate, requireAdmin, async (req, res) => {
     try {
-      const entries = await listAccessLog(live, 500);
+      // One entry more than we show: when the log is longer than a page, the extra (oldest) entry is the
+      // predecessor the rest must link to, so a truncated read proves the page and not the whole history.
+      const page = await listAccessLog(live, 501);
       const me = actor(req);
       await logFloAccess(live, { ...me, mode: 'standard', action: 'view_access_history', workspaceId: 'system', purpose: 'access history' });
-      const ordered = [...entries].reverse() as unknown as AccessLogEntry[];
-      res.json({ status: 'success', entries, chain: verifyAccessLogChain(ordered) });
+      const ordered = [...page].reverse() as unknown as AccessLogEntry[];
+      const truncated = ordered.length > 500;
+      const segment = truncated ? ordered.slice(1) : ordered;
+      const chain = verifyAccessLogChain(segment, truncated ? ordered[0].entryHash : undefined);
+      res.json({
+        status: 'success', entries: page.slice(0, 500),
+        chain: { ...chain, entriesVerified: segment.length, fromGenesis: !truncated },
+      });
     } catch (error) { send(res, error); }
   });
 
   app.get('/api/v1/admin/flo/emergency', authenticate, requireAdmin, async (req, res) => {
     try {
       const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId : undefined;
-      res.json({ status: 'success', grants: await listEmergencyGrants(live, workspaceId) });
+      const grants = await listEmergencyGrants(live, workspaceId);
+      // Every admin read writes its access-log line first, and refuses the view if the line cannot be
+      // written: listing the grants is itself a look at who was given emergency access.
+      const me = actor(req);
+      await logFloAccess(live, { ...me, mode: 'standard', action: 'view_overview', workspaceId: workspaceId ?? 'all', purpose: 'emergency grants' });
+      res.json({ status: 'success', grants });
     } catch (error) { send(res, error); }
   });
 

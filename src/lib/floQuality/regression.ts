@@ -205,7 +205,10 @@ export function buildRegressionCase(input: BuildRegressionCaseInput): Regression
     recurrence: 0,
     ...(input.notes ? { notes: input.notes } : {}),
   };
-  assertFictionalCase({ ...candidate, expected: candidate.expected });
+  // `createdBy` is the signed-in admin who asked for the case, not fixture data: the scan is about the
+  // content the case will replay, so provenance is checked separately from it.
+  const { createdBy: _creator, ...replay } = candidate;
+  assertFictionalCase({ ...replay, expected: candidate.expected });
   return candidate;
 }
 
@@ -337,7 +340,12 @@ export function parseCaseYaml(source: string): RegressionCase {
 
   const parsed = parseBlock(0) as RegressionCase;
   if (!parsed || typeof parsed !== 'object' || !parsed.id || !parsed.expected) throw new Error('Not a Flo regression case');
-  assertFictionalCase(parsed);
+  // Nothing may be left over: a block the parser did not read is a block the checker cannot vouch for.
+  if (cursor !== lines.length) throw new Error(`Cannot read YAML at line ${lines[cursor].line}: unsupported structure`);
+  // Provenance is the person who created the case, from the signed-in session — real, but not fixture data.
+  // Only the case's own content is checked for a real customer's details.
+  const { createdBy: _provenance, ...content } = parsed as RegressionCase & { createdBy?: unknown };
+  assertFictionalCase(content);
   return parsed;
 }
 

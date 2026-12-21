@@ -144,8 +144,11 @@ export function isSensitiveField(key: string): boolean {
 /**
  * Credentials and payment cards are removed entirely: they never become placeholders, because a
  * placeholder would still preserve their presence and position in the trace.
+ *
+ * Exported because a support note is the person's own words and keeps everything else — but a pasted
+ * token must not be stored in the note, in the ticket, or in either language's copy of the same text.
  */
-function removeCredentials(text: string): { text: string; removed: number } {
+export function scrubCredentials(text: string): { text: string; removed: number } {
   let removed = 0;
   let out = text;
 
@@ -158,7 +161,9 @@ function removeCredentials(text: string): { text: string; removed: number } {
   cut(/-----BEGIN [A-Z ]{0,32}PRIVATE KEY-----[\s\S]{0,10_000}?-----END [A-Z ]{0,32}PRIVATE KEY-----/g);
   cut(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g);
   cut(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi);
-  cut(/\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret|session|cookie|otp)\b\s*[:=]\s*[^\s,;]{4,}/gi);
+  // A quoted form is the common one in JSON and in copied config: `"password": "hunter22"`. The key may be
+  // quoted, and the value may be too — neither may stop the match.
+  cut(/["']?\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret|session|cookie|otp)\b["']?\s*[:=]\s*(?:"[^"\n]{4,}"|'[^'\n]{4,}'|[^\s,;]{4,})/gi);
   cut(/\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{8,}\b/g);
   cut(/\b[A-Fa-f0-9]{32,}\b/g);
   // A payment card is a credential: remove it wherever a Luhn-valid 13–19 digit run appears.
@@ -191,7 +196,9 @@ const CURRENCY = String.raw`[$€£₪¥₩₹₽]|(?:USD|EUR|GBP|ILS|JPY|KWD|CA
  * Plain integers stay (a count, a year or a day is not an amount), unless the trace told us the amount.
  */
 const AMOUNT = new RegExp(
-  String.raw`(?<![\p{L}\p{N}])(?:(?:${CURRENCY})\s*-?\d{1,3}(?:[,\s]\d{3})*(?:\.\d{1,3})?|-?\d{1,3}(?:[,\s]\d{3})+(?:\.\d{1,3})?|-?\d+\.\d{2}(?!\d))`,
+  // A currency-marked number may have any number of digits (`$1234`, `JPY 1200`, `KWD 1234.567`); an
+  // unmarked one still needs grouping or two decimals, so a count or a year stays.
+  String.raw`(?<![\p{L}\p{N}])(?:(?:${CURRENCY})\s*-?(?:\d{1,3}(?:[,\s]\d{3})+|\d+)(?:\.\d{1,3})?|-?\d{1,3}(?:[,\s]\d{3})+(?:\.\d{1,3})?|-?\d+\.\d{2}(?!\d))`,
   'gu',
 );
 const DATE = /(?<![\p{L}\p{N}])(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./]\d{1,2}[./]\d{2,4})(?![\p{L}\p{N}])/gu;
@@ -218,6 +225,9 @@ const DOC_NUMBER: ReadonlyArray<{ pattern: RegExp; type: string }> = [
 ];
 
 /** Parse a displayed amount into minor units where the digits tell us; used only to keep placeholders consistent. */
+/** What makes a short number an amount rather than a count: a symbol or an ISO code in front of it. */
+const CURRENCY_MARK = /[.,$€£₪¥]|\b(?:USD|EUR|GBP|ILS|JPY|KWD|CAD|AUD|CHF|CNY|INR)\b/;
+
 function amountKey(raw: string): string {
   const cleaned = raw.replace(/[^\d.,-]/g, '').replace(/,/g, '');
   return cleaned || raw;
@@ -256,7 +266,7 @@ export function cleanTrace(input: CleanerInput): CleanedTrace {
 
   let out = parts.join('\n');
 
-  const { text: withoutCredentials, removed } = removeCredentials(out);
+  const { text: withoutCredentials, removed } = scrubCredentials(out);
   counters.credentials += removed;
   out = withoutCredentials;
 
@@ -307,12 +317,12 @@ export function cleanTrace(input: CleanerInput): CleanedTrace {
     if (!key) return match;
     const numeric = Number(key.replace(/,/g, ''));
     if (!Number.isFinite(numeric)) return match;
-    if (/^\d{1,4}$/.test(key) && !/[.,$€£₪¥]/.test(match)) return match;
+    if (/^\d{1,4}$/.test(key) && !CURRENCY_MARK.test(match)) return match;
     return book.take('AMOUNT', String(numeric));
   });
 
   // 5. A final pass for credentials that only became visible after unwrapping.
-  const final = removeCredentials(out);
+  const final = scrubCredentials(out);
   out = final.text;
   counters.credentials += final.removed;
 

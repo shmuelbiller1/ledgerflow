@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, RefreshCw, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { runCommand } from '../../lib/runCommand';
 import { RowTable } from '../ui/RowTable';
@@ -64,13 +64,29 @@ export function FloQualityPanel() {
   const [newGrant, setNewGrant] = useState({ workspaceId: '', ticket: '', reason: 'bug_investigation', justification: '', minutes: 15 as 5 | 15 | 30 });
   // Whether the window itself was too large to total: the page says so instead of showing a partial total.
   const [truncated, setTruncated] = useState<{ executions: boolean; feedback: boolean } | null>(null);
+  // Which admin action is in flight. A second click while one is pending is refused, not queued: these
+  // actions are not idempotent from the screen's side (two grants are two grants).
+  const [pending, setPending] = useState<string | null>(null);
+  const runExclusive = async (key: string, action: () => Promise<boolean | void>): Promise<boolean> => {
+    if (pending) return false;
+    setPending(key);
+    try { return (await action()) !== false; } finally { setPending(null); }
+  };
+
+  // A slower answer for an earlier window must not overwrite a newer one: every load carries a number and
+  // only the newest is allowed to write state.
+  const generation = useRef(0);
 
   // The window is the only input; the setters are stable, so the callback changes exactly when the window does.
   const load = useCallback(async () => {
+    const mine = generation.current + 1;
+    generation.current = mine;
+    const current = () => generation.current === mine;
     setLoading(true);
     setError('');
     try {
       const data = await runCommand<{ overview: Overview; accounting: Accounting; promptModel: Row[]; opportunities: Opportunity[]; truncated?: { executions: boolean; feedback: boolean } }>({ path: `/api/v1/admin/flo/overview?days=${days}` });
+      if (!current()) return;
       setOverview(data.overview);
       setTruncated(data.truncated ?? null);
       setAccounting(data.accounting);
@@ -81,38 +97,45 @@ export function FloQualityPanel() {
         runCommand<{ entries: AccessEntry[]; chain: { valid: boolean; brokenAtId?: string } }>({ path: '/api/v1/admin/flo/access-log' }),
         runCommand<{ grants: Grant[] }>({ path: '/api/v1/admin/flo/emergency' }),
       ]);
+      if (!current()) return;
       setFeedback(feedbackData.feedback ?? []);
       setAccess(accessData);
       setGrants(grantData.grants ?? []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The quality data could not be loaded.');
-    } finally { setLoading(false); }
+      if (current()) setError(err instanceof Error ? err.message : 'The quality data could not be loaded.');
+    } finally { if (current()) setLoading(false); }
   }, [days]);
 
   // Loading is an external fetch keyed by the window; the effect is the subscription, not a state mirror.
   // The await keeps the first setState out of the effect body, where React forbids it.
   useEffect(() => { void (async () => { await load(); })(); }, [load]);
 
-  const decide = async (id: string, status: Opportunity['status']) => {
+  const decide = (id: string, status: Opportunity['status']) => runExclusive(`decide:${id}`, async () => {
     setNotice('');
     try {
       await runCommand({ path: `/api/v1/admin/flo/opportunities/${encodeURIComponent(id)}/decision`, method: 'POST', body: { status } });
       setOpportunities(previous => previous.map(row => row.id === id ? { ...row, status } : row));
       setNotice('The opportunity was updated.');
-    } catch (err) { setError(err instanceof Error ? err.message : 'The decision could not be saved.'); }
-  };
+      return true;
+    } catch (err) { setError(err instanceof Error ? err.message : 'The decision could not be saved.'); return false; }
+  });
 
-  const viewShared = async () => {
-    if (!openCase) return;
+  const viewShared = () => {
+    const opened = openCase;
+    if (!opened) return;
+    return runExclusive(`view:${opened.feedbackId}`, async () => {
     try {
       const data = await runCommand<{ shared: Record<string, unknown> }>({
-        path: `/api/v1/admin/flo/feedback/${encodeURIComponent(openCase.feedbackId)}/content?executionId=${encodeURIComponent(openCase.executionId)}&purpose=${encodeURIComponent(openCase.purpose)}`,
+        path: `/api/v1/admin/flo/feedback/${encodeURIComponent(opened.feedbackId)}/content?executionId=${encodeURIComponent(opened.executionId)}&purpose=${encodeURIComponent(opened.purpose)}`,
       });
-      setOpenCase({ ...openCase, shared: data.shared });
-    } catch (err) { setError(err instanceof Error ? err.message : 'This case’s content could not be opened.'); }
+      // A closed or switched case must not be reopened by a slow answer: apply only to the case still open.
+      setOpenCase(current => current && current.feedbackId === opened.feedbackId ? { ...current, shared: data.shared } : current);
+    } catch (err) { setError(err instanceof Error ? err.message : 'This case’s content could not be opened.'); return false; }
+    return true;
+    });
   };
 
-  const createGrant = async (): Promise<boolean> => {
+  const createGrant = (): Promise<boolean> => runExclusive('grant', async () => {
     setError('');
     try {
       await runCommand({ path: '/api/v1/admin/flo/emergency', method: 'POST', body: newGrant });
@@ -121,14 +144,14 @@ export function FloQualityPanel() {
       await load();
       return true;
     } catch (err) { setError(err instanceof Error ? err.message : 'The grant could not be opened.'); return false; }
-  };
+  });
 
   /**
    * The second signature: only another signed-in admin can approve, and this screen sends no name.
    * It reports success the way the other actions do — never by merely returning, so a refused approval
    * cannot look like an approved one.
    */
-  const approve = async (id: string): Promise<boolean> => {
+  const approve = (id: string): Promise<boolean> => runExclusive(`approve:${id}`, async () => {
     setNotice('');
     try {
       await runCommand({ path: `/api/v1/admin/flo/emergency/${encodeURIComponent(id)}/approve`, method: 'POST' });
@@ -139,14 +162,15 @@ export function FloQualityPanel() {
       setError(err instanceof Error ? err.message : 'The grant could not be approved.');
       return false;
     }
-  };
+  });
 
-  const revoke = async (id: string) => {
+  const revoke = (id: string) => runExclusive(`revoke:${id}`, async () => {
     try {
       await runCommand({ path: `/api/v1/admin/flo/emergency/${encodeURIComponent(id)}/revoke`, method: 'POST', body: { reason: 'revoked from the admin panel' } });
       await load();
-    } catch (err) { setError(err instanceof Error ? err.message : 'The grant could not be revoked.'); }
-  };
+      return true;
+    } catch (err) { setError(err instanceof Error ? err.message : 'The grant could not be revoked.'); return false; }
+  });
 
   const tab = (id: typeof section, label: string) => <button key={id} type="button" onClick={() => setSection(id)}
     aria-pressed={section === id}
@@ -265,8 +289,8 @@ export function FloQualityPanel() {
         { header: 'Last seen', cell: row => when(row.lastSeen) },
         { header: 'Status', cell: row => row.status },
         { header: 'Next', cell: row => <div className="flex flex-wrap gap-1">
-          {row.status === 'open' && <button type="button" onClick={() => void decide(row.id, 'investigating')} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs">Investigate</button>}
-          {row.status !== 'resolved' && <button type="button" onClick={() => void decide(row.id, 'resolved')} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs">Resolved</button>}
+          {row.status === 'open' && <button type="button" onClick={() => void decide(row.id, 'investigating')} disabled={pending !== null} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs disabled:opacity-60">Investigate</button>}
+          {row.status !== 'resolved' && <button type="button" onClick={() => void decide(row.id, 'resolved')} disabled={pending !== null} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs disabled:opacity-60">Resolved</button>}
           <a className="min-h-9 rounded border border-[var(--line)] px-2 text-xs leading-9" href={`https://github.com/shmuelbiller1/ledgerflow/issues?q=${encodeURIComponent(row.code)}`} target="_blank" rel="noopener noreferrer">Find issue</a>
         </div> },
       ]} />}
@@ -328,7 +352,7 @@ export function FloQualityPanel() {
           </select></label>
           <label className="text-xs font-semibold sm:col-span-2">Justification (30+ characters)<textarea value={newGrant.justification} onChange={event => setNewGrant({ ...newGrant, justification: event.target.value })} rows={2} className="input-field mt-1 w-full" /></label>
         </div>
-        <button type="button" onClick={() => void createGrant()} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded bg-[var(--neg)] px-3 text-sm font-semibold text-[var(--on-neg)]"><AlertTriangle aria-hidden="true" size={14} /> Open emergency access</button>
+        <button type="button" onClick={() => void createGrant()} disabled={pending !== null} className="mt-2 inline-flex min-h-11 items-center gap-2 rounded bg-[var(--neg)] px-3 text-sm font-semibold text-[var(--on-neg)] disabled:opacity-60"><AlertTriangle aria-hidden="true" size={14} /> Open emergency access</button>
 
         {grants.length > 0 && <MiniTable caption="Emergency grants" rows={grants} rowKey={row => row.id} columns={[
           { header: 'State', cell: row => row.state === 'active' ? <span className="inline-flex items-center gap-1 text-[var(--pos)]"><CheckCircle2 aria-hidden="true" size={14} />active</span> : row.state === 'pending_approval' ? 'waiting for a second admin' : row.state },
@@ -336,8 +360,8 @@ export function FloQualityPanel() {
           { header: 'Reason', cell: row => row.reason },
           { header: 'Expires', cell: row => when(row.expiresAt) },
           { header: 'Next', cell: row => <div className="flex flex-wrap gap-1">
-            {row.state === 'pending_approval' && <button type="button" onClick={() => void approve(row.id)} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs">Approve</button>}
-            {(row.state === 'active' || row.state === 'pending_approval') ? <button type="button" onClick={() => void revoke(row.id)} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs">Revoke</button> : '—'}
+            {row.state === 'pending_approval' && <button type="button" onClick={() => void approve(row.id)} disabled={pending !== null} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs disabled:opacity-60">Approve</button>}
+            {(row.state === 'active' || row.state === 'pending_approval') ? <button type="button" onClick={() => void revoke(row.id)} disabled={pending !== null} className="min-h-9 rounded border border-[var(--line)] px-2 text-xs disabled:opacity-60">Revoke</button> : '—'}
           </div> },
         ]} />}
       </div>

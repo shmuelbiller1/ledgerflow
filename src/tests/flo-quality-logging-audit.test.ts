@@ -30,6 +30,30 @@ const FORBIDDEN_IN_LOGS = [
   /\bsystemPrompt\b/, /\bcontents\b/, /\bprompt\b/, /\btoolResults\b/, /JSON\.stringify/,
 ];
 
+/**
+ * Blank out `redactProviderError(...)` wherever it appears, leaving every other argument and property in
+ * place. The call may span lines; its arguments are balanced by parentheses.
+ */
+function stripRedactedCalls(call: string): string {
+  let out = '';
+  let index = 0;
+  while (index < call.length) {
+    const at = call.indexOf('redactProviderError', index);
+    if (at < 0) { out += call.slice(index); break; }
+    out += call.slice(index, at);
+    let cursor = at + 'redactProviderError'.length;
+    while (cursor < call.length && call[cursor] !== '(') cursor += 1;
+    let depth = 0;
+    for (; cursor < call.length; cursor += 1) {
+      if (call[cursor] === '(') depth += 1;
+      else if (call[cursor] === ')') { depth -= 1; if (depth === 0) { cursor += 1; break; } }
+    }
+    out += '[redacted-provider-error]';
+    index = cursor;
+  }
+  return out;
+}
+
 test('the assistant’s server files never log a question, answer, tool argument or result', () => {
   const offenders: string[] = [];
   for (const file of ASSISTANT_FILES) {
@@ -46,9 +70,11 @@ test('the assistant’s server files never log a question, answer, tool argument
         call += ` ${lines[next]}`;
         depth += balance(lines[next]);
       }
-      if (call.includes('redactProviderError')) return;
+      // Only the redacted expression is exempt: the rest of the call is still inspected, so
+      // `console.error({ reason: redactProviderError(err), question })` is still an offender.
+      const inspected = stripRedactedCalls(call);
       for (const pattern of FORBIDDEN_IN_LOGS) {
-        if (pattern.test(call)) {
+        if (pattern.test(inspected)) {
           offenders.push(`${file}:${index + 1} logs ${pattern.source}`);
         }
       }

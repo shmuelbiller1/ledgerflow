@@ -369,7 +369,9 @@ export async function answerTurn(input: AssistantTurnInput & { currency: string 
     }
     // fell back: the person also waited for the code tool, so its time and name count in this turn
     const spent = now() - started;
-    const fallback = await modelTurn(input, 'code-answer-incomplete', { ...(input.modelRule ?? { choose: () => ({ tier: 'simple' as const, model: input.model, reason: 'code-answer-incomplete' }), strong: input.model }) }, ['code-answer-incomplete']);
+    // No synthesized rule when the caller gave none: a made-up rule would let the model turn retry the
+    // same model a second time, doubling the cost of a fallback the caller wanted to keep single-pass.
+    const fallback = await modelTurn(input, 'code-answer-incomplete', input.modelRule, ['code-answer-incomplete']);
     return { answer: fallback.answer, traces: fallback.traces, interaction: fallback.interaction, metric: { ...fallback.metric,
       toolsCalled: [...toolsUsed, ...fallback.metric.toolsCalled], toolCacheHits: fallback.metric.toolCacheHits + hits,
       fallbackReasons: ['code-answer-incomplete'], fallbackCount: 1,

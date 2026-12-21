@@ -11,14 +11,14 @@
  * append-only access log, and runs the retention sweep. Nothing here logs a question, an answer, a tool
  * argument, a tool result or an amount.
  */
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Firestore, Transaction } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
 import type { CommandContext } from '../commands/types';
 import { supportTicketCommand, supportTicketInput } from '../commands/support';
 import { writeServerAuditLog } from './auditLogService';
 import { attachDiagnostics, buildFloExecutionRecord, withProposalOutcome } from '../../lib/floQuality/build';
-import { cleanForStorage, cleanTrace, isSensitiveField, type BookRecords } from '../../lib/floQuality/cleaner';
+import { cleanForStorage, cleanTrace, isSensitiveField, scrubCredentials, type BookRecords } from '../../lib/floQuality/cleaner';
 import {
   buildFeedbackReport, contentSharingDecision, effectiveShareOptions, feedbackProblems, type FeedbackInput,
   type FloContentSharingPolicy, type ShareOptions, type WorkspaceRole,
@@ -278,6 +278,8 @@ export interface SubmittedFeedback {
   feedbackId: string;
   ticketId?: string;
   reference?: string;
+  /** True when this report was already stored (a retry or a double submit), so nothing new was written. */
+  repeat?: true;
   report: ReturnType<typeof buildFeedbackReport>;
   share: ShareOptions;
   decision: ReturnType<typeof contentSharingDecision>;
@@ -294,24 +296,15 @@ export interface FeedbackRequest extends FeedbackInput {
   };
 }
 
-/** Note the person typed: it is their own words to support, so only credentials and cards are removed. */
+/**
+ * Note the person typed: it is their own words to support, so only credentials and cards are removed.
+ * It goes through the same scrubber as stored diagnostics — a pasted token, key or card never reaches the
+ * quality record or the support case, whichever prefix it happens to follow.
+ */
 export function cleanSupportNote(note: string | undefined): { text?: string; credentialsRemoved: number } {
   if (!note?.trim()) return { credentialsRemoved: 0 };
-  let removed = 0;
-  let text = note.trim().slice(0, 2000)
-    .replace(/\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|passwd|secret|session|cookie|otp)\b\s*[:=]\s*[^\s,;]{4,}/gi, () => { removed += 1; return ''; })
-    .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, () => { removed += 1; return ''; })
-    .replace(/\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{8,}\b/g, () => { removed += 1; return ''; });
-  text = text.replace(/\b(?:\d[ -]?){13,19}\b/g, match => {
-    const digits = match.replace(/\D/g, '');
-    if (digits.length < 13 || digits.length > 19) return match;
-    let sum = 0; let double = false;
-    for (let i = digits.length - 1; i >= 0; i--) { let n = Number(digits[i]); if (double) { n *= 2; if (n > 9) n -= 9; } sum += n; double = !double; }
-    if (sum % 10 !== 0) return match;
-    removed += 1;
-    return '';
-  });
-  return { text: text.trim() || undefined, credentialsRemoved: removed };
+  const scrubbed = scrubCredentials(note.trim().slice(0, 2000));
+  return { ...(scrubbed.text.trim() ? { text: scrubbed.text.trim() } : {}), credentialsRemoved: scrubbed.removed };
 }
 
 /**
@@ -360,8 +353,26 @@ export async function recordFloFeedback(db: Firestore, user: RequestUser, reques
     ...(note.text ? { note: note.text } : {}), share, decision,
     cleaned: { ...cleanedShared, diagnostics },
   });
-  const feedbackId = `flo-feedback-${randomUUID()}`;
-  const ticketId = request.rating === 'down' ? `feedback-${randomUUID()}` : undefined;
+  // The ids are derived from (workspace, answer, rating), not from the clock: a double submit or a retried
+  // report answers the record and the support case it already opened instead of opening a second one.
+  const feedbackKey = createHash('sha256')
+    .update(`${execution.workspaceId}|${request.executionId}|${request.rating}`).digest('hex').slice(0, 32);
+  const feedbackId = `flo-feedback-${feedbackKey}`;
+  const ticketId = request.rating === 'down' ? `feedback-${feedbackKey.slice(0, 24)}` : undefined;
+  const existing = await db.collection(FLO_COLLECTIONS.feedback).doc(feedbackId).get();
+  if (existing.exists) {
+    const stored = existing.data() as Record<string, unknown>;
+    const storedTicket = typeof stored.ticketId === 'string' ? stored.ticketId : undefined;
+    return {
+      feedbackId,
+      ...(storedTicket ? { ticketId: storedTicket, reference: storedTicket.replace(/^feedback-/, '').slice(0, 8).toUpperCase() } : {}),
+      report: buildFeedbackReport({
+        executionId: request.executionId, rating: request.rating, categories: request.categories ?? [],
+        share, decision, cleaned: { diagnostics: summarizeDiagnostics(execution) },
+      }),
+      share, decision, repeat: true,
+    };
+  }
   const now = new Date().toISOString();
   // Every piece of *customer* content has a finite life from the moment it is shared: the note they wrote
   // and the conversation or details they ticked. A report's content is kept with its open case, so this is
@@ -396,7 +407,7 @@ export async function recordFloFeedback(db: Firestore, user: RequestUser, reques
   await db.runTransaction(async tx => {
     if (ticketId) {
       const input = supportTicketInput.parse({
-        id: ticketId, subject: report.ticketSubject, body: report.ticketBody, priority: 'normal',
+        id: ticketId, subject: report.ticketSubject, body: ticketBody(report.ticketBody), priority: 'normal',
         errorDiagnostics: { flo: true, executionId: request.executionId, feedbackId },
       });
       const ctx = {
@@ -436,6 +447,18 @@ export async function recordFloFeedback(db: Firestore, user: RequestUser, reques
     ...(ticketId ? { ticketId, reference: ticketId.replace(/^feedback-/, '').slice(0, 8).toUpperCase() } : {}),
     report, share, decision,
   };
+}
+
+/**
+ * A support case body is limited to 5,000 characters, and a long shared answer can exceed it. The full
+ * cleaned text is stored on the feedback record itself (with its own retention), so the case body is
+ * bounded and says where the rest is — rather than failing the whole submission on a schema check.
+ */
+export function ticketBody(body: string): string {
+  const LIMIT = 5000;
+  if (body.length <= LIMIT) return body;
+  const tail = '\n\n[The rest of this report is in the Flo quality view, under the same reference.]';
+  return body.slice(0, LIMIT - tail.length).trimEnd() + tail;
 }
 
 /** The technical summary attached to a report: content-free by construction. */
@@ -746,7 +769,9 @@ export async function readFloContent(db: Firestore, input: {
 }
 
 export async function listAccessLog(db: Firestore, limit = 200): Promise<Array<Record<string, unknown>>> {
-  const snap = await db.collection(FLO_COLLECTIONS.accessLog).orderBy('at', 'desc').limit(Math.min(500, Math.max(1, limit))).get();
+  // 501 is the most anyone asks for: a page of 500 plus the one entry before it, so the page can be
+  // verified against its real predecessor instead of a genesis the log has long passed.
+  const snap = await db.collection(FLO_COLLECTIONS.accessLog).orderBy('at', 'desc').limit(Math.min(501, Math.max(1, limit))).get();
   return snap.docs.map(doc => doc.data() as Record<string, unknown>);
 }
 

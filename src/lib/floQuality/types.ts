@@ -296,6 +296,8 @@ export interface FloQualityWriteInput {
     knownCostCents?: number;
     providerCostCents?: number;
     toolsCalled: string[];
+    /** Provider calls whose usage never came back — not zero tokens, unknown tokens. */
+    unreportedTokenCalls?: number;
     agentAttempts?: Array<{ model: string; requestedModel: string; ok: boolean; ms: number; costCents: number | null; inputTokens: number; outputTokens: number; cachedInputTokens: number; providerRevision?: string }>;
   };
   versions: FloVersions;

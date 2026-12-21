@@ -492,6 +492,10 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     }
     // FLO-Q Phase 1/3/5: the quality record for this turn. It is written after the ledger settlement so it
     // cannot affect billing, never fails the answer, and carries no question, answer, amounts or names.
+    const askedClarification = asksClarification(answer);
+    const figuresChecked = metric.figuresChecked ?? 0;
+    const figuresUntraced = metric.figuresUntraced ?? 0;
+    const figureVerdict = figuresUntraced > 0 ? 'fail' as const : figuresChecked > 0 ? 'pass' as const : undefined;
     const qualityFacts: FloTurnFacts = {
       path: metric.path,
       ok: metric.ok,
@@ -504,15 +508,20 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       repeatedCalls: interaction.repeatedCalls,
       contextInputTokens: metric.inputTokens,
       latencyMs: metric.totalMs,
-      figures: { checked: metric.figuresChecked ?? 0, untraced: metric.figuresUntraced ?? 0 },
+      figures: { checked: figuresChecked, untraced: figuresUntraced },
       // In a read-only turn nothing can have been accepted, so an answer that says a change was made is a
       // claim the turn cannot support — the one place the detector is certain rather than suggestive.
       verification: {
+        // The figure check ran on this turn: a checked figure that could not be traced is a failed amount
+        // check and one that could is a passed one, so the failure indicators are not permanently `n/a`.
+        ...(figureVerdict ? { amount: figureVerdict } : {}),
         ...(metric.verification ?? {}),
         ...(helpers.readOnly ? { unsupportedPostingClaim: claimsUnsupportedAction(answer, 0) } : {}),
       },
-      askedClarification: asksClarification(answer),
-      toolsBeforeClarification: 0,
+      askedClarification,
+      // How many tool calls came before the question was asked — the detector flags a clarification that
+      // arrives only after the books were already searched.
+      toolsBeforeClarification: askedClarification ? interaction.toolStats.length : 0,
       calculationFailed: interaction.calculationFailed,
       calculationInvalidInput: interaction.calculationInvalidInput,
       emptyToolResults: interaction.emptyToolResults,
@@ -527,7 +536,9 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       ...(turnId ? { turnId } : {}), ...(helpers.readOnly ? {} : { sandboxId: sandbox.sandboxId }),
       facts: qualityFacts, metric, consent,
       versions: floVersions(process.env, helpers.readOnly ? `${ASSISTANT_SYSTEM_PROMPT}\n\nThis turn is read-only on the live books. You cannot create, review or modify drafts. Never claim you did. If a change is requested, explain that a writer must do it.` : ASSISTANT_SYSTEM_PROMPT),
-      rawText: { question, answer, previousMessages: (recent ?? []).map(message => ({ role: message.role, text: message.text })) },
+      // A world-scoped turn keeps only a content-free receipt: its answer may carry world data, and a
+      // boundary change must not leave that answer behind in the quality record.
+      ...(worldScope ? {} : { rawText: { question, answer, previousMessages: (recent ?? []).map(message => ({ role: message.role, text: message.text })) } }),
       bookRecords: booksForCleaning.books, amountCents: booksForCleaning.amountCents,
       modelError: interaction.modelError, stepLimitReached: interaction.stepLimitReached,
     });

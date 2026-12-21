@@ -11,6 +11,17 @@ import { FLO_COLLECTIONS, recordProposalOutcome, type FloExecutionRecord } from 
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/**
+ * A row can disappear between the query and the write (the metadata phase deletes what the diagnostics
+ * phase is looking at). That is not a failure: the row it aimed at is already gone.
+ */
+const skipMissing = (error: unknown): void => {
+  const code = (error as { code?: unknown })?.code;
+  if (code === 5 || code === 404) return;
+  if (error instanceof Error && /No document to update/.test(error.message)) return;
+  throw error;
+};
+
 export interface RetentionSweepResult {
   diagnosticsCleared: number;
   executionsDeleted: number;
@@ -67,13 +78,16 @@ export async function sweepFloRetention(db: Firestore, now: Date = new Date()): 
     if (!due.docs.length) break;
     for (const doc of due.docs) {
       const record = doc.data() as unknown as FloExecutionRecord;
-      const retention = { ...(record.retention ?? {}) } as Partial<FloExecutionRecord['retention']>;
-      delete retention.diagnosticsExpiresAt;
-      delete retention.diagnosticsClass;
       const cleared = Boolean(record.diagnostics);
-      await doc.ref.set({
-        diagnostics: null, retention, diagnosticsClearedAt: nowIso, updatedAt: nowIso,
-      }, { merge: true });
+      // `update()`, not `set(..., { merge: true })`: the stored layer merges objects deeply, so an omitted
+      // key in `retention` would be kept rather than removed and the row would stay due forever. A delete
+      // sentinel on the dotted path removes the marker itself.
+      await doc.ref.update({
+        diagnostics: null,
+        'retention.diagnosticsExpiresAt': FieldValue.delete(),
+        'retention.diagnosticsClass': FieldValue.delete(),
+        diagnosticsClearedAt: nowIso, updatedAt: nowIso,
+      }).catch(skipMissing);
       if (cleared) result.diagnosticsCleared += 1;
     }
     if (due.docs.length < SWEEP_PAGE) break;
@@ -108,11 +122,13 @@ export async function sweepFloRetention(db: Firestore, now: Date = new Date()): 
         result.contentExtended += 1;
         continue;
       }
-      await doc.ref.set({
+      // `shared: {}` replaces the branch in an `update()` (a deep merge would keep every key inside it, so
+      // the customer's words would survive the very write that claims to remove them).
+      await doc.ref.update({
         shared: {}, note: null, credentialsRemoved: 0, redactedAt: nowIso,
         contentExpiresAt: FieldValue.delete(), updatedAt: nowIso,
         ...(closedAt ? { closedAt } : {}),
-      }, { merge: true });
+      }).catch(skipMissing);
       result.feedbackRedacted += 1;
       if (ticketId && await redactTicketMessages(db, ticketId)) result.ticketsRedacted += 1;
     }

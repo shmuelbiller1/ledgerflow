@@ -228,8 +228,13 @@ export function buildAccessLogEntry(input: AccessLogInput & { id: string; prevHa
   return { ...base, entryHash: computeAccessEntryHash(base) };
 }
 
-export function verifyAccessLogChain(entries: ReadonlyArray<AccessLogEntry>): { valid: boolean; brokenAtId?: string } {
-  let prev = ACCESS_CHAIN_GENESIS;
+/**
+ * Verify a run of entries in order. `startHash` is the entry hash the first entry must link to — pass the
+ * predecessor's hash when the run is a *suffix* of the log (a page), so a truncated read is not reported
+ * as a broken chain. Without it the run is verified from genesis.
+ */
+export function verifyAccessLogChain(entries: ReadonlyArray<AccessLogEntry>, startHash: string = ACCESS_CHAIN_GENESIS): { valid: boolean; brokenAtId?: string } {
+  let prev = startHash;
   for (const entry of entries) {
     if (entry.prevHash !== prev) return { valid: false, brokenAtId: entry.id };
     const { entryHash, ...rest } = entry;
