@@ -185,6 +185,7 @@ keep every ratchet at or below its reviewed ceiling.
 - **Plural Fixed Categories**: Account categories use a fixed plural vocabulary: `Cash`, `Receivables`, `Payables`, `Fixed Assets`, `COGS`, `Revenue`... Singular variants (e.g. `'Receivable'` or `'Fixed Asset'`) match nothing.
 - **Dynamic Role Resolution**: Never hardcode literal account IDs. Resolve roles via `resolveAccountRole(account)` or refuse to post.
 - **Postable Filtering**: Every financial report or computation MUST filter transactions with `isPostable()` from `src/lib/txFilters.ts`.
+- **Neutral, fictional examples (owner, 21 Dec)**: Dimensions are generic labels (location, project, department, vehicle, client job …), never one industry. Examples, fixtures, test data, seed data, UI copy, issues and docs must be fictional and varied. Never base them on the owner's own businesses, properties, places or organizations (for example rental houses, nursing homes, or the owner's US states or Israeli organizations). Real tax tables and official rules for a jurisdiction are fine; examples about the owner are not.
 
 By following this exact pattern, we avoid piling complex logic into React components, and maintain a highly modular, plug-and-play toolkit.
 

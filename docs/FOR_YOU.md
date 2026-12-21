@@ -14,6 +14,11 @@ removed from this list.
 
 Last updated: 2026-12-18 (verified live migration history after PR #1444).
 
+
+## 21 Dec — #1467 database changes: applied (done)
+
+Applied live after #1467 merged, with the owner present: `seller_billing_metering`, `admin_operations`, `admin_grants_credits`, `public_free_invoices`, `public_free_invoices_select_grant`. Live history now matches all 110 files on `main`. Checked: all 8 new tables have RLS on, no permissive policy, the guard trigger and an empty `lf_rules` row; anonymous users cannot read them and signed-in browsers cannot write. The existing platform grant has no `aiCredits`, so the new credit check applied cleanly.
+
 ## 18 Dec — #1444 custom-fields migration: applied (done)
 
 Applied `supabase/migrations/20261218120000_custom_fields_document_types_and_scopes.sql` to the live `ledgerflow` project after #1444 merged. Verified that live migration history matches all 105 migration files on `main`, with no pending or live-only migrations. Checks confirmed the custom-field validator accepts the intended document scopes and rejects invalid kinds and duplicate keys; RLS and user update privileges are unchanged. This only updates validation rules; it does not alter ledger entries.
@@ -32,16 +37,9 @@ Applied `supabase/migrations/20261218120000_custom_fields_document_types_and_sco
 (Also needed before merge, for the author: location stock counts skip the budget check, and a pay run's
 check uses the preview's amounts. Details in the PR review.)
 
-## 19 Dec — two things for you: a migration to apply, and one GitHub secret (needs you)
+## 19 Dec — one GitHub secret (needs you); the migration is done
 
-1. **Migration to apply:** `supabase/migrations/20261218120000_custom_fields_document_types_and_scopes.sql`
-   (merged in #1444 on 18 Dec). It lets custom fields be used on invoices, bills and journals, and
-   allows 3 new field names (`portalWorldId` on customers; `aiAnswers` and `assistantWorldScope` on
-   workspaces). It only widens the allowed lists and is safe to run twice. Until it runs, saving a
-   customer or workspace that carries one of those new fields is refused. Claude did not call the
-   Supabase tool on an unattended restart, because its approval prompt blocks the session. To apply
-   it, approve the prompt when Claude asks while you are here, or run the file in the Supabase SQL
-   editor (project ledgerflow).
+1. ~~Migration to apply~~ **Done:** `20261218120000_custom_fields_document_types_and_scopes` was already applied live on 18 Dec (08:11 UTC; see the note above). Rechecked in the live history on 21 Dec.
 2. **GitHub secret `SUPABASE_ACCESS_TOKEN` is not set.** The new daily migration drift check (#1419)
    and the nightly backup check (S-19) both stop with "SUPABASE_ACCESS_TOKEN … is not set". So the
    backup check has been failing since at least 16 Dec without checking anything. To fix it, create a

@@ -3,6 +3,8 @@ import { test, expect } from '@playwright/test';
 // Contract and browser behavior only: no live authenticator is enrolled by this fixture.
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', route => route.fulfill({ status: 200, json: {} }));
+  // This account already has saved recovery codes, so adding a second authenticator keeps them.
+  await page.route('**/api/v1/account/recovery-codes', route => route.fulfill({ status: 200, json: route.request().method() === 'GET' ? { status: 'success', left: 10, total: 10 } : { status: 'success', codes: Array.from({ length: 10 }, (_, i) => `abcde-fgh${i}k`) } }));
   await page.route('**/rest/v1/**', route => route.fulfill({ status: 200, json: route.request().url().includes('/workspaces') ? [{ id: 'mfa-browser', data: { uid: 'mfa-user', name: 'MFA test', currency: 'USD', businessType: 'custom', createdAt: '2026-01-01' } }] : [] }));
   await page.addInitScript(() => { localStorage.setItem('isGuest', 'true'); localStorage.setItem('has_seen_onboarding', 'true'); });
   await page.goto('/#settings');
@@ -66,4 +68,21 @@ test('phone controls fit the screen and cancel setup without leaving its key', a
   await panel.getByRole('button', { name: 'Cancel setup' }).click();
   await expect(panel.getByText('BROWSER-TEST-KEY')).toHaveCount(0);
   await expect(panel.getByText('Two-step login is on (1 authenticator).')).toBeFocused();
+});
+
+test('first authenticator: setup is not finished until the recovery codes are saved', async ({ page }) => {
+  await page.route('**/api/v1/account/recovery-codes', route => route.fulfill({ status: 200, json: route.request().method() === 'GET' ? { status: 'success', left: 0, total: 0 } : { status: 'success', codes: Array.from({ length: 10 }, (_, i) => `abcde-fgh${i}k`) } }));
+  const panel = page.getByRole('region', { name: 'Two-step login' });
+  await panel.getByRole('button', { name: 'Add authenticator' }).click();
+  await panel.getByLabel('Current 6-digit authenticator code').fill('123 456');
+  await panel.getByRole('button', { name: 'Verify and add' }).click();
+  const save = panel.getByRole('group', { name: 'Save your recovery codes' });
+  await expect(save.getByRole('listitem')).toHaveCount(10);
+  await expect(panel.getByRole('button', { name: 'Add authenticator' })).toHaveCount(0);
+  const done = save.getByRole('button', { name: 'Done' });
+  await expect(done).toBeDisabled();
+  await save.getByLabel('I saved these codes somewhere safe, away from this device.').check();
+  await done.click();
+  await expect(panel.getByText('Two-step login is on and your recovery codes are saved.')).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Add authenticator' })).toBeVisible();
 });

@@ -8710,16 +8710,16 @@
     },
     {
       "id": "browser-db-function:src/lib/db/auth.ts:verifySecondFactor#1",
-      "fingerprint": "b5c45866f1aa6ed2cea3693ec246cd49e2530a1154e1c9b4db6f890e75ddcfb0",
+      "fingerprint": "a4aa28bee16b63aac4447960b589ed691f9b05af9250ee849a4bda28191939ad",
       "policy": "browser-rls",
       "details": {},
       "tests": [
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/security-browser-client.test.ts"
       ],
-      "assertions": "SEC-13(k): browser auth helper verifySecondFactor (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "b5c45866f1aa6ed2cea3693ec246cd49e2530a1154e1c9b4db6f890e75ddcfb0",
+      "assertions": "SEC-13(k): browser auth helper verifySecondFactor (src/lib/db/auth.ts) wraps the publishable-key Supabase GoTrue client and /api/v1/auth/password-sign-in without service-role or server-db imports; behavioral tests in security-sec13k verify MFA aal1 currentUser holdback, server-only app_metadata admin claim extraction, AuthError mapping, and password-recovery state reset. Re-reviewed for the 2FA hardening (unique enrollment name; code accepted from any of the person's verified authenticators via listFactors; same publishable-key client and caller session).",
+      "reviewedAtRevision": "9a4ddce907c53c9921c7cb01de98114447f75946",
+      "reviewedFingerprint": "a4aa28bee16b63aac4447960b589ed691f9b05af9250ee849a4bda28191939ad",
       "reviewedPolicy": "browser-rls"
     },
     {
@@ -28491,18 +28491,18 @@
     },
     {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.mfa.challengeAndVerify#1",
-      "fingerprint": "e22dc48af4bacdf958f6ddaefc34bcf2616f4b1460ae5beaa7a0b663dff3d27e",
+      "fingerprint": "35e8dfce2e6618635c79c9d04ca293c832d02cdb2053a7c01c7530ddd622fbd8",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ factorId, code: code.trim() }",
+        "targetExpression": "{ factorId: id, code: current }",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "tests": [
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): browser auth/client SDK call (getSupabase().auth.mfa.challengeAndVerify in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "e22dc48af4bacdf958f6ddaefc34bcf2616f4b1460ae5beaa7a0b663dff3d27e",
+      "assertions": "SEC-13(l): browser auth/client SDK call (getSupabase().auth.mfa.challengeAndVerify in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l. Re-reviewed for the 2FA hardening (unique enrollment name; code accepted from any of the person's verified authenticators via listFactors; same publishable-key client and caller session).",
+      "reviewedAtRevision": "9a4ddce907c53c9921c7cb01de98114447f75946",
+      "reviewedFingerprint": "35e8dfce2e6618635c79c9d04ca293c832d02cdb2053a7c01c7530ddd622fbd8",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
@@ -28523,18 +28523,18 @@
     },
     {
       "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.mfa.enroll#1",
-      "fingerprint": "75f8b5d72d30fc984743b96b78337d1fe58be101b96679d6e416ba2f6ebc9a89",
+      "fingerprint": "d93c08c71f8ceeca148402a573520111b7ac529cf733a558325cf04fc79eb3de",
       "policy": "outbound-unreviewed",
       "details": {
-        "targetExpression": "{ factorType: 'totp', friendlyName: `Authenticator ${new Date().toISOString().slice(0, 16)}`, }",
+        "targetExpression": "{ factorType: 'totp', // Unique per setup: Supabase refuses a second factor with the same name, so a minute-stamped name // made a retry within the same minute fail. friendlyName: `Authenticator ${new Date().toISOString().slice(0, 19).repla",
         "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
       },
       "tests": [
         "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
       ],
-      "assertions": "SEC-13(l): browser auth/client SDK call (getSupabase().auth.mfa.enroll in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "75f8b5d72d30fc984743b96b78337d1fe58be101b96679d6e416ba2f6ebc9a89",
+      "assertions": "SEC-13(l): browser auth/client SDK call (getSupabase().auth.mfa.enroll in src/lib/db/auth.ts) targets same-origin /api/v1/auth/password-sign-in or the configured SUPABASE_URL GoTrue endpoint using only the publishable/anon key and caller session; verified in security-sec13k and security-sec13l. Re-reviewed for the 2FA hardening (unique enrollment name; code accepted from any of the person's verified authenticators via listFactors; same publishable-key client and caller session).",
+      "reviewedAtRevision": "9a4ddce907c53c9921c7cb01de98114447f75946",
+      "reviewedFingerprint": "d93c08c71f8ceeca148402a573520111b7ac529cf733a558325cf04fc79eb3de",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
@@ -31531,6 +31531,22 @@
       "assertions": "SEC-13(l): recordPolicyAcceptance (src/lib/db/auth.ts) calls getSupabase().auth.updateUser({ data: { policyAcceptance } }) on the publishable-key GoTrue client for the signed-in user only; it writes the Terms/Privacy acceptance record to that user's own metadata, with no service-role key and no other target. Covered by src/tests/policy-acceptance.test.tsx and e2e/policy-acceptance.spec.ts.",
       "reviewedAtRevision": "bf7696243c7bb05033fb424c7a3df85c95ecb3bd",
       "reviewedFingerprint": "449b77cd54d63ac7ab032ea4aa14cc480cf8cb3d687e2717bab8db51e1ee54f7",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/lib/db/auth.ts:getSupabase().auth.mfa.listFactors#2",
+      "fingerprint": "c928ff2b76eb9905701157c5c2bcfe6841af5f0b16065f389cd9ea29c598cd72",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": null,
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
+      ],
+      "assertions": "SEC-13(l): browser auth/client SDK call (getSupabase().auth.mfa.listFactors in src/lib/db/auth.ts) lists the signed-in person's own authenticators through the configured SUPABASE_URL GoTrue endpoint with the publishable key and caller session, only to try the code against each of their verified factors at sign-in; a failure falls back to the pending factor.",
+      "reviewedAtRevision": "9a4ddce907c53c9921c7cb01de98114447f75946",
+      "reviewedFingerprint": "c928ff2b76eb9905701157c5c2bcfe6841af5f0b16065f389cd9ea29c598cd72",
       "reviewedPolicy": "outbound-unreviewed"
     }
   ]

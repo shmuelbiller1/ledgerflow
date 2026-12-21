@@ -403,7 +403,7 @@ export const SCREEN_HELP: Record<string, Record<string, string>> = {
     stages:
       "Your own steps for invoices and bills, one per line in order, such as bills: Received, Checked, Ready to pay. Each invoice and bill then shows its stage on its row, where owners, accountants and bookkeepers change it. A stage changes nothing in the books or in what is paid. Owners and accountants keep the stages.",
     "split-rules":
-      "Saved ways to split a cost between accounts or labels, e.g. rent 60/40 between two properties. A rule is suggested on a bill whose vendor or description contains its text, says why, and only changes the lines on screen when applied; nothing is posted by a rule. Owners and accountants keep them.",
+      "Saved ways to split a cost between accounts or labels, e.g. a shared bill 60/40 between two locations, projects or departments. A rule is suggested on a bill whose vendor or description contains its text, says why, and only changes the lines on screen when applied; nothing is posted by a rule. Owners and accountants keep them.",
     modules:
       "Choose which sets of screens this workspace uses: quotes, purchase orders, payroll, fixed assets, loans, petty cash, intercompany, forecasting and the query builder. A module turned off leaves the menu and the page search; nothing in it is deleted, and turning it back on shows everything again. Owners and accountants change them.",
     tags:
