@@ -4,6 +4,7 @@ import {
   DAILY_RETENTION,
   MONTHLY_RETENTION,
   backupPeriod,
+  canonicalJson,
   completeName,
   computeReceipt,
   createBackupId,
@@ -40,6 +41,22 @@ function entriesFor(id = ID, period = backupPeriod(id), hashes = HASHES): DriveF
   });
   return files;
 }
+
+test('canonical JSON pins code-unit ordering for mixed-case and non-ASCII keys', () => {
+  const fixture = { é: 'accent', a: 'lower', B: 'upper' };
+  assert.equal(canonicalJson(fixture), '{"B":"upper","a":"lower","é":"accent"}');
+});
+
+test('an existing completion receipt still validates with canonical code-unit ordering', () => {
+  const existingReceipt = '07c2d4c68fb462cfc47dee98109598772456589279f9234aa2fe98c4e0b17b13';
+  assert.equal(computeReceipt(ID, HASHES), existingReceipt);
+  const existing = entriesFor();
+  const complete = existing.at(-1)!;
+  complete.path = `${backupPeriod(ID)}/${ID}/${completeName(ID, existingReceipt, COMPLETE_HASH)}`;
+  const verified = evaluateDriveListing(existing, { nowMs: NOW });
+  assert.equal(verified.ok, true);
+  assert.equal(verified.candidate?.receipt, existingReceipt);
+});
 
 test('Drive format accepts a complete fresh backup only after every remote SHA-256 matches', () => {
   const structural = evaluateDriveListing(entriesFor().map(({ sha256: _sha256, ...entry }) => entry), {

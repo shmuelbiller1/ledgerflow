@@ -38,6 +38,7 @@ import {
   backupIdToMs,
   backupPeriod,
   canonicalJson,
+  compareCodeUnits,
   evaluateDriveListing,
   isValidBackupId,
   type DriveCandidate,
@@ -194,11 +195,11 @@ async function readJson(path: string): Promise<unknown> {
 
 function normalized(value: unknown): unknown {
   if (Array.isArray(value)) {
-    return value.map(normalized).sort((a, b) => canonicalJson(a).localeCompare(canonicalJson(b)));
+    return value.map(normalized).sort((a, b) => compareCodeUnits(canonicalJson(a), canonicalJson(b)));
   }
   if (value && typeof value === 'object') {
     const input = value as Record<string, unknown>;
-    return Object.fromEntries(Object.keys(input).sort((a, b) => a.localeCompare(b)).map(key => [key, normalized(input[key])]));
+    return Object.fromEntries(Object.keys(input).sort(compareCodeUnits).map(key => [key, normalized(input[key])]));
   }
   return value;
 }
@@ -507,8 +508,8 @@ async function restoreStorage(manifest: BackupManifest, storageRoot: string, tar
   for (const bucket of manifest.storage.buckets) {
     const id = storageBucketId(bucket);
     const listed = await target.listObjects(id);
-    const expected = manifest.storage.objects.filter(object => storedParts(object).bucket === id).map(object => storedParts(object).path).sort((a, b) => a.localeCompare(b));
-    const actual = listed.map(object => String(object.name || '')).sort((a, b) => a.localeCompare(b));
+    const expected = manifest.storage.objects.filter(object => storedParts(object).bucket === id).map(object => storedParts(object).path).sort(compareCodeUnits);
+    const actual = listed.map(object => String(object.name || '')).sort(compareCodeUnits);
     assertSameJson(actual, expected, `restored Storage object list for ${id}`);
   }
   return manifest.storage.objects.length;

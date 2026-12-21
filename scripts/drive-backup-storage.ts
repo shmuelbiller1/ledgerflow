@@ -7,7 +7,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, posix, resolve } from 'node:path';
 import { hasControlCharacters, runCommand, toolEnvironment } from './drive-backup-utils';
-import { DRIVE_BACKUP_FORMAT_VERSION, canonicalJson } from './drive-backup-format';
+import { DRIVE_BACKUP_FORMAT_VERSION, canonicalJson, compareCodeUnits } from './drive-backup-format';
 import type { StorageBucketRow, StorageObjectRow } from './supabase-storage';
 
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -45,7 +45,7 @@ export function storageBucketSettings(row: StorageBucketRow): Record<string, unk
   if (limit !== null && (!Number.isSafeInteger(limit) || limit < 0)) throw new Error('Storage bucket has an invalid file size limit.');
   const mimeTypes = row.allowed_mime_types === null || row.allowed_mime_types === undefined
     ? null
-    : [...row.allowed_mime_types].sort((a, b) => a.localeCompare(b));
+    : [...row.allowed_mime_types].sort(compareCodeUnits);
   return {
     id: String(row.id || row.name || ''),
     name: String(row.name || row.id || ''),
@@ -257,7 +257,7 @@ export async function makeStorageArchive(
     files.push({ path: posix.join('objects', String(bucket_id), String(name)), sha256: object.sha256, bytes: object.bytes });
   }
   files.push({ path: 'storage-manifest.json', sha256: manifestHash.sha256, bytes: manifestHash.bytes });
-  files.sort((a, b) => a.path.localeCompare(b.path));
+  files.sort((a, b) => compareCodeUnits(a.path, b.path));
   await writeJson(join(root, 'checksums.json'), { formatVersion: DRIVE_BACKUP_FORMAT_VERSION, files });
   const checksumLines = files.map(file => `${file.sha256}  ${file.path}`).join('\n') + '\n';
   await writeFile(join(root, 'checksums.sha256'), checksumLines, { mode: 0o600, flag: 'wx' });
@@ -275,7 +275,7 @@ export async function regularFiles(root: string, prefix = ''): Promise<string[]>
     else if (entry.isFile()) files.push(path);
     else throw new Error(`Storage archive contains a non-regular file: ${path}.`);
   }
-  return files.sort((a, b) => a.localeCompare(b));
+  return files.sort(compareCodeUnits);
 }
 
 export async function assertSafeTarArchive(archive: string): Promise<void> {

@@ -142,6 +142,11 @@ export function sha256Hex(value: string | Buffer): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
+/** Compare strings by UTF-16 code unit, without depending on the host locale. */
+export function compareCodeUnits(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /** Stable JSON used only for the receipt's cryptographic binding. */
 export function canonicalJson(value: unknown): string {
   if (value === null) return 'null';
@@ -153,7 +158,7 @@ export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (typeof value === 'object') {
     const record = value as Record<string, unknown>;
-    return `{${Object.keys(record).sort((a, b) => a.localeCompare(b)).map(key => {
+    return `{${Object.keys(record).sort(compareCodeUnits).map(key => {
       if (record[key] === undefined) throw new Error('Receipt object contains undefined values.');
       return `${JSON.stringify(key)}:${canonicalJson(record[key])}`;
     }).join(',')}}`;
@@ -469,8 +474,8 @@ export function inspectDriveListing(
     issues.push(...result.issues);
     inspected.push({ period: group.period, id: group.id, createdMs: group.createdMs, candidate: result.candidate, issues: result.issues });
   }
-  inspected.sort((a, b) => b.createdMs - a.createdMs || b.period.localeCompare(a.period) || b.id.localeCompare(a.id));
-  candidates.sort((a, b) => backupIdToMs(b.id)! - backupIdToMs(a.id)! || b.id.localeCompare(a.id));
+  inspected.sort((a, b) => b.createdMs - a.createdMs || compareCodeUnits(b.period, a.period) || compareCodeUnits(b.id, a.id));
+  candidates.sort((a, b) => backupIdToMs(b.id)! - backupIdToMs(a.id)! || compareCodeUnits(b.id, a.id));
   return { groups: inspected, candidates, issues, globalIssues };
 }
 
@@ -564,7 +569,7 @@ export function retentionCandidates(entries: readonly DriveFileEntry[], monthly 
   return inspection.candidates
     .filter(candidate => MONTHLY_PERIOD.test(candidate.period) === monthly)
     .map(candidate => ({ period: candidate.period, id: candidate.id, createdMs: backupIdToMs(candidate.id)! }))
-    .sort((a, b) => b.createdMs - a.createdMs || b.id.localeCompare(a.id));
+    .sort((a, b) => b.createdMs - a.createdMs || compareCodeUnits(b.id, a.id));
 }
 
 /**
