@@ -3,6 +3,7 @@ import type { CapturedResponse, TestResponseBody } from './helpers/mockTypes';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { requirePlanCapacity, PLAN_LIMITS } from '../server/middleware/planCapacity';
+import { seatCountFor } from '../lib/plans';
 
 function makeRes(): CapturedResponse {
   return {
@@ -20,6 +21,12 @@ function makeRes(): CapturedResponse {
 }
 
 describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', () => {
+  it('counts unique seats including an owner omitted from legacy member arrays', () => {
+    assert.equal(seatCountFor(['owner', 'member', 'member'], 'owner'), 2);
+    assert.equal(seatCountFor(['member'], 'owner'), 2);
+    assert.equal(seatCountFor([], undefined), 1);
+  });
+
   it('exports uncapped entries and value-aligned limits hierarchy', () => {
     assert.strictEqual(PLAN_LIMITS.free.transactions, null);
     assert.strictEqual(PLAN_LIMITS.growth.transactions, null);
@@ -203,17 +210,27 @@ describe('Server Plan Capacity Middleware — Strategy 7 Value-Aligned Meters', 
     assert.strictEqual(clientRes.jsonBody.code, 'FIRM_CLIENT_CAPACITY_EXCEEDED');
     assert.strictEqual(clientNext, false);
 
-    const seatRes = makeRes();
-    let seatNext = false;
-    await requirePlanCapacity('seats', {
-      collection: () => ({
-        doc: () => ({ get: async () => ({ exists: true, data: () => ({ plan: 'free', members: ['user-1'] }) }) }),
-      }),
-    })({ params: { workspaceId: 'ws-seat-cap-test' } } as unknown as Request, seatRes, () => {
-      seatNext = true;
+    const seatDb = (workspace: Record<string, unknown>) => ({
+      collection: () => ({ doc: () => ({ get: async () => ({ exists: true, data: () => workspace }) }) }),
     });
-    assert.strictEqual(seatRes.statusCode, 402);
-    assert.strictEqual(seatRes.jsonBody.code, 'SEAT_CAPACITY_EXCEEDED');
-    assert.strictEqual(seatNext, false);
+    const freeSeatRes = makeRes();
+    let freeSeatNext = false;
+    await requirePlanCapacity('seats', seatDb({ plan: 'free', members: ['owner'] }))(
+      { params: { workspaceId: 'ws-seat-cap-test' } } as unknown as Request,
+      freeSeatRes,
+      () => { freeSeatNext = true; },
+    );
+    assert.strictEqual(freeSeatNext, true, 'a one-member Free workspace is below the shared invitation resolver floor');
+
+    const fullSeatRes = makeRes();
+    let fullSeatNext = false;
+    await requirePlanCapacity('seats', seatDb({ plan: 'free', members: ['owner', 'user-1', 'user-2', 'user-3', 'user-4'] }))(
+      { params: { workspaceId: 'ws-seat-cap-full' } } as unknown as Request,
+      fullSeatRes,
+      () => { fullSeatNext = true; },
+    );
+    assert.strictEqual(fullSeatRes.statusCode, 402);
+    assert.strictEqual(fullSeatRes.jsonBody.code, 'SEAT_CAPACITY_EXCEEDED');
+    assert.strictEqual(fullSeatNext, false, 'the same resolver refuses the sixth person');
   });
 });

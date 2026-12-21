@@ -4,11 +4,14 @@ import crypto from 'node:crypto';
 import { optionalNonempty, nonempty, unknownDict, z } from '../../lib/validation';
 import { WorkspaceSchema } from '../../schemas';
 import { NEW_WORKSPACE_MODULES } from '../../lib/modules';
+import { seatCountFor, seatLimitFor } from '../../lib/plans';
+import { resolveEffectiveEntitlement } from '../../lib/entitlements';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { AuthError, authAdmin } from '../auth/supabaseAuth';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { HttpError } from '../auth/requestUser';
 import { countWorkspaceOwners } from '../services/workspaceOwners';
+import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 import { restoreWorkspaceBackup, type RestoreResult } from '../services/workspaceRestoreService';
 import type { AnyCommandDefinition, CommandDefinition } from './types';
 
@@ -36,7 +39,24 @@ export const workspaceMemberAddCommand: CommandDefinition<typeof memberAddInput,
     const uid = ctx.prepared as string;
     const memberList: string[] = Array.isArray(data.members) ? [...data.members] : [];
     const changed = !memberList.includes(uid);
-    if (changed) { memberList.push(uid); tx.update(ref, { members: memberList, updatedAt: new Date().toISOString() }); }
+    if (changed) {
+      // Recheck at the write boundary. Two concurrent direct-add commands can both pass the
+      // friendly admission middleware; this transaction reads and updates the workspace row so
+      // serialization/retry makes the second writer observe the first one's seat.
+      const grantState = await workspaceGrantState(ctx.db, data, ctx.workspaceId, new Date(), tx);
+      const effective = resolveEffectiveEntitlement(
+        { ...data, id: ctx.workspaceId, ownerUids: workspaceOwnerUids(data), plan: String(data.plan ?? 'free').toLowerCase() },
+        grantState.covering,
+        new Date(),
+      );
+      const seatLimit = seatLimitFor(effective.effectivePlan, data.maxSeats);
+      const seatsUsed = seatCountFor(memberList, data.uid);
+      if (!grantState.bypassed && seatsUsed >= seatLimit) {
+        throw new CommandRefusal(`Payment Required: Workspace seat limit reached (${seatsUsed}/${seatLimit} seats used). Upgrade plan to add another member.`, 402, 'SEAT_LIMIT_REACHED');
+      }
+      memberList.push(uid);
+      tx.update(ref, { members: memberList, updatedAt: new Date().toISOString() });
+    }
     return { workspaceId: ctx.workspaceId, memberUid: uid, members: memberList, changed };
   },
   async preview(_ctx, input) { return { title: 'Add a workspace member', lines: [input.memberUid || input.email!, 'The member list changes; no role is assigned'] }; },

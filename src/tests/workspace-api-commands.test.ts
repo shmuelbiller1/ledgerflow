@@ -75,6 +75,24 @@ test('removing the workspace creator transfers the authoritative owner identity 
   assert.equal(written[0]?.details.ownershipTransferredTo, coowner);
 });
 
+test('CR5: direct member adds use the same Free seat resolver and refuse the next write at the transaction boundary', async () => {
+  const db = new MemoryDb();
+  seedWorkspace(db, workspaceId, { plan: 'free', members: [owner.uid, 'staff'], roles: { staff: 'bookkeeper' } });
+  for (const memberUid of ['member-3', 'member-4', 'member-5']) {
+    const result = await run(db, workspaceMemberAddCommand, { memberUid }, `cr5-${memberUid}`);
+    assert.equal(result.ok, true, result.ok ? '' : result.message);
+  }
+  assert.deepEqual(db.read(`workspaces/${workspaceId}`)?.members, [owner.uid, 'staff', 'member-3', 'member-4', 'member-5']);
+  const full = await run(db, workspaceMemberAddCommand, { memberUid: 'member-6' }, 'cr5-full');
+  assert.equal(full.ok, false);
+  if (!full.ok) {
+    assert.equal(full.status, 402);
+    assert.equal(full.code, 'SEAT_LIMIT_REACHED');
+    assert.match(full.message, /5\/5 seats used/);
+  }
+  assert.deepEqual(db.read(`workspaces/${workspaceId}`)?.members, [owner.uid, 'staff', 'member-3', 'member-4', 'member-5'], 'refusal leaves membership unchanged');
+});
+
 test('MB1: a new membership writes one MEMBER_ADDED audit row; retries and no-ops do not duplicate it', async () => {
   const db = setup();
   const added = await runAudited(db, workspaceMemberAddCommand, { memberUid: 'new-user' }, 'add-audit-1');

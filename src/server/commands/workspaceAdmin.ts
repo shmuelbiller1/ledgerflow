@@ -17,7 +17,7 @@ import { nonempty, unknownDict, optionalBool, optionalIsoDayShape, optionalId200
 
 import { alertOwnerAdded } from '../services/securityAlertService';
 import { generateInviteToken } from '../../lib/inviteManager';
-import { seatLimitFor } from '../../lib/plans';
+import { seatCountFor, seatLimitFor } from '../../lib/plans';
 import { retentionFor, scheduledPurgeAt } from '../../lib/retention';
 import { notify } from '../services/notificationService';
 import { prepareAccountTemplate, applyTemplateInTransaction } from '../services/templateService';
@@ -339,7 +339,7 @@ export const workspaceInviteCommand: CommandDefinition<typeof workspaceInviteInp
     // plan's seats, at least 5; bypass billing has no cap — the one seat-limit rule (#1335 B7)
     const maxSeats = seatLimitFor(effective.effectivePlan, data.maxSeats);
     // unique people: the creator is counted once (ACC-1b); a pending invitation holds a seat too (#840)
-    const usedSeats = new Set([...members, String(data.uid || 'owner')]).size
+    const usedSeats = seatCountFor(members, data.uid)
       + await pendingInvites(ctx.db, ctx.workspaceId, query => query.get());
     const bypassed = await workspaceBillingBypassed(ctx.db, data, ctx.workspaceId);
     if (!bypassed && usedSeats >= maxSeats) {
@@ -363,7 +363,7 @@ export const workspaceInviteCommand: CommandDefinition<typeof workspaceInviteInp
       grantState.covering,
       new Date(),
     );
-    const seatsNow = new Set([...members, String(data.uid || 'owner')]).size
+    const seatsNow = seatCountFor(members, data.uid)
       + await pendingInvites(ctx.db, ctx.workspaceId, query => tx.get(query) as never);
     const bypassed = await workspaceBillingBypassed(ctx.db, data, ctx.workspaceId, new Date(), tx);
     const maxSeatsNow = seatLimitFor(effective.effectivePlan, data.maxSeats);

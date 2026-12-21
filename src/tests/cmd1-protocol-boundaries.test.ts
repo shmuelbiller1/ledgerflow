@@ -143,6 +143,32 @@ describe('Invitation and protocol contracts on PostgreSQL', { skip: !url && 'LF_
     assert.equal((await ws.rows('notifications')).size, 1);
   });
 
+  test('invite acceptance uses the effective seat resolver when a mirrored grant has expired', async t => {
+    const owner = await person(t);
+    const invited = await person(t);
+    const staleGrantId = `grant_cmd1_expired_${randomUUID()}`;
+    const expiredAt = new Date(Date.now() - 60_000).toISOString();
+    const ws = await workspace(t, owner.uid, {
+      plan: 'enterprise', planBeforeGrant: 'free', bypassBilling: true, bypassBillingGrantId: staleGrantId,
+      members: [owner.uid, 'member-1', 'member-2', 'member-3', 'member-4'],
+      roles: { [owner.uid]: 'owner' },
+    });
+    await db.collection('platformGrants').doc(staleGrantId).set({
+      uid: owner.uid, kind: 'complimentary', level: 'full', scope: 'all_owned_workspaces',
+      status: 'active', expiresAt: expiredAt, grantedAt: new Date(Date.now() - 86_400_000).toISOString(),
+      reason: 'expired-grant seat regression', grantedBy: { uid: 'platform-admin', email: 'admin@example.test' },
+    });
+    t.after(async () => { await db.collection('platformGrants').doc(staleGrantId).delete().catch(() => {}); });
+    const invite = generateInviteToken(ws.id, invited.email, 'viewer');
+    const ref = db.collection('invites').doc(invite.id);
+    await ref.create({ ...invite });
+
+    const accepted = await post(`/api/v1/invites/${invite.token}/accept`, invited.token, {});
+    assert.equal(accepted.status, 402, JSON.stringify(accepted));
+    assert.equal((await ref.get()).data()?.status, 'pending', 'the invite remains usable if the owner changes the effective seat policy');
+    assert.deepEqual((await ws.ref.get()).data()?.members, [owner.uid, 'member-1', 'member-2', 'member-3', 'member-4']);
+  });
+
   test('a full roster accepts an invite only for someone already listed, without duplicating the entry', async t => {
     const owner = await person(t);
     const listed = await person(t);

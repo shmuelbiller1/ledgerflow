@@ -79,14 +79,14 @@ export const PLANS: Plan[] = [
     },
     features: [
       'Unlimited ledger entries & bank rules',
-      '1 company · unlimited rental units',
-      '1 person · 500 MB document vault',
+      'Custom dimensions and values',
+      '500 MB document vault',
       'All standard reports & English/Hebrew invoices',
     ],
   },
   {
     id: 'growth', name: 'Growth', monthlyUsd: 29,
-    description: 'For active businesses, landlords and boutique bookkeepers',
+    description: 'For growing businesses and boutique bookkeepers',
     limits: {
       transactions: null,
       entities: 1,
@@ -102,14 +102,14 @@ export const PLANS: Plan[] = [
     },
     features: [
       'Unlimited entries & calibrated auto-posting',
-      'Up to 5 firm clients · unlimited rental units',
-      '5 people · $50k/mo payment volume tier',
+      'Practice workflows · custom dimensions and values',
+      '$50k/mo payment volume fee tier',
       'Bank import, Pay-by-Bank (ACH) & multi-currency',
     ],
   },
   {
     id: 'pro', name: 'Pro', monthlyUsd: 99, recommended: true,
-    description: 'For multi-entity operators, property portfolios & accounting practices',
+    description: 'For multi-entity operators, finance teams & accounting practices',
     limits: {
       transactions: null,
       entities: 3,
@@ -124,8 +124,8 @@ export const PLANS: Plan[] = [
       assistantCentsPerMonth: 2_500,
     },
     features: [
-      'Unlimited entries · 3 companies',
-      '25 firm clients · unlimited rental units',
+      'Unlimited entries · multi-company workflows',
+      'Practice workflows · custom dimensions and values',
       'Owner Advisor (late-payer & hiring scenarios)',
       'Self-balancing labels, payroll, stock & lender pack',
     ],
@@ -147,8 +147,8 @@ export const PLANS: Plan[] = [
       assistantCentsPerMonth: 12_500,
     },
     features: [
-      'Up to 50 consolidated companies & NCI eliminations',
-      '250 firm clients · unlimited rental units',
+      'Consolidation and NCI elimination workflows',
+      'Large practice workflows · custom dimensions and values',
       'Zero vendor payout platform fee · 0.10% card tier',
       'Tamper-evident hash chain, US+IL dual tax & two-person rule',
     ],
@@ -170,6 +170,13 @@ export function planFor(id: string | undefined | null): Plan {
  */
 export function seatLimitFor(plan: string | undefined | null, maxSeats?: unknown): number {
   return Number(maxSeats) || Math.max(5, planFor(plan).limits.seats);
+}
+
+/** Count each workspace member once and include its creator even when older rosters omit them. */
+export function seatCountFor(members: unknown, ownerUid?: unknown): number {
+  const ids = Array.isArray(members) ? members.filter((uid): uid is string => typeof uid === 'string' && uid.length > 0) : [];
+  if (typeof ownerUid === 'string' && ownerUid) ids.push(ownerUid);
+  return Math.max(1, new Set(ids).size);
 }
 
 /** Yearly billing: 20% off, shown per month. */

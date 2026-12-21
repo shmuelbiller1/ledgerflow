@@ -1,11 +1,12 @@
 import { z } from '../../lib/validation';
 import { verifyInviteTokenSignature } from '../../lib/inviteManager';
-import { planFor } from '../../lib/plans';
+import { seatCountFor, seatLimitFor } from '../../lib/plans';
+import { resolveEffectiveEntitlement } from '../../lib/entitlements';
 import { isWorkspaceMemberData, type Transaction } from '../db/firestore';
+import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 import { writeServerAuditLog } from '../services/auditLogService';
 import { notify } from '../services/notificationService';
 import { CommandRefusal } from '../utils/commandExecutor';
-import { workspaceBillingBypassed } from '../services/platformGrantService';
 import { COMMAND_ROLES, type CommandContext, type CommandDefinition } from './types';
 
 export const inviteTokenParamsSchema = z.object({ token: z.string().min(10, 'Token too short').max(256, 'Token too long') });
@@ -42,9 +43,16 @@ async function target({ db, user }: Context, { token }: z.output<typeof input>, 
   // The signed invitation authorizes joining. Only an existing roster entry exempts a caller from
   // the legacy seat check; ownership, role-only/admin access and platform admin do not.
   const alreadyListed = isWorkspaceMemberData({ members }, { uid: user.uid });
-  const maxSeats = data.maxSeats || Math.max(5, planFor(String(data.plan || 'free')).limits.seats);
-  const bypassed = await workspaceBillingBypassed(db, data, invite.workspaceId, new Date(), tx);
-  if (!bypassed && !alreadyListed && new Set([...members, data.uid || 'owner']).size >= maxSeats) {
+  // Resolve the same effective entitlement and seat policy as invitation creation, billing status,
+  // usage and the command capacity gate. A stale mirrored paid plan must not survive grant expiry.
+  const grantState = await workspaceGrantState(db, data, invite.workspaceId, new Date(), tx);
+  const effective = resolveEffectiveEntitlement(
+    { ...data, id: invite.workspaceId, ownerUids: workspaceOwnerUids(data), plan: String(data.plan ?? 'free').toLowerCase() },
+    grantState.covering,
+    new Date(),
+  );
+  const maxSeats = seatLimitFor(effective.effectivePlan, data.maxSeats);
+  if (!grantState.bypassed && !alreadyListed && seatCountFor(members, data.uid) >= maxSeats) {
     throw new CommandRefusal('Payment Required: Workspace seat limit reached. The workspace owner must upgrade the plan.', 402, 'SEAT_LIMIT_EXCEEDED');
   }
   return { inviteRef: inviteDoc.ref, invite, wsRef, data, members, alreadyListed };

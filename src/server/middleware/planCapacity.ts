@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { errorMessage, requestUser } from '../auth/requestUser';
 import express from 'express';
-import { PLANS, planFor, seatLimitFor, type PlanLimits } from '../../lib/plans';
+import { PLANS, planFor, seatCountFor, seatLimitFor, type PlanLimits } from '../../lib/plans';
 import { aiCreditBalance, RESERVED_TURN_CREDITS, type AiCreditBalance } from '../../lib/aiCredits';
 import { aiSpendBypassed, resolveEffectiveEntitlement, type PlatformGrantRecord } from '../../lib/entitlements';
 import { getDb, requireLiveDb } from '../db/firestore';
@@ -127,9 +127,10 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
           });
         }
       } else if (resource === 'seats') {
-        const seatCap = wsData.concurrentUserLimit || wsData.maxSeats || limits.seats;
-        const members = wsData.members || [];
-        const memberCount = Array.isArray(members) ? members.length : 1;
+        // Keep command/API admission on the same resolver as invitations, billing status and usage.
+        // `concurrentUserLimit` is an operational session/freeze control, not a commercial seat count.
+        const seatCap = seatLimitFor(plan, wsData.maxSeats);
+        const memberCount = seatCountFor(wsData.members, wsData.uid);
 
         if (memberCount >= seatCap) {
           return res.status(402).json({
@@ -415,7 +416,7 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
       reliable: false,
     },
     seats: {
-      used: Array.isArray(ws.members) ? ws.members.length : 1,
+      used: seatCountFor(ws.members, ws.uid),
       // the same seat-limit rule the invite command and the billing status payload resolve
       // (B7 review P1): the effective plan's limit, with the raw fields only as a floor
       limit: seatLimitFor(plan, ws.maxSeats),

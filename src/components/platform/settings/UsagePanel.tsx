@@ -184,7 +184,7 @@ export default function UsagePanel() {
             : 'No Stripe subscription is recorded for this workspace.'}
         </p>}
       </div>}
-      {!usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">Legacy resource figures are informational, not verified storage or billing meters. Displayed reference values do not establish that all related actions are refused; seat rules differ by entry point.</p>}
+      {!usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">Legacy resource figures are informational, not verified storage or billing meters. Displayed reference values do not establish that all related actions are refused. Seat usage counts current members; pending invitations also reserve capacity but are not included in this member count.</p>}
       {usage.paymentVolumeCents && !usage.unlimited && <p className="text-xs text-[var(--muted)]" role="note">Payment volume is not available as a verified meter: the legacy total can mix currencies and is not processor settlement.</p>}
       {(usage.assistant?.unpricedTurns ?? 0) > 0 && <p className="text-xs text-[var(--warn)] dark:text-[var(--warn)]" role="status">
         {usage.assistant!.unpricedTurns} AI {usage.assistant!.unpricedTurns === 1 ? 'turn has' : 'turns have'} incomplete cost estimates. The displayed estimate is incomplete; it does not represent verified provider charges.

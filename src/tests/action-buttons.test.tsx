@@ -49,10 +49,12 @@ test('pricing shows monthly prices without an unavailable annual billing option'
   assert.equal(screen.queryByText(/save 20%/i),null);
   for (const price of ['$0', '$29', '$99', '$299']) assert.ok(screen.getByText(price));
 });
-test('every pricing tier includes uncapped rental units',()=>{
+test('pricing describes customer-defined dimensions without industry-specific rental quotas',()=>{
   render(<PricingPage/>);
-  assert.equal(screen.getAllByText(/unlimited rental units/i).length,4);
-  assert.equal(screen.queryByText(/(?:up to|\d+) rental units/i),null);
+  assert.equal(screen.getAllByText(/custom dimensions and values/i).length,4);
+  assert.equal(screen.queryByText(/rental units/i),null);
+  assert.equal(screen.queryByText(/landlords|property portfolios/i),null);
+  assert.equal(screen.queryByText(/(?:\d+|up to \d+) (?:companies|firm clients)/i),null, 'unapproved, unenforced quantities are not marketed as plan limits');
   assert.equal(screen.queryByText(/\$39\/extra/i),null, 'no unpurchasable entity add-on');
 });
 
