@@ -17,10 +17,18 @@ import { setPlatformAdminRole } from './adminIdentityService';
 import {
   SUPPORT_ROLE_MATRIX, isSupportRole, capabilitiesFor, type SupportRole,
 } from '../../lib/supportRoles';
+import { BRAND } from '../../config/brand';
 
 export type InvitationRole = 'platform_admin' | SupportRole;
 const INVITATION_ROLES: readonly InvitationRole[] = ['platform_admin', ...Object.keys(SUPPORT_ROLE_MATRIX) as SupportRole[]];
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function isValidEmail(email: string): boolean {
+  if (!email || email.length > 254 || /\s/.test(email)) return false;
+  const at = email.indexOf('@');
+  if (at <= 0 || at !== email.lastIndexOf('@') || at === email.length - 1) return false;
+  const domain = email.slice(at + 1);
+  if (!domain.includes('.')) return false;
+  return domain.split('.').every(part => part.length > 0);
+}
 const TOKEN_PREFIX = 'inv_';
 
 export interface AdminInvitation {
@@ -54,7 +62,12 @@ function escapeHtml(value: string): string {
 }
 
 function appBaseUrl(): string {
-  try { return getTrustedAppUrl().replace(/\/+$/, ''); } catch { return 'https://ledgerflow.app'; }
+  try {
+    const raw = getTrustedAppUrl();
+    let end = raw.length;
+    while (end > 0 && raw[end - 1] === '/') end -= 1;
+    return raw.slice(0, end);
+  } catch { return `https://${BRAND.domain}`; }
 }
 
 function effectiveStatus(inv: AdminInvitation, now: Date): AdminInvitation['status'] {
@@ -100,7 +113,7 @@ export async function createAdminInvitation(
   now = new Date(),
 ): Promise<{ invitation: ReturnType<typeof publicInvitation>; delivered: true; replayed: boolean }> {
   const email = String(input.email || '').trim().toLowerCase();
-  if (!EMAIL_RE.test(email) || email.length > 254) throw httpError(400, 'Enter a valid email address');
+  if (!isValidEmail(email)) throw httpError(400, 'Enter a valid email address');
   if (!(INVITATION_ROLES as readonly string[]).includes(input.role)) throw httpError(400, 'Choose a valid invitation role');
   const role = input.role as InvitationRole;
   if (role === 'platform_admin' && !actor.platformAdmin) {
@@ -143,16 +156,16 @@ export async function createAdminInvitation(
   };
   const link = `${appBaseUrl()}/#staff-invite?token=${encodeURIComponent(token)}`;
   const roleLabel = role === 'platform_admin' ? 'Platform administrator' : SUPPORT_ROLE_MATRIX[role].label;
-  const html = `<p>You were invited to join the LedgerFlow platform team as <strong>${escapeHtml(roleLabel)}</strong>.</p>`
+  const html = `<p>You were invited to join the ${BRAND.name} platform team as <strong>${escapeHtml(roleLabel)}</strong>.</p>`
     + `<p>Sign up or sign in with <strong>${escapeHtml(email)}</strong>, verify your email, then open this link to accept:</p>`
     + `<p><a href="${escapeHtml(link)}">Accept the invitation</a></p>`
     + `<p>The invitation ends on ${escapeHtml(expiresAt)}. If you did not expect it, ignore this message.</p>`;
-  const text = `You were invited to join the LedgerFlow platform team as ${roleLabel}.\n\n`
+  const text = `You were invited to join the ${BRAND.name} platform team as ${roleLabel}.\n\n`
     + `Sign up or sign in with ${email}, verify your email, then open this link to accept:\n${link}\n\n`
     + `The invitation ends on ${expiresAt}.`;
 
   try {
-    await sendMail({ to: email, subject: 'LedgerFlow platform team invitation', html, text });
+    await sendMail({ to: email, subject: `${BRAND.name} platform team invitation`, html, text });
   } catch (err) {
     throw httpError(502, `The invitation email could not be sent: ${err instanceof Error ? err.message : 'provider error'}`);
   }
@@ -204,7 +217,7 @@ async function acceptAsStaff(
   const existing = (await t.get(staffRef)).data() || {};
   const priorRoles = Array.isArray(existing.roles) && existing.status === 'active'
     ? existing.roles.filter(isSupportRole) : [];
-  const roles = [...new Set([...priorRoles, invitation.role as SupportRole])].sort();
+  const roles = [...new Set([...priorRoles, invitation.role as SupportRole])].sort((a, b) => a.localeCompare(b));
   const stamp = now.toISOString();
   const history = [
     ...(Array.isArray(existing.history) ? existing.history : []),
@@ -216,7 +229,7 @@ async function acceptAsStaff(
     updatedAt: stamp, updatedBy: invitation.invitedBy, history,
   });
   t.set(db.collection('adminInvitations').doc(invitation.id), {
-    ...invitation, status: 'accepted', tokenHash: '', acceptedAt: stamp, acceptedByUid: actor.uid,
+    ...invitation, status: 'accepted', acceptedAt: stamp, acceptedByUid: actor.uid,
   });
   await writeServerAuditLog({
     workspaceId: 'system', uid: actor.uid, email: actor.email,
@@ -263,7 +276,7 @@ export async function acceptAdminInvitation(
     }
     await setPlatformAdminRole(db, invitation.invitedBy, { uid: user.uid, email }, { makeAdmin: true });
     await db.collection('adminInvitations').doc(invitation.id).set({
-      ...invitation, status: 'accepted', tokenHash: '', acceptedAt: now.toISOString(), acceptedByUid: user.uid,
+      ...invitation, status: 'accepted', acceptedAt: now.toISOString(), acceptedByUid: user.uid,
     });
     await writeServerAuditLog({
       workspaceId: 'system', uid: user.uid, email,

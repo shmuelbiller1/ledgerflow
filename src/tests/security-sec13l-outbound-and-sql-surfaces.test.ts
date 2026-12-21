@@ -1,8 +1,8 @@
 /**
- * SEC-13 Slice (l) — Outbound Call Candidates (96 surfaces) & SQL Function Definitions (92 surfaces)
+ * SEC-13 Slice (l) — Outbound Call Candidates (99 surfaces) & SQL Function Definitions (92 surfaces)
  *
  * Covers the remaining two non-route/non-mount trust-boundary kinds in `docs/security/authz-inventory.json`:
- *   1. `outbound-call-candidate` (96 surfaces across 40 files):
+ *   1. `outbound-call-candidate` (99 surfaces across 41 files):
  *      - Pinned per-file counts across browser (`fetchWithTimeout`, `runCommand`, `errorTracker`,
  *        `documentDownloads`, `auth.ts`, `client.ts`, UI components) and server (`safeFetch` callers,
  *        Stripe/Plaid/Gemini/JOSE SDK sites).
@@ -58,6 +58,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/components/platform/SystemCommandCenterShared.tsx': 1,
   'src/components/platform/settings/BrandingSettings.tsx': 1,
   'src/components/platform/useApiHubModel.ts': 1,
+  'src/components/public/FreeInvoiceMaker.tsx': 3,
   'src/components/sales/OrderDeliveryDialog.tsx': 1,
   'src/core/auth/twoStepSetup.ts': 1,
   'src/hooks/useEntityOperations.ts': 1,
@@ -105,7 +106,7 @@ const NON_NETWORK_LOCAL_AST_CANDIDATES = new Set([
   'outbound-call-candidate:src/server/routes/stripeWebhookRoutes.ts:stripe.webhooks.constructEvent#1',
 ]);
 
-describe('SEC-13(l) Part 1 — All 96 outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
+describe('SEC-13(l) Part 1 — All 99 outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
   let upstreamServer: Server | undefined;
   let upstreamPort = 0;
 
@@ -153,7 +154,7 @@ describe('SEC-13(l) Part 1 — All 96 outbound-call-candidate surfaces & SSRF/eg
 
   test('all 96 outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
     const outbound = ALL_SURFACES.filter((entry) => entry.kind === 'outbound-call-candidate');
-    assert.equal(outbound.length, 96, `Expected 96 outbound-call-candidate surfaces, got ${outbound.length}`);
+    assert.equal(outbound.length, 99, `Expected 99 outbound-call-candidate surfaces, got ${outbound.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const entry of outbound) {

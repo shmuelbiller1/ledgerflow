@@ -33,6 +33,7 @@ interface StepUpUser {
   uid?: string;
   aal?: unknown;
   auth_time?: unknown;
+  auth_time_claim_present?: unknown;
   developerWorkspaceId?: unknown;
   firebase?: { sign_in_provider?: string };
 }
@@ -51,6 +52,9 @@ export function adminStepUpState(user: StepUpUser | null | undefined, nowMs: num
   }
   if (user.aal !== 'aal2') {
     return fail('mfa_required', 'Two-step verification is required for this platform-admin action. Sign in with your authenticator and try again.');
+  }
+  if (user.auth_time_claim_present === false) {
+    return fail('stale_auth', 'Your sign-in time could not be verified. Sign out and sign in again with two-step verification.');
   }
   const authTime = Number(user.auth_time);
   const nowSec = Math.floor(nowMs / 1000);

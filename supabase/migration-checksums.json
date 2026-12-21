@@ -109,7 +109,8 @@
     "20261221000001_seller_billing_metering.sql",
     "20261221000002_admin_operations.sql",
     "20261221000003_admin_grants_credits.sql",
-    "20261221000004_public_free_invoices.sql"
+    "20261221000004_public_free_invoices.sql",
+    "20261221000005_public_free_invoices_select_grant.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -220,6 +221,7 @@
     "20261221000001_seller_billing_metering.sql": "5f50882663793f453934d74436aef3d65dbd1df9e7c295a0923534092aaa10d8",
     "20261221000002_admin_operations.sql": "b246a1e3b9ca93d70919a39ca53a9066aec7b7aa191b38b02045caf7eed0d9d5",
     "20261221000003_admin_grants_credits.sql": "b2f12410345bb288ac478925c2385d4c8d006d75ab6e9f6559a99999286101e9",
-    "20261221000004_public_free_invoices.sql": "c3f1921271d848c577c9e9b0b343ec69357bf0140bc84f647cd0a7486fdfb18f"
+    "20261221000004_public_free_invoices.sql": "c3f1921271d848c577c9e9b0b343ec69357bf0140bc84f647cd0a7486fdfb18f",
+    "20261221000005_public_free_invoices_select_grant.sql": "6f39976a447d7423da2c394938748ddde38e1d042fe56b91e62b27b67c6c5428"
   }
 }

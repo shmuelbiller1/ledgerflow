@@ -81,7 +81,7 @@ export default function FreeInvoiceMaker() {
       if (!saved || saved.key !== key) {
         const res = await fetch('/api/v1/invoices/public/free', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-LedgerFlow-Request': '1' },
+          headers: { 'Content-Type': 'application/json', 'x-ledgerflow-request': '1' },
           body: JSON.stringify(payload),
         });
         const data = await res.json().catch(() => ({})) as { token?: string; expiresAt?: string; error?: string };
@@ -110,7 +110,7 @@ export default function FreeInvoiceMaker() {
       } else {
         const res = await fetch(`/api/v1/invoices/public/free/${encodeURIComponent(saved.token)}/email`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-LedgerFlow-Request': '1' },
+          headers: { 'Content-Type': 'application/json', 'x-ledgerflow-request': '1' },
           body: '{}',
         });
         const data = await res.json().catch(() => ({})) as { error?: string; to?: string; warning?: string };

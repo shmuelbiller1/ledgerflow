@@ -76,8 +76,9 @@ function actorOf(req: express.Request): { uid: string; email: string; platformAd
 }
 
 export function registerAdminOperationsRoutes(app: express.Express): void {
+  const router = express.Router();
   // The caller's own capabilities and the proposed capability matrix (E6).
-  app.get('/api/v1/admin/operations/me', authenticate, route(async (req, res) => {
+  router.get('/me', route(async (req, res) => {
     const authReq = req as AuthenticatedRequest;
     const access = await loadActorAccess(getDb(), authReq.user.uid);
     res.json({
@@ -94,13 +95,13 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
   }));
 
   // E10 operational overview: explicit null for unavailable source data.
-  app.get('/api/v1/admin/operations/overview', authenticate, requireSupportCapability('operations.view'), route(async (_req, res) => {
+  router.get('/overview', requireSupportCapability('operations.view'), route(async (_req, res) => {
     const overview = await buildOperationalOverview(getDb());
     res.json({ status: 'success', data: overview });
   }));
 
   // E9 support timeline: bounded chronological merge, no private document content.
-  app.get('/api/v1/admin/operations/timeline', authenticate, requireSupportCapability('operations.view'), route(async (req, res) => {
+  router.get('/timeline', requireSupportCapability('operations.view'), route(async (req, res) => {
     const userId = typeof req.query.userId === 'string' && req.query.userId.trim() ? req.query.userId.trim() : undefined;
     const workspaceId = typeof req.query.workspaceId === 'string' && req.query.workspaceId.trim() ? req.query.workspaceId.trim() : undefined;
     if (!userId && !workspaceId) return sendError(res, 'Provide a userId or a workspaceId', 400);
@@ -111,7 +112,7 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
   }));
 
   // E11 read-only billing operations facts (resolved through the one entitlement resolver).
-  app.get('/api/v1/admin/operations/billing', authenticate, requireSupportCapability('billing.view'), route(async (req, res) => {
+  router.get('/billing', requireSupportCapability('billing.view'), route(async (req, res) => {
     const email = typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : '';
     let uid = typeof req.query.uid === 'string' ? req.query.uid.trim() : '';
     if (!uid && email) {
@@ -128,31 +129,31 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
   }));
 
   // E7 tester cohort lifecycle view.
-  app.get('/api/v1/admin/operations/cohort', authenticate, requireSupportCapability('operations.view'), route(async (_req, res) => {
+  router.get('/cohort', requireSupportCapability('operations.view'), route(async (_req, res) => {
     const rows = await listTesterCohort(getDb());
     res.json({ status: 'success', data: rows });
   }));
 
-  app.post('/api/v1/admin/operations/cohort/feedback', authenticate, requireSupportCapability('cohort.feedback'), requireAdminStepUp, route(async (req, res) => {
+  router.post('/cohort/feedback', requireSupportCapability('cohort.feedback'), requireAdminStepUp, route(async (req, res) => {
     const body = FeedbackBody.parse(req.body);
     const record = await addTesterFeedback(getDb(), actorOf(req), body);
     res.json({ status: 'success', data: record });
   }));
 
-  app.post('/api/v1/admin/operations/cohort/reset/preview', authenticate, requireSupportCapability('cohort.reset'), route(async (req, res) => {
+  router.post('/cohort/reset/preview', requireSupportCapability('cohort.reset'), route(async (req, res) => {
     const body = ResetPreviewBody.parse(req.body);
     const preview = await previewTesterEnvironmentReset(getDb(), body.uid, body.workspaceId);
     res.json({ status: 'success', data: preview });
   }));
 
-  app.post('/api/v1/admin/operations/cohort/reset', authenticate, requireSupportCapability('cohort.reset'), requireAdminStepUp, route(async (req, res) => {
+  router.post('/cohort/reset', requireSupportCapability('cohort.reset'), requireAdminStepUp, route(async (req, res) => {
     const body = ResetBody.parse(req.body);
     const result = await resetTesterEnvironment(getDb(), actorOf(req), body);
     res.json({ status: 'success', data: result });
   }));
 
   // E13 admin notes.
-  app.get('/api/v1/admin/operations/notes', authenticate, requireSupportCapability('operations.view'), route(async (req, res) => {
+  router.get('/notes', requireSupportCapability('operations.view'), route(async (req, res) => {
     const targetType = typeof req.query.targetType === 'string' ? req.query.targetType : '';
     const id = typeof req.query.targetId === 'string' ? req.query.targetId : '';
     if (!targetType || !id) return sendError(res, 'Provide targetType and targetId', 400);
@@ -160,19 +161,19 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
     res.json({ status: 'success', data: notes });
   }));
 
-  app.post('/api/v1/admin/operations/notes', authenticate, requireSupportCapability('notes.write'), requireAdminStepUp, route(async (req, res) => {
+  router.post('/notes', requireSupportCapability('notes.write'), requireAdminStepUp, route(async (req, res) => {
     const body = NoteBody.parse(req.body);
     const note = await addAdminNote(getDb(), actorOf(req), body);
     res.json({ status: 'success', data: note });
   }));
 
   // E4 admin/support invitations.
-  app.get('/api/v1/admin/operations/invitations', authenticate, requireSupportCapability('invitations.send'), route(async (_req, res) => {
+  router.get('/invitations', requireSupportCapability('invitations.send'), route(async (_req, res) => {
     const invitations = await listAdminInvitations(getDb());
     res.json({ status: 'success', data: invitations, roles: Object.values(SUPPORT_ROLE_MATRIX).map(r => ({ id: r.id, label: r.label })) });
   }));
 
-  app.post('/api/v1/admin/operations/invitations', authenticate, requireSupportCapability('invitations.send'), requireAdminStepUp, route(async (req, res) => {
+  router.post('/invitations', requireSupportCapability('invitations.send'), requireAdminStepUp, route(async (req, res) => {
     const body = InvitationBody.parse(req.body);
     const actor = actorOf(req);
     const operationId = extractCanonicalOperationId(req) ?? body.operationId;
@@ -180,7 +181,7 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
     res.json({ status: 'success', data: result.invitation, delivered: result.delivered, replayed: result.replayed });
   }));
 
-  app.post('/api/v1/admin/operations/invitations/:invitationId/revoke', authenticate, requireSupportCapability('invitations.send'), requireAdminStepUp, route(async (req, res) => {
+  router.post('/invitations/:invitationId/revoke', requireSupportCapability('invitations.send'), requireAdminStepUp, route(async (req, res) => {
     const { invitationId } = req.params as Record<string, string>;
     const body = RevokeInvitationBody.parse(req.body);
     const invitation = await revokeAdminInvitation(getDb(), actorOf(req), invitationId, body.reason);
@@ -188,7 +189,7 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
   }));
 
   // Invitee acceptance: only a signed-in person whose verified email matches the invitation.
-  app.post('/api/v1/admin/operations/invitations/accept', authenticate, route(async (req, res) => {
+  router.post('/invitations/accept', route(async (req, res) => {
     const authReq = req as AuthenticatedRequest & { user: { email_verified?: boolean; developerWorkspaceId?: string } };
     if (authReq.user.developerWorkspaceId) return sendError(res, 'API keys cannot accept an invitation', 403);
     const body = AcceptBody.parse(req.body);
@@ -201,19 +202,19 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
   }));
 
   // E6 staff capability assignments: platform-admin only (staff.assign is never given to support roles).
-  app.get('/api/v1/admin/operations/staff', authenticate, requireSupportCapability('staff.assign'), route(async (_req, res) => {
+  router.get('/staff', requireSupportCapability('staff.assign'), route(async (_req, res) => {
     const staff = await listStaffAssignments(getDb());
     res.json({ status: 'success', data: { staff, matrix: supportRoleMatrix() } });
   }));
 
-  app.put('/api/v1/admin/operations/staff/:uid', authenticate, requireSupportCapability('staff.assign'), requireAdminStepUp, route(async (req, res) => {
+  router.put('/staff/:uid', requireSupportCapability('staff.assign'), requireAdminStepUp, route(async (req, res) => {
     const { uid } = req.params as Record<string, string>;
     const body = StaffBody.parse(req.body);
     const result = await assignSupportRoles(getDb(), actorOf(req), uid, body.roles, body.reason);
     res.json({ status: 'success', data: result });
   }));
 
-  app.post('/api/v1/admin/operations/staff/:uid/revoke', authenticate, requireSupportCapability('staff.assign'), requireAdminStepUp, route(async (req, res) => {
+  router.post('/staff/:uid/revoke', requireSupportCapability('staff.assign'), requireAdminStepUp, route(async (req, res) => {
     const { uid } = req.params as Record<string, string>;
     const body = StaffRevokeBody.parse(req.body);
     const result = await revokeSupportRoles(getDb(), actorOf(req), uid, body.reason);
@@ -221,34 +222,34 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
   }));
 
   // E12 data-rights requests, confirmed export, and platform-admin-only account deletion.
-  app.get('/api/v1/admin/operations/data-rights', authenticate, requireSupportCapability('data_rights.manage'), route(async (req, res) => {
+  router.get('/data-rights', requireSupportCapability('data_rights.manage'), route(async (req, res) => {
     const status = typeof req.query.status === 'string' && req.query.status ? req.query.status : undefined;
     const subjectUid = typeof req.query.subjectUid === 'string' && req.query.subjectUid ? req.query.subjectUid : undefined;
     const rows = await listDataRightsRequests(getDb(), { status, subjectUid, limit: Number(req.query.limit ?? 100) });
     res.json({ status: 'success', data: rows });
   }));
 
-  app.post('/api/v1/admin/operations/data-rights', authenticate, requireSupportCapability('data_rights.manage'), requireAdminStepUp, route(async (req, res) => {
+  router.post('/data-rights', requireSupportCapability('data_rights.manage'), requireAdminStepUp, route(async (req, res) => {
     const body = DataRequestCreateBody.parse(req.body);
     const record = await createDataRightsRequest(getDb(), actorOf(req), body);
     res.json({ status: 'success', data: record });
   }));
 
-  app.patch('/api/v1/admin/operations/data-rights/:requestId', authenticate, requireSupportCapability('data_rights.manage'), requireAdminStepUp, route(async (req, res) => {
+  router.patch('/data-rights/:requestId', requireSupportCapability('data_rights.manage'), requireAdminStepUp, route(async (req, res) => {
     const { requestId } = req.params as Record<string, string>;
     const body = DataRequestUpdateBody.parse(req.body);
     const record = await updateDataRightsRequest(getDb(), actorOf(req), requestId, body);
     res.json({ status: 'success', data: record });
   }));
 
-  app.post('/api/v1/admin/operations/data-rights/:requestId/export', authenticate, requireSupportCapability('data_rights.manage'), requireAdminStepUp, route(async (req, res) => {
+  router.post('/data-rights/:requestId/export', requireSupportCapability('data_rights.manage'), requireAdminStepUp, route(async (req, res) => {
     const { requestId } = req.params as Record<string, string>;
     const body = ConfirmBody.parse(req.body);
     const result = await runDataRightsExport(getDb(), actorOf(req), requestId, body.confirmation);
     res.json({ status: 'success', data: result });
   }));
 
-  app.post('/api/v1/admin/operations/data-rights/:requestId/delete-account', authenticate, requireSupportCapability('data_rights.manage'), requireAdminStepUp, route(async (req, res) => {
+  router.post('/data-rights/:requestId/delete-account', requireSupportCapability('data_rights.manage'), requireAdminStepUp, route(async (req, res) => {
     if (actorOf(req).platformAdmin !== true) {
       return sendError(res, 'Only a platform admin can execute an account deletion request', 403);
     }
@@ -257,4 +258,5 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
     const result = await executeDataRightsDeletion(getDb(), actorOf(req), requestId, body.confirmation);
     res.json({ status: 'success', data: result });
   }));
+  app.use('/api/v1/admin/operations', authenticate, router);
 }

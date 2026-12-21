@@ -44,7 +44,7 @@ function normalizedPlan(raw) {
   const value = String(raw ?? '').toLowerCase();
   if (!value) return 'free';
   if (ALIASES[value]) return ALIASES[value];
-  return PLAN_IDS.has(value) ? value : value;
+  return value;
 }
 
 /** What the stored legacy fields say today (before any migration). */

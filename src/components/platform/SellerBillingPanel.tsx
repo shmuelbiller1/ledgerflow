@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Receipt, Users, RefreshCw } from 'lucide-react';
 import { runCommand } from '../../lib/runCommand';
+import { BRAND } from '../../config/brand';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import { readAmountCents } from '../../lib/moneyFormat';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -45,7 +46,7 @@ export default function SellerBillingPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [currency, setCurrency] = useState(workspace?.currency || 'USD');
+  const [currency, setCurrency] = useState(workspace?.currency ?? '');
   const [perBook, setPerBook] = useState('');
   const [perSeat, setPerSeat] = useState('');
   const [includedSeats, setIncludedSeats] = useState('0');
@@ -56,7 +57,7 @@ export default function SellerBillingPanel() {
   const [period, setPeriod] = useState(previousMonth());
   const [autoRun, setAutoRun] = useState(false);
   const [newName, setNewName] = useState('');
-  const [newCurrency, setNewCurrency] = useState(workspace?.currency || 'USD');
+  const [newCurrency, setNewCurrency] = useState(workspace?.currency ?? '');
   const today = getLocalDateISO();
 
   const load = useCallback(async () => {
@@ -180,7 +181,7 @@ export default function SellerBillingPanel() {
             <Receipt aria-hidden="true" size={17} className="text-[var(--brass-text)]" /> Seller billing (Path A)
           </h3>
           <p className="text-sm text-[var(--muted)]">
-            Meter your own client books with your own rates. LedgerFlow does not choose prices, save invoices or charge here.
+            Meter your own client books with your own rates. {BRAND.name} does not choose prices, save invoices or charge here.
           </p>
         </div>
         <button type="button" onClick={() => void load()} disabled={busy} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--line)] px-3 text-sm font-semibold disabled:opacity-50">
@@ -204,7 +205,7 @@ export default function SellerBillingPanel() {
       </div>
 
       <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">
-        <h4 className="font-semibold text-[var(--text)]">Your rate plan (caller-supplied; no LedgerFlow price)</h4>
+        <h4 className="font-semibold text-[var(--text)]">Your rate plan (caller-supplied; no {BRAND.name} price)</h4>
         <div className="grid gap-3 sm:grid-cols-4">
           <label className="text-sm space-y-1"><span className="block font-medium">Currency</span><input aria-label="Seller plan currency" value={currency} maxLength={3} onChange={e => setCurrency(e.target.value.toUpperCase())} className={field} /></label>
           <label className="text-sm space-y-1"><span className="block font-medium">Per book</span><input aria-label="Per book fee" inputMode="decimal" value={perBook} onChange={e => setPerBook(e.target.value)} placeholder="0.00" className={field} /></label>

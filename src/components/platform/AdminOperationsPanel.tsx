@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { fetchWithAuth } from './SystemCommandCenterShared';
 import { Labelled } from '../ui/Labelled';
+import ExpandableSection from '../ui/ExpandableSection';
 
 const BASE = '/api/v1/admin/operations';
 const RESET_CONFIRMATION = 'RESET TEST ENVIRONMENT';
@@ -336,7 +337,7 @@ export function AdminOperationsPanel() {
               </li>
             ))}
           </ul>
-          {me && <details className="text-xs text-[var(--muted)]"><summary>Support role matrix</summary><ul className="mt-2 space-y-1">{me.matrix.map(r => <li key={r.id}><strong>{r.label}</strong>: {r.capabilities.join(', ')} — {r.description}</li>)}</ul></details>}
+          {me && <ExpandableSection title="Support role matrix" className="text-xs text-[var(--muted)] p-3"><ul className="space-y-1">{me.matrix.map(r => <li key={r.id}><strong>{r.label}</strong>: {r.capabilities.join(', ')} — {r.description}</li>)}</ul></ExpandableSection>}
         </div>
       )}
 

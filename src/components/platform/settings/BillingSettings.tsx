@@ -13,6 +13,7 @@ import { inBackground } from '../../../lib/inBackground';
 
 export default function BillingSettings() {
   const currentWorkspaceId = useAuthStore(state => state.currentWorkspaceId);
+  const isGuest = useAuthStore(state => state.isGuest);
   const workspaces = useAuthStore(state => state.workspaces);
   const currentWorkspace = workspaces.find(w => w.id === currentWorkspaceId);
   const [billingStatus, setBillingStatus] = useState<{ plan?: string; paymentStatus?: string | null; hasSubscription?: boolean; planEndsAt?: string | null; effectivePlan?: string; planSource?: string; effectiveGrantExpiresAt?: string | null } | null>(null);
@@ -137,7 +138,7 @@ export default function BillingSettings() {
   return (
     <div className="space-y-8">
       <UsagePanel />
-      <SellerBillingPanel />
+      {!isGuest && currentWorkspace && <SellerBillingPanel />}
       {/* Payment Warning Banner */}
       {isPastDue && (
         <div className="p-4 bg-[var(--warn-soft)] border border-[var(--warn-line)] dark:border-[var(--warn-line)] rounded-2xl flex items-center justify-between text-[var(--warn)] dark:text-[var(--warn)] shadow-sm">

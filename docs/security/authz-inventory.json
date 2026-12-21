@@ -33480,6 +33480,30 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "express-mount:src/server/routes/adminOperationsRoutes.ts:app.use '/api/v1/admin/operations'#1",
+      "kind": "express-mount",
+      "source": "src/server/routes/adminOperationsRoutes.ts",
+      "line": 261,
+      "operation": "app.use '/api/v1/admin/operations'",
+      "fingerprint": "1a5ce6c1eaa1365935906c1d684d8f45121afd891c09d6592c44790c81b1978c",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "USE",
+        "pathExpression": "'/api/v1/admin/operations'",
+        "middleware": [
+          "authenticate",
+          "router"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/admin-operations-routes.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "express-mount:src/server/routes/balanceRoutes.ts:balanceRouter.use (pathless middleware)#1",
       "kind": "express-mount",
       "source": "src/server/routes/balanceRoutes.ts",
@@ -39115,18 +39139,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/billing'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.get '/billing'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 114,
-      "operation": "app.get '/api/v1/admin/operations/billing'",
-      "fingerprint": "118f2a8a10a2fffa2efcaa7008eb9f6efdeeb60b53a34fb72e9f142685501290",
+      "line": 115,
+      "operation": "router.get '/billing'",
+      "fingerprint": "417d195bb29b4d02b2c61a47c367a00ed1b608f431a52264157c58016cb26229",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
-        "pathExpression": "'/api/v1/admin/operations/billing'",
+        "pathExpression": "'/billing'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('billing.view')",
           "route(async (req, res) => { const email = typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : ''; let uid = typeof req.query.uid === 'string' ? req.query.uid.trim() : ''; if (!uid && email) { try { uid = (await authAdmin.getUserByEmail(email)).uid; } catch (err) { if ((err as { code?: string })?.code === 'auth/user-not-found') return sendError(res, 'No account uses this email', 404); throw err; } } if (!uid) return sendError(res, 'Provide a uid or an email', 400); const view = await buildBillingOps(getDb(), uid); res.json({ status: 'success', data: view }); })"
         ],
@@ -39142,18 +39165,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/cohort'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.get '/cohort'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 131,
-      "operation": "app.get '/api/v1/admin/operations/cohort'",
-      "fingerprint": "b83951869da6ac2469a42b47998f2baa76cb14bf762b0a408c8dc492a007a57c",
+      "line": 132,
+      "operation": "router.get '/cohort'",
+      "fingerprint": "570acb351288c91d715841927e059509ce6e99a79810753aa2d04cd20ac36f3c",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
-        "pathExpression": "'/api/v1/admin/operations/cohort'",
+        "pathExpression": "'/cohort'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('operations.view')",
           "route(async (_req, res) => { const rows = await listTesterCohort(getDb()); res.json({ status: 'success', data: rows }); })"
         ],
@@ -39167,18 +39189,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/data-rights'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.get '/data-rights'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 224,
-      "operation": "app.get '/api/v1/admin/operations/data-rights'",
-      "fingerprint": "362b8b096979a909eca0152760f4559933c993a91c774d1c55f9bfda75810bb3",
+      "line": 225,
+      "operation": "router.get '/data-rights'",
+      "fingerprint": "010587a11e852c9cfd859b17ddd75866c23ec13a0fb9002fbe0a847fd2058ba2",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
-        "pathExpression": "'/api/v1/admin/operations/data-rights'",
+        "pathExpression": "'/data-rights'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('data_rights.manage')",
           "route(async (req, res) => { const status = typeof req.query.status === 'string' && req.query.status ? req.query.status : undefined; const subjectUid = typeof req.query.subjectUid === 'string' && req.query.subjectUid ? req.query.subjectUid : undefined; const rows = await listDataRightsRequests(getDb(), { status, subjectUid, limit: Number(req.query.limit ?? 100) }); res.json({ status: 'success', data: rows }); })"
         ],
@@ -39192,18 +39213,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/invitations'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.get '/invitations'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 170,
-      "operation": "app.get '/api/v1/admin/operations/invitations'",
-      "fingerprint": "adb5c1bcfb88b06255d3c2b028e759929af0e750f045a9d35b05bffdccf80326",
+      "line": 171,
+      "operation": "router.get '/invitations'",
+      "fingerprint": "bc6046a05cfd1941eceff64141417a6a3ca61cea4963a33bf2f89eb17ae24f40",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
-        "pathExpression": "'/api/v1/admin/operations/invitations'",
+        "pathExpression": "'/invitations'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('invitations.send')",
           "route(async (_req, res) => { const invitations = await listAdminInvitations(getDb()); res.json({ status: 'success', data: invitations, roles: Object.values(SUPPORT_ROLE_MATRIX).map(r => ({ id: r.id, label: r.label })) }); })"
         ],
@@ -39217,18 +39237,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/me'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.get '/me'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 80,
-      "operation": "app.get '/api/v1/admin/operations/me'",
-      "fingerprint": "f47c47ac945094165816213996a6e1708098cc268da7f6ca66408898cf95bcdc",
+      "line": 81,
+      "operation": "router.get '/me'",
+      "fingerprint": "985a0bb6933e204fb774cc339ba4dbac96d2b6d6ab3f481d0b3a604872afc648",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
-        "pathExpression": "'/api/v1/admin/operations/me'",
+        "pathExpression": "'/me'",
         "middleware": [
-          "authenticate",
           "route(async (req, res) => { const authReq = req as AuthenticatedRequest; const access = await loadActorAccess(getDb(), authReq.user.uid); res.json({ status: 'success', data: { uid: authReq.user.uid, platformAdmin: access.platformAdmin, roles: access.roles, active: access.active, capabilities: access.capabilities, matrix: supportRoleMatrix(), }, }); })"
         ],
         "guardCallCandidates": [
@@ -39244,18 +39263,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/notes'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.get '/notes'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 155,
-      "operation": "app.get '/api/v1/admin/operations/notes'",
-      "fingerprint": "5d791e2f675652f45ddfda70de0cb6f9828bf76f0912667235e6597937966663",
+      "line": 156,
+      "operation": "router.get '/notes'",
+      "fingerprint": "a042e4ba36695ad14e8ed70b5c82237752060f3a8183d3bdef278b4fee4faf52",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
-        "pathExpression": "'/api/v1/admin/operations/notes'",
+        "pathExpression": "'/notes'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('operations.view')",
           "route(async (req, res) => { const targetType = typeof req.query.targetType === 'string' ? req.query.targetType : ''; const id = typeof req.query.targetId === 'string' ? req.query.targetId : ''; if (!targetType || !id) return sendError(res, 'Provide targetType and targetId', 400); const notes = await listAdminNotes(getDb(), targetType, id, Number(req.query.limit ?? 100)); res.json({ status: 'success', data: notes }); })"
         ],
@@ -39269,18 +39287,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/overview'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.get '/overview'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 97,
-      "operation": "app.get '/api/v1/admin/operations/overview'",
-      "fingerprint": "a222d780e1f392d207db9fcca761fd265f35db5a19f2d073071a08e7d94298e3",
+      "line": 98,
+      "operation": "router.get '/overview'",
+      "fingerprint": "03f6c64a339466bc18ca4ded844da79e202d5bf0a0410cbdaf88d509f48a0623",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
-        "pathExpression": "'/api/v1/admin/operations/overview'",
+        "pathExpression": "'/overview'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('operations.view')",
           "route(async (_req, res) => { const overview = await buildOperationalOverview(getDb()); res.json({ status: 'success', data: overview }); })"
         ],
@@ -39294,18 +39311,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/staff'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.get '/staff'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 204,
-      "operation": "app.get '/api/v1/admin/operations/staff'",
-      "fingerprint": "b4a99d3dd6c860e2ffabdb6ee4b266961dc9df4a7c0d562bba76b26a1a336963",
+      "line": 205,
+      "operation": "router.get '/staff'",
+      "fingerprint": "cf2de9afacf176396721a18eda2c2cf2c847468282689c48f2dc28c11df9bc3b",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
-        "pathExpression": "'/api/v1/admin/operations/staff'",
+        "pathExpression": "'/staff'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('staff.assign')",
           "route(async (_req, res) => { const staff = await listStaffAssignments(getDb()); res.json({ status: 'success', data: { staff, matrix: supportRoleMatrix() } }); })"
         ],
@@ -39321,18 +39337,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.get '/api/v1/admin/operations/timeline'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.get '/timeline'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 103,
-      "operation": "app.get '/api/v1/admin/operations/timeline'",
-      "fingerprint": "b9fb8dd0330eb1f85018fc93d41e006eae2a72322126fe6ec4ff2ae0d82108d0",
+      "line": 104,
+      "operation": "router.get '/timeline'",
+      "fingerprint": "09016e6504dc41e75ad592232af726ddffb6e9e58a84deba5f5b3bf52f737074",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
-        "pathExpression": "'/api/v1/admin/operations/timeline'",
+        "pathExpression": "'/timeline'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('operations.view')",
           "route(async (req, res) => { const userId = typeof req.query.userId === 'string' && req.query.userId.trim() ? req.query.userId.trim() : undefined; const workspaceId = typeof req.query.workspaceId === 'string' && req.query.workspaceId.trim() ? req.query.workspaceId.trim() : undefined; if (!userId && !workspaceId) return sendError(res, 'Provide a userId or a workspaceId', 400); const limit = Number(req.query.limit ?? 100); const before = typeof req.query.before === 'string' && req.query.before ? req.query.before : undefined; const result = await buildSupportTimeline(getDb(), { userId, workspaceId }, { limit, before }); res.json({ status: 'success', data: result }); })"
         ],
@@ -39346,18 +39361,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.patch '/api/v1/admin/operations/data-rights/:requestId'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.patch '/data-rights/:requestId'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 237,
-      "operation": "app.patch '/api/v1/admin/operations/data-rights/:requestId'",
-      "fingerprint": "163d27fffd59eed713c6b967fe6a376688add98db1fda4610bc93e9080fbe9db",
+      "line": 238,
+      "operation": "router.patch '/data-rights/:requestId'",
+      "fingerprint": "3607b2690b5a117448048af2d56d88f70b166c2b7f1764df5296e07b0aca82df",
       "policy": "route-unreviewed",
       "details": {
         "method": "PATCH",
-        "pathExpression": "'/api/v1/admin/operations/data-rights/:requestId'",
+        "pathExpression": "'/data-rights/:requestId'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('data_rights.manage')",
           "requireAdminStepUp",
           "route(async (req, res) => { const { requestId } = req.params as Record<string, string>; const body = DataRequestUpdateBody.parse(req.body); const record = await updateDataRightsRequest(getDb(), actorOf(req), requestId, body); res.json({ status: 'success', data: record }); })"
@@ -39372,18 +39386,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/cohort/feedback'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.post '/cohort/feedback'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 136,
-      "operation": "app.post '/api/v1/admin/operations/cohort/feedback'",
-      "fingerprint": "3699f19ac8bca7796240c9194ff6afb80dd7fab2c22efadb207b4efbc29845f7",
+      "line": 137,
+      "operation": "router.post '/cohort/feedback'",
+      "fingerprint": "3822a63103d976a6386cff8b1d9e7474e3dbf3326c8a2dd70db60d94e81af791",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/api/v1/admin/operations/cohort/feedback'",
+        "pathExpression": "'/cohort/feedback'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('cohort.feedback')",
           "requireAdminStepUp",
           "route(async (req, res) => { const body = FeedbackBody.parse(req.body); const record = await addTesterFeedback(getDb(), actorOf(req), body); res.json({ status: 'success', data: record }); })"
@@ -39398,18 +39411,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/cohort/reset'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.post '/cohort/reset'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 148,
-      "operation": "app.post '/api/v1/admin/operations/cohort/reset'",
-      "fingerprint": "079dd1210334b01f07628810aa8f84beb233ed18a8e87acceef9318513b5a4b7",
+      "line": 149,
+      "operation": "router.post '/cohort/reset'",
+      "fingerprint": "104d4283465f0ae051803851332995e9eada98c1447c050e72d8c445853a0f12",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/api/v1/admin/operations/cohort/reset'",
+        "pathExpression": "'/cohort/reset'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('cohort.reset')",
           "requireAdminStepUp",
           "route(async (req, res) => { const body = ResetBody.parse(req.body); const result = await resetTesterEnvironment(getDb(), actorOf(req), body); res.json({ status: 'success', data: result }); })"
@@ -39424,18 +39436,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/cohort/reset/preview'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.post '/cohort/reset/preview'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 142,
-      "operation": "app.post '/api/v1/admin/operations/cohort/reset/preview'",
-      "fingerprint": "2c92af14c60a3fcc19cc9f9be1c0495896ca8911f18e895568cb66b85e9f6f9e",
+      "line": 143,
+      "operation": "router.post '/cohort/reset/preview'",
+      "fingerprint": "c907057731acf15ee762a09fa08dc64a5b93149f55fb2638679612793134b0a7",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/api/v1/admin/operations/cohort/reset/preview'",
+        "pathExpression": "'/cohort/reset/preview'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('cohort.reset')",
           "route(async (req, res) => { const body = ResetPreviewBody.parse(req.body); const preview = await previewTesterEnvironmentReset(getDb(), body.uid, body.workspaceId); res.json({ status: 'success', data: preview }); })"
         ],
@@ -39449,18 +39460,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/data-rights'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.post '/data-rights'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 231,
-      "operation": "app.post '/api/v1/admin/operations/data-rights'",
-      "fingerprint": "31a16f8268961c7282b6f07d9ba269cb080dca500ace8b7c742918a9ca81b3b8",
+      "line": 232,
+      "operation": "router.post '/data-rights'",
+      "fingerprint": "3a6ebb59198594f431a4cd58211102cd3cd18d30e8dd4a73140840e9f68a7ad3",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/api/v1/admin/operations/data-rights'",
+        "pathExpression": "'/data-rights'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('data_rights.manage')",
           "requireAdminStepUp",
           "route(async (req, res) => { const body = DataRequestCreateBody.parse(req.body); const record = await createDataRightsRequest(getDb(), actorOf(req), body); res.json({ status: 'success', data: record }); })"
@@ -39475,18 +39485,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/data-rights/:requestId/delete-account'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.post '/data-rights/:requestId/delete-account'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 251,
-      "operation": "app.post '/api/v1/admin/operations/data-rights/:requestId/delete-account'",
-      "fingerprint": "c7eb56f68ed05c4cacb7c065b26405539ef0dafc98c9e1c953182dfe6fbf078a",
+      "line": 252,
+      "operation": "router.post '/data-rights/:requestId/delete-account'",
+      "fingerprint": "097150dbe0f879aecd0810a89ef983e534a852f3cd91474040dcc1eb7060c512",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/api/v1/admin/operations/data-rights/:requestId/delete-account'",
+        "pathExpression": "'/data-rights/:requestId/delete-account'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('data_rights.manage')",
           "requireAdminStepUp",
           "route(async (req, res) => { if (actorOf(req).platformAdmin !== true) { return sendError(res, 'Only a platform admin can execute an account deletion request', 403); } const { requestId } = req.params as Record<string, string>; const body = ConfirmBody.parse(req.body); const result = await executeDataRightsDeletion(getDb(), actorOf(req), requestId, body.confirmation); res.json({ status: 'success', data: result }); })"
@@ -39501,18 +39510,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/data-rights/:requestId/export'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.post '/data-rights/:requestId/export'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 244,
-      "operation": "app.post '/api/v1/admin/operations/data-rights/:requestId/export'",
-      "fingerprint": "7c9dd282ccd77793eff0c1636f5fdeef1803edcee470156921a029a54e9f5dcf",
+      "line": 245,
+      "operation": "router.post '/data-rights/:requestId/export'",
+      "fingerprint": "87cca9a4f2b5c340e692753b30d14012d5a7d4593a94fb657eae0fba6d5a54ff",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/api/v1/admin/operations/data-rights/:requestId/export'",
+        "pathExpression": "'/data-rights/:requestId/export'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('data_rights.manage')",
           "requireAdminStepUp",
           "route(async (req, res) => { const { requestId } = req.params as Record<string, string>; const body = ConfirmBody.parse(req.body); const result = await runDataRightsExport(getDb(), actorOf(req), requestId, body.confirmation); res.json({ status: 'success', data: result }); })"
@@ -39527,18 +39535,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/invitations'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.post '/invitations'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 175,
-      "operation": "app.post '/api/v1/admin/operations/invitations'",
-      "fingerprint": "902301ae188cc2efa46d49e932c439fbcbed3ff01b7c9ef85cf1422c030267d4",
+      "line": 176,
+      "operation": "router.post '/invitations'",
+      "fingerprint": "929b0a79bf1cf540ab1631a8835cef9473c3e5e27fce7693a9f783f2d0a5f897",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/api/v1/admin/operations/invitations'",
+        "pathExpression": "'/invitations'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('invitations.send')",
           "requireAdminStepUp",
           "route(async (req, res) => { const body = InvitationBody.parse(req.body); const actor = actorOf(req); const operationId = extractCanonicalOperationId(req) ?? body.operationId; const result = await createAdminInvitation(getDb(), actor, { ...body, ...(operationId ? { operationId } : {}) }); res.json({ status: 'success', data: result.invitation, delivered: result.delivered, replayed: result.replayed }); })"
@@ -39553,18 +39560,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/invitations/:invitationId/revoke'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.post '/invitations/:invitationId/revoke'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 183,
-      "operation": "app.post '/api/v1/admin/operations/invitations/:invitationId/revoke'",
-      "fingerprint": "bb44738d7cbadeb34bcbaafda9f6e42626bcbc3df095d9672f4a3efbf1aa586a",
+      "line": 184,
+      "operation": "router.post '/invitations/:invitationId/revoke'",
+      "fingerprint": "329d4e6ca88ba1a7c023147b185a6fde6205359e0a11ab074881faa55d80e528",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/api/v1/admin/operations/invitations/:invitationId/revoke'",
+        "pathExpression": "'/invitations/:invitationId/revoke'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('invitations.send')",
           "requireAdminStepUp",
           "route(async (req, res) => { const { invitationId } = req.params as Record<string, string>; const body = RevokeInvitationBody.parse(req.body); const invitation = await revokeAdminInvitation(getDb(), actorOf(req), invitationId, body.reason); res.json({ status: 'success', data: invitation }); })"
@@ -39579,18 +39585,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/invitations/accept'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.post '/invitations/accept'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 191,
-      "operation": "app.post '/api/v1/admin/operations/invitations/accept'",
-      "fingerprint": "e7c1df88501cf5a041eb8bb7900a14678c8dbe2cf965a57b09ddca7eac59fdc5",
+      "line": 192,
+      "operation": "router.post '/invitations/accept'",
+      "fingerprint": "d87d662169f3af7a22672cb68d9cf01605d7b6b639f449df4acfe37feab1234e",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/api/v1/admin/operations/invitations/accept'",
+        "pathExpression": "'/invitations/accept'",
         "middleware": [
-          "authenticate",
           "route(async (req, res) => { const authReq = req as AuthenticatedRequest & { user: { email_verified?: boolean; developerWorkspaceId?: string } }; if (authReq.user.developerWorkspaceId) return sendError(res, 'API keys cannot accept an invitation', 403); const body = AcceptBody.parse(req.body); const result = await acceptAdminInvitation(getDb(), { uid: authReq.user.uid, email: authReq.user.email || '', emailVerified: authReq.user.email_verified === true, }, body.token); res.json({ status: 'success', data: result }); })"
         ],
         "guardCallCandidates": [],
@@ -39603,18 +39608,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/notes'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.post '/notes'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 163,
-      "operation": "app.post '/api/v1/admin/operations/notes'",
-      "fingerprint": "979b66b7937784426ea061b84cd898ee8a8d9cc8107d592c888c1f6fd5902826",
+      "line": 164,
+      "operation": "router.post '/notes'",
+      "fingerprint": "19dfaa22c3b19bc80fe4e760257cc9d60990aeac1e6ea0f3f97c8557a3d4075b",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/api/v1/admin/operations/notes'",
+        "pathExpression": "'/notes'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('notes.write')",
           "requireAdminStepUp",
           "route(async (req, res) => { const body = NoteBody.parse(req.body); const note = await addAdminNote(getDb(), actorOf(req), body); res.json({ status: 'success', data: note }); })"
@@ -39629,18 +39633,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.post '/api/v1/admin/operations/staff/:uid/revoke'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.post '/staff/:uid/revoke'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 216,
-      "operation": "app.post '/api/v1/admin/operations/staff/:uid/revoke'",
-      "fingerprint": "3300686a4dffa82ff5f482409d696536a14d1cb467edb52f4503d9de9e515da7",
+      "line": 217,
+      "operation": "router.post '/staff/:uid/revoke'",
+      "fingerprint": "1993529e6ce35b138636a5b638c9e44ba9253cecc86efaffc99b5ccbfc96aa26",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
-        "pathExpression": "'/api/v1/admin/operations/staff/:uid/revoke'",
+        "pathExpression": "'/staff/:uid/revoke'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('staff.assign')",
           "requireAdminStepUp",
           "route(async (req, res) => { const { uid } = req.params as Record<string, string>; const body = StaffRevokeBody.parse(req.body); const result = await revokeSupportRoles(getDb(), actorOf(req), uid, body.reason); res.json({ status: 'success', data: result }); })"
@@ -39657,18 +39660,17 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
-      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:app.put '/api/v1/admin/operations/staff/:uid'#1",
+      "id": "express-route:src/server/routes/adminOperationsRoutes.ts:router.put '/staff/:uid'#1",
       "kind": "express-route",
       "source": "src/server/routes/adminOperationsRoutes.ts",
-      "line": 209,
-      "operation": "app.put '/api/v1/admin/operations/staff/:uid'",
-      "fingerprint": "05bd06674c0b56714297f9cb634009d91ac717f43026658791ceba0b7ab41e6d",
+      "line": 210,
+      "operation": "router.put '/staff/:uid'",
+      "fingerprint": "a62369e15f8d5e8c2bc8f6a10090ef573da525864c6108e277253f285d2e627d",
       "policy": "route-unreviewed",
       "details": {
         "method": "PUT",
-        "pathExpression": "'/api/v1/admin/operations/staff/:uid'",
+        "pathExpression": "'/staff/:uid'",
         "middleware": [
-          "authenticate",
           "requireSupportCapability('staff.assign')",
           "requireAdminStepUp",
           "route(async (req, res) => { const { uid } = req.params as Record<string, string>; const body = StaffBody.parse(req.body); const result = await assignSupportRoles(getDb(), actorOf(req), uid, body.roles, body.reason); res.json({ status: 'success', data: result }); })"
@@ -51932,7 +51934,7 @@
       "source": "src/components/public/FreeInvoiceMaker.tsx",
       "line": 82,
       "operation": "fetch",
-      "fingerprint": "e3507af60ce9059a332ce2fbab731a90985fca8a39aa6b929b16be47c9707a9b",
+      "fingerprint": "f6edeaa2aa090173e99b07b1455b31ea8b011e4e4f28399a3514d11e3c77bfbf",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "'/api/v1/invoices/public/free'",
@@ -51968,7 +51970,7 @@
       "source": "src/components/public/FreeInvoiceMaker.tsx",
       "line": 111,
       "operation": "fetch",
-      "fingerprint": "2e1e5d695c2d41d361b4dd0f26d19d3187ad10f01f91a01afaf68b8fc927281f",
+      "fingerprint": "911040dfefccfd4bd195b3992c787de82119e2ee248e2cc5c09887a9606e9e9c",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "`/api/v1/invoices/public/free/${encodeURIComponent(saved.token)}/email`",

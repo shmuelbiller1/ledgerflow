@@ -86,6 +86,8 @@ const PINNED_AUDIT_HS256_CALLERS = [
 const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/acc6-admin-directory.test.ts',
   'src/tests/acc6-workspace-defaults.test.ts',
+  // #1335 E4-E13: live admin operations routes boot liveApiServer/signTestJwt
+  'src/tests/admin-operations-routes.test.ts',
   'src/tests/ai4-review-concurrency.test.ts',
   'src/tests/aup01-branding-profiles.test.ts',
   'src/tests/aup10-14-api-reads.test.ts',

@@ -4,6 +4,7 @@
  * No price is chosen here: every rate comes from the caller's plan. Nothing is charged or sent.
  */
 import type { Firestore } from '../db/firestore';
+import { BRAND } from '../../config/brand';
 import type { Invoice } from '../../types';
 import {
   buildSellerInvoiceDraft,
@@ -71,7 +72,7 @@ export function sellerPlanProblem(plan: unknown): string | null {
     }
     if ((p.bookTiers[p.bookTiers.length - 1] as Record<string, unknown>).upTo !== null) return 'The last book tier must have upTo: null so no book is unpriced';
   }
-  if (p.perBookMinor === undefined && !p.bookTiers && p.perSeatMinor === undefined) return 'A seller rate plan needs a book price or a seat price; LedgerFlow does not choose prices';
+  if (p.perBookMinor === undefined && !p.bookTiers && p.perSeatMinor === undefined) return `A seller rate plan needs a book price or a seat price; ${BRAND.name} does not choose prices`;
   return null;
 }
 

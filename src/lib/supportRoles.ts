@@ -95,21 +95,21 @@ export function normalizeSupportRoles(input: unknown): SupportRole[] {
     out.add(value);
   }
   if (out.size > SUPPORT_ROLE_IDS.length) throw new Error('Too many support roles.');
-  return [...out].sort();
+  return [...out].sort((a, b) => a.localeCompare(b));
 }
 
 /** Effective capabilities for an actor: platform admin gets all; staff get the union of their roles. */
 export function capabilitiesFor(
   actor: { platformAdmin?: boolean; roles?: readonly string[] | null; active?: boolean },
 ): SupportCapability[] {
-  if (actor.platformAdmin) return [...PLATFORM_ADMIN_CAPABILITIES].sort();
+  if (actor.platformAdmin) return [...PLATFORM_ADMIN_CAPABILITIES].sort((a, b) => a.localeCompare(b));
   if (actor.active === false) return [];
   const caps = new Set<SupportCapability>();
   for (const role of actor.roles || []) {
     if (!isSupportRole(role)) continue;
     for (const cap of SUPPORT_ROLE_MATRIX[role].capabilities) caps.add(cap);
   }
-  return [...caps].sort();
+  return [...caps].sort((a, b) => a.localeCompare(b));
 }
 
 export function hasSupportCapability(actor: { platformAdmin?: boolean; roles?: readonly string[] | null; active?: boolean }, capability: SupportCapability): boolean {

@@ -47,4 +47,11 @@ export const REPORT_STRINGS_9: ScreenStringEntry[] = [
   { key: 'r.rov.line-none', en: 'None', he: 'אין' },
   { key: 'r.rov.not-set-by-rules', en: 'The rules are worked out from the facts on the document and its labels. The tax charged on a document is the tax code chosen on it: the rules suggest a rate, they do not set it.', he: 'החוקים מחושבים מתוך העובדות שבמסמך ובתוויות שלו. המס שנגבה במסמך הוא קוד המס שנבחר בו: החוקים מציעים שיעור, הם אינם קובעים אותו.' },
   { key: 'r.rov.focus-missing', en: 'The document from the link is not among the entries for these dates, or it is not loaded.', he: 'המסמך מהקישור אינו בין הרשומות לתאריכים אלה, או שלא נטען.' },
+  { key: 'r.group-entity', en: 'Entity', he: 'ישות' },
+  { key: 'r.group-profile', en: 'Profile', he: 'פרופיל' },
+  { key: 'r.group-income', en: 'Income', he: 'הכנסות' },
+  { key: 'r.group-expense', en: 'Expense', he: 'הוצאות' },
+  { key: 'r.group-net-income', en: 'Net income', he: 'רווח נקי' },
+  { key: 'r.group-assets', en: 'Assets', he: 'נכסים' },
+  { key: 'r.group-equity', en: 'Equity', he: 'הון' },
 ];

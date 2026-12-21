@@ -103,7 +103,7 @@ test('D3: admin previews credits, is refused without step-up, then uses canonica
     createRoot(document.getElementById('fixture')!).render(React.createElement(GrantManagementPanel));
   });
 
-  await expect(page.getByText('alice@example.com')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('alice@example.com', { exact: true })).toBeVisible({ timeout: 20_000 });
 
   // 1. Preview: explicit AI credits and entitlement before/after, no write.
   await page.getByLabel(/^Email$/i).first().fill('bob@example.com');

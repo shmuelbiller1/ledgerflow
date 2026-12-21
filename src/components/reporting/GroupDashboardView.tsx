@@ -10,12 +10,14 @@ import { formatCurrency, getLocalDateISO } from '../../lib/utils';
 import type { GroupDashboard, GroupDashboardMember } from '../../server/services/groupDashboardService';
 import type { WorkspaceGroup } from '../../lib/workspaceGroups';
 import { RowTable } from '../ui/RowTable';
+import { useReportText } from './useReportText';
 
 function figuresOf(m: GroupDashboardMember) {
   return m.translated || m.figures;
 }
 
 export default function GroupDashboardView() {
+  const reportText = useReportText();
   const today = getLocalDateISO();
   const [groups, setGroups] = useState<WorkspaceGroup[] | null>(null);
   const [groupId, setGroupId] = useState('');
@@ -118,13 +120,13 @@ export default function GroupDashboardView() {
               headRowClassName="bg-[var(--surface)] text-[var(--muted)]"
               rowClassName="border-t border-[var(--line)]"
               columns={[
-                { header: 'Entity', headClassName: 'text-start p-2', className: 'p-2', cell: m => (<><span className="font-medium">{m.name}</span><span className="block text-xs text-[var(--muted)]">{m.workspaceId}{m.associate ? ' · associate' : ''}{m.share !== 100 ? ` · ${m.share}%` : ''}</span></>) },
-                { header: 'Profile', headClassName: 'text-start p-2', className: 'p-2 text-xs text-[var(--muted)]', cell: m => m.profile ? (<><span className="block text-[var(--text)]">{m.profile.legalName || 'No legal name'}</span><span className="block">{m.profile.jurisdiction || 'No jurisdiction'}{m.profile.taxIds?.length ? ` · ${m.profile.taxIds.length} tax id(s)` : ''}</span></>) : 'No entity profile' },
-                { header: 'Income', align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).income, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
-                { header: 'Expense', align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).expense, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
-                { header: 'Net income', align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).netIncome, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
-                { header: 'Assets', align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).totalAssets, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
-                { header: 'Equity', align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).totalEquity, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
+                { header: reportText('r.group-entity', 'Entity'), headClassName: 'text-start p-2', className: 'p-2', cell: m => (<><span className="font-medium">{m.name}</span><span className="block text-xs text-[var(--muted)]">{m.workspaceId}{m.associate ? ' · associate' : ''}{m.share !== 100 ? ` · ${m.share}%` : ''}</span></>) },
+                { header: reportText('r.group-profile', 'Profile'), headClassName: 'text-start p-2', className: 'p-2 text-xs text-[var(--muted)]', cell: m => m.profile ? (<><span className="block text-[var(--text)]">{m.profile.legalName || 'No legal name'}</span><span className="block">{m.profile.jurisdiction || 'No jurisdiction'}{m.profile.taxIds?.length ? ` · ${m.profile.taxIds.length} tax id(s)` : ''}</span></>) : 'No entity profile' },
+                { header: reportText('r.group-income', 'Income'), align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).income, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
+                { header: reportText('r.group-expense', 'Expense'), align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).expense, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
+                { header: reportText('r.group-net-income', 'Net income'), align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).netIncome, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
+                { header: reportText('r.group-assets', 'Assets'), align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).totalAssets, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
+                { header: reportText('r.group-equity', 'Equity'), align: 'right', headClassName: 'text-end p-2', className: 'p-2 font-mono tabular-nums', cell: m => formatCurrency(figuresOf(m).totalEquity, m.translated && dashboard.reportingCurrency ? dashboard.reportingCurrency : m.currency) },
               ]}
               footer={dashboard.total && (
                 <tr>

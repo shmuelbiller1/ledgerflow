@@ -159,7 +159,7 @@ export async function findPublicFreeInvoice(db: Firestore, token: string, now = 
   if (!doc) return null;
   const data = doc.data() as Partial<PublicFreeInvoiceRecord>;
   const id = typeof data.id === 'string' && data.id ? data.id : doc.id;
-  const expires = typeof data.expiresAt === 'string' ? Date.parse(data.expiresAt) : NaN;
+  const expires = typeof data.expiresAt === 'string' ? Date.parse(data.expiresAt) : Number.NaN;
   if (!Number.isFinite(expires) || expires <= now.getTime()) return null;
   if (!data.document || typeof data.document !== 'object' || typeof data.to !== 'string' || typeof data.from !== 'string') return null;
   return { ...(data as PublicFreeInvoiceRecord), id };
@@ -237,7 +237,7 @@ export interface PublicFreeInvoiceEmailResult {
 /** The subject/text values for the shared invoice email template (same keys as main invoices). */
 export function publicFreeInvoiceEmailContent(record: PublicFreeInvoiceRecord, pdfUrl: string) {
   const doc = record.document;
-  const currency = String(doc.currency || 'USD').toUpperCase();
+  const currency = String(doc.currency || '').toUpperCase();
   const business = publicFreeInvoiceBusiness(record);
   const amount = formatMoney(Number(doc.amountCents) || 0, currency);
   const values: TemplateValues = {
