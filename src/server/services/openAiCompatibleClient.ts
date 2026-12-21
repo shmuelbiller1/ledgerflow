@@ -19,6 +19,8 @@ type ChatMessage =
   | { role: 'tool'; tool_call_id: string; content: string };
 
 interface ChatReply {
+  /** The model the provider actually served; it can differ from the requested name. */
+  model?: string;
   choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> } }>;
   usage?: { cost?: unknown; prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } };
 }
@@ -142,6 +144,9 @@ export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: stri
     const providerCostCents = reportedCostCents(usd);
     return {
       ...(providerCostCents === undefined ? {} : { providerCostCents }),
+      // The revision the provider actually served (it can differ from the requested name). The gateway
+      // records it as `providerRevision`; without it every stored turn lost the resolved model name.
+      ...(typeof reply.model === 'string' && reply.model ? { model: reply.model } : {}),
       text: message.content ?? '',
       ...(functionCalls.length ? { functionCalls, candidates: [{ content: { role: 'model', parts: functionCalls.map(functionCall => ({ functionCall })) } }] } : {}),
       // Preserve absent token fields: the gateway must not turn missing usage into a zero-cost call.

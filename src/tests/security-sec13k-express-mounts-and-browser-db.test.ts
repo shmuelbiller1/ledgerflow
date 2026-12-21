@@ -156,6 +156,8 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/routes/adminOperationsRoutes.ts': 1,
   'src/server/routes/balanceRoutes.ts': 2,
   'src/server/routes/documentRoutes.ts': 1,
+  // FLO-Q (#1456): the person's own Flo router, mounted before the workspace router
+  'src/server/routes/floQualityRoutes.ts': 1,
   'src/server/routes/inventoryRoutes.ts': 1,
   'src/server/routes/invitePublicRoutes.ts': 1,
   'src/server/routes/payRunRoutes.ts': 1,
@@ -183,7 +185,7 @@ const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
 
 const ALL_SURFACES = collectAuthzInventory();
 
-describe('SEC-13(k) Part 1 — All 110 express-mount surfaces & runtime guard inheritance', () => {
+describe('SEC-13(k) Part 1 — All 111 express-mount surfaces & runtime guard inheritance', () => {
   let appServer: Server | undefined;
   let baseUrl = '';
   let runtimeRoutesCount = 0;
@@ -248,9 +250,9 @@ describe('SEC-13(k) Part 1 — All 110 express-mount surfaces & runtime guard in
     await closeServer(appServer);
   });
 
-  test('all 110 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
+  test('all 111 express-mount surfaces match pinned per-file counts and authentication/role guard contracts', () => {
     const mounts = ALL_SURFACES.filter((entry) => entry.kind === 'express-mount');
-    assert.equal(mounts.length, 110, `Expected 110 express-mount surfaces, got ${mounts.length}`);
+    assert.equal(mounts.length, 111, `Expected 111 express-mount surfaces, got ${mounts.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const m of mounts) {

@@ -1,5 +1,5 @@
 
-import { Server, AlertOctagon, CheckCircle2, Loader2, Building, Users, History } from 'lucide-react';
+import { Server, AlertOctagon, CheckCircle2, Loader2, Building, Users, History, Gauge } from 'lucide-react';
 import AuditLogViewer from '../admin/AuditLogViewer';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -18,6 +18,7 @@ import { WorkspacePolicyDialog } from './WorkspacePolicyDialog';
 import { StressTestPanel } from './StressTestPanel';
 import { WorkspaceDetailPanel } from './WorkspaceDetailPanel';
 import { GlobalDefaultsPanel } from './GlobalDefaultsPanel';
+import { FloQualityPanel } from './FloQualityPanel';
 import type { SystemCommandCenterModel } from './SystemCommandCenter';
 export function SystemCommandCenterView(model: SystemCommandCenterModel) {
  const { overlay2DialogProps, overlay2TitleId, telemetry, loading, telemetryError, lexiconOverrides, setLexiconOverride, showBulkSuccess, setShowBulkSuccess, activeMainTab, setActiveMainTab } = model;
@@ -87,10 +88,22 @@ export function SystemCommandCenterView(model: SystemCommandCenterModel) {
               <History aria-hidden="true" className="inline-block w-3.5 h-3.5 mr-2 -mt-0.5" />
               Institutional Audit Trail
             </button>
+            <button
+              onClick={() => setActiveMainTab('flo')}
+              className={cn(
+                "px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer",
+                activeMainTab === 'flo' ? "bg-[var(--brass)] text-[var(--ink)] shadow-md font-bold" : "bg-[var(--surface)] text-[var(--muted)] border border-[var(--line)] hover:bg-[var(--ink)] hover:text-[var(--text)]"
+              )}
+            >
+              <Gauge aria-hidden="true" className="inline-block w-3.5 h-3.5 mr-2 -mt-0.5" />
+              Flo Quality
+            </button>
           </div>
 
           {activeMainTab === 'audit' ? (
             <AuditLogViewer />
+          ) : activeMainTab === 'flo' ? (
+            <FloQualityPanel />
           ) : activeMainTab === 'lexicon' ? (
             <div className="space-y-8">
               <div className="bg-[var(--surface)] border border-[var(--line)] rounded-xl shadow-3xs overflow-hidden">

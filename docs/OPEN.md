@@ -35,8 +35,8 @@ Generated: 2026-12-21 · Rows scanned: 2855 · Open: 792 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 397 | listed and unticked in the source file |
-| In progress | 96 | started, not finished ([~]) |
+| Still open in its source | 394 | listed and unticked in the source file |
+| In progress | 99 | started, not finished ([~]) |
 | Waiting for an owner | 173 | questions/decisions that need the owner first |
 | Needs re-verification | 88 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
@@ -60,9 +60,9 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 
 | Owner | Open |
 |---|---|
-| unassigned | 238 |
+| unassigned | 245 |
 | Owner | 176 |
-| AI #1 | 164 |
+| AI #1 | 157 |
 | AI #4 | 116 |
 | AI #3 | 70 |
 | AI #7 | 10 |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 
 | Status | Open |
 |---|---|
-| in-progress | 96 |
+| in-progress | 99 |
 | needs-owner | 173 |
 | needs-verification | 88 |
-| open | 397 |
+| open | 394 |
 | parked | 38 |
 
 ## Code check — 93 open rows read against the code (28 still open · 12 fixed · 53 unclear)
@@ -340,13 +340,13 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3131 | unrated | unassigned | open | Nightly stability completes (link the run) | GitHub #1373 | no code cited | GitHub #1373:0 |
 | OPEN-3132 | unrated | unassigned | open | Read the failing step's log and fix the cause (the setting, or a PAT/App token for `create-pull-request`) | GitHub #1374 | no code cited | GitHub #1374:0 |
 | OPEN-3133 | unrated | unassigned | open | A refresh PR opens automatically after the next merge | GitHub #1374 | no code cited | GitHub #1374:0 |
-| OPEN-3168 | unrated | AI #1 | open | CR-D1 (P1) · Online invoice payments lose money on every card charge. `publicInvoiceRoutes.ts:215-216` makes a Stripe *destination charge* (`transfer_data.destination` + `application_fee_amount`). Under standard US card  | GitHub #1423 (CR-D1) | no code cited | GitHub #1423:0 · source ID CR-D1 |
-| OPEN-3169 | unrated | AI #1 | open | CR-D2 · A second active Supabase project ("ledger flow", ca-central-1). It may be billed. Is it needed? | GitHub #1423 (CR-D2) | no code cited | GitHub #1423:0 · source ID CR-D2 |
-| OPEN-3170 | unrated | AI #1 | open | CR-D3 · Add-on prices are shown but nothing can buy them. Extra entity $39, client $19, rental unit $1.50 and Owner Advisor $29 appear on the pricing page, but no checkout/renewal was found. Resolve CR-D4 first: do not b | GitHub #1423 (CR-D3) | no code cited | GitHub #1423:0 · source ID CR-D3 |
-| OPEN-3171 | unrated | AI #1 | open | CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). Align commercial policy with the existing industry-independent coordinate model, rather than treating a property business as the default. | GitHub #1423 (CR-D4) | no code cited | GitHub #1423:0 · source ID CR-D4 |
-| OPEN-3172 | unrated | AI #1 | open | CR9 (P3) · Implement the approved industry-neutral commercial capacity policy (after CR-D4). Inventory every use of rental-unit, firm-client and entity plan fields in pricing, admin/billing, effective entitlement, comman | GitHub #1423 (CR9) | no code cited | GitHub #1423:0 · source ID CR9 |
-| OPEN-3179 | unrated | AI #1 | open | CR6 (P2) · Several plan limits are shown but not enforced. `planCapacity.ts` has gates for entities, firm clients, rental units, payment volume and storage, with no production callers found for these resources; storage u | GitHub #1423 (CR6) | no code cited | GitHub #1423:0 · source ID CR6 · #1335 |
-| OPEN-3182 | unrated | AI #1 | open | CR11 (P3) · Evidence-based per-plan cost and pricing model (before final price decisions). Use the owner's `LedgerFlow_AI_Testing_Complete_Archive.md` and saved repo evaluation evidence: latest Luna-only 104 questions, 1 | GitHub #1423 (CR11) | no code cited | GitHub #1423:0 · source ID CR11 |
+| OPEN-3168 | unrated | unassigned | open | CR-D1 (P1) · Online invoice payments lose money on every card charge. `publicInvoiceRoutes.ts:215-216` makes a Stripe *destination charge* (`transfer_data.destination` + `application_fee_amount`). Under standard US card  | GitHub #1423 (CR-D1) | no code cited | GitHub #1423:0 · source ID CR-D1 |
+| OPEN-3169 | unrated | unassigned | open | CR-D2 · A second active Supabase project ("ledger flow", ca-central-1). It may be billed. Is it needed? | GitHub #1423 (CR-D2) | no code cited | GitHub #1423:0 · source ID CR-D2 |
+| OPEN-3170 | unrated | unassigned | open | CR-D3 · Add-on prices are shown but nothing can buy them. Extra entity $39, client $19, rental unit $1.50 and Owner Advisor $29 appear on the pricing page, but no checkout/renewal was found. Resolve CR-D4 first: do not b | GitHub #1423 (CR-D3) | no code cited | GitHub #1423:0 · source ID CR-D3 |
+| OPEN-3171 | unrated | unassigned | open | CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). Align commercial policy with the existing industry-independent coordinate model, rather than treating a property business as the default. | GitHub #1423 (CR-D4) | no code cited | GitHub #1423:0 · source ID CR-D4 |
+| OPEN-3172 | unrated | unassigned | open | CR9 (P3) · Implement the approved industry-neutral commercial capacity policy (after CR-D4). Inventory every use of rental-unit, firm-client and entity plan fields in pricing, admin/billing, effective entitlement, comman | GitHub #1423 (CR9) | no code cited | GitHub #1423:0 · source ID CR9 |
+| OPEN-3179 | unrated | unassigned | open | CR6 (P2) · Several plan limits are shown but not enforced. `planCapacity.ts` has gates for entities, firm clients, rental units, payment volume and storage, with no production callers found for these resources; storage u | GitHub #1423 (CR6) | no code cited | GitHub #1423:0 · source ID CR6 · #1335 |
+| OPEN-3182 | unrated | unassigned | open | CR11 (P3) · Evidence-based per-plan cost and pricing model (before final price decisions). Use the owner's `LedgerFlow_AI_Testing_Complete_Archive.md` and saved repo evaluation evidence: latest Luna-only 104 questions, 1 | GitHub #1423 (CR11) | no code cited | GitHub #1423:0 · source ID CR11 |
 | OPEN-3194 | unrated | unassigned | open | An execution ID on every turn, linking model attempts, tool calls, verification, proposal outcome and feedback. | GitHub #1456 | no code cited | GitHub #1456:0 |
 | OPEN-3195 | unrated | unassigned | open | Record: app version / git commit, prompt version + hash of the static template (never the assembled prompt), tool-schema version, routing version, verifier version, policy version, requested vs resolved model (and provid | GitHub #1456 | no code cited | GitHub #1456:0 |
 | OPEN-3196 | unrated | unassigned | open | Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes. | GitHub #1456 | no code cited | GitHub #1456:0 |
@@ -450,12 +450,12 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3296 | unrated | unassigned | open | H08 Expand proven workflows to bank matching, receipts and month-end checklists. Keep high-risk actions and external delivery separately controlled. | GitHub #1470 (H08) | no code cited | GitHub #1470:0 · source ID H08 |
 | OPEN-3297 | unrated | unassigned | open | H09 Link merged PRs, test evidence, release status, remaining exclusions and independent review before closing the tracker. | GitHub #1470 (H09) | no code cited | GitHub #1470:0 · source ID H09 |
 | OPEN-3298 | unrated | unassigned | open | Q1 QuickBooks Online sample company (Craig's Design and Landscaping, Intuit's free test drive): export chart of accounts, customers, vendors, items, invoices, bills, journal entries and the trial balance (Excel/CSV). Add | GitHub #1477 (Q1) | no code cited | GitHub #1477:0 · source ID Q1 |
-| OPEN-3299 | unrated | unassigned | open | Q2 Intuit's official IIF sample files (iif1.zip sales tax on, iif2.zip sales tax off) and the Import Kit header spec. Check Intuit's terms before committing; otherwise keep them out of the repo and describe them in the t | GitHub #1477 (Q2) | no code cited | GitHub #1477:0 · source ID Q2 |
+| OPEN-3299 | unrated | unassigned | in-progress | Q2 Intuit's official IIF sample files (iif1.zip sales tax on, iif2.zip sales tax off) and the Import Kit header spec. Check Intuit's terms before committing; otherwise keep them out of the repo and describe them in the t | GitHub #1477 (Q2) | no code cited | GitHub #1477:0 · source ID Q2 · #1479 |
 | OPEN-3300 | unrated | unassigned | open | Q3 A large messy transaction CSV (e.g. Kaggle "Accounting Data for Financial Management"). Check the dataset license; commit only a small licensed sample, or generate a synthetic file with the same shape for volume. | GitHub #1477 (Q3) | no code cited | GitHub #1477:0 · source ID Q3 |
 | OPEN-3301 | unrated | unassigned | open | Q4 Import the Craig's exports through the QBO migration wizard and prove the imported trial balance equals the exported QuickBooks trial balance, account by account (in its currency; no money rounding outside the currenc | GitHub #1477 (Q4) | no code cited | GitHub #1477:0 · source ID Q4 |
-| OPEN-3302 | unrated | unassigned | open | Q5 Our IIF export (`src/lib/iifExport.ts`) produces headers and rows that match Intuit's sample format (!ACCNT, !CUST, !VEND, !INVITEM, !TRNS/!SPL/!ENDTRNS). | GitHub #1477 (Q5) | no code cited | GitHub #1477:0 · source ID Q5 |
+| OPEN-3302 | unrated | unassigned | in-progress | Q5 Our IIF export (`src/lib/iifExport.ts`) produces headers and rows that match Intuit's sample format (!ACCNT, !CUST, !VEND, !INVITEM, !TRNS/!SPL/!ENDTRNS). — partial in #1479 (adb74aa): export writes !INVITEM (was !ITE | GitHub #1477 (Q5) | no code cited | GitHub #1477:0 · source ID Q5 · #1479 |
 | OPEN-3303 | unrated | unassigned | open | Q6 Volume: 10,000+ rows import within the request limits, with missing fields reported per row, not a silent skip. | GitHub #1477 (Q6) | no code cited | GitHub #1477:0 · source ID Q6 |
-| OPEN-3304 | unrated | unassigned | open | Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; a | GitHub #1477 (Q7) | no code cited | GitHub #1477:0 · source ID Q7 |
+| OPEN-3304 | unrated | unassigned | in-progress | Q7 IIF import: lists (accounts, customers, vendors, items, classes) and transactions (TRNS/SPL/ENDTRNS groups that must balance). Every imported transaction goes through the existing review/preview path before posting; a | GitHub #1477 (Q7) | no code cited | GitHub #1477:0 · source ID Q7 · #1479 |
 | OPEN-3305 | unrated | unassigned | open | Q8 Format references for later: OFX/QFX bank files and multi-currency invoice/bill CSV layouts. | GitHub #1477 (Q8) | no code cited | GitHub #1477:0 · source ID Q8 |
 | OPEN-608 | unrated | unassigned | in-progress | AF-002: by-label rounding on invoice/bill tax/discount/receivable allocation; payment/credit/FX extensions. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: payment/credit/FX extensions named in the box not  | GitHub #150 (AF-002) | no code cited | GitHub #150:0 · source ID AF-002 |
 | OPEN-612 | unrated | unassigned | in-progress | AF-006: restore races, report-cache authorization freshness and remote database TLS. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: without DATABASE_CA_CERT the pool connects unauthenticated (warning only) | GitHub #150 (AF-006) | no code cited | GitHub #150:0 · source ID AF-006 |
@@ -3087,4 +3087,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-8.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-21T19:57:07.030Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-21T20:00:31.584Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
