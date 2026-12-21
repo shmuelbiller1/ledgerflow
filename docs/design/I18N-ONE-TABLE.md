@@ -50,11 +50,11 @@ and stay; they are not one table yet: each has its own file and shape, and every
    example. (AI #3)
 2. **I18N-2 Fold the existing tables** (`src/lib/i18n/*`, `screenHelpHe.ts`) into the new files, same IDs,
    no wording change. (AI #3)
-3. **I18N-3 … I18N-7 Move screens, ~10 files per PR**, by folder so two AIs never touch the same files:
-   AI #3 takes `src/components/{sales,purchases,banking,ledger,reporting}`; AI #17 takes
+3. **I18N-3 … I18N-7 Move screens, ~10 files per PR**, by folder:
+   AI #3 does them all (owner 21 Dec: one agent), in this order: `src/components/{sales,purchases,banking,ledger,reporting}`, then
    `src/components/{platform,planning,support,intelligence}` and the rest of `src/components`.
 4. **I18N-8 Server text** — refusal words, emails, PDFs, cheques, dunning letters (`src/server`,
-   `src/lib/refusalCodeWords.ts`, `paymentRefusals.ts`, `dunningLetters.ts`, `documentLanguage.ts`). (AI #17)
+   `src/lib/refusalCodeWords.ts`, `paymentRefusals.ts`, `dunningLetters.ts`, `documentLanguage.ts`). (AI #3)
 5. **I18N-9 Proof** — a test-only "pseudo language" column (e.g. `[[Save]]`) rendered on every main
    screen in the browser: any text without brackets is still hard-coded. Then the baseline should be 0.
 
