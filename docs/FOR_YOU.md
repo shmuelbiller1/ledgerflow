@@ -32,16 +32,9 @@ Applied `supabase/migrations/20261218120000_custom_fields_document_types_and_sco
 (Also needed before merge, for the author: location stock counts skip the budget check, and a pay run's
 check uses the preview's amounts. Details in the PR review.)
 
-## 19 Dec — two things for you: a migration to apply, and one GitHub secret (needs you)
+## 19 Dec — one GitHub secret (needs you); the migration is done
 
-1. **Migration to apply:** `supabase/migrations/20261218120000_custom_fields_document_types_and_scopes.sql`
-   (merged in #1444 on 18 Dec). It lets custom fields be used on invoices, bills and journals, and
-   allows 3 new field names (`portalWorldId` on customers; `aiAnswers` and `assistantWorldScope` on
-   workspaces). It only widens the allowed lists and is safe to run twice. Until it runs, saving a
-   customer or workspace that carries one of those new fields is refused. Claude did not call the
-   Supabase tool on an unattended restart, because its approval prompt blocks the session. To apply
-   it, approve the prompt when Claude asks while you are here, or run the file in the Supabase SQL
-   editor (project ledgerflow).
+1. ~~Migration to apply~~ **Done:** `20261218120000_custom_fields_document_types_and_scopes` was already applied live on 18 Dec (08:11 UTC; see the note above). Rechecked in the live history on 21 Dec.
 2. **GitHub secret `SUPABASE_ACCESS_TOKEN` is not set.** The new daily migration drift check (#1419)
    and the nightly backup check (S-19) both stop with "SUPABASE_ACCESS_TOKEN … is not set". So the
    backup check has been failing since at least 16 Dec without checking anything. To fix it, create a
