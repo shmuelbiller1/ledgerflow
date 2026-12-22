@@ -5,15 +5,20 @@ import ExpandableSection from '../ui/ExpandableSection';
 import { useAssistantText } from '../intelligence/assistantText';
 import { useReportDates } from '../reporting/useReportDates';
 import {
-  billFieldsOf, editableKind, invoiceFieldsOf, journalFieldsOf, withBillFields, withInvoiceFields, withInvoiceItemAmount, withJournalFields,
-  type BillProposalFields, type InvoiceProposalFields, type JournalProposalFields, type ReviewStep,
+  billFieldsOf, editableKind, invoiceFieldsOf, journalFieldsOf, matchFieldsOf, paymentFieldsOf, withBillFields, withInvoiceFields, withInvoiceItemAmount,
+  withJournalFields, withMatchFields, withPaymentFields,
+  type BillProposalFields, type InvoiceProposalFields, type JournalProposalFields, type MatchProposalFields, type PaymentProposalFields, type ReviewStep,
 } from '../../lib/sandboxReviewContract';
 import { formatCurrency } from '../../lib/moneyFormat';
+import { LabelSelects, useLabelAxes } from './SandboxLabelSelects';
+import { MatchFields, PaymentFields } from './SandboxMatchFields';
 
 interface NamedRecord { id: string; name?: string; type?: string; category?: string; code?: string }
 
 export interface SandboxStepEditorProps {
   step: ReviewStep;
+  /** The whole draft: a payment may settle a document an earlier step creates. */
+  steps: ReviewStep[];
   currency: string;
   projects: NamedRecord[];
   /** The workspace's name for the project dimension (neutral label). */
@@ -23,6 +28,8 @@ export interface SandboxStepEditorProps {
   onDirtyChange: (dirty: boolean) => void;
   onSave: (input: unknown) => Promise<void>;
   onCancel: () => void;
+  /** Takes the step out of the draft: the way forward for a step that has no editor. */
+  onRemove: () => void;
 }
 
 /**
@@ -30,31 +37,43 @@ export interface SandboxStepEditorProps {
  * sandbox step route; it never writes to a live entity. Untouched fields, source identity and IDs stay
  * as the assistant sent them because every save merges the edited fields into the full command input.
  */
-export default function SandboxStepEditor({ step, currency, projects, dimensionLabel, accounts, busy, onDirtyChange, onSave, onCancel }: SandboxStepEditorProps) {
+export default function SandboxStepEditor({ step, steps, currency, projects, dimensionLabel, accounts, busy, onDirtyChange, onSave, onCancel, onRemove }: SandboxStepEditorProps) {
   const t = useAssistantText();
   const dimensionName = dimensionLabel || t('Project');
   const reportDates = useReportDates();
   const baseId = useId();
-  const kind = editableKind(step.command);
+  const kind = editableKind(step.command, step.input);
+  const axes = useLabelAxes();
   const billInitial = useMemo(() => billFieldsOf(step.input), [step.input]);
   const invoiceInitial = useMemo(() => invoiceFieldsOf(step.input), [step.input]);
   const journalInitial = useMemo(() => journalFieldsOf(step.input), [step.input]);
+  const matchInitial = useMemo(() => matchFieldsOf(step.input), [step.input]);
+  const paymentInitial = useMemo(() => paymentFieldsOf(step.input), [step.input]);
   const originalBill = useMemo(() => billFieldsOf(step.preview.originalInput), [step.preview.originalInput]);
   const lineKeys = useMemo(() => (journalInitial?.lines ?? []).map((_, position) => `${baseId}-journal-line-${position}`), [baseId, journalInitial]);
   const splitKeys = useMemo(() => (billInitial?.splits ?? []).map((_, position) => `${baseId}-bill-split-${position}`), [baseId, billInitial]);
   const itemKeys = useMemo(() => (invoiceInitial?.items ?? []).map((_, position) => `${baseId}-invoice-item-${position}`), [baseId, invoiceInitial]);
-  const [bill, setBill] = useState<BillProposalFields>(() => billInitial ?? { vendorName: '', number: '', date: '', dueDate: '', amountCents: 0, currency, projectId: '', accountId: '', splits: [] });
+  const [bill, setBill] = useState<BillProposalFields>(() => billInitial ?? { vendorName: '', number: '', date: '', dueDate: '', amountCents: 0, currency, projectId: '', accountId: '', dimensions: {}, splits: [] });
   const [invoice, setInvoice] = useState<InvoiceProposalFields>(() => invoiceInitial ?? { customerName: '', number: '', date: '', dueDate: '', amountCents: 0, currency, items: [] });
   const [journal, setJournal] = useState<JournalProposalFields>(() => journalInitial ?? { date: '', description: '', lines: [] });
+  const [match, setMatch] = useState<MatchProposalFields>(() => matchInitial ?? { bankLineId: '', transactionId: '' });
+  const [payment, setPayment] = useState<PaymentProposalFields>(() => paymentInitial ?? { amountCents: null, date: null, allocations: [] });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const firstField = useRef<HTMLInputElement | HTMLSelectElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const locked = saving || busy;
 
-  const initial = JSON.stringify(kind === 'bill' ? billInitial : kind === 'invoice' ? invoiceInitial : journalInitial);
-  const current = JSON.stringify(kind === 'bill' ? bill : kind === 'invoice' ? invoice : journal);
-  const dirty = initial !== current;
+  /** What each kind started as, what it is now, and the command input that saves it. */
+  const forms = {
+    bill: { initial: billInitial, now: bill, input: () => withBillFields(step.input, bill) },
+    invoice: { initial: invoiceInitial, now: invoice, input: () => withInvoiceFields(step.input, invoice) },
+    journal: { initial: journalInitial, now: journal, input: () => withJournalFields(step.input, journal) },
+    match: { initial: matchInitial, now: match, input: () => withMatchFields(step.input, match) },
+    payment: { initial: paymentInitial, now: payment, input: () => withPaymentFields(step.input, payment) },
+  };
+  const form = kind ? forms[kind] : null;
+  const dirty = form !== null && JSON.stringify(form.initial) !== JSON.stringify(form.now);
 
   useEffect(() => { onDirtyChange(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
@@ -71,11 +90,16 @@ export default function SandboxStepEditor({ step, currency, projects, dimensionL
     return () => document.removeEventListener('keydown', onKeyDown, true);
   }, [onCancel, locked]);
 
-  if (!kind) {
+  if (!form) {
     return (
-      <div className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
+      <div role="group" aria-label={step.preview.title} className="mt-2 rounded-lg border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2">
+        <p className="text-sm font-medium text-[var(--text)]">{step.position}. {step.preview.title}</p>
+        {step.preview.lines.length > 0 && <ul className="text-sm text-[var(--text)] list-disc ps-5">{step.preview.lines.map(line => <li key={line}>{line}</li>)}</ul>}
         <p className="text-sm text-[var(--muted)]">{t('No editor is available for this step yet. Remove it, or ask the assistant to draft it again.')}</p>
-        <button type="button" className="btn-tonal" onClick={onCancel}>{t('Close')}</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-tonal" disabled={busy} onClick={onRemove}>{t('Remove this step')}</button>
+          <button type="button" className="btn-tonal" onClick={onCancel}>{t('Close')}</button>
+        </div>
       </div>
     );
   }
@@ -86,9 +110,7 @@ export default function SandboxStepEditor({ step, currency, projects, dimensionL
     setError(null);
     setSaving(true);
     try {
-      if (kind === 'bill') await onSave(withBillFields(step.input, bill));
-      else if (kind === 'invoice') await onSave(withInvoiceFields(step.input, invoice));
-      else await onSave(withJournalFields(step.input, journal));
+      await onSave(form.input());
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : t('Save failed; your text is kept.'));
     } finally {
@@ -139,6 +161,12 @@ export default function SandboxStepEditor({ step, currency, projects, dimensionL
               <input id={`${baseId}-project`} className="input-field w-full" readOnly={locked} value={bill.projectId} onChange={e => setBill({ ...bill, projectId: e.target.value })} />
             )}
           </div>
+          <LabelSelects axes={axes} idPrefix={`${baseId}-label`} values={bill.dimensions} disabled={locked} className="w-full" labelClassName="block text-xs font-medium text-[var(--muted)] mb-1"
+            onChange={(axis, value) => {
+              const { [axis]: _old, ...rest } = bill.dimensions;
+              // an empty choice is a change only when the lines had this label
+              setBill({ ...bill, dimensions: value || billInitial?.dimensions[axis] ? { ...bill.dimensions, [axis]: value } : rest });
+            }} />
           <div>
             {fieldLabel(`${baseId}-account`, t('Category'))}
             {accounts.length > 0 ? (
@@ -297,6 +325,9 @@ export default function SandboxStepEditor({ step, currency, projects, dimensionL
           </div>
         </div>
       )}
+
+      {kind === 'match' && <MatchFields id={baseId} value={match} currency={currency} disabled={locked} onChange={setMatch} />}
+      {kind === 'payment' && <PaymentFields id={baseId} value={payment} steps={steps} currency={currency} disabled={locked} onChange={setPayment} />}
 
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
       <p className="text-xs text-[var(--muted)]">{t('The source reference is kept as it was.')}</p>

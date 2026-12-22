@@ -10,6 +10,7 @@ import { sandboxBatch, type SandboxBatch } from '../db/pg/sandboxBatch';
 import { boundWorkspace, clearDraft, createBinding, draftBytes, isUnresolved, lockBinding, MAX_PENDING_STEPS, overlayTables, ownsOpenSandbox, saveStep, stepsOf, updateBinding, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { buildReviewPlan, planAcceptance, planSelection, summarizeAmounts, CommandRefusalLite, type AcceptanceIntent, type PlanAccount } from './sandboxReviewPlan';
 import type { DimensionDefinition } from '../../types';
+import { reportFilterLabels } from '../../lib/dimensionUtils';
 import { protectedMetadata, withBillFields, type ReviewBulkPatch, type ReviewContext, type ReviewReceipt, type ReviewSelectionPlan, type SandboxReview as ReviewResponse } from '../../lib/sandboxReviewContract';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
 import { assertWorkspaceActiveForCommand, CommandRefusal, runCommandAfterCommit, runRegisteredCommand, type CommandAfterCommit } from '../utils/commandExecutor';
@@ -380,10 +381,10 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
   } else if (intent.kind === 'edit-many') {
     const ids = stepIds(intent.stepIds, active);
     const patch = intent.patch;
-    const allowed = ['projectId', 'accountId'];
+    const allowed = ['projectId', 'accountId', 'dimensions'];
     const keys = Object.keys(patch).filter(key => (patch as Record<string, unknown>)[key] !== undefined);
     if (keys.length === 0 || keys.some(key => !allowed.includes(key))) {
-      throw new CommandRefusal('Choose a project or category to change', 400, 'SANDBOX_EDIT_FIELDS', { allowed });
+      throw new CommandRefusal('Choose a label or category to change', 400, 'SANDBOX_EDIT_FIELDS', { allowed });
     }
     if (patch.projectId && patch.projectId.trim()) {
       const found = await batch.runner.query(`select id from ${db.tableSource('projects')} where workspace_id = $1 and id = $2`, [actor.workspaceId, patch.projectId.trim()]);
@@ -393,10 +394,17 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
       const found = await batch.runner.query(`select id from ${db.tableSource('chartAccounts')} where workspace_id = $1 and id = $2`, [actor.workspaceId, patch.accountId.trim()]);
       if (found.rowCount !== 1) throw new CommandRefusal('Choose an account in these books', 409, 'SANDBOX_LINK_NOT_FOUND', { field: 'accountId' });
     }
+    const axes = reportFilterLabels(actor.workspace.dimensions as DimensionDefinition[] | undefined);
+    for (const [axis, value] of Object.entries(patch.dimensions ?? {})) {
+      // the project label is the bill's own project record, checked above
+      const found = axis !== 'project' && axes.some(row => row.id === axis) && await batch.runner.query(`select 1 from ${db.tableSource('dimensionNodes')}
+        where workspace_id = $1 and data->>'dimensionId' = $2 and data->>'id' = $3 and data->>'status' is distinct from 'archived'`, [actor.workspaceId, axis, value]);
+      if (!found || !found.rowCount) throw new CommandRefusal('Choose an active label in these books', 409, 'SANDBOX_LINK_NOT_FOUND', { field: axis });
+    }
     const previous = new Map<string, unknown>();
     const edited = active.map(step => {
       if (!ids.has(step.id)) return step;
-      if (step.command !== 'bill.create') throw new CommandRefusal('Bulk project and category edits apply to proposed bills only', 409, 'SANDBOX_EDIT_UNSUPPORTED', { stepId: step.id });
+      if (step.command !== 'bill.create') throw new CommandRefusal('Bulk label and category edits apply to proposed bills only', 409, 'SANDBOX_EDIT_UNSUPPORTED', { stepId: step.id });
       const next = withBillFields(step.input, patch);
       assertEditableInput(step, next);
       previous.set(step.id, step.input);

@@ -819,6 +819,41 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
       'a category edit is compared with the input it replaces, not with its own replay');
   });
 
+  test('#1470 B09: one bulk edit sets any label on every line, all or nothing, and the label reaches the posted entry', { timeout: 20_000 }, async t => {
+    const f = await setup(t);
+    t.after(() => live.pool.query('delete from public."dimensionNodes" where workspace_id = $1', [f.scope.workspaceId]));
+    await live.doc(`workspaces/${f.scope.workspaceId}`).update({ dimensions: [
+      { id: 'category', name: 'Category', sortOrder: 0 },
+      { id: 'vehicle', name: 'Vehicle', sortOrder: 1, requiredOn: { accountIds: [f.id('exp')], since: '2026-12-01' } },
+    ] });
+    for (const [node, status] of [['van-1', 'active'], ['van-2', 'active'], ['old-van', 'archived']]) {
+      await live.doc(`dimensionNodes/${f.scope.workspaceId}_vehicle_${node}`).create({ workspaceId: f.scope.workspaceId, dimensionId: 'vehicle', id: node, description: `Vehicle ${node}`, status });
+    }
+    const two = billStep(f, 'B-302', null, 7_000, 'E-302');
+    const split = { accountId: f.id('exp'), description: 'Materials' };
+    const added = await f.change({ kind: 'add-batch', steps: [billStep(f, 'B-301', null, 5_000, 'E-301'),
+      { ...two, input: { bill: { ...two.input.bill, splits: [{ ...split, amountCents: 3_000, dimensions: { vehicle: 'van-1', crew: 'night' } }, { ...split, amountCents: 4_000 }] } } }] });
+    const ids = added.steps.map(step => step.id);
+    assert.deepEqual(added.plan?.categories.needsInput, ids, 'both bills miss the required label, one of them on one line only');
+    const patch = (dimensions: Record<string, string>) => f.change({ kind: 'edit-many', revision: added.revision, stepIds: ids, patch: { dimensions } });
+    for (const [wrong, why] of [[{ vehicle: 'old-van' }, 'archived'], [{ vehicle: 'van-9' }, 'unknown value'], [{ planet: 'van-1' }, 'unknown label'],
+      [{ vehicle: 'van-1', project: f.id('location-1') }, 'the project has its own field']] as const) {
+      await assert.rejects(patch(wrong), { code: 'SANDBOX_LINK_NOT_FOUND' }, why);
+    }
+    assert.deepEqual((await f.change({ kind: 'review' })).steps.map(step => step.input), added.steps.map(step => step.input), 'a refused label changes no bill');
+
+    const done = await patch({ vehicle: 'van-2' });
+    const splitsOf = (step: { input: unknown }) => (step.input as { bill: { splits: Array<{ amountCents: number; dimensions?: Record<string, string> }> } }).bill.splits;
+    assert.deepEqual(done.steps.map(step => splitsOf(step).map(row => row.dimensions)), [[{ vehicle: 'van-2' }], [{ vehicle: 'van-2', crew: 'night' }, { vehicle: 'van-2' }]], 'every line gets it; other labels stay');
+    assert.deepEqual(done.steps.map(step => step.state), ['pending', 'pending'], 'a label does not change the figures, so the bills stay ready');
+    assert.deepEqual(done.plan?.readyStepIds, ids);
+    const accepted = await f.change({ kind: 'accept', revision: done.revision });
+    assert.deepEqual(accepted.accepted, ids);
+    const entries = await live.collection('transactions').where('workspaceId', '==', f.scope.workspaceId).get();
+    const labels = entries.docs.flatMap(row => (row.data().lines as Array<{ accountId: string; dimensions?: Record<string, string> }>).filter(line => line.accountId === f.id('exp')).map(line => line.dimensions?.vehicle));
+    assert.deepEqual(labels, ['van-2', 'van-2', 'van-2']);
+  });
+
   test('#1345: ledger-health refresh keeps a pending bill review valid; a genuine workspace currency change invalidates it', { timeout: 10_000 }, async t => {
     const f = await setup(t);
     await seedLocations(f);

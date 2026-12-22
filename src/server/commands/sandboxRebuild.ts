@@ -79,18 +79,20 @@ async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: Store
   }
 }
 
-/** True when an edit changes only the bill's property, compared with the input it replaces. */
-function propertyOnlyEdit(command: string, previousInput: unknown, currentInput: unknown): boolean {
+/** True when an edit changes only the bill's labels (project or any other dimension), compared with the input it replaces. */
+function labelOnlyEdit(command: string, previousInput: unknown, currentInput: unknown): boolean {
   if (command !== 'bill.create') return false;
-  const withoutProject = (input: unknown) => {
+  const withoutLabels = (input: unknown) => {
     const wrapper = input && typeof input === 'object' && !Array.isArray(input) ? { ...(input as Record<string, unknown>) } : undefined;
     const bill = wrapper && wrapper.bill && typeof wrapper.bill === 'object' && !Array.isArray(wrapper.bill) ? { ...(wrapper.bill as Record<string, unknown>) } : undefined;
     if (!wrapper || !bill) return input;
     delete bill.projectId;
+    delete bill.dimensions;
+    if (Array.isArray(bill.splits)) bill.splits = bill.splits.map(row => ({ ...row, dimensions: undefined }));
     return { ...wrapper, bill };
   };
   return requestPayloadHash(previousInput) !== requestPayloadHash(currentInput)
-    && requestPayloadHash(withoutProject(previousInput)) === requestPayloadHash(withoutProject(currentInput));
+    && requestPayloadHash(withoutLabels(previousInput)) === requestPayloadHash(withoutLabels(currentInput));
 }
 
 /** Re-run commands, never copy overlay rows, even for a human edit or a version recheck. */
@@ -108,12 +110,14 @@ export async function rebuildDraft(phase: DraftPhase, actor: ReviewActor, steps:
     if (!editedHere && liveChanged) changed.add(step.id);
     if (fresh.state !== 'failed') {
       if (editedHere) {
-        // A person already saw the new preview for this edit. A property-only change compared with
-        // the input it replaces keeps every recorded figure, so the step is ready. A failed
+        // A person already saw the new preview for this edit. A label-only change that keeps every
+        // recorded figure leaves the step ready, unless the books had moved under it before the edit. A failed
         // non-document step fixed by an edit is ready too, but an effect-changing edit to a bill or
         // invoice still asks for a fresh explicit decision even when it recovers a failed step.
+        const labelOnly = step.state !== 'needs-recheck' && labelOnlyEdit(step.command, edited.get(step.id), step.input)
+          && requestPayloadHash(step.preview.accounts) === requestPayloadHash(fresh.preview.accounts);
         const fixedFailedNonDocument = step.state === 'failed' && step.command !== 'bill.create' && step.command !== 'invoice.create';
-        fresh.state = propertyOnlyEdit(step.command, edited.get(step.id), step.input) || fixedFailedNonDocument ? 'pending' : 'needs-recheck';
+        fresh.state = labelOnly || fixedFailedNonDocument ? 'pending' : 'needs-recheck';
       } else if (liveChanged || step.state === 'needs-recheck') {
         fresh.state = 'needs-recheck';
       }
