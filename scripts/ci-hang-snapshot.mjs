@@ -16,7 +16,7 @@
  * It changes nothing about the tests: no timeout is raised, nothing is skipped or retried. A shard
  * that finishes before the deadline never sees it (the job ends and the background process with it).
  */
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, readlinkSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 /** The lines worth printing from one diagnostic report. */
@@ -47,6 +47,19 @@ export function annotationFor(summary) {
  * The Node processes started under `rootPid` (its children, their children, …), read from /proc.
  * Only these are signalled: nothing else on the machine is touched.
  */
+/**
+ * Newer Node (24) renames its main thread to `MainThread`, so the `stat` name alone is not enough:
+ * prefer the executable behind `/proc/<pid>/exe`, and fall back to the thread name.
+ */
+export function isNodeProcess(pid, threadName, procDir = '/proc') {
+  try {
+    if (/^node(?:js)?(?:\d+)?$/.test(path.basename(readlinkSync(path.join(procDir, String(pid), 'exe'))))) return true;
+  } catch {
+    // not readable (or ended): use the thread name
+  }
+  return threadName === 'node' || threadName === 'MainThread';
+}
+
 export function descendantNodePids(rootPid, procDir = '/proc') {
   const parentOf = new Map();
   const nameOf = new Map();
@@ -65,7 +78,7 @@ export function descendantNodePids(rootPid, procDir = '/proc') {
   }
   const found = [];
   for (const [pid] of parentOf) {
-    if (pid === process.pid || nameOf.get(pid) !== 'node') continue;
+    if (pid === process.pid || !isNodeProcess(pid, nameOf.get(pid), procDir)) continue;
     for (let up = parentOf.get(pid), hops = 0; up && hops < 64; up = parentOf.get(up), hops++) {
       if (up === rootPid) {
         found.push(pid);
@@ -86,6 +99,8 @@ async function main() {
   }
   await new Promise(resolve => setTimeout(resolve, minutes * 60_000));
 
+  // Node's --report-directory does not create the directory; without it every report is lost.
+  mkdirSync(dir, { recursive: true });
   const pids = descendantNodePids(rootPid);
   console.log(`::warning title=Unit shard hang snapshot (H-31)::still running after ${minutes} min; asking ${pids.length} Node processes for a report`);
   for (const pid of pids) {

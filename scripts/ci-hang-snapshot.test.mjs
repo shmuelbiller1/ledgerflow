@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { summariseReport, annotationFor } from './ci-hang-snapshot.mjs';
+import { summariseReport, annotationFor, descendantNodePids } from './ci-hang-snapshot.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,8 +35,29 @@ test('escapes newlines and percent signs so one annotation stays one line', () =
   assert.match(line, /a%0Ab 100%25$/);
 });
 
+test('finds a descendant Node process whose main thread is called MainThread (Node 24)', () => {
+  const proc = mkdtempSync(path.join(tmpdir(), 'lf-proc-'));
+  try {
+    const fake = (pid, ppid, name, exe) => {
+      mkdirSync(path.join(proc, String(pid)));
+      writeFileSync(path.join(proc, String(pid), 'stat'), `${pid} (${name}) S ${ppid} 0 0`);
+      if (exe) symlinkSync(exe, path.join(proc, String(pid), 'exe'));
+    };
+    fake(500, 1, 'bash', '/usr/bin/bash');
+    fake(501, 500, 'MainThread', '/opt/hostedtoolcache/node/24.15.0/x64/bin/node');
+    fake(502, 501, 'node'); // exe unreadable: the thread name still counts
+    fake(503, 500, 'sh', '/usr/bin/sh'); // not Node
+    fake(504, 1, 'MainThread', '/usr/bin/node'); // Node, but not under the root
+    assert.deepEqual(descendantNodePids(500, proc), [501, 502]);
+  } finally {
+    rmSync(proc, { recursive: true, force: true });
+  }
+});
+
 async function snapshotOf(script) {
-  const dir = mkdtempSync(path.join(tmpdir(), 'lf-hang-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'lf-hang-'));
+  // like a fresh CI checkout: the report folder does not exist yet, the snapshot must create it
+  const dir = path.join(root, 'hang-reports');
   const env = { ...process.env, NODE_OPTIONS: `--report-on-signal --report-signal=SIGUSR2 --report-directory=${dir}` };
   const child = spawn(process.execPath, ['-e', script, 'stuck.test.mjs'], { env, stdio: 'ignore' });
   try {
@@ -50,7 +71,7 @@ async function snapshotOf(script) {
     return out;
   } finally {
     child.kill('SIGKILL');
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true });
   }
 }
 
