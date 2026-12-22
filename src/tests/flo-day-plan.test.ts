@@ -96,15 +96,18 @@ test('the day plan asks the database only for past-due and draft invoices and bi
 
 test('assistant day-plan routing only exposes bank lines to established ledger-writer roles', async () => {
   const { runReadTool } = await import('../server/routes/sandboxRoutes');
-  const workspace = { uid: 'owner', roles: { viewer: 'viewer', accountant: 'accountant', bookkeeper: 'bookkeeper', unknown: 'unrecognized', malformed: 17 }, currency: 'USD', timezone: 'UTC' };
+  const workspace = { uid: 'owner', members: ['owner', 'viewer', 'accountant', 'bookkeeper', 'unknown', 'malformed', 'unlisted'], roles: { viewer: 'viewer', accountant: 'accountant', bookkeeper: 'bookkeeper', unknown: 'unrecognized', malformed: 17 }, currency: 'USD', timezone: 'UTC' };
   const db = books({ bankLines: [
     { id: 'ours', workspaceId: 'w', description: 'Our line', amountCents: -100 },
     { id: 'foreign', workspaceId: 'other', description: 'Other line', amountCents: -200 },
   ] });
+  const live = { collection: (name: string) => name === 'workspaces'
+    ? { doc: () => ({ get: async () => ({ data: () => workspace }) }) }
+    : db.collection(name) } as unknown as Firestore;
   const cache = { read: async (_tool: string, _args: Record<string, unknown>, run: () => Promise<{ value: unknown }>) => ({ value: (await run()).value, hit: false }) };
   const run = async (uid: string) => {
     reads.length = 0;
-    const result = await runReadTool(db, {} as never, {} as never, { books: db, workspaceId: 'w', sandboxId: '', user: { uid }, workspace }, 'plan_my_day', {}, cache, 'live-assistant');
+    const result = await runReadTool(live, {} as never, {} as never, { books: db, workspaceId: 'w', sandboxId: '', user: { uid }, workspace }, 'plan_my_day', {}, cache, 'live-assistant');
     return result.body as { unmatchedBankLines?: { items: Array<{ id: string }> } };
   };
   for (const uid of ['viewer', 'unknown', 'malformed', 'unlisted']) {

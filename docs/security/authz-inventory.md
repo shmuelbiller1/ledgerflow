@@ -207,3 +207,8 @@ USD/JPY/KWD. API-key POST denials are explicitly scope-only. Effective local san
 grants and seven denied SQL statements are checked, not extrapolated to hosted privileges or all
 internal policies. Sixteen automatic `relatedTests` navigation lists were refreshed; source revision,
 policy/source fingerprints and manual reviewed-coverage were not changed.
+
+2026-12-22 (#1500 review): `reauthorizeAgentCaller` now refuses when the live workspace row cannot be read, and
+`executeAgentRead` applies the read limits again to the fresh row. Both are in `agentOperations.ts`, so the
+whole-file fingerprint of its entries changed. The reviewed proposal-tool entries were re-pinned: the edit touches
+only the read path, not any tool declaration or draft admission.
