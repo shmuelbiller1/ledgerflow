@@ -446,10 +446,13 @@ function parseFindings(text) {
       const fm = lines[j].match(/`([^`]+\.(?:ts|tsx|sql):\d+(?:-\d+)?(?:,\d+(?:-\d+)*)?)`/);
       if (fm) { filePath = fm[1]; break; }
     }
+    // FINDINGS.md has no checkboxes: a heading that ends "— fixed in #1234" is its tick.
+    // "— counting fixed in #1234" is a partial fix and stays open.
+    const fixedIn = title.match(/ — fixed in #(\d{3,4})\b/);
     items.push({
       file: 'FINDINGS.md', line: i + 1, kind: 'findings', owner: 'AI #4',
-      section: 'Production-code review', check: ' ',
-      title: `${id}: ${title}`, raw: title, sourceId: id, prRefs: [], filePath,
+      section: 'Production-code review', check: fixedIn ? 'x' : ' ',
+      title: `${id}: ${title}`, raw: title, sourceId: id, prRefs: fixedIn ? [fixedIn[1]] : [], filePath,
     });
   }
   return items;
@@ -630,6 +633,8 @@ export function verifyItem(item, codeChecks = null, key = null, recheckCode = fa
     if (!exists) {
       const note = `code file ${fp} not found — moved or deleted, verify by hand`;
       const prior = key && codeChecks ? codeChecks[key] : undefined;
+      // A ticked row keeps its status, like line drift below: the note says what could not be checked.
+      if (item.check === 'x') return { status: 'done', note: 'ticked in source', codeDrift: note, ...(prior ? { checkEntry: prior } : {}) };
       return { status: 'needs-verification', note, codeDrift: note, ...(prior ? { checkEntry: prior } : {}) };
     }
     // Start line of a range (file:12-40) or a plain file:line citation.

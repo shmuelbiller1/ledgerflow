@@ -246,9 +246,9 @@ export const explainNumberInput = z.object({
   endDate: day.optional(),
   labelDimension: z.string().max(100).optional(),
   labelValue: z.string().max(200).optional(),
-  /** RCC-1: a label filter in the report's text form (labelExpression.ts), e.g. `property=P1|P2;department!=SALES` */
+  /** RCC-1: a label filter in the report's text form (labelExpression.ts), e.g. `region=NORTH|SOUTH;department!=SALES` */
   labels: z.string().max(2000).optional()
-    .describe('Label filter: property=P1|P2;project=ROOF;department!=SALES. Without startDate the answer is a balance: completeness "balance" includes opening balances; "labelled-balance" is the labelled entries only (opening balances carry no label) — say which.'),
+    .describe('Label filter: region=NORTH|SOUTH;project=LAUNCH;department!=SALES. Without startDate the answer is a balance: completeness "balance" includes opening balances; "labelled-balance" is the labelled entries only (opening balances carry no label) — say which.'),
 }).strict();
 
 export const runReportInput = z.object({

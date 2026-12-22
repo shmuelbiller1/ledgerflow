@@ -52,6 +52,11 @@ export class CommandRegistry {
     return commands.sort((a, b) => byCodeUnit(a.name, b.name));
   }
 
+  /** Enumerate only the commands explicitly admitted by a caller-supplied boundary predicate. */
+  listAdmitted(admit: (command: AnyCommandDefinition) => boolean): AnyCommandDefinition[] {
+    return this.list().filter(admit);
+  }
+
   names(area?: string): string[] {
     return this.list(area).map(command => command.name);
   }

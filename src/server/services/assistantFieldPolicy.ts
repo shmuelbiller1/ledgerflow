@@ -99,3 +99,21 @@ export function isReadablePath(path: string, policy: FieldPolicy): boolean {
   if (rule === 'read') return rest.length === 0;
   return rest.length > 0 && isReadablePath(rest.join('.'), rule.read);
 }
+
+/**
+ * External response shaping for model-visible tool results. Only the reviewed aggregate fields of
+ * reports/explanations reach a model; line text can contain secrets and never enters this shape.
+ */
+export function shapeAgentToolResult(name: string, body: unknown): unknown {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
+  const data = body as Record<string, unknown>;
+  if (name === 'run_report') return Object.fromEntries(['current', '1-30', '31-60', '61-90', '90+', 'total']
+    .filter(key => typeof data[key] === 'number').map(key => [key, data[key]]));
+  if (name === 'explain_number') return typeof data.totalCents === 'number' ? { totalCents: data.totalCents } : {};
+  if (name === 'ask_books') {
+    const answer = data.answer && typeof data.answer === 'object' ? data.answer as Record<string, unknown> : null;
+    return { question: data.question, today: data.today, reading: data.reading,
+      answer: answer && typeof answer.answerCents === 'number' ? { answerCents: answer.answerCents } : null };
+  }
+  return body;
+}

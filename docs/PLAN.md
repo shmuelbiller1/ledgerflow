@@ -1,6 +1,6 @@
 # LedgerFlow: the plan (updated 13 Oct 2026)
 
-> **Not the current task list.** What to do now: [`CURRENT_WORK.md`](../CURRENT_WORK.md). Product status: [`RELEASE_GATE.md`](RELEASE_GATE.md). This file is kept for the strategy (§15–16 are current).
+> **Not the current task list.** What to do now: [`CURRENT_WORK.md`](../CURRENT_WORK.md). Product status: [`RELEASE_GATE.md`](RELEASE_GATE.md). This file is kept for the strategy: **§18 (22 Dec) says who it is for; §17 (20 Oct) wins on the order of work, then §15–16.** §1–14 are history from 13 Oct; their counts, tax facts and order of work are out of date.
 
 
 Written for the owner. It says where the list stands, the fastest way to finish it, what Claude
@@ -455,3 +455,83 @@ to be a payroll processor or a tax-filing platform. Nothing built is thrown away
   libraries, screens or documents; never a second implementation of something that exists.
 - **Never postponed:** the list in `RELEASE_GATE.md` — integrity, retries, leaks, reports, rounding, partial saves,
   backups, permissions, false success, statutory documents.
+
+## 18. Any business, not one example (owner, 22 Dec)
+
+The product started from one real family of businesses. That story is a **starting point, not the product**, and no part
+of it belongs in the code, the prices or the examples. The owner asked on 22 Dec whether the plan is still limited to it.
+
+**Checked in the code (main 3077de510).** Eight unrelated businesses were run through the real posting and report
+functions: trucking, dental, restaurants, building, farming, law, a non-profit with Hebrew names, and a factory, with
+two label kinds each and in USD, EUR, GBP, JPY, KWD and ILS. Shared costs balanced per value, each value's balance
+sheet balanced, and profit and budget per value were right. The accounting core has no trade in it. This was a check of
+the functions, not of the screens.
+
+**Where the example still narrows the product:**
+
+| Place | What was found |
+|---|---|
+| Setup | The first question offers 9 kinds of business. 16 of the 25 ready-made charts of accounts come with no suggested labels (`businessPresets.ts`). |
+| Setup | The distributor preset calls its `location` label "Warehouse"; the distributor group blueprint adds a second label, `warehouse`. Choosing both gives two labels named Warehouse, and stock follows only `location`. |
+| Tools page | "Relevant to you" looks for business kinds that do not exist (`ecommerce`, `real-estate`, `freelance`), so only software businesses get a match (`ToolsCatalog.tsx`). |
+| Tests | `property` is the label in 136 places in the tests; `department` in 2 and `vehicle` in 1. |
+| Flo's test | All 104 questions are about one small company. None covers a branch, stock or a group of companies. |
+
+**The strategy:**
+
+1. **One general core.** A business is described by five things: its companies, its label kinds, its countries, its chart
+   of accounts and its favourite reports. No trade name goes into posting, permissions, limits or prices.
+2. **A trade is a ready-made setup, not code:** labels, accounts, starter reports and sample records. Adding one should
+   need no change to the accounting code.
+3. **Choose customers by shape, not by trade.** First: one owner or bookkeeper who runs several companies, branches,
+   projects or funds and needs profit and a balance sheet for each. That is the gap between QuickBooks and Sage Intacct
+   (`PRICING_POWER_RESEARCH.md` §2), and it is where labels and groups matter most.
+4. **Trade-only features wait for a real customer who asks** (rent roll, tenant ledger, fund statements, restaurant
+   day reports, job billing forms). They stay parked (BI-01 to BI-16).
+5. **Countries are separate from trades.** The US and Israel are the deepest today. Elsewhere, bookkeeping works and tax
+   help is thinner; the product says so.
+
+**How we know it stays general: six test companies**, taken through the same steps (set up, import, invoice, bill, bank
+match, month close, reports, ask Flo):
+
+| Company | What it proves |
+|---|---|
+| Mixed group: a bakery, a print shop, a delivery firm, a sports club and a company abroad (fictional) | many companies in two countries, bank accounts shared between them, costs of a long project, money with a set purpose |
+| Restaurant chain with 3 branches | branches, daily sales, shared costs |
+| Builder with 10 jobs | jobs with cost codes, budgets, retention |
+| Online shop with 2 warehouses | stock by place, returns, fees |
+| Agency with 4 people | clients and projects, time, retainers |
+| Clinic group in euros or yen | a country and currency outside the US and Israel |
+
+A feature with labels, limits or Flo is not finished until it works for at least two of these that are not property.
+
+**Not changed:** the prices, the three launch steps and the order of work. The work items are in issue #1319,
+"Phase 6".
+
+## 19. Easy to use, without losing the power (owner, 22 Dec)
+
+**The four rules, adopted by the owner:**
+
+1. LedgerFlow adapts to the user; the user does not have to adapt to LedgerFlow.
+2. The full power (labels, many companies, automation, financial controls) stays available without putting its
+   complexity on simpler users.
+3. Everything meaningful can be found, understood, edited where that is right, recovered, and leads to the next step.
+4. People can start simple and grow without rebuilding their books.
+
+**The side panel:**
+
+- A person can drag the pages in the side panel higher or lower, and bookmark the ones they use.
+- **Nothing moves by itself.** No page is reordered, added or hidden because of use.
+- A "Most used" list is allowed as its own small section: closed by default, with a button to turn it on or off, and
+  never mixed with the person's own bookmarks.
+- The order we ship must already be the easiest one. Most people will never change it.
+- Good search matters more than moving things, so search comes first.
+- Moving blocks inside a page is a nice extra, not important now.
+
+**From the outside list of 21 areas (22 Dec), taken into issue #1333, "P5":** ask what the person wants to do first; one
+setup list; hide a choice when there is only one; one place for unfinished work; bookmark a record or an action.
+Already covered elsewhere: search (#1333 P2), Flo's approvals (#1470), moving in from other software (#1477), suggested
+labels and accounts (#1319 Phase 6).
+
+**Not now, until testers ask:** custom or nested groups in the side panel, renaming pages, a different layout per role,
+several dashboards, voice setup, folders for bookmarks, counting clicks.

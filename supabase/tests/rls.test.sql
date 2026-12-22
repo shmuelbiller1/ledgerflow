@@ -530,6 +530,12 @@ begin
   end loop;
 end $$;
 
+-- Section D private queue and run progress: server-only, no browser read or write at all.
+select pg_temp.expect_denied('owner reads backgroundJobs', 'u-owner', $$select count(*) from public."backgroundJobs"$$);
+select pg_temp.expect_denied('owner writes backgroundJobs', 'u-owner', $$insert into public."backgroundJobs" (id, data) values ('bj-browser', '{"workspaceId":"ws1","kind":"evidence.prepare_bills"}')$$);
+select pg_temp.expect_denied('owner reads agentRuns', 'u-owner', $$select count(*) from public."agentRuns"$$);
+select pg_temp.expect_denied('owner writes agentRuns', 'u-owner', $$insert into public."agentRuns" (id, data) values ('ar-browser', '{"workspaceId":"ws1","status":"queued"}')$$);
+
 -- loginAudits (F-09c): server writes only; each user can read only their own sign-in history.
 select set_config('request.jwt.claims', '', true);
 insert into "loginAudits" (id, data) values ('la-owner', '{"uid":"u-owner","event":"login_succeeded","timestamp":"2026-10-01T00:00:00Z"}');

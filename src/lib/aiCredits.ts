@@ -14,7 +14,7 @@ export const PLAN_AI_CREDITS: Record<string, number> = {
   free: 250,
   growth: 5_000,
   pro: 25_000,
-  enterprise: 125_000,
+  enterprise: 75_000,
 };
 
 /** Approved pack face values, not yet a checkout or a credit balance. Values are USD cents and

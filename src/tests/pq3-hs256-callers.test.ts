@@ -95,6 +95,8 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/auth-sessions-945.test.ts',
   'src/tests/b6-receipt-follow-up.test.ts',
   'src/tests/b7-customer-effective-policy.test.tsx',
+  // #1392: the same harness, for who may edit budgets on real PostgreSQL
+  'src/tests/budget-editors-postgres.test.ts',
   // #1335 D1: live HTTP admin grant matrix boots liveApiServer/signTestJwt
   'src/tests/d1-admin-grant-api-matrix.test.ts',
   'src/tests/helpers/sec13RouteMatrix.ts',
@@ -107,6 +109,7 @@ const PINNED_INDIRECT_HELPER_CALLER_TESTS = [
   'src/tests/s5-1133-headerless-retry.test.ts',
   'src/tests/s5-942-payout-run-idempotency.test.ts',
   'src/tests/sec11-restore-proof.test.ts',
+  'src/tests/section-d-evidence-intake-worker.test.ts',
   'src/tests/security-s11-session-hardening.test.ts',
   'src/tests/security-s26-admin-audit.test.ts',
   'src/tests/security-s42-assistant-scopes.test.ts',

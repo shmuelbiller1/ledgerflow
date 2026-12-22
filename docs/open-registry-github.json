@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T01:21:19.019Z",
+  "generatedAt": "2026-12-22T06:07:27.953Z",
   "issues": [
     {
       "number": 150,
@@ -209,7 +209,7 @@
     {
       "number": 1081,
       "title": "Production-code review checklist: 65 findings (from draft PR #1079, do not merge)",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -244,8 +244,7 @@
         },
         {
           "id": "PR-015",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "[PR-015](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L203) · Reports · `src/server/reports/itemReports.ts:114` · Sales by Item adds `line.amountCents` as entered. On a tax-inclusive invoice that figure includes VAT, but the posting books revenue net of tax… ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: credit notes/returns are not deducted (SalesByItemInput takes i",
           "grade": "P2"
         },
@@ -325,7 +324,7 @@
         },
         {
           "id": "PR-052",
-          "checked": false,
+          "checked": true,
           "text": "[PR-052](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1008) · Export · `src/lib/ofx-exporter.ts:15` · The OFX export declares `CURDEF` as the account's currency, but writes the home-currency amount (`lineAmount`) divided by 100. ✅ fixed in PR #1094 — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: Fixed via WorkspaceExportDialog. DeveloperSettings calls generateOFX with no base-currency ",
           "grade": "P2"
         },
@@ -415,8 +414,7 @@
         },
         {
           "id": "PR-065",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "[PR-065](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1314) 💱 · Register filters · `src/components/ledger/TransactionGridBody.tsx:345` · The register's Min Value / Max Value boxes and the AI query filter put a raw number into `filterCriteria.minAmount/maxAmount`, compared at `lib/TransactionQueryEngine.ts:399-400` with `absAmount` (base minor units / 100). ◐ partly fixed in PR #1094 — [~] PARTIAL (reconcil",
           "grade": "P3"
         },
@@ -508,7 +506,7 @@
           "id": "PR-020",
           "checked": false,
           "partial": true,
-          "text": "[PR-020](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L285) · Access control · `member_read` · The public-link credentials `signToken`, `paymentToken` and `portalToken` can be read by every member, viewers included. ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: tokens still member-readable; quotes CSV exports /e/<signToken>; paymentToken and portalToken unguarded",
+          "text": "[PR-020](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L285) · Access control · `member_read` · The public-link credentials `signToken`, `paymentToken` and `portalToken` can be read by every member, viewers included. ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: tokens still member-readable; quotes CSV exports /e/<signToken>; paymentToken and portalToken unguarded — ",
           "grade": "P3"
         },
         {
@@ -586,9 +584,8 @@
         },
         {
           "id": "PR-047",
-          "checked": false,
-          "partial": true,
-          "text": "[PR-047](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L889) · Client analytics · `src/services/strategicEngine.ts:316-317` · The diagnostics console's analysis always fails (\"Error: AI service unavailable\")… ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: DiagnosticConsole passes kpis-only metrics; StrategicEngine.analyze throws at strategicEngine.ts:323",
+          "checked": true,
+          "text": "[PR-047](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L889) · Client analytics · `src/services/strategicEngine.ts:316-317` · The diagnostics console's analysis always fails (\"Error: AI service unavailable\")… ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: DiagnosticConsole passes kpis-only metrics; StrategicEngine.analyze throws at strategicEngine.ts:323 — ✅ checked i",
           "grade": "P3"
         },
         {
@@ -601,7 +598,7 @@
           "id": "PR-059",
           "checked": false,
           "partial": true,
-          "text": "[PR-059](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1163) 💱 · Intelligence · `src/lib/algorithms/*.ts` · Intelligence metrics print money as `` `$${cents / 100}` ``, ignoring `ctx.reportingCurrency` (used by only 11 algorithms). ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: 10 '$${x/100}' sites in 4 algorithm files; cash-runway chart fixed /100 and '($)' axis",
+          "text": "[PR-059](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L1163) 💱 · Intelligence · `src/lib/algorithms/*.ts` · Intelligence metrics print money as `` `$${cents / 100}` ``, ignoring `ctx.reportingCurrency` (used by only 11 algorithms). ◐ partly fixed in PR #1094 — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: 10 '$${x/100}' sites in 4 algorithm files; cash-runway chart fixed /100 and '($)' axis — ",
           "grade": "P3"
         },
         {
@@ -617,19 +614,19 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "JPY and KWD test run, early. A test run with a JPY workspace and a KWD workspace, added before the fixes: it shows the real bugs now and proves each fix later. — completed in #1086, #1091 — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: JPY/KWD test run exists. The appended baseline programme is still in progress (834 places, not 0), as the item's own PARTIAL note says. (`package.json:43 (test:currency); currency-baseline.json totals 834`)"
+          "checked": true,
+          "text": "JPY and KWD test run, early. A test run with a JPY workspace and a KWD workspace, added before the fixes: it shows the real bugs now and proves each fix later. — completed in #1086, #1091 — re-opened 16 Dec (AI #1 code check): only partly fixed. Still open: JPY/KWD test run exists. The appended baseline programme is still in progress (834 places, not 0), as the item's own PARTIAL note says. (`package.json:43 (test:currency); currency-baseline.json totals 834`) — ✅ checked 22 Dec: the yen and din"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Fix screen by screen, lowering the baseline in each PR, until every count is 0. — in progress, and the"
+          "text": "Fix screen by screen, lowering the baseline in each PR, until every count is 0. — in progress, and the — ➡️ still open, moved 22 Dec to #1513 (LB-14)."
         },
         {
           "id": null,
           "checked": false,
-          "text": "Make `currency` required in the money helper signatures last, once the counts are near zero."
+          "text": "Make `currency` required in the money helper signatures last, once the counts are near zero. — ➡️ still open, moved 22 Dec to #1513 (LB-15)."
         },
         {
           "id": "CUR-1",
@@ -647,7 +644,7 @@
     {
       "number": 1207,
       "title": "AI #6 handoff: G-17, FLO-11/12 and B-5/6 require reviewed server/data contracts",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": []
     },
@@ -656,12 +653,38 @@
       "title": "[AI #6] G-8: onboarding email delivery and opt-in contract",
       "state": "open",
       "owner": "unassigned",
-      "checkboxes": []
+      "checkboxes": [
+        {
+          "id": null,
+          "checked": true,
+          "text": "A daily job sends the day 1, 3 and 7 emails, once each, to the current owner (`onboardingEmailService.ts`, `onboarding-email-scheduler.test.ts`)"
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "One failure does not stop other workspaces, and an uncertain send is not repeated"
+        },
+        {
+          "id": "G8-1",
+          "checked": false,
+          "text": "G8-1 (P2) Ask first. Today the emails go out unless \"opted out\" is stored, and nothing in the app stores it: there is no switch and no unsubscribe link. They start as soon as an email sender is set up."
+        },
+        {
+          "id": "G8-2",
+          "checked": false,
+          "text": "G8-2 Send in Hebrew when the person uses Hebrew (today: always English)"
+        },
+        {
+          "id": "G8-3",
+          "checked": false,
+          "text": "G8-3 Use the workspace time zone for \"day 1, 3, 7\" (today: UTC)"
+        }
+      ]
     },
     {
       "number": 1317,
       "title": "Audit (2-day pass): open findings from the PRs merged 8–10 Dec (#1237, #1240, #1241, #1255–#1315), line-level, still on main",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -711,7 +734,7 @@
     {
       "number": 1319,
       "title": "[Commercial] Sellable multi-entity product: step-by-step checklist to fill the gap",
-      "state": "closed",
+      "state": "open",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -751,9 +774,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Entity profiles are usable. Parent-company/group relation fields claimed in #1430 (closed unmerged 2026-12-18) were not re-verified in this pass. Done in PR #1493: 50-entity group dashboard with per-workspace close status and bulk `groups.closestatus` / `groups.closeperiod` (`src/tests/group-dashboard.test.tsx` 20-entity proof; `src/tests/multi-entity-close-lock.test.ts` 18-workspace group proof)."
+          "checked": true,
+          "text": "Entity profiles are usable. Parent-company/group relation fields claimed in #1430 (closed unmerged 2026-12-18) were not re-verified in this pass. Done in PR #1493: 50-entity group dashboard with per-workspace close status and bulk `groups.closestatus` / `groups.closeperiod` (`src/tests/group-dashboard.test.tsx` 20-entity proof; `src/tests/multi-entity-close-lock.test.ts` 18-workspace group proof). — ✅ checked in the code 22 Dec on main 7d67986: parent company and parent workspace are on the prof"
         },
         {
           "id": null,
@@ -797,9 +819,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Industry Vertical Blueprints as onboarding presets. PR #1430 was closed unmerged 2026-12-18; blueprint status not re-verified in this pass."
+          "checked": true,
+          "text": "Industry Vertical Blueprints as onboarding presets. PR #1430 was closed unmerged 2026-12-18; blueprint status not re-verified in this pass. — ✅ checked in the code 22 Dec on main 7d67986: the setup wizard offers the presets and saves axes and values (`multi-entity-blueprint-ui.test.tsx`)."
         },
         {
           "id": null,
@@ -808,8 +829,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Customer portal. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass."
+          "checked": true,
+          "text": "Customer portal. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. — ✅ checked in the code 22 Dec on main 7d67986: customers open a link, see what is due and pay; an owner makes and turns off the link (`customer-portal.test.ts`, `customer-portal-ui.test.tsx`)."
         },
         {
           "id": null,
@@ -819,23 +840,24 @@
         {
           "id": null,
           "checked": false,
-          "text": "Onboarding email scheduler. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass."
+          "partial": true,
+          "text": "Onboarding email scheduler. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. — checked in the code 22 Dec on main 7d67986: partly done: the daily job sends the day 1/3/7 emails once each (`onboarding-email-scheduler.test.ts`). Left: #1223 (opt in, a way to stop them, Hebrew)."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Tenant provisioning API. PR #1430 was closed unmerged 2026-12-18; not re-verified in this pass. — ✅ checked in the code 22 Dec on main 7d67986: `seller.provisionclient` with a scoped key or a person (#1467, `docs/SELLER_PROVISIONING.md`, `seller-billing-commands.test.ts`)."
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Tenant provisioning API. PR #1430 was closed unmerged 2026-12-18; not re-verified in this pass."
+          "text": "Extension contract is documented and stable. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. — checked in the code 22 Dec on main 7d67986: partly done: the contract is written (`docs/EXTENSION_CONTRACT.md`). Left: it is not released as a separate versioned package."
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Extension contract is documented and stable. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass."
-        },
-        {
-          "id": null,
-          "checked": false,
-          "text": "Custom fields on the right document types. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass."
+          "checked": true,
+          "text": "Custom fields on the right document types. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. — ✅ checked in the code 22 Dec on main 7d67986: shown on invoices, bills, journals and contacts (`CustomFieldInputs`, `custom-field-inputs.test.tsx`)."
         },
         {
           "id": null,
@@ -844,8 +866,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "`enforceOnPost` gate for strict multi-entity buyers. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass."
+          "checked": true,
+          "text": "`enforceOnPost` gate for strict multi-entity buyers. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. — ✅ checked in the code 22 Dec on main 7d67986: an entry with missing labels is refused when the owner turns it on (`enforce-on-post.test.ts`)."
         },
         {
           "id": null,
@@ -864,8 +886,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "RLS is real and tested / seller security sheet. RLS coverage exists; seller-facing security sheet claimed in #1430 (closed unmerged 2026-12-18), not re-verified in this pass."
+          "checked": true,
+          "text": "RLS is real and tested / seller security sheet. RLS coverage exists; seller-facing security sheet claimed in #1430 (closed unmerged 2026-12-18), not re-verified in this pass. — ✅ checked in the code 22 Dec on main 7d67986: database access tests run in CI and the seller sheet is written (`docs/SELLER_SECURITY_SHEET.md`)."
         },
         {
           "id": null,
@@ -917,20 +939,50 @@
           "id": null,
           "checked": true,
           "text": "Close stale issue #887. Closed 10 Dec 2026 with pointers to #1279/#1281/#1282/#1304/#1305."
+        },
+        {
+          "id": "ANY-1",
+          "checked": false,
+          "text": "ANY-1 (P2) · One Warehouse label, not two. The distributor preset names its `location` label \"Warehouse\" and the distributor group blueprint adds a second label, `warehouse`. Stock follows only `location`. Make the blueprint use `location` (`multiEntityBlueprints.ts`), and leave existing books as they are."
+        },
+        {
+          "id": "ANY-2",
+          "checked": false,
+          "text": "ANY-2 (P2) · Suggested labels for the 16 ready-made charts that have none (`businessPresets.ts`), including restaurants, clinics, factories, farms, transport, franchises and holding companies, and an \"Other\" choice where the person names their own labels."
+        },
+        {
+          "id": "ANY-3",
+          "checked": false,
+          "text": "ANY-3 (P3) · Tools page: match the real business kinds. `ToolsCatalog.tsx` looks for `ecommerce`, `real-estate` and `freelance`, which do not exist."
+        },
+        {
+          "id": "ANY-4",
+          "checked": false,
+          "text": "ANY-4 (P2) · Six test companies from PLAN §18 as sample books with hand-worked figures, taken through setup, import, invoice, bill, bank match, month close and reports."
+        },
+        {
+          "id": "ANY-5",
+          "checked": false,
+          "text": "ANY-5 (P2) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`)."
+        },
+        {
+          "id": "ANY-6",
+          "checked": false,
+          "text": "ANY-6 (P3) · A guard test that fails when a trade's name appears in posting, permission, limit or price code."
         }
       ]
     },
     {
       "number": 1321,
       "title": "Deep line-level audit: merged PRs 26 Nov – 8 Dec (2-week window, before the 2-day pass) — 13 findings still on main",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
           "id": "W1",
           "checked": false,
           "partial": true,
-          "text": "W1 · Stripe Connect webhooks can never pass the signature check, so payouts, account updates and disconnects are never received; `payout.paid` also needs a setting that cannot be set · #1097 (INT-1 Stripe webhooks) — partly fixed in #1358: Connect events now verify with the platform secret; still open: per-connection Stripe endpoints break once STRIPE_CONNECT_WEBHOOK_SECRET is set, and the `payout.paid` setting",
+          "text": "W1 · Stripe Connect webhooks can never pass the signature check, so payouts, account updates and disconnects are never received; `payout.paid` also needs a setting that cannot be set · #1097 (INT-1 Stripe webhooks) — partly fixed in #1358: Connect events now verify with the platform secret; still open: per-connection Stripe endpoints break once STRIPE_CONNECT_WEBHOOK_SECRET is set, and the `payout.paid` setting — ➡️ still open, moved 22 Dec to #1513 (LB-04).",
           "grade": "P1"
         },
         {
@@ -1010,7 +1062,7 @@
     {
       "number": 1322,
       "title": "Deep line-level audit: merged PRs 12 – 25 Nov (2-week window before #1321)",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -1094,7 +1146,7 @@
         {
           "id": "MT1",
           "checked": false,
-          "text": "MT1 · The MT940 parser scales every amount by 100 and never reads the statement currency: JPY `1000,` becomes 100,000 minor units and KWD `1,234` becomes 123. Today nothing imports it · #683 `02eb67181` (12 Nov) · _found in the gap pass_",
+          "text": "MT1 · The MT940 parser scales every amount by 100 and never reads the statement currency: JPY `1000,` becomes 100,000 minor units and KWD `1,234` becomes 123. Today nothing imports it · #683 `02eb67181` (12 Nov) · _found in the gap pass_ — ➡️ still open, moved 22 Dec to #1513 (LB-12).",
           "grade": "P3"
         },
         {
@@ -1142,7 +1194,7 @@
     {
       "number": 1324,
       "title": "Deep line-level audit: merged PRs 11 – 25 Oct (EG engines, L-123, INT/AUD, S-23) — real-Postgres probes",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -1166,7 +1218,7 @@
         {
           "id": "PY1",
           "checked": false,
-          "text": "PY1 · The payroll import (Gusto / ADP / Paychex, all US dollar files) posts the file's dollars in the book's currency with no conversion. An ILS book gets $ as ₪, and a JPY or KWD book gets the wrong scale · #261 (20 Oct, PAY-1)",
+          "text": "PY1 · The payroll import (Gusto / ADP / Paychex, all US dollar files) posts the file's dollars in the book's currency with no conversion. An ILS book gets $ as ₪, and a JPY or KWD book gets the wrong scale · #261 (20 Oct, PAY-1) — ➡️ still open, moved 22 Dec to #1513 (LB-19).",
           "grade": "P2"
         },
         {
@@ -1184,19 +1236,19 @@
         {
           "id": "CSP1",
           "checked": false,
-          "text": "CSP1 · Anyone can fill all 200 CSP violation groups with junk. Later, real violations are only counted in `dropped`, so the evidence for \"safe to enforce\" can be poisoned · #404 (25 Oct, S-23)",
+          "text": "CSP1 · Anyone can fill all 200 CSP violation groups with junk. Later, real violations are only counted in `dropped`, so the evidence for \"safe to enforce\" can be poisoned · #404 (25 Oct, S-23) — ➡️ still open, moved 22 Dec to #1513 (LB-32).",
           "grade": "P3"
         },
         {
           "id": "RL1",
           "checked": false,
-          "text": "RL1 · `rateLimitEntries` is never cleaned up, and the auth limiter writes a row for anonymous callers before authentication. Every new IP is a permanent row · #266 (21 Oct, S-01)",
+          "text": "RL1 · `rateLimitEntries` is never cleaned up, and the auth limiter writes a row for anonymous callers before authentication. Every new IP is a permanent row · #266 (21 Oct, S-01) — ➡️ still open, moved 22 Dec to #1513 (LB-33).",
           "grade": "P3"
         },
         {
           "id": "PL1",
           "checked": false,
-          "text": "PL1 · Plaid's first sync gives up for good after 200 pages (100,000 transactions). The cursor is only saved after a complete read, so a large account's feed can never start · AU-1 (17 Oct)",
+          "text": "PL1 · Plaid's first sync gives up for good after 200 pages (100,000 transactions). The cursor is only saved after a complete read, so a large account's feed can never start · AU-1 (17 Oct) — ➡️ still open, moved 22 Dec to #1513 (LB-09).",
           "grade": "P3"
         },
         {
@@ -1216,7 +1268,7 @@
     {
       "number": 1325,
       "title": "Deep audit: PRs merged 26 Nov – 10 Dec (251 PRs) — 45 findings checklist",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -1276,13 +1328,13 @@
         {
           "id": null,
           "checked": false,
-          "text": "#1094 src/server/routes/paymentRoutes.ts:359 — payout run books the payment before stripe.transfers.create; on transfer failure the booking stays → insufficient Stripe balance: bills show paid, vendor unpaid; paying by bank file pays twice → void on failure, or keep pending-transfer off the bills until a reference exists.",
+          "text": "#1094 src/server/routes/paymentRoutes.ts:359 — payout run books the payment before stripe.transfers.create; on transfer failure the booking stays → insufficient Stripe balance: bills show paid, vendor unpaid; paying by bank file pays twice → void on failure, or keep pending-transfer off the bills until a reference exists. — ➡️ still open, moved 22 Dec to #1513 (LB-01).",
           "grade": "P2"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1096 src/server/services/recordImportService.ts:232 — a row is skipped as \"already linked\" when an externalEntityLinks doc exists, but normal deletes never remove links → delete an imported customer, re-import: it never comes back → also check the linked internalId still exists (as openItemImportService does).",
+          "text": "#1096 src/server/services/recordImportService.ts:232 — a row is skipped as \"already linked\" when an externalEntityLinks doc exists, but normal deletes never remove links → delete an imported customer, re-import: it never comes back → also check the linked internalId still exists (as openItemImportService does). — ➡️ still open, moved 22 Dec to #1513 (LB-22).",
           "grade": "P2"
         },
         {
@@ -1335,8 +1387,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1293 src/lib/statementByEntity.ts:293 — \"not in this statement\" counts every posted payment of the contact regardless of date or direction (computeStatement filters both) → Jan–Mar entity PDF lists a June unapplied payment or an outgoing refund as \"applied to no document yet\", printed on a customer document → apply computeStatement's direction and date≤end filter first.",
+          "checked": true,
+          "text": "#1293 src/lib/statementByEntity.ts:293 — \"not in this statement\" counts every posted payment of the contact regardless of date or direction (computeStatement filters both) → Jan–Mar entity PDF lists a June unapplied payment or an outgoing refund as \"applied to no document yet\", printed on a customer document → apply computeStatement's direction and date≤end filter first. — ✅ checked in the code 22 Dec on main 7d67986: period and direction are filtered first (`statementByEntity.ts:295`, `statemen",
           "grade": "P2"
         },
         {
@@ -1432,7 +1484,7 @@
         {
           "id": null,
           "checked": false,
-          "text": "#1168 src/server/services/subscriptionLifecycleService.ts:53 — `p.monthlyUsd * 100 === price.unit_amount` uses a fixed `* 100` (against the repo's money rule) and never checks `price.currency` → a non-USD Stripe price whose amount happens to match would be read as that plan → compare `price.currency === 'usd'` and convert with the currency's minor units.",
+          "text": "#1168 src/server/services/subscriptionLifecycleService.ts:53 — `p.monthlyUsd * 100 === price.unit_amount` uses a fixed `* 100` (against the repo's money rule) and never checks `price.currency` → a non-USD Stripe price whose amount happens to match would be read as that plan → compare `price.currency === 'usd'` and convert with the currency's minor units. — ➡️ still open, moved 22 Dec to #1513 (LB-06).",
           "grade": "P3"
         },
         {
@@ -1444,7 +1496,7 @@
         {
           "id": null,
           "checked": false,
-          "text": "#1171 src/server/routes/paymentRoutes.ts:201 — New `DEFAULT_PAYOUT_CURRENCY = env || 'USD'` is a USD fallback the money rule forbids → a workspace with no currency gets real Stripe transfers sent in USD → refuse the payout when the books' currency is missing.",
+          "text": "#1171 src/server/routes/paymentRoutes.ts:201 — New `DEFAULT_PAYOUT_CURRENCY = env || 'USD'` is a USD fallback the money rule forbids → a workspace with no currency gets real Stripe transfers sent in USD → refuse the payout when the books' currency is missing. — ➡️ still open, moved 22 Dec to #1513 (LB-03).",
           "grade": "P3"
         },
         {
@@ -1455,26 +1507,26 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1237 src/lib/receiptEmailParser.ts:218 — the e-mail's Date header is turned into a day with `toISOString()` (UTC) → a receipt sent \"Tue, 01 Dec 2026 00:30 +0200\" defaults to bill date 2026-11-30, possibly in the previous (closed) period → use the header's own offset or the workspace timezone (`formatTzDate`).",
+          "checked": true,
+          "text": "#1237 src/lib/receiptEmailParser.ts:218 — the e-mail's Date header is turned into a day with `toISOString()` (UTC) → a receipt sent \"Tue, 01 Dec 2026 00:30 +0200\" defaults to bill date 2026-11-30, possibly in the previous (closed) period → use the header's own offset or the workspace timezone (`formatTzDate`). — ✅ checked in the code 22 Dec on main 7d67986: the date is read in the workspace time zone (`receiptEmailParser.ts:213`, `e50-receipt-email-inbox.test.tsx`).",
+          "grade": "P3"
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "#1276 src/lib/algorithms/receipt-capture.ts:153 — receipt with no stated currency is labelled with the book currency but parsed as two decimals → JPY book \"TOTAL 12.50\" shows JPY 1250; KWD shows KWD 1.250 → when no currency read, show without code or refuse. — ✅ checked in the code 22 Dec on main 7d67986: with no currency read it shows the amount as printed, \"currency not stated\" (`aud14-receipt-capture.test.ts`).",
           "grade": "P3"
         },
         {
           "id": null,
           "checked": false,
-          "text": "#1276 src/lib/algorithms/receipt-capture.ts:153 — receipt with no stated currency is labelled with the book currency but parsed as two decimals → JPY book \"TOTAL 12.50\" shows JPY 1250; KWD shows KWD 1.250 → when no currency read, show without code or refuse.",
+          "text": "#1314 docs/security/authz-reviewed-coverage.json:~8990 — SEC-13(k) pin for initializeGuestDatabase says \"Independent review of this change requested\"; AI #1's post-merge audit (this issue) is that review → cite it in the pin. — ➡️ still open, moved 22 Dec to #1513 (LB-35).",
           "grade": "P3"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1314 docs/security/authz-reviewed-coverage.json:~8990 — SEC-13(k) pin for initializeGuestDatabase says \"Independent review of this change requested\"; AI #1's post-merge audit (this issue) is that review → cite it in the pin.",
-          "grade": "P3"
-        },
-        {
-          "id": null,
-          "checked": false,
-          "text": "#1314 docs/coordination/AI-6.md — #1298-1 still [~] though merged in #1314 → tick [x].",
+          "checked": true,
+          "text": "#1314 docs/coordination/AI-6.md — #1298-1 still [~] though merged in #1314 → tick [x]. — ✅ checked 22 Dec: the field is gone from the code and the queue line is ticked.",
           "grade": "P3"
         },
         {
@@ -1485,8 +1537,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "#1314 src/lib/guestDatabase.ts:55 — if initializeGuestDatabase throws before notifyGuestReady, views show \"Loading the sample company…\" forever → set an error state.",
+          "checked": true,
+          "text": "#1314 src/lib/guestDatabase.ts:55 — if initializeGuestDatabase throws before notifyGuestReady, views show \"Loading the sample company…\" forever → set an error state. — ✅ checked in the code 22 Dec on main 7d67986: a failed sample restore now shows an error (`guestSessionLifecycle.ts:34`, `guest-database.test.ts`).",
           "grade": "P3"
         }
       ]
@@ -1494,7 +1546,7 @@
     {
       "number": 1329,
       "title": "Deep line-level audit: the whole month 10 Nov – 10 Dec in merge order — 28 new findings still on main",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -1548,7 +1600,7 @@
         {
           "id": "MA8",
           "checked": false,
-          "text": "MA8 · Vendor payout run: re-running a payout after its payment was voided sends the Stripe transfer anyway. The payment stays `void`, the bill is open, and nothing is booked for the money that left · replay branch from #640 7ca902de7; order swapped by #1094. (The first half, \"a failed transfer leaves the bill booked as paid\", is already in #1325's #1094 item. This one is the replay.)",
+          "text": "MA8 · Vendor payout run: re-running a payout after its payment was voided sends the Stripe transfer anyway. The payment stays `void`, the bill is open, and nothing is booked for the money that left · replay branch from #640 7ca902de7; order swapped by #1094. (The first half, \"a failed transfer leaves the bill booked as paid\", is already in #1325's #1094 item. This one is the replay.) — ➡️ still open, moved 22 Dec to #1513 (LB-02).",
           "grade": "P2"
         },
         {
@@ -1601,14 +1653,14 @@
         },
         {
           "id": "MA6",
-          "checked": false,
-          "text": "MA6 · Self-proving eliminations still count a reversed intercompany entry, so `/consolidation/eliminate` says \"ready to consolidate\" while the books disagree by the full amount · #640 7ca902de7",
+          "checked": true,
+          "text": "MA6 · Self-proving eliminations still count a reversed intercompany entry, so `/consolidation/eliminate` says \"ready to consolidate\" while the books disagree by the full amount · #640 7ca902de7 — ✅ checked in the code 22 Dec on main 7d67986: reversed entries are left out as of the date asked (#1444, `selfBalancingDimensions.ts:268`).",
           "grade": "P2"
         },
         {
           "id": "MA7",
           "checked": false,
-          "text": "MA7 · The Consolidation screen runs the self-proving eliminations on the current workspace only, so every healthy intercompany transfer shows as \"1 discrepancy\" · #640 7ca902de7",
+          "text": "MA7 · The Consolidation screen runs the self-proving eliminations on the current workspace only, so every healthy intercompany transfer shows as \"1 discrepancy\" · #640 7ca902de7 — ➡️ still open, moved 22 Dec to #1513 (LB-26).",
           "grade": "P2"
         },
         {
@@ -1638,7 +1690,7 @@
         {
           "id": "MA3",
           "checked": false,
-          "text": "MA3 · A filed US sales-tax return stores `currency` = the book currency while its figures are USD · #647 f8c72adff · _⚪_. [`taxReturnService.ts:206`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/taxReturnService.ts#L206) vs [`returnsByRegistration.ts:142-155`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/lib/tax/returnsByRegistration.ts#L142-L155). Fix: store `'USD'`.",
+          "text": "MA3 · A filed US sales-tax return stores `currency` = the book currency while its figures are USD · #647 f8c72adff · _⚪_. [`taxReturnService.ts:206`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/server/services/taxReturnService.ts#L206) vs [`returnsByRegistration.ts:142-155`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/lib/tax/returnsByRegistration.ts#L142-L155). Fix: store `'USD'`. — ➡️ still open",
           "grade": "P3"
         },
         {
@@ -1649,7 +1701,7 @@
         },
         {
           "id": "MA9",
-          "checked": false,
+          "checked": true,
           "text": "MA9 · The payout \"fee\" is quoted but never collected or booked, and the button prints it in USD · #640 · _⚪_. [`PaymentRunDialog.tsx:93-96`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/components/purchases/PaymentRunDialog.tsx#L93-L96); `/payments/volume-summary` still counts it ([`paymentVolumeFee.ts:136-141`](https://github.com/shmuelbiller1/ledgerflow/blob/695ee0cfc1318f70660dc540ccfd6e3a8f854103/src/lib/paymentVolumeFee.ts#L136-L141)). Fix: u",
           "grade": "P3"
         },
@@ -1688,7 +1740,7 @@
     {
       "number": 1332,
       "title": "AI #6: line-level audit of the uncovered window 26 Oct – 10 Nov 2026 (10 findings)",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -1805,26 +1857,28 @@
         },
         {
           "id": "P1.1",
-          "checked": false,
-          "text": "P1.1 (OPEN-036) Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc.; extract shared base if necessary).",
+          "checked": true,
+          "text": "P1.1 (OPEN-036) Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc.; extract shared base if necessary). — fixed in #1457 (d0964a8) and #1465 (9a4ddce): `docs/DESIGN_SYSTEM.md`, `docs/frontend-control-inventory.md`",
           "grade": "P1"
         },
         {
           "id": "P1.2",
           "checked": false,
-          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules.",
+          "partial": true,
+          "text": "P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focus and semantic color rules. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a written rule for dropdown/menu variants",
           "grade": "P1"
         },
         {
           "id": "P1.3",
           "checked": false,
-          "text": "P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn every text link into a heavy filled button.",
+          "partial": true,
+          "text": "P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn every text link into a heavy filled button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: a person has not reviewed the 113 custom clickable candidates",
           "grade": "P1"
         },
         {
           "id": "P1.4",
-          "checked": false,
-          "text": "P1.4 (OPEN-039) Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color alone.",
+          "checked": true,
+          "text": "P1.4 (OPEN-039) Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color alone. — fixed in #1457 (d0964a8) and #1465 (9a4ddce): one shared selected style, 0 undocumented exceptions; `design-system-contract.test.ts`, `e2e/design-system-interactions.spec.ts`",
           "grade": "P1"
         },
         {
@@ -1837,31 +1891,34 @@
         {
           "id": "P1.6",
           "checked": false,
-          "text": "P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX button tags.",
+          "partial": true,
+          "text": "P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX button tags. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: the scan lists them all, but the 113 custom clickable candidates have no recorded review",
           "grade": "P1"
         },
         {
           "id": "P1.7",
-          "checked": false,
-          "text": "P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors, custom state styles, potential plain-text affordance, visibility gates and exception reason. Dynamic styles require rendered verification; scanner findings are candidates not proof.",
+          "checked": true,
+          "text": "P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors, custom state styles, potential plain-text affordance, visibility gates and exception reason. Dynamic styles require rendered verification; scanner findings are candidates not proof. — fixed in #1457 (d0964a8) and #1465 (9a4ddce): `npm run ui:inventory`",
           "grade": "P1"
         },
         {
           "id": "P1.8",
           "checked": false,
-          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances.",
+          "partial": true,
+          "text": "P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects. Distinguish source inventory from rendered instances. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: counts by area and confirmed visual defects are not written down (counts by type are)",
           "grade": "P1"
         },
         {
           "id": "P1.9",
           "checked": false,
-          "text": "P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button.",
+          "partial": true,
+          "text": "P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, other modules and public pages. Preserve behavior, event propagation, keyboard, role gating and form submit type. Do not blindly replace every native button. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: buttons and custom clickables in each area (fields, selected stat",
           "grade": "P1"
         },
         {
           "id": "P1.10",
-          "checked": false,
-          "text": "P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with owner/reason. Reduce existing baseline, never silently expand it or suppress real failures.",
+          "checked": true,
+          "text": "P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with owner/reason. Reduce existing baseline, never silently expand it or suppress real failures. — fixed in #1457 (d0964a8) and #1465 (9a4ddce): `frontend-control-inventory.test.ts` fails CI when any limit grows; exceptions are in `docs/DESIGN_SYSTEM.md` §12",
           "grade": "P1"
         },
         {
@@ -1978,7 +2035,8 @@
         {
           "id": "P4.1",
           "checked": false,
-          "text": "P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance.",
+          "partial": true,
+          "text": "P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew RTL; start with reusable component matrix then high-value journeys. Contrast tests alone don't prove affordance. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: every dialog and menu, and loading/disabled states (all module and settings screens are covered in both them",
           "grade": "P3"
         },
         {
@@ -2008,7 +2066,8 @@
         {
           "id": "P4.6",
           "checked": false,
-          "text": "P4.6 (OPEN-465) Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green test.",
+          "partial": true,
+          "text": "P4.6 (OPEN-465) Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green test. — partly done in #1457 (d0964a8) and #1465 (9a4ddce). Left: before/after comparison with CI links (current counts and untested states are in `docs/DESIGN_SYSTEM.md` §15)",
           "grade": "P3"
         },
         {
@@ -2022,6 +2081,41 @@
           "checked": false,
           "text": "P4.8 (OPEN-467) Close only when every checklist item is evidenced or explicitly deferred by owner with a linked issue. A real blocker remains unchecked; do not mark a partially implemented feature done.",
           "grade": "P3"
+        },
+        {
+          "id": "EASY-1",
+          "checked": false,
+          "text": "EASY-1 (P2) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only with up and down buttons). A test proves that opening pages does not change the order."
+        },
+        {
+          "id": "EASY-2",
+          "checked": false,
+          "text": "EASY-2 (P3) · A \"Most used\" list, separate from bookmarks. Its own small section, closed by default, with a button to turn it on or off. Counted on the person's own device, per workspace, and only for pages they may open."
+        },
+        {
+          "id": "EASY-3",
+          "checked": false,
+          "text": "EASY-3 (P2) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action."
+        },
+        {
+          "id": "EASY-4",
+          "checked": false,
+          "text": "EASY-4 (P2) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more."
+        },
+        {
+          "id": "EASY-5",
+          "checked": false,
+          "text": "EASY-5 (P2) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected."
+        },
+        {
+          "id": "EASY-6",
+          "checked": false,
+          "text": "EASY-6 (P2) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace."
+        },
+        {
+          "id": "EASY-7",
+          "checked": false,
+          "text": "EASY-7 (P3) · Bookmark a record, a filtered list or an action such as \"New invoice\", using the existing bookmarks and saved views."
         }
       ]
     },
@@ -2050,7 +2144,8 @@
         {
           "id": "A4",
           "checked": false,
-          "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit."
+          "partial": true,
+          "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit. — [~] 22 Dec check: a grant can cover selected books or all owned books, including later ones (`platformGrantService.ts`). Left: check the confirmation step and the re-check at commit."
         },
         {
           "id": "A5",
@@ -2060,7 +2155,8 @@
         {
           "id": "A6",
           "checked": false,
-          "text": "A6 Inventory all quota/limit gates (seats, companies, storage, transactions where applicable, API, compute, AI credits/cost/rate caps); document exactly which are waived by which grant, retaining safety/security ceilings. Never silently promise unlimited third-party consumption."
+          "partial": true,
+          "text": "A6 Inventory all quota/limit gates (seats, companies, storage, transactions where applicable, API, compute, AI credits/cost/rate caps); document exactly which are waived by which grant, retaining safety/security ceilings. Never silently promise unlimited third-party consumption. — [~] 22 Dec check: the inventory is written (`docs/QUOTA_LIMIT_INVENTORY.md`, what each grant waives). Left: the owner confirms it."
         },
         {
           "id": "A7",
@@ -2287,14 +2383,14 @@
     {
       "number": 1345,
       "title": "Flo drafts become 'review-changed' whenever the ledger health job writes the workspace row",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": []
     },
     {
       "number": 1371,
       "title": "Hosted DB (sbxxbbscuwmlkvcvkbxi) is missing the 4 assistant.turnExecutions migrations from #1327 — Flo turns fail there",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -2317,7 +2413,7 @@
     {
       "number": 1372,
       "title": "#1316 follow-up: 13 findings closed unfixed and untracked (G1 multi-tenant ids, H2/M1 Stripe FX, L1, M3, …)",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
@@ -2377,8 +2473,8 @@
         },
         {
           "id": "L6",
-          "checked": false,
-          "text": "L6 · The server-bundle size gate was raised twice in the window · #1142 (4.0→4.1 MB), #1279/#1277 (4.1→4.2 MB)"
+          "checked": true,
+          "text": "L6 · The server-bundle size gate was raised twice in the window · #1142 (4.0→4.1 MB), #1279/#1277 (4.1→4.2 MB) — ✅ settled: `server-bundle-boundary.test.ts` records the 5 MB limit as approved by the owner on 10 Dec."
         },
         {
           "id": "N1",
@@ -2408,18 +2504,18 @@
     {
       "number": 1374,
       "title": "OPEN.md refresh workflow fails at 'Propose the refresh as a reviewable PR' on every merge — registry stale",
-      "state": "open",
+      "state": "closed",
       "owner": "unassigned",
       "checkboxes": [
         {
           "id": null,
-          "checked": false,
-          "text": "Read the failing step's log and fix the cause (the setting, or a PAT/App token for `create-pull-request`)"
+          "checked": true,
+          "text": "Read the failing step's log and fix the cause (the setting, or a PAT/App token for `create-pull-request`) — fixed: the setting that stopped Actions from opening PRs was the cause (see the comment); every refresh run on 21–22 Dec passed"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "A refresh PR opens automatically after the next merge"
+          "checked": true,
+          "text": "A refresh PR opens automatically after the next merge — verified: github-actions opened #1485, #1499 and #1506 by itself"
         }
       ]
     },
@@ -2441,17 +2537,19 @@
         },
         {
           "id": "CR-D3",
-          "checked": false,
+          "checked": true,
           "text": "CR-D3 · Add-on prices are shown but nothing can buy them. Extra entity $39, client $19, rental unit $1.50 and Owner Advisor $29 appear on the pricing page, but no checkout/renewal was found. Resolve CR-D4 first: do not build rental-unit or ordinary dimension-value add-ons. Owner decides which remaining independent-book, resource or optional-service add-ons to retain and how to price them; remove misleading offers or implement and reconcile the approved ones. This is LedgerFlow's own subscription"
         },
         {
           "id": "CR-D4",
           "checked": false,
-          "text": "CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). Align commercial policy with the existing industry-independent coordinate model, rather than treating a property business as the default."
+          "partial": true,
+          "text": "CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). Align commercial policy with the existing industry-independent coordinate model, rather than treating a property business as the default. — [~] 22 Dec check: decided: direction, prices and credit packs (comments of 17 Dec). Left: the owner's final yes to the 17 Dec table. The code still differs from it: books 1/1/3/50 instead of 2/10/50/250, Enterprise people 1,000 instead of 100, Enterprise AI credits 125,000 ins"
         },
         {
           "id": "CR9",
           "checked": false,
+          "partial": true,
           "text": "CR9 (P3) · Implement the approved industry-neutral commercial capacity policy (after CR-D4). Inventory every use of rental-unit, firm-client and entity plan fields in pricing, admin/billing, effective entitlement, command/route gates, usage, API contracts, export/import and tests. Remove or safely deprecate obsolete industry-specific quotas and add-ons without changing dimension identities, existing accounting records or valid workflows. Meter independent books only as explicitly defined by appr"
         },
         {
@@ -2539,20 +2637,20 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Record: app version / git commit, prompt version + hash of the static template (never the assembled prompt), tool-schema version, routing version, verifier version, policy version, requested vs resolved model (and provider model revision where available). — built in #1466 (265c6a1); check the details before ticking"
+          "checked": true,
+          "text": "Record: app version / git commit, prompt version + hash of the static template (never the assembled prompt), tool-schema version, routing version, verifier version, policy version, requested vs resolved model (and provider model revision where available). — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: only the amount check is recorded; period, basis, entity and currency always read \"unknown\" because nothing fills `metric.verification`"
         },
         {
           "id": null,
           "checked": false,
-          "text": "Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test."
+          "partial": true,
+          "text": "Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the test covers the four assistant files and the redacted provider error; error monitoring and background jobs are not audited"
         },
         {
           "id": null,
@@ -2561,15 +2659,14 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "👎 / \"Report a problem\" dialog with accounting categories: incorrect financial info, misunderstood question, wrong customer/document, wrong period, missing info, wrong calculation, inappropriate action, too slow, unhelpful, language/translation, other. Plus an optional text box. — built in #1466 (265c6a1); check the details before ticking"
+          "checked": true,
+          "text": "👎 / \"Report a problem\" dialog with accounting categories: incorrect financial info, misunderstood question, wrong customer/document, wrong period, missing info, wrong calculation, inappropriate action, too slow, unhelpful, language/translation, other. Plus an optional text box. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the dialog has no boxes for previous messages or selected accounting details (the server accepts them), and its preview shows the original text, not the cleaned text that is sent"
         },
         {
           "id": null,
@@ -2578,9 +2675,8 @@
         },
         {
           "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Reuse the existing support/feedback system and link each report to its execution ID. Add a developer feedback inbox. — built in #1466 (265c6a1); check the details before ticking"
+          "checked": true,
+          "text": "Reuse the existing support/feedback system and link each report to its execution ID. Add a developer feedback inbox. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
@@ -2590,18 +2686,19 @@
         {
           "id": null,
           "checked": false,
-          "text": "Quality-signal framework. Detectors are signals for investigation, not proof:"
+          "partial": true,
+          "text": "Quality-signal framework. Detectors are signals for investigation, not proof: — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: all 21 codes exist, but several never get data: OCR corrections, heavily edited or rejected drafts, prevented duplicates, and the period, entity and currency checks (some appear only when a person picks that category)"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Group similar events into \"improvement opportunities\" with counts and severity: Investigate / Create test / Assign issue / Mark resolved. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: no \"Create test\" button, and \"Assign issue\" is only a GitHub search link"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Separate verification results (percentage PASS, numerator FAIL…) so one overall score can't hide a wrong figure."
+          "checked": true,
+          "text": "Separate verification results (percentage PASS, numerator FAIL…) so one overall score can't hide a wrong figure. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
@@ -2610,59 +2707,58 @@
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Consistent placeholders within one trace (`[CUSTOMER_1]`, `[AMOUNT_1]`, `[INVOICE_1]`, `[DATE_1]`…) so relationships stay visible, e.g. `[AMOUNT_3] - [AMOUNT_2] = [AMOUNT_1]`. The mapping lives only for that trace and is never stored."
-        },
-        {
-          "id": null,
-          "checked": false,
-          "text": "Use the books' own records first (customers, vendors, employees, accounts, projects, document numbers), then patterns: email, phone, address, IBAN, bank account, card, tax and government IDs, payment references, file names. Remove credentials and tokens entirely."
-        },
-        {
-          "id": null,
-          "checked": false,
-          "text": "Tests in English, Hebrew and mixed text. On cleaner failure, store metadata only. Cleaned text is still treated as confidential personal data."
+          "checked": true,
+          "text": "Consistent placeholders within one trace (`[CUSTOMER_1]`, `[AMOUNT_1]`, `[INVOICE_1]`, `[DATE_1]`…) so relationships stay visible, e.g. `[AMOUNT_3] - [AMOUNT_2] = [AMOUNT_1]`. The mapping lives only for that trace and is never stored. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Overview: questions, completion %, average latency, provider cost, positive %, fallbacks, warnings, reports, and routing share (deterministic code / Luna / Terra). — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Use the books' own records first (customers, vendors, employees, accounts, projects, document numbers), then patterns: email, phone, address, IBAN, bank account, card, tax and government IDs, payment references, file names. Remove credentials and tokens entirely. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: plain bank account numbers are not removed. Tested 22 Dec: \"bank account 12345678\" and \"account no. 000123456789\" stay in the cleaned text. IBANs, cards, tax IDs, phone"
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Tests in English, Hebrew and mixed text. On cleaner failure, store metadata only. Cleaned text is still treated as confidential personal data. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Overview: questions, completion %, average latency, provider cost, positive %, fallbacks, warnings, reports, and routing share (deterministic code / Luna / Terra). — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the server route exists, but no screen opens it"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period attempts, duplicate-proposal prevention, unnecessary clarification rate, receipt field correction rate, and the share of answers handled by code without AI. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period attempts, duplicate-proposal prevention, unnecessary clarification rate, receipt field correction rate, and the share of answers handled by code without AI. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: period, basis, currency and entity rates and duplicate prev"
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Prompt/model comparison table across versions (with sample sizes). — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Prompt/model comparison table across versions (with sample sizes). — built in #1466 (265c6a1); check the details before ticking"
+          "text": "From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the server route exists, but no button calls it"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "From an opportunity or report: \"Create synthetic regression test\" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite. — built in #1466 (265c6a1); check the details before ticking"
+          "text": "Run the suite before any change to the prompt, model, routing, tool descriptions, report logic, verifier or proposal validation. Track recurrence of fixed problems. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the `--gate` check is run by hand; CI does not run it"
         },
         {
           "id": null,
-          "checked": false,
-          "text": "Run the suite before any change to the prompt, model, routing, tool descriptions, report logic, verifier or proposal validation. Track recurrence of fixed problems."
-        },
-        {
-          "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project. — built in #1466 (265c6a1); check the details before ticking"
+          "checked": true,
+          "text": "Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project. — fixed in #1466 (265c6a1); checked in the code 22 Dec"
         },
         {
           "id": null,
@@ -2671,13 +2767,15 @@
         },
         {
           "id": null,
-          "checked": true,
-          "text": "Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record. It may only reveal data that already exists; it never switches on recording. Reuse the admin-grant infrastructure. — fixed in #1466 (265c6a1)"
+          "checked": false,
+          "partial": true,
+          "text": "Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record. It may only reveal data that already exists; it never switches on recording. Reuse the admin-grant infrastructure. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: no alert is sent on use (`alertSentAt` is never set). This was ticked on 21 Dec by mistake; the"
         },
         {
           "id": null,
-          "checked": true,
-          "text": "Log every admin view of customer data (not only grants). Add an access-history view. — fixed in #1466 (265c6a1)"
+          "checked": false,
+          "partial": true,
+          "text": "Log every admin view of customer data (not only grants). Add an access-history view. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: only the Flo pages write to the access log; the admin user list, user profile and workspace pages do not. This was ticked on 21 Dec by mistake"
         }
       ]
     },
@@ -2689,113 +2787,121 @@
       "checkboxes": [
         {
           "id": "A01",
-          "checked": false,
-          "text": "A01 Record current main, affected branches and owners. Coordinate #1466 and #1467 before touching shared files."
+          "checked": true,
+          "text": "A01 Record current main, affected branches and owners. Coordinate #1466 and #1467 before touching shared files. — fixed in #1476 (c404c49); base, owners and shared files recorded in `docs/design/SBX-1-review-edit-baseline.md`"
         },
         {
           "id": "A02",
-          "checked": false,
-          "text": "A02 Run live-read, sandbox, editing, selection, rejection, replay, rollback and high-risk tests against a disposable database. Record executed and skipped counts."
+          "checked": true,
+          "text": "A02 Run live-read, sandbox, editing, selection, rejection, replay, rollback and high-risk tests against a disposable database. Record executed and skipped counts. — fixed in #1476 (c404c49); the sandbox-review and Flo-quality tests were re-run on main 22 Dec on a fresh database: 131 run, 131 passed, 0 skipped"
         },
         {
           "id": "A03",
-          "checked": false,
-          "text": "A03 Reconcile #1371 against migration definitions and a working authenticated turn. Check #1345 with a health refresh and a genuine financial change. Avoid blindly replaying migrations."
+          "checked": true,
+          "text": "A03 Reconcile #1371 against migration definitions and a working authenticated turn. Check #1345 with a health refresh and a genuine financial change. Avoid blindly replaying migrations. — fixed in #1476 (c404c49); #1345 is tested with a health refresh and a real currency change; the #1371 migrations were checked on the live database on 16 Dec and Flo answers again"
         },
         {
           "id": "A04",
-          "checked": false,
-          "text": "A04 Capture a fictional-data browser baseline and document remaining gaps across desktop, mobile, English, Hebrew RTL and both themes."
+          "checked": true,
+          "text": "A04 Capture a fictional-data browser baseline and document remaining gaps across desktop, mobile, English, Hebrew RTL and both themes. — fixed in #1476 (c404c49); screenshots in `docs/design/SBX-1-baseline/`, gaps listed in the same document"
         },
         {
           "id": "B01",
-          "checked": false,
-          "text": "B01 Extend the current review page and shared safe review contract. Reuse the existing control family."
+          "checked": true,
+          "text": "B01 Extend the current review page and shared safe review contract. Reuse the existing control family. — fixed in #1476 (c404c49); `sandboxReviewContract.ts`"
         },
         {
           "id": "B02",
           "checked": false,
-          "text": "B02 Open the intended draft from Flo, sidebar and notifications. Verify scope after account changes and show pending counts."
+          "partial": true,
+          "text": "B02 Open the intended draft from Flo, sidebar and notifications. Verify scope after account changes and show pending counts. — partly done in #1476 (c404c49). Left: opening a draft from the sidebar and from notifications, and a test after an account change (opening from Flo and pending counts work)"
         },
         {
           "id": "B03",
           "checked": false,
-          "text": "B03 Show evidence, submitting app, company, date, currency, before and after, paid amount, liabilities and source freshness."
+          "partial": true,
+          "text": "B03 Show evidence, submitting app, company, date, currency, before and after, paid amount, liabilities and source freshness. — partly done in #1476 (c404c49). Left: naming the submitting app: the source is only \"assistant\" or \"person\""
         },
         {
           "id": "B04",
-          "checked": false,
-          "text": "B04 Separate ready items, missing information, probable duplicates, separate confirmations and completed items."
+          "checked": true,
+          "text": "B04 Separate ready items, missing information, probable duplicates, separate confirmations and completed items. — fixed in #1476 (c404c49); `sandboxReviewPlan.ts`"
         },
         {
           "id": "B05",
-          "checked": false,
-          "text": "B05 Add a typed bill proposal editor using the existing sandbox PUT route. Preserve untouched fields, original suggestions and source identity."
+          "checked": true,
+          "text": "B05 Add a typed bill proposal editor using the existing sandbox PUT route. Preserve untouched fields, original suggestions and source identity. — fixed in #1476 (c404c49); `SandboxStepEditor.tsx`"
         },
         {
           "id": "B06",
-          "checked": false,
-          "text": "B06 Support cancel, reload, keyboard editing, error recovery and unsaved input. Disable approval during pending edits."
+          "checked": true,
+          "text": "B06 Support cancel, reload, keyboard editing, error recovery and unsaved input. Disable approval during pending edits. — fixed in #1476 (c404c49); `sandbox-review-editor.test.tsx`, `e2e/sandbox-review-keyboard.spec.ts`"
         },
         {
           "id": "B07",
-          "checked": false,
-          "text": "B07 Rebuild the financial preview and affected dependencies on the server after edits. Require a fresh decision when effects change."
+          "checked": true,
+          "text": "B07 Rebuild the financial preview and affected dependencies on the server after edits. Require a fresh decision when effects change. — fixed in #1476 (c404c49); `sandboxRebuild.ts`"
         },
         {
           "id": "B08",
-          "checked": false,
-          "text": "B08 Wire up reorder with keyboard controls and dependency validation. Preserve existing drag-and-drop behavior."
+          "checked": true,
+          "text": "B08 Wire up reorder with keyboard controls and dependency validation. Preserve existing drag-and-drop behavior. — fixed in #1476 (c404c49); up/down buttons with server order checks (this screen had no drag-and-drop to keep)"
         },
         {
           "id": "B09",
           "checked": false,
-          "text": "B09 Provide bulk edits of any dimension (location, project, department, vehicle, client job or whatever the workspace defines) and category with one revision and atomic validation."
+          "partial": true,
+          "text": "B09 Provide bulk edits of any dimension (location, project, department, vehicle, client job or whatever the workspace defines) and category with one revision and atomic validation. — partly done in #1476 (c404c49). Left: bulk edit of workspace-defined dimensions; today it changes only project and category"
         },
         {
           "id": "B10",
-          "checked": false,
-          "text": "B10 Share one server selection algorithm between displayed counts and acceptance. Show implicit prerequisites and test transitive exclusions."
+          "checked": true,
+          "text": "B10 Share one server selection algorithm between displayed counts and acceptance. Show implicit prerequisites and test transitive exclusions. — fixed in #1476 (c404c49); one function for the counts and for acceptance, with a three-deep exclusion test"
         },
         {
           "id": "B11",
           "checked": false,
-          "text": "B11 Distinguish all ready in the draft, selected records and all filter matches across pages. Display record counts separately from internal steps."
+          "partial": true,
+          "text": "B11 Distinguish all ready in the draft, selected records and all filter matches across pages. Display record counts separately from internal steps. — partly done in #1476 (c404c49). Left: \"all filter matches across pages\" (all-ready, selected, and records vs steps are done)"
         },
         {
           "id": "B12",
-          "checked": false,
-          "text": "B12 Preserve human-only approval, separate high-risk confirmation, two-step verification, explicit rechecks and existing role restrictions."
+          "checked": true,
+          "text": "B12 Preserve human-only approval, separate high-risk confirmation, two-step verification, explicit rechecks and existing role restrictions. — fixed in #1476 (c404c49)"
         },
         {
           "id": "B13",
-          "checked": false,
-          "text": "B13 Provide remove selected, reject remaining, safe undo or correction, and receipts with accepted and skipped reasons."
+          "checked": true,
+          "text": "B13 Provide remove selected, reject remaining, safe undo or correction, and receipts with accepted and skipped reasons. — fixed in #1476 (c404c49)"
         },
         {
           "id": "B14",
-          "checked": false,
-          "text": "B14 Prove the five-location fixture with a duplicate exclusion and one dimension correction. Accept five bills in one action for $720 payable and $0 paid."
+          "checked": true,
+          "text": "B14 Prove the five-location fixture with a duplicate exclusion and one dimension correction. Accept five bills in one action for $720 payable and $0 paid. — fixed in #1476 (c404c49); five-location test on real PostgreSQL and in the browser"
         },
         {
           "id": "B15",
           "checked": false,
-          "text": "B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands."
+          "partial": true,
+          "text": "B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands. — partly done in #1476 (c404c49). Left: matching workflows, and a clear fallback for commands with no editor (bill, invoice and journal editors are done)"
         },
         {
           "id": "C01",
           "checked": false,
-          "text": "C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity."
+          "partial": true,
+          "text": "C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. Left: reports and balances still go through their Express routers inside the service."
         },
         {
           "id": "C02",
           "checked": false,
-          "text": "C02 Derive allowed operations from current command definitions, runtime role, grant, policy, plan and sandbox admission. Recheck every call."
+          "partial": true,
+          "text": "C02 Derive allowed operations from current command definitions, runtime role, grant, policy, plan and sandbox admission. Recheck every call. — partly done in #1500 (6e9c530): operations come from the command definitions, role, grant and sandbox admission, checked again on every call. Left: the plan."
         },
         {
           "id": "C03",
           "checked": false,
-          "text": "C03 Keep discovery, direct calls, batch calls, edits and replay consistent. Exclude prohibited operations from generated partner tools."
+          "partial": true,
+          "text": "C03 Keep discovery, direct calls, batch calls, edits and replay consistent. Exclude prohibited operations from generated partner tools. — partly done in #1500 (6e9c530): discovery, direct calls, batches, edits and replay agree (`agent-operations-boundary.test.ts`). Left: partner tools, which do not exist yet (section E)."
         },
         {
           "id": "C04",
@@ -2809,13 +2915,13 @@
         },
         {
           "id": "C06",
-          "checked": false,
-          "text": "C06 Partition cached reads by effective access and revision. Recheck permissions on hits and invalidate on revocation."
+          "checked": true,
+          "text": "C06 Partition cached reads by effective access and revision. Recheck permissions on hits and invalidate on revocation. — fixed in #1500 (6e9c530): the cache is split by person, client, policy, scope and books version; every hit checks access again, and a removed permission refuses it."
         },
         {
           "id": "C07",
-          "checked": false,
-          "text": "C07 Validate the same question through Flo and a test client. Preserve older clients until parity and migration are proven."
+          "checked": true,
+          "text": "C07 Validate the same question through Flo and a test client. Preserve older clients until parity and migration are proven. — fixed in #1500 (6e9c530): the same question through Flo and the test client gives the same amount and evidence; the old routes stay as thin adapters."
         },
         {
           "id": "D01",
@@ -3114,6 +3220,196 @@
           "text": "Q8 Format references for later: OFX/QFX bank files and multi-currency invoice/bill CSV layouts."
         }
       ]
+    },
+    {
+      "number": 1513,
+      "title": "Bugs left from the code audits, by topic (35 open)",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": [
+        {
+          "id": "LB-01",
+          "checked": false,
+          "text": "LB-01 [P1] If the bank transfer fails after the payment is saved, the bill shows paid and the supplier got nothing. Where: `paymentRoutes.ts:344`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-02",
+          "checked": false,
+          "text": "LB-02 [P1] Running a payout again after its payment was voided still sends the real transfer. Where: `paymentRoutes.ts:326`. How it moved: found 10 Dec (#1329 MA8) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-03",
+          "checked": false,
+          "text": "LB-03 [P3] A payout uses US dollars when the books have no currency. It should refuse. Where: `paymentRoutes.ts:202,246`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-04",
+          "checked": false,
+          "text": "LB-04 [P1] Stripe notices about payouts and disconnects: the shared secret works, but older per-connection addresses stop working once it is set, and `payout.paid` still needs its setting. Where: `inboundWebhookGateway.ts:268`. How it moved: found 10 Dec, partly fixed in #1358 (#1321 W1) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-05",
+          "checked": false,
+          "text": "LB-05 [P2] Two open checkout tabs can start two subscriptions; the second replaces the first and adds credits twice. Where: `stripeWebhookRoutes.ts:74-94`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-06",
+          "checked": false,
+          "text": "LB-06 [P3] A Stripe price is matched to a plan with a fixed ×100 and no currency check. Where: `subscriptionLifecycleService.ts:53`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-07",
+          "checked": false,
+          "text": "LB-07 [P3] Any member, a viewer too, can use up shared credits and picks the amount. Only a monthly cap per person was added. Where: `billingCompute.ts:54`. How it moved: found 29 Nov, partly fixed, re-opened 16 Dec (#1081 PR-021) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-08",
+          "checked": false,
+          "text": "LB-08 [P3] Two charges at the same moment can lose one in the usage counter. Where: `usageBilling.ts:63`. How it moved: found 10 Dec (#1329 UB1) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-09",
+          "checked": false,
+          "text": "LB-09 [P3] The first bank sync gives up for good above 100,000 entries. Where: `plaidRoutes.ts:213`. How it moved: found 10 Dec (#1324 PL1) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-10",
+          "checked": false,
+          "text": "LB-10 [P3] Bank sync uses US dollars when the books have no currency. Where: `plaidRoutes.ts:114,364`, `plaidWebhookRoutes.ts:94`, `plaidIngest.ts:103`. How it moved: found 10 Dec (#1332 PL1) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-11",
+          "checked": false,
+          "text": "LB-11 [P3] A bank notice key that Plaid has retired keeps working until the server restarts. Where: `plaidWebhookRoutes.ts:20`. How it moved: found 10 Dec (#1332 PL2) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-12",
+          "checked": false,
+          "text": "LB-12 [P3] The MT940 bank-file reader always multiplies by 100 and ignores the currency. No screen uses it yet. Where: `mt940Parser.ts:89`. How it moved: found 10 Dec (#1322 MT1) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-13",
+          "checked": false,
+          "text": "LB-13 [P2] Totals and filters still fall back to US dollars when no home currency is passed. Where: `txFilters.ts:112,157`. How it moved: CUR-1, partly fixed in #1366 (#1081 CUR-1) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-14",
+          "checked": false,
+          "text": "LB-14 [P2] Work through the remaining money spots screen by screen until the count is 0, on the yen and dinar test books too. Today: 795 (291 dollar fallbacks, 288 with no currency, 152 fixed ×100, 64 fixed two decimals). Where: `currency-baseline.json`. How it moved: started 29 Nov at a higher count; 834 on 16 Dec (#1081) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-15",
+          "checked": false,
+          "text": "LB-15 [P3] Then make the currency a required part of the money helpers. Where: `src/lib`. How it moved: waits for LB-14 (#1081) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-16",
+          "checked": false,
+          "text": "LB-16 [P2] CSV files from four screens still assume two decimals: register, chart of accounts, closing check and saved queries. The pivot sheet is fixed. Where: `TransactionGridToolbar.tsx:39`, `ChartOfAccountsView.tsx:179`, `ClosingBalanceCheck.tsx:96`, `QueryView.tsx:127`. How it moved: found 29 Nov, partly fixed in #1094, re-opened 16 Dec (#1081 PR-053) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-17",
+          "checked": false,
+          "text": "LB-17 [P2] The cash-flow forecast divides by 100, so yen and dinar books show wrong figures. Where: `strategicEngine.ts:444`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-048) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-18",
+          "checked": false,
+          "text": "LB-18 [P3] Four smart tools print amounts with \"$\" and two decimals in every book. Where: `number-explainer.ts:73`, `saas-unit-economics.ts:129`, `customer-churn.ts:125`, `find-my-error.ts:39`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-059) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-19",
+          "checked": false,
+          "text": "LB-19 [P1] The payroll file import reads US-dollar files as the books' own currency. Where: `payrollProviderImport.ts:115`. How it moved: found 10 Dec (#1324 PY1) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-20",
+          "checked": false,
+          "text": "LB-20 [P3] A filed US sales-tax return is stored with the books' currency although its figures are dollars. Where: `taxReturnService.ts:206`. How it moved: found 10 Dec (#1329 MA3) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-21",
+          "checked": false,
+          "text": "LB-21 [P2] A stocked item can still be switched to a service from its card while there is stock. Where: `inventoryItems.ts:76`. How it moved: found 10 Dec, half fixed in #1358, re-opened 16 Dec (#1322 IT1) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-22",
+          "checked": false,
+          "text": "LB-22 [P3] Delete an imported customer and import again: the row is skipped as \"already linked\". Where: `recordImportService.ts:239`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-23",
+          "checked": false,
+          "text": "LB-23 [P2] Merging accounts and renaming tags save in several separate steps, so a failure can leave them half done. Where: `accountMergeService.ts:58,160`, `tagService.ts:90`. How it moved: found 29 Nov, partly fixed, re-opened 16 Dec (#1081 PR-023) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-24",
+          "checked": false,
+          "text": "LB-24 [P2] The 1099 total uses the bill date when a payment date is missing, and matches suppliers by part of the name. Where: `compliance-1099.ts:82,95`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-049) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-25",
+          "checked": false,
+          "text": "LB-25 [P3] Old payment-posting code that no screen uses is still there. Remove it. Where: `paymentPosting.ts`. How it moved: found 29 Nov (#1081 PR-011) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-26",
+          "checked": false,
+          "text": "LB-26 [P3] The consolidation screen checks one company at a time, so every healthy transfer shows \"1 discrepancy\". Where: `Consolidation.tsx:32`. How it moved: found 10 Dec (#1329 MA7) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-27",
+          "checked": false,
+          "text": "LB-27 [P2] Changing a supplier's bank details keeps no \"before\" value, writes the full number in the log and alerts nobody. Where: `vendors.ts:141`. How it moved: found 29 Nov, partly fixed, re-opened 16 Dec (#1081 PR-031) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-28",
+          "checked": false,
+          "text": "LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-020) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-29",
+          "checked": false,
+          "text": "LB-29 [P2] When someone deletes their account, approvals they had handed to others keep working. Where: `accountDeletionService.ts`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-037) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-30",
+          "checked": false,
+          "text": "LB-30 [P3] Some error answers still show internal wording, on public links too. Where: `serverKit.ts:213`, `customerPortalRoutes.ts:44`, `estimateSignRoutes.ts:20`, `invitePublicRoutes.ts:88`. How it moved: found 29 Nov, partly fixed, re-opened 16 Dec (#1081 PR-019) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-31",
+          "checked": false,
+          "text": "LB-31 [P3] The tax-rate lookup still shows whether a workspace exists, by its wording. Where: `externalDataRoutes.ts:140`. How it moved: found 10 Dec, half fixed in #1358, re-opened 16 Dec (#1321 W10) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-32",
+          "checked": false,
+          "text": "LB-32 [P3] Junk reports can fill the browser-security log and hide real ones. Where: `cspViolations.ts:123`. How it moved: found 10 Dec (#1324 CSP1) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-33",
+          "checked": false,
+          "text": "LB-33 [P3] The sign-in limit table is never cleaned, and every new visitor adds a row. Where: `sharedRateLimiter.ts`. How it moved: found 10 Dec (#1324 RL1) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-34",
+          "checked": false,
+          "text": "LB-34 [P3] The nightly test report calls a test \"broken\" when it passed on a second try. Where: `flakyReport.ts`. How it moved: found 10 Dec (#1332 FL1) → checked 22 Dec, still open."
+        },
+        {
+          "id": "LB-35",
+          "checked": false,
+          "text": "LB-35 [P3] One security note still asks for a review that has been done. Where: `authz-reviewed-coverage.json:9236`. How it moved: found 10 Dec (#1325) → checked 22 Dec, still open."
+        }
+      ]
+    },
+    {
+      "number": 1514,
+      "title": "Goal, launch steps and topics: start here",
+      "state": "open",
+      "owner": "unassigned",
+      "checkboxes": []
     }
   ],
   "refs": {
@@ -3249,6 +3545,10 @@
       "type": "pr",
       "state": "merged"
     },
+    "1423": {
+      "type": "issue",
+      "state": "open"
+    },
     "1444": {
       "type": "pr",
       "state": "merged"
@@ -3258,6 +3558,22 @@
       "state": "merged"
     },
     "1467": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1470": {
+      "type": "issue",
+      "state": "open"
+    },
+    "1473": {
+      "type": "pr",
+      "state": "open"
+    },
+    "1493": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1511": {
       "type": "pr",
       "state": "merged"
     }

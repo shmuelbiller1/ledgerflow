@@ -253,7 +253,7 @@ function Scoped() {
       {!editing && canEdit && target !== 'books' && <button ref={editButton} type="button" onClick={() => edit(target)} className="min-h-11 border rounded px-3 text-sm">Edit this label&apos;s branding</button>}
       {!editing && canEdit && (
         <div className="flex flex-wrap gap-2 items-end">
-          <label className="min-w-0 text-sm">Another label:value key<input value={newLabel} onChange={e => setNewLabel(e.target.value)} placeholder="property:A/C1 or costCentre:EU" className={['input-field', field].filter(Boolean).join(' ')} /></label>
+          <label className="min-w-0 text-sm">Another label:value key<input value={newLabel} onChange={e => setNewLabel(e.target.value)} placeholder="brand:North or costCentre:EU" className={['input-field', field].filter(Boolean).join(' ')} /></label>
           <button type="button" onClick={addLabel} className="min-h-11 border rounded px-3 text-sm">Edit label branding</button>
         </div>
       )}

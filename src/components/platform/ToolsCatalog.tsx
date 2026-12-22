@@ -153,9 +153,9 @@ export default function ToolsCatalog({ isEmbedded }: { isEmbedded?: boolean } = 
   // Determine relevance based on businessType. This is a simple heuristic for sorting.
   const isRelevant = (toolId: string) => {
     if (businessType === 'saas' && toolId.includes('saas')) return true;
-    if (businessType === 'ecommerce' && toolId.includes('inventory')) return true;
-    if (businessType === 'real-estate' && toolId.includes('property')) return true;
-    if (businessType === 'freelance' && toolId.includes('1099')) return true;
+    if (['retail', 'multi_brand_ecommerce', 'regional_distributor'].includes(businessType) && toolId.includes('inventory')) return true;
+    if (businessType === 'realestate' && toolId.includes('property')) return true;
+    if (['creative', 'software_agency'].includes(businessType) && toolId.includes('1099')) return true;
     return false; // Default: not boosted
   };
 

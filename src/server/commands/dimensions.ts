@@ -283,7 +283,7 @@ export const dimensionNodeCommand: CommandDefinition<typeof dimensionNodeInput, 
   risk: 'normal',
   describe: {
     sentence: 'Save one value of a workspace label, or change its name, aliases, parent or status; do not use it to move or relabel transactions that already carry the value.',
-    example: { node: { id: 'P1', dimensionId: 'property', description: '123 Ocean Ave Maint' } },
+    example: { node: { id: 'V12', dimensionId: 'vehicle', description: 'Delivery van 12' } },
     refusals: [
       { code: 'INVALID_INPUT', when: 'The value has no code or axis, or the change names fields the label does not have.', next: 'Send the whole value, or only the fields a label carries.' },
       { code: 'DUPLICATE_RECORD', when: 'The chosen code is already in use on a create-only request.', next: 'Reload the values or choose another code.' },
@@ -325,8 +325,8 @@ export const dimensionAxesCommand: CommandDefinition<typeof dimensionAxesInput, 
   inverse() { return null; },
   risk: 'normal',
   describe: {
-    sentence: 'Replace the list of labels the workspace groups by (property, class, location, …); existing values and the transactions that carry them are untouched.',
-    example: { dimensions: [{ id: 'property', name: 'Property' }, { id: 'class', name: 'Class' }] },
+    sentence: 'Replace the list of labels the workspace groups by (project, class, location, …); existing values and the transactions that carry them are untouched.',
+    example: { dimensions: [{ id: 'brand', name: 'Brand' }, { id: 'class', name: 'Class' }] },
     refusals: [
       { code: 'CONFLICT', when: 'A label id appears twice in the list.', next: 'Send one entry per label.' },
       workspaceClosed,
@@ -403,7 +403,7 @@ export const dimensionNodesMigrateCommand: CommandDefinition<typeof dimensionNod
   risk: 'normal',
   describe: {
     sentence: 'Move a legacy label tree off the workspace row and into the dimensionNodes collection, clearing the old field in the same transaction; do not use it to add a new value, which workspace.dimensionnode does.',
-    example: { nodes: [{ id: 'n1', dimensionId: 'property', description: 'North tower' }] },
+    example: { nodes: [{ id: 'n1', dimensionId: 'region', description: 'North' }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A label has no axis, or more than 450 arrive at once.', next: 'Send the tree in chunks of at most 450 labels, each with its axis.' },
       workspaceClosed,
@@ -460,7 +460,7 @@ export const dimensionNodesCommand: CommandDefinition<typeof dimensionNodesInput
   risk: 'normal',
   describe: {
     sentence: 'Save a batch of label values the workspace groups by (at most 450 at once); do not use it to move a legacy tree off the workspace row, which workspace.dimensionnodesmigrate does.',
-    example: { nodes: [{ id: 'n1', dimensionId: 'property', description: 'North tower' }] },
+    example: { nodes: [{ id: 'n1', dimensionId: 'client_job', description: 'Spring campaign' }] },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A value has no axis or no code, or more than 450 arrive at once.', next: 'Send at most 450 values, each with its axis and its code.' },
       { code: 'ROLE_REQUIRED', when: 'The caller is a viewer.', next: 'Ask an owner, accountant or bookkeeper to save the values.' },

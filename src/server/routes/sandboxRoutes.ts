@@ -3,26 +3,17 @@ import { id200, z } from '../../lib/validation';
 import { assistantAuthenticate, assistantClaims, issueAssistantToken } from '../auth/assistantToken';
 import { requestUser } from '../auth/requestUser';
 import { openSandbox, previewSandboxSelection, reviewSandbox, undoSandboxStep } from '../commands/sandboxReview';
-import { stepRisk } from '../commands/sandboxStepCommands';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
-import { requireBookCurrency } from '../../lib/bookCurrency';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { listOpenSandboxes, ownsOpenSandbox } from '../db/pg/sandboxReviewStore';
-import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
-import { answerCents, calculate, explainNumberInput, getRecord, listRecords, readBooksQuestion, runReportInput, searchRecords } from '../services/sandboxTools';
-import { defaultAssistantTools, draftableCommands, findAssistantCommands } from '../services/assistantCatalog';
-import { ASSISTANT_READ_TOOL_NAMES, accountMergePreviewInput, findCommandInput, listProposalsInput, lookupUsSalesTaxInput, planMyDayInput, reportSchedulePreviewInput, previewProposalInput, rememberedChoicesInput } from '../services/assistantToolDefinitions';
-import { AccountMergeError, previewAccountMerge } from '../services/accountMergeService';
-import { ScheduledReportError, previewSchedule } from '../services/scheduledReportService';
-import { lookupUsSalesTaxFor } from '../services/usTaxLive';
-import { lookupUsSalesTaxForTool } from '../services/customerTaxAddress';
-import { planMyDay } from '../services/floDayPlan';
-import { formatTzDate } from '../utils/formatTzDate';
+import { roleInWorkspace } from '../middleware/requireLedgerWriter';
+import { getRecord, listRecords } from '../services/sandboxTools';
+import { defaultAssistantTools, draftableCommands } from '../services/assistantCatalog';
+import { ASSISTANT_READ_TOOL_NAMES, configuredAssistantWorldScope, executeAgentRead, stepRisk } from '../services/agentOperations';
 import { memoryCostRange } from '../services/conversationMemory';
 import { countMessages, exportMessages, MEMORY_RETENTION_DAYS, readMemorySettings } from '../services/conversationStore';
-import { listRemembered, suggestFor, suggestionFrom } from '../services/rememberedDecisions';
-import { storedSandboxProposal } from '../services/storedSandboxProposal';
-import { sandboxToolCache, type ToolCache } from '../services/assistantReadCache';
+import { listRemembered, suggestionFrom } from '../services/rememberedDecisions';
+import type { ToolCache } from '../services/assistantReadCache';
 import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
 import { createBalanceRouter } from './balanceRoutes';
 import { createReportRouter } from './reportRoutes';
@@ -162,15 +153,6 @@ function boundRouters(live: Firestore, books: Firestore) {
   return { reports: createReportRouter(live, books), balances: createBalanceRouter(live, books) };
 }
 
-function configuredAssistantWorldScope(workspace: Record<string, unknown>): string | undefined {
-  const value = workspace.assistantWorldScope;
-  if (value === undefined || value === null) return undefined;
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new CommandRefusal('The assistant world boundary is invalid. Ask a workspace owner to correct it.', 403, 'ASSISTANT_WORLD_SCOPE');
-  }
-  return value.trim();
-}
-
 function toolRoutes(router: express.Router, live: Firestore) {
   // Reports and balances with the sandbox applied: the same routers, bound to the sandbox handle.
   for (const source of ['reports', 'balances'] as const) {
@@ -232,141 +214,19 @@ function toolRoutes(router: express.Router, live: Firestore) {
 type ReadableSandbox = Awaited<ReturnType<typeof readableSandbox>>;
 
 /**
- * Sends `req` through a bound router and returns what it answered instead of sending it, so the
- * caller can cache it or hand it to the model. `req` and `res.json` are put back afterwards.
- */
-function captured(router: express.Router, req: express.Request, res: express.Response, method: string, url: string, body?: unknown) {
-  const saved = { method: req.method, url: req.url, body: req.body, baseUrl: req.baseUrl, json: res.json };
-  return new Promise<{ status: number; body: unknown }>(resolve => {
-    res.json = ((payload: unknown) => { resolve({ status: res.statusCode || 200, body: payload }); return res; }) as typeof res.json;
-    dispatch(router, req, res, method, url, body);
-  }).finally(() => {
-    Object.assign(req, { method: saved.method, url: saved.url, body: saved.body, baseUrl: saved.baseUrl });
-    res.json = saved.json;
-    res.statusCode = 200;
-  });
-}
-
-/**
- * One read tool on the sandbox handle, answered as `{ status, body }`. Shared by the assistant's tool
- * door and the server-side assistant turn. Reports, explain, ask_books and search go through the
- * SBX-2 read cache (services/assistantReadCache.ts): served only while the books are at the same
- * version, never across workspaces or sandboxes, and refusals are never cached.
+ * Router adapter for the one read-operation service. HTTP validation and the response mapping stay
+ * here; the service receives the verified caller and book handle explicitly and owns the operation
+ * catalog, permissions and response shaping.
  */
 export async function runReadTool(live: Firestore, req: express.Request, res: express.Response, sandbox: ReadableSandbox,
   tool: string, input: Record<string, unknown>, cache?: ToolCache,
   policy: 'sandbox' | 'live-assistant' = 'sandbox'): Promise<{ status: number; body: unknown; cached: boolean }> {
+  void res;
   const { books, workspaceId, workspace, sandboxId, user } = sandbox;
-  const binding = { id: sandboxId, workspaceId, personId: user.uid };
-  const routers = () => boundRouters(live, books);
-  const ok = (body: unknown) => ({ status: 200, body });
-  const worldScope = policy === 'live-assistant' ? configuredAssistantWorldScope(workspace) : undefined;
-  if (worldScope && !['list_records', 'get_record', 'search_records', 'calculate'].includes(tool)) {
-    // Enforce before cache lookup: a prior unscoped cached report must never survive a scope change.
-    throw new CommandRefusal('This assistant is limited to one world; this read tool cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE');
-  }
-  const effectiveCache = cache ?? sandboxToolCache(live.pool, sandbox, 'http', { timeZone: workspace.timezone, worldScope });
-  const compute = async (): Promise<{ status: number; body: unknown }> => {
-    switch (tool) {
-      case 'list_records': return ok(await listRecords(books, workspaceId, input, policy, worldScope));
-      case 'get_record': return ok(await getRecord(books, workspaceId, input, policy, worldScope));
-      case 'search_records': return ok(await searchRecords(books, workspaceId, input, policy, worldScope));
-      case 'calculate': return ok(calculate(input));
-      case 'list_proposals': {
-        parse(listProposalsInput, input);
-        return ok({ proposals: [await storedSandboxProposal(live.pool, binding, false)] });
-      }
-      case 'preview_proposal': {
-        const { proposalId } = parse(previewProposalInput, input);
-        if (proposalId !== sandboxId) throw new CommandRefusal('This proposal belongs to another sandbox', 403, 'ASSISTANT_SANDBOX_MISMATCH');
-        return ok({ proposal: await storedSandboxProposal(live.pool, binding, true) });
-      }
-      case 'remembered_choices': {
-        // SBX-2 Part 3: not cached (CACHEABLE_TOOLS); remembered decisions are outside the books version
-        const body = parse(rememberedChoicesInput, input);
-        return ok({ suggestions: suggestFor(body.command, body.input, await listRemembered(live.pool, workspaceId)) });
-      }
-      case 'lookup_us_sales_tax': {
-        // not cached by the books cache: the tax service keeps its own shared cache
-        // FLO-6: by customer, the address is read here in these books, never typed by the model
-        return ok(await lookupUsSalesTaxForTool(books, workspaceId, parse(lookupUsSalesTaxInput, input), q => lookupUsSalesTaxFor(q, user.uid)));
-      }
-      case 'plan_my_day': {
-        parse(planMyDayInput, input);
-        // Fail closed on unknown or malformed roles: bank lines are for the established ledger-writer roles.
-        // today in the workspace's own time zone, never a date the model makes up
-        return ok(await planMyDay(books, workspaceId, formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC'),
-          requireBookCurrency(workspace), { bankLines: LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, user.uid)) }));
-      }
-      case 'find_command': {
-        const { words, limit } = parse(findCommandInput, input);
-        const commands = draftableCommands(workspace, user, assistantClaims(req)?.role);
-        return ok({ matches: findAssistantCommands(commands, words, limit) });
-      }
-      case 'run_report': {
-        const { report, source, params } = parse(runReportInput, input);
-        const search = new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]));
-        search.set('workspaceId', workspaceId);
-        // chosen by comparison, never by looking up a caller-supplied name on an object
-        const bound = routers();
-        let selectedRouter: express.Router;
-        if (source === 'reports') selectedRouter = bound.reports;
-        else if (source === 'balances') selectedRouter = bound.balances;
-        else throw new CommandRefusal('Unknown report source', 404, 'REPORT_SOURCE_NOT_FOUND');
-        return captured(selectedRouter, req, res, 'GET', `/${report}?${search.toString()}`);
-      }
-      case 'explain_number': {
-        const explain = parse(explainNumberInput, input);
-        return captured(routers().reports, req, res, 'POST', '/explain', { ...explain, workspaceId });
-      }
-      case 'ask_books': {
-        const { question, reading, today } = await readBooksQuestion(books, workspaceId, workspace, input);
-        if (!reading.filter) return ok({ question, today, reading, answer: null });
-        const { accountIds, startDate, endDate, label, labels } = reading.filter;
-        // RCC-1: every label the question named, as one filter (askBooks.ts `labels`), or its one plain value
-        const body = { workspaceId, accountIds, startDate, endDate, ...(labels ? { labels } : label ? { labelDimension: label.dimensionId, labelValue: label.value } : {}) };
-        const explained = await captured(routers().reports, req, res, 'POST', '/explain', body);
-        const explanation = explained.body as { totalCents?: number } | undefined;
-        return typeof explanation?.totalCents === 'number'
-          ? ok({ question, today, reading, answer: { ...explanation, answerCents: answerCents(explanation.totalCents, reading.sense), sense: reading.sense } })
-          : explained;
-      }
-      case 'account_mergepreview': {
-        // FLO-15 read tool: the read-only preview of account.merge (never a draft step). The service
-        // enforces the owner/accountant role and refuses a merge that would touch a closed period, so a
-        // refusal is surfaced as a CommandRefusal instead of a raw service error.
-        const { fromId, intoId } = parse(accountMergePreviewInput, input);
-        try {
-          return ok(await previewAccountMerge(books, { workspaceId, uid: user.uid, email: user.email, fromId, intoId }));
-        } catch (err) {
-          if (err instanceof AccountMergeError) throw new CommandRefusal(err.message, err.status, 'ACCOUNT_MERGE_PREVIEW_REFUSED', err.details);
-          throw err;
-        }
-      }
-      case 'reportschedule_preview': {
-        // FLO-15 read tool: the read-only preview of reportschedule.preview. The schema already restricts
-        // report/frequency to the valid values; the service validates again and refuses a missing workspace.
-        // Only the period, subject and attachment names are returned: the rendered email body is report
-        // content the books tools already expose, and omitting it keeps the tool result bounded.
-        const { report, frequency } = parse(reportSchedulePreviewInput, input);
-        try {
-          const preview = await previewSchedule(books, { workspaceId, report, frequency });
-          return ok({ period: preview.period, subject: preview.subject, attachments: preview.attachments });
-        } catch (err) {
-          if (err instanceof ScheduledReportError) throw new CommandRefusal(err.message, err.status, 'REPORT_SCHEDULE_PREVIEW_REFUSED');
-          throw err;
-        }
-      }
-      default: throw new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND');
-    }
-  };
-  const cacheInput = worldScope ? { ...input, __assistantWorldScope: worldScope } : input;
-  const { value, hit } = await effectiveCache.read(tool, cacheInput, async () => {
-    const result = await compute();
-    return { value: result, cache: result.status === 200 };
+  const caller = { user, workspaceId, workspace, policy, issuedRole: assistantClaims(req)?.role };
+  return executeAgentRead(caller, { live, books, workspaceId, sandboxId }, tool, input, {
+    cache, namespace: 'http', timeZone: workspace.timezone,
   });
-  const { status, body } = value as { status: number; body: unknown };
-  return { status, body, cached: hit };
 }
 
 /** Drafting routes, shared by both principals: the person may also draft by hand. */

@@ -28,7 +28,7 @@ import { PLANS } from '../lib/plans';
 const commands = stepCommandNames().map(stepCommand);
 const owners = commands.filter(c => c.roles.some(r => r === 'owner'));
 const names = (tools: ReturnType<typeof assistantToolsFor>) => tools[0].functionDeclarations.map(t => t.name);
-const scope = { workspaceId: 'w1', sandboxId: 's1' };
+const scope = { workspaceId: 'w1', sandboxId: 's1', client: 'turn', principalId: 'u1', effectivePolicy: 'sandbox:owner:owner', sourceScope: 'books' };
 
 describe('Part 5: about 25 tools by the question’s area, and find_command for the rest', () => {
   test('every command the assistant may draft can be reached through find_command', () => {
@@ -489,7 +489,7 @@ describe('SBX-2 cache invalidation and the assistant turn (PostgreSQL)', { skip:
 
   test('a draft step in the sandbox invalidates the sandbox’s cached answers', async t => {
     const a = await setup(t);
-    const cache = sandboxToolCache(live.pool, { workspaceId: a.workspaceId, sandboxId: a.sandboxId }, 'turn', { cache: new ReadCache() });
+    const cache = sandboxToolCache(live.pool, { workspaceId: a.workspaceId, sandboxId: a.sandboxId }, 'turn', { cache: new ReadCache(), client: 'turn', principalId: a.owner, effectivePolicy: 'sandbox:owner:owner', sourceScope: 'books' });
     let runs = 0;
     const read = () => cache.read('search_records', { text: 'Zed' }, async () => ({ value: ++runs }));
     await read();

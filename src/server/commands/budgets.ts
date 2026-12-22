@@ -1,9 +1,10 @@
 import { recordId, nonnegativeSafeInteger, trimmedId200, trimmedLabel120, z } from '../../lib/validation';
 
 import { HttpError } from '../auth/requestUser';
-import type { CommandContext, CommandDefinition } from './types';
+import { WRITERS, type CommandContext, type CommandDefinition } from './types';
+import { assertMayEditBudgets } from './budgetEditors';
 
-const writerNeededForPlan = { code: 'ROLE_REQUIRED', when: 'The caller is not the workspace owner.', next: 'Ask the owner to change the plan.' };
+const writerNeededForPlan = { code: 'ROLE_REQUIRED', when: 'The caller is a viewer, or an accountant or bookkeeper the owner has not allowed to edit budgets.', next: 'Ask an owner to change the plan, or to allow accountants and bookkeepers on the Budgets screen.' };
 
 /**
  * A budget line: the amount a person plans to spend on one account in one cycle.
@@ -20,16 +21,14 @@ const writerNeededForPlan = { code: 'ROLE_REQUIRED', when: 'The caller is not th
  * or moves a figure in any report. The comparison a report makes between plan and actual is computed from the budget
  * rows and the postings, and this command only ever touches the first — the sentence the screen already told people.
  *
- * A viewer may read the objectives and not change them, which is the rule the button was hidden by; the refusal is
- * the server's now, so hiding the button is a courtesy rather than the guard.
+ * A viewer may read the objectives and not change them. Accountants and bookkeepers may change them only when an owner
+ * allowed it (`budgetEditors` on the workspace, `lib/budgetEditors.ts`); the runner checks the role, the handler checks
+ * the owner's choice against the workspace as it is at commit, and hiding the button is a courtesy.
  */
 const idSchema = recordId;
 
 const PERIODS = ['monthly', 'quarterly', 'yearly'] as const;
 const TARGET_TYPES = ['account', 'label'] as const;
-/** Roles that may change a plan: everyone who keeps the books, and not a viewer. */
-const ROLES = ['owner'] as const;
-
 export const budgetSaveInput = z.object({
   /** present when an existing objective is changed; absent when a new one is written */
   id: idSchema.optional(),
@@ -62,8 +61,9 @@ function metadataWithLabel(existing: Record<string, unknown> | undefined, label:
 export const budgetSaveCommand: CommandDefinition<typeof budgetSaveInput, BudgetSaveResult> = {
   name: 'budget.save', apiKeyScope: 'write:ledger',
   input: budgetSaveInput,
-  roles: ROLES,
+  roles: WRITERS,
   async handler(ctx: CommandContext, tx, input: SaveInput) {
+    assertMayEditBudgets(ctx);
     const now = new Date().toISOString();
     const row = {
       targetId: input.targetId,
@@ -90,6 +90,7 @@ export const budgetSaveCommand: CommandDefinition<typeof budgetSaveInput, Budget
     return { id: input.id, targetId: input.targetId, amountCents: input.amountCents, period: input.period, created: false };
   },
   async preview(ctx: CommandContext, input: SaveInput) {
+    assertMayEditBudgets(ctx);
     if (input.id) {
       const snapshot = await ctx.db.collection('budgets').doc(input.id).get();
       const existing = snapshot.data() as BudgetRow | undefined;
@@ -127,8 +128,9 @@ export const budgetSaveCommand: CommandDefinition<typeof budgetSaveInput, Budget
 export const budgetDeleteCommand: CommandDefinition<typeof budgetDeleteInput, { id: string; targetId?: string }> = {
   name: 'budget.delete', apiKeyScope: 'write:ledger',
   input: budgetDeleteInput,
-  roles: ROLES,
+  roles: WRITERS,
   async handler(ctx: CommandContext, tx, input: DeleteInput) {
+    assertMayEditBudgets(ctx);
     const ref = ctx.db.collection('budgets').doc(input.id);
     const snapshot = await tx.get(ref);
     const existing = snapshot.data() as BudgetRow | undefined;
@@ -139,6 +141,7 @@ export const budgetDeleteCommand: CommandDefinition<typeof budgetDeleteInput, { 
     return { id: input.id, targetId: typeof existing.targetId === 'string' ? existing.targetId : undefined };
   },
   async preview(ctx: CommandContext, input: DeleteInput) {
+    assertMayEditBudgets(ctx);
     const snapshot = await ctx.db.collection('budgets').doc(input.id).get();
     const existing = snapshot.data() as BudgetRow | undefined;
     if (!snapshot.exists || existing?.workspaceId !== ctx.workspaceId) {

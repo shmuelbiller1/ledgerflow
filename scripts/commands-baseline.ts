@@ -73,8 +73,16 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   // execution-keyed identity (a repeated report answers the case it already opened) and every admin read of
   // what they store writes its own access-log line. The routes that call them are covered by
   // src/tests/flo-quality-routes.test.ts.
+  //
+  // `startEvidenceIntakeRun` and `cancelAgentRun` are the Section D workflow door
+  // (src/server/services/agentRuns.ts). They write only the private queue and run-progress records, never
+  // a ledger, bank or document record: the worker later runs `bill.create` and `document.save` through
+  // `runRegisteredCommand` with the starter's identity and live authorization. The queue needs its own
+  // commit-time key and lease fencing, not a book-command transaction. Their routes are covered by
+  // src/tests/section-d-evidence-intake-worker.test.ts.
   const commandRunners = new Set(['executeCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
-    'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome']);
+    'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome',
+    'startEvidenceIntakeRun', 'cancelAgentRun']);
   const visit = (child: ts.Node) => {
     if (ts.isCallExpression(child) && commandRunners.has(callName(child) || '')) found = true;
     if (!found) ts.forEachChild(child, visit);
