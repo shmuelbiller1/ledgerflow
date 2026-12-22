@@ -354,11 +354,11 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
     const allowed = ['projectId', 'accountId'];
     const keys = Object.keys(patch).filter(key => (patch as Record<string, unknown>)[key] !== undefined);
     if (keys.length === 0 || keys.some(key => !allowed.includes(key))) {
-      throw new CommandRefusal('Choose a property or category to change', 400, 'SANDBOX_EDIT_FIELDS', { allowed });
+      throw new CommandRefusal('Choose a project or category to change', 400, 'SANDBOX_EDIT_FIELDS', { allowed });
     }
     if (patch.projectId && patch.projectId.trim()) {
       const found = await batch.runner.query(`select id from ${db.tableSource('projects')} where workspace_id = $1 and id = $2`, [actor.workspaceId, patch.projectId.trim()]);
-      if (found.rowCount !== 1) throw new CommandRefusal('Choose a property in these books', 409, 'SANDBOX_LINK_NOT_FOUND', { field: 'projectId' });
+      if (found.rowCount !== 1) throw new CommandRefusal('Choose a project in these books', 409, 'SANDBOX_LINK_NOT_FOUND', { field: 'projectId' });
     }
     if (patch.accountId && patch.accountId.trim()) {
       const found = await batch.runner.query(`select id from ${db.tableSource('chartAccounts')} where workspace_id = $1 and id = $2`, [actor.workspaceId, patch.accountId.trim()]);
@@ -367,7 +367,7 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
     const previous = new Map<string, unknown>();
     const edited = active.map(step => {
       if (!ids.has(step.id)) return step;
-      if (step.command !== 'bill.create') throw new CommandRefusal('Bulk property and category edits apply to proposed bills only', 409, 'SANDBOX_EDIT_UNSUPPORTED', { stepId: step.id });
+      if (step.command !== 'bill.create') throw new CommandRefusal('Bulk project and category edits apply to proposed bills only', 409, 'SANDBOX_EDIT_UNSUPPORTED', { stepId: step.id });
       const next = withBillFields(step.input, patch);
       assertEditableInput(step, next);
       previous.set(step.id, step.input);
