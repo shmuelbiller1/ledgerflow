@@ -78,7 +78,7 @@ test('chat opens a sandbox, sends a turn to the real endpoint and links its draf
   assert.equal(screen.queryByText(/gpt-6-luna|quick|thorough/), null);
   fireEvent.click(screen.getByRole('button', { name: 'Assistant drafts' }));
   assert.equal(useUIStore.getState().activeTab, 'sandbox-review');
-  assert.equal(sessionStorage.getItem('lf_assistant_review_component-workspace'), 'draft-1');
+  assert.equal(sessionStorage.getItem('lf_assistant_review_component-workspace_test-user'), 'draft-1');
 });
 
 test('a failed answer stays visible and warns to check the draft before retrying', async () => {

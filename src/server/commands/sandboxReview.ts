@@ -88,10 +88,11 @@ function person(req: Request, options: { allowAgentGrant?: boolean } = {}): Requ
 /**
  * Section E: a partner grant may only draft one bill proposal into the person's sandbox. It can
  * never accept, edit, reorder, reject or undo, even in its own sandbox. The live grant is checked
- * again here so a revoked grant cannot finish a draft started just before revocation.
+ * again here so a revoked grant cannot finish a draft started just before revocation. Returns the app's
+ * name from that grant, never from the request, so the review can say who sent the step.
  */
-async function assertPartnerMayDo(user: RequestUser, sandboxId: string, intent: SandboxReviewIntent, db: Firestore, workspaceId: string): Promise<void> {
-  if (!user.agentGrantId) return;
+async function assertPartnerMayDo(user: RequestUser, intent: SandboxReviewIntent, db: Firestore, workspaceId: string): Promise<string | undefined> {
+  if (!user.agentGrantId) return undefined;
   if (intent.kind !== 'add' || intent.command !== 'bill.create') {
     throw new CommandRefusal('A partner grant can only propose a draft bill for the person to review', 403, 'PARTNER_CANNOT_COMMIT');
   }
@@ -100,7 +101,7 @@ async function assertPartnerMayDo(user: RequestUser, sandboxId: string, intent: 
   }
   try {
     const { assertAgentGrantUsable } = await import('../auth/agentGrant');
-    await assertAgentGrantUsable(db, { grantId: user.agentGrantId, workspaceId, personId: user.uid, tokenVersion: user.agentGrantVersion });
+    return (await assertAgentGrantUsable(db, { grantId: user.agentGrantId, workspaceId, personId: user.uid, tokenVersion: user.agentGrantVersion })).clientName;
   } catch (error) {
     const refusal = error as { message?: string; status?: number; code?: string; details?: unknown };
     if (refusal?.code && typeof refusal.status === 'number') {
@@ -108,7 +109,6 @@ async function assertPartnerMayDo(user: RequestUser, sandboxId: string, intent: 
     }
     throw error;
   }
-  void sandboxId;
 }
 
 /** The intents an assistant token may send: drafting only. Nothing here reaches the real books. */
@@ -425,7 +425,7 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
   try { id = validateSandboxId(scope.sandboxId); }
   catch { throw new CommandRefusal('Expected a sandbox id', 400, 'INVALID_SANDBOX_ID'); }
   assertAssistantMayDo(user, id, intent);
-  await assertPartnerMayDo(user, id, intent, db, scope.workspaceId);
+  const submittedApp = await assertPartnerMayDo(user, intent, db, scope.workspaceId);
   const binding = { id, workspaceId: scope.workspaceId, personId: user.uid };
   const addId = randomUUID();
   const ids = new Map<string, string>();
@@ -461,7 +461,11 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       if (active.length >= MAX_PENDING_STEPS) throw new CommandRefusal(`This sandbox has ${MAX_PENDING_STEPS} unresolved steps`, 409, 'SANDBOX_STEP_LIMIT');
       await batch.draft(id, async phase => {
         const step = { id: addId, position: (all.at(-1)?.position ?? 0) + 1, command: intent.command, input: intent.input, attemptId: execution?.attemptId ?? null };
-        try { await saveStep(phase.runner, id, await saveDraftStep(phase, actor, step, ids)); }
+        try {
+          const drafted = await saveDraftStep(phase, actor, step, ids);
+          if (submittedApp) drafted.preview.submittedApp = submittedApp;
+          await saveStep(phase.runner, id, drafted);
+        }
         catch (err) { throw stepFailure(err, step); }
       });
       result = response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });

@@ -404,6 +404,23 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(step!.input.bill.amountCents, 12500);
     assert.equal(step!.input.bill.metadata.evidenceId, evidenceId);
 
+    // #1470 B03: the review names the app from its grant, and a recheck (which redrafts every step) keeps the name.
+    const appOf = (row: unknown) => (row as { preview: { submittedApp?: string } }).preview.submittedApp;
+    const grantName = String((await db.collection('agentGrants').doc(grantId).get()).data()?.clientName);
+    assert.equal(appOf(step), grantName);
+    const person = { user: { uid: owner, email: 'owner@example.test', admin: false }, headers: {} } as unknown as Parameters<typeof reviewSandbox>[0];
+    const rechecked = await reviewSandbox(person, { workspaceId: ws, sandboxId }, { kind: 'review' }, db);
+    assert.equal(appOf(rechecked.steps.find(candidate => candidate.id === stepId)), grantName);
+
+    // B02: only the person who allowed the app is told, once although the app asked twice; the notice points at this
+    // draft and carries neither the supplier nor the amount, because it may also be sent by email.
+    const notices = (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.map(doc => doc.data()!)
+      .filter(row => row.kind === 'draft.ready');
+    assert.equal(notices.length, 1);
+    assert.deepEqual([notices[0].uid, notices[0].recordId, notices[0].linkTab], [owner, sandboxId, 'sandbox-review']);
+    assert.equal(notices[0].title, `${grantName} prepared a bill for you to check`);
+    assert.doesNotMatch(JSON.stringify(notices[0]), /Northwind|125[.,]?00/);
+
     // No live bill or journal entry exists: a proposal is only a sandbox step.
     const liveBills = await db.collection('bills').where('workspaceId', '==', ws).get();
     const liveEntries = await db.collection('journalEntries').where('workspaceId', '==', ws).get();
@@ -533,6 +550,8 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal((recovered.json as { created: boolean }).created, false, 'recovery does not create a new proposal');
     assert.equal((recovered.json as { stepId: string }).stepId, [...proposalIds][0], 'recovery returns the committed step');
     assert.equal((recovered.json as { sandboxId: string }).sandboxId, raceSandboxId);
+    const told = (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.map(doc => doc.data()!);
+    assert.equal(told.filter(row => row.eventKey === `draft:${[...proposalIds][0]}`).length, 1, 'recovery does not tell the person twice');
     const reviewAfter = await api(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${raceSandboxId}`, ownerToken);
     assert.equal(reviewAfter.status, 200, reviewAfter.text);
     const stepsAfter = (reviewAfter.json as { steps: Array<{ command: string; input: { bill: { metadata: { evidenceId: string } } } }> }).steps;

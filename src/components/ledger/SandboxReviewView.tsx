@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { runCommand, ServerCommandError } from '../../lib/runCommand';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { getLocalDateISO } from '../../lib/calendarDate';
+import { onDraftRequested, shareOpenDrafts, takeRequestedDraft, type OpenDraft } from '../../lib/draftToReview';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { RowTable } from '../ui/RowTable';
@@ -28,7 +29,6 @@ import {
 
 type Review = SandboxReview;
 type Step = ReviewStep;
-type OpenSandbox = { id: string; createdAt: string; expiresAt: string; pendingSteps: number };
 /** One line of the trial balance route's answer (`computeTrialBalance`): whole cents. */
 interface BalanceRow { id: string; name: string; code?: string; type: string; debit: number; credit: number; netSigned: number }
 interface TrialBalance { accounts: BalanceRow[]; totalDebit: number; totalCredit: number; isBalanced: boolean }
@@ -119,7 +119,14 @@ function propertyOf(step: Step, projects: Array<{ id: string; name?: string }>):
   return projects.find(project => project.id === fields.projectId)?.name || fields.projectId;
 }
 
+/** Another person or workspace starts from nothing: the last person's draft is never on screen while theirs loads. */
 export default function SandboxReviewView() {
+  const uid = useAuthStore(s => s.user?.uid);
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  return <DraftReview key={`${uid}:${workspaceId}`} />;
+}
+
+function DraftReview() {
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   const projects = useLedgerStore(s => s.projects) as Array<{ id: string; name?: string }>;
   const allAccounts = useLedgerStore(s => s.accounts) as Array<{ id: string; name?: string; type?: string; category?: string; code?: string }>;
@@ -132,8 +139,11 @@ export default function SandboxReviewView() {
   const when = (iso: string) => new Date(iso).toLocaleString(language === 'he' ? 'he-IL' : undefined);
   const currency = workspace?.currency || 'USD';
   const workspaceId = workspace?.id;
-  const [open, setOpen] = useState<OpenSandbox[] | null>(null);
+  const uid = useAuthStore(s => s.user?.uid);
+  const [open, setOpen] = useState<OpenDraft[] | null>(null);
   const [sandboxId, setSandboxId] = useState<string>('');
+  /** The draft that was asked for is no longer open: said, instead of quietly showing another one. */
+  const [gone, setGone] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -160,24 +170,27 @@ export default function SandboxReviewView() {
   const base = workspaceId && sandboxId ? `/api/v1/workspaces/${workspaceId}/sandboxes/${sandboxId}` : '';
 
   const restoreWarningShown = useRef(false);
+  const linkUsed = useRef(false);
   const [listTick, setListTick] = useState(0);
   const [reviewTick, setReviewTick] = useState(0);
   const refreshList = useCallback(() => setListTick(t => t + 1), []);
   const refresh = useCallback(() => { setListTick(t => t + 1); setReviewTick(t => t + 1); }, []);
+  useEffect(() => onDraftRequested(refreshList), [refreshList]);
   useEffect(() => {
-    if (!workspaceId) return;
+    if (!workspaceId || !uid) return;
     let on = true;
-    runCommand<{ sandboxes: OpenSandbox[] }>({ path: `/api/v1/workspaces/${workspaceId}/sandboxes` })
+    runCommand<{ sandboxes: OpenDraft[] }>({ path: `/api/v1/workspaces/${workspaceId}/sandboxes` })
       .then(body => {
         if (!on) return;
         setOpen(body.sandboxes);
+        shareOpenDrafts(workspaceId, uid, body.sandboxes);
         let requested = '';
         try {
-          const key = `lf_assistant_review_${workspaceId}`;
-          requested = sessionStorage.getItem(key) || '';
-          sessionStorage.removeItem(key);
+          requested = takeRequestedDraft(workspaceId, uid);
           // Section E review link: /?sandboxId=…&workspaceId=… #sandbox-review opens that draft.
-          if (!requested) {
+          // Used once: a later refresh keeps the draft the person has since picked.
+          if (!requested && !linkUsed.current) {
+            linkUsed.current = true;
             const link = new URLSearchParams(window.location.search);
             const linkWorkspace = link.get('workspaceId');
             const linkSandbox = link.get('sandboxId');
@@ -189,12 +202,13 @@ export default function SandboxReviewView() {
             toast.error(assistantTextIn(uiLanguageNow())('A requested draft selection cannot be restored. Please choose a draft from the list.'));
           }
         }
+        setGone(requested !== '' && !body.sandboxes.some(s => s.id === requested));
         setSandboxId(current => requested && body.sandboxes.some(s => s.id === requested) ? requested
           : current && body.sandboxes.some(s => s.id === current) ? current : (body.sandboxes[0]?.id || ''));
       })
       .catch(err => { if (on) setError(message(err)); });
     return () => { on = false; };
-  }, [workspaceId, listTick]);
+  }, [workspaceId, uid, listTick]);
   useEffect(() => {
     if (!base) return;
     let on = true;
@@ -338,6 +352,7 @@ export default function SandboxReviewView() {
     return null;
   };
   const receipt = shownReview?.receipt ?? null;
+  const sources = [...new Set((shownReview?.steps ?? []).map(step => step.preview.submittedApp || 'Flo'))];
 
   const renderStep = (step: Step) => {
     const ids = { title: `sandbox-step-${step.id}-title`, meta: `sandbox-step-${step.id}-meta`, state: `sandbox-step-${step.id}-state` };
@@ -371,6 +386,7 @@ export default function SandboxReviewView() {
           {plan && (
             <p className="text-xs text-[var(--muted)] flex flex-wrap gap-x-3">
               {projectLabel !== null && <span>{projectDimensionName}: {projectLabel}</span>}
+              {step.preview.submittedApp && <span>{t('Sent by the connected app')}: <bdi>{step.preview.submittedApp}</bdi></span>}
               {sourceRef && <span>{t('Source reference')}: <bdi>{sourceRef}</bdi></span>}
               {reason && step.state !== 'needs-recheck' && step.state !== 'failed' && <span>{reason}</span>}
             </p>
@@ -435,6 +451,7 @@ export default function SandboxReviewView() {
       </div>
       {!workspaceId && <p className="text-sm text-[var(--muted)]">{t("Sign in to a workspace to see the assistant's drafts.")}</p>}
       {error && <p role="alert" className="text-sm text-[var(--neg)]">{error}</p>}
+      {gone && <p role="status" className="text-sm text-[var(--text)]">{t('The draft you asked for is closed or has expired.')}</p>}
       {open && open.length === 0 && !error && <p className="text-sm text-[var(--muted)]">{t('No open draft. The assistant opens one when it proposes work, or open one yourself.')}</p>}
       {current && <p className="text-xs text-[var(--muted)]">{t('This draft expires {when}. Unaccepted steps are deleted then.', { when: when(current.expiresAt) })}</p>}
       {shownReview?.context && (
@@ -442,7 +459,7 @@ export default function SandboxReviewView() {
           {shownReview.context.workspaceName && <div><dt className="text-[var(--muted)]">{t('Company')}</dt><dd className="font-medium text-[var(--text)]">{shownReview.context.workspaceName}</dd></div>}
           <div><dt className="text-[var(--muted)]">{t('Currency')}</dt><dd className="font-medium text-[var(--text)]">{shownReview.context.currency}</dd></div>
           {shownReview.context.submittedBy && <div><dt className="text-[var(--muted)]">{t('Submitted by')}</dt><dd className="font-medium text-[var(--text)]"><bdi>{shownReview.context.submittedBy}</bdi></dd></div>}
-          <div><dt className="text-[var(--muted)]">{t('Source')}</dt><dd className="font-medium text-[var(--text)]">{shownReview.context.source === 'assistant' ? 'Flo' : t('Source')}</dd></div>
+          {sources.length > 0 && <div><dt className="text-[var(--muted)]">{t('Source')}</dt><dd className="font-medium text-[var(--text)]"><bdi>{sources.join(', ')}</bdi></dd></div>}
           <div><dt className="text-[var(--muted)]">{t('Last refreshed')}</dt><dd className="font-medium text-[var(--text)]">{when(shownReview.context.freshAt)}</dd></div>
         </dl>
       )}

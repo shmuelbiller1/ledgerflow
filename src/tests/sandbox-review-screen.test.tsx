@@ -147,7 +147,7 @@ describe('Assistant drafts (SBX-1 review screen)', () => {
 test('the assistant opens the selected draft, not another open sandbox', async () => {
   setComponentWorkspace('owner');
   const other = '55555555-5555-4555-8555-555555555555';
-  sessionStorage.setItem('lf_assistant_review_component-workspace', other);
+  sessionStorage.setItem('lf_assistant_review_component-workspace_test-user', other);
   const calls = stubServer({
     'GET /workspaces/component-workspace/sandboxes': () => ({ body: { sandboxes: [
       { id: SANDBOX, createdAt: '2026-11-18T10:00:00Z', expiresAt: '2026-11-25T10:00:00Z', pendingSteps: 1 },
@@ -160,7 +160,7 @@ test('the assistant opens the selected draft, not another open sandbox', async (
     render(<SandboxReviewView />);
     await screen.findByText('Selected draft');
     assert.equal((screen.getByLabelText('Sandbox') as HTMLSelectElement).value, other);
-    assert.equal(sessionStorage.getItem('lf_assistant_review_component-workspace'), null);
+    assert.equal(sessionStorage.getItem('lf_assistant_review_component-workspace_test-user'), null);
     assert.ok(calls.some(c => c.url.endsWith(`/sandboxes/${other}`)));
     assert.equal(calls.some(c => c.method === 'GET' && c.url.endsWith(`/sandboxes/${SANDBOX}`)), false);
   } finally { cleanup(); sessionStorage.clear(); }
