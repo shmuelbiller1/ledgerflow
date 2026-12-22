@@ -2,6 +2,8 @@
 
 **Status: draft / not certified.** The TypeScript backup and restore drafts are present, but no live PostgreSQL, Google Drive, or Supabase Storage end-to-end recovery has been run in this branch. A remote SHA-256 match proves ciphertext integrity only; it does not prove that the age private identity can decrypt the files or that a database can be restored. `docs/FIRST_TESTERS_GATE.md` remains **NOT CERTIFIED**.
 
+**Restore tested by the owner (reported 22 Dec 2026):** a restore worked both directly through GitHub and from the Drive files with the offline private key. No JSON report from it is stored here yet; attach one (`restoreVerified: true`) to certify.
+
 ## What is captured
 
 `scripts/drive-backup.ts` creates one exported, read-only PostgreSQL `REPEATABLE READ` snapshot and captures:

@@ -419,11 +419,6 @@ const schemaPart212 = {
   "when": "The question is not in this workspace.",
   "next": "Check the question in this workspace."
 } as const;
-const schemaPart_d2ee36ac1d92ecd975cdcc835b2ffafb44a41f7c711ae71a10b2968d718df7fa = {
-  "code": "ROLE_REQUIRED",
-  "when": "The caller is not the workspace owner.",
-  "next": "Ask the owner to change the plan."
-} as const;
 const schemaPart213 = {
   "code": "UNAUTHENTICATED",
   "when": "The request has no signed-in person.",
@@ -455,6 +450,11 @@ const schemaPart219 = {
   "type": "object",
   "properties": schemaPart1,
   "additionalProperties": false
+} as const;
+const schemaPart_ffbc7fb02614aad9d06f701ff4a2e89ceee6cf6882d68b17f9d380981d6d6a8f = {
+  "code": "ROLE_REQUIRED",
+  "when": "The caller is not the workspace owner.",
+  "next": "Ask the owner to change this setting."
 } as const;
 const schemaPart220 = {
   "code": "NOT_FOUND",
@@ -782,6 +782,11 @@ const schemaPart283 = {
   "properties": schemaPart190,
   "required": schemaPart15,
   "additionalProperties": false
+} as const;
+const schemaPart_d90cabddcc9f5208340fd3ac12d961fdd5ffd9c16c99b52caf67472df48039ca = {
+  "code": "ROLE_REQUIRED",
+  "when": "The caller is a viewer, or an accountant or bookkeeper the owner has not allowed to edit budgets.",
+  "next": "Ask an owner to change the plan, or to allow accountants and bookkeepers on the Budgets screen."
 } as const;
 const schemaPart284 = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1347,7 +1352,6 @@ export const COMMAND_SCHEMA_PARTS = {
   part210: schemaPart210,
   part211: schemaPart211,
   part212: schemaPart212,
-  part_d2ee36ac1d92ecd975cdcc835b2ffafb44a41f7c711ae71a10b2968d718df7fa: schemaPart_d2ee36ac1d92ecd975cdcc835b2ffafb44a41f7c711ae71a10b2968d718df7fa,
   part213: schemaPart213,
   part214: schemaPart214,
   part215: schemaPart215,
@@ -1355,6 +1359,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part217: schemaPart217,
   part218: schemaPart218,
   part219: schemaPart219,
+  part_ffbc7fb02614aad9d06f701ff4a2e89ceee6cf6882d68b17f9d380981d6d6a8f: schemaPart_ffbc7fb02614aad9d06f701ff4a2e89ceee6cf6882d68b17f9d380981d6d6a8f,
   part220: schemaPart220,
   part221: schemaPart221,
   part222: schemaPart222,
@@ -1427,6 +1432,7 @@ export const COMMAND_SCHEMA_PARTS = {
   part_2e9d4d600a556f1fdae394726ec16da96697352cd651fb23c66d5a785cff8330: schemaPart_2e9d4d600a556f1fdae394726ec16da96697352cd651fb23c66d5a785cff8330,
   part281: schemaPart281,
   part283: schemaPart283,
+  part_d90cabddcc9f5208340fd3ac12d961fdd5ffd9c16c99b52caf67472df48039ca: schemaPart_d90cabddcc9f5208340fd3ac12d961fdd5ffd9c16c99b52caf67472df48039ca,
   part284: schemaPart284,
   part285: schemaPart285,
   part286: schemaPart286,

@@ -47,7 +47,12 @@ import { bookRecordsFromToolResults } from './floQualityInspection';
 import { proposalInputFingerprint } from '../../lib/floQuality/fingerprint';
 import { floVersions } from '../../lib/floQuality/versions';
 import { asksClarification, claimsUnsupportedAction } from '../../lib/floQuality/signals';
-import { stepRisk } from '../commands/sandboxStepCommands';
+import { roleInWorkspace } from '../middleware/requireLedgerWriter';
+import {
+  DEFAULT_LIVE_SEARCH, LIVE_COLLECTIONS, LIVE_READ_TOOLS, WORLD_SCOPED_READ_TOOLS, readOperationRefusal,
+  reauthorizeAgentCaller, stepRisk,
+} from './agentOperations';
+import { shapeAgentToolResult } from './assistantFieldPolicy';
 import type { FloConsent, FloTurnFacts } from '../../lib/floQuality/types';
 
 export const assistantTurnBody = z.object({
@@ -115,25 +120,6 @@ const blockedClient: ModelClient = { models: { generateContent: async () => { th
 /** The route's own cache layer is the turn's (so hits show in the metric); the tool runner does not cache again. */
 const passThrough: ToolCache = { read: async (_tool, _args, run) => ({ value: (await run()).value, hit: false }) };
 
-const LIVE_READ_TOOLS = new Set(['list_records', 'get_record', 'search_records', 'calculate', 'run_report', 'explain_number', 'ask_books', 'lookup_us_sales_tax', 'plan_my_day', 'account_mergepreview', 'reportschedule_preview']);
-const WORLD_SCOPED_READ_TOOLS = new Set(['list_records', 'get_record', 'search_records', 'calculate']);
-// Member-readable collections only; this must be reviewed when adding a new collection.
-const LIVE_COLLECTIONS = new Set(['bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'estimates', 'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'paymentAllocations', 'payments', 'periods', 'projects', 'purchaseOrders', 'reconciliations', 'recurring', 'stockMoves', 'taxRates', 'transactions', 'vendorCredits', 'vendors']);
-const DEFAULT_LIVE_SEARCH = ['customers', 'vendors', 'invoices', 'bills', 'payments', 'transactions', 'chartAccounts', 'inventory', 'projects', 'documents'];
-// Live report routers also have cross-workspace endpoints. Explicitly admit only reviewed, single-book readers.
-const LIVE_REPORTS = new Set(['aging']);
-const LIVE_BALANCES = new Set<string>();
-function liveReadAllowed(name: string, args: Record<string, unknown>): boolean {
-  if (!LIVE_READ_TOOLS.has(name)) return false;
-  if ((name === 'get_record' || name === 'list_records') && (typeof args.collection !== 'string' || !LIVE_COLLECTIONS.has(args.collection))) return false;
-  if (name === 'search_records' && args.collections !== undefined && (!Array.isArray(args.collections) || !args.collections.every(c => typeof c === 'string' && LIVE_COLLECTIONS.has(c)))) return false;
-  if (name === 'run_report') {
-    const reports = args.source === 'balances' ? LIVE_BALANCES : args.source === 'reports' || args.source === undefined ? LIVE_REPORTS : null;
-    return typeof args.report === 'string' && !!reports?.has(args.report);
-  }
-  return true;
-}
-
 /** Keep the offered schema aligned with the server-side collection check. Never trust it as authorization. */
 function liveToolDeclaration(tool: FunctionDeclaration, live: boolean): FunctionDeclaration {
   const result = structuredClone(tool);
@@ -143,21 +129,6 @@ function liveToolDeclaration(tool: FunctionDeclaration, live: boolean): Function
   if (properties?.collection?.enum) properties.collection.enum = properties.collection.enum.filter(c => LIVE_COLLECTIONS.has(c));
   if (properties?.collections?.items?.enum) properties.collections.items.enum = properties.collections.items.enum.filter(c => LIVE_COLLECTIONS.has(c));
   return result;
-}
-
-/** Only aggregate fields from reports reach the model; report line text can contain secrets. */
-function privateToolResult(name: string, body: unknown): unknown {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
-  const data = body as Record<string, unknown>;
-  if (name === 'run_report') return Object.fromEntries(['current', '1-30', '31-60', '61-90', '90+', 'total']
-    .filter(key => typeof data[key] === 'number').map(key => [key, data[key]]));
-  if (name === 'explain_number') return typeof data.totalCents === 'number' ? { totalCents: data.totalCents } : {};
-  if (name === 'ask_books') {
-    const answer = data.answer && typeof data.answer === 'object' ? data.answer as Record<string, unknown> : null;
-    return { question: data.question, today: data.today, reading: data.reading,
-      answer: answer && typeof answer.answerCents === 'number' ? { answerCents: answer.answerCents } : null };
-  }
-  return body;
 }
 
 /**
@@ -362,10 +333,12 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       if (toolResultsForQuality.length < 60) toolResultsForQuality.push(value);
     };
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
-      // Defense in depth: scoped turns cannot invoke a broad reader even if a model returns an unoffered tool name.
-      if (worldScope && LIVE_READ_TOOLS.has(name) && !WORLD_SCOPED_READ_TOOLS.has(name)) return { error: 'This read is unavailable under the assistant world boundary.' };
-      // Defense in depth: even an unexpected model response cannot reach proposals or unlisted tools.
-      if ((helpers.readOnly || LIVE_READ_TOOLS.has(name)) && !liveReadAllowed(name, args)) return { error: helpers.readOnly ? 'This is a read-only assistant; this tool is not available.' : 'This tool is not available to the assistant.' };
+      // One service check for every turn: world scope, read-only pruning and live collection/report rules.
+      const readCaller = { user, workspaceId, workspace, policy: 'live-assistant' as const };
+      const refusal = LIVE_READ_TOOLS.has(name) ? readOperationRefusal(readCaller, name, args) : undefined;
+      if (refusal) return { error: refusal.code === 'ASSISTANT_WORLD_SCOPE' ? 'This read is unavailable under the assistant world boundary.'
+        : helpers.readOnly ? 'This is a read-only assistant; this tool is not available.' : 'This tool is not available to the assistant.' };
+      if (helpers.readOnly && !LIVE_READ_TOOLS.has(name)) return { error: 'This is a read-only assistant; this tool is not available.' };
       if (name === 'find_command' && !helpers.readOnly) {
         const parsed = findCommandInput.safeParse(args);
         return parsed.success ? { matches: findAssistantCommands(commands, parsed.data.words, parsed.data.limit) } : { error: 'Invalid command search.' };
@@ -434,7 +407,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       try {
         const { status, body } = await helpers.runReadTool(live, req, res, sandbox, name, name === 'ask_books' ? readArgs : safeArgs, passThrough, 'live-assistant');
         if (status !== 200) return { error: 'The tool refused this request.' };
-        return privateToolResult(name, body);
+        return shapeAgentToolResult(name, body);
       } catch {
         return { error: 'The tool refused this request.' };
       }
@@ -474,7 +447,12 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       facts: [historyText, assistantFacts({ today: todayIn(typeof workspace.timezone === 'string' ? workspace.timezone : null), timeZone: typeof workspace.timezone === 'string' ? workspace.timezone : null, currency: typeof workspace.currency === 'string' ? workspace.currency : null,
         fiscalYearStartMonth: typeof workspace.fiscalYearStartMonth === 'number' ? workspace.fiscalYearStartMonth : null,
         fiscalYearStartDay: typeof workspace.fiscalYearStartDay === 'number' ? workspace.fiscalYearStartDay : null })].filter(Boolean).join('\n\n'),
-      cache: helpers.readOnly ? passThrough : sandboxToolCache(live.pool, sandbox, 'turn-private-v1', { timeZone: workspace.timezone, worldScope }),
+      cache: helpers.readOnly ? passThrough : sandboxToolCache(live.pool, sandbox, 'turn-private-v1', {
+        timeZone: workspace.timezone, worldScope, client: 'assistant-turn', principalId: user.uid,
+        effectivePolicy: `${helpers.readOnly ? 'live-assistant' : 'sandbox'}:${roleInWorkspace(workspace, user.uid)}`,
+        sourceScope: worldScope ? `world:${worldScope}` : 'books',
+        authorize: async () => { await reauthorizeAgentCaller(live, { user, workspaceId, workspace, policy: 'sandbox' }, { live, books: live, workspaceId, sandboxId: sandbox.sandboxId }); },
+      }),
       currency: typeof workspace.currency === 'string' ? workspace.currency : null,
       modelRule: { choose: reason => chooseModel(question, reason, commands, models), strong: models.strong },
     });

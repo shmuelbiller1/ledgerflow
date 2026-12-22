@@ -35,6 +35,8 @@ import { displayDimensionName, lineHasLabel } from '../../lib/dimensionUtils';
 import { lineAllocationParts } from '../../lib/labelShares';
 import { budgetLabel } from '../../lib/budgetByLabel';
 import BudgetControlSetting from './BudgetControlSetting';
+import BudgetEditorsSetting from './BudgetEditorsSetting';
+import { mayEditBudgets } from '../../lib/budgetEditors';
 import { EmptyState } from '../ui/EmptyState';
 import { LoadingState } from '../ui/LoadingState';
 import { ScreenDataNotice } from '../ui/ScreenDataNotice';
@@ -62,10 +64,11 @@ function BudgetManager() {
   const accounts = useLedgerStore((s) => s.accounts);
   const { loading } = useLedgerCollections('budgets');
   const dataHealth = useScreenDataHealth(['budgets']);
-  // A signed-in viewer reads budgets; adding or editing one is a write (CodeRabbit #440).
+  // Adding or editing a budget is a write: owners, and the people an owner allowed (the server's rule too).
   // The local sample actor owns only the isolated sample workspace.
   const budgetRole = useCurrentRole();
-  const canWriteBudget = budgetRole !== 'viewer';
+  const budgetWorkspace = useAuthStore(s => s.getCurrentWorkspace());
+  const canWriteBudget = mayEditBudgets(budgetRole, budgetWorkspace);
   const [isAdding, setIsAdding] = useState(false);
   const [editingBudget, setEditingBudget] = useState<string | null>(null);
   const [newBudget, setNewBudget] = useState({
@@ -113,7 +116,7 @@ function BudgetManager() {
   const handleAddBudget = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canWriteBudget) {
-      toast.error(budgetText('budgets.viewersCannot', 'Viewers cannot change budgets'));
+      toast.error(budgetText('budgets.cannotEdit', 'Only owners, or people an owner allows, can change budgets'));
       return;
     }
     const workspaceId = currentWorkspaceId;
@@ -203,6 +206,7 @@ function BudgetManager() {
           <h1 className="text-3xl md:text-5xl font-black text-[var(--text)] tracking-tighter">{budgetText('budgets.title', 'Budget Protocol')}</h1>
           <p className="text-[var(--muted)] font-medium text-lg mt-2 italic">{budgetText('budgets.subtitle', 'Strategic variance analysis and predictive consumption monitoring.')}</p>
           <BudgetControlSetting />
+          <BudgetEditorsSetting />
         </div>
 
         {canWriteBudget && (
@@ -271,9 +275,9 @@ function BudgetManager() {
                   <button 
                     aria-label={budgetText('budgets.deleteFor', 'Delete budget for {name}', { name: b.targetId })}
                     onClick={async () => {
-                      // the button is hidden from viewers; refuse defensively too (CodeRabbit #440)
+                      // the button is hidden from people who may not edit; refuse defensively too (CodeRabbit #440)
                       if (!canWriteBudget) {
-                        toast.error(budgetText('budgets.viewersCannot', 'Viewers cannot change budgets'));
+                        toast.error(budgetText('budgets.cannotEdit', 'Only owners, or people an owner allows, can change budgets'));
                         return;
                       }
                       if (await safeConfirm(budgetText('budgets.confirmDelete', 'Delete budget?'))) {
@@ -291,7 +295,7 @@ function BudgetManager() {
               </div>
 
               <div className="space-y-2 relative z-10">
-                 <h2 className="text-2xl font-black text-[var(--text)] tracking-tight uppercase italic truncate"><RecordInlineField collection="budgets" record={b} field="name" label={budgetText('budgets.nameOf', 'Name of budget {name}', { name: b.targetId })} placeholder={b.targetId} /></h2>
+                 <h2 className="text-2xl font-black text-[var(--text)] tracking-tight uppercase italic truncate"><RecordInlineField collection="budgets" record={b} canEdit={canWriteBudget} field="name" label={budgetText('budgets.nameOf', 'Name of budget {name}', { name: b.targetId })} placeholder={b.targetId} /></h2>
                  <p className="text-xs font-black text-[var(--muted)] uppercase tracking-[0.2em]">{periodLabel(b.period)}</p>
               </div>
 
@@ -303,7 +307,7 @@ function BudgetManager() {
                   </div>
                   <div className="flex flex-col items-end">
                     <span className="text-xs font-black text-[var(--muted)] uppercase tracking-widest mb-1">{budgetText('budgets.cap', 'Cap Magnitude')}</span>
-                    <span className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"><RecordInlineField collection="budgets" record={b} field="amountCents" kind="money" display={formatCurrency(b.amountCents)} label={budgetText('budgets.amountOf', 'Amount of budget {name}', { name: b.targetId })} /></span>
+                    <span className="text-sm font-bold text-[var(--muted)] font-mono tabular-nums"><RecordInlineField collection="budgets" record={b} canEdit={canWriteBudget} field="amountCents" kind="money" display={formatCurrency(b.amountCents)} label={budgetText('budgets.amountOf', 'Amount of budget {name}', { name: b.targetId })} /></span>
                   </div>
                 </div>
 

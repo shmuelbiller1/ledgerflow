@@ -238,6 +238,7 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "workspace.branding": "CommandInput_workspace_branding",
   "workspace.brandingprofiles": "CommandInput_workspace_brandingprofiles",
   "workspace.budgetcontrol": "CommandInput_workspace_budgetcontrol",
+  "workspace.budgeteditors": "CommandInput_workspace_budgeteditors",
   "workspace.canceldeletion": "CommandInput_workspace_canceldeletion",
   "workspace.create": "CommandInput_workspace_create",
   "workspace.dimensionaxes": "CommandInput_workspace_dimensionaxes",

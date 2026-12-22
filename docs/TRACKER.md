@@ -62,7 +62,7 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
 - [x] **PQ-5: encryption format names its algorithm** ✅ (PR below) — securityService's AES-256-GCM records carry a key version; add an algorithm id so a future cipher can be added without breaking old records.
 - [ ] **PQ-6: watch providers** — Supabase (JWT signing, Postgres TLS post-quantum key exchange), Plaid (webhook signing), Vercel (certificates). Check monthly; note in FOR_YOU when one offers ML-DSA / ML-KEM. First check 8 Dec 2026 logged in `docs/security/crypto-inventory.md` (nothing to act on; next early Jan). Recurring, stays open.
 - [x] **H-11/H-12 (#1222)** ✅ #1225 — server PDFs: choose A4 or US Letter; check pagination, repeated headers, totals, Hebrew, on both sizes.
-- [ ] **G-8 (#1223)** — onboarding emails day 1/3/7: consent and revocation, idempotent sends, time zone, provider failure. Sends real email: tests first.
+- [~] **G-8 (#1223)** — onboarding emails day 1/3/7. Built: the daily job, one send each, provider failure. Left (checked 22 Dec): consent and a way to stop them, Hebrew, time zone.
 
 ---
 
@@ -110,7 +110,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 # SECTION C — PERFORMANCE & COST
 
-- [ ] C-19 `transactionsArchive` tier for closed years — **paused on purpose (10 Nov, FOR_YOU "C-19"; AI #1 confirmed 3 Dec): skip it.** Since L-123 step 4 the browser no longer loads closed years. Closed-year reports open from the year-end snapshot, and the full ledger loads only above 20,000 entries. An archive table would only shrink the main table, at the cost of changing about 70 server readers. Start it when a real workspace makes the entries table slow (perf budgets in `perf/budgets.json`); the design is step 5 of `docs/design/L-123-server-balances.md`.
+- [P] C-19 `transactionsArchive` tier for closed years — **paused on purpose (10 Nov, FOR_YOU "C-19"; AI #1 confirmed 3 Dec): skip it.** Since L-123 step 4 the browser no longer loads closed years. Closed-year reports open from the year-end snapshot, and the full ledger loads only above 20,000 entries. An archive table would only shrink the main table, at the cost of changing about 70 server readers. Start it when a real workspace makes the entries table slow (perf budgets in `perf/budgets.json`); the design is step 5 of `docs/design/L-123-server-balances.md`. — 22 Dec check (AI #1): parked, waits for a workspace big enough to need it
 
 # SECTION D — TYPE SAFETY (420 `any` by the ratchet count, was 1,365; every named file done)
 
@@ -149,7 +149,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [~] L-38 Building blocks: `useCollection` used in AuditLogViewer, `SchemaForm` in Chart of Accounts; `defineEntity` not yet
 - [x] L-67 Protect `main` — **done by the owner, 3 Dec:** ruleset "protect main" (active) blocks deleting `main` and force-pushes (verified through the API: rules `deletion`, `non_fast_forward`). Requiring a PR and green checks is left off for now: every AI pushes as the owner's account, and docs go straight to `main` (owner, 23 Nov). Was: require both CI jobs before merging — would have blocked 5119ad2
 - [x] L-83 Verify the database TLS certificate (`DATABASE_CA_CERT`) — **done (AI #1, 3 Dec): set in Vercel production and verified live (the server connects with the certificate checked).** Was: the server already verifies the certificate as soon as `DATABASE_CA_CERT` is set in Vercel (`src/server/db/pgFirestore.ts`); without it the connection is encrypted but not verified
-- [ ] L-84 Custom SMTP sender for sign-up / reset emails
+- [P] L-84 Custom SMTP sender for sign-up / reset emails — 22 Dec check (AI #1): parked, waits for the domain (owner, 16 Dec); same work as Y-29
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
 
@@ -162,7 +162,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 # SECTION M — ENTITIES
 
 - [x] M-13 Commodities — item units of measure (`src/lib/units.ts`, `InventoryItemDialog.tsx`) with package counts and same-kind conversions displayed on invoice, bill, and quote lines (`LineUnitNote.tsx`, `a32-line-units-ui.test.tsx`).
-- [ ] M-15 Warehouses (deferred)
+- [x] M-15 Warehouses (deferred) — 22 Dec check (AI #1): covered by W-01, stock per location and moves between locations (7ba94d7c, 7 Oct)
 
 # SECTION N — REPORT FEATURE MATRIX
 
@@ -187,8 +187,8 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 # SECTION P — PLATFORM & ENTERPRISE
 
-- [ ] P-01 SSO
-- [ ] P-02 SCIM
+- [P] P-01 SSO — 22 Dec check (AI #1): parked, dropped in PLAN §1
+- [P] P-02 SCIM — 22 Dec check (AI #1): parked, dropped in PLAN §1
 - [ ] P-03 IP allowlist
 - [ ] P-04 Support impersonation
 - [ ] P-06 Usage metering
@@ -224,12 +224,12 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 # SECTION T — TAX DEPTH
 
 - [ ] T-09 MTD / HMRC (UK only)
-- [ ] T-10 EC Sales List (EU only)
-- [ ] T-11 Intrastat (EU only)
+- [x] T-10 EC Sales List (EU only) — 22 Dec check (AI #1): built in #1135 (3 Dec): Reports → EC Sales List
+- [x] T-11 Intrastat (EU only) — 22 Dec check (AI #1): built in #1135 (3 Dec): Reports → Intrastat
 - [ ] T-12 SAF-T (specific markets)
 - [ ] T-13 Peppol / UBL (EU only)
 - [ ] T-14 Factur-X (FR/DE only)
-- [ ] T-15 Avalara / TaxJar (US only)
+- [P] T-15 Avalara / TaxJar (US only) — 22 Dec check (AI #1): parked, dropped in PLAN §1; US rates come from the tax lookup already built (#1067)
 
 # SECTION U — PAYROLL LIFECYCLE
 
@@ -250,10 +250,10 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 # SECTION Y — BANKING · DOCUMENTS · CONTACTS · SETTINGS
 
-- [ ] Y-04 TrueLayer
-- [ ] Y-05 GoCardless
-- [ ] Y-06 Salt Edge
-- [ ] Y-07 Yodlee
+- [P] Y-04 TrueLayer — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need
+- [P] Y-05 GoCardless — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need
+- [P] Y-06 Salt Edge — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need
+- [P] Y-07 Yodlee — 22 Dec check (AI #1): parked, bank feeds stay on Plaid (owner, 8 Dec); only for a proven customer need
 - [ ] Y-29 Sending domain with SPF/DKIM
 - [ ] Y-32 Data region selection
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
@@ -292,13 +292,13 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [~] Z-18 CTA account — part of the Z-16 design (roadmap 7 Oct, Later P0). **Done 7 Oct as a line (Claude):** the translation difference of each member and of the group is shown on its own line ("of which translation difference") inside equity, so the translated group still balances. It is a presentation figure: nothing is posted in any member's books. **Open:** keeping it period by period when the group closes.
 - [~] Z-19 Intercompany matching report — part of the Z-16 design (roadmap 7 Oct, Later P0). **Done 7 Oct on the group summary (Claude):** "Dealings between the companies": each intercompany entry in the period (posted with its other company and entry, `metadata.isIntercompany`) is checked against its match there; matched pairs are counted, the rest listed with why (the match is missing, was undone, has another amount, or the other company is outside the group or not one you can open), each opening the entry in its own books (`matchIntercompany` in `src/server/reports/groupReport.ts`; tests `group-summary.test.tsx`). **Open:** marking an ordinary entry as "with another company" (today only Intercompany posts such pairs); posting between companies in different currencies: **fixed 8 Oct** — the receiving company's amount ("Arrives as") is now required and used, never a guessed rate (found by DA-09: the same number landed on both sides); taking sales between the companies out of the total: **done 8 Oct** (CB-26).
 - [~] Z-20 Entity selector on reports — part of the Z-16 design (roadmap 7 Oct, Later P0). **Step 1 done 7 Oct (Claude):** Reports → Group Summary: choose one of your groups of books (DA-01) and a period; each company's income, cost of goods sold, gross profit, expenses, net income, assets, liabilities and equity side by side, and the group's total when all use one currency (otherwise it says why: translation is Z-17). Each member is read under your own access, never copied; members you can no longer open are left out and counted; each figure opens that company's own report (`src/server/reports/groupReport.ts`, `GET /api/v1/reports/group-summary`, `GroupSummaryReportView.tsx`; tests `group-summary.test.tsx`). **Account by account, 8 Oct (Claude):** "Account by account" on Group Summary lists each account across the companies, matched by code (else by name; a code with different names says both), each company's figure and together, by section, translated at each section's rate with the profit not yet closed and the translation difference on lines of their own; the lines add up to the totals before what is taken out between the companies (`src/server/reports/groupAccounts.ts`, `?detail=accounts`; tests `group-accounts.test.ts`, `group-summary.test.tsx`). Eliminations: done (Z-19, CB-26). **The group's own chart mapping, 10 Oct (Claude):** the group's owner can combine a line with another of its section ("Combine with…", e.g. one company's "700 Turnover" into "4000 Sales"); the group keeps it and the server applies it to everyone who opens the summary, with the line's other names said and an Undo (`lineMerges` on the group, `PUT /api/v1/account/groups/:id/lines`, `lineMergesProblem`; tests `group-accounts.test.ts`, `group-summary.test.tsx`). **From the statements, 6 Dec (AI #1, #1199):** the P&L and the balance sheet have "Across a group of books" beside the period: it opens Group Summary for the same period, account by account; from a cash-basis statement or a P&L narrowed to one label the link says what Group Summary does not carry over (it is accrual and has no label filter). **Open:** a cash basis and a label filter in Group Summary itself (server); a group picker inside the P&L screen is not planned (the account-by-account summary is that view).
-- [ ] Z-21 Minority interest — Research: last step of the Z-16 design, only with a real group customer (roadmap 7 Oct)
-- [ ] Z-22 Equity-method investments — Research: last step of the Z-16 design, only with a real group customer (roadmap 7 Oct)
-- [ ] Z-23 WooCommerce
-- [ ] Z-24 Square
-- [ ] Z-25 Drive / Dropbox
-- [ ] Z-26 Zapier / Make
-- [ ] Z-27 HubSpot / Salesforce
+- [P] Z-21 Minority interest — Research: last step of the Z-16 design, only with a real group customer (roadmap 7 Oct) — 22 Dec check (AI #1): parked, only with a real group customer
+- [P] Z-22 Equity-method investments — Research: last step of the Z-16 design, only with a real group customer (roadmap 7 Oct) — 22 Dec check (AI #1): parked, research only; the 20–50% equity method is already in the group summary
+- [P] Z-23 WooCommerce — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec)
+- [P] Z-24 Square — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec)
+- [P] Z-25 Drive / Dropbox — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec)
+- [P] Z-26 Zapier / Make — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec)
+- [P] Z-27 HubSpot / Salesforce — 22 Dec check (AI #1): parked, replaced by the Composio plan, INT-1 (owner, 8 Dec)
 
 # SECTION BA — DISCRETE USER ACTIONS
 
@@ -323,14 +323,14 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 
   Sorted by most work. A count opens that workspace on that exact screen. Each count comes from that workspace's own server reads, under the user's role there; no cross-workspace query gets around the database rules. Builds on K-34; shares its counts with DA-02; grouped by DA-01
-- [ ] BD-06 Client report pack — **AI #2, 11 Oct: core pack implemented on `codex/c30-report-pack`; P&L/balance sheet/current dated receivables aging, optional trial balance/cash flow/payables aging, cover and numbered PDF. Existing server totals only; all sections must load. Arbitrary specialized shell reports remain individual prints, so partial.** = AI #2's C-30 (roadmap 7 Oct, Later P1; with R-11 and BD-04)
+- [x] BD-06 Client report pack — **AI #2, 11 Oct: core pack implemented on `codex/c30-report-pack`; P&L/balance sheet/current dated receivables aging, optional trial balance/cash flow/payables aging, cover and numbered PDF. Existing server totals only; all sections must load. Arbitrary specialized shell reports remain individual prints, so partial.** = AI #2's C-30 (roadmap 7 Oct, Later P1; with R-11 and BD-04) — 22 Dec check (AI #1): on main: Reports → client report pack (6a118a59, 11 Oct); scheduled packs came with #608. Other reports print one at a time by design
 
 # SECTION BE — DOCUMENT WORKFLOW
 
 
 # SECTION BF — ITEMS · PRICING · STOCK
 
-- [ ] BF-05 Consignment stock
+- [x] BF-05 Consignment stock — 22 Dec check (AI #1): built: consignment moves on the server and the Consignment stock panel (0cc405a8, 9 Dec)
 - [~] BF-08 Partial fulfilment (step 1 done 7 Oct; step 2 mostly done 7 Oct, see below) — **expanded 7 Oct (roadmap, `docs/ROADMAP.md`); step 1 V1, step 2 Later P0)**.
   - **Found 7 Oct:** the New Estimate form took one amount and no lines, it saved every quote as USD, and a quote or order line could not name an item (`Estimate.lines` has no `itemId`). Invoicing an order (`orderPartInvoice` in `src/lib/salesOrders.ts`, and `convertEstimateToInvoice`) makes invoice lines without one. So an order of stock items never lowers stock and never books cost of goods sold, even when it is invoiced in one go, because `planInvoiceCogs` (`src/services/invoiceCogs.ts`) needs `line.itemId`. The same sale typed straight onto an invoice does both.
   - **Step 1 (V1) — done 7 Oct:**
@@ -371,39 +371,39 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 
 *Finished [x] items from this section were moved to [docs/archive/TRACKER_DONE.md](archive/TRACKER_DONE.md) on 10 Nov 2026 (AI #13 cleanup).*
 
-- [ ] BI-01 Fund accounting (vertical — recommend not building)
-- [ ] BI-02 Grant tracking
-- [ ] BI-03 SOA / SOFP
-- [ ] BI-04 Form 990
+- [P] BI-01 Fund accounting (vertical — recommend not building) — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
+- [P] BI-02 Grant tracking — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
+- [P] BI-03 SOA / SOFP — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
+- [P] BI-04 Form 990 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
 - [ ] BI-05 Job costing
-- [ ] BI-06 AIA G702/G703
+- [P] BI-06 AIA G702/G703 — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
 - [ ] BI-07 Retainage release
-- [ ] BI-08 Certified payroll
-- [ ] BI-09 IOLTA trust accounts
-- [ ] BI-10 Three-way trust reconciliation
-- [ ] BI-11 Matter billing
-- [ ] BI-12 Rent roll
-- [ ] BI-13 Security deposits
-- [ ] BI-14 CAM reconciliation
-- [ ] BI-15 Restaurant Z-report
-- [ ] BI-16 Marketplace settlement
+- [P] BI-08 Certified payroll — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
+- [P] BI-09 IOLTA trust accounts — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
+- [P] BI-10 Three-way trust reconciliation — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
+- [P] BI-11 Matter billing — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
+- [~] BI-12 Rent roll — 22 Dec check (AI #1): the calculation and a server route exist (`leaseRoutes.ts`). Left: a screen
+- [~] BI-13 Security deposits — 22 Dec check (AI #1): the deposit reconciliation has a server route (`leaseRoutes.ts`). Left: a screen
+- [P] BI-14 CAM reconciliation — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
+- [P] BI-15 Restaurant Z-report — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
+- [P] BI-16 Marketplace settlement — 22 Dec check (AI #1): parked, single-industry add-on, dropped in PLAN §1; needs a real customer
 - [ ] BJ-01 SOC 2 evidence export
 - [ ] BJ-07 Breach notification
 - [ ] BJ-10 ISO 27001 mapping
 - [ ] BK-02 QBO API import
 - [~] BK-03 Wave import — **10 Oct (Claude)**: Wave's customers, vendors, items and chart of accounts exports import with their columns and account types recognised (CE-09). **Open:** its transactions.
-- [ ] BK-04 FreshBooks import
-- [ ] BL-02 Spam complaints
-- [ ] BL-04 Sender verification
-- [ ] BL-06 Resend
+- [~] BK-04 FreshBooks import — 22 Dec check (AI #1): clients, vendors and items import (95619267, 11 Oct). Left: transactions
+- [x] BL-02 Spam complaints — 22 Dec check (AI #1): built: complaints from the provider are logged and that address is skipped (`emailRoutes.ts`, `documentEmailService.ts`)
+- [P] BL-04 Sender verification — 22 Dec check (AI #1): parked, waits for the domain (owner, 16 Dec); same work as Y-29
+- [x] BL-06 Resend — 22 Dec check (AI #1): built in `mailer.ts`; it only needs your key (FOR_YOU, "After you buy the domain")
 - [ ] BL-07 Open / click tracking
 - [~] BM-05 RTL number alignment (AI #1 Appearance settings shipped; AI #2, 11 Oct: P&L, balance sheet, period columns and aging/document-detail/totals isolate existing locale-formatted money with bdi; he-IL minus/accounting DOM cases, mixed Hebrew identity and phone CSV/print verified. Shared Money isolation retained. Remaining primary sales/purchase document lists belong to AI #1; no amounts or financial CSV formats changed.)
-- [ ] BN-03 Usage dashboard
+- [x] BN-03 Usage dashboard — 22 Dec check (AI #1): built as L-15: usage against the plan in Settings → Billing (b4a843a5, 10 Oct)
 - [ ] BN-04 SLO tracking
-- [ ] BN-05 Synthetic uptime
+- [~] BN-05 Synthetic uptime — 22 Dec check (AI #1): the script and workflow exist (7eb43531, 20 Nov), but every run is skipped because its settings are missing. Left: turn it on
 - [ ] BN-06 Alert routing
 - [ ] BO-04 Video walkthroughs
-- [ ] BP-01 Docker compose
+- [x] BP-01 Docker compose — 22 Dec check (AI #1): built: `docker-compose.yml` runs the local Postgres (7eb43531, 20 Nov)
 - [ ] BP-02 Emulator setup docs
 - [ ] BP-04 Storybook
 - [ ] BP-07 Canary rollout
@@ -411,7 +411,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 # SECTION CA–CG — FROM 12 OPEN-SOURCE PRODUCTS
 
 - [ ] CA-05 Finance books
-- [ ] CA-13 Bank transaction rules with conditions — the conditions exist (AutoRule) and the groups are K-38; closes with K-39 (roadmap 7 Oct, Later P1)
+- [x] CA-13 Bank transaction rules with conditions — the conditions exist (AutoRule) and the groups are K-38; closes with K-39 (roadmap 7 Oct, Later P1) — 22 Dec check (AI #1): K-38 and K-39 are both done, and this item closes with them
 - [ ] CA-14 Bank guarantee
 - [ ] CA-17 Tax rule engine
 - [ ] CA-18 Withholding category
@@ -428,7 +428,7 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CB-15 Partner commission
 - [~] CB-22 Discount mismatch
 - [~] CB-26 Consolidated TB — **step 1 done 8 Oct (Claude), on the group summary:** what the companies owe each other (balances on intercompany accounts: role 'intercompany' or "Intercompany" in the name) is taken out of the group's total assets and liabilities, at the closing rate when translated; if the two sides differ, the difference is said and kept in equity so the total balances (`groupReport.ts`, tests `group-summary.test.tsx`). **Step 2 done 8 Oct (Claude):** sales between the companies (the income and costs of intercompany entries in force between members, in the period) are taken out of the group's income, cost of goods sold and expenses, at the average rate when translated; net income stays the companies' own, so a difference between the two sides is said and stays in it (tests `main-path-group.test.ts` through the app's own intercompany posting, `group-summary.test.tsx`). **Account by account:** on Group Summary since 8 Oct (Z-20), matched by code or name. **Mapping for charts whose codes and names both differ: done 10 Oct** (Z-20, combining lines).
-- [ ] CB-28 POS register
+- [P] CB-28 POS register — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct)
 - [~] CC-01 Per-recipient invitation links + view tracking — 17 Nov code check (Claude): `viewCount` is tracked on invoices; per-recipient links not found
 - [ ] CC-02 Design templates
 - [ ] CC-03 Proposals
@@ -446,16 +446,16 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CE-04 Trades with cost basis
 - [ ] CE-05 Market data importer
 - [ ] CE-06 Rejected-transfer detection
-- [ ] CE-07 Impersonation session
+- [P] CE-07 Impersonation session — 22 Dec check (AI #1): parked, same item as P-04
 - [ ] CE-08 Invite codes
 - [~] CE-09 Competitor import — **10 Oct (Claude)**: the customer, vendor, item and chart of accounts imports now map Xero's and Wave's own exports by themselves (Xero's ContactName, EmailAddress, ItemCode, SalesUnitPrice…; Wave's and Xero's account types such as "Expected Payments from Customers", "Customer Prepayments", "Sales Taxes", "Business Owner Contribution", "Prepayment", "Depreciation"), as they already did QuickBooks' (`src/lib/recordImport.ts`; tests `record-import.test.ts`). **Open:** importing their invoices, bills and opening balances.
 - [ ] CE-10 Mobile device registration
 - [ ] CF-02 Activity under project
 - [ ] CF-03 Rate hierarchy
 - [ ] CF-04 Working time / capacity
-- [ ] CF-05 Per-user bookmarks
+- [x] CF-05 Per-user bookmarks — 22 Dec check (AI #1): built: sidebar bookmarks per person and workspace, kept in that browser (f046fd74, 12 Oct)
 - [~] CF-08 Meta fields on any entity — **14 Oct (AI #3)**: A-36 keeps notes as meta fields on eight record kinds and A-37 defines custom fields (text/number/date/choice) on customers, vendors and items with their values in each record's metadata; “any entity” beyond those kinds waits on the reserved document forms.
-- [ ] CG-04 Exchange rate provider + log
+- [~] CG-04 Exchange rate provider + log — 22 Dec check (AI #1): rates come from free providers (`freeFxRates.ts`). Left: a log of the rates used
 - [ ] CG-05 File disk abstraction
 - [ ] CG-06 Teams
 - [ ] CG-07 Role permissions as data
@@ -463,8 +463,8 @@ Measured at `origin/main` @ `936add6` · tsc 0 real errors · 293 tests (291 pas
 - [ ] CG-09 Promotion engine
 - [ ] CG-10 Region entity
 - [ ] CG-11 Sales channel
-- [ ] CG-12 Stock location
-- [ ] CG-13 Workflow engine
+- [x] CG-12 Stock location — 22 Dec check (AI #1): built as W-01: stock per location and moves between locations (7ba94d7c, 7 Oct)
+- [P] CG-13 Workflow engine — 22 Dec check (AI #1): parked, agreed not to build (FOR_YOU, 22 Oct)
 - [ ] CG-14 Locking module
 - [ ] CG-15 Translation module — *(corrected 21 Dec, AI #1)* not done: ~70 % of Hebrew text is still written inside 1,429 source files and only `en`/`he` are possible. Owner's plan (21 Dec): one table, one column per language — [`docs/design/I18N-ONE-TABLE.md`](design/I18N-ONE-TABLE.md); work items I18N-1…I18N-9 in `docs/coordination/AI-3.md` and `AI-17.md`.
 
@@ -612,15 +612,15 @@ Method for every item: open the screen in a browser at 1280 and 1440 px (and 390
 
 ## Flo agent-first (issue #1067, 29 Nov)
 
-- [~] FLO-3 Opt-in conversation memory (default OFF), per person and workspace; settings, export, delete; cleared on account deletion and workspace purge.
-- [~] FLO-4 Compression without an AI call: token counting, dedupe, facts guard, 1/7/30-day and 8k/16k/32k triggers, originals kept, omitted messages listed.
+- [x] FLO-3 Opt-in conversation memory (default OFF), per person and workspace; settings, export, delete; cleared on account deletion and workspace purge. — fixed in #1071; 22 Dec check (AI #1): `FloMemorySettings.tsx`, `accountDeletionService.ts:126`, `workspacePurgeService.ts:122`
+- [x] FLO-4 Compression without an AI call: token counting, dedupe, facts guard, 1/7/30-day and 8k/16k/32k triggers, originals kept, omitted messages listed. — fixed in #1071; 22 Dec check (AI #1): `conversationMemory.ts`, tested in `flo-memory.test.ts`
 - [~] FLO-5 Full restorable archive (built 29 Nov: export, signed, new ids on import, files, Flo memory, templates, end-to-end test; next: one-click new-workspace creation during import, streaming for archives over ~4 MB): all workspaces, attachment bytes, settings and Flo memory, server-signed; import into a new account; end-to-end test export → delete → sign up → import → compare. Security connections (members, keys, banks) listed as not restored.
 - [~] FLO-6 Flo tool: resolve a customer's billing address on the server instead of Flo passing it — #1122/#1134; ship-to and invoice address snapshot decision remain.
 
 Owner (29 Nov): "a user should be able to work a whole day basically just through the AI agent."
-- [~] FLO-7 No "Start assistant" gate: the first question opens a draft by itself.
-- [~] FLO-8 Drafted changes are accepted or removed inside the chat (high-risk ones asked twice), no trip to the drafts screen.
-- [~] FLO-9 `plan_my_day` read tool + "What should I do today?" starter: overdue invoices, bills due in 7 days, unsent drafts, unmatched bank lines.
+- [x] FLO-7 No "Start assistant" gate: the first question opens a draft by itself. — fixed in #1075; 22 Dec check (AI #1): `Copilot.tsx:148-155`
+- [x] FLO-8 Drafted changes are accepted or removed inside the chat (high-risk ones asked twice), no trip to the drafts screen. — fixed in #1075; 22 Dec check (AI #1): `FloDraftSteps.tsx`
+- [x] FLO-9 `plan_my_day` read tool + "What should I do today?" starter: overdue invoices, bills due in 7 days, unsent drafts, unmatched bank lines. — 22 Dec check (AI #1): built: the `plan_my_day` tool and the "What should I do today?" starter are both on main
 - [x] FLO-10 Attach a receipt or bill in the chat → Flo reads it (receipt OCR) and drafts the bill/expense. — ✅ PR #1082 (29 Nov): attach button in the chat; OCR draft into the question for the person to check.
 - [x] FLO-11 Flo opens screens and records with answer links — OPEN-1521, #1352 merged. AI-6 documents 23 supported record types with scoped lookup and phone/desktop, identity and workspace tests. Deliberate excluded record types remain separate contracts.
 - [~] FLO-12 Batch work in one turn — OPEN-1522, #1225 batch backend and #1352 real browser-to-PG recovery merged; live-provider compatibility and independent SEC-1 review/repin remain.

@@ -101,7 +101,7 @@ Every finding gives the file and line, what happens, and a reproduction. Command
 
 ---
 
-## PR-001: Streamlined Sales Tax member list is wrong (Medium)
+## PR-001: Streamlined Sales Tax member list is wrong (Medium) — fixed in #1094
 
 `src/lib/tax/usExemptionCertificates.ts:95-98`:
 
@@ -179,7 +179,7 @@ Today neither gap can be reached. P-01-2 shows `public` has **no** permissive IN
 `holidayCalendarMonthsForYear(2027)` groups by `row.from.slice(0,7)`, so the Skagway window is listed as month `2026-10` inside the 2027 view. This affects display only.
 
 
-## PR-013: Quebec QST filing bands and annual due date (Medium)
+## PR-013: Quebec QST filing bands and annual due date (Medium) — fixed in #1094
 
 `caFilingCalendar.ts:70-90` sets the QST rows to:
 - annual: `≤ $1,200,000`, "due four months after the end of the fiscal year"
@@ -394,7 +394,7 @@ So with `amountCents: -10000` (USD) and `targetAmountCents: 9000` (EUR):
 Fix direction: require `amountCents > 0` and express direction by swapping source and target, or apply the sign of `amountCents` to `targetCents`.
 
 
-## PR-025: `create` with an existing id bypasses the settled, applied, spread and lock guards (Medium)
+## PR-025: `create` with an existing id bypasses the settled, applied, spread and lock guards (Medium) — fixed in #1094
 
 `prepareCreate` (`documents.ts:181`) uses `data.id` when the caller sends one. `prepareDocumentPost` refuses a foreign-workspace id (`:283-285`) but, for a same-workspace id, builds `document = {...existing, ...data}` and continues with `action: 'create'`. Each protection is keyed to the action:
 
@@ -430,7 +430,7 @@ Roles: owner, accountant and bookkeeper (`documents.ts:125`). This is an insider
 
 Fix direction: in `prepareDocumentPost` and again in `beforeWrite`, refuse `action === 'create'` when `existing` is set (409 "already exists; use update"). Alternatively, treat it as an update for every guard.
 
-## PR-026: deleting a chart account ignores posted entry lines (Medium)
+## PR-026: deleting a chart account ignores posted entry lines (Medium) — fixed in #1094
 
 `ACCOUNT_REFERENCES` (`chartAccounts.ts:291-298`) checks `transactions.{accountId,categoryId,fromAccountId,toAccountId}`, `journalEntries.accountId`, `budgets.accountId`, and `billLines` / `invoiceLines` / `bankRules`. `TransactionSchema` (`src/schemas.ts:42-68`) has no top-level account field; a posting names accounts only in `lines[].accountId`. `billLines`, `invoiceLines` and `bankRules` have no table in the 75-migration schema, so pgFirestore logs "has no table; reads return nothing". The check therefore passes for any non-system account, however much has been posted to it. Only `isSystem` accounts are protected.
 
@@ -492,7 +492,7 @@ Effect: the accepted order now reads 500.00, so invoices converted from it may t
 Fix direction: add `amountCents` and `milestones` (or every key `estimate.save` locks) to `ESTIMATE_DEAL_KEYS`, or route estimates out of `PLAIN_RECORD_COLLECTIONS`.
 
 
-## PR-029: batch update can detach a posted entry from its source document (Medium)
+## PR-029: batch update can detach a posted entry from its source document (Medium) — fixed in #1355
 
 `BATCH_FIELDS` (`ledgerBatchUpdate.ts:29-34`) includes `metadata` and `isLocked`. `batchWrites` refuses `lines`/`status` changes to an entry whose **stored** metadata names a source document (`:155-158`), and refuses revaluation entries via `revaluationEntryLock(entry)` (`:138`). Both checks read the row before the update, while `metadata` itself is written as sent (`t.update(ref, {...updateData})`, a whole-field replace). Two batches therefore get past both guards:
 
@@ -581,7 +581,7 @@ UK statement, 3-28 Oct 2026 (day-first): HTTP 422 {"status":"error","message":"1
 Fix direction: accept a `dateOrder` field (default from the workspace country), detect the order from the whole file (any first part above 12 means day-first), and refuse ambiguous files instead of guessing.
 
 
-## PR-034: vendor payout run sends money before the payment is validated (High)
+## PR-034: vendor payout run sends money before the payment is validated (High) — fixed in #1094
 
 Order of operations per payout item (`paymentRoutes.ts:255-345`):
 
@@ -610,7 +610,7 @@ Precondition: Stripe is configured and the vendor row has `stripeConnectAccountI
 Fix direction: validate first. Run `createPaymentInTransaction` (or a dry-run of its checks) and write a `pending_transfer` payment plus the idempotency key in one transaction, then transfer, then mark it sent. On transfer failure, void the pending payment. Keep the transfer idempotency key stable per `operationId` (drop the date from the fingerprinted params), and refuse `amountCents ≠ Σ allocations`.
 
 
-## PR-035: a viewer's backup export contains payroll and employee bank details (High)
+## PR-035: a viewer's backup export contains payroll and employee bank details (High) — fixed in #1094
 
 `handleWorkspaceExport` (`workspaceApiRoutes.ts:105`) runs `authorizeWorkspace(authReq, workspaceId)`, a membership check with no role list, and then `exportWorkspaceBackup(db, workspaceId, uid)`. That function reads every `BACKUP_TABLES` collection with the server's database handle, so RLS does not apply. The tables include `employees` and `payRuns` (`workspaceRestoreService.ts:79-80`), plus customers, vendors, bank lines and everything else.
 
@@ -679,7 +679,7 @@ Also: `deleteAccount` (`accountDeletionService.ts`, `plan.leave`) removes the pe
 Fix direction: in `approvesInPlace`, require that `from` is still a member with role owner or accountant (and `to` is not a viewer). Drop a person's delegations, both given and received, in `removemember` and `updaterole`. Let an owner list and revoke any delegation.
 
 
-## PR-038: the deep audit reads every `income` account as no revenue (Medium)
+## PR-038: the deep audit reads every `income` account as no revenue (Medium) — fixed in #1094
 
 **Where:** `src/server/services/deepAuditWorker.ts`
 - Lines 46-49: `if (a.type === 'revenue') totalRevenue -= bal; if (a.type === 'expense') totalExpense += bal;`
@@ -714,7 +714,7 @@ receivables counted: inv_draft_1 Draft Co 5000000; inv_void_1 Void Co 3000000
 These figures are what an API key holder (an integration or a BI tool) receives. The API docs page (`components/platform/ApiHubAnalysisDocs.tsx:13-22`) advertises the endpoint.
 
 
-## PR-039: `journal.recategorize` skips the document-posting guard and the client's other limits (Medium)
+## PR-039: `journal.recategorize` skips the document-posting guard and the client's other limits (Medium) — fixed in #1094
 
 **Where:**
 - `src/server/services/recategorizeService.ts:49-100` (`recategorize`).
@@ -810,7 +810,7 @@ apply the deposit to INV-1 (Acme Ltd)                REFUSED 400 INV-1 belongs t
 
 **Suggested direction:** return `{ degraded: true, source: 'unavailable' }` with no figures (as `strategic-analysis` does), and refund or don't charge degraded answers.
 
-## PR-043: PDFs format every amount as two-decimal cents, whatever the currency (Medium)
+## PR-043: PDFs format every amount as two-decimal cents, whatever the currency (Medium) — fixed in #1094
 
 **Where:**
 - `src/server/services/pdfService.ts:177-180`: `money` divides by 100 and formats with exactly 2 decimals (`toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })`). This is used for every line, the subtotal, tax, discount, total, deposit and amount due.
@@ -835,7 +835,7 @@ KWD: typed "1.250" -> stored 1250 minor units | email body: KWD 1.250 | PDF line
 
 **Suggested direction:** format with `minorToMajor` / `currencyDigits` (`src/lib/currencyMinorUnits.ts`). Write the cheque fraction with the currency's digits, or refuse cheques in currencies without 2 decimals.
 
-## PR-044: emailing a held invoice approves it, bypassing the two-person rule (Medium)
+## PR-044: emailing a held invoice approves it, bypassing the two-person rule (Medium) — fixed in #1355
 
 **Where:** `src/server/services/documentEmailService.ts:99-111` (the hold check) and `:159-160` (the approval write).
 
@@ -886,7 +886,7 @@ checkBookAlerts notified: 1 [
 
 **Suggested direction:** compute these balances in SQL (sum of line amounts per account up to a date), as the balance service does. Or skip the alert and the drift baseline when the read is truncated.
 
-## PR-046: decimal-comma amounts are misread by ×100 or ÷100 in four money dialogs (Medium)
+## PR-046: decimal-comma amounts are misread by ×100 or ÷100 in four money dialogs (Medium) — fixed in #1366
 
 **Where:**
 - `src/modules/integrity/TruthEngine.ts`, `parseAmountToCents`: `s.replace(/[$€£¥]/g, '').replace(/,/g, '')` before `new Decimal(s)`.
@@ -997,7 +997,7 @@ year 2025: Found 1 vendors exceeding the $600.00 threshold for tax year 2025. ro
 
 **Suggested direction:** take the threshold from `threshold1099Cents(year)`, assign payments by the payment entry's date (the payment transactions carry it), and match vendors by `vendorId`/`contactId`.
 
-## PR-050: the Dashboard tax set-aside ignores its own rate slider and counts reversals as profit (Medium)
+## PR-050: the Dashboard tax set-aside ignores its own rate slider and counts reversals as profit (Medium) — fixed in #1094
 
 **Where:** `src/components/finance/TaxReserveWidget.tsx` (mounted at `Dashboard.tsx:272`, "Live tax and spending planning").
 - `taxRate` state, default 30 (line 26), shown as a badge at 209 and as a slider at 302-306.
@@ -1021,7 +1021,7 @@ widget shows: "Est. Tax Set-Aside 30%" (slider default) above $3780.00 - the sli
 
 **Suggested direction:** pass the slider rate (or the workspace tax profile) into the calculation, use signed P&L for the current fiscal year to date (as the Reports module does), and subtract `amountPaidCents` from committed bills while leaving out drafts.
 
-## PR-051: corporate-card import scales yen and dinar claim lines by 100 (Medium)
+## PR-051: corporate-card import scales yen and dinar claim lines by 100 (Medium) — fixed in #1094
 
 **Where:** `src/lib/corporateCardImport.ts:238` (`amountText: (signedCents / 100).toFixed(2)`); used at `src/components/purchases/ExpenseClaims.tsx:257` (`amount: c.amountText`) and read back at line 44 (`readAmountCents(l.amount, { currency })`).
 
@@ -1092,7 +1092,7 @@ The money paths (bank file, lender package) are PR-056 and PR-057.
 
 **Suggested direction:** use the home currency's minor units in these places, as `formatCurrency` and `readAmountCents` already do.
 
-## PR-054: Intelligence algorithms count credit notes and reversals as more revenue and cost (Medium)
+## PR-054: Intelligence algorithms count credit notes and reversals as more revenue and cost (Medium) — fixed in #1094
 
 **Where:** each algorithm adds `Math.abs(lineAmount(...))` per line, whatever its direction:
 - `src/lib/algorithms/dupont-analysis.ts:34-39`
@@ -1134,7 +1134,7 @@ TZ=America/New_York now=Sun Nov 22 2026 10:00:00 bill "draft, due yesterday" (dr
 
 **Suggested direction:** reuse the bill page's rule (`daysOverdue` with `getLocalDateISO()`, excluding drafts and settled bills).
 
-## PR-056: the lender-ready package certifies two-decimal and mixed-currency figures (Medium)
+## PR-056: the lender-ready package certifies two-decimal and mixed-currency figures (Medium) — fixed in #1094
 
 **Where:** `src/lib/lenderReadyPackage.ts` (built in `components/platform/settings/AuditEvidencePackPanel.tsx:161`).
 - Every amount uses `csvMoney` (line 10; about 30 calls), which always writes two decimals. `csvExport.ts:46` `csvMoneyForBook` exists for exactly this case.
@@ -1153,7 +1153,7 @@ USD books, $1,000 + EUR 10,000 open (ledger AR $12,000.00) -> Open Accounts Rece
 
 **Suggested direction:** use `csvMoneyForBook(currency)` for book-currency figures and `csvMoneyIn(doc.currency)` for document rows. Convert open document amounts to the home currency (as the AR aging report does) before adding them up.
 
-## PR-057: the payment-run bank file scales yen and dinar payments by 100 (High)
+## PR-057: the payment-run bank file scales yen and dinar payments by 100 (High) — fixed in #1094
 
 **Where:** `src/lib/paymentRun.ts:77-89` (`bankFileRows`: `csvMoney(p.amountCents), options.currency`). Called from `components/purchases/PaymentRunDialog.tsx:67-69` ("Download bank file" at 218 and "Pay and download bank file" at 229). The currency is the workspace's (37). `paymentPlan(..., 'bill', currency)` keeps only bills in that currency (51), so `amountCents` is in its minor units.
 
@@ -1173,7 +1173,7 @@ KWD workspace, bill due KWD 1.250 (stored 1250) -> bank file Amount="12.50" Curr
 
 **Suggested direction:** write the amount with `csvMoneyForCurrency(options.currency)`, and add a test with a 0-decimal and a 3-decimal currency.
 
-## PR-058: the Consolidation screen counts drafts and forecasts and "eliminates" cash transfers from profit (Medium)
+## PR-058: the Consolidation screen counts drafts and forecasts and "eliminates" cash transfers from profit (Medium) — fixed in #1094
 
 **Where:** `src/lib/intercompanyElimination.ts` `generateConsolidatedSummary` (43-108), used by `components/finance/Consolidation.tsx:19-27` (registry `consolidation`, also inside the Intelligence Center).
 
@@ -1219,7 +1219,7 @@ $ cd src/lib/algorithms && grep -l '`\$\${' *.ts | wc -l; grep -c '`\$\${' *.ts 
 
 **Suggested direction:** format with `formatCurrency(minor, ctx.reportingCurrency)` in all algorithms.
 
-## PR-060: the Xero documents import inflates yen amounts 100 times (Medium)
+## PR-060: the Xero documents import inflates yen amounts 100 times (Medium) — fixed in #1094
 
 **Where:** `src/lib/xeroDocumentsImport.ts:128-143` (`xeroMoneyCents`: `BigInt(whole) * 100n + 2-digit fraction`). Used by `readXeroDocumentsCsv` with `currency` = the workspace currency (`components/platform/settings/XeroDocumentsImport.tsx:62,164`). The currency is used only to skip documents in another currency (lines 271-273).
 
@@ -1240,7 +1240,7 @@ KWD org, total KWD 1.375 -> refused: Xero CSV row 2: "1.250" is not an amount wi
 
 **Suggested direction:** parse with the workspace currency's minor units (`readAmountCents(text, { currency })`), or refuse non-two-decimal workspaces as the statement importer does.
 
-## PR-061: quick entry posts yen 100 times too large and dinars 10 times too small (Medium)
+## PR-061: quick entry posts yen 100 times too large and dinars 10 times too small (Medium) — fixed in #1094
 
 **Where:** `src/components/ledger/MagicEntry.tsx` (opened from `layout/CommandPortal.tsx:91`).
 - The fallback parse is `parseNaturalLanguageEntry(text)` with no currency (lines 89 and 99). `CommandPalette.tsx:70` passes `workspace.currency`.

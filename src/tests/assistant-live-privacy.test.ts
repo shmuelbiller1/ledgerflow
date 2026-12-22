@@ -71,7 +71,7 @@ test('a live assistant world boundary returns only exact single-world records an
 
 test('assistant cache entries are isolated by the captured world boundary', async () => {
   const { ReadCache, memoryToolCache } = await import('../server/services/assistantReadCache');
-  const scope = { workspaceId: 'w', sandboxId: 's' };
+  const scope = { workspaceId: 'w', sandboxId: 's', client: 'http', principalId: 'u', effectivePolicy: 'sandbox:bookkeeper:bookkeeper', sourceScope: 'books' };
   const a = ReadCache.key({ ...scope, worldScope: 'world-a' }, 'v', 'search_records', { text: 'x' }, 'd');
   const b = ReadCache.key({ ...scope, worldScope: 'world-b' }, 'v', 'search_records', { text: 'x' }, 'd');
   const unscoped = ReadCache.key(scope, 'v', 'search_records', { text: 'x' }, 'd');
@@ -93,11 +93,12 @@ test('assistant cache entries are isolated by the captured world boundary', asyn
 test('world-scoped assistant refuses broad reports but keeps arithmetic available', async () => {
   const books = {} as Firestore;
   const sandbox = { books, workspaceId: 'w', sandboxId: 's', user: { uid: 'u' }, workspace: { assistantWorldScope: 'world-a' } };
+  const live = { collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ uid: 'u', ...sandbox.workspace }) }) }) }) } as unknown as Firestore;
   let cacheLookups = 0;
   const cache = { read: async (_tool: string, _input: unknown, compute: () => Promise<{ value: unknown }>) => { cacheLookups++; return { value: (await compute()).value, hit: false }; } } as never;
-  await assert.rejects(runReadTool({} as never, {} as never, {} as never, sandbox, 'run_report', {}, cache, 'live-assistant'), /cannot guarantee a world-only result/);
+  await assert.rejects(runReadTool(live, {} as never, {} as never, sandbox, 'run_report', {}, cache, 'live-assistant'), /cannot guarantee a world-only result/);
   assert.equal(cacheLookups, 0, 'scope refusal precedes cache lookup');
-  const result = await runReadTool({} as never, {} as never, {} as never, sandbox, 'calculate', { expression: '12 + 5' }, cache, 'live-assistant');
+  const result = await runReadTool(live, {} as never, {} as never, sandbox, 'calculate', { expression: '12 + 5' }, cache, 'live-assistant');
   assert.deepEqual(result.body, { expression: '12 + 5', cents: 1700, amount: 17 });
 });
 
