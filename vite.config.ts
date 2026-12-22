@@ -283,7 +283,26 @@ export default defineConfig({
         entryFileNames: 'assets/app-[hash].js',
         /** Splits third-party libraries into deterministic vendor chunks by resolved package path. */
         manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined;
+          if (!id.includes('node_modules')) {
+            // I18N-2: the sign-up screens' column of the text table, and the table helpers they read it
+            // with, are data rather than shell code. Given a chunk of their own the entry stays the
+            // shell it was (stage6-footprint-optimization.test.ts keeps app-[hash].js under 260 KB,
+            // and it has only ~860 bytes of room), while the browser preloads them with the entry
+            // exactly as before — first load does not grow, it is the same bytes in one more file.
+            // The report sentences are ~6,000 rows that one module reads: one text chunk keeps the
+            // gzip stream they had before I18N-2 moved them out of the code (each file of its own
+            // starts a new dictionary, which cost ~20 KB of compressed size for the same words).
+            if (/src[/\\]locales[/\\](?:en|he)[/\\]reports-/.test(id)) {
+              return 'reports-text';
+            }
+            if (
+              /src[/\\]locales[/\\](?:en|he)[/\\]onboarding\.json$/.test(id) ||
+              /src[/\\]lib[/\\]i18n[/\\](?:stringTable|onboardingTranslations)\.ts$/.test(id)
+            ) {
+              return 'i18n-onboarding';
+            }
+            return undefined;
+          }
           if (/[/\\]node_modules[/\\](?:react|react-dom|scheduler)[/\\]/.test(id)) {
             return 'vendor-react';
           }

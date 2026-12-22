@@ -84,7 +84,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
     if (weak) {
       // The table is the one place the sentence lives; the code says which refusal it was.
       // Both languages fill {min}: English must keep the exact sentence it always showed.
-      const code = `password.${weak}` as 'password.tooShort';
+      const code = `signIn.${weak}` as 'signIn.tooShort';
       setPasswordError(onboardingTextWith(code, language, { min: MIN_PASSWORD_LENGTH }));
       return;
     }
@@ -119,7 +119,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
     }
   };
 
-  const passwordRule = onboardingText('auth.passwordRule', language);
+  const passwordRule = onboardingText('auth.signInRule', language);
 
   return (
     <main lang={language} dir={directionOf(language)} className="min-h-screen grid lg:grid-cols-2 bg-[var(--surface)]" aria-label={t('auth.page')}>
@@ -209,7 +209,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   />
                 </div>
                 <div>
-                  <label htmlFor="auth-password-input" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-2">{t('auth.label.password')}</label>
+                  <label htmlFor="auth-password-input" className="block text-xs font-bold text-[var(--muted)] uppercase tracking-wider mb-2">{t('auth.label.signInField')}</label>
                   <input
                     id="auth-password-input"
                     type="password"
@@ -220,7 +220,7 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                     placeholder="••••••••"
                     dir="ltr"
                     required
-                    aria-label={t('auth.aria.password')}
+                    aria-label={t('auth.aria.signInField')}
                     autoComplete={isRegistering ? 'new-password' : 'current-password'}
                     aria-invalid={passwordError ? true : undefined}
                     aria-describedby={passwordError ? 'auth-password-error' : isRegistering ? 'auth-password-rule' : undefined}
@@ -310,11 +310,11 @@ export function AuthScreen({ onLogin, onEmailLogin, onEmailSignup, onPasswordRes
                   <AsyncButton
                     onClick={onPasskeyLogin}
                     type="button"
-                    loadingText={t('auth.passkey.waiting')}
+                    loadingText={t('auth.deviceSignIn.waiting')}
                     className="h-12 bg-[var(--panel)] hover:bg-[var(--surface)] border border-[var(--line)] hover:border-[var(--brass)] text-[var(--text)] rounded-xl font-bold text-sm tracking-wide flex items-center justify-center gap-3 transition-all shadow-sm disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)] focus-visible:ring-offset-2"
                   >
                     <KeyRound size={18} className="text-[var(--brass)]" aria-hidden="true" />
-                    {t('auth.passkey')}
+                    {t('auth.deviceSignIn')}
                   </AsyncButton>
                 )}
 

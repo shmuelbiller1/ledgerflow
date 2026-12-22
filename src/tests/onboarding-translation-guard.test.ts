@@ -20,7 +20,7 @@ import { tableText } from '../lib/i18n/stringTable';
 /** One entry per screen: the file, the table its keys live in, and the helper it reads them through. */
 const SCREENS = [
   { file: '../core/auth/AuthScreen.tsx', table: 'auth' },
-  { file: '../core/auth/NewPasswordScreen.tsx', table: 'password' },
+  { file: '../core/auth/NewPasswordScreen.tsx', table: 'signIn' },
   { file: '../components/onboarding/SetupWizard.tsx', table: 'setup', entries: SETUP_TRANSLATIONS },
   { file: '../components/onboarding/FirstHourGuide.tsx', table: 'firstHour', entries: OVERVIEW_TRANSLATIONS },
   { file: '../components/dashboard/FirstWeekChecklist.tsx', table: 'firstWeek', entries: OVERVIEW_TRANSLATIONS },
@@ -52,8 +52,8 @@ for (const screen of SCREENS) {
       const entry = table.find(item => item.key === key);
       assert.ok(entry, `${screen.file}: ${key} has no entry in the onboarding table`);
       assert.match(entry!.he, /\p{Script=Hebrew}/u, `${screen.file}: ${key} has no Hebrew`);
-      // the sign-in screens also show the password rules, so they read the shared `password.` keys
-      const ownPrefix = entry!.key.startsWith(screen.table) || (screen.table === 'auth' && entry!.key.startsWith('password.'));
+      // the sign-in screens also show the sign-in rules, so they read the shared `signIn.` rows
+      const ownPrefix = entry!.key.startsWith(screen.table) || (screen.table === 'auth' && entry!.key.startsWith('signIn.'));
       assert.ok(ownPrefix, `${screen.file}: ${key} belongs to another screen's table`);
     }
   });
@@ -71,13 +71,13 @@ function onboardingKeysUsedBy(file: string): string[] {
   const keys = new Set<string>();
   for (const match of source.matchAll(/(?:onboardingText|onboardingTextWith|setupText|setupTextWith|overviewText|overviewTextWith)\(\s*['"]([^'"]+)['"]/g)) keys.add(match[1]);
   for (const match of source.matchAll(/\bt\(\s*['"]([a-zA-Z.]+)['"]/g)) keys.add(match[1]);
-  // the refusal keys are chosen by a code at runtime (`password.${code}`)
-  if (/`password\.\$\{/.test(source)) {
-    keys.add('password.tooShort');
-    keys.add('password.tooLong');
-    keys.add('password.common');
-    keys.add('password.repeated');
-    keys.add('password.emailName');
+  // the refusal rows are chosen by a code at runtime (`signIn.${code}`)
+  if (/`signIn\.\$\{/.test(source)) {
+    keys.add('signIn.tooShort');
+    keys.add('signIn.tooLong');
+    keys.add('signIn.common');
+    keys.add('signIn.repeated');
+    keys.add('signIn.emailName');
   }
   return [...keys];
 }

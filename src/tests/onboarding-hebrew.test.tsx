@@ -213,9 +213,9 @@ describe('the sign-in screen', () => {
     const cases: Array<[string, string]> = [['short1!', 'tooShort'], ['Password123', 'tooLong'.replace('tooLong', 'common')], ['aaaaaaaaaaaa', 'repeated']];
     for (const [password, code] of cases) {
       assert.equal(passwordProblemCode(password, ''), code);
-      assert.match(onboardingTextWith(`password.${code}` as 'password.tooShort', 'he', { min: MIN_PASSWORD_LENGTH }), HEBREW);
+      assert.match(onboardingTextWith(`signIn.${code}` as 'signIn.tooShort', 'he', { min: MIN_PASSWORD_LENGTH }), HEBREW);
     }
-    assert.equal(onboardingTextWith('password.tooShort', 'en', { min: MIN_PASSWORD_LENGTH }), 'Use at least 10 characters');
+    assert.equal(onboardingTextWith('signIn.tooShort', 'en', { min: MIN_PASSWORD_LENGTH }), 'Use at least 10 characters');
   });
 });
 
