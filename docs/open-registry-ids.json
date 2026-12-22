@@ -3373,5 +3373,6 @@
   "GitHub #1319:Confirm the AI #7 PR (#1288) does not touch any of the 13 findings in #1316. Checked 10 Dec 2026; owner should confirm the L6 measurement count.": "OPEN-3372",
   "GitHub #1319:Close stale issue #887. Closed 10 Dec 2026 with pointers to #1279/#1281/#1282/#1304/#1305.": "OPEN-3373",
   "tracker:docs/TRACKER.md:H-31": "OPEN-3374",
-  "GitHub #1371:Apply `20261210100000` → `20261210130000` in order on `sbxxbbscuwmlkvcvkbxi`, then re-run: `select to_regclass('assistant.\"turnExecutions\"')` and check that the `scope` and `abandoned_at` columns exist. — done (verified ": "OPEN-3375"
+  "GitHub #1371:Apply `20261210100000` → `20261210130000` in order on `sbxxbbscuwmlkvcvkbxi`, then re-run: `select to_regclass('assistant.\"turnExecutions\"')` and check that the `scope` and `abandoned_at` columns exist. — done (verified ": "OPEN-3375",
+  "docs/coordination/AI-3.md:The converter script — `npm run i18n:convert <folder>` finds the English/Hebrew pairs it can recognise for sure (the `{ key, en, he }` tables, `he ? '…' : '…'` / `language === 'he'` choices, `t('English', …)` calls with ": "OPEN-3376"
 }
