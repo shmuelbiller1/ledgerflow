@@ -473,6 +473,52 @@ describe('S-5 (#942): payout-run idempotency, resumability, and worked multi-cur
     assert.equal((fxRes2.json as { totalDisbursedCents: number }).totalDisbursedCents, 125_800);
     assert.equal(currentDb.entries('transactions')[0].data.totalAmountCents, 125_800);
   });
+
+  it('LB-01/02: a refused transfer undoes its payment, and a voided payout is never sent', async () => {
+    currentDb = new MemoryDb();
+    const { cashId, vendorId } = seedBook(currentDb, {
+      wsId: 'ws_payout_refused', uid: ownerUid, currency: 'USD', plan: 'pro', bills: [{ id: 'b_ref', amountCents: 48_000 }],
+    });
+    let sends = 0;
+    currentStripe = { transfers: { async create() {
+      sends++;
+      throw Object.assign(new Error('Insufficient funds'), { statusCode: 400, type: 'StripeInvalidRequestError' });
+    } } } as unknown as Stripe;
+    const run = { workspaceId: 'ws_payout_refused', cashAccountId: cashId, paymentDate: '2026-11-20', payouts: [{
+      vendorId, vendorName: 'Acme Industrial Ltd', amountCents: 48_000, operationId: 'op_refused',
+      allocations: [{ documentId: 'b_ref', documentType: 'bill', amountCents: 48_000 }],
+    }] };
+
+    const first = await postRun(run);
+    const failed = (first.json as { failed: Array<{ voided?: boolean; message: string }> }).failed;
+    assert.equal(failed.length, 1, JSON.stringify(first.json));
+    assert.equal(failed[0].voided, true, failed[0].message);
+    const payments = async () => (await currentDb.collection('payments').where('workspaceId', '==', 'ws_payout_refused').get()).docs.map(d => d.data());
+    assert.deepEqual((await payments()).map(p => p?.status), ['void']);
+    const bill = (await currentDb.collection('bills').doc('b_ref').get()).data()!;
+    assert.equal(bill.amountPaidCents, 0, 'the bill is owed again');
+    assert.notEqual(bill.status, 'paid');
+
+    const again = await postRun(run);
+    assert.equal(sends, 1, 'the voided payout is not sent again');
+    assert.match((again.json as { failed: Array<{ message: string }> }).failed[0].message, /voided/);
+  });
+
+  it('LB-03: books with no currency send nothing', async () => {
+    currentDb = new MemoryDb();
+    const { cashId, vendorId } = seedBook(currentDb, {
+      wsId: 'ws_payout_nocur', uid: ownerUid, currency: 'USD', plan: 'pro', bills: [{ id: 'b_nc', amountCents: 1_000 }],
+    });
+    await currentDb.collection('workspaces').doc('ws_payout_nocur').update({ currency: '' });
+    const { stripe, calls } = createStubStripe();
+    currentStripe = stripe;
+    const res = await postRun({ workspaceId: 'ws_payout_nocur', cashAccountId: cashId, paymentDate: '2026-11-20', payouts: [{
+      vendorId, vendorName: 'Acme Industrial Ltd', amountCents: 1_000, operationId: 'op_nc',
+      allocations: [{ documentId: 'b_nc', documentType: 'bill', amountCents: 1_000 }],
+    }] });
+    assert.equal(res.status, 409, JSON.stringify(res.json));
+    assert.equal(calls.length, 0);
+  });
 });
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
@@ -578,4 +624,5 @@ describe('S-5 (#942): payout-run over real createApp() + PostgreSQL + setStripeF
     const payments = await db.collection('payments').where('workspaceId', '==', wsId).get();
     assert.equal(payments.docs.length, 1);
   });
+
 });

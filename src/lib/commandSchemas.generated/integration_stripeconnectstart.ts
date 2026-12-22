@@ -19,7 +19,8 @@ export const COMMAND_INPUT_SCHEMA = {
     "displayName": COMMAND_SCHEMA_PARTS.part111,
     "cashAccountId": COMMAND_SCHEMA_PARTS.part109,
     "revenueAccountId": COMMAND_SCHEMA_PARTS.part109,
-    "feeAccountId": COMMAND_SCHEMA_PARTS.part109
+    "feeAccountId": COMMAND_SCHEMA_PARTS.part109,
+    "payoutBankAccountId": COMMAND_SCHEMA_PARTS.part109
   },
   "required": [
     "returnUrl",

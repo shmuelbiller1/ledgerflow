@@ -12660,7 +12660,7 @@
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.dismissexception#1",
-      "fingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12685,12 +12685,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "7a2a0a238a31110e319eeefe40d1a6fc4374a233",
-      "reviewedFingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "reviewedFingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.gmailconnectrefresh#1",
-      "fingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12715,12 +12715,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal, peopleOnly: true); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and person-only workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "72e7c043ed907df3e5f33d8fc80f3339ef3318ac",
-      "reviewedFingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "reviewedFingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.gmailconnectstart#1",
-      "fingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12745,12 +12745,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: high, peopleOnly: true); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED),, AAL2/2FA + recent sign-in enforcement on run+preview, foreign-workspace API key (403 WORKSPACE_SCOPE), and person-only workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "72e7c043ed907df3e5f33d8fc80f3339ef3318ac",
-      "reviewedFingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "reviewedFingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.gmaildisconnect#1",
-      "fingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12775,12 +12775,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: high, peopleOnly: true); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED),, AAL2/2FA + recent sign-in enforcement on run+preview, foreign-workspace API key (403 WORKSPACE_SCOPE), and person-only workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "72e7c043ed907df3e5f33d8fc80f3339ef3318ac",
-      "reviewedFingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "reviewedFingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.retryexception#1",
-      "fingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12805,12 +12805,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "7a2a0a238a31110e319eeefe40d1a6fc4374a233",
-      "reviewedFingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "reviewedFingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.stripeconnectrefresh#1",
-      "fingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12835,12 +12835,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "7a2a0a238a31110e319eeefe40d1a6fc4374a233",
-      "reviewedFingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "reviewedFingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.stripeconnectstart#1",
-      "fingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12864,12 +12864,12 @@
       ],
       "assertions": "SEC-0d (keyring): integrationConnections.credentialsEncrypted vault payloads are field-encrypted under the versioned AES keyring; a job run skips blobs already at the current version and reports undecryptable blobs by collection+document id without touching them. Suite: security-sec0-keyring-rotation.",
       "reviewedAtRevision": "7a2a0a238a31110e319eeefe40d1a6fc4374a233",
-      "reviewedFingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "reviewedFingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/integrations.ts:integration.sync#1",
-      "fingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "fingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12894,7 +12894,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant], scope: write:workspaces, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, bookkeeper] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview; workspace API-key refusal (403 on run+preview), with full MemoryDb snapshot and transaction count unchanged.",
       "reviewedAtRevision": "7a2a0a238a31110e319eeefe40d1a6fc4374a233",
-      "reviewedFingerprint": "d451fd5d9683c703b1a50c755b1513637e601d7e1d3fdd8895660baf4368e9ed",
+      "reviewedFingerprint": "51999ce137c59c98026c8729d556c89e36a3c249c8730c132467e1ff988dcef7",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -29165,7 +29165,7 @@
     },
     {
       "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#1",
-      "fingerprint": "b5e1eec53fdd6bc0d5698e974bfe8386dce640e5d59b62ce7ee4ed72b96b7aae",
+      "fingerprint": "dfd81b9f18dd46fd1db97a32b27b1d0d3654f2640ae884bcb6b1dd2d6765b9e8",
       "policy": "outbound-unreviewed",
       "details": {
         "targetExpression": "{ amount: item.amountCents, currency, destination, description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`, metadata: { workspaceId, vendorId: item.vendorId, payoutBatchId, operationId: item.operationId, // Legacy pending oper",
@@ -29178,7 +29178,7 @@
       ],
       "assertions": "SEC-13(l)/CR2: the fixed Stripe SDK transfer uses server credentials and the operation idempotency key; the vendor receives the full amount with no collected platform fee, cross-workspace vendors are refused, and legacy pending retries preserve their original metadata version.",
       "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
-      "reviewedFingerprint": "b5e1eec53fdd6bc0d5698e974bfe8386dce640e5d59b62ce7ee4ed72b96b7aae",
+      "reviewedFingerprint": "dfd81b9f18dd46fd1db97a32b27b1d0d3654f2640ae884bcb6b1dd2d6765b9e8",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

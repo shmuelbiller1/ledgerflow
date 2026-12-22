@@ -212,3 +212,8 @@ policy/source fingerprints and manual reviewed-coverage were not changed.
 `executeAgentRead` applies the read limits again to the fresh row. Both are in `agentOperations.ts`, so the
 whole-file fingerprint of its entries changed. The reviewed proposal-tool entries were re-pinned: the edit touches
 only the read path, not any tool declaration or draft admission.
+
+2026-12-22 (#1513 payouts): the payout route entries and `integration.stripeconnectstart` were re-pinned. The route
+takes the book currency without a dollar fallback and undoes a payment whose transfer was refused; the command gained
+`payoutBankAccountId`. Roles, scopes and membership checks did not change.
+
