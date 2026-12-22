@@ -44,6 +44,7 @@ export const NOTIFICATION_TYPES = {
   'budget.exceeded': { label: 'A budget was overspent', roles: ADMINS, tab: 'budgets' },
   'cash.low': { label: 'Cash fell below the amount set in Settings → Alerts', roles: ADMINS, tab: 'dashboard' },
   'asset.reminder': { label: "A fixed asset's warranty ends or its insurance renews soon", roles: BOOKS, tab: 'assets' },
+  'draft.ready': { label: 'A connected app prepared something for you to check', roles: BOOKS, tab: 'sandbox-review' },
   'payroll.approval_requested': { label: 'A pay run waits for your approval', roles: OWNER, tab: 'payroll' },
   'security.new_sign_in': { label: 'Your account signed in from a new network (IP address)', roles: EVERYONE, tab: 'settings' },
   'security.failed_login_burst': { label: 'Repeated failed sign-in attempts on an account', roles: EVERYONE, tab: 'settings' },

@@ -79,7 +79,7 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
   }
   return <>
     {open && <div {...dialogProps} className="fixed inset-0 z-[700] bg-black/60 flex items-center justify-center p-4">
-      <form aria-busy={busy} onSubmit={event => void submit(event)} className="bg-[var(--surface)] p-6 rounded-xl w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto space-y-4">
+      <form onSubmit={event => void submit(event)} className="bg-[var(--surface)] p-6 rounded-xl w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto space-y-4">
         <h2 id={titleId} className="text-xl font-bold">Send feedback</h2>
         <p className="text-sm">Screen: {origin} · App version: {FEEDBACK_APP_VERSION}</p>
         <label htmlFor={inputId} className="block">{kind === 'missing' ? 'What tool or feature do you need, and what would you use it for?' : kind === 'question' ? 'Your question' : 'What happened?'}</label>
@@ -105,8 +105,10 @@ function FeedbackForm({ workspaceId, uid }: { workspaceId: string | null; uid?: 
             {feedbackScreenshotProblem(screenshot) ? <p role="alert">{feedbackScreenshotProblem(screenshot)}</p> : preview?.file === screenshot ? <img src={preview.url} alt="Selected screenshot preview" className="max-h-32 max-w-full object-contain" /> : previewFailed ? null : <p role="status" className="text-sm">Preparing the preview…</p>}
           </>}
         </div>
-        {savedTicket && <p role="status">Feedback saved. The screenshot is not attached yet; retry or finish without it.</p>}
-        {!uid && <p role="status">Sign in to a workspace to send feedback. Guest feedback cannot be saved.</p>}
+        {/* #1333 P0.7: one region that stays in place, so a screen reader hears each step as its text changes */}
+        <p role="status">{busy ? (savedTicket ? 'Feedback saved. Attaching the screenshot…' : 'Saving your feedback…')
+          : savedTicket ? 'Feedback saved. The screenshot is not attached yet; retry or finish without it.'
+          : uid ? '' : 'Sign in to a workspace to send feedback. Guest feedback cannot be saved.'}</p>
         {error && <p role="alert">{error}</p>}
         <div className="flex flex-wrap gap-3"><button type="button" className="btn-tonal min-h-11" onClick={close} disabled={busy}>{savedTicket ? 'Close' : 'Cancel'}</button>
           {savedTicket && <button type="button" className="btn-tonal min-h-11" disabled={busy} onClick={() => finish(`Feedback saved without a screenshot. Reference: ${feedbackReference(savedTicket)}`)}>Finish without screenshot</button>}

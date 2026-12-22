@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-22 · Rows scanned: 2729 · Open: 501 (source-stated P0–P2: 56, unrated: 389, backlog P3: 56) · Decided: 1 · Done: 732 · Duplicates merged: 402
+Generated: 2026-12-22 · Rows scanned: 2729 · Open: 500 (source-stated P0–P2: 56, unrated: 388, backlog P3: 56) · Decided: 1 · Done: 733 · Duplicates merged: 402
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-22 · Rows scanned: 2729 · Open: 501 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 235 | listed and unticked in the source file |
+| Still open in its source | 234 | listed and unticked in the source file |
 | In progress | 133 | started, not finished ([~]) |
 | Waiting for an owner | 20 | questions/decisions that need the owner first |
 | Needs re-verification | 44 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **501** | sum of the rows above |
+| **Total open** | **500** | sum of the rows above |
 
-Severity coverage of those 501: **389 carry no severity** (no source states a grade — the check pass assigns it), 56 are source-graded P0–P2, 56 are P3 backlog.
+Severity coverage of those 500: **388 carry no severity** (no source states a grade — the check pass assigns it), 56 are source-graded P0–P2, 56 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 37 of 37 open rows that cite code have been read (on 2026-12-14): 9 still open in the code, 5 fixed in code (close candidates), 23 unclear; 0 cited rows not yet read. The other 464 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 37 of 37 open rows that cite code have been read (on 2026-12-14): 9 still open in the code, 5 fixed in code (close candidates), 23 unclear; 0 cited rows not yet read. The other 463 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 9 code-verified-still-open rows are, judged from the code: 5 none · 4 P3.
 
@@ -56,7 +56,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 8 |
 | P2 | 46 |
 | P3 | 56 |
-| unrated | 389 |
+| unrated | 388 |
 
 | Owner | Open |
 |---|---|
@@ -68,14 +68,14 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | AI #7 | 10 |
 | AI #2 | 7 |
 | AI #6 | 7 |
-| AI #5 | 3 |
+| AI #5 | 2 |
 
 | Status | Open |
 |---|---|
 | in-progress | 133 |
 | needs-owner | 20 |
 | needs-verification | 44 |
-| open | 235 |
+| open | 234 |
 | parked | 69 |
 
 ## Code check — 37 open rows read against the code (9 still open · 5 fixed · 23 unclear)
@@ -183,7 +183,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (389): the source states no severity — assign it in the check pass
+## Open — unrated (388): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -557,7 +557,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1507 | unrated | AI #4 | in-progress | SEC-10: enforcement tests retained; owner default-on decision outstanding. | docs/coordination/AI-4.md (SEC-10) | no code cited | docs/coordination/AI-4.md:169 · source ID SEC-10 · also docs/coordination/AI-20.md:25, docs/COORDINATION.md:947 |
 | OPEN-3138 | unrated | AI #4 | in-progress | DC2 expression precision author repair: existing exact evaluator scales before its only currency-digit round; fixes lost KWD fils/JPY double rounding, defaults preserve cents-only callers. Numeric+actualPG cash pinned9FA | docs/coordination/AI-4.md | no code cited | docs/coordination/AI-4.md:173 |
 | OPEN-1514 | unrated | AI #5 | open | #1094 statement upload date order: `dateOrder: 'auto'` refuses files that are not ambiguous (`logsUploadRoutes.ts:124`). Resolve to US order when any second part is above 12. | docs/coordination/AI-5.md | no code cited | docs/coordination/AI-5.md:32 · #1094 |
-| OPEN-1515 | unrated | AI #5 | open | #1096 re-import after delete: a deleted imported record is never imported again, because the link stays (`recordImportService.ts:232`). Check that the linked record still exists, as `openItemImportService` does. | docs/coordination/AI-5.md | no code cited | docs/coordination/AI-5.md:33 · #1096 |
 | OPEN-1516 | unrated | AI #5 | in-progress | E-33 Uniform file (Israel קובץ אחיד) the 'open format' export Israeli software must produce (BKMVDATA/INI) from the books; tests against the spec's field widths (calculation status). — merged in PR #1037 (`58b91bb04`) (` | docs/coordination/AI-5.md (E-33) | no code cited | docs/coordination/AI-5.md:59 · source ID E-33 · #1037 · also docs/COORDINATION.md:636 |
 | OPEN-1521 | unrated | AI #6 | needs-verification | FLO-11 — record links and navigation (done). #1278 merged: accounts, items, recurring schedules and exact scoped lookup for contacts, invoices, bills, transactions and schedules. #1284 merged with capped account/item nav | docs/coordination/AI-6.md (FLO-11) | no code cited | Merged #1352; active AI-6 queue records the completed scoped navigation contract for 23 supported types, phone/desktop and isolation/identity tests. OPEN-1521. Intentionally excluded bankLine and distinct record contracts remain outside this completion. · also docs/coordination/AI-18.md:14, docs/TRACKER.md:37, docs/TRACKER.md:625, docs/COORDINATION.md:964 · CONFLICT: docs/coordination/AI-6.md says done; docs/coordination/AI-18.md says partial; docs/TRACKER.md says done; docs/TRACKER.md says done — verify by hand before closing |
 | OPEN-1522 | unrated | AI #6 | in-progress | FLO-12 — batch workflows (partial). #1225 merged the atomic add-batch backend; #1291 connected chat proposals and exposed the batch in the Gemini adapter and default catalog. Delivered: 12 USD/JPY bank-line batch runs ag | docs/coordination/AI-6.md (FLO-12) | no code cited | Merged #1352 (a53257c3), CI 49398793615 green: unmocked browser-to-PostgreSQL uncertain-turn recovery delivered. OPEN-1522 remains partial: live provider compatibility and independent SEC-1 review/repin not established. |
@@ -1396,7 +1395,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (732) — kept for audit, not counted as open
+## Done (733) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1600,7 +1599,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-255 | P2 | AI #4 | swallowing-action src/components/ledger/StatementImporter.tsx:320 — saveColumnLayout | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). StatementImporter.tsx:~338 is a best-effort preference; no money effect |
 | OPEN-256 | P2 | AI #4 | swallowing-action src/components/ledger/StatementImporter.tsx:340 — handleParse | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). StatementImporter.tsx shows "The statement could not be read" toast |
 | OPEN-257 | P2 | AI #4 | swallowing-action src/components/ledger/useReconciliationModel.ts:247 — handleAutoReconcile | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useReconciliationModel.ts shows "Could not finish automatic matching" toast · code check FAILED: src/components/ledger/useReconciliationModel.ts:247 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| … | | | 532 more done rows (see `--json`) | | |
+| … | | | 533 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2730,7 +2729,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #150 | 4 |
 | GitHub #1223 | 3 |
 | docs/coordination/AI-10.md | 3 |
-| docs/coordination/AI-5.md | 3 |
+| docs/coordination/AI-5.md | 2 |
 | GitHub #1029 | 1 |
 | GitHub #1373 | 1 |
 | GitHub #1514 | 1 |
@@ -2742,4 +2741,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T16:22:33.094Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T16:56:28.230Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).

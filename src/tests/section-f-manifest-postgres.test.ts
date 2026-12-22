@@ -10,7 +10,7 @@ import type { Request } from 'express';
 import type { RequestUser } from '../server/auth/requestUser';
 import { openSandbox, reviewSandbox } from '../server/commands/sandboxReview';
 import { approveManifestGroup, freezeReviewManifest, loadReviewManifest } from '../server/commands/reviewManifest';
-import { pruneExpiredReviewManifests } from '../server/db/pg/reviewManifestHousekeeping';
+import { pruneReviewManifests } from '../server/db/pg/reviewManifestHousekeeping';
 import { Firestore } from '../server/db/firestore';
 import { quoteIdent } from '../server/db/pg/sql';
 
@@ -176,7 +176,7 @@ describe('Section F frozen manifest groups on PostgreSQL', { skip: !url && 'LF_T
     const approved = await makeManifest('Approved list');
     const accepted = await approveManifestGroup(req, { manifestId: approved.id, groupId: approved.groups[0].groupId, now: new Date('2026-02-01T10:00:30Z') }, live);
     assert.equal(accepted.status, 'accepted');
-    const deleted = await pruneExpiredReviewManifests(live, new Date('2026-02-04T10:00:00Z'));
+    const deleted = await pruneReviewManifests(live, new Date('2026-02-04T10:00:00Z'));
     assert.equal(deleted, 1, 'only the expired list without an accepted receipt is deleted');
     assert.equal(await loadReviewManifest(live, abandoned.id), null);
     const kept = await loadReviewManifest(live, approved.id);

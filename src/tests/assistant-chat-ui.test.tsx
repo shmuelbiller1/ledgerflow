@@ -11,6 +11,7 @@ import { useUIStore } from '../stores/useUIStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
 import { DAILY_TOOL_IDS, DAILY_TOOL_LABELS } from '../config/businessNavigation';
 import { getSupabase } from '../lib/db/client';
+import { takeRequestedDraft } from '../lib/draftToReview';
 
 const draft = { id: 'draft-1', createdAt: '2026-11-23T00:00:00Z', expiresAt: '2026-11-24T00:00:00Z', pendingSteps: 0 };
 afterEach(async () => { cleanup(); sessionStorage.clear(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
@@ -78,7 +79,7 @@ test('chat opens a sandbox, sends a turn to the real endpoint and links its draf
   assert.equal(screen.queryByText(/gpt-6-luna|quick|thorough/), null);
   fireEvent.click(screen.getByRole('button', { name: 'Assistant drafts' }));
   assert.equal(useUIStore.getState().activeTab, 'sandbox-review');
-  assert.equal(sessionStorage.getItem('lf_assistant_review_component-workspace'), 'draft-1');
+  assert.equal(takeRequestedDraft('component-workspace', 'test-user'), 'draft-1');
 });
 
 test('a failed answer stays visible and warns to check the draft before retrying', async () => {

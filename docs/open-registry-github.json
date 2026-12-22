@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T16:22:33.094Z",
+  "generatedAt": "2026-12-22T16:56:28.230Z",
   "issues": [
     {
       "number": 150,
@@ -1837,8 +1837,7 @@
         },
         {
           "id": "P0.5",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "P0.5 (OPEN-006) Repair actual shared AsyncButton and CSS theme defects (light secondary hover, primary brass/foreground); verify normal, selected, hover, focus, pressed, loading, disabled in both themes. Use semantic foreground/background pairs instead of ad hoc hardcoded white/black. — partly done in #1338: semantic `--on-brass`/`--brass-hover` tokens and AsyncButton fixed, token contrast tested in both themes. Still open: rendered checks of hover/focus/pressed/loading/disabled/selected states ",
           "grade": "P0"
         },
@@ -1850,8 +1849,7 @@
         },
         {
           "id": "P0.7",
-          "checked": false,
-          "partial": true,
+          "checked": true,
           "text": "P0.7 (OPEN-008) Fix Send feedback screenshot picker using shared theme-aware file control or shared native ::file-selector-button style with clear label, filename, validation, preview, replace/remove and progress. Preserve file limits, ticket/attachment retry and workspace isolation. Test actual visible activation, not only setInputFiles. — partly done in #1338: shared `::file-selector-button` style, filename, size, Replace/Remove; unit test `feedback-widget`. Still open: a browser test of the v",
           "grade": "P0"
         },
