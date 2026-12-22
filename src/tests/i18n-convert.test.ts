@@ -11,30 +11,42 @@ import { convertFolder } from '../../scripts/i18n-convert.js';
  * stay in the code and appear in the review list instead.
  */
 describe('i18n:convert', () => {
-  test('dry-run, conversion, review list and idempotence', () => {
+  function withComponent(source: string, name: string, run: (dir: string, component: string) => void): void {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledgerflow-convert-'));
+    const component = path.join(dir, 'src/components/demo', name);
     try {
-      const component = path.join(dir, 'src/components/demo/Widget.tsx');
       fs.mkdirSync(path.dirname(component), { recursive: true });
-      const source = [
-        "import { useUIStore } from '../../stores/useUIStore';",
-        '',
-        "const note = { en: 'Edit details', he: 'עריכת פרטים' } as const;",
-        '',
-        'export function Widget({ name }: { name: string }) {',
-        "  const language = useUIStore(state => state.language);",
-        '  const label = language === \'he\' ? note.he : note.en;',
-        "  const msg = language === 'he' ? `שלום ${name}` : `Hello ${name}`;",
-        '  return <div>{label}{msg}<span>טקסט בלבד</span>{/* הערה */}<input id="שם" /></div>;',
-        '}',
-        '',
-        'export function helper(language: string) {',
-        "  return language === 'he' ? 'עזרה' : 'Help';",
-        '}',
-        '',
-      ].join('\n');
       fs.writeFileSync(component, source);
+      run(dir, component);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
 
+  function demoColumn(dir: string, language: 'en' | 'he'): Record<string, string> {
+    return JSON.parse(fs.readFileSync(path.join(dir, `src/locales/${language}/demo.json`), 'utf8'));
+  }
+
+  test('dry-run, conversion, review list and idempotence', () => {
+    const source = [
+      "import { useUIStore } from '../../stores/useUIStore';",
+      '',
+      "const note = { en: 'Edit details', he: 'עריכת פרטים' } as const;",
+      '',
+      'export function Widget({ name }: { name: string }) {',
+      "  const language = useUIStore(state => state.language);",
+      "  const label = language === 'he' ? note.he : note.en;",
+      "  const msg = language === 'he' ? `שלום ${name}` : `Hello ${name}`;",
+      '  return <div>{label}{msg}<span>טקסט בלבד</span>{/* הערה */}<input id="שם" /></div>;',
+      '}',
+      '',
+      'export function helper(language: string) {',
+      "  return language === 'he' ? 'עזרה' : 'Help';",
+      '}',
+      '',
+    ].join('\n');
+
+    withComponent(source, 'Widget.tsx', (dir, component) => {
       const dry = convertFolder({ folder: 'src/components/demo', dryRun: true }, dir);
       assert.equal(dry.convertedExpressions, 2);
       assert.equal(dry.newRows, 2);
@@ -45,8 +57,8 @@ describe('i18n:convert', () => {
       assert.equal(real.convertedExpressions, 2);
       assert.equal(real.newRows, 2);
       assert.deepEqual(real.changedFiles, ['src/components/demo/Widget.tsx']);
-      const en = JSON.parse(fs.readFileSync(path.join(dir, 'src/locales/en/demo.json'), 'utf8'));
-      const he = JSON.parse(fs.readFileSync(path.join(dir, 'src/locales/he/demo.json'), 'utf8'));
+      const en = demoColumn(dir, 'en');
+      const he = demoColumn(dir, 'he');
       assert.deepEqual(Object.keys(en), Object.keys(he));
       assert.deepEqual([...Object.values(en)].sort(), ['Edit details', 'Hello {name}'].sort());
       assert.deepEqual([...Object.values(he)].sort(), ['עריכת פרטים', 'שלום {name}'].sort());
@@ -71,33 +83,26 @@ describe('i18n:convert', () => {
       assert.equal(second.newRows, 0);
       assert.deepEqual(second.changedFiles, []);
       assert.equal(fs.readFileSync(component, 'utf8'), converted, 'second run changes nothing');
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   test('preserves grouped arithmetic in concatenated messages', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledgerflow-convert-'));
-    try {
-      const component = path.join(dir, 'src/components/demo/Total.tsx');
-      fs.mkdirSync(path.dirname(component), { recursive: true });
-      const source = [
-        "import { useUIStore } from '../../stores/useUIStore';",
-        '',
-        'export function Total({ a, b }: { a: number; b: number }) {',
-        '  const language = useUIStore(state => state.language);',
-        "  const label = language === 'he' ? 'סך: ' + (a + b) : 'Total: ' + (a + b);",
-        '  return <div>{label}</div>;',
-        '}',
-        '',
-      ].join('\n');
-      fs.writeFileSync(component, source);
-
+    const source = [
+      "import { useUIStore } from '../../stores/useUIStore';",
+      '',
+      'export function Total({ a, b }: { a: number; b: number }) {',
+      '  const language = useUIStore(state => state.language);',
+      "  const label = language === 'he' ? 'סך: ' + (a + b) : 'Total: ' + (a + b);",
+      '  return <div>{label}</div>;',
+      '}',
+      '',
+    ].join('\n');
+    withComponent(source, 'Total.tsx', (dir, component) => {
       const result = convertFolder({ folder: 'src/components/demo' }, dir);
       assert.equal(result.convertedExpressions, 1);
       assert.equal(result.newRows, 1);
-      const en = JSON.parse(fs.readFileSync(path.join(dir, 'src/locales/en/demo.json'), 'utf8'));
-      const he = JSON.parse(fs.readFileSync(path.join(dir, 'src/locales/he/demo.json'), 'utf8'));
+      const en = demoColumn(dir, 'en');
+      const he = demoColumn(dir, 'he');
       const [id] = Object.keys(en);
       assert.match(en[id], /^Total: \{[A-Za-z_$][\w$]*\}$/, 'one placeholder for the grouped sum');
       assert.match(he[id], /^סך: \{[A-Za-z_$][\w$]*\}$/);
@@ -105,45 +110,34 @@ describe('i18n:convert', () => {
       const converted = fs.readFileSync(component, 'utf8');
       assert.match(converted, /\{ \w+: a \+ b \}/, 'the sum stays one value expression, not two values');
       assert.doesNotMatch(converted, /\{ \w+: a, \w+: b \}/, 'a and b are not split into separate placeholders');
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    });
   });
 
   test('resolves same-named bilingual objects by lexical scope', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ledgerflow-convert-'));
-    try {
-      const component = path.join(dir, 'src/components/demo/Buttons.tsx');
-      fs.mkdirSync(path.dirname(component), { recursive: true });
-      const source = [
-        "import { useUIStore } from '../../stores/useUIStore';",
-        '',
-        'export function SaveButton() {',
-        '  const language = useUIStore(state => state.language);',
-        "  const copy = { en: 'Save', he: 'שמור' } as const;",
-        "  return <button>{language === 'he' ? copy.he : copy.en}</button>;",
-        '}',
-        '',
-        'export function DeleteButton() {',
-        '  const language = useUIStore(state => state.language);',
-        "  const copy = { en: 'Delete', he: 'מחיקה' } as const;",
-        "  return <button>{language === 'he' ? copy.he : copy.en}</button>;",
-        '}',
-        '',
-      ].join('\n');
-      fs.writeFileSync(component, source);
-
+    const source = [
+      "import { useUIStore } from '../../stores/useUIStore';",
+      '',
+      'export function SaveButton() {',
+      '  const language = useUIStore(state => state.language);',
+      "  const copy = { en: 'Save', he: 'שמור' } as const;",
+      "  return <button>{language === 'he' ? copy.he : copy.en}</button>;",
+      '}',
+      '',
+      'export function DeleteButton() {',
+      '  const language = useUIStore(state => state.language);',
+      "  const copy = { en: 'Delete', he: 'מחיקה' } as const;",
+      "  return <button>{language === 'he' ? copy.he : copy.en}</button>;",
+      '}',
+      '',
+    ].join('\n');
+    withComponent(source, 'Buttons.tsx', (dir, component) => {
       const result = convertFolder({ folder: 'src/components/demo' }, dir);
       assert.equal(result.convertedExpressions, 2);
       assert.equal(result.newRows, 2);
-      const en = JSON.parse(fs.readFileSync(path.join(dir, 'src/locales/en/demo.json'), 'utf8'));
-      const he = JSON.parse(fs.readFileSync(path.join(dir, 'src/locales/he/demo.json'), 'utf8'));
-      assert.deepEqual(Object.values(en).sort(), ['Delete', 'Save']);
-      assert.deepEqual(Object.values(he).sort(), ['מחיקה', 'שמור']);
+      assert.deepEqual(Object.values(demoColumn(dir, 'en')).sort(), ['Delete', 'Save']);
+      assert.deepEqual(Object.values(demoColumn(dir, 'he')).sort(), ['מחיקה', 'שמור']);
       const converted = fs.readFileSync(component, 'utf8');
       assert.doesNotMatch(converted, /copy\.he|copy\.en/, 'both local pair declarations were converted and removed');
-    } finally {
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    });
   });
 });
