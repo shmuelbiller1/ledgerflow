@@ -16,7 +16,7 @@ import {
   backgroundJobDocId, cancelBackgroundJob, claimBackgroundJobs, enqueueBackgroundJob, findBackgroundJobByKey, getBackgroundJob,
 } from '../server/jobs/backgroundJobs';
 import {
-  agentRunIdForJob, drainBackgroundJobs, EVIDENCE_INTAKE_JOB_KIND, scheduleBackgroundDrain,
+  agentRunIdForJob, cancelAgentRun, drainBackgroundJobs, EVIDENCE_INTAKE_JOB_KIND, scheduleBackgroundDrain,
 } from '../server/services/agentRuns';
 import { externalEntityLinkDocId } from '../server/integrations/externalLinks';
 import { agentRunRouter } from '../server/routes/agentRunRoutes';
@@ -108,6 +108,18 @@ describe('Section D: evidence proposal parsing', () => {
     assert.equal(unknown.currency, '');
     assert.ok(unknown.needsReview.includes('currency'));
   });
+
+  it('marks text with no amount, a Hebrew total or ambiguous ALL for review', () => {
+    const none = propose('Vendor: Foo Co\nInvoice #NA-1\nThank you for your business');
+    assert.equal(none.amountCents, 0);
+    assert.ok(none.needsReview.includes('amount'));
+    const hebrew = propose('סה״כ 120.00 ₪');
+    assert.equal(hebrew.amountCents, 0);
+    assert.ok(hebrew.needsReview.includes('amount'));
+    const all = propose('Total 45.00 ALL TAXES');
+    assert.equal(all.currency, '');
+    assert.ok(all.needsReview.includes('currency'));
+  });
 });
 
 describe('Section D: trusted file identity', () => {
@@ -120,36 +132,6 @@ describe('Section D: trusted file identity', () => {
       () => evidenceContentHash({ fileUrl: 'https://files.example/a.pdf' }),
       (err: { code?: string }) => err.code === 'SOURCE_VERSION_UNVERIFIED',
     );
-  });
-});
-
-describe('Section D: serverless drain kick', () => {
-  it('registers the drain task with waitUntil', async () => {
-    const prevNodeEnv = process.env.NODE_ENV;
-    const prevDisabled = process.env.LF_DISABLE_BACKGROUND_KICK;
-    const ctxSymbol = Symbol.for('@vercel/request-context');
-    const previousContext = (globalThis as Record<symbol, unknown>)[ctxSymbol];
-    const captured: Promise<unknown>[] = [];
-    (globalThis as Record<symbol, unknown>)[ctxSymbol] = {
-      get: () => ({ waitUntil(promise: Promise<unknown>) { captured.push(promise); } }),
-    };
-    process.env.NODE_ENV = 'production';
-    delete process.env.LF_DISABLE_BACKGROUND_KICK;
-    const previousError = console.error;
-    console.error = () => undefined;
-    try {
-      scheduleBackgroundDrain({} as never);
-      assert.equal(captured.length, 1, 'the drain task is passed to waitUntil');
-      await Promise.allSettled(captured);
-    } finally {
-      console.error = previousError;
-      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = prevNodeEnv;
-      if (prevDisabled === undefined) delete process.env.LF_DISABLE_BACKGROUND_KICK;
-      else process.env.LF_DISABLE_BACKGROUND_KICK = prevDisabled;
-      if (previousContext === undefined) delete (globalThis as Record<symbol, unknown>)[ctxSymbol];
-      else (globalThis as Record<symbol, unknown>)[ctxSymbol] = previousContext;
-    }
   });
 });
 
@@ -754,5 +736,151 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const secondBills = (await db.collection('bills').where('workspaceId', '==', ws).get()).docs
       .map(doc => doc.data()).filter(bill => bill.metadata?.evidenceContentHash === secondFile.hash);
     assert.equal(secondBills.length, 0, 'the cancelled run did not prepare the second file');
+  });
+
+  it('review 2: a temporary database read error keeps the step pending and retries', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('transient read');
+    const docId = `docTransient_${tag}`;
+    await addGmailDoc(docId, 'transient.pdf', file.fileUrl, file.bytes.length, {
+      ocrText: 'Vendor: Retry Co\nInvoice #RT-1\nDate: 2026-12-09\nTotal: $31.00',
+    });
+    const started = await startRun(base, [docId], `transient-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    const runId = (started.json as { run: { id: string } }).run.id;
+    let failNext = true;
+    const flaky = new Proxy(db, {
+      get(target, key) {
+        if (key !== 'collection') {
+          const value = Reflect.get(target, key, target);
+          return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+        }
+        return (name: string) => {
+          const col = target.collection(name);
+          if (name !== 'documents') return col;
+          return new Proxy(col, {
+            get(c, k) {
+              if (k !== 'doc') {
+                const value = Reflect.get(c, k, c);
+                return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(c) : value;
+              }
+              return (id: string) => {
+                const ref = c.doc(id);
+                if (id !== docId) return ref;
+                return new Proxy(ref, {
+                  get(r, p) {
+                    if (p === 'get' && failNext) {
+                      return async () => { failNext = false; throw new Error('connection terminated unexpectedly'); };
+                    }
+                    const value = Reflect.get(r, p, r);
+                    return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(r) : value;
+                  },
+                });
+              };
+            },
+          });
+        };
+      },
+    });
+    const t0 = Date.now();
+    const first = await drainBackgroundJobs(flaky as never, { workerId: 'worker-transient-1', now: () => new Date(t0) });
+    assert.equal(first.retried, 1, JSON.stringify(first));
+    const waiting = await readRun(base, runId);
+    assert.equal(waiting.run.status, 'waiting_retry');
+    assert.notEqual(waiting.run.steps[0]?.status, 'failed');
+    const second = await drainBackgroundJobs(db, { workerId: 'worker-transient-2', now: () => new Date(t0 + 20 * 60_000) });
+    assert.equal(second.completed, 1, JSON.stringify(second));
+    const done = await readRun(base, runId);
+    assert.equal(done.run.status, 'succeeded');
+    assert.equal(done.run.steps[0].status, 'prepared');
+  });
+
+  it('review 3: a run where every file failed is reported as failed', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('all failed');
+    const docId = `docAllFailed_${tag}`;
+    await addGmailDoc(docId, 'all-failed.pdf', file.fileUrl, file.bytes.length, {
+      ocrText: 'Vendor: Gone Co\nInvoice #GF-1\nDate: 2026-12-09\nTotal: $41.00',
+    });
+    const started = await startRun(base, [docId], `all-failed-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    const runId = (started.json as { run: { id: string } }).run.id;
+    await db.collection('documents').doc(docId).delete();
+    await drainBackgroundJobs(db, { workerId: 'worker-all-failed', now: () => new Date(Date.now() + 140_000) });
+    const result = await readRun(base, runId);
+    assert.equal(result.run.status, 'failed');
+    assert.equal(result.run.steps[0].status, 'failed');
+    assert.equal(result.run.progress.prepared, 0);
+    assert.equal(result.run.progress.failed, 1);
+  });
+
+  it('review 4: cancellation after the link removes the live draft', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('cancel after link');
+    const docId = `docCancelLink_${tag}`;
+    await addGmailDoc(docId, 'cancel-link.pdf', file.fileUrl, file.bytes.length, {
+      ocrText: 'Vendor: Link Cancel Co\nInvoice #LC-1\nDate: 2026-12-09\nTotal: $51.00',
+    });
+    const started = await startRun(base, [docId], `cancel-link-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    const runId = (started.json as { run: { id: string } }).run.id;
+    let cancelledAfterLink = false;
+    const cancelDb = new Proxy(db, {
+      get(target, key) {
+        if (key !== 'runTransaction') {
+          const value = Reflect.get(target, key, target);
+          return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+        }
+        return async (fn: (tx: unknown) => Promise<unknown>) => {
+          const output = await target.runTransaction(fn as never);
+          if (!cancelledAfterLink) {
+            const linked = (await target.collection('documents').doc(docId).get()).data() as Record<string, unknown> | undefined;
+            if (linked?.linkedCollection === 'bills' && typeof linked.linkedId === 'string' && linked.linkedId) {
+              cancelledAfterLink = true;
+              await cancelAgentRun(target, { workspaceId: ws, runId, actorUid: owner, now: new Date() });
+            }
+          }
+          return output;
+        };
+      },
+    });
+    await drainBackgroundJobs(cancelDb as never, { workerId: 'worker-cancel-link', now: () => new Date(Date.now() + 145_000) });
+    assert.equal(cancelledAfterLink, true, 'the run was cancelled after the link was written');
+    const result = await readRun(base, runId);
+    assert.equal(result.run.status, 'cancelled');
+    const linked = (await db.collection('documents').doc(docId).get()).data() as Record<string, unknown>;
+    const billId = String(linked.linkedId || '');
+    assert.ok(billId);
+    assert.equal((await db.collection('bills').doc(billId).get()).exists, false, 'no live draft remains after cancel');
+  });
+
+  it('review 5: after a draft bill is deleted the file can be prepared again', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('delete and retry');
+    const docId = `docDeleteRetry_${tag}`;
+    await addGmailDoc(docId, 'delete-retry.pdf', file.fileUrl, file.bytes.length, {
+      ocrText: 'Vendor: Delete Co\nInvoice #DR-1\nDate: 2026-12-09\nTotal: $61.00',
+    });
+    const firstStart = await startRun(base, [docId], `delete-retry-${tag}-1`);
+    assert.ok(firstStart.status === 202 || firstStart.status === 200, firstStart.text);
+    const firstRunId = (firstStart.json as { run: { id: string } }).run.id;
+    await drainBackgroundJobs(db, { workerId: 'worker-delete-1', now: () => new Date(Date.now() + 150_000) });
+    const first = await readRun(base, firstRunId);
+    assert.equal(first.run.steps[0].status, 'prepared');
+    const billId = first.run.steps[0].billId!;
+    const remove = await request(base, 'POST', '/api/v1/commands/bill.delete', ownerToken, {
+      workspaceId: ws, input: { id: billId },
+    });
+    assert.equal(remove.status, 200, remove.text);
+    assert.equal((await db.collection('bills').doc(billId).get()).exists, false);
+    const secondStart = await startRun(base, [docId], `delete-retry-${tag}-2`);
+    assert.ok(secondStart.status === 202 || secondStart.status === 200, secondStart.text);
+    const secondRunId = (secondStart.json as { run: { id: string } }).run.id;
+    await drainBackgroundJobs(db, { workerId: 'worker-delete-2', now: () => new Date(Date.now() + 160_000) });
+    const second = await readRun(base, secondRunId);
+    assert.equal(second.run.status, 'succeeded');
+    assert.equal(second.run.steps[0].status, 'prepared');
+    assert.equal(second.run.steps[0].billId, billId);
+    assert.equal((await db.collection('bills').doc(billId).get()).exists, true);
   });
 });

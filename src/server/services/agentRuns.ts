@@ -13,6 +13,7 @@ import {
   enqueueBackgroundJob,
   findBackgroundJobByKey,
   getBackgroundJob,
+  isPermanentFailure,
   pruneBackgroundJobs,
   recoverExpiredBackgroundJobs,
   redactJobError,
@@ -485,13 +486,16 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       // Never replace a link a person already made. Keep it and report the existing bill as a duplicate.
       const existingLinkCollection = typeof canonicalDoc.linkedCollection === 'string' ? canonicalDoc.linkedCollection.trim() : '';
       const existingLinkId = typeof canonicalDoc.linkedId === 'string' ? canonicalDoc.linkedId.trim() : '';
-      if (existingLinkCollection && existingLinkId) {
-        let linkedBillId: string | undefined;
-        if (existingLinkCollection === 'bills') {
-          const linkedBillSnap = await db.collection('bills').doc(existingLinkId).get();
-          const linkedBill = linkedBillSnap.data() as Record<string, unknown> | undefined;
-          if (linkedBillSnap.exists && linkedBill?.workspaceId === current.workspaceId) linkedBillId = existingLinkId;
-        }
+      let linkedBillId: string | undefined;
+      if (existingLinkCollection === 'bills' && existingLinkId) {
+        const linkedBillSnap = await db.collection('bills').doc(existingLinkId).get();
+        const linkedBill = linkedBillSnap.data() as Record<string, unknown> | undefined;
+        if (linkedBillSnap.exists && linkedBill?.workspaceId === current.workspaceId) linkedBillId = existingLinkId;
+      }
+      // A link to a deleted bill is not a live link; the file can be prepared again.
+      const hasLiveLink = Boolean(existingLinkCollection && existingLinkId
+        && (existingLinkCollection !== 'bills' || linkedBillId));
+      if (hasLiveLink) {
         step = {
           ...step,
           status: 'skipped_duplicate',
@@ -637,9 +641,14 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       step = { ...step, status: 'prepared', billId: createdBillId, linked: true, canonicalDocumentId: match.canonicalDocumentId };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
       current.progress = progressOf(current, 'prepare');
-      if (!await updateRunFenced(db, job, current, 'prepare')) return;
+      if (!await updateRunFenced(db, job, current, 'prepare')) {
+        await cleanupCancelledDraft(db, job, runId, current.actorUid, createdBillId);
+        return;
+      }
       handledThisPass++;
     } catch (err) {
+      // A temporary database error must stay retryable instead of failing the file for good.
+      if (!isPermanentFailure(err)) throw err;
       const redacted = redactJobError(err);
       step = { ...step!, status: 'failed', error: redacted.message };
       current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
@@ -650,20 +659,21 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
   }
 
   const doneAt = new Date().toISOString();
+  const allFailed = current.steps.length > 0 && current.steps.every(step => step.status === 'failed');
   const finalRun: AgentRunRecord = {
     ...current,
-    status: 'succeeded',
+    status: allFailed ? 'failed' : 'succeeded',
     phase: 'done',
     progress: progressOf(current, 'done'),
     updatedAt: doneAt,
     completedAt: doneAt,
     retainUntil: addDays(doneAt, 30),
-    lastError: null,
-    lastErrorCode: null,
+    lastError: allFailed ? 'No files could be prepared.' : null,
+    lastErrorCode: allFailed ? 'EVIDENCE_ALL_FAILED' : null,
   };
   // A stale or cancelled worker must not publish success.
   if (!await saveRunFenced(db, job, finalRun)) return;
-  const settled = await settleReservation(db, finalRun, true);
+  const settled = await settleReservation(db, finalRun, !allFailed);
   if (settled.usageSettled !== finalRun.usageSettled) {
     await saveRunFenced(db, job, { ...settled, updatedAt: new Date().toISOString() }).catch(() => false);
   }

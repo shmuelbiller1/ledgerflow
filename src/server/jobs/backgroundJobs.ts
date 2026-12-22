@@ -113,7 +113,7 @@ export function redactJobError(error: unknown): { code: string; message: string 
   return { code, message };
 }
 
-function isPermanentFailure(error: unknown): boolean {
+export function isPermanentFailure(error: unknown): boolean {
   const raw = error as { code?: unknown; status?: unknown; statusCode?: unknown; name?: unknown; message?: unknown } | undefined;
   const code = String(raw?.code || '').toUpperCase();
   const status = Number(raw?.status ?? raw?.statusCode ?? 0);

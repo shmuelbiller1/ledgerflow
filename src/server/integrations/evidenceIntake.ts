@@ -343,6 +343,8 @@ const KNOWN_CURRENCIES = new Set<string>([
   ...FOUR_DECIMAL_CURRENCIES,
   ...ZERO_DECIMAL_CURRENCIES,
 ]);
+// ISO codes that are also common English words need a symbol or a second sign.
+const AMBIGUOUS_CURRENCY_WORDS = new Set(['ALL', 'BAM', 'COP', 'GEL', 'MAD', 'MOP', 'PEN', 'SOS', 'TRY']);
 const AMOUNT_TOKEN = '\\d{1,3}(?:[., \\u00a0]\\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?';
 const AMOUNT_SUFFIX = new RegExp(`^[ \\t]*(?:[:=][ \\t]*|-[ \\t]+)?(?:([A-Za-z]{3}|[$€£₪])[ \\t]*)?((?:${AMOUNT_TOKEN}))(?![0-9])(?:[ \\t]*([A-Za-z]{3}|[$€£₪]))?`);
 const SYMBOL_AMOUNT = new RegExp(`(?<![\\w-])([$€£₪])[ \\t]*((?:${AMOUNT_TOKEN}))(?![0-9])`, 'g');
@@ -351,7 +353,7 @@ function normalizeCurrencyToken(token: string | undefined): string {
   if (!token) return '';
   if (SYMBOL_CURRENCY[token]) return SYMBOL_CURRENCY[token];
   const code = token.toUpperCase();
-  return KNOWN_CURRENCIES.has(code) ? code : '';
+  return KNOWN_CURRENCIES.has(code) && !AMBIGUOUS_CURRENCY_WORDS.has(code) ? code : '';
 }
 
 /** Read one amount and the currency next to it. A date or an unclear value is left for review. */
@@ -359,9 +361,7 @@ function parseAmountValue(text: string): { cents: number; currency: string; need
   const labelPattern = /\b(grand\s+total|total\s+due|total|amount\s+due|amount|balance\s+due|due)\b/gi;
   const priority: Record<string, number> = { 'grand total': 4, 'total due': 4, total: 3, 'amount due': 2, amount: 2, 'balance due': 2, due: 1 };
   let best: { token: string; currency: string; rank: number } | null = null;
-  let sawLabel = false;
   for (const label of text.matchAll(labelPattern)) {
-    sawLabel = true;
     const rest = text.slice((label.index ?? 0) + label[0].length);
     const match = AMOUNT_SUFFIX.exec(rest);
     if (!match) continue;
@@ -382,11 +382,11 @@ function parseAmountValue(text: string): { cents: number; currency: string; need
   }
   if (best) {
     const cents = printedAmountToMinor(best.token, best.currency);
-    if (cents !== null && cents >= 0) {
+    if (cents !== null && cents > 0) {
       return { cents, currency: best.currency, needsReview: best.currency ? [] : ['currency'] };
     }
   }
-  return { cents: 0, currency: '', needsReview: sawLabel || best ? ['amount'] : [] };
+  return { cents: 0, currency: '', needsReview: ['amount'] };
 }
 
 /**
