@@ -2,6 +2,7 @@
  * AUP-15: a paid checkout session grants its plan credits once, whether the webhook or verify-session arrives
  * first, or both at once. Isolated PostgreSQL only; Stripe retrieval is mocked.
  */
+import { stillCharging } from '../server/services/secondSubscription';
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -69,4 +70,40 @@ test('paid legacy mode-less subscription events still initialize the subscriptio
   assert.equal(ws?.plan, 'pro');
   assert.equal(ws?.stripeSubscriptionId, `sub_${legacy}`);
   assert.equal(ws?.computeCreditBalance, 1_000_000);
+});
+
+// #1513 LB-05: two checkout tabs, both paid. The plan already charging stays; the second is cancelled and refunded.
+test('a second paid checkout while a plan is charging is cancelled and refunded, once, and grants nothing', { skip: !dbUrl && 'LF_TEST_DATABASE_URL required' }, async t => {
+  const workspaceId = `probe-billing-twotabs-${run}`;
+  await h.db.collection('workspaces').doc(workspaceId).set({ currency: 'USD', uid, name: 'Two tabs', members: [uid], roles: { [uid]: 'owner' }, computeCreditBalance: 0 });
+  const session = (n: number) => ({ id: `cs_tab${n}_${run}`, mode: 'subscription', payment_status: 'paid', metadata: { workspaceId, plan: 'pro' }, customer: `cus_tab${n}_${run}`, subscription: `sub_tab${n}_${run}`, invoice: `in_tab${n}_${run}` });
+  const cancelled: string[] = [];
+  const refunds: Array<{ params: unknown; key?: string }> = [];
+  t.mock.method(h.stripe.subscriptions, 'retrieve', async (id: string) => ({ id, status: cancelled.includes(id) ? 'canceled' : 'active' }) as never);
+  t.mock.method(h.stripe.subscriptions, 'cancel', async (id: string) => { cancelled.push(id); return { id } as never; });
+  t.mock.method(h.stripe.invoices, 'retrieve', async () => ({ amount_paid: 2900, payment_intent: `pi_tab2_${run}` }) as never);
+  t.mock.method(h.stripe.refunds, 'create', async (params: unknown, options?: { idempotencyKey?: string }) => { refunds.push({ params, key: options?.idempotencyKey }); return { id: 're_1' } as never; });
+  t.mock.method(h.stripe.checkout.sessions, 'retrieve', async () => session(2) as never);
+  await h.send(`evt_tab1_${run}`, 'checkout.session.completed', session(1));
+  await h.send(`evt_tab2_${run}`, 'checkout.session.completed', session(2));
+  const verify = await fetch(`${h.origin}/api/v1/billing/verify-session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ workspaceId, session_id: session(2).id }) });
+  assert.equal(verify.status, 409);
+  // the refunded subscription's own "ended" notice takes nothing from the workspace
+  await h.send(`evt_tab2_gone_${run}`, 'customer.subscription.deleted', { id: session(2).subscription, customer: session(1).customer });
+  const ws = (await h.db.collection('workspaces').doc(workspaceId).get()).data();
+  assert.equal(ws?.stripeSubscriptionId, session(1).subscription);
+  assert.equal(ws?.plan, 'pro');
+  assert.equal(ws?.computeCreditBalance, 1_000_000);
+  assert.deepEqual(cancelled, [session(2).subscription]);
+  assert.ok(refunds.length >= 1 && refunds.every(r => r.key === `second_subscription_cs_tab2_${run}`), JSON.stringify(refunds));
+  await h.db.collection('workspaces').doc(workspaceId).delete();
+});
+
+// #1513 LB-05: only a subscription Stripe says is gone or ended gives way to a new one; not knowing is not "ended".
+test('a held subscription counts as charging unless Stripe says it ended or no longer exists', async () => {
+  const stripeSaying = (answer: () => Promise<unknown>) => ({ subscriptions: { retrieve: answer } }) as never;
+  for (const status of ['active', 'trialing', 'past_due']) assert.equal(await stillCharging(stripeSaying(async () => ({ status })), 'sub_1'), true, status);
+  assert.equal(await stillCharging(stripeSaying(async () => ({ status: 'canceled' })), 'sub_1'), false);
+  assert.equal(await stillCharging(stripeSaying(async () => { throw Object.assign(new Error('gone'), { code: 'resource_missing' }); }), 'sub_1'), false);
+  await assert.rejects(stillCharging(stripeSaying(async () => { throw new Error('Stripe is down'); }), 'sub_1'), /Stripe is down/);
 });

@@ -1331,8 +1331,7 @@
         "roles": [
           "owner",
           "accountant",
-          "bookkeeper",
-          "viewer"
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -1350,8 +1349,8 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/assistant-speed-sbx2.test.ts"
       ],
-      "assertions": "SEC-13(j): [declaration parity + admission refusal] propose_billing_recordcompute has 1-to-1 declaration parity with billing.recordcompute, and stepCommand(\"billing.recordcompute\") refuses sandbox drafting at admission with 409 SANDBOX_COMMAND_UNAVAILABLE (verified across all non-admitted commands plus live PostgreSQL assistant step refusal).",
-      "reviewedAtRevision": "1d14f0e3cc7885d177dfd7e3be90ec14b51303c2",
+      "assertions": "SEC-13(j): [declaration parity + admission refusal] propose_billing_recordcompute has 1-to-1 declaration parity with billing.recordcompute, and stepCommand(\"billing.recordcompute\") refuses sandbox drafting at admission with 409 SANDBOX_COMMAND_UNAVAILABLE (verified across all non-admitted commands plus live PostgreSQL assistant step refusal). Re-reviewed 22 Dec (#1513 LB-07): the command it proposes now refuses view-only members; the tool itself only drafts.",
+      "reviewedAtRevision": "af30ce03d1ebaea224bc876b2ddae23445da87a6",
       "reviewedFingerprint": "baa4a62117803a87f79209d50b54ecc3a1f3a8889963a82b904c4c30540f51ed",
       "reviewedPolicy": "assistant-proposal"
     },
@@ -10471,14 +10470,13 @@
     },
     {
       "id": "command:src/server/commands/billingCompute.ts:billing.recordcompute#1",
-      "fingerprint": "c11a6bb3ebfc38a0844c93699cd52f3d5358115747def7de45b9146243f45c14",
+      "fingerprint": "f110d78939e08a31fe16d7f605fb5c6eb65d8b2d7bbf7b45c69d5463caff70fb",
       "policy": "command-workspace",
       "details": {
         "roles": [
           "owner",
           "accountant",
-          "bookkeeper",
-          "viewer"
+          "bookkeeper"
         ],
         "scope": "workspace",
         "risk": "normal",
@@ -10496,9 +10494,9 @@
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/a231-utc-dates.test.ts"
       ],
-      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper, viewer], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([none] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "c11a6bb3ebfc38a0844c93699cd52f3d5358115747def7de45b9146243f45c14",
+      "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer, none] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. A view-only member is refused since 22 Dec (#1513 LB-07), also on the older /billing/record-compute address (cmd1-billing-compute).",
+      "reviewedAtRevision": "af30ce03d1ebaea224bc876b2ddae23445da87a6",
+      "reviewedFingerprint": "f110d78939e08a31fe16d7f605fb5c6eb65d8b2d7bbf7b45c69d5463caff70fb",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -21739,7 +21737,7 @@
     },
     {
       "id": "express-route:src/server/routes/billingRoutes.ts:billingRouter.post \"/verify-session\"#1",
-      "fingerprint": "baeb7d56d49387afa1ae195188424a47936c26b25953e41e6f10585ebfdfb15f",
+      "fingerprint": "3d377e5b6f0d4b9f7b2e71bd6f8c00686e7f2d5cb1c20be9cc14cc9b6cc9400c",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -21759,7 +21757,7 @@
       ],
       "assertions": "SEC-13(f): authenticated account/auth/API-key/billing/support/AI route refuses signed-out and forged-JWT callers with 401 (or 503 fail-closed when SharedRateLimiter DB is absent) and enforces person/workspace ownership and role gates on live DB.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "baeb7d56d49387afa1ae195188424a47936c26b25953e41e6f10585ebfdfb15f",
+      "reviewedFingerprint": "3d377e5b6f0d4b9f7b2e71bd6f8c00686e7f2d5cb1c20be9cc14cc9b6cc9400c",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -26291,7 +26289,7 @@
     },
     {
       "id": "express-route:src/server/routes/stripeWebhookRoutes.ts:app.post '/api/webhook/stripe'#1",
-      "fingerprint": "2d4a9779ece4a436d60b3d021b1791b7faac1ee249d7a061bc89e7bd04776562",
+      "fingerprint": "b9a9a0ea139f62197905561421e315a4975272f9cc5b666ff8cfda859406e6e4",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -26312,7 +26310,7 @@
       ],
       "assertions": "SEC-13(f)/CR7: missing, forged and stale Stripe signatures are refused with 400; verified payment-mode one-off sessions cannot activate a subscription or grant credits, while legacy subscription events retain their existing replay/renewal behavior.",
       "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
-      "reviewedFingerprint": "2d4a9779ece4a436d60b3d021b1791b7faac1ee249d7a061bc89e7bd04776562",
+      "reviewedFingerprint": "b9a9a0ea139f62197905561421e315a4975272f9cc5b666ff8cfda859406e6e4",
       "reviewedPolicy": "route-unreviewed"
     },
     {
@@ -29830,6 +29828,91 @@
       "assertions": "SEC-13(l): official vendor SDK call (traced.models.generateContent in src/server/services/receiptOcr.ts) communicates exclusively with fixed provider API endpoints (Stripe, Plaid, or Google Gemini) outside transaction command stages using server-managed credentials; pinned in security-sec13l.",
       "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
       "reviewedFingerprint": "e1c64d54724f5ccaa9a58d7d04dd369f50ce012290d41cdf523b69a821a4babf",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/secondSubscription.ts:stripe.invoices.retrieve#1",
+      "fingerprint": "27d7cfb9dcfd6ad1b7fd82b353967a278d21c7dc2f80bec5f6f8031472ca800f",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "invoiceId",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/aup15-billing-credit-once.test.ts"
+      ],
+      "assertions": "SEC-13(l): official Stripe SDK call (stripe.invoices.retrieve in src/server/services/secondSubscription.ts) goes only to Stripe's fixed API with server-managed credentials, outside any database transaction; the ids come from a signature-verified or server-retrieved checkout session of the caller's workspace (#1513 LB-05).",
+      "reviewedAtRevision": "af30ce03d1ebaea224bc876b2ddae23445da87a6",
+      "reviewedFingerprint": "27d7cfb9dcfd6ad1b7fd82b353967a278d21c7dc2f80bec5f6f8031472ca800f",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/secondSubscription.ts:stripe.refunds.create#1",
+      "fingerprint": "cdf7ef2ac9f6b91ae828606c5c910130ce75b2e1feb8cb83a08fc3c6ab8cc7ce",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "paymentIntent ? { payment_intent: paymentIntent } : { charge: charge! }",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/aup15-billing-credit-once.test.ts"
+      ],
+      "assertions": "SEC-13(l): official Stripe SDK call (stripe.refunds.create in src/server/services/secondSubscription.ts) goes only to Stripe's fixed API with server-managed credentials, outside any database transaction; the ids come from a signature-verified or server-retrieved checkout session of the caller's workspace (#1513 LB-05).",
+      "reviewedAtRevision": "af30ce03d1ebaea224bc876b2ddae23445da87a6",
+      "reviewedFingerprint": "cdf7ef2ac9f6b91ae828606c5c910130ce75b2e1feb8cb83a08fc3c6ab8cc7ce",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/secondSubscription.ts:stripe.subscriptions.cancel#1",
+      "fingerprint": "579045c876db684af0329f6240c3050d3a71238fe5255b769aac8b7844e3afb5",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "subscriptionId",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/aup15-billing-credit-once.test.ts"
+      ],
+      "assertions": "SEC-13(l): official Stripe SDK call (stripe.subscriptions.cancel in src/server/services/secondSubscription.ts) goes only to Stripe's fixed API with server-managed credentials, outside any database transaction; the ids come from a signature-verified or server-retrieved checkout session of the caller's workspace (#1513 LB-05).",
+      "reviewedAtRevision": "af30ce03d1ebaea224bc876b2ddae23445da87a6",
+      "reviewedFingerprint": "579045c876db684af0329f6240c3050d3a71238fe5255b769aac8b7844e3afb5",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/secondSubscription.ts:stripe.subscriptions.retrieve#1",
+      "fingerprint": "34e98a4658a4991f36cbbf6be70b8872e5425e9fb3460569eff675b83c3448fa",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "subscriptionId",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/aup15-billing-credit-once.test.ts"
+      ],
+      "assertions": "SEC-13(l): official Stripe SDK call (stripe.subscriptions.retrieve in src/server/services/secondSubscription.ts) goes only to Stripe's fixed API with server-managed credentials, outside any database transaction; the ids come from a signature-verified or server-retrieved checkout session of the caller's workspace (#1513 LB-05).",
+      "reviewedAtRevision": "af30ce03d1ebaea224bc876b2ddae23445da87a6",
+      "reviewedFingerprint": "34e98a4658a4991f36cbbf6be70b8872e5425e9fb3460569eff675b83c3448fa",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/secondSubscription.ts:stripe.subscriptions.retrieve#2",
+      "fingerprint": "34e98a4658a4991f36cbbf6be70b8872e5425e9fb3460569eff675b83c3448fa",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "subscriptionId",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts",
+        "src/tests/aup15-billing-credit-once.test.ts"
+      ],
+      "assertions": "SEC-13(l): official Stripe SDK call (stripe.subscriptions.retrieve in src/server/services/secondSubscription.ts) goes only to Stripe's fixed API with server-managed credentials, outside any database transaction; the ids come from a signature-verified or server-retrieved checkout session of the caller's workspace (#1513 LB-05).",
+      "reviewedAtRevision": "af30ce03d1ebaea224bc876b2ddae23445da87a6",
+      "reviewedFingerprint": "34e98a4658a4991f36cbbf6be70b8872e5425e9fb3460569eff675b83c3448fa",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

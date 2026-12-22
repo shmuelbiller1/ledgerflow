@@ -6,6 +6,7 @@ import { checkoutSessionClaimId, getStripe, stripeId, type Stripe } from "../ser
 import { recordStripeInvoicePayment } from "../services/onlinePaymentService";
 import { recordInvoicePaymentFailed, recordSubscriptionPaymentFailed } from "../services/paymentFailureService";
 import { planCredits, recordSubscriptionRenewed, recordSubscriptionUpdated } from "../services/subscriptionLifecycleService";
+import { refundSecondSubscription, stillCharging } from "../services/secondSubscription";
 import { logger } from "../utils/logger";
 
 /** Routes moved out of server.ts (F-01). Registered before the JSON body parser: Stripe signs the raw body. */
@@ -60,7 +61,7 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
             const creditsToGrant = planCredits(plan);
             const wsRef = db.collection("workspaces").doc(workspaceId);
             
-            const subResult = await db.runTransaction(async (t) => {
+            const grant = (replaces?: string) => db.runTransaction(async (t) => {
               const eventSnap = await t.get(eventRef);
               if (eventSnap.exists) {
                 return { alreadyProcessed: true };
@@ -73,6 +74,8 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               const wsData = wsSnap.data() || {};
               const currentSubId = wsData.stripeSubscriptionId;
               const incomingSubId = stripeId(session.subscription);
+              // another subscription is held: whether it still charges is asked outside the transaction
+              if (currentSubId && incomingSubId && currentSubId !== incomingSubId && currentSubId !== replaces) return { held: String(currentSubId) };
 
               // Only increment compute credits if this is a fresh upgrade or distinct subscription
               const isNewSubscription = incomingSubId && incomingSubId !== currentSubId;
@@ -109,7 +112,19 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
               return { success: true };
             });
 
-            if (subResult?.alreadyProcessed) {
+            let subResult: { alreadyProcessed?: boolean; success?: boolean; held?: string } = await grant();
+            if (subResult.held) {
+              // two checkout tabs were both paid (#1513 LB-05): the plan already charging stays, the second is refunded
+              if (await stillCharging(stripe, subResult.held)) {
+                await refundSecondSubscription(db, stripe, session, workspaceId);
+                await eventRef.set({ id: eventId, type: event.type, outcome: 'second_subscription_refunded', workspaceId, processedAt: FieldValue.serverTimestamp() });
+                return res.json({ received: true, refunded: true });
+              }
+              // the one held has ended without its notice arriving: the new one takes its place
+              subResult = await grant(subResult.held);
+            }
+
+            if (subResult.alreadyProcessed) {
               logger.info('Stripe webhook event already processed, skipping replay', { eventId });
               return res.json({ received: true, skipped: true });
             }
@@ -132,8 +147,12 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
           if (wsSnap.empty && customerId) {
             wsSnap = await t.get(db.collection("workspaces").where("stripeCustomerId", "==", customerId).limit(1));
           }
+          // found by the customer while holding another subscription: the one that ended (a refunded second
+          // one, or one replaced) is not the workspace's plan and takes nothing from it
+          const held = wsSnap.empty ? null : wsSnap.docs[0].data()?.stripeSubscriptionId;
+          const other = Boolean(held && held !== subscriptionId);
 
-          if (!wsSnap.empty) {
+          if (!wsSnap.empty && !other) {
             const wsDoc = wsSnap.docs[0];
             const wsData = wsDoc.data() || {};
             t.set(wsDoc.ref, {
@@ -158,7 +177,7 @@ export function registerStripeWebhookRoutes(app: express.Express, _ctx: ServerCo
           t.set(eventRef, {
             id: eventId,
             type: event.type,
-            outcome: wsSnap.empty ? 'no_workspace' : 'plan_cancelled',
+            outcome: wsSnap.empty ? 'no_workspace' : other ? 'old_subscription' : 'plan_cancelled',
             ...(wsSnap.empty ? {} : { workspaceId: wsSnap.docs[0].id }),
             processedAt: FieldValue.serverTimestamp()
           });

@@ -619,6 +619,8 @@ describe('#1073 §3 (INT-1 Phase 2) & EG-2 Step 3 (Stripe Webhooks & Payment Led
       now: () => now,
     });
 
+    const previousSecret = process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+    process.env.STRIPE_CONNECT_WEBHOOK_SECRET = whSecret;
     const unreg = registerStripeConnectWebhookProcessor();
     try {
       const dispatch = async (event: Record<string, unknown>) => {
@@ -728,6 +730,8 @@ describe('#1073 §3 (INT-1 Phase 2) & EG-2 Step 3 (Stripe Webhooks & Payment Led
       assert.equal((await db.collection('integrationConnections').doc(conn.id).get()).data()?.status, 'disconnected');
     } finally {
       unreg();
+      if (previousSecret === undefined) delete process.env.STRIPE_CONNECT_WEBHOOK_SECRET;
+      else process.env.STRIPE_CONNECT_WEBHOOK_SECRET = previousSecret;
     }
   });
 

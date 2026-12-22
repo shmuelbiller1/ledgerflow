@@ -1,8 +1,8 @@
 /**
- * SEC-13 Slice (l) — Outbound Call Candidates (104 surfaces) & SQL Function Definitions (92 surfaces)
+ * SEC-13 Slice (l) — Outbound Call Candidates (109 surfaces) & SQL Function Definitions (92 surfaces)
  *
  * Covers the remaining two non-route/non-mount trust-boundary kinds in `docs/security/authz-inventory.json`:
- *   1. `outbound-call-candidate` (104 surfaces across 43 files):
+ *   1. `outbound-call-candidate` (109 surfaces across 44 files):
  *      - Pinned per-file counts across browser (`fetchWithTimeout`, `runCommand`, `errorTracker`,
  *        `documentDownloads`, `auth.ts`, `client.ts`, UI components) and server (`safeFetch` callers,
  *        Stripe/Plaid/Gemini/JOSE SDK sites).
@@ -89,6 +89,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/services/mailer.ts': 3,
   'src/server/services/payoutTransferService.ts': 3,
   'src/server/services/receiptOcr.ts': 1,
+  'src/server/services/secondSubscription.ts': 5,
   'src/server/services/subscriptionLifecycleService.ts': 1,
   'src/server/services/usTaxLive.ts': 1,
   'src/server/utils/safeFetch.ts': 1,
@@ -158,7 +159,7 @@ describe('SEC-13(l) Part 1 — All 104 outbound-call-candidate surfaces & SSRF/e
 
   test('all 104 outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
     const outbound = ALL_SURFACES.filter((entry) => entry.kind === 'outbound-call-candidate');
-    assert.equal(outbound.length, 104, `Expected 104 outbound-call-candidate surfaces, got ${outbound.length}`);
+    assert.equal(outbound.length, 109, `Expected 109 outbound-call-candidate surfaces, got ${outbound.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const entry of outbound) {
