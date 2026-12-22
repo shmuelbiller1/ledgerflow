@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T04:12:01.922Z",
+  "generatedAt": "2026-12-22T04:29:35.964Z",
   "issues": [
     {
       "number": 150,
@@ -2057,7 +2057,8 @@
         {
           "id": "A4",
           "checked": false,
-          "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit."
+          "partial": true,
+          "text": "A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Recheck identity/ownership and policy version at commit. — [~] 22 Dec check: a grant can cover selected books or all owned books, including later ones (`platformGrantService.ts`). Left: check the confirmation step and the re-check at commit."
         },
         {
           "id": "A5",
@@ -2067,7 +2068,8 @@
         {
           "id": "A6",
           "checked": false,
-          "text": "A6 Inventory all quota/limit gates (seats, companies, storage, transactions where applicable, API, compute, AI credits/cost/rate caps); document exactly which are waived by which grant, retaining safety/security ceilings. Never silently promise unlimited third-party consumption."
+          "partial": true,
+          "text": "A6 Inventory all quota/limit gates (seats, companies, storage, transactions where applicable, API, compute, AI credits/cost/rate caps); document exactly which are waived by which grant, retaining safety/security ceilings. Never silently promise unlimited third-party consumption. — [~] 22 Dec check: the inventory is written (`docs/QUOTA_LIMIT_INVENTORY.md`, what each grant waives). Left: the owner confirms it."
         },
         {
           "id": "A7",
@@ -2448,17 +2450,19 @@
         },
         {
           "id": "CR-D3",
-          "checked": false,
+          "checked": true,
           "text": "CR-D3 · Add-on prices are shown but nothing can buy them. Extra entity $39, client $19, rental unit $1.50 and Owner Advisor $29 appear on the pricing page, but no checkout/renewal was found. Resolve CR-D4 first: do not build rental-unit or ordinary dimension-value add-ons. Owner decides which remaining independent-book, resource or optional-service add-ons to retain and how to price them; remove misleading offers or implement and reconcile the approved ones. This is LedgerFlow's own subscription"
         },
         {
           "id": "CR-D4",
           "checked": false,
-          "text": "CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). Align commercial policy with the existing industry-independent coordinate model, rather than treating a property business as the default."
+          "partial": true,
+          "text": "CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). Align commercial policy with the existing industry-independent coordinate model, rather than treating a property business as the default. — [~] 22 Dec check: decided: direction, prices and credit packs (comments of 17 Dec). Left: the owner's final yes to the 17 Dec table. The code still differs from it: books 1/1/3/50 instead of 2/10/50/250, Enterprise people 1,000 instead of 100, Enterprise AI credits 125,000 ins"
         },
         {
           "id": "CR9",
           "checked": false,
+          "partial": true,
           "text": "CR9 (P3) · Implement the approved industry-neutral commercial capacity policy (after CR-D4). Inventory every use of rental-unit, firm-client and entity plan fields in pricing, admin/billing, effective entitlement, command/route gates, usage, API contracts, export/import and tests. Remove or safely deprecate obsolete industry-specific quotas and add-ons without changing dimension identities, existing accounting records or valid workflows. Meter independent books only as explicitly defined by appr"
         },
         {
@@ -3272,6 +3276,10 @@
     "1467": {
       "type": "pr",
       "state": "merged"
+    },
+    "1473": {
+      "type": "pr",
+      "state": "open"
     },
     "1493": {
       "type": "pr",
