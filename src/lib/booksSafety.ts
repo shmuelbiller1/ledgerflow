@@ -11,8 +11,8 @@ export interface SafetyRow { id: 'backup' | 'closed' | 'problems'; ok: boolean; 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const monthName = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 
-export function booksSafety(input: { backup: BackupHealth; lockDate?: string | null; findings: readonly Pick<CheckFinding, 'severity'>[] }): SafetyRow[] {
-  const { backup, lockDate, findings } = input;
+export function booksSafety(input: { backup: BackupHealth; lockDate?: string | null; findings: readonly Pick<CheckFinding, 'severity'>[]; partial?: boolean; failed?: boolean }): SafetyRow[] {
+  const { backup, lockDate, findings, partial, failed } = input;
   const backupRow: SafetyRow = backup.status === 'never'
     ? { id: 'backup', ok: false, text: 'No backup downloaded yet', page: { tab: 'settings', sub: 'export' } }
     : {
@@ -25,8 +25,11 @@ export function booksSafety(input: { backup: BackupHealth; lockDate?: string | n
     ? { id: 'closed', ok: true, text: `Closed through ${monthName(closed)}`, page: { tab: 'month-end-close' } }
     : { id: 'closed', ok: false, text: 'No month closed yet', page: { tab: 'month-end-close' } };
   const serious = findings.filter(f => f.severity === 'high').length;
-  const problemsRow: SafetyRow = findings.length === 0
-    ? { id: 'problems', ok: true, text: 'No problems found', page: { tab: 'data-health' } }
-    : { id: 'problems', ok: serious === 0, text: `${findings.length} ${findings.length === 1 ? 'problem' : 'problems'} found${serious ? ` (${serious} serious)` : ''}`, page: { tab: 'data-health' } };
+  const problemsRow: SafetyRow = failed
+    ? { id: 'problems', ok: false, text: 'Your books were not checked: some records did not load', page: { tab: 'data-health' } }
+    : findings.length === 0
+    // only part of the books was read: nothing found there is not the same as nothing wrong
+    ? { id: 'problems', ok: !partial, text: partial ? 'No problems found in the part of the books checked' : 'No problems found', page: { tab: 'data-health' } }
+    : { id: 'problems', ok: serious === 0 && !partial, text: `${findings.length} ${findings.length === 1 ? 'problem' : 'problems'} found${serious ? ` (${serious} serious)` : ''}${partial ? ' in the part of the books checked' : ''}`, page: { tab: 'data-health' } };
   return [backupRow, closedRow, problemsRow];
 }

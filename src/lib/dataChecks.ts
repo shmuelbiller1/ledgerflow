@@ -72,6 +72,9 @@ export interface CheckContext {
   truncated?: string[];
   /** EG-2 payment-ledger rows (`paymentAllocations`); the nightly check reads them, the browser does not. */
   allocations?: Array<{ id: string; documentId?: string; documentType?: string; kind?: string; amountCents?: number; baseClearedCents?: number }>;
+  /** Credit notes and vendor credits: what is left unapplied is already off the receivable or payable account. */
+  creditNotes?: Array<{ id: string; status?: string; amountCents?: number; remainingCents?: number; currency?: string; exchangeRate?: number }>;
+  vendorCredits?: CheckContext['creditNotes'];
   /** Payment records (CB-23: each has its entry in the ledger). */
   payments?: Array<Partial<Payment> & { id: string; number?: string; status?: string; amountCents?: number; exchangeRate?: number; paymentExchangeRate?: number; paymentDate?: string; currency?: string; date?: string; contactName?: string; entityName?: string }>;
 }
@@ -221,6 +224,21 @@ export const DATA_CHECKS: DataCheck[] = [
       })),
   },
   {
+    id: 'home-currency-rate',
+    label: 'Documents in your own currency that carry an exchange rate',
+    remedy: 'Set the rate to 1, so the document is not converted as if it were in another currency.',
+    run: ({ invoices, bills, baseCurrency }) => [
+      ...invoices.map(d => ({ d, type: 'invoice' as const })),
+      ...bills.map(d => ({ d, type: 'bill' as const })),
+    ].filter(({ d }) => (!d.currency || d.currency === baseCurrency) && Number(d.exchangeRate) > 0 && d.exchangeRate !== 1 && d.status !== 'draft' && d.status !== 'void')
+      .map(({ d, type }) => ({
+        id: `home-rate-${type}-${d.id}`, checkId: 'home-currency-rate', severity: 'medium' as const,
+        title: `${type === 'invoice' ? 'Invoice' : 'Bill'} ${label(d)} is in ${baseCurrency} at rate ${d.exchangeRate}`,
+        description: 'Reports convert it with that rate, so it counts for more or less than its amount.',
+        record: { type, id: d.id },
+      })),
+  },
+  {
     id: 'negative-stock',
     label: 'Items with negative stock (Z-09)',
     remedy: 'Record the missing purchase or correct the stock count.',
@@ -337,20 +355,39 @@ export const DATA_CHECKS: DataCheck[] = [
     id: 'payment-ledger',
     label: 'Payments without their entry, or with another amount (CB-23)',
     remedy: 'Open the payment: void it and record it again, or undo the entry that cancelled its posting.',
-    run: ({ payments, transactions, baseCurrency }) => {
+    run: ({ payments, transactions, baseCurrency, truncated }) => {
       if (!payments) return [];
+      const byId = new Map(transactions.map(t => [t.id, t]));
       const reversed = new Set(transactions.filter(t => t.metadata?.isReversal || t.metadata?.reversesTxId).map(t => String(t.metadata?.reversesTxId || t.metadata?.reversedTransactionId || '')));
       const posting = new Map<string, Transaction>();
+      const postedTwice = new Map<string, number>();
+      const live = (t: Transaction) => isPostable(t) && !t.reversalEventId && !reversed.has(t.id);
       for (const t of transactions) {
         // older postings carry the payment id without a type; a later application of it is not its posting
-        if (t.metadata?.paymentId && t.metadata?.type !== 'payment-application' && isPostable(t) && !t.reversalEventId && !reversed.has(t.id)) posting.set(String(t.metadata.paymentId), t);
+        if (t.metadata?.paymentId && t.metadata?.type !== 'payment-application' && live(t)) {
+          const paymentId = String(t.metadata.paymentId);
+          posting.set(paymentId, t);
+          if (t.metadata.type === 'payment-posting') postedTwice.set(paymentId, (postedTwice.get(paymentId) || 0) + 1);
+        }
       }
+      // imported and older records point at their entry from the payment's side instead
+      const linked = (p: { id: string; ledgerTransactionId?: unknown; transactionId?: unknown }) => {
+        const entry = byId.get(String(p.ledgerTransactionId || p.transactionId || ''));
+        return entry && live(entry) && entry.metadata?.type !== 'payment-application' && (!entry.metadata?.paymentId || entry.metadata.paymentId === p.id) ? entry : undefined;
+      };
+      const cutEntries = (truncated || []).includes('transactions');
       // only payments inside the entries read (the browser reads the newest ones), so none looks missing for that
       const oldest = transactions.reduce((min, t) => (t.date && String(t.date).slice(0, 10) < min ? String(t.date).slice(0, 10) : min), '9999-12-31');
       return payments.filter(p => p.status !== 'void' && (p.amountCents || 0) > 0 && String(p.paymentDate || p.date || '').slice(0, 10) >= oldest).flatMap(p => {
         const name = p.number || p.id;
         const who = p.contactName || p.entityName || '';
-        const entry = posting.get(p.id);
+        const entry = posting.get(p.id) || linked(p as never);
+        if ((postedTwice.get(p.id) || 0) > 1 && !cutEntries) {
+          return [{ id: `payment-ledger-${p.id}`, checkId: 'payment-ledger', severity: 'high' as const,
+            title: `Payment ${name}${who ? ` (${who})` : ''} is in the ledger more than once`,
+            description: 'Its money is counted twice. Reverse the extra entry.',
+            record: { type: 'transaction' as const, id: entry!.id } }];
+        }
         if (!entry) {
           return [{ id: `payment-ledger-${p.id}`, checkId: 'payment-ledger', severity: 'high' as const,
             title: `Payment ${name}${who ? ` (${who})` : ''} has no entry in the ledger`,
@@ -527,9 +564,9 @@ export const DATA_CHECKS: DataCheck[] = [
     id: 'control-balance',
     label: 'Receivable or payable account balance that differs from the open invoices or bills (EG-10)',
     remedy: 'Look for entries posted to the receivable or payable account by hand, or documents whose posting is missing (Month-end close → Postings).',
-    run: ({ invoices, bills, accounts, transactions, allocations, baseCurrency, truncated }) => {
+    run: ({ invoices, bills, accounts, transactions, allocations, creditNotes, vendorCredits, baseCurrency, truncated }) => {
       // a balance over part of the entries or documents is not a difference to report
-      const cut = (truncated || []).filter(k => k === 'transactions' || k === 'accounts' || k === 'chartAccounts' || k === 'invoices' || k === 'bills');
+      const cut = (truncated || []).filter(k => ['transactions', 'accounts', 'chartAccounts', 'invoices', 'bills', 'creditNotes', 'vendorCredits'].includes(k));
       const open = openDocuments(invoices, bills);
       return (['ar', 'ap'] as const).flatMap(role => {
         const controls = accounts.filter(a => resolveAccountRole(a) === role);
@@ -557,7 +594,7 @@ export const DATA_CHECKS: DataCheck[] = [
           const records = cleared.has(d.id) && cleared.get(d.id) !== 0 ? cleared.get(d.id)! : home(Math.max(0, paid - withDocument));
           const settled = home(withDocument) + records;
           return s + home(Math.max(0, d.amountCents || 0)) - home(depositAppliedCents(d)) - settled;
-        }, 0);
+        }, 0) - unappliedCents(role === 'ar' ? creditNotes : vendorCredits, baseCurrency);
         if (ledger === expected) return [];
         const name = role === 'ar' ? 'Accounts receivable' : 'Accounts payable';
         return [{
@@ -569,6 +606,14 @@ export const DATA_CHECKS: DataCheck[] = [
     },
   },
 ];
+
+/** What is left of the issued credits, in the home currency: posted against the account, not yet against a document. */
+function unappliedCents(credits: CheckContext['creditNotes'], baseCurrency: string): number {
+  return (credits || []).filter(c => !['draft', 'void', 'voided', 'cancelled'].includes(String(c.status || ''))).reduce((sum, c) => {
+    const left = typeof c.remainingCents === 'number' ? c.remainingCents : c.status === 'applied' ? 0 : c.amountCents || 0;
+    return sum + convertMinorUnits(Math.max(0, left), Number(c.exchangeRate) > 0 ? Number(c.exchangeRate) : 1, c.currency || baseCurrency, baseCurrency);
+  }, 0);
+}
 
 /** Issued, not void or draft, invoices and bills (what the receivable and payable accounts hold), by the reports' rule. */
 function openDocuments(invoices: Invoice[], bills: Bill[]) {
