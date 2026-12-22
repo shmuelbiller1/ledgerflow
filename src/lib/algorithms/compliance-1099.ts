@@ -7,7 +7,8 @@ import { threshold1099CentsFor } from '../../lib/tax/us1099Thresholds';
 
 /** Whether the text holds the supplier's whole name, on word boundaries ("Acme Ltd." matches "Acme Ltd"). */
 export function namesSupplier(text: string | undefined, name: string): boolean {
-  const wanted = name.trim().toLowerCase().replace(/\.+$/, '');
+  let wanted = name.trim().toLowerCase();
+  while (wanted.endsWith('.')) wanted = wanted.slice(0, -1);
   if (!wanted || !text) return false;
   const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(text.toLowerCase());
