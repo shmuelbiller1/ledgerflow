@@ -387,7 +387,10 @@ export function readOperationRefusal(caller: AgentCaller, tool: string, args: Re
 
 /** Rebuild the current caller authority from the live workspace row (used on every cached hit). */
 export async function reauthorizeAgentCaller(live: Firestore, caller: AgentCaller, handle: AgentBookHandle): Promise<Record<string, unknown>> {
-  if (!live || typeof (live as { collection?: unknown }).collection !== 'function') return caller.workspace;
+  // Fail closed: without the live workspace row the caller's authority cannot be checked.
+  if (typeof live?.collection !== 'function') {
+    throw new CommandRefusal('Your access to these books could not be checked', 503, 'AUTHORIZATION_UNAVAILABLE');
+  }
   const fresh = (await live.collection('workspaces').doc(handle.workspaceId).get()).data();
   if (!fresh || !isWorkspaceMemberData(fresh, { uid: caller.user.uid }, handle.workspaceId)) {
     throw new CommandRefusal('You are not a member of these books', 403, 'FORBIDDEN');
@@ -481,6 +484,9 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   if (refusal) throw refusal;
   const currentWorkspace = await reauthorizeAgentCaller(live, caller, handle);
   const effectiveCaller: AgentCaller = { ...caller, workspace: currentWorkspace };
+  // The request's workspace may be old (a long assistant turn): apply the limits of the fresh row too.
+  const currentRefusal = readOperationRefusal(effectiveCaller, tool, input);
+  if (currentRefusal) throw currentRefusal;
   const worldScope = configuredAssistantWorldScope(currentWorkspace);
   const binding = { id: sandboxId, workspaceId, personId: user.uid };
   const ok = (body: unknown) => ({ status: 200, body });

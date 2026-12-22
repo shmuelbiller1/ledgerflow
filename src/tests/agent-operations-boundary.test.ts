@@ -6,7 +6,8 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { stepCommand, stepCommandNames, stepRisk, findAssistantCommands, parseAgentStepInput } from '../server/services/agentOperations';
+import type { Firestore } from '../server/db/firestore';
+import { stepCommand, stepCommandNames, stepRisk, findAssistantCommands, parseAgentStepInput, executeAgentRead } from '../server/services/agentOperations';
 import { ReadCache, memoryToolCache, type CacheScope } from '../server/services/assistantReadCache';
 import { cleanupHost, startAssistantFixture, scriptedModel, type AssistantFixture, type ScriptedModel } from './helpers/assistantTurnHarness';
 
@@ -81,6 +82,21 @@ describe('Section C: one operation catalog for discovery, batch, edit and replay
     allowed = false;
     await assert.rejects(read, /FORBIDDEN/);
     assert.equal(runs, 1, 'the cached entry is refused, not recomputed or returned');
+  });
+
+  it('refuses a read when the live workspace row cannot be checked', async () => {
+    const caller = { user: { uid: 'u' }, workspaceId: 'w', workspace: { uid: 'u' }, policy: 'sandbox' as const };
+    const handle = { live: {} as Firestore, books: {} as Firestore, workspaceId: 'w', sandboxId: 's' };
+    await assert.rejects(executeAgentRead(caller, handle, 'calculate', { expression: '1 + 1' }),
+      { code: 'AUTHORIZATION_UNAVAILABLE' });
+  });
+
+  it('applies a world limit added after the request read its workspace', async () => {
+    const live = { collection: () => ({ doc: () => ({ get: async () => ({ data: () => ({ uid: 'u', assistantWorldScope: 'world-a' }) }) }) }) } as unknown as Firestore;
+    const caller = { user: { uid: 'u' }, workspaceId: 'w', workspace: { uid: 'u' }, policy: 'sandbox' as const };
+    const handle = { live, books: {} as Firestore, workspaceId: 'w', sandboxId: 's' };
+    await assert.rejects(executeAgentRead(caller, handle, 'ask_books', { question: 'Sales in October 2026' }),
+      { code: 'ASSISTANT_WORLD_SCOPE' });
   });
 });
 
