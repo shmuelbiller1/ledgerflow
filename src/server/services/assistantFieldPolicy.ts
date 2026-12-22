@@ -12,6 +12,8 @@
  * in `sandboxTools.ts`. Text a person typed (notes, descriptions) is returned as data and is not classified.
  */
 
+import { figureScopeOf } from '../../lib/figureScope';
+
 export type FieldRule = 'read' | 'hide' | { readonly read: FieldPolicy };
 export interface FieldPolicy { readonly [field: string]: FieldRule }
 
@@ -107,13 +109,20 @@ export function isReadablePath(path: string, policy: FieldPolicy): boolean {
 export function shapeAgentToolResult(name: string, body: unknown): unknown {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
   const data = body as Record<string, unknown>;
-  if (name === 'run_report') return Object.fromEntries(['current', '1-30', '31-60', '61-90', '90+', 'total']
-    .filter(key => typeof data[key] === 'number').map(key => [key, data[key]]));
-  if (name === 'explain_number') return typeof data.totalCents === 'number' ? { totalCents: data.totalCents } : {};
+  // C04: dates, basis and whether drafts are counted; rebuilt field by field, so nothing else rides along
+  const scope = figureScopeOf(data);
+  const figureScope = scope ? { figureScope: scope } : {};
+  if (name === 'run_report') {
+    if (Array.isArray(data.reportRows)) return { reportRows: data.reportRows, ...figureScope };
+    const figures = Object.fromEntries(['current', '1-30', '31-60', '61-90', '90+', 'total']
+      .filter(key => typeof data[key] === 'number').map(key => [key, data[key]]));
+    return Object.keys(figures).length ? { ...figures, ...figureScope } : figures;
+  }
+  if (name === 'explain_number') return typeof data.totalCents === 'number' ? { totalCents: data.totalCents, ...figureScope } : {};
   if (name === 'ask_books') {
     const answer = data.answer && typeof data.answer === 'object' ? data.answer as Record<string, unknown> : null;
     return { question: data.question, today: data.today, reading: data.reading,
-      answer: answer && typeof answer.answerCents === 'number' ? { answerCents: answer.answerCents } : null };
+      answer: answer && typeof answer.answerCents === 'number' ? { answerCents: answer.answerCents } : null, ...figureScope };
   }
   return body;
 }

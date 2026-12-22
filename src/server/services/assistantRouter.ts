@@ -13,6 +13,7 @@ import { tidyFigures } from '../../lib/tidyFigures';
 import { checkFigures } from '../../lib/figureCheck';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { formatMoney } from '../../lib/moneyFormat';
+import { figureScopeOf } from '../../lib/figureScope';
 import { answerCents } from '../../lib/askBooks';
 import { cachedToolCall, mergeModelCostCoverage, runAssistantTurn, turnMetric, type AssistantTurnInput, type AssistantTurnInteraction, type AssistantTurnMetric } from './assistantTurn';
 import type { AiCallTrace } from './aiGateway';
@@ -163,6 +164,12 @@ function describeRecord(x: Record<string, unknown>, collection: string, currency
  * come straight from the tool.
  */
 export function wordCodeAnswer(route: CodeRoute, result: unknown, currency: string | null): string | null {
+  const answer = wordSavedAnswer(route, result, currency);
+  // C04: in a draft the figure also counts changes nobody has accepted: never call that "posted entries"
+  return answer && figureScopeOf(result)?.books === 'with-draft' ? answer.replace(/Source: ([a-zA-Z, ]+?)( \(explain this number\))?\.$/, 'Source: $1 and your draft$2.') : answer;
+}
+
+function wordSavedAnswer(route: CodeRoute, result: unknown, currency: string | null): string | null {
   if (!result || typeof result !== 'object' || 'error' in (result as object)) return null;
   const r = result as Record<string, unknown>;
   switch (route.template) {

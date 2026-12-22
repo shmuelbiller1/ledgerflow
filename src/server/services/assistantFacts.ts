@@ -47,6 +47,7 @@ export function assistantFacts(input: AssistantFactsInput): string {
     `- The financial year starts on ${MONTHS[startMonth - 1]} ${startDay}: "this year" means ${fyStart} to today unless the person says otherwise.`,
     currency ? `- The books are kept in ${currency}.` : '- The books\' currency is not set: say amounts without a currency symbol.',
     minorUnits(currency),
+    '- A result\'s `figureScope` says what its figures cover. `books: "with-draft"` means they count drafted changes that are not in the books yet: say so, and never call them posted. `period` gives the dates (null: no limit).',
     // A-295: a tax table whose last row ends before today is said, so the model does not quote its last row as current
     ...staleTaxTablesOn(input.today).map(t => `- The ${t.family} tax table needs updating: its rows end ${t.lastDay}. Say so for a later date; never use its last row as current.`),
   ].join('\n');
