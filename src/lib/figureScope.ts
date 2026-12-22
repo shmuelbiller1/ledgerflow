@@ -47,11 +47,14 @@ export function figureScopeOf(result: unknown): FigureScope | null {
   return result && typeof result === 'object' ? readFigureScope((result as Record<string, unknown>).figureScope) : null;
 }
 
-/** Adds a scope once, keeping the first `MAX_FIGURE_SCOPES`. */
+/** Adds a scope once, up to `MAX_FIGURE_SCOPES`. A full list still takes a draft it does not say yet, or a larger one. */
 export function addFigureScope(into: FigureScope[], scope: FigureScope | null): void {
-  if (!scope || into.length >= MAX_FIGURE_SCOPES) return;
-  const key = JSON.stringify(scope);
-  if (!into.some(x => JSON.stringify(x) === key)) into.push(scope);
+  if (!scope || into.some(x => JSON.stringify(x) === JSON.stringify(scope))) return;
+  if (into.length < MAX_FIGURE_SCOPES) { into.push(scope); return; }
+  const drafted = (scope.draftChanges ?? 0) > Math.max(0, ...into.map(s => s.draftChanges ?? 0));
+  if (scope.books !== 'with-draft' || !drafted) return;
+  const at = into.findLastIndex(s => s.books === 'with-draft');
+  into[at < 0 ? into.length - 1 : at] = scope;
 }
 
 export function safeFigureScopes(raw: unknown): FigureScope[] {
@@ -66,9 +69,14 @@ export interface FigureScopeSummary {
   draftChanges: number;
   draftChangesLeftOut: number;
   periods: Array<{ startDate: string | null; endDate: string | null }>;
-  cashBasis: boolean;
-  labelled: boolean;
+  cashBasis: Share;
+  labelled: Share;
 }
+
+/** Whether something holds for every figure in the answer, or only for some. */
+type Share = 'all' | 'some' | null;
+const share = (figures: readonly FigureScope[], holds: (s: FigureScope) => boolean): Share =>
+  (!figures.some(holds) ? null : figures.every(holds) ? 'all' : 'some');
 
 /** One line's worth of facts for an answer; null when there is nothing to say (a plain lookup in the saved books). */
 export function summarizeFigureScopes(scopes: readonly FigureScope[]): FigureScopeSummary | null {
@@ -79,11 +87,18 @@ export function summarizeFigureScopes(scopes: readonly FigureScope[]): FigureSco
   }
   const draftChangesLeftOut = Math.max(0, ...scopes.map(s => s.draftChangesLeftOut ?? 0));
   if (!drafts.length && !periods.length && !draftChangesLeftOut) return null;
+  const figures = scopes.filter(s => s.period);
   return {
     books: !drafts.length ? 'posted' : drafts.length === scopes.length ? 'with-draft' : 'mixed',
     draftChanges: Math.max(0, ...drafts.map(s => s.draftChanges ?? 0)),
     draftChangesLeftOut, periods,
-    cashBasis: scopes.some(s => s.basis === 'cash'),
-    labelled: scopes.some(s => s.labelled === true),
+    cashBasis: share(figures, s => s.basis === 'cash'),
+    labelled: share(figures, s => s.labelled === true),
   };
+}
+
+/** The words that follow an answer which counted drafted changes, so a later turn never reads it as the books. */
+export function draftNote(scopes: readonly FigureScope[]): string {
+  const posted = scopes.some(s => s.books === 'posted');
+  return !scopes.some(s => s.books === 'with-draft') ? '' : `\n\n(${posted ? 'Some of these figures' : 'These figures'} counted drafted changes that were not in the books.)`;
 }

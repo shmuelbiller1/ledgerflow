@@ -34,7 +34,7 @@ import { sandboxToolCache, type ToolCache } from './assistantReadCache';
 import { answerTurn, routeQuestion } from './assistantRouter';
 import { recordAssistantTurn, type ModelClient } from './assistantTurn';
 import { addAnswerLinks, MAX_FOUND_LINKS, publicAnswerLinks, MAX_ANSWER_LINKS, rankAnswerLinks, recordLinksFromTool, type FoundLink } from '../../lib/assistantRecordLinks';
-import { addFigureScope, figureScopeOf, summarizeFigureScopes, type FigureScope } from '../../lib/figureScope';
+import { addFigureScope, figureScopeOf, draftNote, type FigureScope } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { planContext, renderHistory } from './conversationMemory';
 import { appendMessages, readMemorySettings, readMessages, readTurnResult, saveTurnResult } from './conversationStore';
@@ -148,13 +148,6 @@ export async function sameInLiveBooks(live: Firestore, draft: Firestore | null, 
     if (inLive && inLive.workspaceId === workspaceId && (!draft || JSON.stringify(inLive) === JSON.stringify(inDraft))) kept.push(link);
   }
   return kept;
-}
-
-/** C04: the words kept with a remembered answer that counted drafted changes, so a later chat never reads it as the books. */
-export function rememberedAnswer(answer: string, figures: readonly FigureScope[]): string {
-  const summary = summarizeFigureScopes(figures);
-  return summary && summary.books !== 'posted'
-    ? `${answer}\n\n(${summary.books === 'mixed' ? 'Some of these figures' : 'These figures'} counted drafted changes that were not in the books.)` : answer;
 }
 
 function sendClaim(res: express.Response, claim: Exclude<Claim, { kind: 'claimed' }>, live: boolean) {
@@ -488,7 +481,7 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     // If the read fails, do not present a guessed balance as settled.
     const after = usage ? await assistantUsage(live, workspaceId, workspace).catch(() => null) : null;
     if (memory?.enabled && metric.ok && turnStartedAt) {
-      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: rememberedAnswer(answer, figures) }], { turnStartedAt })
+      await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: answer + draftNote(figures) }], { turnStartedAt })
         .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));
     }
     // FLO-Q Phase 1/3/5: the quality record for this turn. It is written after the ledger settlement so it

@@ -17,14 +17,13 @@ export function figureScopeText(scopes: readonly FigureScope[], t: AssistantText
     startDate && endDate ? t('{start} to {end}', { start: date(startDate), end: date(endDate) })
       : endDate ? t('As of {date}', { date: date(endDate) })
         : startDate ? t('From {date}', { date: date(startDate) })
-          : t('All dates'));
-  const more = s.periods.length - periods.length;
+          : t('No dates chosen'));
   return {
     counted: s.books === 'posted' ? 'posted' : 'draft',
     text: [books, ...periods,
-      ...(more > 0 ? [t('More dates: {count}', { count: more })] : []),
-      ...(s.cashBasis ? [t('Cash basis')] : []),
-      ...(s.labelled ? [t('Only entries with the chosen labels')] : []),
+      ...(s.periods.length > SHOWN_PERIODS ? [t('and other dates')] : []),
+      ...(s.cashBasis ? [s.cashBasis === 'all' ? t('Cash basis') : t('Some figures are on cash basis')] : []),
+      ...(s.labelled ? [s.labelled === 'all' ? t('Only entries with the chosen labels') : t('Some figures count only entries with the chosen labels')] : []),
       ...(s.draftChangesLeftOut ? [t('Some drafted changes could not be applied and are not counted')] : []),
     ].join(' · '),
   };

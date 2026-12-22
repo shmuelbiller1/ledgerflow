@@ -317,9 +317,11 @@
   "{start} to {end}": "{start} עד {end}",
   "As of {date}": "נכון לתאריך {date}",
   "From {date}": "החל מתאריך {date}",
-  "All dates": "כל התאריכים",
-  "More dates: {count}": "תקופות נוספות: {count}",
+  "No dates chosen": "לא נבחרו תאריכים",
+  "and other dates": "ותאריכים נוספים",
   "Cash basis": "בסיס מזומן",
+  "Some figures are on cash basis": "חלק מהסכומים בבסיס מזומן",
   "Only entries with the chosen labels": "רק תנועות עם התוויות שנבחרו",
+  "Some figures count only entries with the chosen labels": "חלק מהסכומים כוללים רק תנועות עם התוויות שנבחרו",
   "Some drafted changes could not be applied and are not counted": "חלק מהשינויים בטיוטה לא הוחלו ואינם נכללים"
 }

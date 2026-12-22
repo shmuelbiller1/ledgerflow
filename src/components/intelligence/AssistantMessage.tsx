@@ -68,7 +68,7 @@ export function AssistantMessage({ message, question, workspaceId }: { message: 
   const openHere = () => {
     if (!workspaceId) return;
     try { localStorage.setItem('ledgerflow_current_workspace', workspaceId); } catch {
-      // storage is blocked: the link still opens, and says so when the record is not in the books shown
+      // Best-effort: with storage blocked the link still opens, and says so when the record is not in the books shown
     }
   };
   if (message.role === 'user') {

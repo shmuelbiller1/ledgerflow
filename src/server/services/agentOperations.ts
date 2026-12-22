@@ -35,7 +35,7 @@ import { listRemembered, suggestFor } from './rememberedDecisions';
 import { AccountMergeError, previewAccountMerge } from './accountMergeService';
 import { ScheduledReportError, previewSchedule } from './scheduledReportService';
 import { sandboxToolCache, type ToolCache } from './assistantReadCache';
-import { booksOfRead, readsTheBooks, scopeOfRead } from './figureScopeOfRead';
+import { booksAcross, booksOfRead, readsTheBooks, scopeOfRead } from './figureScopeOfRead';
 
 // ── Draftable commands: admission, risk overrides, narrowed Flo definitions ─────────────────────
 
@@ -630,12 +630,15 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   };
   const cacheInput = worldScope ? { ...input, __assistantWorldScope: worldScope } : input;
   const { value, hit } = await effectiveCache.read(tool, cacheInput, async () => {
+    const labelled = readsTheBooks(tool);
+    const booksNow = () => booksOfRead(live.pool, books.sandboxId ?? null);
+    const before = labelled ? await booksNow() : null;
     const result = await compute();
     // C04: every answer about the books says whether it includes unaccepted drafts, and for which dates.
     // It is stored with the figures, under the same books version, so a cached figure keeps its own label.
-    if (result.status === 200 && readsTheBooks(tool)) {
+    if (result.status === 200 && before) {
       const today = formatTzDate(new Date(), typeof currentWorkspace.timezone === 'string' ? currentWorkspace.timezone : 'UTC');
-      const figureScope = scopeOfRead(tool, input, result.body, await booksOfRead(live.pool, books.sandboxId ?? null), today);
+      const figureScope = scopeOfRead(tool, input, result.body, booksAcross(before, await booksNow()), today);
       if (figureScope) result.body = { ...(result.body as Record<string, unknown>), figureScope };
     }
     return { value: result, cache: result.status === 200 };

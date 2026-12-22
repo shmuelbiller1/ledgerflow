@@ -317,9 +317,11 @@
   "{start} to {end}": "{start} to {end}",
   "As of {date}": "As of {date}",
   "From {date}": "From {date}",
-  "All dates": "All dates",
-  "More dates: {count}": "More dates: {count}",
+  "No dates chosen": "No dates chosen",
+  "and other dates": "and other dates",
   "Cash basis": "Cash basis",
+  "Some figures are on cash basis": "Some figures are on cash basis",
   "Only entries with the chosen labels": "Only entries with the chosen labels",
+  "Some figures count only entries with the chosen labels": "Some figures count only entries with the chosen labels",
   "Some drafted changes could not be applied and are not counted": "Some drafted changes could not be applied and are not counted"
 }

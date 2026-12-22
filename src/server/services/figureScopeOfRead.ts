@@ -45,6 +45,9 @@ function monthPeriod(value: unknown): FigureScope['period'] | null {
   return { startDate: start, endDate: end };
 }
 
+/** The books of a read that a change may have landed in: a draft seen before or after it is never called saved books. */
+export const booksAcross = (before: Books, after: Books): Books => ((before.draftChanges ?? 0) > (after.draftChanges ?? 0) ? before : after);
+
 /** The dates, basis and labels of one read; null when the result states no figure to label. */
 export function scopeOfRead(tool: string, input: Record<string, unknown>, body: unknown, books: Books, today: string): FigureScope | null {
   if (!body || typeof body !== 'object' || Array.isArray(body) || !readsTheBooks(tool)) return null;
@@ -52,8 +55,10 @@ export function scopeOfRead(tool: string, input: Record<string, unknown>, body: 
   if (tool === 'plan_my_day') return { ...books, period: { startDate: null, endDate: today } };
   if (tool === 'run_report') {
     const params = (input.params && typeof input.params === 'object' ? input.params : {}) as Record<string, unknown>;
+    // the balance readers call their dates from/to and asOf; a budget with no month is this month's
     const period = TODAY_REPORTS.has(String(input.report)) ? { startDate: null, endDate: today }
-      : monthPeriod(params.month) ?? { startDate: text(params.startDate), endDate: text(params.endDate) ?? text(params.asOfDate) };
+      : monthPeriod(params.month ?? (input.report === 'budget-vs-actual' ? today.slice(0, 7) : null))
+        ?? { startDate: text(params.startDate ?? params.from), endDate: text(params.endDate ?? params.asOfDate ?? params.to ?? params.asOf) };
     return { ...books, period, ...(params.basis === 'cash' ? { basis: 'cash' as const } : {}), ...(isLabelled(params) ? { labelled: true as const } : {}) };
   }
   // ask_books states its own reading of the question; with no reading there is no figure to label

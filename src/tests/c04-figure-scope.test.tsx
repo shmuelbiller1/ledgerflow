@@ -10,12 +10,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { AssistantMessage, type ChatMessage } from '../components/intelligence/AssistantMessage';
 import { figureScopeText } from '../components/intelligence/figureScopeText';
 import { assistantTextIn } from '../components/intelligence/assistantText';
-import { addFigureScope, MAX_FIGURE_SCOPES, safeFigureScopes, summarizeFigureScopes, type FigureScope } from '../lib/figureScope';
+import { addFigureScope, draftNote, MAX_FIGURE_SCOPES, safeFigureScopes, summarizeFigureScopes, type FigureScope } from '../lib/figureScope';
 import { checkFigures } from '../lib/figureCheck';
-import { scopeOfRead } from '../server/services/figureScopeOfRead';
+import { screenChat, SCREEN_MESSAGE_LIMIT } from '../lib/floScreenChat';
+import { ROUTE_CONTRACTS } from '../server/reports/reportContracts';
+import { booksAcross, scopeOfRead } from '../server/services/figureScopeOfRead';
 import { shapeAgentToolResult } from '../server/services/assistantFieldPolicy';
 import { wordCodeAnswer, type CodeRoute } from '../server/services/assistantRouter';
-import { fitReplyBody, rememberedAnswer, sameInLiveBooks } from '../server/services/assistantTurnHandler';
+import { fitReplyBody, sameInLiveBooks } from '../server/services/assistantTurnHandler';
 import { cleanupHost, startAssistantFixture, type AssistantFixture } from './helpers/assistantTurnHarness';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
@@ -68,9 +70,53 @@ describe('C04: the scope of a read comes from the read, not from the model', () 
   });
 
   it('a remembered answer keeps that it counted a draft; a saved-books answer is kept as written', () => {
-    assert.equal(rememberedAnswer('5 USD', [posted]), '5 USD');
-    assert.match(rememberedAnswer('5 USD', [draft(1)]), /^5 USD\n\n\(These figures counted drafted changes/);
-    assert.match(rememberedAnswer('5 USD', [posted, draft(1)]), /\(Some of these figures counted/);
+    assert.equal(draftNote([posted]), '');
+    assert.equal(draftNote([]), '');
+    assert.match(draftNote([draft(1)]), /^\n\n\(These figures counted drafted changes/);
+    assert.match(draftNote([posted, draft(1)]), /\(Some of these figures counted/);
+  });
+
+  it('the chat on screen, sent when memory is off, keeps the same words and stays within its limit', () => {
+    const [asked, answered, long, saved] = screenChat([
+      { role: 'user', text: 'balance?' }, { role: 'assistant', text: '60 USD', figures: [draft(1)] },
+      { role: 'assistant', text: 'x'.repeat(5000), figures: [draft(1)] }, { role: 'assistant', text: '50 USD', figures: [posted] },
+    ]);
+    assert.equal(asked.text, 'balance?');
+    assert.match(answered.text, /^60 USD\n\n\(These figures counted drafted changes/);
+    assert.equal(long.text.length, SCREEN_MESSAGE_LIMIT);
+    assert.ok(long.text.endsWith('not in the books.)'), 'a long answer is cut, its warning is not');
+    assert.equal(saved.text, '50 USD');
+  });
+
+  it('knows the dates of every report route by the names that route uses', () => {
+    const days: Record<string, string> = { startDate: '2026-01-01', from: '2026-01-01', endDate: '2026-01-31', to: '2026-01-31', asOf: '2026-01-31', asOfDate: '2026-01-31' };
+    for (const route of ROUTE_CONTRACTS.filter(c => c.method === 'GET' && c.dates !== 'none' && c.path !== '/aging')) {
+      const report = route.path.slice(1);
+      const params = Object.fromEntries(route.params.filter(p => p in days).map(p => [p, days[p]]));
+      if (route.params.includes('month')) params.month = '2026-01';
+      if (!Object.keys(params).length) assert.fail(`${route.path}: which parameter carries its dates?`);
+      const period = scopeOfRead('run_report', { report, source: route.mount, params }, {}, books, today)?.period;
+      assert.deepEqual(period, { startDate: route.dates === 'as-of' ? null : '2026-01-01', endDate: '2026-01-31' }, `${route.mount}${route.path}`);
+    }
+    assert.deepEqual(scopeOfRead('run_report', { report: 'budget-vs-actual', params: {} }, {}, books, today)?.period, { startDate: '2026-12-01', endDate: '2026-12-31' }, 'with no month it is this month');
+  });
+
+  it('a change dropped or added while the books are being read is still called a draft', () => {
+    const none = { books: 'posted' } as const;
+    assert.deepEqual(booksAcross(books, none), books);
+    assert.deepEqual(booksAcross(none, books), books);
+    assert.deepEqual(booksAcross(none, none), none);
+  });
+
+  it('a draft read after the list is full is still said', () => {
+    const list: FigureScope[] = [];
+    for (let i = 1; i <= MAX_FIGURE_SCOPES; i++) addFigureScope(list, { books: 'posted', period: { startDate: null, endDate: `2026-0${i}-01` } });
+    addFigureScope(list, draft(1));
+    addFigureScope(list, draft(2));
+    addFigureScope(list, { books: 'posted', period: year });
+    assert.equal(list.length, MAX_FIGURE_SCOPES);
+    assert.equal(summarizeFigureScopes(list)?.books, 'mixed');
+    assert.equal(summarizeFigureScopes(list)?.draftChanges, 2);
   });
 
   it('a reply cut to fit the store keeps its label', () => {
@@ -90,10 +136,15 @@ describe('C04: what the person sees', () => {
     assert.match(figureScopeText([draft(1)], en, 'en')!.text, /^Counts your draft: 1 change not in the books yet · /);
     assert.match(figureScopeText([draft(3)], en, 'en')!.text, /^Counts your draft: 3 changes /);
     assert.match(figureScopeText([posted, draft(1)], en, 'en')!.text, /^Some figures count your draft/);
-    assert.match(figureScopeText([{ books: 'posted', period: { startDate: null, endDate: null } }], en, 'en')!.text, /All dates$/);
+    assert.match(figureScopeText([{ books: 'posted', period: { startDate: null, endDate: null } }], en, 'en')!.text, /No dates chosen$/);
+    const all = { ...posted, basis: 'cash', labelled: true } as const;
+    assert.match(figureScopeText([all, { books: 'posted' }], en, 'en')!.text, / · Cash basis · Only entries with the chosen labels$/, 'a record lookup is not an unlabelled figure');
+    assert.match(figureScopeText([all, posted], en, 'en')!.text, / · Some figures are on cash basis · Some figures count only entries with the chosen labels$/);
+    const months = [1, 2, 3, 4].map(m => ({ books: 'posted' as const, period: { startDate: null, endDate: `2026-0${m}-01` } }));
+    assert.match(figureScopeText(months, en, 'en')!.text, /and other dates$/);
     assert.match(figureScopeText([{ books: 'posted', draftChangesLeftOut: 1 }], en, 'en')!.text, /could not be applied and are not counted$/);
     assert.equal(figureScopeText([{ books: 'posted' }], en, 'en'), null, 'a plain lookup in the saved books needs no line');
-    assert.doesNotMatch(figureScopeText([draft(3)], assistantTextIn('he'), 'he')!.text, /[A-Za-z]/);
+    assert.doesNotMatch(figureScopeText([draft(3), { ...posted, basis: 'cash', labelled: true }], assistantTextIn('he'), 'he')!.text, /[A-Za-z]/);
   });
 
   it('shows the line under the answer and copies it with the answer', async () => {
