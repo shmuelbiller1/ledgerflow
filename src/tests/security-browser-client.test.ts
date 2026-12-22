@@ -34,9 +34,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/components/dashboard/DashboardWidgets.tsx', // dashboard layout per person+workspace
   'src/components/finance/PettyCashView.tsx', // petty-cash preference key per workspace
   'src/components/hr/DirectDepositDialog.tsx', // per-workspace ACH company selection
-  'src/components/intelligence/Copilot.tsx', // copilot panel state
   'src/components/layout/BookmarksGroup.tsx', // bookmarks order
-  'src/components/ledger/SandboxReviewView.tsx', // sandbox review selection in sessionStorage
   'src/components/platform/ToolsCatalog.tsx', // tools catalog preference
   'src/components/public/FreeInvoiceMaker.tsx', // guest flags (isGuest / has_seen_onboarding)
   'src/components/purchases/ExpenseClaims.tsx', // saved mileage/per-diem rates
@@ -55,6 +53,7 @@ const ALLOWED_STORAGE_FILES = new Set([
   'src/lib/columnLayout.ts', // layout helper over the caller-pinned keys
   'src/lib/compareLayouts.ts', // per-person comparison layouts
   'src/lib/db/guestDatabase.ts', // demo sample data in sessionStorage
+  'src/lib/draftToReview.ts', // the id of the draft to open, per person and workspace, in sessionStorage
   'src/lib/recoveryCodesReminder.ts', // a per-account "codes shown, not confirmed" flag; never the codes
   'src/lib/feedbackTriage.ts', // per-workspace feedback tag state
   'src/lib/firstMonthChecklist.ts', // per-person checklist state
