@@ -458,8 +458,8 @@ to be a payroll processor or a tax-filing platform. Nothing built is thrown away
 
 ## 18. Any business, not one example (owner, 22 Dec)
 
-The owner's own case (houses in Florida, rental units, two non-profits, companies in Israel and the US) is a **test
-case, not the product**. The owner asked on 22 Dec whether the plan is still limited to it.
+The product started from one real family of businesses. That story is a **starting point, not the product**, and no part
+of it belongs in the code, the prices or the examples. The owner asked on 22 Dec whether the plan is still limited to it.
 
 **Checked in the code (main 3077de510).** Eight unrelated businesses were run through the real posting and report
 functions: trucking, dental, restaurants, building, farming, law, a non-profit with Hebrew names, and a factory, with
@@ -496,12 +496,12 @@ match, month close, reports, ask Flo):
 
 | Company | What it proves |
 |---|---|
-| The owner's group: homes, two non-profits, US and Israeli companies | many companies, two countries, funds |
+| Mixed group: care homes, rentals, a building project, a non-profit and a company abroad (fictional) | many companies in two countries, bank accounts shared between them, cost of a building project, funds |
 | Restaurant chain with 3 branches | branches, daily sales, shared costs |
 | Builder with 10 jobs | jobs with cost codes, budgets, retention |
 | Online shop with 2 warehouses | stock by place, returns, fees |
 | Agency with 4 people | clients and projects, time, retainers |
-| Clinic group in euros or yen | a country and currency that are not the owner's |
+| Clinic group in euros or yen | a country and currency outside the US and Israel |
 
 A feature with labels, limits or Flo is not finished until it works for at least two of these that are not property.
 

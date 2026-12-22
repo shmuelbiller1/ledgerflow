@@ -32,7 +32,7 @@ that session, so it is **not applied**. It only tells the database about the new
 
 ## 22 Dec — Who is LedgerFlow for first?
 
-You said the plan must not be limited to your own case. The plan now says any trade (`PLAN.md` §18).
+You said the plan must not be limited to one example. The plan now says any trade (`PLAN.md` §18).
 
 **Default: small groups of any trade,** meaning one owner or bookkeeper with several companies, branches, projects or
 funds. The other choices are single small businesses first, or accounting firms first.
