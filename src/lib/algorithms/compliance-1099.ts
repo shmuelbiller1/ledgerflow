@@ -80,6 +80,12 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
     let totalEligiblePayments = 0;
     let qualifyingVendorCount = 0;
 
+    // one payment, one supplier: the recorded one, else the longest whole name the text holds
+    // ("Acme Supplies" is not also "Acme"), among every supplier, on the 1099 list or not
+    const longestFirst = [...vendors].sort((a, b) => String(b.name || '').trim().length - String(a.name || '').trim().length);
+    const paidTo = (tx: { vendorId?: string; payee?: string; description?: string }): string | undefined =>
+      tx.vendorId || longestFirst.find(v => namesSupplier(tx.payee, v.name || '') || namesSupplier(tx.description, v.name || ''))?.id;
+
     eligibleVendors.forEach((vendor) => {
       let paidCents = 0;
 
@@ -99,9 +105,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       transactions.forEach(tx => {
         if (!isPostable(tx) || !tx.date.startsWith(year)) return;
         
-        const isVendorMatch = (tx as typeof tx & { vendorId?: string }).vendorId === vendor.id ||
-          // the whole name, never part of a word: "Ann" must not take payments made to "Joanne"
-          namesSupplier(tx.payee, vendor.name) || namesSupplier(tx.description, vendor.name);
+        const isVendorMatch = paidTo(tx) === vendor.id;
 
         if (isVendorMatch) {
           // Check if tx is cash-out to expense without a bill

@@ -5,7 +5,7 @@ import express from 'express';
 import { MAX_VIOLATION_GROUPS, cspViolationSummary, recordCspViolation, resetCspViolations } from '../server/http/cspViolations';
 import { sendError } from '../server/http/serverKit';
 import { withoutServerFaultDetails } from '../server/http/securityMiddleware';
-import { namesSupplier } from '../lib/algorithms/compliance-1099';
+import { namesSupplier, COMPLIANCE_1099_ALGO } from '../lib/algorithms/compliance-1099';
 import { vendorUpdateCommand } from '../server/commands/vendors';
 import { pruneRateLimitEntries } from '../server/middleware/sharedRateLimiter';
 
@@ -42,6 +42,18 @@ test('LB-24: a supplier is matched on its whole name, in the payee or the descri
   assert.equal(namesSupplier('Joanne Smithson', 'Ann'), false);
   assert.equal(namesSupplier('Check to Joe Smith', 'Joe Smith'), true);
   assert.equal(namesSupplier('ACME Ltd', 'Acme Ltd.'), true);
+});
+
+test('LB-24: one payment counts for one supplier, the longest name that matches', () => {
+  const vendors = [{ id: 'a', name: 'Acme', is1099: true }, { id: 'b', name: 'Acme Supplies', is1099: true }];
+  const pay = (id: string, extra: Record<string, unknown>) => ({ id, date: '2026-05-01', status: 'posted', ...extra,
+    lines: [{ accountId: 'exp', amountCents: 300_000 }, { accountId: 'cash', amountCents: -300_000 }] });
+  const run = (tx: unknown) => COMPLIANCE_1099_ALGO.compute({
+    transactions: [tx], entities: { vendors, bills: [] }, reportingCurrency: 'USD',
+    accounting: { isExpense: (id: string) => id === 'exp', isCOGS: () => false },
+  } as never, { year: '2026', threshold: 600 }).rows as Array<{ id: string }>;
+  assert.deepEqual(run(pay('t1', { payee: 'Acme Supplies' })).map(r => r.id), ['b']);
+  assert.deepEqual(run(pay('t2', { vendorId: 'b', description: 'Refund from Acme' })).map(r => r.id), ['b']);
 });
 
 test('LB-27: the same bank details in another key order are not a change; a new number alerts', async () => {
