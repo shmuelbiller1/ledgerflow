@@ -56,10 +56,33 @@ function markedAmountAt(lower: string): number | undefined {
   return m[1] !== undefined ? m.index + m[0].length - 1 : m.index;
 }
 
-/** Numbers that name something: document references, dates, phone numbers. Never an amount. */
-const IDENTIFIERS = new RegExp(`\\b(?!(?:${KNOWN_CODE_ALT})\\b)(?:[a-z]+(?:[-_#/]\\d+)+|(?!(?:${KNOWN_CODE_ALT})\\d)[a-z]{2,}\\d{3,})\\b|\\b\\d+(?:-\\d+)+\\b|\\b\\d{1,2}[/.]\\d{1,2}[/.](?:19|20)\\d\\d\\b|\\b(?:19|20)\\d\\d[/.]\\d{1,2}[/.]\\d{1,2}\\b|\\b\\d{1,2}/\\d{1,2}/\\d\\d\\b|\\+\\d[\\d ().-]{6,}\\d|#\\s*\\d+`, 'g');
-/** "invoice 1042", "PO #7781": someone looking a record up, not entering one. */
-const LOOKUP = /^(?:invoice|bill|po|purchase order|estimate|quote|payment|receipt|journal|credit note|vendor credit|order)\s*(?:no\.?|number|#)?\s*\d{3,}$/;
+/** Numbers that name something (a document reference, a date, a phone number), one word at a time: never an amount. */
+const IDENTIFIER_WORDS: readonly RegExp[] = [
+  /^#\d+$/, // #2231
+  /^[a-z]+[-_#/][\w#/-]*\d$/, // inv-2026-0349
+  /^[a-z]{2,}\d{3,}$/, // inv2026
+  /^\d+(?:-\d+)+$/, // 2026-12-22, 050-1234567
+  /^\d{1,2}[/.]\d{1,2}[/.](?:19|20)\d\d$/, // 12.10.2026
+  /^(?:19|20)\d\d[/.]\d{1,2}[/.]\d{1,2}$/,
+  /^\d{1,2}\/\d{1,2}\/\d\d$/,
+  /^\+\d[\d().-]{6,}$/, // +15550210
+];
+/** "usd500", "nis-40": a currency beside a number is money, whatever it looks like. */
+const CURRENCY_FIRST = new RegExp(`^(?:${KNOWN_CODE_ALT})[-_#/]?\\d`);
+/** "invoice 1042", "PO #7781": someone looking a record up, not entering one. Single spaces (see below). */
+const LOOKUP = /^(?:invoice|bill|po|purchase order|estimate|quote|payment|receipt|journal|credit note|vendor credit|order)(?: ?(?:no\.?|number|#))? ?\d{3,}$/;
+
+const blank = (found: string) => ' '.repeat(found.length);
+/** The text with every identifier turned to spaces of the same length, so positions still line up. */
+function withoutIdentifiers(lower: string): string {
+  if (LOOKUP.test(lower.replace(/\s+/g, ' '))) return blank(lower);
+  return lower
+    .replace(/\+\d{1,3}(?: \d{2,4}){2,4}|# \d+/g, blank) // +1 555 0210, # 2231
+    .replace(/[^\s,;:()]+/g, word => {
+      const core = word.endsWith('.') ? word.slice(0, -1) : word;
+      return !CURRENCY_FIRST.test(core) && IDENTIFIER_WORDS.some(pattern => pattern.test(core)) ? blank(word) : word;
+    });
+}
 
 // Deterministic PEG-lite parsing for natural language entries and commands. MU-01: the amount is in `currency`'s
 // minor units when given ("spent 5000" in yen books is ¥5,000, not 500,000 yen); cents when not.
@@ -93,7 +116,7 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
 
   // 3. Check for Transaction intent: if contains currency symbol or numbers with financial verbs/keywords.
   // Identifiers are blanked (the same length, so positions still line up) before anything reads an amount.
-  const amounts = LOOKUP.test(lower) ? '' : lower.replace(IDENTIFIERS, found => ' '.repeat(found.length));
+  const amounts = withoutIdentifiers(lower);
   const hasAmount = /\$|\b\d+(?:\.\d{1,2})?\b/.test(amounts);
   const hasFinancialKeywords = /(paid|spent|bought|earned|got|received|sold|cash|chase|card|check|gas|rent|lunch|coffee|cab|uber|hotel|groceries|salary|client|fee|invoice)/.test(amounts);
   // a number on its own ("2026", "1050") is a search: an entry needs a word or a currency beside it
