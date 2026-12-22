@@ -240,8 +240,9 @@ function Vault() {
       toast.error('This document belongs to other books. Open it there to record it.');
       return;
     }
-    if (selectedDoc.linkedTransactionId) {
-      toast.info('This document is already linked to a ledger entry.');
+    const onBill = selectedDoc.linkedCollection === 'bills' && selectedDoc.linkedId;
+    if (selectedDoc.linkedTransactionId || onBill) {
+      toast.info(onBill ? 'This document already belongs to a bill. Recording it here as well would count it twice.' : 'This document is already linked to a ledger entry.');
       return;
     }
 

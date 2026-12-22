@@ -25,6 +25,7 @@ import {
   handleJobFailure,
   EVIDENCE_ALREADY_LINKED,
   linkEvidenceDocument,
+  liveFileLink,
   pruneAgentRuns,
   publishAgentRunNotice,
   saveRunFenced,
@@ -192,9 +193,9 @@ export async function listAgentRuns(db: Firestore, workspaceId: string, limit = 
 }
 
 function normalizeDocumentIds(input: unknown): string[] {
-  if (!Array.isArray(input)) throw new AgentRunRefused('Select one or more Gmail Vault files.', 400, 'INVALID_INPUT');
+  if (!Array.isArray(input)) throw new AgentRunRefused('Select one or more files from the Vault.', 400, 'INVALID_INPUT');
   const ids = Array.from(new Set(input.map(value => String(value ?? '').trim()).filter(Boolean)));
-  if (ids.length === 0) throw new AgentRunRefused('Select one or more Gmail Vault files.', 400, 'INVALID_INPUT');
+  if (ids.length === 0) throw new AgentRunRefused('Select one or more files from the Vault.', 400, 'INVALID_INPUT');
   if (ids.length > 50) throw new AgentRunRefused('Select at most 50 files for one run.', 400, 'INVALID_INPUT');
   if (ids.some(id => id.length > 200 || id.includes('/') || hasControlChars(id))) {
     throw new AgentRunRefused('One of the selected file ids is not valid.', 400, 'INVALID_INPUT');
@@ -256,7 +257,7 @@ export async function startEvidenceIntakeRun(
       await normalizeEvidenceSource(db, { workspaceId: input.workspaceId, doc, link: null });
     } catch (err) {
       const raw = err as { status?: number; code?: string; message?: string };
-      throw new AgentRunRefused(raw.message || 'A selected file is not a valid Gmail Vault file.', raw.status || 400, raw.code || 'INVALID_INPUT');
+      throw new AgentRunRefused(raw.message || 'One of the selected files cannot be used.', raw.status || 400, raw.code || 'INVALID_INPUT');
     }
   }
 
@@ -426,26 +427,18 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
       }
 
       // Never replace a link a person already made. Keep it and report the existing bill as a duplicate.
-      const existingLinkCollection = typeof canonicalDoc.linkedCollection === 'string' ? canonicalDoc.linkedCollection.trim() : '';
-      const existingLinkId = typeof canonicalDoc.linkedId === 'string' ? canonicalDoc.linkedId.trim() : '';
-      let linkedBillId: string | undefined;
-      if (existingLinkCollection === 'bills' && existingLinkId) {
-        const linkedBillSnap = await db.collection('bills').doc(existingLinkId).get();
-        const linkedBill = linkedBillSnap.data() as Record<string, unknown> | undefined;
-        if (linkedBillSnap.exists && linkedBill?.workspaceId === current.workspaceId) linkedBillId = existingLinkId;
-      }
-      // A link to a deleted bill is not a live link; the file can be prepared again.
-      const hasLiveLink = Boolean(existingLinkCollection && existingLinkId
-        && (existingLinkCollection !== 'bills' || linkedBillId));
-      if (hasLiveLink) {
+      const taken = await liveFileLink(async (collection, id) => (await db.collection(collection).doc(id).get()).data(), current.workspaceId, canonicalDoc);
+      if (taken) {
         step = {
           ...step,
           status: 'skipped_duplicate',
           canonicalDocumentId: match.canonicalDocumentId,
-          ...(linkedBillId ? { billId: linkedBillId, linked: true } : {}),
-          note: linkedBillId
-            ? `This file is already linked to bill ${existingLinkId}; the existing bill and link were kept.`
-            : `This file is already linked to another record (${existingLinkCollection}); the existing link was kept for review.`,
+          ...(taken.collection === 'bills' ? { billId: taken.id, linked: true } : {}),
+          note: taken.collection === 'bills'
+            ? `This file is already linked to bill ${taken.id}; the existing bill and link were kept.`
+            : taken.collection === 'transactions'
+              ? 'This file is already recorded as a journal entry, so no bill was made from it.'
+              : `This file is already linked to another record (${taken.collection}); the existing link was kept for review.`,
         };
         current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
         current.progress = progressOf(current, 'analyze');

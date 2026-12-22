@@ -118,7 +118,7 @@ export function isPermanentFailure(error: unknown): boolean {
   const code = String(raw?.code || '').toUpperCase();
   const status = Number(raw?.status ?? raw?.statusCode ?? 0);
   if (raw?.name === 'PostingInputError' || raw?.name === 'StoredFileRefused' || raw?.name === 'BackgroundJobConflict') return true;
-  if (['POSTINGINPUTERROR', 'PERIOD_LOCKED', 'ROLE_REVOKED', 'INVALID_INPUT', 'NOT_FOUND', 'SOURCE_NOT_GMAIL', 'CONNECTION_DISCONNECTED', 'CONNECTION_UNAVAILABLE', 'CONNECTION_REAUTH_REQUIRED', 'LINK_TARGET_NOT_FOUND', 'NOT_A_FILE', 'NOT_UPLOADER'].includes(code)) return true;
+  if (['POSTINGINPUTERROR', 'PERIOD_LOCKED', 'ROLE_REVOKED', 'INVALID_INPUT', 'NOT_FOUND', 'SOURCE_NOT_ALLOWED', 'CONNECTION_DISCONNECTED', 'CONNECTION_UNAVAILABLE', 'CONNECTION_REAUTH_REQUIRED', 'LINK_TARGET_NOT_FOUND', 'NOT_A_FILE', 'NOT_UPLOADER'].includes(code)) return true;
   if (status === 400 || status === 401 || status === 403 || status === 404 || status === 409 || status === 422) return true;
   const message = String(raw?.message || '');
   return /missing source document|role revoked|not a member|closed period|period.*locked|invalid input|not in the selected workspace|not in this workspace/i.test(message);

@@ -57,6 +57,7 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
     await db.doc(`bills/${id}`).create({ id, workspaceId: ws, uid: owner, vendorId: 'vendor', status: 'draft', dueDate: '2026-12-31', ...fields });
     return id;
   };
+  const entryLines = (amountCents: number) => [{ accountId: `${ws}_exp`, amountCents }, { accountId: `${ws}_cash`, amountCents: -amountCents }];
   const start = async (documentIds: string[], actorUid = owner) =>
     (await startEvidenceIntakeRun(db, { workspaceId: ws, actorUser: { uid: actorUid, email: `${actorUid}@example.test` } as never, documentIds, idempotencyKey: crypto.randomUUID() })).run.id;
   const work = (maxDocumentsPerJob?: number) => drainBackgroundJobs(db, { workspaceId: ws, now: () => new Date(Date.now() + 150_000), ...(maxDocumentsPerJob ? { maxDocumentsPerJob, maxJobs: 1 } : {}) });
@@ -96,6 +97,54 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
     assert.match(first.note ?? '', /Looks like bill LA-1, already in the books/);
     assert.equal(second.note, undefined);
     assert.equal((await billsNumbered('LA-1')).length, 2, 'nothing is merged or removed');
+  });
+
+  describe('files people put in the Vault themselves', () => {
+    const upload = { tags: ['General'], source: 'vault' };
+    const text = (number: string, amount = '$30.00') => `Vendor: Upload Co\nInvoice #${number}\nDate: 2026-12-10\nTotal: ${amount}`;
+    const only = async (id: string) => { const run = await start([id]); await work(); return (await steps(run))[0]; };
+
+    it('one becomes a draft bill linked to the file; the same file uploaded again makes no second bill', async () => {
+      const first = await addFile('UP1', text('UP-1'), upload);
+      const step = await only(first);
+      assert.deepEqual([step.status, step.matchedBy], ['prepared', 'new']);
+      const [bill] = await billsNumbered('UP-1');
+      assert.equal((await db.doc(`bills/${bill}`).get()).data()?.status, 'draft');
+      assert.equal(await linkOf(first), bill);
+      const { fileUrl } = (await db.doc(`documents/${first}`).get()).data()!;
+      const again = await only(await addFile('UP1B', text('UP-1'), { ...upload, fileUrl }));
+      assert.deepEqual([again.status, again.matchedBy, again.canonicalDocumentId, again.billId], ['skipped_duplicate', 'content_hash', first, bill]);
+      const fromEmail = await only(await addFile('UP1C', text('UP-1'), { fileUrl }));
+      assert.deepEqual([fromEmail.status, fromEmail.billId], ['skipped_duplicate', bill], 'the same file by email is the same bill too');
+      assert.equal((await billsNumbered('UP-1')).length, 1);
+    });
+    it('a copy whose content is replaced is a file of its own', async () => {
+      const first = await addFile('REP', text('REP-1'), upload);
+      const copy = await addFile('REPB', text('REP-1'), { ...upload, fileUrl: (await db.doc(`documents/${first}`).get()).data()!.fileUrl });
+      await only(first);
+      await only(copy);
+      await db.doc(`documents/${copy}`).update({ fileUrl: `data:application/pdf;base64,${Buffer.from('%PDF-1.4\nnew page\n%%EOF\n').toString('base64')}`, metadata: { ocrText: text('REP-2', '$45.00') } });
+      const step = await only(copy);
+      assert.deepEqual([step.status, step.canonicalDocumentId], ['prepared', copy]);
+      assert.equal(await linkOf(copy), (await billsNumbered('REP-2'))[0]);
+    });
+    it('one that is already recorded as a journal entry makes no bill, until the entry is reversed', async () => {
+      const entry = `inject_${tag}`;
+      await db.doc(`transactions/${entry}`).create({ id: entry, workspaceId: ws, uid: owner, date: '2026-12-10', description: 'Upload Co', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 3_000, lines: entryLines(3_000) });
+      const file = await addFile('INJ', text('INJ-1'), { ...upload, linkedTransactionId: entry });
+      const step = await only(file);
+      assert.equal(step.status, 'skipped_duplicate');
+      assert.match(step.note!, /journal entry/);
+      assert.equal((await billsNumbered('INJ-1')).length, 0);
+      await db.doc(`transactions/${entry}`).update({ reversalEventId: 'undo' });
+      assert.equal((await only(file)).status, 'prepared');
+    });
+    it("a supplier's file waits for its own accept or reject, and a rejected one is never used", async () => {
+      for (const extra of [{ source: 'vendor_portal', tags: ['inbox', 'vendor_portal'] }, { ...upload, deleteAfter: '2027-01-20T00:00:00.000Z' }]) {
+        const file = await addFile(`SUP${crypto.randomBytes(2).toString('hex')}`, text('SUP-1'), extra);
+        await assert.rejects(start([file]), { status: 400, code: 'SOURCE_NOT_ALLOWED' });
+      }
+    });
   });
 
   describe('one file cannot be issued as two bills', () => {
@@ -148,6 +197,16 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
       await db.doc(`bills/${voided.hand}`).update({ status: 'void' });
       await issue(voided.prepared);
       assert.equal(await statusOf(voided.prepared), 'pending');
+    });
+    it('a bill is refused while its file is recorded as a journal entry, and goes through once that is reversed', async () => {
+      const { file, prepared } = await pair('ENTRY');
+      const entry = `entry_${tag}`;
+      await db.doc(`transactions/${entry}`).create({ id: entry, workspaceId: ws, uid: owner, date: '2026-12-10', description: 'ENTRY Co', status: 'completed', type: 'actual', currency: 'USD', totalAmountCents: 7_000, metadata: { vaultDocId: file }, lines: entryLines(7_000) });
+      await db.doc(`documents/${file}`).update({ linkedCollection: null, linkedId: null, linkedTransactionId: entry });
+      await assert.rejects(issue(prepared), (error: { status?: number; body?: unknown }) => error.status === 409 && /as a journal entry/.test(JSON.stringify(error.body)));
+      await db.doc(`transactions/${entry}`).update({ reversalEventId: 'undo' });
+      await issue(prepared);
+      assert.equal(await statusOf(prepared), 'pending');
     });
     it('a bill that was already issued can still be edited', async () => {
       const { prepared, hand } = await pair('EDIT');
