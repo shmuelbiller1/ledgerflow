@@ -3,6 +3,9 @@ import { fillOnboarding } from '../../lib/i18n/stringTable';
 import { ServerCommandError } from '../../lib/runCommand';
 import type { UiLanguage } from '../../lib/i18n/uiLanguage';
 import { formatDate } from '../../lib/utils';
+import { assistantReview } from '../../locales/areas/assistant-review';
+import type assistantReviewEnglish from '../../locales/en/assistant-review.json';
+import { useArea } from '../../locales/useArea';
 
 /**
  * A-286: every string on the assistant screens (the chat panel, the drafts it lists, the drafts review screen,
@@ -231,97 +234,6 @@ const hebrew = {
   'Preview': 'תצוגה מקדימה',
   'Close': 'סגירה',
 
-  // editable review, selection, bulk edit and receipt
-  'Accept all {count} ready · {amount}': 'אישור כל {count} המוכנים · {amount}',
-  'Ready': 'מוכן',
-  'Needs your input': 'צריך את הקלט שלכם',
-  'Duplicates': 'כפילויות',
-  'Separate confirmation': 'אישור נפרד',
-  'Completed': 'הושלמו',
-  'Company': 'חברה',
-  'Currency': 'מטבע',
-  'Submitted by': 'הוגש על ידי',
-  'Source': 'מקור',
-  'Last refreshed': 'רענון אחרון',
-  'Payable': 'למסור לספק',
-  'Paid': 'שולם',
-  'Cash effect': 'השפעה על המזומנים',
-  'No payment is made by accepting these bills.': 'אישור חשבונות הספק אינו מבצע תשלום.',
-  'Amounts are from the proposed steps, not totals from the posted ledger.': 'הסכומים נובעים מהצעדים המוצעים, ולא מתוך סיכומי היומן שנרשמו.',
-  'Amounts are from the accepted proposals, not totals from the posted ledger.': 'הסכומים נובעים מההצעות שאושרו, ולא מתוך סיכומי היומן שנרשמו.',
-  'Amounts are calculated from the accepted steps\' postings, not totals from the posted ledger.': 'הסכומים מחושבים מהרישומים של הצעדים שאושרו, ולא מתוך סיכומי היומן שנרשמו.',
-  'Unavailable': 'לא זמין',
-  'Unavailable from these steps': 'לא זמין מהצעדים האלה',
-  'The books changed since review. Review the changes, then try again.': 'הספרים השתנו מאז הבדיקה. עברו על השינויים ואז נסו שוב.',
-  'Delivery pending; check notifications': 'המסירה ממתינה; בדקו את ההתראות',
-  'Delivery state not available': 'מצב המסירה אינו זמין',
-  'Choose project': 'בחרו פרויקט',
-  'Choose {name}': 'בחרו {name}',
-  'Duplicate: same evidence as step {step}': 'כפילות: אותה ראיה כמו בצעד {step}',
-  'Probable duplicate of step {step}': 'כפילות סבירה של צעד {step}',
-  'High-risk: confirm separately': 'סיכון גבוה: יש לאשר בנפרד',
-  'Depends on an earlier step that is not ready': 'תלוי בצעד קודם שאינו מוכן',
-  'Not selected': 'לא נבחר',
-  'Not ready': 'לא מוכן',
-  'Accept selected {count} · {amount} · includes {prerequisites} prerequisites · {records} records, {steps} internal steps': 'אישור הנבחרים {count} · {amount} · כולל {prerequisites} צעדים מוקדמים · {records} רשומות, {steps} צעדים פנימיים',
-  'Selected rows will change': 'השורות הנבחרות ישתנו',
-  'Excluded from this edit': 'לא ייכללו בעריכה הזו',
-  'Project': 'פרויקט',
-  'Category': 'קטגוריה',
-  'Split lines': 'שורות פיצול',
-  'Line items': 'שורות פריטים',
-  'Split {number} category': 'קטגוריית פיצול {number}',
-  'Split {number} amount': 'סכום פיצול {number}',
-  'Split {number} description': 'תיאור פיצול {number}',
-  'Item {number} description': 'תיאור פריט {number}',
-  'Item {number} amount': 'סכום פריט {number}',
-  'Unassigned': 'לא משויך',
-  'Apply to selected ({count})': 'החלה על הנבחרים ({count})',
-  'Bulk edit': 'עריכה קבוצתית',
-  'Edit': 'עריכה',
-  'Save changes': 'שמירת השינויים',
-  'Saving…': 'שומר…',
-  'Changes saved to the draft': 'השינויים נשמרו בטיוטה',
-  'Save failed': 'השמירה נכשלה',
-  'Unsaved changes — save or cancel before approving.': 'יש שינויים שלא נשמרו — שמרו או בטלו לפני אישור.',
-  'Move up': 'הזזה למעלה',
-  'Move down': 'הזזה למטה',
-  'Move {title} up': 'הזזת {title} למעלה',
-  'Move {title} down': 'הזזת {title} למטה',
-  'Receipt': 'קבלה',
-  'Accepted records': 'רשומות שאושרו',
-  'Internal steps': 'צעדים פנימיים',
-  'Skipped': 'דולגו',
-  'Decided {when}': 'הוחלט ב-{when}',
-  'Nothing was applied.': 'שום דבר לא בוצע.',
-  'Delivery state': 'מצב המסירה',
-  'No external delivery': 'אין מסירה חיצונית',
-  'Record {id}': 'רשומה {id}',
-  'Original suggestion': 'ההצעה המקורית',
-  'Source reference': 'אסמכתא למקור',
-
-  'No editor is available for this step yet. Remove it, or ask the assistant to draft it again.': 'אין עדיין עורך לצעד הזה. הסירו אותו, או בקשו מהעוזר לנסח אותו מחדש.',
-  'Vendor': 'ספק',
-  'Bill number': 'מספר חשבון ספק',
-  'Bill date': 'תאריך חשבון ספק',
-  'Due date': 'תאריך פירעון',
-  'Amount': 'סכום',
-  'Customer': 'לקוח',
-  'Invoice number': 'מספר חשבונית',
-  'Journal date': 'תאריך פקודת יומן',
-  'Description': 'תיאור',
-  'Debit or credit amount': 'סכום חובה או זכות',
-  'The draft has unsaved changes.': 'בטיוטה יש שינויים שלא נשמרו.',
-  'Review summary': 'סיכום הבדיקה',
-  'Before: no record in the books': 'לפני: אין רשומה בספרים',
-  'After: {title}': 'אחרי: {title}',
-  'Evidence': 'ראיה',
-  'Edit {title}': 'עריכת {title}',
-  'The source reference is kept as it was.': 'אסמכתת המקור נשמרת כפי שהייתה.',
-  'Line {number}': 'שורה {number}',
-  'Save failed; your text is kept.': 'השמירה נכשלה; הטקסט שלכם נשמר.',
-  'No eligible step was ready to accept.': 'לא היה צעד מוכן לאישור.',
-
   // the server's refusals, by their code
   'The assistant is busy for this workspace. Try again in a moment.': 'העוזר עסוק כרגע בסביבת העבודה הזו. נסו שוב בעוד רגע.',
   'The assistant model is not configured. Questions the books answer directly still work.': 'מודל העוזר אינו מוגדר. שאלות שהספרים עונים עליהן ישירות עדיין עובדות.',
@@ -342,12 +254,111 @@ const hebrew = {
   'This draft is closed or has expired. Open it again from Assistant drafts, or start a new draft.': 'הטיוטה נסגרה או שפג תוקפה. פתחו אותה שוב מ"טיוטות העוזר", או התחילו טיוטה חדשה.',
 } as const;
 
-export type AssistantString = keyof typeof hebrew;
+/**
+ * The editable review's words (SBX-1) live in the text table, `src/locales/<language>/assistant-review.json`
+ * (I18N-1). Screens keep asking for them by their English wording; this maps each one to its row.
+ */
+const REVIEW_ROWS = {
+  'Accept all {count} ready · {amount}': 'review.acceptAllReady',
+  'Ready': 'review.ready',
+  'Needs your input': 'review.needsYourInput',
+  'Duplicates': 'review.duplicates',
+  'Separate confirmation': 'review.separateConfirmation',
+  'Completed': 'review.completed',
+  'Company': 'review.company',
+  'Currency': 'review.currency',
+  'Submitted by': 'review.submittedBy',
+  'Source': 'review.source',
+  'Last refreshed': 'review.lastRefreshed',
+  'Payable': 'review.payable',
+  'Paid': 'review.paid',
+  'Cash effect': 'review.cashEffect',
+  'No payment is made by accepting these bills.': 'review.noPaymentIsMadeByAccepting',
+  'Amounts are from the proposed steps, not totals from the posted ledger.': 'review.amountsAreFromTheProposedSteps',
+  'Amounts are from the accepted proposals, not totals from the posted ledger.': 'review.amountsAreFromTheAcceptedProposals',
+  'Amounts are calculated from the accepted steps\' postings, not totals from the posted ledger.': 'review.amountsAreCalculatedFromTheAccepted',
+  'Unavailable': 'review.unavailable',
+  'Unavailable from these steps': 'review.unavailableFromTheseSteps',
+  'The books changed since review. Review the changes, then try again.': 'review.theBooksChangedSinceReviewReview',
+  'Delivery pending; check notifications': 'review.deliveryPendingCheckNotifications',
+  'Delivery state not available': 'review.deliveryStateNotAvailable',
+  'Choose project': 'review.chooseProject',
+  'Choose {name}': 'review.choose',
+  'Duplicate: same evidence as step {step}': 'review.duplicateSameEvidenceAsStep',
+  'Probable duplicate of step {step}': 'review.probableDuplicateOfStep',
+  'High-risk: confirm separately': 'review.highRiskConfirmSeparately',
+  'Depends on an earlier step that is not ready': 'review.dependsOnAnEarlierStepThat',
+  'Not selected': 'review.notSelected',
+  'Not ready': 'review.notReady',
+  'Accept selected {count} · {amount} · includes {prerequisites} prerequisites · {records} records, {steps} internal steps': 'review.acceptSelectedIncludesPrerequisitesRecordsInternal',
+  'Selected rows will change': 'review.selectedRowsWillChange',
+  'Excluded from this edit': 'review.excludedFromThisEdit',
+  'Project': 'review.project',
+  'Category': 'review.category',
+  'Split lines': 'review.splitLines',
+  'Line items': 'review.lineItems',
+  'Split {number} category': 'review.splitCategory',
+  'Split {number} amount': 'review.splitAmount',
+  'Split {number} description': 'review.splitDescription',
+  'Item {number} description': 'review.itemDescription',
+  'Item {number} amount': 'review.itemAmount',
+  'Unassigned': 'review.unassigned',
+  'Apply to selected ({count})': 'review.applyToSelected',
+  'Bulk edit': 'review.bulkEdit',
+  'Edit': 'review.edit',
+  'Save changes': 'review.saveChanges',
+  'Saving…': 'review.saving',
+  'Changes saved to the draft': 'review.changesSavedToTheDraft',
+  'Save failed': 'review.saveFailed',
+  'Unsaved changes — save or cancel before approving.': 'review.unsavedChangesSaveOrCancelBefore',
+  'Move up': 'review.moveUp',
+  'Move down': 'review.moveDown',
+  'Move {title} up': 'review.moveUp2',
+  'Move {title} down': 'review.moveDown2',
+  'Receipt': 'review.receipt',
+  'Accepted records': 'review.acceptedRecords',
+  'Internal steps': 'review.internalSteps',
+  'Skipped': 'review.skipped',
+  'Decided {when}': 'review.decided',
+  'Nothing was applied.': 'review.nothingWasApplied',
+  'Delivery state': 'review.deliveryState',
+  'No external delivery': 'review.noExternalDelivery',
+  'Record {id}': 'review.record',
+  'Original suggestion': 'review.originalSuggestion',
+  'Source reference': 'review.sourceReference',
+  'No editor is available for this step yet. Remove it, or ask the assistant to draft it again.': 'review.noEditorIsAvailableForThis',
+  'Vendor': 'review.vendor',
+  'Bill number': 'review.billNumber',
+  'Bill date': 'review.billDate',
+  'Due date': 'review.dueDate',
+  'Amount': 'review.amount',
+  'Customer': 'review.customer',
+  'Invoice number': 'review.invoiceNumber',
+  'Journal date': 'review.journalDate',
+  'Description': 'review.description',
+  'Debit or credit amount': 'review.debitOrCreditAmount',
+  'The draft has unsaved changes.': 'review.theDraftHasUnsavedChanges',
+  'Review summary': 'review.reviewSummary',
+  'Before: no record in the books': 'review.beforeNoRecordInTheBooks',
+  'After: {title}': 'review.after',
+  'Evidence': 'review.evidence',
+  'Edit {title}': 'review.edit2',
+  'The source reference is kept as it was.': 'review.theSourceReferenceIsKeptAs',
+  'Line {number}': 'review.line',
+  'Save failed; your text is kept.': 'review.saveFailedYourTextIsKept',
+  'No eligible step was ready to accept.': 'review.noEligibleStepWasReadyTo',
+} as const;
+
+export type AssistantString = keyof typeof hebrew | keyof typeof REVIEW_ROWS;
 export type AssistantText = (en: AssistantString, values?: Record<string, string | number>) => string;
 
 /** The text in one language, for code that runs outside a component. */
 export const assistantTextIn = (language: UiLanguage): AssistantText =>
-  (en, values = {}) => fillOnboarding(language === 'he' ? hebrew[en] : en, values);
+  (en, values = {}) => {
+    const row = (REVIEW_ROWS as Record<string, keyof typeof assistantReviewEnglish | undefined>)[en];
+    if (row) return assistantReview.t(row, values, language);
+    return fillOnboarding(language === 'he' ? hebrew[en as keyof typeof hebrew] : en, values);
+  };
 
 /** A date in the reader's chosen format; in Hebrew, a format that spells an English month is shown as day/month/year. */
 export function assistantDate(iso: string, language: UiLanguage): string {
@@ -357,6 +368,8 @@ export function assistantDate(iso: string, language: UiLanguage): string {
 
 /** The text in the reader's language. */
 export function useAssistantText(): AssistantText {
+  // Downloads the review rows in the reader's language and re-draws when they arrive.
+  useArea(assistantReview);
   return assistantTextIn(useUiLanguage());
 }
 
