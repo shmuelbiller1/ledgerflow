@@ -111,6 +111,24 @@ const bill = (id: string, title: string) => ({ ...step(id, title), command: 'bil
   input: { bill: { vendorId: 'v1', vendorName: 'Juniper Print', number: 'J-1', date: '2026-12-01', dueDate: '2026-12-31', status: 'draft', currency: 'USD', amountCents: 5000, taxAmountCents: 0,
     splits: [{ accountId: 'a1', amountCents: 5000, description: 'Paper' }] } } });
 
+test('a notice about the draft on screen shows the step that was just added to it', async () => {
+  render(<SandboxReviewView />);
+  await screen.findByText('Draft A step');
+  steps[A] = [step('s-a', 'Draft A step'), { ...step('s-new', 'Just added'), position: 2 }];
+  act(() => { requestDraft(WS, ME, A); });
+  assert.ok(await screen.findByText('Just added'));
+});
+
+test('the requested draft opens when the browser keeps no storage', async () => {
+  const set = Storage.prototype.setItem;
+  Storage.prototype.setItem = () => { throw new Error('storage is switched off'); };
+  try {
+    requestDraft(WS, ME, B);
+    render(<SandboxReviewView />);
+    assert.ok(await screen.findByText('Draft B step'));
+  } finally { Storage.prototype.setItem = set; }
+});
+
 test('a request while a step is open for editing: the other draft can be worked on at once', async () => {
   steps = { [A]: [bill('s-a', 'Draft A bill')], [B]: [bill('s-b', 'Draft B bill')] };
   render(<SandboxReviewView />);
@@ -150,9 +168,8 @@ test('after another account signs in on this tab, neither the last draft nor the
   assert.ok(await screen.findByText('Draft B step'));
   requestDraft(WS, ME, A);
   await screen.findByText('Draft A step');
-  sessionStorage.setItem(`lf_assistant_review_${WS}_${ME}`, B);
   drafts = [draft(A), draft(B)]; holdReview = true;
-  act(() => useAuthStore.setState(state => ({ user: { ...state.user!, uid: 'second-user' } })));
+  act(() => { requestDraft(WS, ME, B); useAuthStore.setState(state => ({ user: { ...state.user!, uid: 'second-user' } })); });
   assert.equal(screen.queryByText('Draft A step'), null, "the last person's steps leave the screen at once");
   await waitFor(() => assert.equal((screen.getByLabelText('Sandbox') as HTMLSelectElement).value, A, 'the first of their own drafts, not the one the last person asked for'));
   assert.equal(takeRequestedDraft(WS, ME), B, "the last person's request was not used");

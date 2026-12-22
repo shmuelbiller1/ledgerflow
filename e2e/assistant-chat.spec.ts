@@ -23,7 +23,7 @@ for (const width of [390, 1280]) test(`assistant sends a signed-in sandbox turn 
   // each turn carries its own id, so its reply can be fetched after a dropped connection
   expect(requests.find(request => request.url.endsWith('/assistant/turn'))?.body).toEqual({ question: 'Draft a bill for office supplies.', turnId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
   await page.getByRole('button', { name: 'Assistant drafts' }).click();
-  expect(await page.evaluate(() => sessionStorage.getItem('lf_assistant_review_assistant-browser_journey-user'))).toBe('draft-one');
+  expect(await page.evaluate(async () => (await import('/src/lib/draftToReview.ts')).takeRequestedDraft('assistant-browser', 'journey-user'))).toBe('draft-one');
   expect(await page.evaluate(async () => (await import('/src/stores/useUIStore.ts')).useUIStore.getState().activeTab)).toBe('sandbox-review');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);

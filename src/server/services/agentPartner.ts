@@ -9,6 +9,7 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import type { DocumentReference, Firestore } from '../db/firestore';
+import { isUnresolved } from '../commands/sandboxReviewPlan';
 import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
 import type express from 'express';
@@ -364,23 +365,25 @@ function findOpenSandboxId(grant: { openSandboxId?: string | null }): string | n
 }
 
 /** Save where the draft is and answer with it: the same link and shape whether the step is new or was found again. */
-async function recordProposal(db: Firestore, context: AgentGrantContext, evidence: AgentEvidenceRecord, sandboxId: string, stepId: string, at: string): Promise<AgentEvidenceRecord> {
+async function recordProposal(db: Firestore, context: AgentGrantContext, evidence: AgentEvidenceRecord, sandboxId: string, step: StoredStep, at: string): Promise<AgentEvidenceRecord> {
+  const stepId = step.id;
   const reviewUrl = `/?sandboxId=${encodeURIComponent(sandboxId)}&workspaceId=${encodeURIComponent(context.workspaceId)}#sandbox-review`;
   const saved: AgentEvidenceRecord = { ...evidence, status: 'proposed', proposal: { proposalId: stepId, sandboxId, stepId, reviewUrl, createdAt: at }, proposalClaim: null, updatedAt: at };
   await db.collection(AGENT_EVIDENCE_COLLECTION).doc(evidence.id).set(saved);
-  await tellPerson(db, context, sandboxId, stepId);
+  await tellPerson(db, context, sandboxId, step);
   return saved;
 }
 
 /**
- * #1470 B02: the person is told, once per step however often this runs, and the notice opens this draft. The amount
- * and the supplier stay inside the app: a notice may also go out by email. `notify` never fails the proposal.
+ * #1470 B02: the person is told, once per step however often this runs, and only while it waits for them; the
+ * notice opens this draft. The amount and the supplier stay inside the app: a notice may also go out by email.
+ * `notify` never fails the proposal.
  */
-async function tellPerson(db: Firestore, context: AgentGrantContext, sandboxId: string, stepId: string): Promise<void> {
-  await notify(db, {
+async function tellPerson(db: Firestore, context: AgentGrantContext, sandboxId: string, step: StoredStep | undefined): Promise<void> {
+  if (step && isUnresolved(step)) await notify(db, {
     workspaceId: context.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [context.personId],
     title: `${context.grant.clientName} prepared a bill for you to check`, message: 'Nothing is recorded until you accept it.',
-    eventKey: `draft:${stepId}`, recordId: sandboxId,
+    eventKey: `draft:${step.id}`, recordId: sandboxId,
   });
 }
 
@@ -539,7 +542,7 @@ export async function proposePartnerBill(
     // One proposal per evidence: a retry with a new key returns the same draft, never a second bill.
     // A notice that was lost the first time is sent now, while the step still waits.
     const { sandboxId, stepId } = claim.existing.proposal!;
-    if ((await stepsOf(db.pool, sandboxId)).some(step => step.id === stepId && step.state === 'pending')) await tellPerson(db, context, sandboxId, stepId);
+    await tellPerson(db, context, sandboxId, (await stepsOf(db.pool, sandboxId)).find(step => step.id === stepId));
     return proposalAnswer(db, claim.existing);
   }
   const { claimId, evidence } = claim;
@@ -568,7 +571,7 @@ export async function proposePartnerBill(
     for (const candidateSandboxId of candidateIds) {
       const existingStep = (await stepsOf(db.pool, candidateSandboxId)).find(step => isBillStepForEvidence(step, evidence.id));
       if (!existingStep) continue;
-      const found = await recordProposal(db, context, evidence, candidateSandboxId, existingStep.id, at);
+      const found = await recordProposal(db, context, evidence, candidateSandboxId, existingStep, at);
       await db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id).update({ openSandboxId: candidateSandboxId, updatedAt: at });
       return proposalAnswer(db, found);
     }
@@ -597,7 +600,7 @@ export async function proposePartnerBill(
     const review = await reviewSandbox(partnerReq, { workspaceId: context.workspaceId, sandboxId }, { kind: 'add', command: 'bill.create', input: billInput }, db);
     const step = review.steps.find(candidate => isBillStepForEvidence(candidate, evidence.id));
     if (!step) throw new Error('The bill proposal step was not drafted');
-    const saved = await recordProposal(db, context, evidence, sandboxId, step.id, at);
+    const saved = await recordProposal(db, context, evidence, sandboxId, step, at);
     return proposalAnswer(db, saved, true);
   } finally {
     await releaseEvidenceProposalClaim(db, input.evidenceId, claimId).catch(() => { /* the claim expires on its own */ });

@@ -189,10 +189,7 @@ function AssistantChat({ workspaceId, uid, sessionKey, preservePage, canOpenDraf
   };
 
   const openReview = () => {
-    if (sandboxId && !requestDraft(workspaceId, uid, sandboxId)) {
-      setError(t('Could not select this draft automatically. Open Assistant drafts from All tools and select the draft there.'));
-      return;
-    }
+    if (sandboxId) requestDraft(workspaceId, uid, sandboxId);
     navigate('sandbox-review');
   };
   return <section data-assistant-exclude className={preservePage ? 'mx-auto w-full max-w-4xl space-y-3 p-3' : 'mx-auto w-full max-w-4xl space-y-5 p-4 md:p-8'} aria-labelledby={`${id}-title`}>

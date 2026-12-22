@@ -137,7 +137,6 @@ function DraftReview() {
   const projectAxis = workspaceAxes.find(axis => axis.id === 'project');
   const projectDimensionName = projectAxis?.name ? displayDimensionName(projectAxis) : t('Project');
   const when = (iso: string) => new Date(iso).toLocaleString(language === 'he' ? 'he-IL' : undefined);
-  const currency = workspace?.currency || 'USD';
   const workspaceId = workspace?.id;
   const uid = useAuthStore(s => s.user?.uid);
   const [open, setOpen] = useState<OpenDraft[] | null>(null);
@@ -178,7 +177,6 @@ function DraftReview() {
   const [books, setBooks] = useState<{ revision: string; data?: TrialBalance; error?: string } | null>(null);
   const base = workspaceId && sandboxId ? `/api/v1/workspaces/${workspaceId}/sandboxes/${sandboxId}` : '';
 
-  const restoreWarningShown = useRef(false);
   const linkUsed = useRef(false);
   const [listTick, setListTick] = useState(0);
   const [reviewTick, setReviewTick] = useState(0);
@@ -186,8 +184,8 @@ function DraftReview() {
   const refresh = useCallback(() => { setListTick(t => t + 1); setReviewTick(t => t + 1); }, []);
   useEffect(() => onDraftRequested(() => {
     if (unsaved.current) toast.warning(assistantTextIn(uiLanguageNow())('Save or cancel your changes first. The other draft opens after that.'));
-    else refreshList();
-  }), [refreshList]);
+    else refresh(); // the steps too: the draft asked for may be the one on screen, with a new step in it
+  }), [refresh]);
   useEffect(() => {
     if (!workspaceId || !uid) return;
     let on = true;
@@ -196,23 +194,15 @@ function DraftReview() {
         if (!on) return;
         setOpen(body.sandboxes);
         shareOpenDrafts(workspaceId, uid, body.sandboxes);
-        let requested = '';
-        try {
-          requested = unsaved.current ? '' : takeRequestedDraft(workspaceId, uid);
-          // Section E review link: /?sandboxId=…&workspaceId=… #sandbox-review opens that draft.
-          // Used once: a later refresh keeps the draft the person has since picked.
-          if (!requested && !linkUsed.current) {
-            linkUsed.current = true;
-            const link = new URLSearchParams(window.location.search);
-            const linkWorkspace = link.get('workspaceId');
-            const linkSandbox = link.get('sandboxId');
-            if (linkSandbox && (!linkWorkspace || linkWorkspace === workspaceId)) requested = linkSandbox;
-          }
-        } catch {
-          if (!restoreWarningShown.current) {
-            restoreWarningShown.current = true;
-            toast.error(assistantTextIn(uiLanguageNow())('A requested draft selection cannot be restored. Please choose a draft from the list.'));
-          }
+        let requested = unsaved.current ? '' : takeRequestedDraft(workspaceId, uid);
+        // Section E review link: /?sandboxId=…&workspaceId=… #sandbox-review opens that draft.
+        // Used once: a later refresh keeps the draft the person has since picked.
+        if (!requested && !linkUsed.current) {
+          linkUsed.current = true;
+          const link = new URLSearchParams(window.location.search);
+          const linkWorkspace = link.get('workspaceId');
+          const linkSandbox = link.get('sandboxId');
+          if (linkSandbox && (!linkWorkspace || linkWorkspace === workspaceId)) requested = linkSandbox;
         }
         setGone(requested !== '' && !body.sandboxes.some(s => s.id === requested));
         setSandboxId(current => requested && body.sandboxes.some(s => s.id === requested) ? requested
@@ -230,6 +220,8 @@ function DraftReview() {
     return () => { on = false; };
   }, [base, reviewTick]);
   const shownReview = review && base && review.id === sandboxId ? review : null;
+  /** The server says which currency the draft is in; the workspace's own stands in while it loads. */
+  const currency = shownReview?.context?.currency || workspace?.currency || '';
   const plan = shownReview?.plan ?? null;
   const revision = shownReview?.revision || '';
 
@@ -572,7 +564,7 @@ function DraftReview() {
                   busy={busy}
                   onDirtyChange={setEditorDirty}
                   onSave={input => saveEdit(editingStep.id, input)}
-                  onCancel={() => { setEditing(null); setEditorDirty(false); refreshList(); }}
+                  onCancel={() => { setEditing(null); setEditorDirty(false); refresh(); }}
                 />
               </div>
             )}

@@ -24,6 +24,8 @@ async function start() {
   ]);
   // A-150: the bank-statement import saves its lines through /api/v1/transactions/bulk
   const { transactionRouter } = await import('../../src/server/routes/transactionRoutes');
+  // the side panel asks how many assistant drafts wait (#1470 B02)
+  const { createSandboxPersonRouter } = await import('../../src/server/routes/sandboxRoutes');
   // The email route, its PDF and its send log are real. Only the external provider is a test
   // mailbox; never send an email from a browser test, even if a developer has provider keys set.
   const mail: CapturedMail[] = [];
@@ -42,6 +44,7 @@ async function start() {
   app.use((req, _res, next) => { Object.assign(req, { user: { uid: JOURNEY_USER.uid, email: JOURNEY_USER.email } }); next(); });
   app.use('/api/v1/commands', commandRouter);
   app.use('/api/v1/documents', documentPostRouter);
+  app.use('/api/v1/workspaces/:workspaceId/sandboxes', createSandboxPersonRouter(db));
   app.use('/api/v1/workspaces', workspaceRouter);
   app.use('/api/v1/reports', reportRouter);
   app.use('/api/v1/inventory', inventoryRouter);

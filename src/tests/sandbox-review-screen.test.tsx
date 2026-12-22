@@ -15,6 +15,7 @@ import SandboxReviewView from '../components/ledger/SandboxReviewView';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import type { FetchCall } from './helpers/dom';
 import { getSupabase } from '../lib/db/client';
+import { requestDraft, takeRequestedDraft } from '../lib/draftToReview';
 import { getLocalDateISO } from '../lib/calendarDate';
 
 const SANDBOX = '11111111-1111-4111-8111-111111111111';
@@ -147,7 +148,7 @@ describe('Assistant drafts (SBX-1 review screen)', () => {
 test('the assistant opens the selected draft, not another open sandbox', async () => {
   setComponentWorkspace('owner');
   const other = '55555555-5555-4555-8555-555555555555';
-  sessionStorage.setItem('lf_assistant_review_component-workspace_test-user', other);
+  requestDraft('component-workspace', 'test-user', other);
   const calls = stubServer({
     'GET /workspaces/component-workspace/sandboxes': () => ({ body: { sandboxes: [
       { id: SANDBOX, createdAt: '2026-11-18T10:00:00Z', expiresAt: '2026-11-25T10:00:00Z', pendingSteps: 1 },
@@ -160,7 +161,7 @@ test('the assistant opens the selected draft, not another open sandbox', async (
     render(<SandboxReviewView />);
     await screen.findByText('Selected draft');
     assert.equal((screen.getByLabelText('Sandbox') as HTMLSelectElement).value, other);
-    assert.equal(sessionStorage.getItem('lf_assistant_review_component-workspace_test-user'), null);
+    assert.equal(takeRequestedDraft('component-workspace', 'test-user'), '', 'the request is used once');
     assert.ok(calls.some(c => c.url.endsWith(`/sandboxes/${other}`)));
     assert.equal(calls.some(c => c.method === 'GET' && c.url.endsWith(`/sandboxes/${SANDBOX}`)), false);
   } finally { cleanup(); sessionStorage.clear(); }

@@ -566,6 +566,16 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(reviewAfter.status, 200, reviewAfter.text);
     const stepsAfter = (reviewAfter.json as { steps: Array<{ command: string; input: { bill: { metadata: { evidenceId: string } } } }> }).steps;
     assert.equal(stepsAfter.filter(step => step.command === 'bill.create' && step.input.bill.metadata.evidenceId === raceEvidenceId).length, 1, 'recovery never drafts a second step');
+
+    // The person decides before the app asks again: the link is repaired, but nobody is asked to check it.
+    const raceStepId = [...proposalIds][0];
+    const decided = await api(base, 'POST', `/api/v1/workspaces/${ws}/sandboxes/${raceSandboxId}/reject`, ownerToken, { revision: (reviewAfter.json as { revision: string }).revision, stepIds: [raceStepId] });
+    assert.equal(decided.status, 200, decided.text);
+    for (const doc of (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs) await db.collection('notifications').doc(doc.id).delete();
+    await db.collection('agentEvidence').doc(raceEvidenceId).update({ proposal: null, status: 'submitted' });
+    const repaired = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId: raceEvidenceId, accountId: `${ws}_exp` }, { 'Idempotency-Key': 'proposal-race-key-4' });
+    assert.equal((repaired.json as { proposalStatus?: string }).proposalStatus, 'rejected', repaired.text);
+    assert.equal((await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.filter(doc => doc.data()!.kind === 'draft.ready').length, 0, 'a decided step is not announced');
   });
 
   test('settings show usage, last access and errors; revocation stops tokens, cached responses, jobs and status links', async () => {
