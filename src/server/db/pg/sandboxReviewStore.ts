@@ -48,12 +48,14 @@ export async function createBinding(runner: Runner, binding: SandboxBinding): Pr
   return res.rowCount === 1 ? 'created' : 'person-limit';
 }
 
-/** Serialize mutations on the draft's own row, not the real workspace/books. */
+/**
+ * Drafts of one workspace take turns: they share its storage limit. Locks this draft's row and those of the workspace's
+ * other open drafts, always in the same order, and never the real workspace or books. See `updateBinding`.
+ */
 export async function lockBinding(runner: Runner, binding: SandboxBinding): Promise<boolean> {
-  const res = await runner.query(`select id from sandbox.sandboxes
-    where id = $1 and workspace_id = $2 and person_id = $3 and status = 'open' and expires_at > statement_timestamp()
-    for update`, [binding.id, binding.workspaceId, binding.personId]);
-  return res.rowCount === 1;
+  const { rows } = await runner.query<{ id: string; person: string }>(`select id, person_id as person from sandbox.sandboxes
+    where workspace_id = $1 and status = 'open' and expires_at > statement_timestamp() order by id for update`, [binding.workspaceId]);
+  return rows.some(row => row.id === binding.id && row.person === binding.personId);
 }
 
 export async function stepsOf(runner: Runner, id: string): Promise<StoredStep[]> {
@@ -75,7 +77,7 @@ export async function saveStep(runner: Runner, id: string, step: StoredStep): Pr
     step.attemptId ?? null]);
 }
 
-/** All physical writes come from reviewed steps. Clear just the manifest's collections. */
+/** `overlay`: every overlay table (one per document table in public), read once from the catalogue. */
 let tableCache: { overlay: string[]; writable: string[] } | undefined;
 async function tables(runner: Runner): Promise<NonNullable<typeof tableCache>> {
   if (!tableCache) {
@@ -90,19 +92,34 @@ async function tables(runner: Runner): Promise<NonNullable<typeof tableCache>> {
   }
   return tableCache;
 }
-/** Every overlay table (one per document table in public), read once from the catalogue. */
-export const overlayTables = async (runner: Runner): Promise<string[]> => (await tables(runner)).overlay;
 /** The tables a draft step may write: the books the sandbox role can read. Drafted stock moves get a provisional `dbSeq` (migration 20261120090000). */
 export const draftWritableTables = async (runner: Runner): Promise<string[]> => (await tables(runner)).writable;
 
-export async function clearDraft(runner: Runner, collections: readonly string[]): Promise<void> {
-  for (const id of collections) {
+/**
+ * The overlay tables this draft's own steps wrote: every step stores the records it writes. Reading the other tables
+ * is not free: at SERIALIZABLE PostgreSQL locks the whole index of an empty table, so any other draft writing its first
+ * row there would conflict with this one (40001, #1470 H10).
+ */
+async function draftedTables(runner: Runner): Promise<string[]> {
+  const { rows } = await runner.query<{ name: string }>(`select distinct ref->>'collectionId' as name
+    from sandbox."sandboxSteps", jsonb_array_elements(dependencies) ref
+    where sandbox_id = sandbox.active_id() and ref->'written' = 'true'::jsonb`);
+  // the workspace's row holds its plan and roles: a draft copy of it never outlives a rebuild, whoever wrote it
+  const wrote = new Set(['workspaces', ...rows.map(row => row.name)]);
+  // the entries' trigger copies their lines
+  if (wrote.has('transactions')) wrote.add('transaction_lines');
+  return (await tables(runner)).overlay.filter(name => wrote.has(name));
+}
+
+/** Call before the draft's steps are saved again: they name the tables to clear. */
+export async function clearDraft(runner: Runner): Promise<void> {
+  for (const id of await draftedTables(runner)) {
     await runner.query(`delete from sandbox.${quoteIdent(id)} where sandbox_id = sandbox.active_id()`);
   }
 }
 
-export async function draftBytes(runner: Runner, collections: readonly string[]): Promise<number> {
-  const sources = [...collections.map(id => `sandbox.${quoteIdent(id)}`), 'sandbox."sandboxSteps"'];
+export async function draftBytes(runner: Runner): Promise<number> {
+  const sources = [...(await draftedTables(runner)).map(id => `sandbox.${quoteIdent(id)}`), 'sandbox."sandboxSteps"'];
   const sums = sources.map(source => `select coalesce(sum(pg_column_size(to_jsonb(r))), 0) as n from ${source} r where sandbox_id = sandbox.active_id()`);
   const { rows: [row] } = await runner.query<{ bytes: string }>(`select sum(n) as bytes from (${sums.join(' union all ')}) sizes`);
   return Number(row?.bytes ?? 0);
@@ -114,11 +131,17 @@ async function openDraftBytes(runner: Runner, workspaceId: string, except: strin
   return Number(row.used);
 }
 
+/** False when the workspace's drafts would pass the storage limit. */
 export async function updateBinding(runner: Runner, binding: SandboxBinding, bytes: number, elapsedMs: number, closed = false): Promise<boolean> {
   if (!closed && await openDraftBytes(runner, binding.workspaceId, binding.id) + bytes > MAX_OPEN_DRAFT_BYTES) return false;
-  // Updating even when bytes are unchanged makes concurrent owners of the same draft retry on a new snapshot.
-  await runner.query(`update sandbox.sandboxes set overlay_bytes = $2, last_rebuild_ms = $3, status = $4 where id = $1`,
-  [binding.id, bytes, elapsedMs, closed ? 'closed' : 'open']);
+  // Writes the row of every open draft of the workspace, changed or not: a save that started meanwhile added up old
+  // sizes, so it must meet a changed row and start again on a new snapshot.
+  await runner.query(`update sandbox.sandboxes set
+      overlay_bytes = case when id = $1 then $2 else overlay_bytes end,
+      last_rebuild_ms = case when id = $1 then $3 else last_rebuild_ms end,
+      status = case when id = $1 then $4 else status end
+    where id = $1 or (workspace_id = $5 and status = 'open' and expires_at > statement_timestamp())`,
+  [binding.id, bytes, elapsedMs, closed ? 'closed' : 'open', binding.workspaceId]);
   return true;
 }
 
