@@ -16,6 +16,8 @@ export interface StepPreview extends CommandPreview {
   allocatedIds: Record<string, string>;
   /** The input first proposed by the assistant, kept after a person edits the step. */
   originalInput?: unknown;
+  /** The connected app that sent this step, as named when the person allowed it; set by the server only. */
+  submittedApp?: string;
 }
 export interface StoredStep {
   id: string;

@@ -17,7 +17,6 @@
   "{reason} A draft may have been created; check Assistant drafts before retrying.": "{reason} A draft may have been created; check Assistant drafts before retrying.",
   "That file is too large. Attach a photo or PDF under 10 MB.": "That file is too large. Attach a photo or PDF under 10 MB.",
   "Flo could not read that document. Try a clearer photo, or type the details.": "Flo could not read that document. Try a clearer photo, or type the details.",
-  "Could not select this draft automatically. Open Assistant drafts from All tools and select the draft there.": "Could not select this draft automatically. Open Assistant drafts from All tools and select the draft there.",
   "Ask about your books or request a draft. Review drafts before they change your books. Employee records and payroll drafts are unavailable to the assistant; other record details and reports are limited.": "Ask about your books or request a draft. Review drafts before they change your books. Employee records and payroll drafts are unavailable to the assistant; other record details and reports are limited.",
   "Ask about the live books. Viewers cannot create drafts or change the books. Employee records are unavailable; other record details are limited.": "Ask about the live books. Viewers cannot create drafts or change the books. Employee records are unavailable; other record details are limited.",
   "Assistant drafts (new tab)": "Assistant drafts (new tab)",
@@ -163,7 +162,6 @@
   "Undone": "Undone",
   "The sandbox could not be read": "The sandbox could not be read",
   "The trial balance could not be calculated": "The trial balance could not be calculated",
-  "A requested draft selection cannot be restored. Please choose a draft from the list.": "A requested draft selection cannot be restored. Please choose a draft from the list.",
   "The books changed since review. Look at the marked steps, then accept again.": "The books changed since review. Look at the marked steps, then accept again.",
   "Step removed from the draft": "Step removed from the draft",
   "Draft rejected": "Draft rejected",
@@ -323,5 +321,8 @@
   "Some figures are on cash basis": "Some figures are on cash basis",
   "Only entries with the chosen labels": "Only entries with the chosen labels",
   "Some figures count only entries with the chosen labels": "Some figures count only entries with the chosen labels",
-  "Some drafted changes could not be applied and are not counted": "Some drafted changes could not be applied and are not counted"
+  "Some drafted changes could not be applied and are not counted": "Some drafted changes could not be applied and are not counted",
+  "Save or cancel your changes first. The other draft opens after that.": "Save or cancel your changes first. The other draft opens after that.",
+  "The draft you asked for is closed or has expired.": "The draft you asked for is closed or has expired.",
+  "Sent by the connected app": "Sent by the connected app"
 }
