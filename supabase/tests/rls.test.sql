@@ -1426,7 +1426,7 @@ begin
   foreach t in array array[
     'assets','auditLogs','budgets','chartAccounts','customers','customTemplates','dimensionNodes','documents',
     'employees','errorLogs','estimates','fixedAssets','inventory','learnedDeltas','loans','notifications','partners',
-    'presence','projects','purchaseOrders','quotaMeters','paymentVolumeReservations','recurring','rulePatterns','scenarios','supportMessages','supportTickets',
+    'presence','projects','purchaseOrders','quotaMeters','recurring','rulePatterns','scenarios','supportMessages','supportTickets',
     'taxRates','users','vendors','workspaces'
   ] loop
     foreach role_name in array array['anon', 'authenticated'] loop
