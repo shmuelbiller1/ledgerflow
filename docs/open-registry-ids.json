@@ -3481,5 +3481,6 @@
   "docs/FOR_YOU.md:22 Dec — #1523 (connecting an outside assistant): migration to apply, and one thing to hold": "OPEN-3480",
   "GitHub #1373:Nightly stability completes: fixed in #1525; [this run](https://github.com/shmuelbiller1/ledgerflow/actions/runs/51050931261) finished all 15 shards. It reported 2 flaky browser tests (`ease-of-use-navigation` EU-B1 390p": "OPEN-3481",
   "docs/FOR_YOU.md:22 Dec — four bugs from #1513 that need your choice": "OPEN-3482",
-  "docs/FOR_YOU.md:22 Dec — the server is at its size limit": "OPEN-3483"
+  "docs/FOR_YOU.md:22 Dec — the server is at its size limit": "OPEN-3483",
+  "docs/FOR_YOU.md:22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question": "OPEN-3484"
 }
