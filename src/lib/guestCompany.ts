@@ -1,4 +1,5 @@
 import { buildSampleBusinessYear } from './sampleBusinessYear';
+import { getLocalDateISO } from './calendarDate';
 import { initializeGuestDatabase, guestRows, guestTableNames, writeGuestBatch, type GuestOperation, guestReady, guestSession, queryGuestRows, SAMPLE_WORKSPACE_ID, type GuestTables, subscribeGuestDatabase } from './db/guestDatabase';
 import { LEDGER_COLLECTIONS } from './ledgerCollections';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -34,7 +35,7 @@ export function subscribeGuestCompany(): () => void {
 /** Hydrates the existing stores from the isolated copy, never from durable user data. */
 export function loadGuestCompany(): void {
   if (!guestReady()) {
-    const sample = buildSampleBusinessYear({ workspaceId: SAMPLE_WORKSPACE_ID });
+    const sample = buildSampleBusinessYear({ workspaceId: SAMPLE_WORKSPACE_ID, today: getLocalDateISO() });
     const tables: GuestTables = {};
     for (const [key, records] of Object.entries(sample)) {
       if (!Array.isArray(records)) continue;

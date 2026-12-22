@@ -18,6 +18,8 @@ import { isPostable, lineAmount } from './txFilters';
 
 export interface SampleBusinessYearOptions {
   year?: number;
+  /** The twelve months end with this day's month and nothing is posted after it; without it, `year` January to December. */
+  today?: string;
   workspaceId?: string;
   scale?: number;
 }
@@ -87,8 +89,11 @@ const DEPARTMENTS = ['Sales', 'Operations', 'General & Admin'];
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
 const padN = (n: number, width: number) => String(n).padStart(width, '0');
-const dateYmd = (year: number, m: number, d: number) =>
-  `${year}-${pad2(m + 1)}-${pad2(Math.max(1, Math.min(MONTH_DAYS[m] || 28, d)))}`;
+/** Day `d` of the month `index` months after January of year 0 (so a fixture can start in any month). */
+const dateYmd = (index: number, d: number) => {
+  const month = index % 12;
+  return `${Math.floor(index / 12)}-${pad2(month + 1)}-${pad2(Math.max(1, Math.min(MONTH_DAYS[month], d)))}`;
+};
 
 function createPrng(seed: number) {
   let state = seed >>> 0;
@@ -101,14 +106,24 @@ function createPrng(seed: number) {
 }
 
 export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {}): SampleBusinessYearFixture {
-  const year = options.year ?? 2026;
+  const today = options.today;
+  const year = options.year ?? (today ? Number(today.slice(0, 4)) : 2026);
+  // the window's first month: January of `year`, or eleven months before today's
+  const first = today ? Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 12 : year * 12;
   const wsId = options.workspaceId ?? 'ws-sample-12m';
   const scale = Math.max(1, Math.min(5, Math.floor(options.scale ?? 1)));
   const rand = createPrng(20261021 ^ year ^ (scale * 7919));
   const pickInt = (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
 
-  const startDate = `${year}-01-01`;
-  const endDate = `${year}-12-31`;
+  /** A date in the window's month `m` (0 to 11; larger is after it): due and expiry dates. */
+  const calendar = (m: number, d: number) => dateYmd(first + m, d);
+  /** The same, for anything that happened: never after today. */
+  const posted = (m: number, d: number) => {
+    const date = calendar(m, d);
+    return today && date > today ? today : date;
+  };
+  const startDate = calendar(0, 1);
+  const endDate = today ?? `${year}-12-31`;
   const asOfDate = endDate;
 
   const dimensions: DimensionDefinition[] = [
@@ -118,7 +133,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       values: LOCATIONS,
       requiredOn: {
         accountIds: ['acc-freight', 'acc-rent', 'acc-utilities', 'acc-payroll', 'acc-depreciation'],
-        since: `${year}-01-01`,
+        since: startDate,
         refuse: true,
       },
     } as unknown as DimensionDefinition,
@@ -130,7 +145,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
     uid: 'owner-sample',
     name: 'Harbor & Olive Supply Co. (12-Month Fixture)',
     businessType: 'retail',
-    createdAt: `${year}-01-01T00:00:00Z`,
+    createdAt: `${startDate}T00:00:00Z`,
     currency: 'USD',
     fiscalYearStartMonth: 1,
     members: ['owner-sample', 'acct-sample'],
@@ -173,6 +188,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
 
   const accounts: ChartAccount[] = accountDefs.map(([id, code, name, type]) => ({
     id, uid: 'owner-sample', workspaceId: wsId, code, name, type, currency: 'USD', balanceCents: 0, isActive: true,
+    ...(id === 'acc-withholding' ? { subtype: 'withholding' } : {}),
   } as unknown as ChartAccount));
   const accountById = new Map(accounts.map(a => [a.id, a]));
 
@@ -182,7 +198,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
   ];
   const projects: Project[] = projectNames.map((name, idx) => ({
     id: `proj-${idx + 1}`, uid: 'owner-sample', workspaceId: wsId, name,
-    type: 'fixed', dimensions: {}, createdAt: `${year}-01-01T00:00:00Z`,
+    type: 'fixed', dimensions: {}, createdAt: `${startDate}T00:00:00Z`,
     status: 'active', budgetCents: (idx + 2) * 1_800_000, currency: 'USD',
   } as unknown as Project));
 
@@ -200,14 +216,12 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
   const customers: Customer[] = Array.from({ length: 36 }, (_, idx) => {
     const isIl = idx % 5 === 4;
     const state = US_STATES[idx % US_STATES.length];
-    const missingTax = idx === 4 || idx === 11;
-    const missingAddress = idx === 11 || idx === 19;
-    const taxNum = missingTax ? '' : isIl ? `51500${padN(idx + 100, 4)}` : `74-200${padN(idx + 100, 4)}`;
+    const taxNum = isIl ? `51500${padN(idx + 100, 4)}` : `74-200${padN(idx + 100, 4)}`;
     return {
       id: `cust-${padN(idx + 1, 3)}`, workspaceId: wsId,
       name: isIl ? `Carmel Hospitality ${idx + 1} Ltd` : `Beacon Market Group ${idx + 1}`,
       email: `ap${idx + 1}@client${idx + 1}.example.com`, phone: `+1-555-01${pad2(idx + 10)}`,
-      address: missingAddress ? '' : isIl ? `${10 + idx} HaNamal St, Tel Aviv` : `${100 + idx * 7} Congress Ave, ${state} 78701`,
+      address: isIl ? `${10 + idx} HaNamal St, Tel Aviv` : `${100 + idx * 7} Congress Ave, ${state} 78701`,
       currency: 'USD', creditLimitCents: 2_500_000 + (idx % 6) * 750_000, taxId: taxNum,
       metadata: {
         territory: TERRITORIES[idx % TERRITORIES.length],
@@ -220,14 +234,12 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
   const vendors: Vendor[] = Array.from({ length: 24 }, (_, idx) => {
     const isIl = idx % 6 === 5;
     const is1099 = idx % 4 === 1;
-    const missingTax = idx === 1 || idx === 11;
-    const missingAddress = idx === 5 || idx === 11;
-    const taxNum = missingTax ? '' : isIl ? `51620${padN(idx + 200, 4)}` : `75-880${padN(idx + 200, 4)}`;
+    const taxNum = isIl ? `51620${padN(idx + 200, 4)}` : `75-880${padN(idx + 200, 4)}`;
     return {
       id: `vend-${padN(idx + 1, 3)}`, workspaceId: wsId,
       name: isIl ? `Galilee Precision Parts ${idx + 1}` : `Atlas Industrial Supply ${idx + 1}`,
       email: `billing${idx + 1}@vendor${idx + 1}.example.com`, phone: `+1-555-02${pad2(idx + 10)}`,
-      address: missingAddress ? '' : isIl ? `${20 + idx} Histadrut Blvd, Haifa` : `${400 + idx * 11} Industrial Pkwy, TX 75201`,
+      address: isIl ? `${20 + idx} Histadrut Blvd, Haifa` : `${400 + idx * 11} Industrial Pkwy, TX 75201`,
       currency: 'USD', is1099Vendor: is1099, taxId: taxNum,
       metadata: {
         is1099, taxPlace: isIl ? { country: 'IL' } : { country: 'US', state: 'TX' }, vatNumber: taxNum,
@@ -239,10 +251,8 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
   const inventory: InventoryItem[] = [];
   for (let i = 0; i < 42; i++) {
     const isService = i >= 36;
-    const unitCostCents = isService ? 0 : i === 34 ? 0 : 1_800 + (i % 12) * 650;
-    const unitPriceCents = i === 35 || i === 41
-      ? 0
-      : isService ? 12_500 + (i - 36) * 3_500 : Math.round((1_800 + (i % 12) * 650) * 1.65);
+    const unitCostCents = isService ? 0 : 1_800 + (i % 12) * 650;
+    const unitPriceCents = isService ? 12_500 + (i - 36) * 3_500 : Math.round((1_800 + (i % 12) * 650) * 1.65);
     inventory.push({
       id: `item-${padN(i + 1, 3)}`, workspaceId: wsId,
       sku: isService ? `SRV-${padN(i - 35, 3)}` : `SKU-${padN(i + 1, 3)}`,
@@ -277,7 +287,8 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
   const reconciliations: SampleBusinessYearFixture['reconciliations'] = [];
 
   const runningItemQty = new Map<string, number>();
-  let runningBankCents = 25_000_000;
+  // enough opening capital that the year's payroll, rent and suppliers never overdraw the account
+  let runningBankCents = 45_000_000;
   let txSeq = 1;
   let moveSeq = 1;
   let bankSeq = 1;
@@ -331,7 +342,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
     return full;
   };
 
-  addBalancedEntry(`${year}-01-01`, 'Opening capital & cash reserve', [
+  addBalancedEntry(startDate, 'Opening capital & cash reserve', [
     { accountId: 'acc-bank-main', amountCents: runningBankCents },
     { accountId: 'acc-bank-savings', amountCents: 12_000_000 },
     { accountId: 'acc-equipment', amountCents: 8_400_000 },
@@ -345,22 +356,22 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
     const unitCost = item.unitCostCents || 2_000;
     openingStockValueCents += openQty * unitCost;
     addMove({
-      itemId: item.id, date: `${year}-01-02`, kind: 'opening', quantity: openQty, unitCostCents: unitCost,
+      itemId: item.id, date: posted(0, 2), kind: 'opening', quantity: openQty, unitCostCents: unitCost,
       locationId: LOCATIONS[i % LOCATIONS.length], purpose: `Opening warehouse balance ${year}`,
     });
   }
-  addBalancedEntry(`${year}-01-02`, 'Opening warehouse inventory balance', [
+  addBalancedEntry(posted(0, 2), 'Opening warehouse inventory balance', [
     { accountId: 'acc-inventory', amountCents: openingStockValueCents },
     { accountId: 'acc-equity', amountCents: -openingStockValueCents },
   ]);
 
   const poPerMonth = 8 * scale;
-  const billsPerMonth = 18 * scale;
+  const billsPerMonth = 22 * scale;
   const invPerMonth = 30 * scale;
   const quotesPerMonth = 5 * scale;
 
   for (let m = 0; m < 12; m++) {
-    const monthKey = `${year}-${pad2(m + 1)}`;
+    const monthKey = calendar(m, 1).slice(0, 7);
     const monthBankIds: string[] = [];
     const monthPOs: PurchaseOrder[] = [];
 
@@ -373,32 +384,24 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       const receivedQtyA = p === poPerMonth - 1 ? orderedQtyA - 4 : orderedQtyA;
       const orderedQtyB = 10 + (p % 3) * 5;
       const receivedQtyB = orderedQtyB;
-      const issueDate = dateYmd(year, m, 2 + p * 2);
-      const recvDate = dateYmd(year, m, 6 + p * 2);
+      const issueDate = posted(m, 2 + p * 2);
+      const recvDate = posted(m, 6 + p * 2);
       const loc = LOCATIONS[(m + p) % LOCATIONS.length];
-      const expiryDate = dateYmd(m + 3 >= 12 ? year + 1 : year, (m + 3) % 12, 20);
+      const expiryDate = calendar(m + 3, 20);
       const lotA = `LOT-${year}${pad2(m + 1)}-${padN(seq, 3)}A`;
       const lotB = `LOT-${year}${pad2(m + 1)}-${padN(seq, 3)}B`;
       const serialsA = Array.from({ length: Math.min(3, receivedQtyA) }, (_, s) => `SN-${year}-${padN(seq, 4)}-${s + 1}`);
       const lineTotalA = orderedQtyA * itemA.unitCostCents;
       const lineTotalB = orderedQtyB * itemB.unitCostCents;
       const totalCents = lineTotalA + lineTotalB;
-      const recvVal = receivedQtyA * itemA.unitCostCents + receivedQtyB * itemB.unitCostCents;
-
-      const poTx = addBalancedEntry(recvDate, `Goods receipt PO-${year}-${padN(seq, 4)}`, [
-        { accountId: 'acc-inventory', amountCents: recvVal },
-        { accountId: 'acc-ap', amountCents: -recvVal },
-      ]);
-      addMove({ itemId: itemA.id, date: recvDate, kind: 'purchase', quantity: receivedQtyA, unitCostCents: itemA.unitCostCents, locationId: loc, transactionId: poTx.id, vendorId: vendor.id, purpose: `PO-${year}-${padN(seq, 4)}` });
-      addMove({ itemId: itemB.id, date: recvDate, kind: 'purchase', quantity: receivedQtyB, unitCostCents: itemB.unitCostCents, locationId: loc, transactionId: poTx.id, vendorId: vendor.id, purpose: `PO-${year}-${padN(seq, 4)}` });
 
       const po: PurchaseOrder = {
         id: `po-${year}-${padN(seq, 4)}`, workspaceId: wsId, poNumber: `PO-${year}-${padN(seq, 4)}`,
         vendorId: vendor.id, vendorName: vendor.name, issueDate, expectedDate: recvDate,
         status: receivedQtyA < orderedQtyA ? 'partially_received' : 'received',
-        currency: 'USD', subtotalCents: totalCents, taxAmountCents: 0, totalCents,
+        currency: 'USD', subtotalCents: totalCents, taxAmountCents: 0, totalCents, totalAmountCents: totalCents,
         isBlanket: p === 0, blanketTotalCents: p === 0 ? totalCents * 4 : undefined,
-        validFrom: p === 0 ? `${year}-01-01` : undefined, validUntil: p === 0 ? `${year}-12-31` : undefined,
+        validFrom: p === 0 ? startDate : undefined, validUntil: p === 0 ? calendar(11, 31) : undefined,
         items: [
           { id: `pol-${seq}-1`, itemId: itemA.id, description: itemA.name, quantity: orderedQtyA, receivedQuantity: receivedQtyA, unitPriceCents: itemA.unitCostCents, totalCents: lineTotalA },
           { id: `pol-${seq}-2`, itemId: itemB.id, description: itemB.name, quantity: orderedQtyB, receivedQuantity: receivedQtyB, unitPriceCents: itemB.unitCostCents, totalCents: lineTotalB },
@@ -417,7 +420,7 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
 
     for (let t = 0; t < 2 * scale; t++) {
       const xferItem = inventory[(m * 2 + t) % 24];
-      const xferDate = dateYmd(year, m, 11 + t * 5);
+      const xferDate = posted(m, 11 + t * 5);
       const xferRef = `XFER-${year}${pad2(m + 1)}-${t + 1}`;
       addMove({ itemId: xferItem.id, date: xferDate, kind: 'transfer-out', quantity: -4, unitCostCents: xferItem.unitCostCents, locationId: LOCATIONS[(m + t) % LOCATIONS.length], purpose: xferRef });
       addMove({ itemId: xferItem.id, date: xferDate, kind: 'transfer-in', quantity: 4, unitCostCents: xferItem.unitCostCents, locationId: LOCATIONS[(m + t + 1) % LOCATIONS.length], purpose: xferRef });
@@ -425,60 +428,94 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
 
     for (let b = 0; b < billsPerMonth; b++) {
       const seq = m * billsPerMonth + b + 1;
-      const vendor = vendors[(m * 5 + b) % vendors.length];
+      // the last order of the month is partly delivered and not yet billed: nothing is owed or in the books for it
       const linkedPo = b < monthPOs.length - 1 ? monthPOs[b] : undefined;
-      const billDate = dateYmd(year, m, 5 + (b % 22));
-      const dueDate = dateYmd(year, Math.min(11, m + 1), 5 + (b % 20));
+      const vendor = linkedPo ? vendors.find(v => v.id === linkedPo.vendorId)! : vendors[(m * 5 + b) % vendors.length];
+      // a billed order's goods come in with the bill, the day after they were delivered
+      const billDay = linkedPo ? 7 + b * 2 : 5 + (b % 22);
+      const billDate = posted(m, billDay);
+      const dueDate = calendar(m + 1, 5 + (b % 20));
       const expAccount = b % 3 === 0 ? 'acc-freight' : b % 3 === 1 ? 'acc-utilities' : 'acc-rent';
       const omitRequiredLabel = m === 10 && b < 2;
       const locDim = omitRequiredLabel ? undefined : { location: LOCATIONS[(m + b) % LOCATIONS.length], department: DEPARTMENTS[b % DEPARTMENTS.length] };
-      const poBaseCost = linkedPo ? (linkedPo.items[0].unitPriceCents || 0) : 0;
-      const qty = linkedPo ? linkedPo.items[0].quantity : 1;
-      const unitRate = linkedPo ? poBaseCost + (b % 3 === 1 ? 75 : 0) : 45_000 + pickInt(0, 8) * 7_500;
-      const netCents = qty * unitRate;
+      const billNumber = `BILL-${year}-${padN(seq, 4)}`;
+      // what was delivered at the order's price; some vendors charge a little more (the three-way match shows it)
+      const delivered = (linkedPo?.items || []).map((line, idx) => ({
+        line, quantity: line.receivedQuantity || 0, rateCents: (line.unitPriceCents || 0) + (idx === 0 && b % 3 === 1 ? 75 : 0),
+      }));
+      const expenseRate = linkedPo ? 0 : 45_000 + pickInt(0, 8) * 7_500;
+      const netCents = linkedPo ? delivered.reduce((s, d) => s + d.quantity * d.rateCents, 0) : expenseRate;
       const isIlVendor = String((vendor.metadata as { taxPlace?: { country?: string } } | undefined)?.taxPlace?.country || '') === 'IL';
       const taxCents = isIlVendor ? Math.round(netCents * 0.18) : 0;
       const grossCents = netCents + taxCents;
       const withheldCents = isIlVendor ? Math.round(netCents * 0.05) : 0;
       const paid = m < 10 || b % 3 !== 0;
+      // one vendor rebate a month, used against that vendor's bill
+      const rebateCents = b === billsPerMonth - 1 ? 18_500 : 0;
+      const billId = `bill-${year}-${padN(seq, 4)}`;
 
       const debitLines: Array<{ accountId: string; amountCents: number; dimensions?: Record<string, string> }> = [
         { accountId: linkedPo ? 'acc-inventory' : expAccount, amountCents: netCents, dimensions: linkedPo ? undefined : locDim },
       ];
       if (taxCents > 0) debitLines.push({ accountId: 'acc-tax-payable', amountCents: taxCents });
       debitLines.push({ accountId: 'acc-ap', amountCents: -grossCents });
-      const billTx = addBalancedEntry(billDate, `Supplier bill BILL-${year}-${padN(seq, 4)}`, debitLines, { projectId: projects[(m + b) % projects.length].id });
+      const billTx = addBalancedEntry(billDate, `Supplier bill ${billNumber}`, debitLines, { projectId: projects[(m + b) % projects.length].id });
+      for (const d of delivered) {
+        addMove({ itemId: d.line.itemId!, date: billDate, kind: 'purchase', quantity: d.quantity, unitCostCents: d.rateCents, locationId: LOCATIONS[(m + b) % LOCATIONS.length], transactionId: billTx.id, vendorId: vendor.id, purpose: linkedPo!.poNumber });
+      }
 
+      const settledCents = paid ? grossCents : rebateCents;
       const bill: Bill = {
-        id: `bill-${year}-${padN(seq, 4)}`, workspaceId: wsId, number: `BILL-${year}-${padN(seq, 4)}`,
-        vendorId: vendor.id, vendorName: vendor.name, date: billDate, dueDate, status: paid ? 'paid' : 'open',
+        id: billId, workspaceId: wsId, number: billNumber,
+        vendorId: vendor.id, vendorName: vendor.name, date: billDate, dueDate, status: paid ? 'paid' : rebateCents ? 'partially_paid' : 'pending',
         currency: 'USD', subtotalCents: netCents, taxAmountCents: taxCents, amountCents: grossCents,
-        amountPaidCents: paid ? grossCents : 0, purchaseOrderId: linkedPo?.id, withholdingAmountCents: withheldCents,
+        amountPaidCents: settledCents, settledByRecordsCents: settledCents, purchaseOrderId: linkedPo?.id, withholdingAmountCents: withheldCents,
         ledgerTransactionId: billTx.id, notes: b % 6 === 0 ? `Checked against delivery docket ${seq}` : undefined,
-        items: [{
-          id: `bl-${seq}-1`, itemId: linkedPo ? linkedPo.items[0].itemId : undefined,
-          description: linkedPo ? linkedPo.items[0].description : `${accountById.get(expAccount)?.name} — ${monthKey}`,
-          quantity: qty, rateCents: unitRate, unitPriceCents: unitRate, amountCents: netCents,
-          accountId: linkedPo ? 'acc-inventory' : expAccount,
-        }],
+        ...(linkedPo ? { metadata: { poId: linkedPo.id, poNumber: linkedPo.poNumber } } : {}),
+        items: linkedPo
+          ? delivered.map((d, idx) => ({
+            id: `bl-${seq}-${idx + 1}`, itemId: d.line.itemId, description: d.line.description, quantity: d.quantity,
+            rateCents: d.rateCents, unitPriceCents: d.rateCents, amountCents: d.quantity * d.rateCents, accountId: 'acc-inventory',
+          }))
+          : [{
+            id: `bl-${seq}-1`, description: `${accountById.get(expAccount)?.name} — ${monthKey}`,
+            quantity: 1, rateCents: expenseRate, unitPriceCents: expenseRate, amountCents: netCents, accountId: expAccount,
+          }],
       } as unknown as Bill;
       bills.push(bill);
+      if (linkedPo) Object.assign(linkedPo, { status: 'billed', billId });
+
+      if (rebateCents) {
+        addBalancedEntry(billDate, `Vendor credit VC-${monthKey}`, [
+          { accountId: 'acc-ap', amountCents: rebateCents },
+          { accountId: 'acc-freight', amountCents: -rebateCents, dimensions: { location: LOCATIONS[m % LOCATIONS.length] } },
+        ], { metadata: { vendorCreditId: `vc-${monthKey}` } });
+        vendorCredits.push({
+          id: `vc-${monthKey}`, workspaceId: wsId, number: `VC-${monthKey}`, billId,
+          vendorId: vendor.id, vendorName: vendor.name, date: billDate,
+          status: 'applied', currency: 'USD', amountCents: rebateCents, remainingCents: 0, reason: 'Volume rebate credit',
+        } as unknown as VendorCredit);
+      }
 
       if (paid) {
-        const payDate = dateYmd(year, m, Math.min(28, 12 + (b % 16)));
-        const cashOut = grossCents - withheldCents;
+        const payDate = posted(m, Math.min(28, Math.max(billDay + 1, 12 + (b % 16))));
+        const clearedCents = grossCents - rebateCents;
+        const cashOut = clearedCents - withheldCents;
+        const paymentId = `pay-out-${year}-${padN(seq, 4)}`;
         const payLines: Array<{ accountId: string; amountCents: number }> = [
-          { accountId: 'acc-ap', amountCents: grossCents },
+          { accountId: 'acc-ap', amountCents: clearedCents },
           { accountId: 'acc-bank-main', amountCents: -cashOut },
         ];
         if (withheldCents > 0) payLines.push({ accountId: 'acc-withholding', amountCents: -withheldCents });
-        const payTx = addBalancedEntry(payDate, `Supplier payment ${bill.number}`, payLines);
+        // as the server books a payment: its entry names it
+        const payTx = addBalancedEntry(payDate, `Supplier payment ${bill.number}`, payLines, { metadata: { paymentId, type: 'payment-posting' } });
         runningBankCents -= cashOut;
         payments.push({
-          id: `pay-out-${year}-${padN(seq, 4)}`, workspaceId: wsId, number: `PAY-OUT-${padN(seq, 4)}`,
+          id: paymentId, workspaceId: wsId, number: `PAY-OUT-${padN(seq, 4)}`,
           contactId: vendor.id, contactName: vendor.name, billId: bill.id, direction: 'made',
           method: b % 2 === 0 ? 'ach' : 'wire', status: 'posted', date: payDate, paymentDate: payDate,
-          currency: 'USD', amountCents: cashOut, withholdingAmountCents: withheldCents, ledgerTransactionId: payTx.id,
+          currency: 'USD', amountCents: clearedCents, withheldCents, ledgerTransactionId: payTx.id,
+          allocations: [{ documentId: bill.id, documentType: 'bill', amountCents: clearedCents }],
         } as unknown as Payment);
         bankLines.push({
           id: `bl-${year}-${padN(bankSeq++, 5)}`, workspaceId: wsId, accountId: 'acc-bank-main',
@@ -493,12 +530,12 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       const seq = m * quotesPerMonth + q + 1;
       const customer = customers[(m * 3 + q) % customers.length];
       const item = inventory[(m * 2 + q) % 34];
-      const qDate = dateYmd(year, m, 3 + q * 4);
+      const qDate = posted(m, 3 + q * 4);
       const qTotal = 6 * item.unitPriceCents;
       estimates.push({
         id: `est-${year}-${padN(seq, 4)}`, workspaceId: wsId, number: `EST-${year}-${padN(seq, 4)}`,
         customerId: customer.id, customerName: customer.name, date: qDate,
-        expiryDate: dateYmd(year, Math.min(11, m + 1), 25),
+        expiryDate: calendar(m + 1, 25),
         status: q % 3 === 0 ? 'accepted' : q % 3 === 1 ? 'sent' : 'expired',
         currency: 'USD', subtotalCents: qTotal, taxAmountCents: 0, amountCents: qTotal,
         items: [{ id: `estl-${seq}-1`, itemId: item.id, description: item.name, quantity: 6, rateCents: item.unitPriceCents, amountCents: qTotal, accountId: 'acc-sales-goods' }],
@@ -512,8 +549,9 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       const serviceItem = inventory[36 + ((m + invIdx) % 5)];
       const qtyStock = 2 + (invIdx % 3);
       const qtyService = 1 + (invIdx % 2);
-      const invDate = dateYmd(year, m, 2 + (invIdx % 26));
-      const dueDate = dateYmd(year, Math.min(11, m + 1), 2 + (invIdx % 25));
+      const invDay = 2 + (invIdx % 26);
+      const invDate = posted(m, invDay);
+      const dueDate = calendar(m + 1, 2 + (invIdx % 25));
       const custMeta = customer.metadata as { taxPlace?: { country?: string; state?: string; region?: string }; taxExempt?: boolean };
       const isIlBuyer = custMeta.taxPlace?.country === 'IL';
       const isExempt = Boolean(custMeta.taxExempt);
@@ -545,13 +583,17 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       });
 
       const poRef = ((seq - 1) % (poPerMonth * 12)) + 1;
+      // an allowance on the month's first two invoices, taken off what the customer pays
+      const creditCents = invIdx < 2 ? stockItem.unitPriceCents : 0;
+      const settledCents = paid ? grossCents : creditCents;
       const invoice: Invoice = {
         id: `inv-${year}-${padN(seq, 4)}`, workspaceId: wsId, number: `INV-${year}-${padN(seq, 4)}`,
         customerId: customer.id, customerName: customer.name, date: invDate, dueDate,
-        status: paid ? 'paid' : m < 10 ? 'overdue' : 'sent',
-        currency: 'USD', exchangeRate: isIlBuyer ? 3.65 : 1, taxVersion: 2,
+        status: paid ? 'paid' : creditCents ? 'partially_paid' : m < 10 ? 'overdue' : 'sent',
+        // the books and these invoices are both in dollars, so there is no rate
+        currency: 'USD', exchangeRate: 1, taxVersion: 2,
         taxTreatment: isExempt ? 'exempt' : taxCents > 0 ? 'standard' : 'zero_rated',
-        subtotalCents, taxAmountCents: taxCents, amountCents: grossCents, amountPaidCents: paid ? grossCents : 0,
+        subtotalCents, taxAmountCents: taxCents, amountCents: grossCents, amountPaidCents: settledCents, settledByRecordsCents: settledCents,
         ledgerTransactionId: invTx.id, notes: invIdx % 10 === 0 ? `Priority shipment ref #${seq}` : undefined,
         metadata: { taxPlace: custMeta.taxPlace },
         items: [
@@ -572,41 +614,48 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       } as unknown as Invoice;
       invoices.push(invoice);
 
+      if (creditCents) {
+        const cnSeq = m * 2 + invIdx + 1;
+        const creditNoteId = `cn-${year}-${padN(cnSeq, 3)}`;
+        addBalancedEntry(invDate, `Credit note CN-${year}-${padN(cnSeq, 3)}`, [
+          { accountId: 'acc-sales-goods', amountCents: creditCents },
+          { accountId: 'acc-ar', amountCents: -creditCents },
+        ], { metadata: { creditNoteId } });
+        creditNotes.push({
+          id: creditNoteId, workspaceId: wsId, number: `CN-${year}-${padN(cnSeq, 3)}`,
+          invoiceId: invoice.id, customerId: customer.id, customerName: customer.name,
+          date: invDate, status: 'applied', currency: 'USD',
+          subtotalCents: creditCents, taxAmountCents: 0, amountCents: creditCents, remainingCents: 0, reason: 'Damaged outer carton allowance',
+          items: [{ id: `cnl-${cnSeq}-1`, itemId: stockItem.id, description: stockItem.name, quantity: 1, rateCents: creditCents, amountCents: creditCents, accountId: 'acc-sales-goods' }],
+        } as unknown as CreditNote);
+      }
+
       if (paid) {
-        const rcptDate = dateYmd(year, m, Math.min(28, 9 + (invIdx % 19)));
+        const rcptDate = posted(m, Math.min(28, Math.max(invDay, 9 + (invIdx % 19))));
+        const cashIn = grossCents - creditCents;
+        const paymentId = `pay-in-${year}-${padN(seq, 4)}`;
         const rcptTx = addBalancedEntry(rcptDate, `Customer payment ${invoice.number}`, [
-          { accountId: 'acc-bank-main', amountCents: grossCents },
-          { accountId: 'acc-ar', amountCents: -grossCents },
-        ]);
-        runningBankCents += grossCents;
+          { accountId: 'acc-bank-main', amountCents: cashIn },
+          { accountId: 'acc-ar', amountCents: -cashIn },
+        ], { metadata: { paymentId, type: 'payment-posting' } });
+        runningBankCents += cashIn;
         payments.push({
-          id: `pay-in-${year}-${padN(seq, 4)}`, workspaceId: wsId, number: `PAY-IN-${padN(seq, 4)}`,
+          id: paymentId, workspaceId: wsId, number: `PAY-IN-${padN(seq, 4)}`,
           contactId: customer.id, contactName: customer.name, invoiceId: invoice.id, direction: 'received',
           method: invIdx % 3 === 0 ? 'card' : invIdx % 3 === 1 ? 'ach' : 'wire', status: 'posted',
-          date: rcptDate, paymentDate: rcptDate, currency: 'USD', amountCents: grossCents, ledgerTransactionId: rcptTx.id,
+          date: rcptDate, paymentDate: rcptDate, currency: 'USD', amountCents: cashIn, ledgerTransactionId: rcptTx.id,
+          allocations: [{ documentId: invoice.id, documentType: 'invoice', amountCents: cashIn }],
         } as unknown as Payment);
         bankLines.push({
           id: `bl-${year}-${padN(bankSeq++, 5)}`, workspaceId: wsId, accountId: 'acc-bank-main',
-          date: rcptDate, description: `Deposit ${customer.name}`, amountCents: grossCents, currency: 'USD',
+          date: rcptDate, description: `Deposit ${customer.name}`, amountCents: cashIn, currency: 'USD',
           status: m < 11 ? 'matched' : 'pending', matchedTransactionId: m < 11 ? rcptTx.id : undefined,
         } as unknown as BankStatementLine);
         if (m < 11) monthBankIds.push(rcptTx.id);
       }
-
-      if (invIdx < 2) {
-        const cnSeq = m * 2 + invIdx + 1;
-        const creditAmount = stockItem.unitPriceCents;
-        creditNotes.push({
-          id: `cn-${year}-${padN(cnSeq, 3)}`, workspaceId: wsId, number: `CN-${year}-${padN(cnSeq, 3)}`,
-          invoiceId: invoice.id, customerId: customer.id, customerName: customer.name,
-          date: dateYmd(year, m, 24), status: 'issued', currency: 'USD',
-          subtotalCents: creditAmount, taxAmountCents: 0, amountCents: creditAmount, reason: 'Damaged outer carton allowance',
-          items: [{ id: `cnl-${cnSeq}-1`, itemId: stockItem.id, description: stockItem.name, quantity: 1, rateCents: creditAmount, amountCents: creditAmount, accountId: 'acc-sales-goods' }],
-        } as unknown as CreditNote);
-      }
     }
 
-    const monthEnd = dateYmd(year, m, 28);
+    const monthEnd = posted(m, 28);
     const payrollCents = 2_850_000;
     const payrollTx = addBalancedEntry(monthEnd, `Monthly payroll ${monthKey}`, [
       { accountId: 'acc-payroll', amountCents: payrollCents, dimensions: { location: LOCATIONS[m % LOCATIONS.length], department: 'Operations' } },
@@ -620,16 +669,10 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
       { accountId: 'acc-accum-dep', amountCents: -140_000 },
     ]);
 
-    vendorCredits.push({
-      id: `vc-${year}-${pad2(m + 1)}`, workspaceId: wsId, number: `VC-${year}-${pad2(m + 1)}`,
-      vendorId: vendors[m % 12].id, vendorName: vendors[m % 12].name, date: monthEnd,
-      status: 'open', currency: 'USD', amountCents: 18_500, reason: 'Volume rebate credit',
-    } as unknown as VendorCredit);
-
     if (m < 11) {
       reconciliations.push({
-        id: `rec-${year}-${pad2(m + 1)}`, workspaceId: wsId, accountId: 'acc-bank-main',
-        statementDate: dateYmd(year, m, MONTH_DAYS[m]), statementBalanceCents: runningBankCents,
+        id: `rec-${monthKey}`, workspaceId: wsId, accountId: 'acc-bank-main',
+        statementDate: posted(m, 31), statementBalanceCents: runningBankCents,
         reconciledIds: monthBankIds, status: 'completed',
       });
     }
@@ -640,12 +683,12 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
   }
 
   const assets: FixedAsset[] = [
-    { id: 'asset-forklift-1', workspaceId: wsId, name: 'Electric Reach Forklift', assetTag: 'FA-2026-001', purchaseDate: `${year}-01-05`, purchaseCostCents: 4_800_000, salvageValueCents: 600_000, usefulLifeMonths: 60, depreciationMethod: 'straight_line', status: 'active' } as unknown as FixedAsset,
-    { id: 'asset-bench-2', workspaceId: wsId, name: 'Optical Calibration Bench', assetTag: 'FA-2026-002', purchaseDate: `${year}-02-10`, purchaseCostCents: 3_600_000, salvageValueCents: 0, usefulLifeMonths: 48, depreciationMethod: 'straight_line', status: 'active' } as unknown as FixedAsset,
+    { id: 'asset-forklift-1', workspaceId: wsId, name: 'Electric Reach Forklift', assetTag: 'FA-2026-001', purchaseDate: posted(0, 5), purchaseCostCents: 4_800_000, salvageValueCents: 600_000, usefulLifeMonths: 60, depreciationMethod: 'straight_line', status: 'active' } as unknown as FixedAsset,
+    { id: 'asset-bench-2', workspaceId: wsId, name: 'Optical Calibration Bench', assetTag: 'FA-2026-002', purchaseDate: posted(1, 10), purchaseCostCents: 3_600_000, salvageValueCents: 0, usefulLifeMonths: 48, depreciationMethod: 'straight_line', status: 'active' } as unknown as FixedAsset,
   ];
   const recurring: RecurringTransaction[] = [
-    { id: 'rec-rent-monthly', workspaceId: wsId, description: 'Monthly warehouse lease', amountCents: 420_000, currency: 'USD', frequency: 'monthly', nextRunDate: `${year + 1}-01-01`, active: true } as unknown as RecurringTransaction,
-    { id: 'rec-sla-retainer', workspaceId: wsId, description: 'Hospitality SLA maintenance retainer', amountCents: 185_000, currency: 'USD', frequency: 'monthly', nextRunDate: `${year + 1}-01-05`, active: true } as unknown as RecurringTransaction,
+    { id: 'rec-rent-monthly', workspaceId: wsId, description: 'Monthly warehouse lease', amountCents: 420_000, currency: 'USD', frequency: 'monthly', nextRunDate: calendar(12, 1), active: true } as unknown as RecurringTransaction,
+    { id: 'rec-sla-retainer', workspaceId: wsId, description: 'Hospitality SLA maintenance retainer', amountCents: 185_000, currency: 'USD', frequency: 'monthly', nextRunDate: calendar(12, 5), active: true } as unknown as RecurringTransaction,
   ];
 
   return {
@@ -665,9 +708,11 @@ export function getSampleBusinessYear(): SampleBusinessYearFixture {
 
 export function summarizeSampleBusinessYear(fixture: SampleBusinessYearFixture): SampleBusinessMonthSummary[] {
   const byMonth = new Map<string, SampleBusinessMonthSummary>();
+  const from = Number(fixture.startDate.slice(0, 4)) * 12 + Number(fixture.startDate.slice(5, 7)) - 1;
   for (let m = 0; m < 12; m++) {
-    byMonth.set(`${fixture.year}-${pad2(m + 1)}`, {
-      month: `${fixture.year}-${pad2(m + 1)}`, invoices: 0, bills: 0, purchaseOrders: 0,
+    const month = dateYmd(from + m, 1).slice(0, 7);
+    byMonth.set(month, {
+      month, invoices: 0, bills: 0, purchaseOrders: 0,
       payments: 0, stockMoves: 0, transactions: 0, invoicedCents: 0, billedCents: 0,
     });
   }

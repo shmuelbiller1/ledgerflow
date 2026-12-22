@@ -24,6 +24,9 @@ const SOURCES = {
   accounts: { table: 'chartAccounts', cap: 2000 },
   invoices: { table: 'invoices', cap: 10000 },
   bills: { table: 'bills', cap: 10000 },
+  // what is left unapplied on them is already off the receivable and payable accounts
+  creditNotes: { table: 'creditNotes', cap: 5000 },
+  vendorCredits: { table: 'vendorCredits', cap: 5000 },
   recurring: { table: 'recurring', cap: 1000 },
   inventory: { table: 'inventory', cap: 5000 },
   bankLines: { table: 'bankLines', cap: 10000 },

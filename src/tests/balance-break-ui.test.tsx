@@ -73,7 +73,7 @@ describe('Since when the books don\'t balance (Data Health)', () => {
   });
 
   test('the panel is part of Data Health, above the findings', () => {
-    markComponentCollectionsLoaded('bankLines', 'bills', 'inventory', 'invoices', 'recurring', 'payments');
+    markComponentCollectionsLoaded('bankLines', 'bills', 'inventory', 'invoices', 'recurring', 'payments', 'transactions', 'accounts', 'creditNotes', 'vendorCredits', 'customers', 'vendors');
     useLedgerStore.setState({
       transactions: [entry('t1', '2026-03-02', 'Cash sale entered short', [['bank', 50000], ['sales', -40000]])],
     });

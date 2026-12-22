@@ -26,7 +26,8 @@ const cases: Array<[string, string, number, string]> = [
   // badly grouped or date-like text keeps its leading number, as before, and never throws
   ['paid 1,2,3 rent', 'USD', 100, 'rent'],
   ['paid 1,234,56 rent', 'USD', 100, 'rent'],
-  ['paid 12.10.2026 rent', 'USD', 1_210, 'rent'],
+  // beta report, 22 Dec: a date is a date, not 12.10 of anything
+  ['paid 12.10.2026 rent', 'USD', 0, '12.10.2026 rent'],
   ['paid 1.2.3 rent', 'EUR', 120, 'rent'],
   // only the amount leaves the description
   ['paid 5 kids 1,200', 'USD', 500, 'kids 1,200'],

@@ -1,4 +1,5 @@
 import { groupPaletteResults } from '../../lib/paletteGroups';
+import { exactDocumentMatches, numberedResult, useNumberedRecords } from './paletteDocuments';
 import { normalizeSearchText } from '../../lib/textNormalization';
 import type { RecordRef } from '../../lib/recordLinks';
 import { useRecentRecordsStore } from '../../stores/useRecentRecordsStore';
@@ -60,6 +61,10 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     bankLines: state.bankLines,
   })));
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors', 'recurring', 'inventory', 'bankLines');
+  // the other numbered records are read once the palette is opened, so a typed number can find them
+  useLedgerCollections(...(isOpen ? ['estimates', 'payments', 'creditNotes', 'vendorCredits'] as const : []));
+  const numbered = useNumberedRecords();
+  const exactMatches = useMemo(() => exactDocumentMatches(numbered, query), [numbered, query]);
   const recentRecords = useRecentRecordsStore(state => state.records);
   const { handleQuickAdd } = useTransactionActions();
   const { addEntity } = useEntityOperations();
@@ -71,10 +76,11 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
   // the books' currency: the workspace's own, else the open books' (the store already resolved an old workspace's)
   const openBooksCurrency = useLedgerStore(s => s.baseCurrency);
   const booksCurrency = workspace?.currency || openBooksCurrency;
-  // MU-01: the typed amount is read in the workspace currency's minor units, the currency it posts in
+  // MU-01: the typed amount is read in the workspace currency's minor units, the currency it posts in.
+  // A query that is a record's own number opens that record: it is never offered as a new entry.
   const parsedIntent: ParsedCommandIntent = useMemo(() => {
-    return parseNaturalLanguageEntry(query, booksCurrency);
-  }, [query, booksCurrency]);
+    return exactMatches.length ? { type: 'unknown', displaySummary: '' } : parseNaturalLanguageEntry(query, booksCurrency);
+  }, [query, booksCurrency, exactMatches]);
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const [chosenAccountId, setChosenAccountId] = useState('');
   // EU-B6: the bank, cash or card account, when the plan has to ask which one
@@ -440,7 +446,9 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
       id: `workspace-${w.id}`, type: 'workspace', label: `Switch to ${w.name}`, category: 'Workspaces', payload: w.id, icon: <ArrowRight aria-hidden="true" size={16} />,
     }))), [query, workspaces, switcherUid, currentWorkspaceId]);
 
-  const combinedResults: PaletteResult[] = [...recentResults, ...workspaceResults, ...pageResults, ...dataResults, ...filteredCommands];
+  const exactResults: PaletteResult[] = exactMatches.map(found => numberedResult(found, booksCurrency));
+  const otherResults = exactResults.length ? dataResults.filter(r => !exactResults.some(e => e.record?.type === r.record?.type && e.record?.id === r.record?.id)) : dataResults;
+  const combinedResults: PaletteResult[] = [...exactResults, ...recentResults, ...workspaceResults, ...pageResults, ...otherResults, ...filteredCommands];
   const groupedResults = groupPaletteResults(combinedResults);
 
   const handleSelect = async (item: PaletteResult) => {
@@ -499,7 +507,10 @@ const pageResults: PaletteResult[] = useMemo(() => (query.trim().length < 2 ? []
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setConfirming(false); setChosenAccountId(''); setChosenMoneyAccountId(''); }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && parsedIntent.type !== 'unknown') {
+                  if (e.key === 'Enter' && exactResults.length) {
+                    e.preventDefault();
+                    inBackground(handleSelect(exactResults[0]));
+                  } else if (e.key === 'Enter' && parsedIntent.type !== 'unknown') {
                     e.preventDefault();
                     inBackground(handleExecuteIntent());
                   }

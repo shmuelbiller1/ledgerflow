@@ -409,6 +409,14 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     if (contradiction) throw new BulkRefusal(400, { error: contradiction });
   }
 
+  // a document in the books' own currency has no rate: one that carried 3.65 was counted 3.65 times over by every
+  // report (beta report, 22 Dec). A rate already saved is left as it is; Data Health points at it.
+  const books = String(wsRecord.currency || '').toUpperCase();
+  const rate = Number(sanitizedData.exchangeRate);
+  if (action !== 'delete' && books && rate > 0 && rate !== 1 && rate !== Number(existing?.exchangeRate) && String(document.currency || books).toUpperCase() === books) {
+    throw new BulkRefusal(400, { error: `This ${NAMES[collection]} is in ${books}, the currency the books are kept in, so it has no exchange rate. Set the rate to 1.` });
+  }
+
   const mutation = mutationOf(collection, docId, action, action === 'delete' ? undefined : sanitizedData);
   const settlementMeta = collection === 'bills' && action !== 'delete'
     ? (document.metadata as Record<string, unknown> | undefined)?.consignmentSettlement

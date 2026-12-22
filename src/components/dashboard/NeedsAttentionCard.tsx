@@ -7,7 +7,7 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { useUIStore } from '../../stores/useUIStore';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
-import { runDataChecks } from '../../lib/dataChecks';
+import { useDataCheckFindings } from '../../hooks/useDataCheckFindings';
 import { needsAttention } from '../../lib/needsAttention';
 import { getLocalDateISO } from '../../lib/utils';
 import { useClientQueries } from '../../services/clientQueryActions';
@@ -25,16 +25,13 @@ import { TASK_KIND, type Task } from '../../lib/tasks';
  * says so in one line.
  */
 export default function NeedsAttentionCard() {
-  const transactions = useLedgerStore(s => s.transactions);
-  const accounts = useLedgerStore(s => s.accounts);
   const invoices = useLedgerStore(s => s.invoices);
-  const bills = useLedgerStore(s => s.bills);
-  const recurring = useLedgerStore(s => s.recurring);
-  const inventory = useLedgerStore(s => s.inventory);
   const bankLines = useLedgerStore(s => s.bankLines);
   const payRuns = useLedgerStore(s => s.payRuns);
   const viewer = useCurrentRole() === 'viewer';
-  const { loading } = useLedgerCollections('bankLines', 'bills', 'inventory', 'invoices', 'payRuns', 'recurring');
+  const { loading: ownLoading } = useLedgerCollections('bankLines', 'bills', 'invoices', 'payRuns');
+  const { findings, loading: checksLoading } = useDataCheckFindings();
+  const loading = ownLoading || checksLoading;
   const { data: purchaseOrders } = useCollection<PurchaseOrder>('purchaseOrders', { where: [{ field: 'status', op: '==', value: 'pending_approval' }], limit: 200 });
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
   // BG-03: open tasks given to whoever is looking
@@ -76,13 +73,9 @@ export default function NeedsAttentionCard() {
   const rows = useMemo(() => {
     if (!workspace) return [];
     const today = getLocalDateISO();
-    const findings = runDataChecks({
-      transactions: transactions || [], accounts: accounts || [], invoices: invoices || [], bills: bills || [], recurring: recurring || [],
-      inventory: inventory || [], bankLines: bankLines || [], today, baseCurrency: workspace.currency || 'USD', dimensions: workspace.dimensions,
-    });
     const closeByDay = (workspace.alerts as { closeReminderDay?: number | null } | undefined)?.closeReminderDay || undefined;
     return needsAttention({ today, workspace, bankLines: bankLines || [], invoices: invoices || [], findings, closeByDay, questions: queries, payRuns: payRuns || [], purchaseOrders, banks, lastMonthSignOffs: hasSteps ? signOffs : undefined, myTasks });
-  }, [workspace, transactions, accounts, invoices, bills, recurring, inventory, bankLines, queries, payRuns, purchaseOrders, banks, hasSteps, signOffs, myTasks]);
+  }, [workspace, findings, invoices, bankLines, queries, payRuns, purchaseOrders, banks, hasSteps, signOffs, myTasks]);
 
   if (loading || !workspace) return null;
   return (

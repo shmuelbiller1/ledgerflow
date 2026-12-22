@@ -56,6 +56,11 @@ function markedAmountAt(lower: string): number | undefined {
   return m[1] !== undefined ? m.index + m[0].length - 1 : m.index;
 }
 
+/** Numbers that name something: document references, dates, phone numbers. Never an amount. */
+const IDENTIFIERS = new RegExp(`\\b(?!(?:${KNOWN_CODE_ALT})\\b)(?:[a-z]+(?:[-_#/]\\d+)+|(?!(?:${KNOWN_CODE_ALT})\\d)[a-z]{2,}\\d{3,})\\b|\\b\\d+(?:-\\d+)+\\b|\\b\\d{1,2}[/.]\\d{1,2}[/.](?:19|20)\\d\\d\\b|\\b(?:19|20)\\d\\d[/.]\\d{1,2}[/.]\\d{1,2}\\b|\\b\\d{1,2}/\\d{1,2}/\\d\\d\\b|\\+\\d[\\d ().-]{6,}\\d|#\\s*\\d+`, 'g');
+/** "invoice 1042", "PO #7781": someone looking a record up, not entering one. */
+const LOOKUP = /^(?:invoice|bill|po|purchase order|estimate|quote|payment|receipt|journal|credit note|vendor credit|order)\s*(?:no\.?|number|#)?\s*\d{3,}$/;
+
 // Deterministic PEG-lite parsing for natural language entries and commands. MU-01: the amount is in `currency`'s
 // minor units when given ("spent 5000" in yen books is ¥5,000, not 500,000 yen); cents when not.
 export function parseNaturalLanguageEntry(text: string, currency?: string): ParsedCommandIntent {
@@ -86,11 +91,15 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
     };
   }
 
-  // 3. Check for Transaction intent: if contains currency symbol or numbers with financial verbs/keywords
-  const hasAmount = /\$|\b\d+(?:\.\d{1,2})?\b/.test(lower);
-  const hasFinancialKeywords = /(paid|spent|bought|earned|got|received|sold|cash|chase|card|check|gas|rent|lunch|coffee|cab|uber|hotel|groceries|salary|client|fee|invoice)/.test(lower);
+  // 3. Check for Transaction intent: if contains currency symbol or numbers with financial verbs/keywords.
+  // Identifiers are blanked (the same length, so positions still line up) before anything reads an amount.
+  const amounts = LOOKUP.test(lower) ? '' : lower.replace(IDENTIFIERS, found => ' '.repeat(found.length));
+  const hasAmount = /\$|\b\d+(?:\.\d{1,2})?\b/.test(amounts);
+  const hasFinancialKeywords = /(paid|spent|bought|earned|got|received|sold|cash|chase|card|check|gas|rent|lunch|coffee|cab|uber|hotel|groceries|salary|client|fee|invoice)/.test(amounts);
+  // a number on its own ("2026", "1050") is a search: an entry needs a word or a currency beside it
+  const bareNumber = /^[\d\s.,]+$/.test(amounts.trim());
 
-  if (hasAmount || hasFinancialKeywords) {
+  if ((hasAmount || hasFinancialKeywords) && !bareNumber) {
     let action: 'expense' | 'revenue' = 'expense';
     let amountCents = 0;
     let method = 'Cash';
@@ -105,8 +114,8 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
     // Amount extraction
     let amountToken = '';
     // the amount a currency marks wins over an earlier count ('Bought 2 cup of coffee for $8' is $8, not $2)
-    const markedAt = markedAmountAt(lower);
-    const amtMatch = firstAmountText(markedAt === undefined ? lower : lower.slice(markedAt));
+    const markedAt = markedAmountAt(amounts);
+    const amtMatch = firstAmountText(markedAt === undefined ? amounts : amounts.slice(markedAt));
     if (amtMatch !== undefined) {
       // OPEN-157: the whole first number, thousands separators included ("$12,000" is 12,000, not 12.00;
       // "1,234,567" is not 1); normalizeGroupedAmount accepts only well-formed grouping and a decimal comma,
@@ -114,7 +123,7 @@ export function parseNaturalLanguageEntry(text: string, currency?: string): Pars
       // review on #1070: a three-decimal currency keeps all of its own decimals (KWD "1.234" is 1234 fils,
       // not 1230). The first amount starts at the text's first digit.
       const places = Math.max(2, currencyDigits(currency));
-      amountToken = /^\d(?:[\d,.]*\d)?/.exec(lower.slice(markedAt ?? lower.indexOf(amtMatch)))?.[0] ?? amtMatch;
+      amountToken = /^\d(?:[\d,.]*\d)?/.exec(amounts.slice(markedAt ?? amounts.indexOf(amtMatch)))?.[0] ?? amtMatch;
       const plain = /^(\d+)(?:\.(\d+))?/.exec(normalizeGroupedAmount(amountToken)) ?? /^(\d+)/.exec(amtMatch);
       const full = plain ? plain[1] + (plain[2] ? '.' + plain[2].slice(0, places) : '') : amtMatch;
       amountCents = parseAmountToCents(full, { currency });
