@@ -1,17 +1,48 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { MoneyInput } from '../ui/MoneyInput';
 import { useAssistantText } from '../intelligence/assistantText';
 import { useReportDates } from '../reporting/useReportDates';
 import { resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency } from '../../lib/moneyFormat';
+import { doc, getDoc } from '../../lib/db/firestore';
 import { cashLegForBankLine } from '../../lib/reconciliationSuggestions';
 import { billFieldsOf, invoiceFieldsOf, type MatchProposalFields, type PaymentProposalFields, type ReviewStep } from '../../lib/sandboxReviewContract';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
+import { db } from '../../firebase';
+import { useAuthStore } from '../../stores/useAuthStore';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import type { BankStatementLine, ChartAccount, Transaction } from '../../types';
 
 const labelClass = 'block text-xs font-medium text-[var(--muted)] mb-1';
+
+type SavedRecord = Record<string, unknown> & { id: string };
+
+/**
+ * Records the loaded lists do not hold: those lists are capped, so an old one is read by its id. `wanted` names them as
+ * `collection/id`; a record that is gone, unreadable or of other books is left out.
+ */
+function useSavedRecords(wanted: string[]): { records: Map<string, SavedRecord>; loading: boolean } {
+  const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const [found, setFound] = useState<{ key: string; records: Map<string, SavedRecord> }>({ key: '', records: new Map() });
+  const names = wanted.join('\n');
+  const key = names && `${workspaceId}\n${names}`;
+  useEffect(() => {
+    if (!key) return;
+    let current = true;
+    const read = async (name: string) => {
+      const at = name.indexOf('/');
+      const snapshot = await getDoc(doc(db, name.slice(0, at), name.slice(at + 1)));
+      const data = snapshot.exists() ? snapshot.data() as Record<string, unknown> : undefined;
+      return data?.workspaceId === workspaceId ? [name, { ...data, id: snapshot.id }] as const : undefined;
+    };
+    void Promise.allSettled(names.split('\n').map(read)).then(results => {
+      if (current) setFound({ key, records: new Map(results.flatMap(result => (result.status === 'fulfilled' && result.value ? [result.value] : []))) });
+    });
+    return () => { current = false; };
+  }, [key, names, workspaceId]);
+  return found.key === key ? { records: found.records, loading: false } : { records: new Map(), loading: true };
+}
 
 /** The posted entries that moved exactly this line's amount in its account and clear no other line: what the server accepts. */
 function useMatchChoices(line: BankStatementLine | undefined, home: string): Transaction[] {
@@ -36,9 +67,12 @@ export function MatchFields({ id, value, currency, disabled, onChange }: {
 }) {
   const t = useAssistantText();
   const dates = useReportDates();
-  const { loading } = useLedgerCollections('bankLines');
+  const lists = useLedgerCollections('bankLines');
   const transactions = useLedgerStore(s => s.transactions) as Transaction[];
-  const line = useLedgerStore(s => (s.bankLines as BankStatementLine[]).find(row => row.id === value.bankLineId));
+  const listed = useLedgerStore(s => (s.bankLines as BankStatementLine[]).find(row => row.id === value.bankLineId));
+  const saved = useSavedRecords(!listed && !lists.loading ? [`bankLines/${value.bankLineId}`] : []);
+  const loading = lists.loading || saved.loading;
+  const line = listed ?? saved.records.get(`bankLines/${value.bankLineId}`) as BankStatementLine | undefined;
   const choices = useMatchChoices(line, currency);
   const chosen = transactions.find(entry => entry.id === value.transactionId);
   const text = (entry: Transaction) => `${dates.dateText(entry.date)} · ${entry.description || entry.id}`;
@@ -66,10 +100,11 @@ export function MatchFields({ id, value, currency, disabled, onChange }: {
 interface PaidDocument { name: string; currency: string }
 
 /** The documents a payment settles, from the books or from an earlier step of the same draft. */
-function usePaidDocuments(steps: ReviewStep[], home: string): Map<string, PaidDocument> {
+function usePaidDocuments(value: PaymentProposalFields, steps: ReviewStep[], home: string): { documents: Map<string, PaidDocument>; loading: boolean } {
+  const lists = useLedgerCollections('invoices', 'bills');
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
-  return useMemo(() => {
+  const documents = useMemo(() => {
     const found = new Map<string, PaidDocument>();
     const add = (id: string | null | undefined, row: { number?: string; currency?: string } | null, party?: string) => {
       if (id && row) found.set(id, { name: [row.number, party].filter(Boolean).join(' · ') || id, currency: row.currency || home });
@@ -83,6 +118,16 @@ function usePaidDocuments(steps: ReviewStep[], home: string): Map<string, PaidDo
     for (const row of bills) add(row.id, row, row.vendorName);
     return found;
   }, [steps, invoices, bills, home]);
+  const missing = value.allocations.filter(row => row.documentId && !documents.has(row.documentId))
+    .map(row => `${row.documentType === 'bill' ? 'bills' : 'invoices'}/${row.documentId}`);
+  const saved = useSavedRecords(lists.loading ? [] : missing);
+  if (saved.records.size === 0) return { documents, loading: lists.loading || saved.loading };
+  const all = new Map(documents);
+  for (const row of saved.records.values()) {
+    const { number, currency, customerName, vendorName } = row as { number?: string; currency?: string; customerName?: string; vendorName?: string };
+    all.set(row.id, { name: [number, customerName ?? vendorName].filter(Boolean).join(' · ') || row.id, currency: currency || home });
+  }
+  return { documents: all, loading: false };
 }
 
 /** How much of a payment goes to each document. Its amounts are in the documents' own currency, so none is shown without it. */
@@ -90,8 +135,7 @@ export function PaymentFields({ id, value, steps, currency, disabled, onChange }
   id: string; value: PaymentProposalFields; steps: ReviewStep[]; currency: string; disabled: boolean; onChange: (next: PaymentProposalFields) => void;
 }) {
   const t = useAssistantText();
-  const { loading } = useLedgerCollections('invoices', 'bills');
-  const documents = usePaidDocuments(steps, currency);
+  const { documents, loading } = usePaidDocuments(value, steps, currency);
   const known = value.allocations.map(row => documents.get(row.documentId)?.currency).find(code => code !== undefined);
   const paidIn = value.allocations.length === 0 ? currency : known;
   return (

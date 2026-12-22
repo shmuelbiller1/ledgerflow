@@ -10,6 +10,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import SandboxReviewView from '../components/ledger/SandboxReviewView';
 import { setComponentWorkspace } from './helpers/componentFixtures';
 import { getSupabase } from '../lib/db/client';
+import { db } from '../firebase';
 import { useAuthStore } from '../stores/useAuthStore';
 import { useDataNeedsStore } from '../stores/useDataNeedsStore';
 import { useLedgerStore } from '../stores/useLedgerStore';
@@ -147,7 +148,7 @@ describe('Reviewing many drafted steps', () => {
     const pay = (n: number, documentId: string) => step(n, 'payment.apply', `Apply ${documentId}`, { paymentId: 'pay-1', allocations: [{ documentId, documentType: 'invoice', amountCents: 900 }] });
     const { sent } = open(reviewOf([pay(1, 'inv-1'), pay(2, 'inv-gone')]));
     fireEvent.click(await screen.findByLabelText('Edit Apply inv-gone'));
-    screen.getByText(/their currency is not known and the amounts cannot be changed/);
+    await screen.findByText(/their currency is not known and the amounts cannot be changed/);
     await press('Cancel');
     fireEvent.click(screen.getByLabelText('Edit Apply inv-1'));
     const amount = screen.getByLabelText('Amount for INV-7 · Acme Design') as HTMLInputElement;
@@ -161,6 +162,34 @@ describe('Reviewing many drafted steps', () => {
     fireEvent.blur(amount);
     await press('Save changes');
     assert.deepEqual(sent(`PUT ${BASE}/steps/${idOf(1)}`), [{ revision: 'rev-1', input: { paymentId: 'pay-1', allocations: [{ documentId: 'inv-1', documentType: 'invoice', amountCents: 450 }] } }]);
+  });
+
+  test('a document or bank line beyond the loaded lists is read by its id', async t => {
+    seed({ transactions: [{ id: 'a', date: '2026-09-01', description: 'Entry a', currency: 'USD', totalAmountCents: 500, type: 'journal', status: 'completed', lines: [{ accountId: 'exp', amountCents: 500 }, { accountId: 'bank', amountCents: -500 }] }] });
+    const saved: Record<string, Record<string, unknown>> = {
+      'inv-old': { workspaceId: 'component-workspace', number: 'INV-1', customerName: 'Acme Design', currency: 'JPY' },
+      'inv-elsewhere': { workspaceId: 'another-workspace', number: 'INV-2', customerName: 'Other books', currency: 'JPY' },
+      'line-old': { workspaceId: 'component-workspace', accountId: 'bank', date: '2026-09-02', description: 'Old line', amountCents: -500, status: 'pending' },
+    };
+    t.mock.method(db, 'client', () => ({ from: () => {
+      let id = '';
+      const query = { select: () => query, eq: (_: string, value: string) => { id = value; return query; }, maybeSingle: async () => ({ data: saved[id] ? { id, data: saved[id] } : null, error: null }) };
+      return query;
+    } }) as unknown as ReturnType<typeof db.client>);
+    const pay = (n: number, documentId: string) => step(n, 'payment.apply', `Apply ${documentId}`, { paymentId: 'pay-1', allocations: [{ documentId, documentType: 'invoice', amountCents: 900 }] });
+    const match = step(3, 'reconciliations.reconcile', 'Match old line', { operations: [{ id: 'line-old', type: 'updateBankLine', data: { status: 'matched', matchedTransactionId: 'a' } },
+      { id: 'a', type: 'updateTransaction', data: { isCleared: true, clearedDate: '2026-09-02' } }] });
+    open(reviewOf([pay(1, 'inv-old'), pay(2, 'inv-elsewhere'), match]));
+    fireEvent.click(await screen.findByLabelText('Edit Apply inv-old'));
+    assert.equal((await screen.findByLabelText('Amount for INV-1 · Acme Design') as HTMLInputElement).value, '900');
+    await press('Cancel');
+    fireEvent.click(screen.getByLabelText('Edit Apply inv-elsewhere'));
+    await screen.findByText(/their currency is not known and the amounts cannot be changed/);
+    assert.equal(screen.queryByText(/Other books/), null);
+    await press('Cancel');
+    fireEvent.click(screen.getByLabelText('Edit Match old line'));
+    await screen.findByText(/Old line/, { selector: 'bdi' });
+    assert.equal((screen.getByLabelText('Matched entry') as HTMLSelectElement).value, 'a');
   });
 
   test('a step without an editor says so, holds nothing up, and can be removed from there', async () => {

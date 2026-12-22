@@ -481,7 +481,7 @@ export function matchFieldsOf(input: unknown): MatchProposalFields | null {
   if (!line || !data || data.status !== 'matched' || !transactionId || !onlyKeys(data, ['status', 'matchedTransactionId'])) return null;
   const others = rows.filter(row => row !== line);
   const plain = others.every(row => row?.type === 'updateTransaction' && row.id === transactionId
-    && onlyKeys(asObject(row.data) ?? {}, ['isCleared', 'clearanceDate']));
+    && onlyKeys(asObject(row.data) ?? {}, ['isCleared', 'clearedDate']));
   return plain ? { bankLineId: text(line.id), transactionId } : null;
 }
 
