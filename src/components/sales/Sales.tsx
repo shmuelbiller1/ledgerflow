@@ -394,8 +394,7 @@ export default function Sales() {
   const customerColumns = useMemo(() => buildCustomerColumns({
     salesText,
     canEditContacts,
-    customerBalances,
-    homeCurrency,
+    customerBalances, homeCurrency,
     detailOpenerId,
     updateEntity,
     onSelectCustomer: setSelectedCustomerId,
