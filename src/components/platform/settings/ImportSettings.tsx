@@ -1,3 +1,4 @@
+import { useBookCurrency } from '../../../hooks/useBookCurrency';
 import { runCommand, ServerCommandError } from '../../../lib/runCommand';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -207,7 +208,8 @@ function WorkspaceImportSettings({ workspaceId, userId, canImportAccounts }: { w
     acceptPhoneSuggestions,
   }), [kind, mappedRows, phoneCountry, acceptEmailSuggestions, acceptPhoneSuggestions]);
   const rows = contactCleanup.rows;
-  const prepared = useMemo(() => prepareImport(kind, rows), [kind, rows]);
+  const bookCurrency = useBookCurrency();
+  const prepared = useMemo(() => prepareImport(kind, rows, 2, bookCurrency), [kind, rows, bookCurrency]);
   const stockCents = kind === 'items' ? openingStockCents(prepared.records) : 0;
   const issues = serverIssues.length > 0 ? serverIssues : prepared.errors;
   const tooMany = rows.length > MAX_IMPORT_ROWS;
@@ -664,7 +666,7 @@ rowClassName={row => cn('border-t border-[var(--line)]', row.problems.length > 0
 columns={[
 { header: "Row", headClassName: "text-left px-3 py-2", className: "px-3 py-1.5 font-mono", cell: row => (row.row) },
 { over: shownFields, head: f => (f.label), headClassName: "text-left px-3 py-2", className: "px-3 py-1.5 text-[var(--text)]", cell: (row, f) => { const value = row.values[f.key];
-                              const shown = f.type === 'money' && typeof value === 'number' ? formatCurrency(value) : value === undefined ? '' : String(value);
+                              const shown = f.type === 'money' && typeof value === 'number' ? formatCurrency(value, bookCurrency) : value === undefined ? '' : String(value);
 return (shown); } },
 { header: "Result", headClassName: "text-left px-3 py-2", className: "px-3 py-1.5", cell: row => (<>{row.problems.length > 0 && <span className="inline-flex items-start gap-1 text-[var(--neg)]"><AlertCircle size={12} className="mt-0.5 shrink-0" aria-hidden="true" />Will be refused: {row.problems.join('; ')}</span>}
                               {row.problems.length === 0 && (skippedByRow.has(row.row)
@@ -680,7 +682,7 @@ return (shown); } },
             {stockCents > 0 && (
               <div className="p-4 rounded-xl border border-[var(--line)] bg-[var(--panel)] space-y-2">
                 <p className="text-xs text-[var(--text)]">
-                  Opening stock worth <strong>{formatCurrency(stockCents)}</strong> (quantity × cost) will be recorded in the books:
+                  Opening stock worth <strong>{formatCurrency(stockCents, bookCurrency)}</strong> (quantity × cost) will be recorded in the books:
                   Inventory is increased and Opening Balance Equity is credited, on this date.
                 </p>
                 <label htmlFor="opening-date" className="text-xs font-semibold text-[var(--text)] mr-2">Opening stock date</label>
@@ -762,7 +764,7 @@ columns={[
               Imported {result.created} {definition.label.toLowerCase()}.
               {(result.updated ?? 0) > 0 && <> Updated {result.updated} already there.</>}
               {result.skipped.length > 0 && <> Skipped {result.skipped.length} that already existed.</>}
-              {result.openingStockCents > 0 && <> Opening stock of {formatCurrency(result.openingStockCents)} recorded.</>}
+              {result.openingStockCents > 0 && <> Opening stock of {formatCurrency(result.openingStockCents, bookCurrency)} recorded.</>}
             </div>
             <button type="button" disabled={busy} onClick={() => undo(String(result.batchId))} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brass-text)] hover:underline disabled:opacity-50">
               <Undo2 size={14} aria-hidden="true" /> Undo this import

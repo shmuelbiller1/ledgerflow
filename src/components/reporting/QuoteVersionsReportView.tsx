@@ -1,5 +1,5 @@
 import { RowTable } from '../ui/RowTable';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useDataNeedsStore } from '../../stores/useDataNeedsStore';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -53,7 +53,7 @@ export default function QuoteVersionsReportView() {
   const [busy, setBusy] = useState(false);
   const [savedVersions, setSavedVersions] = useState<Record<string, ReturnType<typeof quoteVersionsFromMetadata>>>({});
   const homeCurrency = (workspace?.currency || 'USD').toUpperCase();
-  const currencyOf = (estimate: Estimate) => (estimate as Estimate & { currency?: string }).currency || homeCurrency;
+  const currencyOf = useCallback((estimate: Estimate) => (estimate as Estimate & { currency?: string }).currency || homeCurrency, [homeCurrency]);
 
   const withVersions = useMemo(() => (estimates as Estimate[]).map(estimate => {
     const versions = savedVersions[estimate.id] || quoteVersionsFromMetadata(metadataOf(estimate));
@@ -62,7 +62,7 @@ export default function QuoteVersionsReportView() {
       versions,
       changes: changesSinceLastVersion(versions, snapshotQuote(estimate), currencyOf(estimate)),
     };
-  }), [estimates, savedVersions, homeCurrency]);
+  }), [estimates, savedVersions, currencyOf]);
 
   const chosen = withVersions.find(entry => entry.estimate.id === chosenId) || withVersions[0] || null;
   const canEdit = role !== 'viewer' && !isGuest && !!user;
@@ -75,7 +75,7 @@ export default function QuoteVersionsReportView() {
     const to = toIndex === CURRENT ? null : Number(toIndex);
     if (to === null) return quoteChangeList(chosen.versions[from].snapshot, snapshotQuote(chosen.estimate), currencyOf(chosen.estimate));
     return compareQuoteVersions(chosen.versions, from, to, currencyOf(chosen.estimate));
-  }, [chosen, fromIndex, toIndex, homeCurrency]);
+  }, [chosen, fromIndex, toIndex, currencyOf]);
 
   const record = async () => {
     if (!chosen || !canEdit || busy) return;

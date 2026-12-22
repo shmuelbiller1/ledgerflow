@@ -74,7 +74,7 @@ export default function ExpensePolicyReportView({ endDate = '' }: { endDate?: st
         rule: finding.ruleId, ask: finding.message,
       };
     });
-  }), [scoped, policy, to]);
+  }), [scoped, policy, to, currency]);
 
   const partial = truncated.bills || failed.bills;
   const money = (cents: number) => formatCurrency(cents, currency);

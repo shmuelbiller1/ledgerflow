@@ -1,3 +1,4 @@
+import { minorToMajor, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { runCommand as sendCommand } from '../../lib/runCommand';
 import { collection, getDocs, query, where } from '../../lib/db/firestore';
 import { localAdd, localDelete, localUpdate } from '../../lib/db/localStore';
@@ -156,9 +157,10 @@ export function createRuleActions(ctx: ActionContext, runCommand: RunRegisteredC
           }
 
           // Numeric logic
-          const amt = Math.abs(tx.totalAmountCents);
+          // a rule's limits are typed in whole units of the entry's currency
+          const amt = Math.abs(minorToMajor(tx.totalAmountCents, tx.currency || openBooksCurrency()));
           if (rule.condition.amountThreshold && amt < rule.condition.amountThreshold) isMatch = false;
-          if (rule.condition.exactAmount && amt !== rule.condition.exactAmount) isMatch = false;
+          if (rule.condition.exactAmount && Math.abs(amt - rule.condition.exactAmount) > 0.0001) isMatch = false;
           
           // Date logic
           if (rule.condition.dateRange) {
