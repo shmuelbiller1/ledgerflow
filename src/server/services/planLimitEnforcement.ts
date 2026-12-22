@@ -119,6 +119,8 @@ function cachedStorageBytes(data: WsData | undefined): number | null {
  * `storageBytes`. Live PostgreSQL measures cached and legacy rows in SQL without returning file
  * bodies; the caller writes the returned cache updates after its last read. Memory/sandbox
  * transactions use the same cache with a row walk because they have no SQL runner.
+ * Base64 is counted from its length, as `Buffer.from` reads it: PostgreSQL's `decode` refuses text without padding, and
+ * one such old file would then stop every upload in the workspace.
  */
 async function storedWorkspaceFileBytes(tx: Transaction, db: Firestore, workspaceId: string): Promise<{ total: number; updates: StorageBytesUpdate[] }> {
   const rawSql = typeof (tx as unknown as { readRows?: unknown }).readRows === 'function';
@@ -168,7 +170,7 @@ async function storedWorkspaceFileBytes(tx: Transaction, db: Firestore, workspac
           when url = '' then 0::bigint
           else greatest(recorded, case when comma > 0 then
             case when header ~* ';base64'
-              then octet_length(decode(regexp_replace(body, '[^A-Za-z0-9+/=]', '', 'g'), 'base64'))::bigint
+              then floor(length(regexp_replace(split_part(body, '=', 1), '[^A-Za-z0-9+/_-]', '', 'g')) * 3 / 4.0)::bigint
               else case
                 when body !~ '%' then octet_length(body)::bigint
                 when regexp_replace(body, '%[0-9A-Fa-f]{2}', '', 'g') ~ '%' then octet_length(body)::bigint

@@ -484,6 +484,22 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
     );
   });
 
+  it('measures old files with damaged base64 the way the app reads them, so one of them cannot stop every upload', async () => {
+    const ws = `ws_cr6_pg_b64_${tag}`;
+    const bodies = ['QUJDRA==', 'QUJDRA', 'QUJDR', 'QUJD\r\nRA==', '_-_-', 'Q', '', 'QUI=QUJD', 'QU*JD'];
+    for (const [i, body] of bodies.entries()) {
+      const id = `${ws}_${i}`;
+      await db.collection('documents').doc(id).set({ id, workspaceId: ws, uid: owner.uid, name: `${i}.bin`, fileUrl: `data:application/octet-stream;base64,${body}`, sizeBytes: 0 });
+    }
+    try {
+      const updates = await db.runTransaction(tx => assertStorageCapacity(tx as never, db as never, ws, { plan: 'free', currency: 'USD', maxStorageMb: 1 }, 1));
+      const measured = new Map(updates.map(update => [update.id, update.bytes]));
+      assert.deepEqual(bodies.map((_, i) => measured.get(`${ws}_${i}`)), bodies.map(body => Buffer.from(body, 'base64').length));
+    } finally {
+      await db.pool.query('delete from public."documents" where workspace_id = $1', [ws]);
+    }
+  });
+
   it('creates a bill with an emailed receipt when the workspace has an older file row without storageBytes', async () => {
     const ws = `ws_cr6_pg_bill_receipt_${tag}`;
     const nowIso = new Date().toISOString();
