@@ -30,6 +30,6 @@ export function booksSafety(input: { backup: BackupHealth; lockDate?: string | n
     : findings.length === 0
     // only part of the books was read: nothing found there is not the same as nothing wrong
     ? { id: 'problems', ok: !partial, text: partial ? 'No problems found in the part of the books checked' : 'No problems found', page: { tab: 'data-health' } }
-    : { id: 'problems', ok: serious === 0, text: `${findings.length} ${findings.length === 1 ? 'problem' : 'problems'} found${serious ? ` (${serious} serious)` : ''}`, page: { tab: 'data-health' } };
+    : { id: 'problems', ok: serious === 0 && !partial, text: `${findings.length} ${findings.length === 1 ? 'problem' : 'problems'} found${serious ? ` (${serious} serious)` : ''}${partial ? ' in the part of the books checked' : ''}`, page: { tab: 'data-health' } };
   return [backupRow, closedRow, problemsRow];
 }

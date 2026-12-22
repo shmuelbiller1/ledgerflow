@@ -103,6 +103,9 @@ test('a document number is looked up, never read as money', () => {
   assert.equal(parseNaturalLanguageEntry('paid $80 for INV-2026-0349', 'USD').amountCents, 8_000);
   for (const [typed, cents] of [['coffee 5', 500], ['gas-40', 4_000], ['coffee/5', 500]] as const) assert.equal(parseNaturalLanguageEntry(typed, 'USD').amountCents, cents, typed);
   assert.equal(parseNaturalLanguageEntry('paid 10-15 lunch', 'USD').amountCents, 1_000);
+  // a word joined to an amount is still money; only a record's own shape is not
+  for (const [typed, cents] of [['gas-400', 40_000], ['paid rent-1200', 120_000], ['gas400', 40_000], ['coffee_450', 45_000]] as const) assert.equal(parseNaturalLanguageEntry(typed, 'USD').amountCents, cents, typed);
+  for (const typed of ['bill-1042', 'po-7781', 'inv2026', 'acme-2026-0349', 'abc-0042']) assert.equal(parseNaturalLanguageEntry(typed, 'USD').type, 'unknown', typed);
   const records: NumberedRecord[] = [{ type: 'invoice', id: 'i1', number: 'INV-2026-0349', kind: 'Invoice' }, { type: 'invoice', id: 'i2', number: 'INV-2026-03490', kind: 'Invoice' }];
   assert.deepEqual(exactDocumentMatches(records, ' inv-2026-0349 ').map(r => r.id), ['i1']);
   assert.deepEqual(exactDocumentMatches(records, 'INV-2026-03').map(r => r.id), []);
