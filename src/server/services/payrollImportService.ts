@@ -115,6 +115,9 @@ export async function preparePayrollJournals(
   const set = PAYROLL_COLUMN_SETS[input.provider];
   const currency = bookCurrencyFrom(workspace);
   if (!currency) throw new PayrollImportError(409, 'Set the workspace currency before importing payroll', [], 'BOOK_CURRENCY_MISSING');
+  // These providers export US dollars and nothing here converts them: in other books the figures would be
+  // read as that currency (and at the wrong scale for yen or dinars).
+  if (currency !== 'USD') throw new PayrollImportError(409, `${set.name} files are in US dollars and these books are in ${currency}. Record the payroll as a US-dollar journal entry with its exchange rate.`, [], 'CURRENCY_MISMATCH');
   // every pay date's period open, every pay date new, before anything is written
   const planned: Array<{ payDate: PayrollPayDate; key: string; ref: DocumentReference }> = [];
   for (const payDate of payDates) {

@@ -11,7 +11,7 @@ import { Filter, Download, Bookmark } from 'lucide-react';
 import { toast } from 'sonner';
 import { Transaction } from '../../types';
 import { Labelled } from '../ui/Labelled';
-import { csvMoney, downloadCsv } from '../../lib/csvExport';
+import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { ENTRY_QUERY_TEXT_MAX, typedAmountCents } from '../../lib/entryQuery';
 import { useAuthStore } from '../../stores/useAuthStore';
 import { useReportText } from '../reporting/useReportText';
@@ -124,7 +124,7 @@ export default function QueryView() {
 
     downloadCsv(`ledger_query_${getLocalDateISO()}.csv`,
       ['Date', 'Transaction ID', 'Payee', 'Description', 'Amount'],
-      queryResults.map(tx => [tx.date, tx.id, tx.payee || '', tx.description || '', csvMoney(getAbsoluteTotal(tx))]));
+      queryResults.map(tx => [tx.date, tx.id, tx.payee || '', tx.description || '', csvMoneyIn(tx.currency || bookCurrency)(getAbsoluteTotal(tx))]));
     toast.success('Query results exported to CSV');
   };
 

@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { ChartAccount } from '../../types';
 import { Archive, ArchiveRestore, Download, GitMerge, MoreVertical, Trash2 } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { csvMoney, downloadCsv } from '../../lib/csvExport';
+import { csvMoneyIn, downloadCsv } from '../../lib/csvExport';
 import { motion, AnimatePresence } from 'motion/react';
 import { toast } from 'sonner';
 import { useCurrentRole } from '../../hooks/useCurrentRole';
@@ -66,6 +66,7 @@ interface ChartOfAccountsViewProps {
 export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm, formatCurrency, onDrillDown, onDeleteAccount, onAddAccount }: ChartOfAccountsViewProps) {
   const requestedAccount = useUIStore(s => s.focusRecord?.type === 'account' ? s.focusRecord.id : null);
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const actor = useAuthStore(s => workspaceActor(s)?.uid || '');
   const guestKey = useGuestSessionKey();
   const guest = useAuthStore(s => s.isGuest && !s.user);
@@ -176,7 +177,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
               onClick={() => downloadCsv(
                 'chart-of-accounts.csv',
                 ['Code', 'Name', 'Type', 'Category', 'Description', 'Currency', 'Balance'],
-                listed.map(a => [a.code, a.name, a.type, a.category || '', a.description || '', a.currency || '', csvMoney(a.balanceCents || 0)]),
+                listed.map(a => [a.code, a.name, a.type, a.category || '', a.description || '', a.currency || bookCurrency || '', csvMoneyIn(a.currency || bookCurrency)(a.balanceCents || 0)]),
               )}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)]"
             >

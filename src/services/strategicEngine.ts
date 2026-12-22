@@ -441,9 +441,9 @@ export class StrategicEngine {
       const impact = calculateTransactionImpact(t, accountMap);
       
       if (impact > 0) {
-        monthlyInflow[month] = (monthlyInflow[month] || 0) + (impact / 100);
+        monthlyInflow[month] = (monthlyInflow[month] || 0) + minorToMajor(impact, currency);
       } else if (impact < 0) {
-        monthlyOutflow[month] = (monthlyOutflow[month] || 0) + (Math.abs(impact) / 100);
+        monthlyOutflow[month] = (monthlyOutflow[month] || 0) + minorToMajor(Math.abs(impact), currency);
       }
     });
 

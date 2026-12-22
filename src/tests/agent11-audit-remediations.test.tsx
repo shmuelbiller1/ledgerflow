@@ -308,6 +308,7 @@ describe('AF11-07 & AF11-08: SWIFT MT940 and ISO 20022 CAMT.053 parser correctne
   test('MT940 maps RC to debit, RD to credit, preserves D with C at offset 4, and supports trailing-comma amounts', () => {
     const sample = [
       ':20:STMT-01',
+      ':60F:C260914USD0,00',
       ':61:260915C500,NTRFNONREF',
       ':86:Trailing comma integer credit',
       ':61:260916D1,0CNTRFNONREF',

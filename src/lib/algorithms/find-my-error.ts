@@ -36,7 +36,7 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
         // but we flag the pattern immediately.
         suspects.push({
             diagnosis: 'Digit Transposition',
-            description: `The error $${(absDiscrepancy/100).toFixed(2)} is perfectly divisible by 9. This is the mathematical signature of swapped digits (e.g., typing 540 instead of 450).`,
+            description: `The error ${formatCurrency(absDiscrepancy, ctx.reportingCurrency)} is perfectly divisible by 9. This is the mathematical signature of swapped digits (e.g., typing 540 instead of 450).`,
             matches: [] // Would need digit permuter to populate
         });
     }
@@ -49,7 +49,7 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
         if (halfMatches.length > 0) {
             suspects.push({
                 diagnosis: 'Sign Flip (Debit/Credit Swapped)',
-                description: `Found ${halfMatches.length} entry(s) for exactly half the error ($${(half/100).toFixed(2)}). If one was posted to the wrong side, it doubles the impact.`,
+                description: `Found ${halfMatches.length} entry(s) for exactly half the error (${formatCurrency(half, ctx.reportingCurrency)}). If one was posted to the wrong side, it doubles the impact.`,
                 matches: halfMatches
             });
         }
@@ -74,7 +74,7 @@ export function findMyError(transactions: readonly Transaction[], discrepancyCen
          if (slippedMatches.length > 0) {
               suspects.push({
                   diagnosis: 'Slipped Decimal',
-                  description: `Found ${slippedMatches.length} entry(s) for $${(slippedCandidateAmt/100).toFixed(2)}. If this was accidentally entered with a missing zero, it produces exactly this error.`,
+                  description: `Found ${slippedMatches.length} entry(s) for ${formatCurrency(slippedCandidateAmt, ctx.reportingCurrency)}. If this was accidentally entered with a missing zero, it produces exactly this error.`,
                   matches: slippedMatches
               });
          }
@@ -125,7 +125,7 @@ export const FIND_MY_ERROR_ALGO: AlgorithmDefinition = {
          }
       ],
       insights: [
-        `Analyzed discrepancy of $${(errorAmt/100).toFixed(2)} against ${transactions.length} records in O(1) time.`,
+        `Analyzed discrepancy of ${formatCurrency(errorAmt, ctx.reportingCurrency)} against ${transactions.length} records in O(1) time.`,
         ...suspects.map(s => `[${s.diagnosis}] ${s.description}`),
         suspects.length === 0 ? 'No mathematical heuristics triggered. Manual audit required.' : 'Mathematical heuristics successfully identified potential root causes.'
       ]
