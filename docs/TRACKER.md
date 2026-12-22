@@ -612,7 +612,7 @@ Method for every item: open the screen in a browser at 1280 and 1440 px (and 390
 
 ## Flo agent-first (issue #1067, 29 Nov)
 
-- [~] FLO-3 Opt-in conversation memory (default OFF), per person and workspace; settings, export, delete; cleared on account deletion and workspace purge.
+- [x] FLO-3 Opt-in conversation memory (default OFF), per person and workspace; settings, export, delete; cleared on account deletion and workspace purge. — fixed in #1071; 22 Dec check (AI #1): `FloMemorySettings.tsx`, `accountDeletionService.ts:126`, `workspacePurgeService.ts:122`
 - [x] FLO-4 Compression without an AI call: token counting, dedupe, facts guard, 1/7/30-day and 8k/16k/32k triggers, originals kept, omitted messages listed. — fixed in #1071; 22 Dec check (AI #1): `conversationMemory.ts`, tested in `flo-memory.test.ts`
 - [~] FLO-5 Full restorable archive (built 29 Nov: export, signed, new ids on import, files, Flo memory, templates, end-to-end test; next: one-click new-workspace creation during import, streaming for archives over ~4 MB): all workspaces, attachment bytes, settings and Flo memory, server-signed; import into a new account; end-to-end test export → delete → sign up → import → compare. Security connections (members, keys, banks) listed as not restored.
 - [~] FLO-6 Flo tool: resolve a customer's billing address on the server instead of Flo passing it — #1122/#1134; ship-to and invoice address snapshot decision remain.
