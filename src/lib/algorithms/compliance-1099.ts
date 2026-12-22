@@ -83,12 +83,14 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
 
     // one payment, one supplier: the recorded one, else the longest whole name the text holds
     // ("Acme Supplies" is not also "Acme"), among every supplier, on the 1099 list or not
-    const longestFirst = [...vendors].sort((a, b) => String(b.name || '').trim().length - String(a.name || '').trim().length);
+    const longestFirst = [...vendors].sort((a, b) => String(b.name || '').trim().length - String(a.name || '').trim().length || Number(Boolean(b.is1099)) - Number(Boolean(a.is1099)));
     // worked out once per payment, not once per payment for every supplier: this runs while the screen draws
     const supplierOf = new Map<object, string | undefined>();
     const paidTo = (tx: { vendorId?: string; payee?: string; description?: string }): string | undefined => {
       if (tx.vendorId) return tx.vendorId;
-      if (!supplierOf.has(tx)) supplierOf.set(tx, longestFirst.find(v => namesSupplier(tx.payee, v.name || '') || namesSupplier(tx.description, v.name || ''))?.id);
+      // the payee says who was paid; the description is read only when the payee names no supplier
+      const named = (text?: string) => longestFirst.find(v => namesSupplier(text, v.name || ''))?.id;
+      if (!supplierOf.has(tx)) supplierOf.set(tx, named(tx.payee) ?? named(tx.description));
       return supplierOf.get(tx);
     };
 

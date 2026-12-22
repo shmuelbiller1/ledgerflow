@@ -54,6 +54,11 @@ test('LB-24: one payment counts for one supplier, the longest name that matches'
   } as never, { year: '2026', threshold: 600 }).rows as Array<{ id: string }>;
   assert.deepEqual(run(pay('t1', { payee: 'Acme Supplies' })).map(r => r.id), ['b']);
   assert.deepEqual(run(pay('t2', { vendorId: 'b', description: 'Refund from Acme' })).map(r => r.id), ['b']);
+  // the payee wins over a longer supplier name in the description
+  assert.deepEqual(run(pay('t3', { payee: 'Acme', description: 'Paid through Acme Supplies' })).map(r => r.id), ['a']);
+  // of two records with one name, the one on the 1099 list gets the payment
+  vendors.unshift({ id: 'dup', name: 'Acme', is1099: false });
+  assert.deepEqual(run(pay('t4', { payee: 'Acme' })).map(r => r.id), ['a']);
 });
 
 test('LB-27: the same bank details in another key order are not a change; a new number alerts', async () => {

@@ -134,7 +134,7 @@ const UNKNOWN_PROVIDER_COSTS = [
 
 const PLANS = ['free', 'growth', 'pro', 'enterprise'];
 const BASE_PRICES = { free: 0, growth: 29, pro: 99, enterprise: 299 };
-const BASE_CREDITS = { free: 250, growth: 5000, pro: 25000, enterprise: 125000 };
+const BASE_CREDITS = { free: 250, growth: 5000, pro: 25000, enterprise: 75000 };
 const ILLUSTRATIVE_SEATS = { free: 1, growth: 2, pro: 5, enterprise: 10 };
 const MIX = { free: 4, growth: 0.6, pro: 0.3, enterprise: 0.1 }; // 4 free books per paying account, 60/30/10 paid mix
 const TURN_LEVELS = [25, 200, 1000];
@@ -314,8 +314,8 @@ export function renderReport(evidence = collectEvidence(), model = buildModel(ev
     '',
     'No threshold below is active policy. They are candidates derived from what is measurable now; the owner approves any final allowance or trigger.',
     '',
-    '- **AI credits/turns:** monitor actual model turns and credits consumed per workspace against the baseline allowances (250 / 5,000 / 25,000 / 125,000 credits). A workspace that reaches its monthly turn or credit limit is a candidate for a larger plan or a purchased-credit pack, once pack checkout exists (it does not today).',
-    '- **Independent books / seats:** the current table lists 1/1/3/50 entities and 1/5/25/1000 seats. Do not use generic dimension values (including property/world values) as billing units. A future independent-book or legal-entity allowance must define semantic identity and be counted once across groups, owners and members.',
+    '- **AI credits/turns:** monitor actual model turns and credits consumed per workspace against the baseline allowances (250 / 5,000 / 25,000 / 75,000 credits). A workspace that reaches its monthly turn or credit limit is a candidate for a larger plan or a purchased-credit pack, once pack checkout exists (it does not today).',
+    '- **Independent books / seats:** the owner\'s final table (22 Dec 2026) is 2/10/50/250 sets of books and 1/5/25/100 people. Do not use generic dimension values (including property/world values) as billing units. A future independent-book or legal-entity allowance must define semantic identity and be counted once across groups, owners and members.',
     '- **Storage and measured resources:** suggest measuring actual database/stored-file bytes, email/API calls, bank connections and payment volume before showing overage prices. The base64 JSONB file path needs an approved storage design; do not count files twice.',
     '- **Heavy reports:** set no workload limit until hosted CR10 measurements exist; if needed, use bounded query/export with an explicit refusal or queue, never a truncated report.',
     '',
@@ -336,8 +336,8 @@ export function renderReport(evidence = collectEvidence(), model = buildModel(ev
     '### Suggested industry-neutral resource posture',
     '',
     '- **Industry-neutral labels and dimension values:** unlimited on all plans. A property, apartment, vehicle, project, product, facility, department, fund or custom value is a customer-defined coordinate, not a billing unit; do not add rental-unit, per-label or world-value charges.',
-    '- **Independent books:** if the owner keeps a book allowance, suggested starting ranges to evaluate are 1 (Free), 1–3 (Growth), 3–10 (Pro), 25–50 (Enterprise), counted by stable workspace/book identity once per owner, not by a stored count. Owner approves exact numbers.',
-    '- **Seats:** CR5 is decided: Free includes 1 seat (owner decision, 21 Dec 2026), enforced by the one seat-limit rule in `plans.ts` plus any explicit workspace override. Paid plans keep 5 / 25 / 1,000 seats.',
+    '- **Independent books:** decided 22 Dec 2026: 2 (Free), 10 (Growth), 50 (Pro), 250 (Enterprise), counted by stable workspace/book identity once per owner, not by a stored count.',
+    '- **Seats:** CR5 is decided: Free includes 1 seat (owner decision, 21 Dec 2026), enforced by the one seat-limit rule in `plans.ts` plus any explicit workspace override. Paid plans have 5 / 25 / 100 seats (owner, 22 Dec 2026).',
     '- **Measured resource allowances to evaluate:** AI turns/credits, storage bytes, active bank connections, email/API calls, heavy report/export workload and payment volume (reported separately from ordinary accounting). Keep technical safety ceilings for all grants and testers.',
     '',
     '## 8. Open owner decisions',

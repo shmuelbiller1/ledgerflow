@@ -241,7 +241,7 @@ describe('B7: the seat-limit rule is the one the invitation command enforces', (
     assert.equal(seatLimitFor('free', 2), 2, 'an explicit maxSeats wins');
     assert.equal(seatLimitFor('pro', undefined), 25, 'Pro keeps its 25 seats');
     assert.equal(seatLimitFor('growth', undefined), 5, 'Growth keeps its 5 seats');
-    assert.equal(seatLimitFor('enterprise', undefined), 1000, 'Enterprise keeps its 1,000 seats');
+    assert.equal(seatLimitFor('enterprise', undefined), 100, 'Enterprise has 100 seats');
   });
 });
 

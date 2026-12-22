@@ -406,7 +406,7 @@ function InlineAddDimensionAxisInner({ disabled = false, onAdded, adapter }: Inl
           dir="auto"
           disabled={busy}
           value={name}
-          placeholder="e.g. Property or Store"
+          placeholder="e.g. Branch or Vehicle"
           onChange={e => {
             setName(e.target.value);
             if (error) setError('');

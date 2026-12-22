@@ -93,15 +93,15 @@ export function floDefinition(command: AnyCommandDefinition): AnyCommandDefiniti
   let input = command.input;
   if (command.name === 'workspace.dimensionnode') {
     describe = { sentence: 'Create one new active label value; existing values, consignment and migrations are unavailable through Flo.',
-      example: { createOnly: true, node: { dimensionId: 'property', id: 'north', description: 'North building' } }, refusals: subsetRefusal };
+      example: { createOnly: true, node: { dimensionId: 'vehicle', id: 'van-12', description: 'Delivery van 12' } }, refusals: subsetRefusal };
     input = safeNode;
   } else if (command.name === 'workspace.dimensionnodes') {
     describe = { sentence: 'Create up to 50 new active label values on existing axes; never overwrite or migrate values.',
-      example: { nodes: [{ dimensionId: 'property', id: 'north', description: 'North building' }] }, refusals: subsetRefusal };
+      example: { nodes: [{ dimensionId: 'region', id: 'north', description: 'North' }] }, refusals: subsetRefusal };
     input = safeNodes;
   } else if (command.name === 'workspace.dimensionaxes') {
     describe = { sentence: 'Append up to ten new informational label axes; include existing axes unchanged in their original order. Never remove, reorder or alter an existing axis. Built-in axis IDs are reserved; old entry tags can appear in reports. A workspace without a saved axis list must be configured in settings first.',
-      example: { dimensions: [{ id: 'property', name: 'Property' }, { id: 'region', name: 'Region', role: 'informational' }] }, refusals: subsetRefusal };
+      example: { dimensions: [{ id: 'vehicle', name: 'Vehicle' }, { id: 'region', name: 'Region', role: 'informational' }] }, refusals: subsetRefusal };
   } else if (command.name === 'workspace.settings') {
     describe = { sentence: 'Change only the workspace name, paymentTermDays list, reportNotes or the complete moneyDisplay (locale and negativeStyle). Payment terms are a list of day counts from 1 to 365; money display changes formatting, not the currency or stored amounts. Note deletion and other settings are unavailable through Flo.',
       example: { name: 'Example company', paymentTermDays: [45, 90] }, refusals: subsetRefusal };
@@ -116,7 +116,7 @@ export function floDefinition(command: AnyCommandDefinition): AnyCommandDefiniti
     describe = { sentence: 'Replace logo-free document branding; all old and new fields are reviewed. Use settings when a logo is present.', example: { branding: { color: '#1F6FEB', footer: 'Thank you' } }, refusals: subsetRefusal };
     input = z.object({ branding: floBranding }).strict();
   } else if (command.name === 'workspace.brandingprofiles') {
-    describe = { sentence: 'Replace one label’s logo-free document branding, preserving other labels; an empty branding removes that label override.', example: { label: 'property:north', branding: { footer: 'North' } }, refusals: subsetRefusal };
+    describe = { sentence: 'Replace one label’s logo-free document branding, preserving other labels; an empty branding removes that label override.', example: { label: 'brand:north', branding: { footer: 'North' } }, refusals: subsetRefusal };
     input = z.object({ label: id200, branding: floBranding }).strict();
   } else if (command.name === 'stages.move') {
     describe = { ...command.describe, sentence: 'Move an invoice or bill to a configured stage; clearing a stage is unavailable through Flo.' };

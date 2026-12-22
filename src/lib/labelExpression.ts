@@ -10,7 +10,7 @@
  *
  * Text form, as the `labels` query parameter takes it (clauses separated by `;`, values by `|`):
  *
- *   property=P1|P2;project=ROOF;department!=SALES;region=NORTH*
+ *   vehicle=V1|V2;project=LAUNCH;department!=SALES;region=NORTH*
  *
  * `\` escapes any of `; | = ! * \` inside a name or value.
  *

@@ -182,14 +182,12 @@ const schemaPart149 = { "anyOf": schemaPart127 } as const;
 const schemaPart150 = { "type": "invoice", "id": "invoice_123", "label": "Invoice INV-12" } as const;
 const schemaPart151 = { "workspaceId": schemaPart112 } as const;
 const schemaPart152 = { "connectionId": schemaPart109 } as const;
-const schemaPart153 = { "id": "n1", "dimensionId": "property", "description": "North tower" } as const;
 const schemaPart154 = { "command": "workspace.dimensionaxes", "label": "Manage the labels" } as const;
 const schemaPart_6c25b28301b156c6277692f721cc68fc3e7fa5f4fcba3713f0c1cb2ea33354bc = {
   "type": "string",
   "enum": schemaPart_06a3492ba5c1c830b3c5ec177b0cb9033ce669074f2e3254fcfe4922cd823a5c
 } as const;
 const schemaPart155 = ["standard", "zero_rated", "exempt", "reverse_charge", "out_of_scope"] as const;
-const schemaPart156 = [schemaPart153] as const;
 const schemaPart157 = { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 } as const;
 const schemaPart158 = ["invoice", "bill", "estimate", "creditNote", "vendorCredit", "payment"] as const;
 const schemaPart159 = ["lead", "qualified", "proposal", "won", "lost", "delinquent", "inactive"] as const;
@@ -205,7 +203,6 @@ const schemaPart_7cdc790e9828bd131b509e6e140195a7ec419d7182b89e733fa03db7f24b9e2
   schemaPart_ec62dc8819696fa9f06a44dce2450a47f0f8522569b841a5125600a21f27d3a8,
   schemaPart21
 ] as const;
-const schemaPart168 = { "nodes": schemaPart156 } as const;
 const schemaPart169 = {
   "type": "object",
   "propertyNames": schemaPart27,
@@ -1285,11 +1282,9 @@ export const COMMAND_SCHEMA_PARTS = {
   part150: schemaPart150,
   part151: schemaPart151,
   part152: schemaPart152,
-  part153: schemaPart153,
   part154: schemaPart154,
   part_6c25b28301b156c6277692f721cc68fc3e7fa5f4fcba3713f0c1cb2ea33354bc: schemaPart_6c25b28301b156c6277692f721cc68fc3e7fa5f4fcba3713f0c1cb2ea33354bc,
   part155: schemaPart155,
-  part156: schemaPart156,
   part157: schemaPart157,
   part158: schemaPart158,
   part159: schemaPart159,
@@ -1302,7 +1297,6 @@ export const COMMAND_SCHEMA_PARTS = {
   part166: schemaPart166,
   part167: schemaPart167,
   part_7cdc790e9828bd131b509e6e140195a7ec419d7182b89e733fa03db7f24b9e21: schemaPart_7cdc790e9828bd131b509e6e140195a7ec419d7182b89e733fa03db7f24b9e21,
-  part168: schemaPart168,
   part169: schemaPart169,
   part170: schemaPart170,
   part171: schemaPart171,

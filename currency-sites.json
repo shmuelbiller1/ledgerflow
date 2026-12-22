@@ -45,7 +45,6 @@
  "fixed-hundred|src/lib/algorithms/expense-policy-violator.ts|compute": 2,
  "fixed-hundred|src/lib/algorithms/liquidity-stress.ts|compute": 1,
  "fixed-hundred|src/lib/algorithms/localized-forensics.ts|computeLocalizedForensics": 1,
- "fixed-hundred|src/lib/algorithms/multidimensional-matrix.ts|compute": 1,
  "fixed-hundred|src/lib/algorithms/niche-tools.ts|compute": 1,
  "fixed-hundred|src/lib/algorithms/pareto-analysis.ts|compute": 1,
  "fixed-hundred|src/lib/algorithms/payroll-summary.ts|compute": 1,
