@@ -410,7 +410,7 @@ export function renderPartnerArtifacts(): Record<string, string> {
         name: 'evidence-submitted',
         request: {
           method: 'POST', path: `${PARTNER_API_BASE}/evidence`,
-          headers: { Authorization: 'Bearer lfp_…', 'Idempotency-Key': 'fixture-evidence-0001' },
+          headers: { Authorization: 'Bearer lfp_…', 'Idempotency-Key': 'ev-1' },
           body: { source: 'partner-upload', sourceRef: { externalId: 'inv-1001', version: '1', contentHash: 'a'.repeat(64) }, vendorName: 'Northwind Supplies', invoiceNumber: '1001', date: '2026-12-01', dueDate: '2026-12-31', amountCents: 12500, currency: 'USD' },
         },
         response: {
@@ -422,7 +422,7 @@ export function renderPartnerArtifacts(): Record<string, string> {
         name: 'bill-proposal-draft',
         request: {
           method: 'POST', path: `${PARTNER_API_BASE}/proposals/bill`,
-          headers: { Authorization: 'Bearer lfp_…', 'Idempotency-Key': 'fixture-proposal-0001' },
+          headers: { Authorization: 'Bearer lfp_…', 'Idempotency-Key': 'bill-1' },
           body: { evidenceId: 'ev_fixture', accountId: 'acct_expense' },
         },
         response: {
@@ -461,7 +461,7 @@ export function renderPartnerArtifacts(): Record<string, string> {
       },
       {
         name: 'operation-not-granted',
-        request: { method: 'POST', path: `${PARTNER_API_BASE}/proposals/bill`, headers: { Authorization: 'Bearer lfp_…', 'Idempotency-Key': 'fixture-proposal-0002' }, body: { evidenceId: 'ev_fixture', accountId: 'acct_expense' } },
+        request: { method: 'POST', path: `${PARTNER_API_BASE}/proposals/bill`, headers: { Authorization: 'Bearer lfp_…', 'Idempotency-Key': 'bill-2' }, body: { evidenceId: 'ev_fixture', accountId: 'acct_expense' } },
         response: {
           status: 403,
           body: { status: 'error', code: 'OPERATION_NOT_GRANTED', message: 'This grant does not include bills.propose', retryable: false, details: { required: 'bills.propose' }, correlationId: correlation },

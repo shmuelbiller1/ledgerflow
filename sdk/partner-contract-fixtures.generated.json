@@ -198,7 +198,7 @@
         "path": "/api/v1/agent/v1/evidence",
         "headers": {
           "Authorization": "Bearer lfp_…",
-          "Idempotency-Key": "fixture-evidence-0001"
+          "Idempotency-Key": "ev-1"
         },
         "body": {
           "source": "partner-upload",
@@ -236,7 +236,7 @@
         "path": "/api/v1/agent/v1/proposals/bill",
         "headers": {
           "Authorization": "Bearer lfp_…",
-          "Idempotency-Key": "fixture-proposal-0001"
+          "Idempotency-Key": "bill-1"
         },
         "body": {
           "evidenceId": "ev_fixture",
@@ -351,7 +351,7 @@
         "path": "/api/v1/agent/v1/proposals/bill",
         "headers": {
           "Authorization": "Bearer lfp_…",
-          "Idempotency-Key": "fixture-proposal-0002"
+          "Idempotency-Key": "bill-2"
         },
         "body": {
           "evidenceId": "ev_fixture",
