@@ -3,6 +3,7 @@ import Decimal from 'decimal.js';
 import { FieldValue } from '../db/firestore';
 import type { Firestore, Transaction } from '../db/firestore';
 import { assertPeriodOpen, validateWorkspaceAccounts } from '../db/firestore';
+import { WORLDS_UNKNOWN } from '../../lib/periodLock';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import type { ValidationContext } from '../../kernel/validation/TransactionValidator';
 import { stockMovesReady, writeStockMoves } from './stockMoveService';
@@ -76,7 +77,7 @@ export interface StockAdjustmentAccounts {
 export async function prepareAdjustStock(db: Firestore, input: StockAdjustmentInput): Promise<StockAdjustmentAccounts> {
   const { workspaceId, date } = input;
   if (input.inventoryAccountId === input.offsetAccountId) throw new StockAdjustmentError(400, 'Choose an offset account other than the Inventory account');
-  await assertPeriodOpen(db, workspaceId, date, input.user.uid);
+  await assertPeriodOpen(db, workspaceId, date, input.user.uid, WORLDS_UNKNOWN);
   const accounts = await validateWorkspaceAccounts(db, workspaceId, [input.inventoryAccountId, input.offsetAccountId]);
   const inventoryAcc = accounts.get(input.inventoryAccountId);
   const offsetAcc = accounts.get(input.offsetAccountId);

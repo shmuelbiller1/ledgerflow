@@ -15,7 +15,7 @@ import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import type { DimensionDefinition, Transaction } from '../../types';
-import { assertPostingOpen } from '../../lib/periodLock';
+import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
 import { isPostable, settleHomeCurrency } from '../../lib/txFilters';
 import { strictPostingRefusal } from '../../kernel/validation/TransactionValidator';
 import { isUpdatedAtMismatch } from '../../lib/recordVersion';
@@ -181,9 +181,10 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       if (!doc.exists) throw Object.assign(new Error(`Transaction ${id} not found`), { status: 400 });
       const entry = doc.data();
       if (entry?.workspaceId !== workspaceId) throw Object.assign(new Error(`Transaction ${id} does not belong to this workspace`), { status: 400 });
-      if (entry?.date) assertPostingOpen(entry.date, workspace as never, uid);
+      const storedWorlds = worldValuesOfEntry(entry as never, workspace as never);
+      if (entry?.date) assertPostingOpen(entry.date, workspace as never, uid, storedWorlds);
       const newDate = (updates[index].data as { date?: unknown } | undefined)?.date;
-      if (typeof newDate === 'string' && newDate) assertPostingOpen(newDate, workspace as never, uid);
+      if (typeof newDate === 'string' && newDate) assertPostingOpen(newDate, workspace as never, uid, storedWorlds);
       const revaluationLock = revaluationEntryLock(entry);
       if (revaluationLock) throw Object.assign(new Error(revaluationLock), { status: 400 });
 
@@ -256,6 +257,11 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       const unpost = postedStatusRefusal(entry as Partial<Transaction>, updateData.status, Boolean(actor.admin));
       if (unpost) throw Object.assign(new Error(`Entry ${id}: ${unpost}`), { status: 400 });
       const merged = { ...entry, ...updateData, ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}) } as unknown as Transaction;
+      // #1493 review: a batch edit must not reach into a closed world, from either its stored or proposed world values.
+      if (entry?.date) {
+        const proposedWorlds = worldValuesOfEntry(merged, workspace as never);
+        assertPostingOpen(entry.date, workspace as never, uid, [...new Set([...storedWorlds, ...proposedWorlds])]);
+      }
       // Strict dimension gates apply whenever a batch update turns a draft into a postable entry.
       if (!isPostable(entry as Transaction) && isPostable(merged)) {
         const strictRefusal = strictPostingRefusal(merged, (workspace as { dimensions?: DimensionDefinition[] } | undefined)?.dimensions);

@@ -2,7 +2,7 @@ import type { DocumentData, DocumentReference, Firestore, Transaction as Tx } fr
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { lockMessage, postingLock, workspaceRole } from '../../lib/periodLock';
+import { lockMessage, postingLock, workspaceRole, worldValuesOfEntry, worldValuesOfPayload } from '../../lib/periodLock';
 import { mayApprove, TWO_PERSON_REFUSAL, twoPersonOn } from '../../lib/twoPersonRule';
 import { hoursToPay, sharedTime, sharedTimeMessage, type PayableTime } from '../../lib/hourlyPay';
 import { TIME_KIND } from '../../lib/timeEntries';
@@ -306,7 +306,7 @@ export async function postPayRun(db: Firestore, input: PostPayRunInput, options?
 
     if ((workspace.payrollApproval === true && role !== 'owner') || twoPersonOn(workspace)) {
       // A8-014: verify the pay date is in an open period before locking time entries in awaiting_approval
-      const submitLock = postingLock(input.date, workspace as never, input.uid);
+      const submitLock = postingLock(input.date, workspace as never, input.uid, worldValuesOfPayload(input, workspace as never));
       if (submitLock) throw new PayRunError(409, lockMessage(input.date, submitLock));
       // U-10: kept with its amounts until an owner approves it; nothing is posted yet (with the
       // two-person rule, P-05, every run waits for someone other than whoever prepared it)
@@ -496,8 +496,6 @@ export async function undoPayRun(db: Firestore, input: Actor & { payRunId: strin
       return { payRunId: input.payRunId, withdrawn: true as const, date: String(run.date) };
     }
     if (run.status !== 'processed' || !run.transactionId) throw new PayRunError(409, 'This pay run is not posted');
-    const lock = postingLock(String(run.date), workspace as never, input.uid);
-    if (lock) throw new PayRunError(409, lockMessage(String(run.date), lock));
     const later = (await t.get(db.collection('payRuns').where('workspaceId', '==', input.workspaceId).where('status', '==', 'processed'))).docs
       .map(d => ({ ...d.data(), id: d.id }) as StandingRun);
     refuseUndoUnder(later, { ...(run as StandingRun), id: input.payRunId });
@@ -507,6 +505,8 @@ export async function undoPayRun(db: Firestore, input: Actor & { payRunId: strin
     if (txData && txData.workspaceId !== input.workspaceId) {
       throw new PayRunError(403, 'Pay run ledger transaction does not belong to this workspace');
     }
+    const lock = postingLock(String(run.date), workspace as never, input.uid, worldValuesOfEntry(txData as never, workspace as never));
+    if (lock) throw new PayRunError(409, lockMessage(String(run.date), lock));
     const now = new Date().toISOString();
     ledgerMark(t, txRef, { status: 'void', voidedReason: 'Pay run undone', voidedAt: now, updatedAt: now });
     t.update(runRef, { status: 'undone', undoneAt: now });

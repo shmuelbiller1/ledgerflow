@@ -49,7 +49,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
       return;
     }
     const today = getLocalDateISO();
-    if (isPeriodLocked(today)) {
+    if (isPeriodLocked(today, tx)) {
       toast.error('Security alert: This period is locked for historical integrity.');
       return;
     }
@@ -86,7 +86,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
       return false;
     }
     
-    if (data.date && isPeriodLocked(data.date)) {
+    if (data.date && isPeriodLocked(data.date, data)) {
       toast.error("Historical freeze active. Cannot inject data into locked periods.");
       return false;
     }
@@ -481,7 +481,7 @@ export function createEntryActions(ctx: ActionContext, posting: PostingHelpers, 
       toast.error('This transaction is no longer available in these books.');
       return false;
     }
-    if (updates.date && isPeriodLocked(updates.date)) {
+    if (updates.date && isPeriodLocked(updates.date, { dimensions: updates.dimensions, lines: updates.lines ?? tx.lines })) {
       toast.error("Period freeze active. Modification blocked.");
       return false;
     }

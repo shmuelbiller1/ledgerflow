@@ -2,7 +2,7 @@ import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { lockMessage, postingLock, workspaceRole } from '../../lib/periodLock';
+import { lockMessage, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { describeTransfer, transferLines } from '../../lib/assetTransfer';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { AssetTransfer, ChartAccount, FixedAsset } from '../../types';
@@ -119,8 +119,6 @@ export async function undoTransfer(db: Firestore, input: Actor, outerTx?: DbTran
     const last = moves[moves.length - 1];
     if (!last) throw new TransferError(409, 'This asset was not moved here');
     if (last.transactionId) {
-      const lock = postingLock(last.date, workspace as never, input.uid);
-      if (lock) throw new TransferError(409, lockMessage(last.date, lock));
       if (asset.depreciatedThrough && asset.depreciatedThrough > last.date.slice(0, 7)) {
         throw new TransferError(409, `Depreciation for ${String(asset.name)} was posted after this transfer (through ${String(asset.depreciatedThrough)}); undo that first`);
       }
@@ -129,6 +127,10 @@ export async function undoTransfer(db: Firestore, input: Actor, outerTx?: DbTran
     const entry = entryRef ? (await t.get(entryRef)).data() : undefined;
     if (entry && entry.workspaceId !== input.workspaceId) {
       throw new TransferError(403, 'Transfer transaction does not belong to this workspace');
+    }
+    if (last.transactionId) {
+      const lock = postingLock(last.date, workspace as never, input.uid, worldValuesOfEntry(entry as never, workspace as never));
+      if (lock) throw new TransferError(409, lockMessage(last.date, lock));
     }
     const now = new Date().toISOString();
     if (entryRef && entry && entry.status !== 'void') ledgerMark(t, entryRef, { status: 'void', voidedReason: 'Move undone', voidedAt: now, updatedAt: now });

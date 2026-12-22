@@ -4,7 +4,7 @@ import { ledgerCreate } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { resolveAccountRole } from '../../lib/accountUtils';
-import { assertPostingOpen, workspaceRole } from '../../lib/periodLock';
+import { assertPostingOpen, workspaceRole, worldValuesOfEntry, type PostingWorlds } from '../../lib/periodLock';
 import { deferredRevenueAccount, prepaidAccount, spreadPlan, spreadProblem } from '../../lib/prepaidSchedule';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import type { ChartAccount, Transaction as LedgerEntry } from '../../types';
@@ -76,9 +76,9 @@ async function prepare(db: Firestore, t: Transaction, kind: SpreadKind, input: D
   return { workspace, ref, docData };
 }
 
-function lockCheck(date: string, workspace: DocumentData, uid: string) {
+function lockCheck(date: string, workspace: DocumentData, uid: string, worlds: PostingWorlds) {
   try {
-    assertPostingOpen(date, workspace, uid);
+    assertPostingOpen(date, workspace, uid, worlds);
   } catch (err) {
     throw new PrepaidError(409, err instanceof Error ? err.message : String(err));
   }
@@ -135,7 +135,8 @@ export async function spreadDocument(db: Firestore, kind: SpreadKind, input: Doc
     }
 
     const plan = spreadPlan(spread);
-    for (const d of [date, ...plan.map(p => p.date)]) lockCheck(d, workspace, input.uid);
+    const worlds = worldValuesOfEntry(docData as never, workspace as never);
+    for (const d of [date, ...plan.map(p => p.date)]) lockCheck(d, workspace, input.uid, worlds);
 
     const scheduleId = db.collection('transactions').doc().id;
     const label = `${kind} ${docData.number || input.documentId}${docData[side.party] ? ` (${docData[side.party]})` : ''}`;
@@ -204,7 +205,9 @@ export async function undoSpread(db: Firestore, kind: SpreadKind, input: DocInpu
       const e = snap.data();
       return e && e.workspaceId === input.workspaceId && e.metadata?.prepaidScheduleId === schedule.id && e.status !== 'void';
     });
-    for (const snap of live) lockCheck(String(snap.data()?.date || ''), workspace, input.uid);
+    for (const snap of live) lockCheck(String(snap.data()?.date || ''), workspace, input.uid, [
+      ...worldValuesOfEntry(snap.data() as never, workspace as never), ...worldValuesOfEntry(docData as never, workspace as never),
+    ]);
     const now = new Date().toISOString();
     for (const snap of live) t.update(snap.ref, { status: 'void', voidedReason: 'Spread over months undone', updatedAt: now });
     t.update(ref, { [side.field]: FieldValue.delete(), updatedAt: now });

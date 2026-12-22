@@ -11,7 +11,7 @@
  * - each chunk's Idempotency-Key is a hash of what that chunk sends (`contentKey`), so an unchanged
  *   retry replays it and a chunk sent with another account mapping is a new request, not a 409.
  */
-import { postingLock, type PeriodLockSettings } from './periodLock';
+import { postingLock, WORLDS_UNKNOWN, type PeriodLockSettings } from './periodLock';
 
 export interface MigrationRow {
   date: string;
@@ -41,8 +41,9 @@ export function migrationPreflight(rows: readonly MigrationRow[], ws: PeriodLock
   rows.forEach((row, i) => {
     const date = String(row.date || '');
     if (!realDate(date)) { problems.push(`Row ${i + 1}: "${date}" is not a date (YYYY-MM-DD).`); return; }
-    const lock = postingLock(date, ws, uid);
-    if (lock) problems.push(`Row ${i + 1}: ${date} is in a ${lock.kind === 'hard' ? 'closed' : 'soft-closed'} period (through ${lock.through}).`);
+    // A migration row names a class/location, not the world axis, so it cannot carry a world value.
+    const lock = postingLock(date, ws, uid, WORLDS_UNKNOWN);
+    if (lock) problems.push(`Row ${i + 1}: ${date} is in a ${lock.kind === 'hard' ? 'closed' : lock.kind === 'soft' ? 'soft-closed' : 'world-locked'} period${lock.through ? ` (through ${lock.through})` : ''}.`);
   });
   return problems;
 }

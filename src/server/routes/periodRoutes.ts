@@ -8,6 +8,7 @@ import {
   periodCloseStepsCommand,
   periodDepreciationCommand,
   periodRelockCommand,
+  periodRelockInput,
   periodReopenBodySchema,
   periodReopenCommand,
   periodSignOffBodySchema,
@@ -137,7 +138,9 @@ periodRouter.put('/close-steps', async (req, res) => {
 });
 
 periodRouter.post('/relock', async (req, res) => {
-  await runLegacyCommand(req, res, periodRelockCommand, {}, 'Only owner or accountant can lock the period again');
+  const body = parseLegacyBody(req, res, periodRelockInput);
+  if (!body) return;
+  await runLegacyCommand(req, res, periodRelockCommand, body, 'Only owner or accountant can lock the period again');
 });
 
 periodRouter.post('/:month/close', async (req, res) => {

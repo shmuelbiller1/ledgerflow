@@ -49,6 +49,7 @@ export const REPORT_STRINGS_9: ScreenStringEntry[] = [
   { key: 'r.rov.focus-missing', en: 'The document from the link is not among the entries for these dates, or it is not loaded.', he: 'המסמך מהקישור אינו בין הרשומות לתאריכים אלה, או שלא נטען.' },
   { key: 'r.group-entity', en: 'Entity', he: 'ישות' },
   { key: 'r.group-profile', en: 'Profile', he: 'פרופיל' },
+  { key: 'r.group-close-status', en: 'Close status', he: 'סטטוס סגירה' },
   { key: 'r.group-income', en: 'Income', he: 'הכנסות' },
   { key: 'r.group-expense', en: 'Expense', he: 'הוצאות' },
   { key: 'r.group-net-income', en: 'Net income', he: 'רווח נקי' },
