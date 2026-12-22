@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import { getDb } from '../db/firestore';
 import { NOTIFICATION_TYPES, notificationRecipients, type NotificationPrefs } from '../../lib/notifications';
@@ -12,7 +13,9 @@ interface WorkspaceRow {
 }
 interface DocRow { id: string; status?: string; totalAmountCents?: number; amountPaidCents?: number; currency?: string }
 interface BillRow extends DocRow { vendorName?: string; category?: string; description?: string; isUtility?: boolean; dueDate?: string; amountCents?: number }
-interface LineRow extends DocRow { date?: string; description?: string; amountCents?: number; matchedTransactionId?: string }
+interface LineRow extends DocRow { date?: string; description?: string; amountCents?: number; matchedTransactionId?: string; accountId?: string }
+interface AccountRow { id: string; currency?: string }
+type Plan = { proposals: Proposal[]; skipped: number; truncated?: boolean };
 const LABELS: Record<WorkflowKey, string> = {
   utilityBills: 'Utility bills to review', bankMatching: 'Bank lines to match',
   receiptProcessing: 'Receipts to process', monthEndChecklist: 'Month-end checklist',
@@ -21,6 +24,8 @@ const UTILITY = /\b(utility|utilities|electric(?:ity)?|water|gas|sewer|internet|
 const CAP = 2000;
 const ymd = (value: Date) => value.toISOString().slice(0, 10);
 const addDays = (date: string, days: number) => ymd(new Date(Date.parse(`${date}T00:00:00.000Z`) + days * 86_400_000));
+const openStatus = `lower(coalesce(data->>'status','')) not in ('draft','void','cancelled','rejected','paid')`;
+const normCurrency = (value: unknown) => String(value || '').trim().toUpperCase();
 function isUtilityBill(bill: BillRow): boolean {
   return typeof bill.isUtility === 'boolean' ? bill.isUtility : UTILITY.test(`${bill.vendorName || ''} ${bill.category || ''} ${bill.description || ''}`);
 }
@@ -30,11 +35,15 @@ function openDocuments(rows: DocRow[]): Array<DocRow & { outstandingCents: numbe
     .map(row => ({ ...row, outstandingCents: Math.abs(Math.trunc(Number(row.totalAmountCents) || 0)) - Math.trunc(Number(row.amountPaidCents) || 0) }))
     .filter(row => row.outstandingCents > 0);
 }
-async function rows<T>(db: Firestore, collection: string, workspaceId: string): Promise<T[]> {
-  const snap = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(CAP).get();
-  return snap.docs.map(doc => ({ ...(doc.data() as object), id: doc.id } as T));
+/** Read open rows in SQL order, so the cap never hides an open item behind paid rows. */
+async function sqlRows<T>(db: Firestore, table: string, workspaceId: string, where: string, extra: unknown[] = []): Promise<{ rows: T[]; capped: boolean }> {
+  const found = await db.readRows<{ id: string; data?: Record<string, unknown> }>(
+    `select id, data from ${db.tableSource(table)} where workspace_id = $1 ${where} order by id asc limit $2`,
+    [workspaceId, CAP, ...extra],
+  );
+  return { rows: found.map(row => ({ ...(row.data || {}), id: String(row.id) } as T)), capped: found.length >= CAP };
 }
-async function deliver(db: Firestore, workspace: WorkspaceRow, key: WorkflowKey, proposals: Proposal[], today: string): Promise<number> {
+async function deliver(db: Firestore, workspace: WorkspaceRow, key: WorkflowKey, proposals: Proposal[], truncated: boolean): Promise<number> {
   const kind = 'workflow.ready' as const;
   const eligible = notificationRecipients(workspace, kind, new Map());
   if (!eligible.length) return 0;
@@ -48,13 +57,16 @@ async function deliver(db: Firestore, workspace: WorkspaceRow, key: WorkflowKey,
   const label = LABELS[key];
   const titles = proposals.slice(0, 5).map(row => row.title).join('; ');
   const title = `${label}: ${proposals.length} to review`.slice(0, 140);
-  const message = `${label} found ${proposals.length}: ${titles}${proposals.length > 5 ? '; …' : ''}. Nothing was posted, paid, filed or emailed.`.slice(0, 400);
+  const capNote = truncated ? ` Only the first ${CAP} open items were checked; more may exist.` : '';
+  const message = `${label} found ${proposals.length}: ${titles}${proposals.length > 5 ? '; …' : ''}. Nothing was posted, paid, filed or emailed.${capNote}`.slice(0, 400);
+  const digest = createHash('sha256').update(`${key}\n${proposals.map(row => row.recordId).sort().join('\n')}`).digest('hex').slice(0, 16);
+  const eventKey = `${key}:${digest}`;
   let sent = 0;
   for (const uid of notificationRecipients(workspace, kind, prefs)) {
     try {
-      await db.collection('notifications').doc(notificationId(workspace.id, `${key}:${today}`, uid)).create({
+      await db.collection('notifications').doc(notificationId(workspace.id, eventKey, uid)).create({
         workspaceId: workspace.id, uid, kind, title, message, linkTab: NOTIFICATION_TYPES[kind].tab,
-        eventKey: `${key}:${today}`, read: false, createdAt: new Date().toISOString(),
+        eventKey, read: false, createdAt: new Date().toISOString(),
       });
       sent++;
     } catch (error) {
@@ -63,25 +75,30 @@ async function deliver(db: Firestore, workspace: WorkspaceRow, key: WorkflowKey,
   }
   return sent;
 }
-type Collector = (db: Firestore, workspace: WorkspaceRow, today: string) => Promise<{ proposals: Proposal[]; skipped: number }>;
+type Collector = (db: Firestore, workspace: WorkspaceRow, today: string) => Promise<Plan>;
 async function runJob(db: Firestore, key: WorkflowKey, options: { today?: string }, collect: Collector) {
   const today = options.today || ymd(new Date());
   const workspaces = await db.collection('workspaces').get();
-  let checked = 0, proposals = 0, skipped = 0, notified = 0;
+  let checked = 0, proposals = 0, skipped = 0, notified = 0, errors = 0, truncated = 0;
   for (const doc of workspaces.docs) {
     const workspace = { ...(doc.data() as Record<string, unknown>), id: doc.id } as WorkspaceRow;
     if (workspace.scheduledWorkflows?.[key]?.enabled !== true) continue;
     checked++;
-    const plan = await collect(db, workspace, today);
-    proposals += plan.proposals.length;
-    skipped += plan.skipped;
-    if (plan.proposals.length) notified += await deliver(db, workspace, key, plan.proposals, today);
+    try {
+      const plan = await collect(db, workspace, today);
+      proposals += plan.proposals.length;
+      skipped += plan.skipped;
+      if (plan.truncated) truncated++;
+      if (plan.proposals.length) notified += await deliver(db, workspace, key, plan.proposals, plan.truncated === true);
+    } catch { errors++; }
   }
-  return { workspaces: checked, proposals, skipped, notified };
+  return { workspaces: checked, proposals, skipped, notified, errors, truncated };
 }
 async function utilityBills(db: Firestore, workspace: WorkspaceRow, today: string) {
-  const bills = await rows<BillRow>(db, 'bills', workspace.id);
   const endDate = addDays(today, 7);
+  const { rows: bills, capped } = await sqlRows<BillRow>(db, 'bills', workspace.id,
+    `and lower(coalesce(data->>'status','draft')) not in ('paid','void','cancelled','deleted') and nullif(data->>'dueDate','') is not null and (data->>'dueDate') <= $3`,
+    [endDate]);
   const proposals: Proposal[] = [];
   let skipped = 0;
   for (const bill of bills) {
@@ -92,26 +109,36 @@ async function utilityBills(db: Firestore, workspace: WorkspaceRow, today: strin
     proposals.push({ recordId: bill.id, title: `${bill.vendorName || 'Utility bill'} ${days < 0 ? 'is overdue' : 'is due soon'}` });
   }
   proposals.sort((a, b) => a.recordId.localeCompare(b.recordId));
-  return { proposals, skipped };
+  return { proposals, skipped, truncated: capped };
 }
 async function bankMatching(db: Firestore, workspace: WorkspaceRow, _today: string) {
-  const [lines, invoices, bills] = await Promise.all([
-    rows<LineRow>(db, 'bankLines', workspace.id), rows<DocRow>(db, 'invoices', workspace.id), rows<DocRow>(db, 'bills', workspace.id),
+  const [lineRead, invoiceRead, billRead] = await Promise.all([
+    sqlRows<LineRow>(db, 'bankLines', workspace.id,
+      `and coalesce(data->>'status','pending') = 'pending' and coalesce(data->>'matchedTransactionId','') = ''`),
+    sqlRows<DocRow>(db, 'invoices', workspace.id, `and ${openStatus}`),
+    sqlRows<DocRow>(db, 'bills', workspace.id, `and ${openStatus}`),
   ]);
-  const openInvoices = openDocuments(invoices);
-  const openBills = openDocuments(bills);
+  const lines = lineRead.rows, openInvoices = openDocuments(invoiceRead.rows), openBills = openDocuments(billRead.rows);
+  const accountCurrencies = new Map<string, string>();
+  if (lines.some(line => !normCurrency(line.currency))) {
+    for (const account of (await sqlRows<AccountRow>(db, 'accounts', workspace.id, '')).rows) {
+      if (account.currency) accountCurrencies.set(account.id, String(account.currency));
+    }
+  }
   const proposals: Proposal[] = [];
   let skipped = 0;
   for (const line of lines) {
     const amount = Math.trunc(Number(line.amountCents) || 0);
     if (String(line.status || 'pending') !== 'pending' || line.matchedTransactionId || !amount) { skipped++; continue; }
+    const currency = normCurrency(line.currency) || normCurrency(accountCurrencies.get(String(line.accountId || '')));
+    if (!currency) { skipped++; continue; }
     const wanted = Math.abs(amount);
-    const candidates = (amount > 0 ? openInvoices : openBills).filter(row => row.outstandingCents === wanted);
+    const candidates = (amount > 0 ? openInvoices : openBills).filter(row => row.outstandingCents === wanted && normCurrency(row.currency) === currency);
     if (!candidates.length) { skipped++; continue; }
     proposals.push({ recordId: line.id, title: `Bank line ${line.date || ''} ${line.description || line.id}`.trim() });
   }
   proposals.sort((a, b) => a.recordId.localeCompare(b.recordId));
-  return { proposals, skipped };
+  return { proposals, skipped, truncated: lineRead.capped || invoiceRead.capped || billRead.capped };
 }
 async function receipts(db: Firestore, workspace: WorkspaceRow, _today: string) {
   const found = await db.readRows<{ id: string; name: string | null }>(
@@ -121,7 +148,7 @@ async function receipts(db: Firestore, workspace: WorkspaceRow, _today: string) 
       order by id asc limit $2`,
     [workspace.id, CAP],
   );
-  return { proposals: found.map(row => ({ recordId: row.id, title: row.name || `Receipt ${row.id}` })), skipped: 0 };
+  return { proposals: found.map(row => ({ recordId: row.id, title: row.name || `Receipt ${row.id}` })), skipped: 0, truncated: found.length >= CAP };
 }
 function stepDue(step: { frequency?: string }, month: string, start: number): boolean {
   if (step.frequency === 'monthly') return true;
@@ -132,12 +159,12 @@ async function monthEnd(_db: Firestore, workspace: WorkspaceRow, today: string) 
   const last = new Date(Date.parse(`${today.slice(0, 7)}-01T00:00:00.000Z`) - 86_400_000);
   const lastDay = ymd(last);
   const month = lastDay.slice(0, 7);
-  if (String(workspace.lockDate || workspace.lockedUntilDate || '') >= lastDay) return { proposals: [], skipped: 1 };
+  if (String(workspace.lockDate || workspace.lockedUntilDate || '') >= lastDay) return { proposals: [], skipped: 1, truncated: false };
   const proposals: Proposal[] = [{ recordId: `${workspace.id}:${month}`, title: `Close ${month}` }];
   for (const step of workspace.closeSteps || []) {
     if (stepDue(step, month, Number(workspace.fiscalYearStartMonth) || 1)) proposals.push({ recordId: step.id, title: step.title });
   }
-  return { proposals, skipped: 0 };
+  return { proposals, skipped: 0, truncated: false };
 }
 export async function runDailyUtilityBillsWorkflow(db: Firestore = getDb(), options: { today?: string } = {}) {
   return runJob(db, 'utilityBills', options, utilityBills);
