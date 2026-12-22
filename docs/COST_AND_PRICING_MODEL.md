@@ -24,7 +24,7 @@ These are measured **fixture-run endpoint costs** on a small saved test set. The
 | Model turns per workspace per month | 25 / 200 / 1000 (low / normal / heavy) | Illustrative sensitivity levels, not observed customer use or an allowance |
 | Seat-workspace assignments per workspace | free 1, growth 2, pro 5, enterprise 10 | Illustrative, not distinct people (one person can belong to several books) |
 | Paid mix and free-to-paid mix | 60% Growth / 30% Pro / 10% Enterprise; 4 Free books per paying account | Illustrative; owner must confirm actual mix |
-| Baseline plan prices | free $0, growth $29, pro $99, enterprise $299 | Current code baseline (current baseline $0/$29/$99/$299 and 250/5,000/25,000/125,000 credits, not an approved rate card) |
+| Baseline plan prices | free $0, growth $29, pro $99, enterprise $299 | Owner's final table, 22 Dec (250/5,000/25,000/75,000 credits a month) |
 | Credit markup | 20% on provider cost | Current default in the credits model; not a payment or price decision |
 | Non-AI direct costs (database, compute, storage, realtime, bandwidth, backups, email, banking, support, subscription fees) | unknown (null) | No verified provider invoices or hosted measurements were available. Unknown is never treated as zero. |
 | Payment processing exposure (CR-D1) | unknown (null), reported separately | Fee payer, rates, refunds/disputes and ACH economics are not verified; it is not part of ordinary accounting margin. |
