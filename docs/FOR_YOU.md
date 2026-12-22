@@ -38,6 +38,22 @@ safe to run twice.
 
 - [ ] Apply it. Until then, "Prepare bills" in the Vault only shows an error and changes nothing.
 
+## 22 Dec — #1523 (connecting an outside assistant): migration to apply, and one thing to hold
+
+`supabase/migrations/20261222190000_agent_grants.sql` merged with #1523. AI #1 had no database connection in that
+session, so it is **not applied**. It adds new private tables, changes no existing data and is safe to run twice.
+
+- [ ] Apply it. Until then, no outside app can connect.
+
+**Hold: do not connect a real app (Claude, ChatGPT or another) to real books yet.** The review of what may be sent
+to an outside app is not done (#1470 C05), and only our own test apps have been tried.
+
+What is in place now, and you can change:
+- A new connection starts read-only. Sending documents and drafting bills need their own tick from the owner.
+- Any plan can connect an app. No plan is required or charged.
+- Books that require two-step sign-in refuse drafts from an app.
+- An app can never approve, post, pay or delete. A signed-in person accepts each draft.
+
 ## 22 Dec — Who is LedgerFlow for first?
 
 You said the plan must not be limited to one example. The plan now says any trade (`PLAN.md` §18).
