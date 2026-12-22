@@ -23,6 +23,20 @@ into a single closed company or location.
 
 - [ ] Apply it, or confirm it is already in the live migration history. Default until then: treated as **not applied**.
 
+## 22 Dec — #1511 (who may edit budgets): migration to apply
+
+`supabase/migrations/20261222100000_workspace_budget_editors.sql` merged with #1511. AI #1 had no database connection in
+that session, so it is **not applied**. It only tells the database about the new setting and changes no data.
+
+- [ ] Apply it. Until then, leave "Who can edit budgets" on "Only owners".
+
+## 22 Dec — Who is LedgerFlow for first?
+
+You said the plan must not be limited to one example. The plan now says any trade (`PLAN.md` §18).
+
+**Default: small groups of any trade,** meaning one owner or bookkeeper with several companies, branches, projects or
+funds. The other choices are single small businesses first, or accounting firms first.
+
 ## 21 Dec — Field-encryption key: temporary key set (replace it later)
 
 `FIELD_ENCRYPTION_KEY` was missing on Vercel, so field encryption (bank tokens, app logins, webhook
@@ -37,18 +51,12 @@ history, so it is temporary. Nothing was encrypted at the time (0 bank/app conne
 - Never delete this variable once data is encrypted. `SYSTEM_SALT` and `INVITE_SECRET` stay as they are
   (your decision, 21 Dec: you are the only Vercel team member).
 
-## 17 Dec — Budgets (#1392): are the two rules it added what you want?
+## 17 Dec — Budgets (#1392): should "block" stop everything?
 
-#1392 was merged on 17 Dec although this file said it would wait for your answer (AI #1's mistake). Live now:
+When a budget is set to "block", it stops everything that goes over, including depreciation, bank lines, bills and
+recurring entries. The normal setting is "warn", which stops nothing.
 
-- **Only owners can save or delete a budget.** Before, accountants and bookkeepers could too.
-  An owner cannot allow anyone else today; the only way is to make that person an owner, which gives them everything.
-  The budget screen still shows accountants and bookkeepers the add and edit buttons, and the server then refuses them
-  (`BudgetManager.tsx:68` against `commands/budgets.ts`). That is a bug, to fix together with your answer.
-- **"Block" stops everything that goes over budget,** including depreciation, bank lines, bills and recurring entries.
-  The normal setting is "warn", which stops nothing.
-
-**Default: left as merged.** AI #1 suggests a setting where the owner picks who may edit budgets. Say "budget setting yes", "budgets as before" (accountants and bookkeepers too), or "budgets warn on depreciation and payroll".
+**Default: left as it is.** Say "budgets warn on depreciation and recurring" to let those through with a warning.
 
 ## #1423: two pricing questions left
 
@@ -69,10 +77,6 @@ When a business passes its plan's monthly online payment volume, should LedgerFl
 **The Google Drive backup works:** the encrypted backup you started on 22 Dec at 02:01 UTC succeeded, and the nightly schedule is on. The first automatic run had not happened yet at 05:07 UTC (GitHub often starts these jobs hours late). A failed run e-mails you.
 
 **`SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` are not set,** so two other nightly checks are red without checking anything: "Backup verification", which only looks at Supabase's own backups (S-19), and the check that live database changes match the code (#1419). Not urgent. Create a token at supabase.com → Account → Access Tokens, then add both in GitHub → Settings → Secrets and variables → Actions. The second is the project's reference ID (Supabase → Project Settings → General). Never paste the token in a chat.
-
-## 22 Dec — One backup restore drill (needs you)
-
-The encrypted Google Drive backup works ([run 50950009440](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50950009440)), but nobody has restored one. It needs your offline private key: `docs/runbooks/drive-backup.md`. Until then the backup gate for first testers stays NOT CERTIFIED.
 
 ## Before inviting testers — a few minutes on the live site (needs you)
 

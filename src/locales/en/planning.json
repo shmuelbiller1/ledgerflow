@@ -1,0 +1,7 @@
+{
+  "budgetEditors.label": "Who can edit budgets",
+  "budgetEditors.owners": "Only owners (default)",
+  "budgetEditors.bookkeepers": "Owners, accountants and bookkeepers",
+  "budgetEditors.saved": "Saved who can edit budgets",
+  "budgetEditors.ownersChange": "Only owners change this."
+}

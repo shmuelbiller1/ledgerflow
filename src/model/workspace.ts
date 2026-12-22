@@ -82,6 +82,8 @@ export interface Workspace {
   alerts?: AlertSettings;
   /** EG-4: a posting over a budget: 'warn' (default) posts and says so, 'block' refuses it, 'off' checks nothing. Owners change it (server only). */
   budgetControl?: 'off' | 'warn' | 'block';
+  /** Who may edit budgets: 'owners' (default), or 'bookkeepers' for owners, accountants and bookkeepers. Owners change it (server only). */
+  budgetEditors?: 'owners' | 'bookkeepers';
   /** What the alerts already told (written by the server only). */
   alertsSent?: AlertsSent;
   /** U-10: pay runs prepared by others wait for an owner's approval (set by owners, through the server). */

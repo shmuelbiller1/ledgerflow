@@ -847,7 +847,7 @@ Default until then: I don't start INT-1.
 
 - **The nightly backup check now goes red until you add the token.** It used to pass with a warning, so it checked nothing. Add the `SUPABASE_ACCESS_TOKEN` secret in GitHub (repository Settings → Secrets and variables → Actions). Steps: `docs/runbooks/backup-verification.md`. A red scheduled run e-mails you; that e-mail is the alert.
 - **DEF-067, live database vs the migration files (4 Dec, decide when convenient):** CI now fails if a migration that already ran is edited (fingerprints). Comparing the *live* database's structure to the files automatically would need a **read-only** database login stored in GitHub. Default: not set up (no database password in GitHub, same reasoning as the Drive backup). Say "def067 live" if you want it later, e.g. once on Supabase Pro.
-- **Encrypted Google Drive backup (#1487, #1501–#1503, merged 22 Dec): set up and working by hand.** The first real backup to Google Drive passed on 22 Dec ([run 50950009440](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50950009440)). A nightly job is scheduled for 02:41 UTC; no scheduled run had been recorded when this was checked on 22 Dec. **Still needed from you:** one restore drill with your offline private key (`docs/runbooks/drive-backup.md`). Until a restore is recorded, the first-testers backup gate stays NOT CERTIFIED. Never paste any of these secrets in chat.
+- **Encrypted Google Drive backup (#1487, #1501–#1503, merged 22 Dec): set up and working by hand.** The first real backup to Google Drive passed on 22 Dec ([run 50950009440](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50950009440)). A nightly job is scheduled for 02:41 UTC; no scheduled run had been recorded when this was checked on 22 Dec. **Restore tested by the owner (reported 22 Dec): it worked both ways,** directly through GitHub and from the Drive files with the offline private key. This is the owner's report; no restore run or JSON report is stored in this repository, so the technical certification in `docs/runbooks/drive-backup.md` still needs that report attached. Never paste any of these secrets in chat.
 - **"sec11 plan": the Supabase Free plan has no backups at all.**
   - Pro keeps 7 days of nightly backups.
   - Point-in-time recovery is a paid add-on, about $100 a month per 7 days kept.
@@ -1983,3 +1983,10 @@ You proposed one table on 17 Dec (in [#1423](https://github.com/shmuelbiller1/le
 | AI credits a month, Enterprise | 75,000 | 125,000 |
 
 **Default: nothing changes, and #1473 (which starts enforcing the limits) waits,** because it would enforce the older numbers. Say "plan table yes" to use yours. The credit packs ($10 to $100, Pro and Enterprise only) are already decided.
+
+<!-- done item -->
+**Done (owner, 22 Dec: "Budget setting yes"; built in #1511, 3077de510).** 17 Dec — Budgets (#1392): who may edit budgets
+
+An owner now chooses on the Budgets screen: only owners (the default), or accountants and bookkeepers too. Viewers never
+edit. People who may not edit no longer see the add and edit buttons. The question about "block" is still in
+[`FOR_YOU.md`](../FOR_YOU.md).

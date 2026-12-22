@@ -244,6 +244,7 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'workspace.branding',
   'workspace.brandingprofiles',
   'workspace.budgetcontrol',
+  'workspace.budgeteditors',
   'workspace.canceldeletion',
   'workspace.create',
   'workspace.dimensionaxes',

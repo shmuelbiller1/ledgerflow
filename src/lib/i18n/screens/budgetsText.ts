@@ -2,7 +2,7 @@ import { screenTextPart } from '../screenTextPart';
 
 /** G-6: the Budgets screen. */
 export const BUDGETS_TEXT = screenTextPart('planning', [
-  { key: 'budgets.viewersCannot', en: 'Viewers cannot change budgets', he: 'צופים לא יכולים לשנות תקציבים' },
+  { key: 'budgets.cannotEdit', en: 'Only owners, or people an owner allows, can change budgets', he: 'רק בעלים, או מי שבעלים הרשו לו, יכולים לשנות תקציבים' },
   { key: 'budgets.noWorkspace', en: 'Workspace context missing', he: 'סביבת העבודה חסרה' },
   { key: 'budgets.updated', en: 'Objective Updated', he: 'היעד עודכן' },
   { key: 'budgets.saved', en: 'Objective Synchronized', he: 'היעד נשמר' },
