@@ -118,15 +118,15 @@ describe('#1316 L2: a validly signed body replayed with a new header id is the s
     seedWorkspace(db);
     const secret = 'whsec_generic_1234567890';
     const conn = await upsertIntegrationConnection(db as unknown as Firestore, {
-      workspaceId, provider: 'stripe', displayName: 'Stripe', status: 'connected', credentials: { webhookSecret: secret }, actorUid: owner.uid,
+      workspaceId, provider: 'custom', displayName: 'Stripe', status: 'connected', credentials: { webhookSecret: secret }, actorUid: owner.uid,
     });
     let runs = 0;
-    const unregister = registerInboundWebhookProcessor('stripe', async () => { runs += 1; });
+    const unregister = registerInboundWebhookProcessor('custom', async () => { runs += 1; });
     try {
       const rawBody = Buffer.from(JSON.stringify({ type: 'payout.paid', data: { amount: 100 } }), 'utf8');
       const ts = Math.floor(now.getTime() / 1000);
       const send = (headerId: string) => handleInboundProviderWebhook({
-        db: db as unknown as Firestore, provider: 'stripe', connectionId: conn.id, rawBody,
+        db: db as unknown as Firestore, provider: 'custom', connectionId: conn.id, rawBody,
         headers: { 'x-webhook-timestamp': String(ts), 'x-webhook-signature': signInboundWebhookPayload(secret, rawBody, ts), 'x-webhook-id': headerId },
         now: () => now,
       });

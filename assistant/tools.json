@@ -2505,7 +2505,7 @@
     },
     {
       "name": "propose_billing_recordcompute",
-      "description": "Propose billing.recordcompute for review; never apply it to the live books. Record usage for one already completed computation; do not use this to call an AI provider, change the plan, or post a ledger entry.\nExample input: {\"algorithmName\":\"LABEL_SUGGESTIONS\",\"complexityFormat\":\"O(n)\",\"weightScore\":25,\"executionTimeMs\":80}\nNOT_A_MEMBER: The caller does not belong to the target workspace. Use a workspace you belong to.\nINVALID_INPUT: The computation has no name or a usage number is malformed. Supply the computation name and measured weight and time.",
+      "description": "Propose billing.recordcompute for review; never apply it to the live books. Record usage for one already completed computation; do not use this to call an AI provider, change the plan, or post a ledger entry.\nExample input: {\"algorithmName\":\"LABEL_SUGGESTIONS\",\"complexityFormat\":\"O(n)\",\"weightScore\":25,\"executionTimeMs\":80}\nNOT_A_MEMBER: The caller does not belong to the target workspace. Use a workspace you belong to.\nROLE_REQUIRED: The caller can only view the workspace. Ask a workspace writer to run it.\nINVALID_INPUT: The computation has no name or a usage number is malformed. Supply the computation name and measured weight and time.",
       "parametersJsonSchema": {
         "type": "object",
         "properties": {

@@ -4,7 +4,8 @@ import { resolveEffectiveEntitlement } from '../../lib/entitlements';
 import { workspaceGrantState, workspaceOwnerUids } from '../services/platformGrantService';
 import express from "express";
 import { getDb, validateWorkspaceMember, FieldValue } from "../db/firestore.ts";
-import { checkoutIdempotencyKey, checkoutSessionClaimId, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight } from "../services/stripeService.ts";
+import { checkoutIdempotencyKey, checkoutSessionClaimId, checkoutParamsFingerprint, getStripe, isIdempotencyInFlight, stripeId } from "../services/stripeService.ts";
+import { refundSecondSubscription, stillCharging } from "../services/secondSubscription.ts";
 import { getTrustedAppUrl } from "../utils/urlHelper.ts";
 import { roleInWorkspace } from "../middleware/requireLedgerWriter.ts";
 import { getShardedCounterValue } from "../services/shardedCounterService.ts";
@@ -154,9 +155,13 @@ billingRouter.post("/verify-session", async (req: express.Request, res: express.
       // confirms, and a failure between claim and grant cannot leave a claim with nothing granted.
       const targetPlan = planFor(session.metadata?.plan).id;
       const creditsToGrant = targetPlan === 'enterprise' ? 10000000 : 1000000;
-      const alreadyClaimed = await db.runTransaction(async (t) => {
+      const incoming = stripeId(session.subscription);
+      const grant = (replaces?: string) => db.runTransaction(async (t): Promise<{ claimed?: boolean; held?: string; second?: boolean }> => {
         const claimRef = db.collection('stripeProcessedEvents').doc(checkoutSessionClaimId(session.id));
-        if ((await t.get(claimRef)).exists) return true;
+        const claim = await t.get(claimRef);
+        if (claim.exists) return claim.data()?.second ? { second: true } : { claimed: true };
+        const current = (await t.get(db.collection("workspaces").doc(workspaceId))).data()?.stripeSubscriptionId;
+        if (current && incoming && current !== incoming && current !== replaces) return { held: String(current) };
         t.set(claimRef, { sessionId: session.id, workspaceId, source: 'verify-session', claimedAt: FieldValue.serverTimestamp() });
         t.set(db.collection("workspaces").doc(workspaceId), {
           plan: targetPlan,
@@ -167,10 +172,23 @@ billingRouter.post("/verify-session", async (req: express.Request, res: express.
           stripeSubscriptionId: session.subscription || null,
           lastUpgradedAt: new Date().toISOString()
         }, { merge: true });
-        return false;
+        return {};
       });
 
-      if (alreadyClaimed) {
+      let outcome = await grant();
+      if (outcome.held) {
+        outcome = (await stillCharging(stripe, outcome.held)) ? { second: true } : await grant(outcome.held);
+        if (outcome.held) throw new Error('The plan changed while this checkout was processed');
+      }
+      // #1513 LB-05: the second of two checkouts grants nothing and is paid back
+      if (outcome.second) {
+        const refunded = await refundSecondSubscription(db, stripe, session, workspaceId);
+        return res.status(409).json(refunded
+          ? { status: "error", code: "SECOND_SUBSCRIPTION_REFUNDED", message: "This workspace already pays for a plan, so this second payment was refunded. Your plan did not change." }
+          : { status: "error", code: "CHECKOUT_TOO_OLD", message: "This checkout is old and your workspace already pays for a plan. Nothing changed." });
+      }
+
+      if (outcome.claimed) {
         return res.json({ status: "success", plan: targetPlan, message: "Session already verified" });
       }
 
