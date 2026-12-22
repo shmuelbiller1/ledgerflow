@@ -44,9 +44,11 @@ describe('i18n:convert — the pieces', () => {
 
 describe('i18n:convert — a language choice', () => {
   const component = `import React from 'react';
+import { useUIStore } from '../../stores/useUIStore';
 
 /** A panel. */
-export function Panel({ language }: { language: 'en' | 'he' }) {
+export function Panel() {
+  const language = useUIStore(s => s.language);
   const heading = language === 'he' ? 'שלום' : 'Hello';
   return <h2>{heading}</h2>;
 }
@@ -85,7 +87,8 @@ export function Panel({ language }: { language: 'en' | 'he' }) {
   test('a choice inside an inner arrow gets the hook at the component top, once', () => {
     const source = `import React from 'react';
 
-export function Panel({ language }: { language: 'en' | 'he' }) {
+export function Panel() {
+  const language = useUIStore(s => s.language);
   const nameOf = (uid?: string | null): string => {
     if (!uid) return language === 'he' ? 'מישהו' : 'someone';
     return uid;
@@ -103,7 +106,8 @@ export function Panel({ language }: { language: 'en' | 'he' }) {
   });
 
   test('a language flag the move leaves unused is reported, not silently left behind', () => {
-    const source = `export function Panel({ language }: { language: 'en' | 'he' }) {
+    const source = `export function Panel() {
+  const language = useUIStore(s => s.language);
   const he = language === 'he';
   return <p>{he ? 'הערה' : 'Note'}</p>;
 }
@@ -128,8 +132,8 @@ export function Panel({ language }: { language: 'en' | 'he' }) {
   test('a plain module gets `const t = <area>.t` after its imports, and the choice is rewired', () => {
     const module = `const labels = { rtl: true };
 
-export function title(language: 'en' | 'he') {
-  return language === 'he' ? 'דוחות' : 'Reports';
+export function title() {
+  return getLanguage() === 'he' ? 'דוחות' : 'Reports';
 }
 `;
     withTree({ 'src/lib/thing.ts': module }, dir => {
@@ -159,6 +163,52 @@ describe('i18n:convert — what it refuses to guess', () => {
     });
   });
 
+  test('a helper that is handed the language is listed, not rewired (the letter keeps the caller\'s language)', () => {
+    const source = `export function reminderDraft(amountText: string, language: 'en' | 'he') {
+  const missing = language === 'he' ? 'לא נרשם' : 'not recorded';
+  return \`\${missing}: \${amountText}\`;
+}
+`;
+    withTree({ 'src/lib/tax/certificateReminder.ts': source }, dir => {
+      const report = convertFolder({ rootDir: dir, folder: 'src/lib/tax' });
+      assert.equal(report.rows.length, 0, 'no row: the wording would otherwise move without its wiring');
+      const reasons = report.unsure.map(entry => entry.reason).join(' ');
+      assert.match(reasons, /`language` is a parameter — the caller picks the language/);
+      assert.equal(read(dir, 'src/lib/tax/certificateReminder.ts'), source, 'byte for byte the same file');
+    });
+  });
+
+  test('a screen given its language as a prop is listed, not rewired', () => {
+    const source = `export function Panel({ language }: { language: 'en' | 'he' }) {
+  return <p>{language === 'he' ? 'שלום' : 'Hello'}</p>;
+}
+`;
+    withTree({ 'src/components/demo/Panel.tsx': source }, dir => {
+      const report = convertFolder({ rootDir: dir, folder: 'src/components/demo' });
+      assert.equal(report.rows.length, 0);
+      assert.match(report.unsure.map(entry => entry.reason).join(' '), /`language` is a parameter/);
+      assert.equal(read(dir, 'src/components/demo/Panel.tsx'), source);
+    });
+  });
+
+  test('the same English with a different Hebrew is two rows, not one overwriting the other', () => {
+    const source = `export function Panel() {
+  const language = useUIStore(s => s.language);
+  return <p>{language === 'he' ? 'שמור' : 'Save'} / {language === 'he' ? 'שמירה' : 'Save'}</p>;
+}
+`;
+    withTree({ 'src/components/demo/Panel.tsx': source }, dir => {
+      const report = convertFolder({ rootDir: dir, folder: 'src/components/demo' });
+      assert.deepEqual(report.rows.map(row => row.he).sort(), ['שמור', 'שמירה'].sort());
+      assert.equal(new Set(report.rows.map(row => row.id)).size, 2, 'two IDs, so neither wording is lost');
+      assert.deepEqual(readAreaFile(dir, 'he', 'demo'), { save: 'שמור', 'save-2': 'שמירה' });
+      assert.deepEqual(readAreaFile(dir, 'en', 'demo'), { save: 'Save', 'save-2': 'Save' });
+      const after = read(dir, 'src/components/demo/Panel.tsx');
+      assert.match(after, /t\('save'\)/);
+      assert.match(after, /t\('save-2'\)/);
+    });
+  });
+
   test('an English/Hebrew pair with no key is listed, not changed', () => {
     const source = `export const LABELS = [
   { en: 'Cash', he: 'מזומן' },
@@ -177,7 +227,8 @@ describe('i18n:convert — what it refuses to guess', () => {
 
 const t = legacy;
 
-export function Panel({ language }: { language: 'en' | 'he' }) {
+export function Panel() {
+  const language = useUIStore(s => s.language);
   return <p>{language === 'he' ? 'שלום' : 'Hello'}</p>;
 }
 `;

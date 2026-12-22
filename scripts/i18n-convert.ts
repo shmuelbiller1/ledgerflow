@@ -121,6 +121,82 @@ function isHebrewChoice(condition: string): boolean {
   return /(===|==)\s*['"]he['"]|['"]he['"]\s*(===|==)|\bhe\b|\bishe\b|\bhebrew\b/i.test(condition);
 }
 
+/**
+ * The expressions that read the language the app is *showing* — the one `t(id)` will read.
+ *
+ * Anything else counts as somebody else's language and is left for a person: a helper handed a
+ * language (`reminderDraft(..., 'he')`) or a screen given one as a prop means the caller chose it, so
+ * turning the choice into `t(id)` would print the app's language where the caller's was meant. That
+ * is a silent behaviour change, which is exactly what this script must not make.
+ */
+const APP_LANGUAGE_SOURCE =
+  /\buseUIStore\b|\buseLanguage\s*\(|\bgetLanguage\s*\(|\bgetActiveLanguage\s*\(|\bcurrentLanguage\b|\bactiveLanguage\b|\bdocumentLanguage\b|\bi18n\.(?:language|resolvedLanguage)\b|\bdocumentElement\.lang\b/;
+
+interface LanguageOrigin {
+  ok: boolean;
+  reason?: string;
+}
+
+const NOT_A_BINDING = new Set([
+  'true', 'false', 'null', 'undefined', 'typeof', 'in', 'of', 'new', 'void', 'this', 'as', 'const', 'let', 'var',
+]);
+
+function identifiersIn(text: string): string[] {
+  // the words inside quotes are the two texts, not a name to follow (`language === 'he'` follows `language`)
+  const unquoted = text.replace(/'[^']*'|"[^"]*"|`[^`]*`/g, "''");
+  return (unquoted.match(/[A-Za-z_$][\w$]*/g) ?? []).filter(word => !NOT_A_BINDING.has(word));
+}
+
+function bindingsIn(name: ts.BindingName): string[] {
+  if (ts.isIdentifier(name)) return [name.text];
+  return name.elements.flatMap(element => (ts.isBindingElement(element) ? bindingsIn(element.name) : []));
+}
+
+/** Every place the file binds `name`, as a parameter (whoever calls chose it) or as a variable. */
+function declarationsOf(parsed: ts.SourceFile, name: string): { asParameter: boolean; initializer?: string }[] {
+  const found: { asParameter: boolean; initializer?: string }[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isParameter(node) && bindingsIn(node.name).includes(name)) found.push({ asParameter: true });
+    if (ts.isVariableDeclaration(node) && bindingsIn(node.name).includes(name)) {
+      found.push({ asParameter: false, initializer: node.initializer?.getText(parsed) });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(parsed);
+  return found;
+}
+
+/**
+ * Whether a choice's condition reads the app's language, following one `const he = language === 'he'`
+ * back to where `language` itself comes from.
+ */
+function languageOrigin(condition: string, parsed: ts.SourceFile, depth = 0): LanguageOrigin {
+  if (APP_LANGUAGE_SOURCE.test(condition)) return { ok: true };
+  if (depth > 3) return { ok: false, reason: `the language comes from \`${condition}\`` };
+  const reasons: string[] = [];
+  for (const name of identifiersIn(condition)) {
+    const declarations = declarationsOf(parsed, name);
+    if (declarations.length === 0) {
+      reasons.push(`\`${name}\` is not declared in this file`);
+      continue;
+    }
+    if (declarations.some(declaration => declaration.asParameter)) {
+      reasons.push(`\`${name}\` is a parameter — the caller picks the language`);
+      continue;
+    }
+    const withValue = declarations.find(declaration => declaration.initializer);
+    if (!withValue?.initializer) {
+      reasons.push(`\`${name}\` has no value to read here`);
+      continue;
+    }
+    if (APP_LANGUAGE_SOURCE.test(withValue.initializer)) return { ok: true };
+    const inner = languageOrigin(withValue.initializer, parsed, depth + 1);
+    if (inner.ok) return { ok: true };
+    reasons.push(inner.reason ?? `the language comes from \`${withValue.initializer}\``);
+  }
+  return { ok: false, reason: reasons[0] ?? `the language comes from \`${condition}\`` };
+}
+
 function propertyName(node: ts.ObjectLiteralElementLike): string | undefined {
   if (!ts.isPropertyAssignment(node)) return undefined;
   if (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) return node.name.text;
@@ -169,7 +245,15 @@ function scanFile(rootDir: string, file: string): FileScan {
         if (isHebrewChoice(node.condition.getText(parsed))) {
           const en = hasHebrew(whenTrue) ? whenFalse : whenTrue;
           const he = hasHebrew(whenTrue) ? whenTrue : whenFalse;
-          pairs.push({ kind: 'choice', node, en, he });
+          const origin = languageOrigin(node.condition.getText(parsed), parsed);
+          if (origin.ok) pairs.push({ kind: 'choice', node, en, he });
+          else {
+            unsure.push({
+              file: relative,
+              line: lineOf(node),
+              reason: `one side is Hebrew and one is English and the choice is a language choice, but ${origin.reason}, so \`t()\` would read the app's language instead of the one the caller asked for — left alone`,
+            });
+          }
         } else {
           unsure.push({
             file: relative,
@@ -367,7 +451,9 @@ export function convertFolder(options: ConvertOptions): ConvertReport {
     // choice gets a readable ID from its English.
     const base = key ? key.trim() : slugId(pair.en);
     let id = base;
-    for (let n = 2; byId.has(id) && byId.get(id)?.en !== pair.en; n++) id = `${base}-${n}`;
+    // a row is reused only when both texts match: the same English with a different Hebrew wording is a
+    // different row, and reusing the ID would overwrite the first wording instead of keeping both
+    for (let n = 2; byId.has(id) && (byId.get(id)?.en !== pair.en || byId.get(id)?.he !== pair.he); n++) id = `${base}-${n}`;
     const row: ConvertRow = { id, en: pair.en, he: pair.he };
     byPair.set(pairKey, row);
     byId.set(id, row);
