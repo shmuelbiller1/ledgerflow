@@ -5,8 +5,6 @@ import express from 'express';
 import { MAX_VIOLATION_GROUPS, cspViolationSummary, recordCspViolation, resetCspViolations } from '../server/http/cspViolations';
 import { sendError } from '../server/http/serverKit';
 import { pruneRateLimitEntries } from '../server/middleware/sharedRateLimiter';
-import { MemoryDb } from './helpers/commandTestUtils';
-import type { Firestore } from '../server/db/firestore';
 
 test('LB-30: a server fault’s thrown wording is not sent; a refusal’s details still are', () => {
   const sent: Array<Record<string, unknown>> = [];
@@ -27,11 +25,19 @@ test('LB-32: one-off junk does not keep a later real violation out', () => {
   resetCspViolations();
 });
 
-test('LB-33: rate-limit counters are removed once their window is long past', async () => {
-  const db = new MemoryDb();
+const url = process.env.LF_TEST_DATABASE_URL;
+
+test('LB-33: rate-limit counters are removed once their window is long past', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, async () => {
+  process.env.DATABASE_URL = url;
+  const { getDb } = await import('../server/db/firestore');
+  const db = getDb();
   const now = Date.parse('2026-12-22T00:00:00Z');
-  db.seed('rateLimitEntries/old', { windowStart: now - 8 * 86_400_000, count: 1 });
-  db.seed('rateLimitEntries/live', { windowStart: now - 3_600_000, count: 1 });
-  assert.equal(await pruneRateLimitEntries(db as unknown as Firestore, now), 1);
-  assert.equal((await db.collection('rateLimitEntries').doc('live').get()).exists, true);
+  const old = db.collection('rateLimitEntries').doc(`rl_old_${process.pid}`);
+  const live = db.collection('rateLimitEntries').doc(`rl_live_${process.pid}`);
+  await old.set({ keyHash: 'a', windowStart: now - 8 * 86_400_000, count: 1, workspaceId: '' });
+  await live.set({ keyHash: 'b', windowStart: now - 3_600_000, count: 1, workspaceId: '' });
+  assert.ok(await pruneRateLimitEntries(db, now) >= 1);
+  assert.equal((await old.get()).exists, false);
+  assert.equal((await live.get()).exists, true);
+  await live.delete();
 });
