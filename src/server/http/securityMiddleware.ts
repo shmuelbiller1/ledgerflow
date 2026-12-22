@@ -89,7 +89,6 @@ export function applySecurityMiddleware(app: express.Express, isAllowedOrigin: (
   app.use(notConfiguredGuard());
 }
 
-/** F-29: 503 SERVER_NOT_CONFIGURED for every /api call while startup found required settings missing. */
 /** LB-30: a 5xx answer's `details` text is the thrown message: it goes to the log, never to the caller. */
 export const withoutServerFaultDetails: express.RequestHandler = (_req, res, next) => {
   const json = res.json.bind(res);
@@ -102,6 +101,7 @@ export const withoutServerFaultDetails: express.RequestHandler = (_req, res, nex
   next();
 };
 
+/** F-29: 503 SERVER_NOT_CONFIGURED for every /api call while startup found required settings missing. */
 export function notConfiguredGuard(problems: () => readonly string[] = getStartupProblems): express.RequestHandler {
   return (req, res, next) => {
     const missing = problems();

@@ -1,8 +1,8 @@
 /**
- * SEC-13 Slice (l) — Outbound Call Candidates (100 surfaces) & SQL Function Definitions (92 surfaces)
+ * SEC-13 Slice (l) — Outbound Call Candidates (101 surfaces) & SQL Function Definitions (92 surfaces)
  *
  * Covers the remaining two non-route/non-mount trust-boundary kinds in `docs/security/authz-inventory.json`:
- *   1. `outbound-call-candidate` (100 surfaces across 41 files):
+ *   1. `outbound-call-candidate` (101 surfaces across 41 files):
  *      - Pinned per-file counts across browser (`fetchWithTimeout`, `runCommand`, `errorTracker`,
  *        `documentDownloads`, `auth.ts`, `client.ts`, UI components) and server (`safeFetch` callers,
  *        Stripe/Plaid/Gemini/JOSE SDK sites).
@@ -74,7 +74,6 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/routes/billingRoutes.ts': 3,
   'src/server/routes/externalDataRoutes.ts': 1,
   'src/server/routes/incomingEventRoutes.ts': 1,
-  'src/server/routes/paymentRoutes.ts': 1,
   'src/server/routes/plaidRoutes.ts': 5,
   'src/server/routes/plaidWebhookRoutes.ts': 4,
   'src/server/routes/publicInvoiceRoutes.ts': 1,
@@ -87,6 +86,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/services/assistantTurnHandler.ts': 1,
   'src/server/services/freeFxRates.ts': 2,
   'src/server/services/mailer.ts': 3,
+  'src/server/services/payoutTransferService.ts': 2,
   'src/server/services/receiptOcr.ts': 1,
   'src/server/services/subscriptionLifecycleService.ts': 1,
   'src/server/services/usTaxLive.ts': 1,
@@ -106,7 +106,7 @@ const NON_NETWORK_LOCAL_AST_CANDIDATES = new Set([
   'outbound-call-candidate:src/server/routes/stripeWebhookRoutes.ts:stripe.webhooks.constructEvent#1',
 ]);
 
-describe('SEC-13(l) Part 1 — All 100 outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
+describe('SEC-13(l) Part 1 — All 101 outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
   let upstreamServer: Server | undefined;
   let upstreamPort = 0;
 
@@ -152,9 +152,9 @@ describe('SEC-13(l) Part 1 — All 100 outbound-call-candidate surfaces & SSRF/e
     }
   });
 
-  test('all 100 outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
+  test('all 101 outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
     const outbound = ALL_SURFACES.filter((entry) => entry.kind === 'outbound-call-candidate');
-    assert.equal(outbound.length, 100, `Expected 100 outbound-call-candidate surfaces, got ${outbound.length}`);
+    assert.equal(outbound.length, 101, `Expected 101 outbound-call-candidate surfaces, got ${outbound.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const entry of outbound) {

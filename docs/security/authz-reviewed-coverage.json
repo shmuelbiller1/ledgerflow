@@ -29201,24 +29201,6 @@
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
-      "id": "outbound-call-candidate:src/server/routes/paymentRoutes.ts:stripe.transfers.create#1",
-      "fingerprint": "ede652ab29b94b8b079de90b11bb6cb4da311765afd265a99749389fd021f767",
-      "policy": "outbound-unreviewed",
-      "details": {
-        "targetExpression": "{ amount: item.amountCents, currency, destination, description: `Vendor payout (${batchId}) to ${item.vendorName}`, metadata: { workspaceId, vendorId: item.vendorId, payoutBatchId: batchId, operationId: item.operationId, // Legacy pending o",
-        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
-      },
-      "tests": [
-        "src/tests/s5-942-payout-run-idempotency.test.ts",
-        "src/tests/payment-route-refusal-status.test.ts",
-        "src/tests/security-sec13l-outbound-and-sql-surfaces.test.ts"
-      ],
-      "assertions": "SEC-13(l)/CR2: the fixed Stripe SDK transfer uses server credentials and the operation idempotency key; the vendor receives the full amount with no collected platform fee, cross-workspace vendors are refused, and legacy pending retries preserve their original metadata version. #1513: the batch id in the parameters is the one the payment was booked with, so a retry sends the same parameters under the same key.",
-      "reviewedAtRevision": "881ede6faadaf6a641442de9a7293edc01bda5cb",
-      "reviewedFingerprint": "ede652ab29b94b8b079de90b11bb6cb4da311765afd265a99749389fd021f767",
-      "reviewedPolicy": "outbound-unreviewed"
-    },
-    {
       "id": "outbound-call-candidate:src/server/routes/plaidRoutes.ts:getPlaidClient().itemPublicTokenExchange#1",
       "fingerprint": "c03bf32b5dfd5edbc1fac04f24b646dabfb05bbf8a69e98fb2000dcebe3197d0",
       "policy": "outbound-unreviewed",
@@ -29781,6 +29763,42 @@
       "reviewedPolicy": "outbound-unreviewed"
     },
     {
+      "id": "outbound-call-candidate:src/server/services/payoutTransferService.ts:stripe.transfers.create#1",
+      "fingerprint": "3b6d2845b4e9fc811b1d18a9def1d602877837ec41f998e7b45b2dc7b3da3182",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "{ amount, currency: String(payment!.currency).toLowerCase(), destination: transfer.destination, description: `Vendor payout (${transfer.batchId}) to ${String(payment!.entityName || '')}`, metadata: { workspaceId: send.workspaceId, vendorId:",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/payout-transfer-outcome.test.ts",
+        "src/tests/payout-transfer-postgres.test.ts",
+        "src/tests/s5-942-payout-run-idempotency.test.ts",
+        "src/tests/payment-route-refusal-status.test.ts"
+      ],
+      "assertions": "SEC-13(l)/CR2, #1513: the fixed Stripe SDK transfer uses server credentials, the stored payment's own amount, currency and destination, and the operation idempotency key; a voided payment sends nothing, the vendor receives the full amount with no collected platform fee, and legacy pending retries keep their original metadata.",
+      "reviewedAtRevision": "2480ac567d5e4902ffab7ffa72d1d3b89310a88a",
+      "reviewedFingerprint": "3b6d2845b4e9fc811b1d18a9def1d602877837ec41f998e7b45b2dc7b3da3182",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/payoutTransferService.ts:stripe.transfers.list#1",
+      "fingerprint": "485c558f4a75481df6c2f7da44d44f2d629ae80aac3abf1d85b66f3f0d2663b6",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "{ destination: transfer.destination, limit: 100, ...created }",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/payout-transfer-outcome.test.ts",
+        "src/tests/payout-transfer-postgres.test.ts"
+      ],
+      "assertions": "#1513: the fixed Stripe SDK read lists transfers to the stored destination only and accepts a row only when both its workspaceId and operationId metadata match the payment; a failed read changes nothing.",
+      "reviewedAtRevision": "2480ac567d5e4902ffab7ffa72d1d3b89310a88a",
+      "reviewedFingerprint": "485c558f4a75481df6c2f7da44d44f2d629ae80aac3abf1d85b66f3f0d2663b6",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
       "id": "outbound-call-candidate:src/server/services/receiptOcr.ts:traced.models.generateContent#1",
       "fingerprint": "e1c64d54724f5ccaa9a58d7d04dd369f50ce012290d41cdf523b69a821a4babf",
       "policy": "outbound-unreviewed",
@@ -30041,6 +30059,25 @@
       "assertions": "SEC-13(j): [registry + cron gate; domain query logic in src/tests/aud05-job-registry.test.ts] background job 'outboxSweep' is registered once in BACKGROUND_JOBS under daily cron; /api/cron/daily enforces timing-safe Bearer CRON_SECRET (401 on missing/wrong secret) and runCron isolates transient job failures without aborting sibling jobs.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
       "reviewedFingerprint": "dd6b85c22ef7915751b3e26c1946e48364ff65a42e805dd8ee968e2bafb9dab3",
+      "reviewedPolicy": "job-privileged"
+    },
+    {
+      "id": "scheduled-job:src/server/jobs/jobRegistry.ts:'payoutSettlement'#1",
+      "fingerprint": "b1e7e6943adc483e35bf5cf0f9aa2518e55f257a5b990d382735021d914580ad",
+      "policy": "job-privileged",
+      "details": {
+        "id": "'payoutSettlement'",
+        "cron": "'daily'",
+        "run": "runDailyPayoutSettlement"
+      },
+      "tests": [
+        "src/tests/aud05-job-registry.test.ts",
+        "src/tests/payout-transfer-outcome.test.ts",
+        "src/tests/payout-transfer-postgres.test.ts"
+      ],
+      "assertions": "#1513: background job 'payoutSettlement' is registered once under the daily cron behind CRON_SECRET; it touches only payouts with no stored transfer id after an hour, stores a transfer the processor has, voids one it does not have as the person who made it, and leaves one it could not ask about.",
+      "reviewedAtRevision": "2480ac567d5e4902ffab7ffa72d1d3b89310a88a",
+      "reviewedFingerprint": "b1e7e6943adc483e35bf5cf0f9aa2518e55f257a5b990d382735021d914580ad",
       "reviewedPolicy": "job-privileged"
     },
     {

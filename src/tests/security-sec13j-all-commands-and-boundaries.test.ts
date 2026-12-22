@@ -437,9 +437,9 @@ describe('SEC-13(j): adjacent SEC-1 trust-boundary surfaces (46 entries + 263 as
     assert.equal(CRON_SCHEDULES.length, 1);
     assert.equal(CRON_SCHEDULES[0].id, 'daily');
     assert.equal(CRON_SCHEDULES[0].path, '/api/cron/daily');
-    // 20: #1335 `platformGrantExpiry` + onboarding emails + #1319 `sellerMetering` + FLO-Q `floQualityRetention` + Section D `backgroundJobs`.
-    assert.equal(BACKGROUND_JOBS.length, 20);
-    assert.equal(jobsFor('daily').length, 20);
+    // 21: #1513 `payoutSettlement` + #1335 `platformGrantExpiry` + onboarding emails + #1319 `sellerMetering` + FLO-Q `floQualityRetention` + Section D `backgroundJobs`.
+    assert.equal(BACKGROUND_JOBS.length, 21);
+    assert.equal(jobsFor('daily').length, 21);
 
     const seenIds = new Set<string>();
     for (const job of BACKGROUND_JOBS) {

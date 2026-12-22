@@ -18,6 +18,7 @@ import { runDailyOnboardingEmails } from '../services/onboardingEmailService';
 import { runDailyFloRetention } from '../services/floRetentionService';
 import { runDailySellerMetering } from '../services/sellerBillingRunService';
 import { runDailyAgentRuns } from '../services/agentRuns';
+import { runDailyPayoutSettlement } from '../services/payoutTransferService';
 import { getDb, type Firestore } from '../db/firestore';
 
 /**
@@ -79,6 +80,8 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
     id: 'outboxSweep', cron: 'daily', run: runDailyOutboxSweep,
     standaloneBootReason: 'queued updates and connected-tool deliveries that were waiting while the server was stopped are retried at once instead of the next morning; each delivery is keyed by event id, so an extra pass cannot duplicate',
   },
+  // a payout whose transfer never answered: its id is stored, or the payment is voided and the bill opens again
+  { id: 'payoutSettlement', cron: 'daily', run: runDailyPayoutSettlement },
   { id: 'integrationSync', cron: 'daily', run: runDailyIntegrationSync },
   { id: 'retention', cron: 'daily', run: runDailyRetention },
   // expiry is enforced live by every gate; this pass ends the row and restores the plan mirror

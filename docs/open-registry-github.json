@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T06:07:27.953Z",
+  "generatedAt": "2026-12-22T06:52:04.641Z",
   "issues": [
     {
       "number": 150,
@@ -942,33 +942,33 @@
         },
         {
           "id": "ANY-1",
-          "checked": false,
-          "text": "ANY-1 (P2) · One Warehouse label, not two. The distributor preset names its `location` label \"Warehouse\" and the distributor group blueprint adds a second label, `warehouse`. Stock follows only `location`. Make the blueprint use `location` (`multiEntityBlueprints.ts`), and leave existing books as they are."
+          "checked": true,
+          "text": "ANY-1 (medium) · One Warehouse label, not two. The distributor preset names its `location` label \"Warehouse\" and the distributor group blueprint adds a second label, `warehouse`. Stock follows only `location`. Make the blueprint use `location` (`multiEntityBlueprints.ts`), and leave existing books as they are. — fixed in #1518 (1a18e6b6f)"
         },
         {
           "id": "ANY-2",
           "checked": false,
-          "text": "ANY-2 (P2) · Suggested labels for the 16 ready-made charts that have none (`businessPresets.ts`), including restaurants, clinics, factories, farms, transport, franchises and holding companies, and an \"Other\" choice where the person names their own labels."
+          "text": "ANY-2 (medium) · Suggested labels for the 16 ready-made charts that have none (`businessPresets.ts`), including restaurants, clinics, factories, farms, transport, franchises and holding companies, and an \"Other\" choice where the person names their own labels."
         },
         {
           "id": "ANY-3",
-          "checked": false,
-          "text": "ANY-3 (P3) · Tools page: match the real business kinds. `ToolsCatalog.tsx` looks for `ecommerce`, `real-estate` and `freelance`, which do not exist."
+          "checked": true,
+          "text": "ANY-3 (low) · Tools page: match the real business kinds. `ToolsCatalog.tsx` looks for `ecommerce`, `real-estate` and `freelance`, which do not exist. — fixed in #1518 (1a18e6b6f)"
         },
         {
           "id": "ANY-4",
           "checked": false,
-          "text": "ANY-4 (P2) · Six test companies from PLAN §18 as sample books with hand-worked figures, taken through setup, import, invoice, bill, bank match, month close and reports."
+          "text": "ANY-4 (medium) · Six test companies from PLAN §18 as sample books with hand-worked figures, taken through setup, import, invoice, bill, bank match, month close and reports."
         },
         {
           "id": "ANY-5",
           "checked": false,
-          "text": "ANY-5 (P2) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`)."
+          "text": "ANY-5 (medium) · Flo's test questions cover them too. Today all 104 are about one small company, with no question about a branch, stock or a group of companies (`scripts/eval/cases.ts`)."
         },
         {
           "id": "ANY-6",
           "checked": false,
-          "text": "ANY-6 (P3) · A guard test that fails when a trade's name appears in posting, permission, limit or price code."
+          "text": "ANY-6 (low) · A guard test that fails when a trade's name appears in posting, permission, limit or price code."
         }
       ]
     },
@@ -2085,37 +2085,37 @@
         {
           "id": "EASY-1",
           "checked": false,
-          "text": "EASY-1 (P2) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only with up and down buttons). A test proves that opening pages does not change the order."
+          "text": "EASY-1 (medium) · Side panel: the easiest order from the start. People can drag pages higher or lower and bookmark them. Pages never reorder, appear or disappear because of use. Bookmarks can be dragged too (today only with up and down buttons). A test proves that opening pages does not change the order."
         },
         {
           "id": "EASY-2",
           "checked": false,
-          "text": "EASY-2 (P3) · A \"Most used\" list, separate from bookmarks. Its own small section, closed by default, with a button to turn it on or off. Counted on the person's own device, per workspace, and only for pages they may open."
+          "text": "EASY-2 (low) · A \"Most used\" list, separate from bookmarks. Its own small section, closed by default, with a button to turn it on or off. Counted on the person's own device, per workspace, and only for pages they may open."
         },
         {
           "id": "EASY-3",
           "checked": false,
-          "text": "EASY-3 (P2) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action."
+          "text": "EASY-3 (medium) · Ask what the person wants to do first (send an invoice, record an expense, import a bank file, bring existing books, set up several companies) and open that exact action."
         },
         {
           "id": "EASY-4",
           "checked": false,
-          "text": "EASY-4 (P2) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more."
+          "text": "EASY-4 (medium) · One setup list that ticks itself from saved data, can be reopened, and does not show owner questions to invited people. It replaces separate guides instead of adding one more."
         },
         {
           "id": "EASY-5",
           "checked": false,
-          "text": "EASY-5 (P2) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected."
+          "text": "EASY-5 (medium) · Hide a choice when there is only one (one company, one bank account, no labels), and show it when a second one exists. Never guess when the books would be affected."
         },
         {
           "id": "EASY-6",
           "checked": false,
-          "text": "EASY-6 (P2) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace."
+          "text": "EASY-6 (medium) · Do not lose work. Unfinished forms, filters and scroll position are still there after going to another page, with one list of unfinished work, kept separate per workspace."
         },
         {
           "id": "EASY-7",
           "checked": false,
-          "text": "EASY-7 (P3) · Bookmark a record, a filtered list or an action such as \"New invoice\", using the existing bookmarks and saved views."
+          "text": "EASY-7 (low) · Bookmark a record, a filtered list or an action such as \"New invoice\", using the existing bookmarks and saved views."
         }
       ]
     },
@@ -2542,9 +2542,8 @@
         },
         {
           "id": "CR-D4",
-          "checked": false,
-          "partial": true,
-          "text": "CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). Align commercial policy with the existing industry-independent coordinate model, rather than treating a property business as the default. — [~] 22 Dec check: decided: direction, prices and credit packs (comments of 17 Dec). Left: the owner's final yes to the 17 Dec table. The code still differs from it: books 1/1/3/50 instead of 2/10/50/250, Enterprise people 1,000 instead of 100, Enterprise AI credits 125,000 ins"
+          "checked": true,
+          "text": "CR-D4 · Plan limits for property and multi-dimension books (owner review, 17 Dec). Align commercial policy with the existing industry-independent coordinate model, rather than treating a property business as the default. — fixed in #1518 (1a18e6b6f): the owner made the table final on 22 Dec and the code matches it."
         },
         {
           "id": "CR9",
@@ -2931,22 +2930,26 @@
         {
           "id": "D02",
           "checked": false,
-          "text": "D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document."
+          "partial": true,
+          "text": "D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail Vault files get a content hash, a version and a source identity. Left: direct uploads, outside assistants, and several files for one bill or several bills in one file."
         },
         {
           "id": "D03",
           "checked": false,
-          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct."
+          "partial": true,
+          "text": "D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct. — partly done in #1504 (5301a6e07): the same file, a changed file and an existing link are recognized. Left: probable matches with existing bills, and similar bills on different labels."
         },
         {
           "id": "D04",
           "checked": false,
-          "text": "D04 Prevent a manual save and an automated proposal from posting the same source twice. Return the original receipt on retry."
+          "partial": true,
+          "text": "D04 Prevent a manual save and an automated proposal from posting the same source twice. Return the original receipt on retry. — partly done in #1504 (5301a6e07): asking twice returns the same run and makes one bill. Left: proof that a bill typed by hand and a prepared bill cannot both be posted from the same file."
         },
         {
           "id": "D05",
           "checked": false,
-          "text": "D05 Prepare bills from authorized Gmail Vault references. Retain existing manual staging and guest behavior."
+          "partial": true,
+          "text": "D05 Prepare bills from authorized Gmail Vault references. Retain existing manual staging and guest behavior. — partly done in #1504 (5301a6e07): draft bills are prepared from Gmail files in the Vault. Left: the drafts are not staged for acceptance (C04, C05), and the retry after a failed link cannot succeed because it reuses the operation id."
         },
         {
           "id": "D06",
@@ -2960,23 +2963,25 @@
         },
         {
           "id": "D08",
-          "checked": false,
-          "text": "D08 Implement one reusable durable job runner using the F-24 design, workspace-scoped storage, access rules and additive migrations."
+          "checked": true,
+          "text": "D08 Implement one reusable durable job runner using the F-24 design, workspace-scoped storage, access rules and additive migrations. — done in #1504 (5301a6e07). The migration `20261222120000_evidence_intake_and_agent_runs.sql` still has to be applied (docs/FOR_YOU.md)."
         },
         {
           "id": "D09",
           "checked": false,
-          "text": "D09 Persist run limits, checkpoints, item versions, idempotency keys, leases, bounded retries and exceptions. Make stale workers harmless."
+          "partial": true,
+          "text": "D09 Persist run limits, checkpoints, item versions, idempotency keys, leases, bounded retries and exceptions. Make stale workers harmless. — partly done in #1504 (5301a6e07): checkpoints, idempotency keys, leases, bounded retries and stopped workers are tested. Left: a retry after the first 45 seconds waits for the daily job, and an early retry can hold up a new run on the same server."
         },
         {
           "id": "D10",
-          "checked": false,
-          "text": "D10 Run independent work past uncertain items. Validate source content and keep provider calls outside database transactions."
+          "checked": true,
+          "text": "D10 Run independent work past uncertain items. Validate source content and keep provider calls outside database transactions. — done in #1504 (5301a6e07): one missing or unclear file does not stop the rest."
         },
         {
           "id": "D11",
           "checked": false,
-          "text": "D11 Expose Run now, progress, pause, resume, stop, budget expiry and actionable failures. Test with the browser closed."
+          "partial": true,
+          "text": "D11 Expose Run now, progress, pause, resume, stop, budget expiry and actionable failures. Test with the browser closed. — partly done in #1504 (5301a6e07): run now, progress, stop, failures, and the browser closed. Left: pause and resume, and budget expiry."
         },
         {
           "id": "D12",
@@ -2986,17 +2991,20 @@
         {
           "id": "D13",
           "checked": false,
-          "text": "D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications."
+          "partial": true,
+          "text": "D13 Schedule opt-in preparation with verified runtime cadence. Integrate recovery, outbox and redacted notifications. — partly done in #1504 (5301a6e07): the daily recovery and the notice. Left: preparation on a schedule the person turns on."
         },
         {
           "id": "D14",
           "checked": false,
-          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements."
+          "partial": true,
+          "text": "D14 Reserve and settle actual model usage once. Separate external tool consumption, storage and Flo costs. Honor current entitlements. — partly done in #1504 (5301a6e07): a run that calls no AI model uses no allowance. Left: settling a run that does call one, and separating outside tools, storage and Flo costs."
         },
         {
           "id": "D15",
           "checked": false,
-          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas."
+          "partial": true,
+          "text": "D15 Prove recovery after provider failure, concurrent workers, lost responses, revocation and exhausted quotas. — partly done in #1504 (5301a6e07): concurrent workers, lost answers and a stopped worker. Left: provider failure, access removed during a run, and a used-up allowance."
         },
         {
           "id": "E01",
@@ -3570,6 +3578,10 @@
       "state": "open"
     },
     "1493": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1504": {
       "type": "pr",
       "state": "merged"
     },
