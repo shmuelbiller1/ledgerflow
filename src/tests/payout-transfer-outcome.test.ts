@@ -170,6 +170,17 @@ test('a refusal after an unanswered try, when the lookup fails too, stays unconf
   assert.equal(paid(db), AMOUNT);
 });
 
+test('a refusal after an unanswered try, when the lookup finds no transfer yet, keeps the payment until reconciliation', async () => {
+  const db = books(); const bank = new Processor(); bank.next = ['lost', refusal(401, 'StripeAuthenticationError')];
+  await run(db, bank, [['v1', 'op-1']]);
+  // The earlier request is still in flight, so the bank does not list its transfer yet.
+  bank.sent.length = 0;
+  const retry = await run(db, bank, [['v1', 'op-1']]);
+  assert.equal(retry.failed[0].code, 'PAYOUT_UNCONFIRMED');
+  assert.equal(paid(db), AMOUNT, 'an empty lookup does not prove the earlier try sent nothing');
+  assert.equal(payments(db)[0].payoutTransfer?.state, 'sending');
+});
+
 test('a day later the bank may have forgotten the key: the transfer is looked up, not sent again', async () => {
   const db = books(); const bank = new Processor(); bank.next = ['lost'];
   await run(db, bank, [['v1', 'op-1']]);
