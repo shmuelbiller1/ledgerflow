@@ -184,8 +184,11 @@ export async function queryJson(sql: string, env: NodeJS.ProcessEnv, snapshot?: 
     : '';
   const input = `${transaction}${sql}${snapshot ? ';\nCOMMIT;\n' : ''}`;
   const result = await runCommand('psql', [...psqlArgs()], { env, input, timeoutMs: 120_000, toolDirectory });
+  // json_agg puts a line break between array items, so the value can span many lines. In quiet
+  // mode psql prints only query output; the value starts at its first line that opens JSON.
   const lines = result.stdout.split('\n').map(line => line.trim()).filter(Boolean);
-  const json = lines.at(-1);
+  const start = lines.findIndex(line => line.startsWith('[') || line.startsWith('{'));
+  const json = start === -1 ? lines.at(-1) : lines.slice(start).join('');
   if (!json) throw new Error('psql returned no catalog data.');
   try {
     return JSON.parse(json);

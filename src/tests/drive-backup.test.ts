@@ -428,6 +428,24 @@ process.stdin.on('end', () => {
   }
 });
 
+test('catalog JSON that psql prints across several lines (json_agg) is parsed whole', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ledgerflow-query-json-multiline-'));
+  const executable = join(directory, 'psql');
+  // The real json_agg output shape: one item per line, joined by ", " and a line break.
+  await writeFile(executable, `#!/usr/bin/env node
+process.stdin.resume();
+process.stdin.on('end', () => {
+  process.stdout.write('[{"schema_name" : "auth", "note" : "a, b"}, \\n {"schema_name" : "public", "note" : "[x]"}]\\n');
+});
+`, { mode: 0o755 });
+  try {
+    const result = await queryJson('select 1 as value', fixtureToolEnv(directory), 'snapshot-id', directory);
+    assert.deepEqual(result, [{ schema_name: 'auth', note: 'a, b' }, { schema_name: 'public', note: '[x]' }]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('subprocess lookup ignores inherited PATH and requires an explicit fixture directory', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'ledgerflow-tool-path-'));
   const command = 'ledgerflow-fixture-tool';
