@@ -1,5 +1,5 @@
 import './helpers/dom';
-import test, { afterEach, beforeEach } from 'node:test';
+import test, { afterEach, beforeEach, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -15,13 +15,20 @@ import { getSupabase } from '../lib/db/client';
 beforeEach(() => setComponentWorkspace());
 afterEach(async () => { cleanup(); getSupabase().realtime.disconnect(); await getSupabase().auth.dispose(); });
 
+/** The page first asks for the customer's link (`has`), then does what the test says to the rest. */
+const portalFetch = (t: TestContext, has: string, change: () => Promise<Response>) =>
+  t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) =>
+    (!init?.method || init.method === 'GET' ? Response.json({ status: 'success', token: has }) : change()));
+const makeLink = () => screen.findByRole('button', { name: 'Make a portal link' });
+
 test('portal success without a token never creates a fake undefined link', async t => {
   const acme = makeCustomer({ id: 'c1', name: 'Acme' });
   useLedgerStore.setState({ customers: [acme] });
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'success' }));
+  portalFetch(t, '', async () => Response.json({ status: 'success' }));
   const error = t.mock.method(toast, 'error');
   render(<CustomerPortalLink customer={acme} />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Make a portal link' })); });
+  const make = await makeLink();
+  await act(async () => { fireEvent.click(make); });
   await waitFor(() => assert.ok(error.mock.calls.some(call => String(call.arguments[0]).includes('returned no link'))));
   assert.equal(useLedgerStore.getState().customers[0].portalToken, undefined);
   assert.equal(screen.queryByLabelText('Portal link'), null);
@@ -55,11 +62,12 @@ test('the portal link is not claimed copied when clipboard is unavailable', asyn
   t.after(() => { if (original) Object.defineProperty(navigator, 'clipboard', original); else Reflect.deleteProperty(navigator, 'clipboard'); });
   const acme = makeCustomer({ id: 'c1', name: 'Acme' });
   useLedgerStore.setState({ customers: [acme] });
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ status: 'success', token: 'cp_token' }));
+  portalFetch(t, '', async () => Response.json({ status: 'success', token: 'cp_token' }));
   const success = t.mock.method(toast, 'success');
   render(<CustomerPortalLink customer={acme} />);
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Make a portal link' })); });
-  assert.equal(useLedgerStore.getState().customers[0].portalToken, 'cp_token');
+  const make = await makeLink();
+  await act(async () => { fireEvent.click(make); });
+  assert.match((await screen.findByLabelText<HTMLInputElement>('Portal link')).value, /cp_token$/);
   assert.ok(success.mock.calls.some(call => String(call.arguments[0]).includes('copy it below')));
   assert.equal(success.mock.calls.some(call => String(call.arguments[0]).includes('made and copied')), false);
 });
@@ -70,14 +78,14 @@ test('a late portal creation cannot write a token into a different workspace cac
   let finish!: (response: Response) => void;
   const pending = new Promise<Response>(resolve => { finish = resolve; });
   let started = false;
-  t.mock.method(globalThis, 'fetch', async () => { started = true; return pending; });
+  portalFetch(t, '', async () => { started = true; return pending; });
   render(<CustomerPortalLink customer={acme} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Make a portal link' }));
+  fireEvent.click(await makeLink());
   await waitFor(() => assert.equal(started, true));
   const first = useAuthStore.getState().getCurrentWorkspace()!;
   await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'other-workspace', workspaces: [{ ...first, id: 'other-workspace' }] }); });
   await act(async () => { finish(Response.json({ status: 'success', token: 'old-token' })); await pending; });
-  assert.equal(useLedgerStore.getState().customers[0].portalToken, undefined);
+  assert.equal(screen.queryByLabelText('Portal link'), null);
 });
 
 test('a signing link is hidden when the estimate changes', async t => {
@@ -111,7 +119,7 @@ test('a late portal response for another customer is neither copied nor placed i
   let finish!: (response: Response) => void;
   const request = new Promise<Response>(resolve => { finish = resolve; });
   let started = false;
-  t.mock.method(globalThis, 'fetch', async () => { started = true; return request; });
+  portalFetch(t, '', async () => { started = true; return request; });
   const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
   let copies = 0;
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { copies++; } } });
@@ -120,7 +128,7 @@ test('a late portal response for another customer is neither copied nor placed i
   const second = makeCustomer({ id: 'second', name: 'Second' });
   useLedgerStore.setState({ customers: [first, second] });
   const view = render(<CustomerPortalLink customer={first} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Make a portal link' }));
+  fireEvent.click(await makeLink());
   await waitFor(() => assert.equal(started, true));
   view.rerender(<CustomerPortalLink customer={second} />);
   await act(async () => { finish(Response.json({ status: 'success', token: 'old-token' })); await request; });
@@ -130,11 +138,11 @@ test('a late portal response for another customer is neither copied nor placed i
 });
 
 test('an uncertain portal revoke does not leave the old link presented as usable', async t => {
-  const customer = makeCustomer({ id: 'c1', name: 'Acme', portalToken: 'old-token' });
+  const customer = makeCustomer({ id: 'c1', name: 'Acme' });
   useLedgerStore.setState({ customers: [customer] });
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'unavailable' }, { status: 503 }));
+  portalFetch(t, 'old-token', async () => Response.json({ message: 'unavailable' }, { status: 503 }));
   render(<CustomerPortalLink customer={customer} />);
-  assert.match((screen.getByLabelText('Portal link') as HTMLInputElement).value, /old-token/);
+  assert.match((await screen.findByLabelText<HTMLInputElement>('Portal link')).value, /old-token/);
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Turn off' })); });
   assert.equal(screen.queryByLabelText('Portal link'), null);
   assert.match(screen.getByRole('alert').textContent || '', /Could not confirm the link's current state/);

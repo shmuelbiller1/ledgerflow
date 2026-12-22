@@ -7,6 +7,7 @@
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
+import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
@@ -18,8 +19,11 @@ describe('Customer portal (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
   let db: Firestore;
   let server: Server;
   let base = '';
-  const link = (uid: string, method: string, customer = id('acme')) =>
-    fetch(`${base}/api/v1/workspaces/${ws}/customers/${customer}/portal-link`, { method, headers: { 'x-test-uid': uid } });
+  const link = (uid: string, method: string, customer = id('acme'), headers: Record<string, string> = {}) =>
+    fetch(`${base}/api/v1/workspaces/${ws}/customers/${customer}/portal-link`, { method, headers: { 'x-test-uid': uid, ...headers } });
+  const read = async (uid: string, customer = id('acme')) => (await (await link(uid, 'GET', customer)).json()) as { token?: string };
+  const invoicePage = async (code: string) => (await fetch(`${base}/api/v1/invoices/public/${code}`)).status;
+  const rowOf = async (table: string, docId: string) => (await db.collection(table).doc(docId).get()).data();
   const view = async (token: string) => {
     const res = await fetch(`${base}/api/v1/invoices/public/portal/${token}`);
     return { status: res.status, body: await res.json() as { business?: string; customer?: string; owedCents?: number; invoices?: Array<{ number: string; dueCents: number; status: string; payPath: string }> } };
@@ -47,7 +51,11 @@ describe('Customer portal (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
     const app = express();
     app.use(express.json());
     app.use('/api/v1/invoices/public', publicInvoiceRouter);
-    app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
+    app.use((req, _res, next) => {
+      const key = req.header('x-test-api-key');
+      (req as unknown as { user: { uid: string; developerWorkspaceId?: string } }).user = { uid: String(req.header('x-test-uid')), ...(key ? { developerWorkspaceId: key } : {}) };
+      next();
+    });
     app.use('/api/v1/workspaces', workspaceRouter);
     server = app.listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -55,7 +63,7 @@ describe('Customer portal (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
 
   after(async () => {
     server?.close();
-    for (const table of ['invoices', 'customers', 'auditLogs', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
+    for (const table of ['publicLinkCodes', 'invoices', 'customers', 'auditLogs', 'workspaces']) await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]);
     await db.terminate();
   });
 
@@ -75,8 +83,19 @@ describe('Customer portal (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
     assert.deepEqual(body.invoices?.map(i => [i.number, i.dueCents, i.status]), [['INV-1', 40000, 'overdue'], ['INV-2', 20000, 'open'], ['INV-0', 0, 'paid']],
       'no draft, void, invoice waiting for approval, other customer, or paid invoice older than a year');
     assert.match(body.invoices![0].payPath, /^\/i\/pay_[a-f0-9]{64}$/);
-    const stored = (await db.collection('invoices').doc(id('open')).get()).data();
-    assert.equal(`/i/${stored?.paymentToken}`, body.invoices![0].payPath, 'the pay page token is kept on the invoice');
+    const kept = await rowOf('publicLinkCodes', `pay_${id('open')}`);
+    assert.equal(`/i/${kept?.code}`, body.invoices![0].payPath, 'the pay page code is kept in the server-only table');
+    assert.equal((await rowOf('invoices', id('open')))?.paymentToken, undefined, 'not on the invoice members read');
+    assert.equal((await view(token)).body.invoices![0].payPath, body.invoices![0].payPath, 'the same code next time');
+    assert.equal(await invoicePage(String(kept?.code)), 200);
+  });
+
+  test('the code is not on the customer row; writers can ask for the link, viewers and API keys cannot', async () => {
+    assert.equal((await rowOf('customers', id('acme')))?.portalToken ?? null, null);
+    assert.equal((await read('book-1')).token, token);
+    assert.equal((await link('view-1', 'GET')).status, 403);
+    assert.equal((await link('book-1', 'GET', id('acme'), { 'x-test-api-key': ws })).status, 403);
+    assert.equal((await read('book-1', id('beta'))).token, '');
   });
 
   test('a new link replaces the old one; turning it off ends it; a malformed token shows nothing', async () => {
@@ -88,5 +107,58 @@ describe('Customer portal (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
     assert.equal((await view('cp_nothex')).status, 404);
     const audit = (await db.collection('auditLogs').where('workspaceId', '==', ws).get()).docs.map(d => d.data().action);
     assert.deepEqual(audit.filter(a => String(a).startsWith('CUSTOMER_PORTAL')).sort(), ['CUSTOMER_PORTAL_LINK', 'CUSTOMER_PORTAL_LINK', 'CUSTOMER_PORTAL_LINK_OFF']);
+  });
+
+  test('links sent before the codes moved still open, until replaced or turned off', async () => {
+    const hex = (bytes: number) => crypto.randomBytes(bytes).toString('hex');
+    const oldPortal = `cp_${hex(24)}`;
+    const oldPay = `pay_${hex(32)}`;
+    await db.collection('customers').doc(id('old')).set({ workspaceId: ws, name: 'Old', portalToken: oldPortal });
+    await invoice('oldinv', { customerId: id('old'), number: 'INV-9', date: '2026-10-01', status: 'sent', amountCents: 900, paymentToken: oldPay });
+    assert.equal(await invoicePage(oldPay), 200);
+    const seen = await view(oldPortal);
+    assert.deepEqual([seen.status, seen.body.invoices?.[0].payPath], [200, `/i/${oldPay}`], 'the sent code is the one kept');
+    assert.equal(await invoicePage(oldPay), 200);
+    assert.equal((await read('book-1', id('old'))).token, oldPortal);
+    assert.equal((await link('book-1', 'DELETE', id('old'))).status, 200);
+    assert.equal((await view(oldPortal)).status, 404, 'turned off, though the field was never touched by an older copy');
+    // a stale copy of the row written back does not revive it
+    await db.collection('customers').doc(id('old')).update({ portalToken: oldPortal });
+    assert.equal((await view(oldPortal)).status, 404);
+    assert.equal((await read('book-1', id('old'))).token, '');
+  });
+
+  test('the move takes sent codes off the rows and keeps every link', async () => {
+    const sql = readFileSync(new URL('../../supabase/migrations/20261222233000_move_public_link_codes.sql', import.meta.url), 'utf8');
+    const hex = (bytes: number) => crypto.randomBytes(bytes).toString('hex');
+    const [sentPay, sentPortal, newer, stale] = [`pay_${hex(32)}`, `cp_${hex(24)}`, `pay_${hex(32)}`, `pay_${hex(32)}`];
+    await db.collection('customers').doc(id('mover')).set({ workspaceId: ws, name: 'Mover', portalToken: sentPortal });
+    await invoice('sent', { customerId: id('mover'), number: 'INV-11', status: 'sent', amountCents: 100, paymentToken: sentPay });
+    // this one already has a newer code in the table: the table's stays
+    await invoice('both', { customerId: id('mover'), number: 'INV-12', status: 'sent', amountCents: 100, paymentToken: stale });
+    await db.collection('publicLinkCodes').doc(`pay_${id('both')}`).set({ workspaceId: ws, kind: 'invoice', recordId: id('both'), code: newer });
+    const client = await db.pool.connect();
+    try {
+      await client.query('begin');
+      await client.query(sql);
+      await client.query(sql);
+      const codes = await client.query(`select id, data->>'code' as code from public."publicLinkCodes" where id = any($1) order by id`,
+        [[`pay_${id('sent')}`, `pay_${id('both')}`, `portal_${id('mover')}`]]);
+      assert.deepEqual(codes.rows.map(r => r.code).sort(), [newer, sentPay, sentPortal].sort());
+      const left = await client.query(`select id from public.invoices where workspace_id = $1 and data ? 'paymentToken' union all select id from public.customers where workspace_id = $1 and data->>'portalToken' is not null`, [ws]);
+      assert.deepEqual(left.rows, [], 'no code is left on a row members read');
+    } finally {
+      await client.query('rollback');
+      client.release();
+    }
+    await db.collection('publicLinkCodes').doc(`pay_${id('both')}`).delete();
+  });
+
+  test('a code left by a record of another workspace under the same id opens nothing', async () => {
+    const code = `pay_${crypto.randomBytes(32).toString('hex')}`;
+    await db.collection('publicLinkCodes').doc(`pay_${id('reused')}`).set({ workspaceId: `${ws}_gone`, kind: 'invoice', recordId: id('reused'), code });
+    await invoice('reused', { number: 'INV-10', date: '2026-10-01', status: 'sent', amountCents: 100 });
+    assert.equal(await invoicePage(code), 404);
+    await db.collection('publicLinkCodes').doc(`pay_${id('reused')}`).delete();
   });
 });

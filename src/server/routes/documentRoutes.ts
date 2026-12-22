@@ -18,6 +18,7 @@ import { documentPostRouter } from './documentPostRoutes';
 import { trimEndChar } from '../../lib/textShape';
 
 import { BRAND_NAME } from '../../config/brand';
+import { linkCodeOf } from '../services/publicLinkCodes';
 export const documentRouter = express.Router();
 // L-94 step 2: POST /:type/:id/post saves an invoice or bill and builds its entries on the server
 documentRouter.use(documentPostRouter);
@@ -84,8 +85,9 @@ async function loadDocumentForPdf(db: Firestore, type: DocType, id: string, work
   if (!data || data.workspaceId !== workspaceId) return null;
   let paymentUrl: string | undefined;
   // a sent invoice has a payment page: its QR code goes on the PDF (Y-15)
-  if (type === 'invoice' && typeof data.paymentToken === 'string' && data.paymentToken) {
-    try { paymentUrl = `${trimEndChar(getTrustedAppUrl(req), '/')}/i/${data.paymentToken}`; } catch { paymentUrl = undefined; }
+  const payCode = type === 'invoice' ? await linkCodeOf(db, 'invoice', id, data) : '';
+  if (payCode) {
+    try { paymentUrl = `${trimEndChar(getTrustedAppUrl(req), '/')}/i/${payCode}`; } catch { paymentUrl = undefined; }
   }
   return { docData: type === 'purchaseOrder' ? purchaseOrderForPdf(data) : data as PdfDocument, paymentUrl };
 }

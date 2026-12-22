@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthStore } from '../../stores/useAuthStore';
@@ -7,6 +7,9 @@ import { useCurrentRole } from '../../hooks/useCurrentRole';
 import { safeConfirm } from '../../lib/utils';
 import type { Customer } from '../../types';
 import { runCommand } from '../../lib/runCommand';
+
+const linkPath = (workspaceId: string, customerId: string) =>
+  `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/customers/${encodeURIComponent(customerId)}/portal-link`;
 
 /**
  * The customer's portal link (K-27) on their page: make one (the customer sees their invoices and pays
@@ -30,7 +33,19 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
   const currentScope = useRef(scope);
   useLayoutEffect(() => { currentScope.current = scope; }, [scope]);
   useLayoutEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const token = customer.portalToken || '';
+  // the link's code is on no record: it is asked for, by someone who may share it. null until the answer arrives
+  const [read, setRead] = useState<{ scope: string; token: string; worldId?: string } | { scope: string; error: string } | null>(null);
+  const current = read?.scope === scope ? read : null;
+  const token = current && 'token' in current ? current.token : '';
+  const readError = current && 'error' in current ? current.error : '';
+  useEffect(() => {
+    if (!workspaceId || !uid || !canShare) return;
+    let stale = false;
+    runCommand<{ token?: string; worldId?: string }>({ path: linkPath(workspaceId, customer.id), method: 'GET' })
+      .then(data => { if (!stale) setRead({ scope, token: data?.token || '', worldId: data?.worldId }); })
+      .catch(err => { if (!stale) setRead({ scope, error: err instanceof Error ? err.message : String(err) }); });
+    return () => { stale = true; };
+  }, [workspaceId, uid, canShare, customer.id, scope]);
   const needsRefresh = uncertain?.scope === scope;
   const link = token && !needsRefresh ? `${window.location.origin}/c/${token}` : '';
   const stillCurrent = () => alive.current && currentScope.current === scope && useAuthStore.getState().currentWorkspaceId === workspaceId && useAuthStore.getState().user?.uid === uid;
@@ -41,7 +56,7 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
     setBusy(true);
     try {
       const data = await runCommand<{ token?: string; worldId?: string }>({
-        path: `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/customers/${encodeURIComponent(customer.id)}/portal-link`,
+        path: linkPath(workspaceId, customer.id),
         method,
         ...(method === 'POST' && worldId ? { body: { worldId } } : {}),
       }) ?? {};
@@ -50,7 +65,8 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
         throw new Error('The server accepted the request but returned no link. Refresh the customer before trying again.');
       }
       const next = method === 'POST' ? data.token! : null;
-      useLedgerStore.setState(s => ({ customers: s.customers.map(c => (c.id === customer.id ? { ...c, portalToken: next, portalWorldId: next ? data.worldId || undefined : undefined } : c)) }));
+      setRead({ scope, token: next || '', worldId: data.worldId });
+      useLedgerStore.setState(s => ({ customers: s.customers.map(c => (c.id === customer.id ? { ...c, portalWorldId: next ? data.worldId || undefined : undefined } : c)) }));
       if (next) {
         let copied = false;
         if (navigator.clipboard?.writeText) {
@@ -77,12 +93,12 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
     }
   };
 
-  if (!canShare && !link) return null;
+  if (!canShare) return null;
   return (
     <section aria-labelledby={`portal-${customer.id}`} className="p-4 rounded-xl border border-[var(--line)] bg-[var(--surface)] space-y-2 text-sm">
       <h3 id={`portal-${customer.id}`} className="font-semibold text-[var(--text)] flex items-center gap-2"><Link2 className="w-4 h-4" aria-hidden="true" /> Customer portal</h3>
       <p className="text-xs text-[var(--muted)]">A private link where <bdi>{customer.name}</bdi> sees their invoices and pays them, without signing in.</p>
-      {canShare && worldNodes.length > 0 && !needsRefresh && <label className="block text-xs">World scope (optional): <select value={worldId} disabled={busy} onChange={event => setWorldSelection({ customerId: customer.id, value: event.target.value })} className="input-field ms-2 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1"><option value="">All worlds</option>{worldNodes.map(node => <option key={node.id} value={node.id}>{node.description}</option>)}</select><span className="ms-2 text-[var(--muted)]">A scoped link shows only invoices tagged to that world.</span></label>}
+      {worldNodes.length > 0 && !needsRefresh && <label className="block text-xs">World scope (optional): <select value={worldId} disabled={busy} onChange={event => setWorldSelection({ customerId: customer.id, value: event.target.value })} className="input-field ms-2 rounded border border-[var(--line)] bg-[var(--panel)] px-2 py-1"><option value="">All worlds</option>{worldNodes.map(node => <option key={node.id} value={node.id}>{node.description}</option>)}</select><span className="ms-2 text-[var(--muted)]">A scoped link shows only invoices tagged to that world.</span></label>}
       {needsRefresh ? (
         <p role="alert" className="text-xs text-[var(--neg)]">Could not confirm the link's current state: {uncertain.message} Reload the customer from the server before sharing or changing its link.</p>
       ) : link ? (
@@ -94,14 +110,16 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
             void navigator.clipboard.writeText(link).then(() => toast.success('Link copied')).catch(() => { toast.error('Could not copy link to clipboard'); });
           }}
             className="text-xs font-semibold text-[var(--brass-text)] dark:text-[var(--brass-text)] hover:underline">Copy</button>
-          {canShare && (
             <>
               <button type="button" disabled={busy} onClick={() => { if (safeConfirm('Make a new link? The old one stops working.')) void call('POST'); }}
                 className="text-xs text-[var(--muted)] hover:underline disabled:opacity-50">New link</button>
               <button type="button" disabled={busy} onClick={() => void call('DELETE')} className="text-xs text-[var(--muted)] hover:text-[var(--neg)] disabled:opacity-50">Turn off</button>
             </>
-          )}
         </div>
+      ) : readError ? (
+        <p role="alert" className="text-xs text-[var(--neg)]">The link could not be read: {readError}</p>
+      ) : !current && uid ? (
+        <p role="status" className="text-xs text-[var(--muted)]">Loading the link…</p>
       ) : (
         <button type="button" disabled={busy} onClick={() => void call('POST')}
           className="px-3 py-1.5 rounded bg-[var(--brass)] text-[var(--on-brass)] text-xs font-semibold disabled:opacity-50">{busy ? 'Making…' : 'Make a portal link'}</button>

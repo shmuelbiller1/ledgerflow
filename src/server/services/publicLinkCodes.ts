@@ -1,0 +1,83 @@
+import crypto from 'crypto';
+import type { Firestore } from '../db/firestore';
+
+/**
+ * The codes in payment links (`/i/<code>`) and customer-portal links (`/c/<code>`). Whoever holds one gets in without
+ * signing in, so they are kept in a table only the server reads, not on the invoice and customer rows every member
+ * reads (#1513 LB-28). A row with no code means the link was turned off.
+ *
+ * Codes made before the move are still on their old row (`paymentToken`, `portalToken`); they keep working until the
+ * record gets a row of its own here, which then decides.
+ */
+const TABLE = 'publicLinkCodes';
+
+const KINDS = {
+  invoice: { collection: 'invoices', field: 'paymentToken', prefix: 'pay' },
+  customer: { collection: 'customers', field: 'portalToken', prefix: 'portal' },
+} as const;
+export type LinkKind = keyof typeof KINDS;
+
+export interface LinkRow { workspaceId: string; kind: LinkKind; recordId: string; code?: string; createdAt?: string; revokedAt?: string }
+
+type Data = Record<string, unknown>;
+
+/** One row per record. The table's ids are at most 200 characters, so a very long record id is hashed. */
+export function linkRowId(kind: LinkKind, recordId: string): string {
+  const id = `${KINDS[kind].prefix}_${recordId}`;
+  return id.length <= 200 ? id : `${KINDS[kind].prefix}_${crypto.createHash('sha256').update(recordId).digest('hex')}`;
+}
+
+export const linkRowRef = (db: Firestore, kind: LinkKind, recordId: string) => db.collection(TABLE).doc(linkRowId(kind, recordId));
+
+/** A new code. `bytes` of randomness, after the prefix its public route checks for. */
+export function newLinkCode(kind: LinkKind): string {
+  return kind === 'invoice' ? `pay_${crypto.randomBytes(32).toString('hex')}` : `cp_${crypto.randomBytes(24).toString('hex')}`;
+}
+
+/** The code a record has now: its row when it has one, else the field it used to live in. '' when it has none. */
+export function codeFrom(kind: LinkKind, row: Data | undefined, record: Data): string {
+  // a row another workspace left behind under the same record id says nothing about this record
+  if (row && row.workspaceId === record.workspaceId) return typeof row.code === 'string' ? row.code : '';
+  const old = record[KINDS[kind].field];
+  return typeof old === 'string' ? old : '';
+}
+
+export async function linkCodeOf(db: Firestore, kind: LinkKind, recordId: string, record: Data): Promise<string> {
+  return codeFrom(kind, (await linkRowRef(db, kind, recordId).get()).data(), record);
+}
+
+/** The invoice's pay code, made and kept if it has none. Callers at the same moment get the same one. */
+export async function ensurePayCode(db: Firestore, invoiceId: string, workspaceId: string): Promise<string> {
+  return db.runTransaction(async t => {
+    const ref = linkRowRef(db, 'invoice', invoiceId);
+    const row = (await t.get(ref)).data();
+    const invoice = (await t.get(db.collection('invoices').doc(invoiceId))).data();
+    if (!invoice || invoice.workspaceId !== workspaceId) throw new Error('The invoice is not in this workspace');
+    const held = codeFrom('invoice', row, invoice);
+    if (held && row?.code === held) return held;
+    const code = held || newLinkCode('invoice');
+    t.set(ref, { workspaceId, kind: 'invoice', recordId: invoiceId, code, createdAt: new Date().toISOString() } satisfies LinkRow);
+    return code;
+  });
+}
+
+/** The invoice or customer a public code opens, or null. */
+export async function recordForCode(db: Firestore, kind: LinkKind, code: string) {
+  if (!code) return null;
+  const { collection, field } = KINDS[kind];
+  const found = (await db.collection(TABLE).where('code', '==', code).limit(1).get()).docs[0];
+  if (found) {
+    const row = found.data() as LinkRow;
+    if (row.kind !== kind) return null;
+    const record = await db.collection(collection).doc(row.recordId).get();
+    return record.exists && record.data()?.workspaceId === row.workspaceId ? record : null;
+  }
+  // not moved yet: the field on the record itself (old invoices can sit in the nested collection)
+  let old = await db.collection(collection).where(field, '==', code).limit(1).get();
+  if (!old.docs.length && kind === 'invoice') old = await db.collectionGroup(collection).where(field, '==', code).limit(1).get();
+  const record = old.docs[0];
+  if (!record) return null;
+  const row = (await linkRowRef(db, kind, record.id).get()).data();
+  // a row for this record holds another code, or none: the old one was replaced or turned off
+  return row && row.workspaceId === record.data()?.workspaceId ? null : record;
+}

@@ -8,6 +8,7 @@ import { checkoutIdempotencyKey, checkoutParamsFingerprint, getStripe, isIdempot
 import { publicPortalRouter } from './customerPortalRoutes';
 import { publicEstimateRouter } from './estimateSignRoutes';
 import { recordInvoiceView } from '../services/invoiceViewService';
+import { recordForCode } from '../services/publicLinkCodes';
 
 export const publicInvoiceRouter = express.Router();
 
@@ -44,7 +45,7 @@ const publicInvoicePayBodySchema = z.object({
 
 /**
  * #1228: the two pieces both public routes share, and nothing more. The token's shape is checked first (a 400 before
- * any read), then the invoice is found by its payment token: the top-level collection, else the legacy nested one.
+ * any read), then the invoice is found by its payment code (publicLinkCodes.ts).
  * What each route then allows (viewing hides drafts and voided invoices; paying needs a payable, unlocked invoice with
  * a balance, and the business's own Stripe account) stays in the route, in its own order.
  */
@@ -57,20 +58,14 @@ function paymentTokenOf(req: express.Request, res: express.Response): string | n
   return parsedParams.data.token;
 }
 
-async function invoiceForToken(db: ReturnType<typeof getDb>, token: string) {
-  let snapshot = await db.collection('invoices').where('paymentToken', '==', token).limit(1).get();
-  if (snapshot.empty) snapshot = await db.collectionGroup('invoices').where('paymentToken', '==', token).limit(1).get();
-  return snapshot.empty ? null : snapshot.docs[0];
-}
-
 publicInvoiceRouter.get('/:token', async (req, res) => {
   try {
     const token = paymentTokenOf(req, res);
     if (!token) return;
     const db = getDb();
-    const doc = await invoiceForToken(db, token);
+    const doc = await recordForCode(db, 'invoice', token);
     if (!doc) return res.status(404).json({ error: 'Invoice not found' });
-    const invoice = doc.data();
+    const invoice = doc.data()!;
 
     // A8-023: never expose internal draft, void, cancelled, or rejected invoices on the unauthenticated link
     if (['draft', 'void', 'voided', 'cancelled', 'rejected'].includes(String(invoice.status || '').toLowerCase())) {
@@ -112,7 +107,7 @@ publicInvoiceRouter.get('/:token', async (req, res) => {
         remainingBalanceCents: remainingBalance,
         currency: invoice.currency || 'USD',
         customerName: invoice.customerName,
-        paymentToken: invoice.paymentToken,
+        paymentToken: token,
         // the business connected its own Stripe account: only then can this invoice be paid online
         payOnline,
         lines: Array.isArray(invoice.lines) ? (invoice.lines as RawInvoiceLine[]).map((l: RawInvoiceLine) => ({
@@ -141,9 +136,9 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     }
 
     const db = getDb();
-    const doc = await invoiceForToken(db, token);
+    const doc = await recordForCode(db, 'invoice', token);
     if (!doc) return res.status(404).json({ error: 'Invoice not found' });
-    const invoice = doc.data();
+    const invoice = doc.data()!;
 
     const payableStatuses = ['sent', 'unpaid', 'pending', 'overdue', 'approved', 'invoiced', 'partially_paid'];
     if (!payableStatuses.includes(invoice.status) || invoice.isLocked === true) {
