@@ -117,7 +117,8 @@
     "20261221090000_flo_access_log_purge.sql",
     "20261221120000_flo_quality_sandbox_overlay.sql",
     "20261221130000_per_world_period_locks.sql",
-    "20261222100000_workspace_budget_editors.sql"
+    "20261222100000_workspace_budget_editors.sql",
+    "20261222120000_evidence_intake_and_agent_runs.sql"
   ],
   "migrations": {
     "20260924190000_init.sql": "db3bde7a701f02f289ba73c814a27e3f39d690ad14c310c5ae4f9395a54c6754",
@@ -236,6 +237,7 @@
     "20261221090000_flo_access_log_purge.sql": "0bc2500d0bd6ac8aef9a78054c0ac471a7d6709bd4b7840c88bc3df104430089",
     "20261221120000_flo_quality_sandbox_overlay.sql": "a295a3322563a0e6b37baa22fbe5ec16239a732edd10cbe687eb107e6cb56d51",
     "20261221130000_per_world_period_locks.sql": "5886e849953ab0ce5d3108657f2a3188b9e3618585b6817389606248e6898473",
-    "20261222100000_workspace_budget_editors.sql": "eb8a277d76f17bed7675687b1496158396525f6eaef8aad929300f322a3fba91"
+    "20261222100000_workspace_budget_editors.sql": "eb8a277d76f17bed7675687b1496158396525f6eaef8aad929300f322a3fba91",
+    "20261222120000_evidence_intake_and_agent_runs.sql": "ed124474e6b901fb0674f95bbc3385e8832a01cdab72bfbb42e4cfec6ec6aa4d"
   }
 }

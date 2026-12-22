@@ -1,0 +1,295 @@
+import crypto from 'node:crypto';
+import type { Request } from 'express';
+import type { Firestore } from '../db/firestore';
+import type { RequestUser } from '../auth/requestUser';
+import { commandRegistry } from '../commands/defaultRegistry';
+import { runRegisteredCommand, CommandRefusal } from '../utils/commandExecutor';
+import { stageDomainEventsInTx } from '../events/outboxDispatcher';
+import { recordAssistantTurn, type AssistantTurnMetric } from './assistantTurn';
+import {
+  DEFAULT_LEASE_SECONDS,
+  failBackgroundJob,
+  getBackgroundJob,
+  redactJobError,
+  type BackgroundJobProgress,
+  type BackgroundJobRecord,
+} from '../jobs/backgroundJobs';
+import { progressOf } from './agentRunView';
+import type { AgentRunPhase, AgentRunRecord } from './agentRuns';
+
+export function addDays(iso: string, days: number): string {
+  return new Date(Date.parse(iso) + days * 86_400_000).toISOString();
+}
+
+function sha256(value: string): string {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function syntheticReq(actorUid: string, opId: string, body: Record<string, unknown>): Request {
+  const headers: Record<string, string> = { 'idempotency-key': opId, 'x-operation-id': opId };
+  return {
+    method: 'POST',
+    path: '/api/v1/commands/agent-run',
+    headers,
+    header: (name: string) => headers[name.toLowerCase()],
+    get: (name: string) => headers[name.toLowerCase()],
+    params: {},
+    query: {},
+    body,
+    user: { uid: actorUid } satisfies RequestUser,
+  } as unknown as Request;
+}
+
+export function stepProgress(run: AgentRunRecord, phase: AgentRunPhase): BackgroundJobProgress {
+  const progress = progressOf(run, phase);
+  return {
+    phase,
+    processed: progress.processed,
+    total: progress.total,
+    prepared: progress.prepared,
+    skippedDuplicates: progress.skippedDuplicates,
+    failed: progress.failed,
+    steps: Object.fromEntries(run.steps.map(step => [step.documentId, {
+      status: step.status,
+      canonicalDocumentId: step.canonicalDocumentId,
+      sourceVersion: step.sourceVersion,
+      billId: step.billId ?? null,
+    }])),
+  };
+}
+
+export async function commandOrRefuse(
+  db: Firestore,
+  actorUid: string,
+  workspaceId: string,
+  commandName: 'bill.create' | 'bill.delete' | 'document.save',
+  opId: string,
+  input: Record<string, unknown>,
+): Promise<unknown> {
+  const definition = commandRegistry.get(commandName);
+  if (!definition) throw new CommandRefusal(`Unknown command ${commandName}`, 500, 'UNKNOWN_COMMAND');
+  const outcome = await runRegisteredCommand(syntheticReq(actorUid, opId, input), { definition, workspaceId, input }, { getDb: () => db });
+  if (!outcome.ok) throw new CommandRefusal(outcome.message, outcome.status, outcome.code ?? 'COMMAND_REFUSED');
+  return outcome.data;
+}
+
+export function billIdFromResult(data: unknown, fallback: string): string {
+  if (data && typeof data === 'object') {
+    const row = data as Record<string, unknown>;
+    for (const key of ['documentId', 'id', 'billId']) {
+      if (typeof row[key] === 'string' && row[key]) return row[key] as string;
+    }
+  }
+  return fallback;
+}
+
+export async function saveRunGuarded(db: Firestore, run: AgentRunRecord): Promise<AgentRunRecord> {
+  return db.runTransaction(async tx => {
+    const ref = db.collection('agentRuns').doc(run.id);
+    const existing = (await tx.get(ref)).data() as AgentRunRecord | undefined;
+    if (existing && existing.workspaceId !== run.workspaceId) throw new Error('Agent run belongs to another workspace');
+    if (existing?.status === 'cancelled' && run.status !== 'cancelled') return existing;
+    if (existing && ['succeeded', 'failed'].includes(existing.status) && run.status !== existing.status) return existing;
+    tx.set(ref, run);
+    return run;
+  });
+}
+
+/** Save a worker step only while this worker still owns the job lease and the run is not cancelled. */
+export async function saveRunFenced(db: Firestore, job: BackgroundJobRecord, run: AgentRunRecord): Promise<boolean> {
+  return db.runTransaction(async tx => {
+    const jobRef = db.collection('backgroundJobs').doc(job.id);
+    const latestJob = (await tx.get(jobRef)).data() as BackgroundJobRecord | undefined;
+    if (!latestJob || latestJob.status !== 'running' || latestJob.leaseToken !== job.leaseToken) return false;
+    const runRef = db.collection('agentRuns').doc(run.id);
+    const existing = (await tx.get(runRef)).data() as AgentRunRecord | undefined;
+    if (existing && existing.workspaceId !== run.workspaceId) throw new Error('Agent run belongs to another workspace');
+    if (existing?.status === 'cancelled' && run.status !== 'cancelled') return false;
+    if (existing && ['succeeded', 'failed'].includes(existing.status) && run.status !== existing.status) return false;
+    tx.set(runRef, run);
+    return true;
+  });
+}
+
+/** Heartbeat the job lease and save the run together, fenced by the current lease token. */
+export async function updateRunFenced(
+  db: Firestore,
+  job: BackgroundJobRecord,
+  run: AgentRunRecord,
+  phase: AgentRunPhase,
+): Promise<boolean> {
+  const progress = stepProgress(run, phase);
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const leaseExpiresAt = new Date(now.getTime() + DEFAULT_LEASE_SECONDS * 1000).toISOString();
+  return db.runTransaction(async tx => {
+    const jobRef = db.collection('backgroundJobs').doc(job.id);
+    const latestJob = (await tx.get(jobRef)).data() as BackgroundJobRecord | undefined;
+    if (!latestJob || latestJob.status !== 'running' || latestJob.leaseToken !== job.leaseToken) return false;
+    const runRef = db.collection('agentRuns').doc(run.id);
+    const existing = (await tx.get(runRef)).data() as AgentRunRecord | undefined;
+    if (existing && existing.workspaceId !== run.workspaceId) throw new Error('Agent run belongs to another workspace');
+    if (existing && ['succeeded', 'failed', 'cancelled'].includes(existing.status)) return false;
+    tx.set(jobRef, { ...latestJob, progress, leaseExpiresAt, updatedAt: nowIso });
+    tx.set(runRef, { ...run, updatedAt: nowIso });
+    return true;
+  });
+}
+
+export async function linkEvidenceDocument(
+  db: Firestore,
+  input: { actorUid: string; workspaceId: string; jobId: string; contentHash: string; documentId: string; billId: string; label: string },
+): Promise<void> {
+  const linkOp = `evrun_${sha256(`${input.jobId}\u001flink\u001f${input.contentHash}`).slice(0, 40)}`;
+  await commandOrRefuse(db, input.actorUid, input.workspaceId, 'document.save', linkOp, {
+    id: input.documentId,
+    linkedCollection: 'bills',
+    linkedId: input.billId,
+    linkedLabel: input.label.slice(0, 120),
+  });
+}
+
+/** Redacted run-state notice through the existing transactional outbox; no filename, bytes or PII. */
+export async function publishAgentRunNotice(db: Firestore, run: AgentRunRecord): Promise<void> {
+  if (db.sandboxId) return;
+  const occurredAt = new Date().toISOString();
+  const id = `evt_run_${sha256(`${run.id}\u001f${run.status}\u001f${run.phase}`).slice(0, 48)}`;
+  await db.runTransaction(async tx => {
+    const ref = db.collection('outboxEvents').doc(id);
+    if ((await tx.get(ref)).exists) return;
+    stageDomainEventsInTx(db, tx, [{
+      id,
+      type: 'command.committed',
+      version: 1,
+      workspaceId: run.workspaceId,
+      actorUid: run.actorUid,
+      commandName: 'agent.run',
+      entityType: 'agentRuns',
+      entityId: run.id,
+      occurredAt,
+      payload: {
+        runId: run.id,
+        kind: run.kind,
+        status: run.status,
+        phase: run.phase,
+        progress: run.progress,
+        ...(run.lastErrorCode ? { errorCode: run.lastErrorCode } : {}),
+      },
+    }], { now: new Date(occurredAt) });
+  });
+}
+
+export function settleMetric(ok: boolean, totalMs: number): AssistantTurnMetric {
+  return {
+    path: 'model',
+    modelCalls: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    cachedInputTokens: 0,
+    toolsOffered: 0,
+    toolsCalled: [],
+    toolCacheHits: 0,
+    answerMs: 0,
+    totalMs: Math.max(0, Math.round(totalMs)),
+    costCents: 0,
+    ok,
+  };
+}
+
+export async function settleReservation(db: Firestore, run: AgentRunRecord, ok: boolean): Promise<AgentRunRecord> {
+  if (!run.reservationId || run.usageSettled) return run;
+  const startedMs = Date.parse(run.startedAt || run.createdAt);
+  const totalMs = Number.isFinite(startedMs) ? Date.now() - startedMs : 0;
+  await recordAssistantTurn(db, run.workspaceId, run.actorUid, settleMetric(ok, totalMs), run.reservationId);
+  return { ...run, usageSettled: true };
+}
+
+async function findRun(db: Firestore, workspaceId: string, runId: string): Promise<AgentRunRecord | null> {
+  const snap = await db.collection('agentRuns').doc(runId).get();
+  const run = snap.data() as AgentRunRecord | undefined;
+  return run && run.workspaceId === workspaceId ? run : null;
+}
+
+export async function handleJobFailure(
+  db: Firestore,
+  job: BackgroundJobRecord,
+  error: unknown,
+  progress?: BackgroundJobProgress,
+): Promise<void> {
+  const failed = await failBackgroundJob(db, { jobId: job.id, leaseToken: job.leaseToken!, error, progress });
+  if (!failed.ok) return;
+  const runId = String(job.payload.runId || '');
+  const run = await findRun(db, job.workspaceId, runId);
+  if (!run) {
+    // A row without its run still releases the usage hold it was created with.
+    const reservationId = typeof job.payload.reservationId === 'string' ? job.payload.reservationId : '';
+    if (reservationId) await recordAssistantTurn(db, job.workspaceId, job.actorUid, settleMetric(false, 0), reservationId);
+    return;
+  }
+  if (['succeeded', 'cancelled', 'failed'].includes(run.status)) {
+    if (!run.usageSettled && run.reservationId) {
+      const settled = await settleReservation(db, run, false);
+      if (settled.usageSettled !== run.usageSettled) await saveRunGuarded(db, settled);
+    }
+    return;
+  }
+  const redacted = redactJobError(error);
+  const nowIso = new Date().toISOString();
+  if (failed.deadLettered) {
+    let next: AgentRunRecord = {
+      ...run,
+      status: 'failed',
+      phase: 'done',
+      progress: progressOf(run, 'done'),
+      lastError: redacted.message,
+      lastErrorCode: redacted.code,
+      updatedAt: nowIso,
+      completedAt: nowIso,
+      retainUntil: addDays(nowIso, 90),
+    };
+    next = await settleReservation(db, next, false);
+    const saved = await saveRunGuarded(db, next);
+    await publishAgentRunNotice(db, saved).catch(() => undefined);
+  } else {
+    const next: AgentRunRecord = {
+      ...run,
+      status: 'waiting_retry',
+      lastError: redacted.message,
+      lastErrorCode: redacted.code,
+      updatedAt: nowIso,
+    };
+    const saved = await saveRunGuarded(db, next);
+    await publishAgentRunNotice(db, saved).catch(() => undefined);
+  }
+}
+
+export async function pruneAgentRuns(db: Firestore, now = new Date(), limit = 100): Promise<number> {
+  if (db.sandboxId) return 0;
+  const snap = await db.collection('agentRuns').where('status', 'in', ['succeeded', 'failed', 'cancelled']).get();
+  let removed = 0;
+  for (const doc of snap.docs) {
+    if (removed >= limit) break;
+    const run = doc.data() as AgentRunRecord;
+    if (!run.retainUntil || Date.parse(run.retainUntil) > now.getTime()) continue;
+    await doc.ref.delete();
+    removed++;
+  }
+  return removed;
+}
+
+export async function cleanupCancelledDraft(
+  db: Firestore,
+  job: BackgroundJobRecord,
+  runId: string,
+  actorUid: string,
+  billId: string,
+): Promise<void> {
+  const [runSnap, freshJob] = await Promise.all([
+    db.collection('agentRuns').doc(runId).get(),
+    getBackgroundJob(db, job.id),
+  ]);
+  const freshRun = runSnap.data() as AgentRunRecord | undefined;
+  if (freshRun?.status !== 'cancelled' && freshJob?.status !== 'cancelled') return;
+  const deleteOp = `evrun_${sha256(`${job.id}\u001fcleanup\u001f${billId}`).slice(0, 40)}`;
+  await commandOrRefuse(db, actorUid, job.workspaceId, 'bill.delete', deleteOp, { id: billId }).catch(() => undefined);
+}

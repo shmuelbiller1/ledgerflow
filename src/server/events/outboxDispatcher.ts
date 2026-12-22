@@ -132,7 +132,7 @@ let lastOpportunisticSweepAtMs = 0;
  * Registers a background outbox promise with the hosting platform's request-context `waitUntil`
  * hook when available (e.g. Vercel Serverless Functions), without introducing any runtime dependency.
  */
-function attachServerlessWaitUntil(task: Promise<void>): void {
+export function attachServerlessWaitUntil(task: Promise<void>): void {
   try {
     const ctxHolder = (globalThis as Record<symbol, unknown>)[Symbol.for('@vercel/request-context')] as
       | { get?: () => { waitUntil?: (promise: Promise<unknown>) => void } | undefined }
