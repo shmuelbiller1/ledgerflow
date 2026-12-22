@@ -72,8 +72,16 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
   let db: Awaited<ReturnType<(typeof import('../server/db/firestore'))['getDb']>>;
   const createdUserIds: string[] = [];
 
-  const api = (method: string, routePath: string, token: string, body?: unknown) =>
-    callApi(base, method, routePath, { token, body });
+  // This file makes more requests from one address than the per-minute limit allows (how many depends on how
+  // many accounts the database holds), and none of its tests is about that limit: a refused request gets a
+  // fresh app, with its own counter, and is sent once more.
+  let startApp: () => Promise<void>;
+  const api = async (method: string, routePath: string, token: string, body?: unknown) => {
+    const first = await callApi(base, method, routePath, { token, body });
+    if (first.status !== 429) return first;
+    await startApp();
+    return callApi(base, method, routePath, { token, body });
+  };
 
   before(async () => {
     prevEnv = useLiveApiEnv('acc6-directory');
@@ -115,8 +123,11 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     adminToken = await signTestJwt({ uid: adminUid, email: adminEmail, aal: 'aal2', authTimeOffsetSec: 0, appMetadata: { admin: true, role: 'admin' } });
     targetToken = await signTestJwt({ uid: targetUid, email: targetEmail, aal: 'aal2', appMetadata: {} });
 
-    const app = await createApp();
-    ({ server, base } = await listenOnRandomPort(app));
+    startApp = async () => {
+      await closeServer(server);
+      ({ server, base } = await listenOnRandomPort(await createApp()));
+    };
+    await startApp();
   });
 
   after(async () => {

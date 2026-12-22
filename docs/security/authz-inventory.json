@@ -24790,7 +24790,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "910a9f405e6e1a0436f2e59f65f13f00a2b53dfd87b59c782ed3668a249bd759",
+      "fingerprint": "e34bfa9c9a35a18d29356e321f87e89f5631d5ba6d51b69791554005ea787f07",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -28098,6 +28098,7 @@
         "src/tests/dc1-dialogs.test.tsx",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
+        "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/dimension-inline-workflow.test.tsx",
@@ -28226,6 +28227,7 @@
         "src/tests/dc1-dialogs.test.tsx",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
+        "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/dimension-inline-workflow.test.tsx",
@@ -33916,6 +33918,7 @@
         "src/tests/dc1-cash-persistence.test.tsx",
         "src/tests/deletion-record.test.ts",
         "src/tests/deliveries.test.tsx",
+        "src/tests/deposits.test.ts",
         "src/tests/dim2b-stock-source.test.ts",
         "src/tests/dim2c-stock-destination.test.ts",
         "src/tests/eg1-stock-cost-repost.test.ts",

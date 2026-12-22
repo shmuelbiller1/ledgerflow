@@ -45,6 +45,7 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     process.env.DATABASE_URL = url;
     const express = (await import('express')).default;
     const { paymentRouter } = await import('../server/routes/paymentRoutes');
+    const { transactionRouter } = await import('../server/routes/transactionRoutes');
     const { getDb } = await import('../server/db/firestore');
     const { createPaymentAtomic } = await import('../server/services/paymentService');
     db = getDb();
@@ -67,6 +68,7 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     app.use(express.json());
     app.use((req, _res, next) => { (req as unknown as { user: { uid: string } }).user = { uid: String(req.header('x-test-uid')) }; next(); });
     app.use('/api/v1/payments', paymentRouter);
+    app.use('/api/v1/transactions', transactionRouter);
     server = app.listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
@@ -104,6 +106,21 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     for (const pid of paymentIds.slice(0, 2)) {
       assert.equal((await db.collection('payments').doc(pid).get()).data()?.depositTransactionId, data.transactionId);
     }
+  });
+
+  test('reversing a deposit puts its payments back: they can be deposited again, once', async () => {
+    const payment = async () => (await db.collection('payments').doc(paymentIds[0]).get()).data()!;
+    const first = String((await payment()).depositTransactionId);
+    assert.ok(first && first !== 'undefined');
+    const res = await fetch(`${base}/api/v1/transactions/${first}/reverse`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': 'owner-1' },
+      body: JSON.stringify({ workspaceId: ws, reversalDate: '2026-06-16', reason: 'Wrong bank account' }),
+    });
+    assert.equal(res.status, 200, await res.clone().text());
+    assert.equal((await payment()).depositTransactionId ?? null, null);
+    const again = await deposit('owner-1', { paymentIds: paymentIds.slice(0, 2) });
+    assert.equal(again.status, 200, JSON.stringify(again.body));
+    assert.equal((again.body.data as { totalCents: number }).totalCents, 7500);
   });
 
   test('a payment can be deposited only once', async () => {

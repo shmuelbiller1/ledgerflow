@@ -13,7 +13,7 @@ function reversalCurrency(currency: unknown, entryId: string, book: { currency?:
   if (!code) throw new HttpError(`Entry ${entryId} records no currency and its workspace names none, so its reversal cannot say what its amounts are in.`, 409);
   return code;
 }
-import { FieldValue, isWorkspaceMemberData, type DocumentData } from '../db/firestore';
+import { FieldValue, isWorkspaceMemberData, type DocumentData, type DocumentReference, type Firestore, type Transaction as DbTransaction } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { TransactionTemplates } from '../../kernel/templates/TransactionTemplates';
 import type { Transaction } from '../../types';
@@ -35,6 +35,16 @@ export const journalReverseInput = z.object({
   replacement: optionalDict,
 }).strict();
 type ReverseResult = { originalId: string; reversal: Transaction; replacement: Transaction | null };
+
+const isBankDeposit = (entry: Pick<Transaction, 'metadata'>) => (entry.metadata as { type?: unknown } | undefined)?.type === 'bank-deposit';
+
+/** The payments this deposit entry holds. Read before any write. */
+async function depositedPayments(db: Firestore, t: DbTransaction, entryId: string, entry: Transaction): Promise<DocumentReference[]> {
+  const ids = isBankDeposit(entry) ? (entry.metadata as { paymentIds?: unknown }).paymentIds : undefined;
+  if (!Array.isArray(ids) || ids.length === 0) return [];
+  const snaps = await t.getAll(...ids.map(paymentId => db.collection('payments').doc(String(paymentId))));
+  return snaps.filter(s => s.data()?.depositTransactionId === entryId && s.data()?.workspaceId === entry.workspaceId).map(s => s.ref);
+}
 
 /** Reverse and optionally correct a journal entry in the runner's own transaction. */
 export const journalReverseCommand: CommandDefinition<typeof journalReverseInput, ReverseResult> = {
@@ -192,6 +202,8 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       const replacementMetadata = { ...(replacement.metadata || {}) } as Record<string, unknown>;
       // RV2: a replacement is hand-made, so it never keeps a document link (it would be taken for that document's posting)
       for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', ...DOCUMENT_LINK_KEYS, CONSOLIDATION_ONLY_METADATA_KEY]) delete replacementMetadata[key];
+      // nor is a corrected entry the deposit of the payments the reversed one released
+      if (isBankDeposit(origData)) for (const key of ['type', 'paymentIds']) delete replacementMetadata[key];
       // preserve the consolidation layer only when the replaced entry is itself an elimination journal
       if (hasConsolidationOnlyMarker(origData)) replacementMetadata[CONSOLIDATION_ONLY_METADATA_KEY] = true;
       const replPayload: Record<string, unknown> = {
@@ -229,6 +241,9 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       if (missing.length > 0) throw new LedgerPostingError(400, refusedLabelsMessage(missing));
     }
 
+    // Reversing a bank deposit puts its payments back to waiting, so they can be deposited again or voided.
+    const deposited = await depositedPayments(db, t, id, origData);
+
     // Reversing a cost-of-goods-sold entry puts the stock back (and no entry is reversed twice).
     const stock = await prepareStockMoves(db, t, targetWsId, validatedReplacement ? [validatedReversal, validatedReplacement] : [validatedReversal]);
 
@@ -240,6 +255,8 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp()
     });
+
+    for (const ref of deposited) t.update(ref, { depositTransactionId: FieldValue.delete(), depositedAt: FieldValue.delete(), updatedAt: new Date().toISOString() });
 
     // B: Set reversalEventId on original (narrow exemption on locked period)
     ledgerMark(t, txRef, {
