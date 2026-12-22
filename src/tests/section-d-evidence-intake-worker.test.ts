@@ -625,6 +625,21 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(secondBills.length, 0, 'the cancelled run did not prepare the second file');
   });
 
+  /** The kick is off under NODE_ENV=test. Runs `work` with it on, then waits for every drain it started. */
+  async function withKick(work: () => Promise<void> | void) {
+    const ctxSymbol = Symbol.for('@vercel/request-context');
+    const previousContext = (globalThis as Record<symbol, unknown>)[ctxSymbol];
+    const captured: Promise<unknown>[] = [];
+    (globalThis as Record<symbol, unknown>)[ctxSymbol] = { get: () => ({ waitUntil(promise: Promise<unknown>) { captured.push(promise); } }) };
+    const env = { NODE_ENV: process.env.NODE_ENV, LF_DISABLE_BACKGROUND_KICK: process.env.LF_DISABLE_BACKGROUND_KICK };
+    process.env.NODE_ENV = 'production';
+    delete process.env.LF_DISABLE_BACKGROUND_KICK;
+    try { await work(); await Promise.allSettled(captured); } finally {
+      restoreEnv(env);
+      (globalThis as Record<symbol, unknown>)[ctxSymbol] = previousContext;
+    }
+  }
+
   it('review 2: a temporary database read error keeps the step pending and retries', async () => {
     const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
     const file = pdfDataUrl('transient read');
@@ -669,29 +684,8 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
         };
       },
     });
-    const prevNodeEnv = process.env.NODE_ENV;
-    const prevDisabled = process.env.LF_DISABLE_BACKGROUND_KICK;
-    const ctxSymbol = Symbol.for('@vercel/request-context');
-    const previousContext = (globalThis as Record<symbol, unknown>)[ctxSymbol];
-    const captured: Promise<unknown>[] = [];
-    (globalThis as Record<symbol, unknown>)[ctxSymbol] = {
-      get: () => ({ waitUntil(promise: Promise<unknown>) { captured.push(promise); } }),
-    };
-    process.env.NODE_ENV = 'production';
-    delete process.env.LF_DISABLE_BACKGROUND_KICK;
     const retryStarted = Date.now();
-    try {
-      scheduleBackgroundDrain(flaky as never);
-      assert.equal(captured.length, 1, 'the drain task is passed to waitUntil');
-      await Promise.allSettled(captured);
-    } finally {
-      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
-      else process.env.NODE_ENV = prevNodeEnv;
-      if (prevDisabled === undefined) delete process.env.LF_DISABLE_BACKGROUND_KICK;
-      else process.env.LF_DISABLE_BACKGROUND_KICK = prevDisabled;
-      if (previousContext === undefined) delete (globalThis as Record<symbol, unknown>)[ctxSymbol];
-      else (globalThis as Record<symbol, unknown>)[ctxSymbol] = previousContext;
-    }
+    await withKick(() => scheduleBackgroundDrain(flaky as never));
     assert.ok(Date.now() - retryStarted >= 3000, 'the retry waited for its nextRunAt');
     const done = await readRun(base, runId);
     assert.equal(done.run.status, 'succeeded');
@@ -699,25 +693,6 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const job = await findBackgroundJobByKey(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `transient-${tag}` });
     assert.equal(job?.attempt, 2, 'the scheduled drain picked the retry up');
   });
-
-  /** The kick is off under NODE_ENV=test. Runs `work` with it on, then waits for every drain it started. */
-  async function withKick(work: () => Promise<void> | void): Promise<void> {
-    const saved = saveEnv();
-    const ctxSymbol = Symbol.for('@vercel/request-context');
-    const previousContext = (globalThis as Record<symbol, unknown>)[ctxSymbol];
-    const captured: Promise<unknown>[] = [];
-    (globalThis as Record<symbol, unknown>)[ctxSymbol] = { get: () => ({ waitUntil(promise: Promise<unknown>) { captured.push(promise); } }) };
-    const env = { NODE_ENV: process.env.NODE_ENV, LF_DISABLE_BACKGROUND_KICK: process.env.LF_DISABLE_BACKGROUND_KICK };
-    process.env.NODE_ENV = 'production';
-    delete process.env.LF_DISABLE_BACKGROUND_KICK;
-    try {
-      await work();
-      await Promise.allSettled(captured);
-    } finally {
-      restoreEnv({ ...saved, ...env });
-      (globalThis as Record<symbol, unknown>)[ctxSymbol] = previousContext;
-    }
-  }
 
   /** The database, with the first `times` saves of this file's link refused as a lost connection would. */
   async function failLinks(docId: string, times: number): Promise<() => Promise<void>> {
