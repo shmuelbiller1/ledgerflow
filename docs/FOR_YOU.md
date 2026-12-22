@@ -70,10 +70,6 @@ When a business passes its plan's monthly online payment volume, should LedgerFl
 
 **`SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` are not set,** so two other nightly checks are red without checking anything: "Backup verification", which only looks at Supabase's own backups (S-19), and the check that live database changes match the code (#1419). Not urgent. Create a token at supabase.com → Account → Access Tokens, then add both in GitHub → Settings → Secrets and variables → Actions. The second is the project's reference ID (Supabase → Project Settings → General). Never paste the token in a chat.
 
-## 22 Dec — One backup restore drill (needs you)
-
-The encrypted Google Drive backup works ([run 50950009440](https://github.com/shmuelbiller1/ledgerflow/actions/runs/50950009440)), but nobody has restored one. It needs your offline private key: `docs/runbooks/drive-backup.md`. Until then the backup gate for first testers stays NOT CERTIFIED.
-
 ## Before inviting testers — a few minutes on the live site (needs you)
 
 `docs/FIRST_TESTERS_GATE.md` lists the exact checks (G-01, G-02, G-05, G-06). While signed in as owner, also create and rename a label, edit a customer, save a setting, and upload and remove an attachment. If anything says "permission denied", tell Claude what you clicked.
