@@ -210,7 +210,10 @@ function readRows(spec: FoldSpec, root: string): Folded | undefined {
 }
 
 function writeJson(root: string, language: 'en' | 'he', area: string, rows: Row[]): string {
-  const file = path.join(root, 'src/locales', language, `${area}.json`);
+  // The columns go to one of two fixed directories, and an area name is a slug from SPECS — never a
+  // path: `area` reaches the file name below, so anything but a plain slug stops the run here.
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(area)) throw new Error(`not an area name: ${area}`);
+  const file = path.join(root, 'src/locales', language === 'en' ? 'en' : 'he', `${area}.json`);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const table: Record<string, string> = {};
   for (const row of rows) table[row.key] = row[language];
