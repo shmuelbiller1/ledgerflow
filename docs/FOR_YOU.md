@@ -156,6 +156,10 @@ What the code does now is written in `docs/QUOTA_LIMIT_INVENTORY.md`: ordinary p
 - **Bank feeds:** `PLAID_*` keys and `PLAID_WEBHOOK_URL` = `https://<your domain>/api/webhook/plaid` in Vercel.
 - **Online card payments:** turn on Stripe Connect, and put the sandbox keys `STRIPE_SECRET_KEY` and `VITE_STRIPE_PUBLIC_KEY` in Vercel.
 - **App connections (Composio):** `COMPOSIO_API_KEY` through the secure form. Shopify also needs your own Shopify app.
+  Checked again 22 Dec. **Default: keep Composio, test with a test mailbox only, no real customer mail yet.** The Gmail receipts part is built (#1264) but has never run with a real key.
+  - Composio was broken into in May 2026: 5,001 GitHub connections leaked and 5,241 API keys may have been. It has since rebuilt that part, and outside firms checked it ([its report](https://composio.dev/blog/composio-may-2026-security-incident)). It still holds the sign-ins and no longer lets you take them out, so leaving it later means customers connect again.
+  - Real customer mail waits for LedgerFlow's own side: what happens when a connection is made, expires, is cut off, or the person loses access.
+  - Other companies: Pipedream was broken into on 3 December 2026. Nango is the best backup; running it on our own servers needs its custom-price plan.
 - **Payroll import:** one real export each from Gusto, ADP and Paychex, to check the column names.
 
 ## Done and decided — defaults in use (nothing needed)
