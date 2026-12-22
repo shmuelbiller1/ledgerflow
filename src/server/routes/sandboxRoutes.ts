@@ -69,10 +69,11 @@ function sendRefusal(res: express.Response, err: unknown) {
 /**
  * #1470 C05: a draft (the person may have typed it) or a refusal's details reaches the assistant without pay, banking,
  * tax identity, stored files or open metadata. Only drafts: a report may use account names as keys, and dropping one
- * by its key would lose a figure; the record tools apply the same rule themselves.
+ * by its key would lose a figure; the record tools apply the same rule themselves. It asks which route matched, not
+ * how the address was typed: routing ignores case.
  */
 function hidePrivateFields(req: express.Request, res: express.Response) {
-  if (!assistantClaims(req) || !/^\/[^/]+(\/steps.*)?\/?$/.test(req.path)) return;
+  if (!assistantClaims(req) || !/^\/:sandboxId(\/steps.*)?$/.test(String((req.route as { path?: unknown } | undefined)?.path))) return;
   const send = res.json.bind(res);
   res.json = body => send(redact(JSON.parse(JSON.stringify(body))));
 }

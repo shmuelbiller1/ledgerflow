@@ -117,12 +117,14 @@ describe('SBX-1 assistant token, read tools and routes (PostgreSQL)', { skip: !u
     assert.match(JSON.stringify((await f.person('GET', '')).json), /7212345/);
     const refused = await f.assistant('PUT', `/steps/${stepId}`, { revision: added.json.revision, input: { id: f.id('emp') } });
     for (const seen of [await f.assistant('GET', ''), await f.assistant('GET', '/'), refused,
-      await f.assistant('POST', '/steps', { command: 'customer.create', input: { customer: { name: 'Acme Design' } } })]) {
+      await f.assistant('POST', '/STEPS', { command: 'customer.create', input: { customer: { name: 'Acme Design' } } }),
+      await f.assistant('POST', '/Steps/batch/', { steps: [{ command: 'customer.create', input: { customer: { name: 'Paper Co' } } }] })]) {
       const text = JSON.stringify(seen.json);
+      assert.ok(seen === refused || seen.json.steps, text);
       assert.ok(!/7212345|salaryCents|filingStatus/.test(text), text);
     }
     const review = (await f.assistant('GET', '')).json;
-    assert.deepEqual((review.steps as Array<{ command: string }>).map(step => step.command), ['employee.create', 'customer.create']);
+    assert.deepEqual((review.steps as Array<{ command: string }>).map(step => step.command), ['employee.create', 'customer.create', 'customer.create']);
     assert.ok(review.revision, 'the assistant can still act on the draft it sees');
   });
 
