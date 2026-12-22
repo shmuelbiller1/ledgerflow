@@ -108,14 +108,18 @@ export class SharedRateLimiter {
 
 /** Counters whose window ended long ago are removed: every new visitor adds one. No window is longer than a day. */
 export async function pruneRateLimitEntries(db: Firestore, now = Date.now()): Promise<number> {
+  const cutoff = now - 7 * 86_400_000;
   let removed = 0;
   for (;;) {
-    const snap = await db.collection(COLLECTION).where('windowStart', '<', now - 7 * 86_400_000).limit(500).get();
+    const snap = await db.collection(COLLECTION).where('windowStart', '<', cutoff).limit(500).get();
     if (snap.empty) return removed;
-    const batch = db.batch();
-    snap.docs.forEach(d => batch.delete(d.ref));
-    await batch.commit();
-    removed += snap.docs.length;
+    // read again in the same transaction as the delete: a counter used since the query keeps its new window
+    removed += await db.runTransaction(async t => {
+      const fresh = await t.getAll(...snap.docs.map(d => d.ref));
+      const stale = fresh.filter(d => d.exists && Number((d.data() as Partial<StoredLimit>).windowStart) < cutoff);
+      stale.forEach(d => t.delete(d.ref));
+      return stale.length;
+    });
     if (snap.docs.length < 500) return removed;
   }
 }

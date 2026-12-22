@@ -438,7 +438,7 @@ export class StrategicEngine {
     
     transactions.filter(isPostable).forEach(t => {
       const month = t.date.substring(0, 7);
-      const impact = calculateTransactionImpact(t, accountMap);
+      const impact = calculateTransactionImpact(t, accountMap, currency);
       
       if (impact > 0) {
         monthlyInflow[month] = (monthlyInflow[month] || 0) + minorToMajor(impact, currency);

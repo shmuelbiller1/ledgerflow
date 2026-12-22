@@ -67,3 +67,11 @@ test('LB-06: a subscription price is a plan only in US dollars', () => {
   assert.equal(subscribedPlan(sub('jpy')), null);
   assert.equal(subscribedPlan(sub(undefined)), null);
 });
+
+test('LB-17: an older foreign entry with no stored home amount is converted into the books’ currency', () => {
+  const dollars = (date: string) => ({ ...sale(date, 10_000), currency: 'USD', exchangeRate: 150 }) as Transaction;
+  const forecast = StrategicEngine.getForecast(['2026-05-10', '2026-06-10', '2026-07-10', '2026-08-10'].map(dollars), accounts, 0, 'JPY');
+  // USD 100 at 150 is ¥15,000 a month, not ¥1,500,000
+  assert.ok(forecast && forecast.projections[0].inflow < 100_000, String(forecast?.projections[0].inflow));
+  assert.ok(forecast.projections[0].inflow > 10_000, String(forecast.projections[0].inflow));
+});
