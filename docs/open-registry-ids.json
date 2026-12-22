@@ -3459,5 +3459,14 @@
   "GitHub #1319:RLS is real and tested / seller security sheet. RLS coverage exists; seller-facing security sheet claimed in #1430 (closed unmerged 2026-12-18), not re-verified in this pass. — ✅ checked in the code 22 Dec on main 7d6798": "OPEN-3458",
   "GitHub #1514:Goal, launch steps and topics: start here": "OPEN-3459",
   "docs/FOR_YOU.md:#1423: two pricing questions left": "OPEN-3460",
-  "docs/FOR_YOU.md:22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance?": "OPEN-3461"
+  "docs/FOR_YOU.md:22 Dec — Background bill preparation (#1470 D14): does it use the AI allowance?": "OPEN-3461",
+  "github:1319:ANY-1": "OPEN-3462",
+  "github:1319:ANY-2": "OPEN-3463",
+  "github:1319:ANY-3": "OPEN-3464",
+  "github:1319:ANY-4": "OPEN-3465",
+  "github:1319:ANY-5": "OPEN-3466",
+  "github:1319:ANY-6": "OPEN-3467",
+  "docs/FOR_YOU.md:22 Dec — #1511 (who may edit budgets): migration to apply": "OPEN-3468",
+  "docs/FOR_YOU.md:22 Dec — Who is LedgerFlow for first?": "OPEN-3469",
+  "docs/FOR_YOU.md:17 Dec — Budgets (#1392): should \"block\" stop everything?": "OPEN-3470"
 }
