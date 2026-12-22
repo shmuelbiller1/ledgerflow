@@ -128,6 +128,18 @@ describe('SBX-1 assistant token, read tools and routes (PostgreSQL)', { skip: !u
     assert.ok(review.revision, 'the assistant can still act on the draft it sees');
   });
 
+  test('#1029: the dashboard\'s whole records are for the person\'s own screen, not the assistant', async t => {
+    const f = await setup(t);
+    for (const path of ['/balances/dashboard-snapshot', '/Balances/Dashboard-Snapshot/']) {
+      const asked = await f.assistant('GET', path);
+      assert.equal(asked.status, 403, JSON.stringify(asked.json));
+      assert.equal(asked.json.values, undefined);
+    }
+    const mine = await f.person('GET', '/balances/dashboard-snapshot');
+    assert.equal(mine.status, 200, JSON.stringify(mine.json));
+    assert.ok((mine.json.values as { customers?: unknown[] }).customers);
+  });
+
   test('the assistant drafts dependent steps and reads them back through every tool; the real books and a second sandbox never see them', { timeout: 30_000 }, async t => {
     const f = await setup(t);
     const sends: string[] = [];

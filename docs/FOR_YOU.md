@@ -60,6 +60,17 @@ safe to run twice.
 
 - [ ] Apply it. Until then, "Prepare bills" in the Vault only shows an error and changes nothing.
 
+## 22 Dec — #1029 (view-only members and supplier bank accounts): migration to apply, and one question
+
+Until now a view-only member could read a supplier's full bank account number straight from the database; the screen only
+hid it. `supabase/migrations/20261222210000_vendor_bank_details_view_only.sql` gives them the last four characters
+instead. It changes no saved data and is safe to run twice. Owners, accountants and bookkeepers see everything as before.
+
+- [ ] Apply it after the pull request is merged. Until then the full number can still be read directly.
+- [ ] **May a view-only member see suppliers' tax numbers?** They still can. Tax reports they export (1099, VAT lists)
+  need the number, but in the US it can be a person's Social Security number. Default until you answer: unchanged.
+  **Suggested:** show the last four there too, and leave those exports to people who can edit the books.
+
 ## 22 Dec — #1523 (connecting an outside assistant): migration to apply, and one thing to hold
 
 `supabase/migrations/20261222190000_agent_grants.sql` merged with #1523. AI #1 had no database connection in that
@@ -67,8 +78,8 @@ session, so it is **not applied**. It adds new private tables, changes no existi
 
 - [ ] Apply it. Until then, no outside app can connect.
 
-**Hold: do not connect a real app (Claude, ChatGPT or another) to real books yet.** The review of what may be sent
-to an outside app is not done (#1470 C05), and only our own test apps have been tried.
+**Before a real app (Claude, ChatGPT or another) is connected:** the review of what may be sent out is done (#1530), but
+only our own test apps have been tried. Start with made-up books.
 
 What is in place now, and you can change:
 - A new connection starts read-only. Sending documents and drafting bills need their own tick from the owner.

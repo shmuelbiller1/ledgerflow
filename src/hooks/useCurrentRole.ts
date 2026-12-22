@@ -1,5 +1,7 @@
 import { workspaceActor } from '../lib/guestActor';
 import { useAuthStore } from '../stores/useAuthStore';
+import { registerViewOnly } from '../lib/db/viewOnlyReads';
+import type { Workspace } from '../types';
 
 export type WorkspaceRole = 'owner' | 'accountant' | 'bookkeeper' | 'viewer';
 
@@ -33,10 +35,7 @@ export const ROLE_DESCRIPTIONS: Record<WorkspaceRole, { title: string; summary: 
   }
 };
 
-export function useCurrentRole(): WorkspaceRole {
-  const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
-  const user = useAuthStore(workspaceActor);
-
+function roleIn(currentWorkspace: Workspace | undefined, user: { uid: string } | null | undefined): WorkspaceRole {
   if (!currentWorkspace || !user) return 'viewer';
   if (currentWorkspace.uid === user.uid) return 'owner';
 
@@ -44,6 +43,19 @@ export function useCurrentRole(): WorkspaceRole {
   const role = currentWorkspace.roles?.[user.uid];
   return role && role in ROLE_HIERARCHY ? role : 'viewer';
 }
+
+export function useCurrentRole(): WorkspaceRole {
+  const currentWorkspace = useAuthStore(s => s.getCurrentWorkspace());
+  const user = useAuthStore(workspaceActor);
+  return roleIn(currentWorkspace, user);
+}
+
+/** The open workspace is loaded and this person can only view it (unknown until then, so not yet "view only"). */
+export function isViewOnlyMember(state: ReturnType<typeof useAuthStore.getState>): boolean {
+  const workspace = state.getCurrentWorkspace();
+  return Boolean(workspace && !state.isGuest && roleIn(workspace, workspaceActor(state)) === 'viewer');
+}
+registerViewOnly(() => isViewOnlyMember(useAuthStore.getState()));
 
 export function hasRoleAtLeast(currentRole: WorkspaceRole, requiredRole: WorkspaceRole): boolean {
   return (ROLE_HIERARCHY[currentRole] || 1) >= (ROLE_HIERARCHY[requiredRole] || 1);
