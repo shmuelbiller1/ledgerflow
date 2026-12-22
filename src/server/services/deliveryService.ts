@@ -1,16 +1,3 @@
-/**
- * Deliveries (BF-08 step 2, src/lib/deliveries.ts): in a workspace where stock leaves with
- * deliveries, delivering items from an order lowers their stock and books the cost of the units
- * that left, in one database transaction. One cost entry per order line ('delivery-cogs-auto', DR
- * Cost of Goods Sold, CR Inventory at the item's cost), with ids made from the delivery id, so a
- * retried request finds its entries and changes nothing. Never more than is left to deliver of a
- * line. Undoing a delivery reverses its entries and puts the units back (cogsStockService.ts moves
- * the stock both ways and keeps the history). Owners, accountants and bookkeepers; audited.
- *
- * The setting itself (`goodsLeaveWith`) is the owner's, on Inventory. Going back to "the invoice
- * ships the goods" is refused while an order is part-way (delivered but not fully invoiced, or the
- * other way round), so no unit leaves twice or never.
- */
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
 import { FieldValue } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
@@ -27,7 +14,6 @@ import { validStandardCost } from '../../lib/standardCostSettings';
 import { resolveLocationNode } from '../../lib/consignmentStock';
 import { isConsignorLocationNode } from '../../lib/consignmentSettlement';
 
-/** M-21 step 2: the standard to relieve stock at on a delivery, or null to use the item's actual cost. */
 function ctx_workspace_standard(workspace: Record<string, unknown> | undefined, item: Record<string, unknown> | undefined): number | null {
   const sc = workspace?.standardCosting as { enabled?: boolean } | undefined;
   if (!sc?.enabled) return null;
@@ -35,7 +21,6 @@ function ctx_workspace_standard(workspace: Record<string, unknown> | undefined, 
 }
 import { writeServerAuditLog } from './auditLogService';
 
-/** The books' currency, or a refusal: a delivery's cost entry is kept in it, so there is no dollar default. */
 function bookCurrency(workspace: DocumentData | undefined): string {
   const code = bookCurrencyFrom(workspace);
   if (!code) throw new DeliveryError(409, BOOK_CURRENCY_MISSING);
@@ -61,12 +46,10 @@ export interface DeliveryInput {
   lines: Array<{ position: number; quantity: number }>;
   inventoryAccountId: string;
   cogsAccountId: string;
-  /** W-01: where the units leave from (a Location label value) */
   locationId?: string;
   note?: string;
 }
 
-/** The order's delivery entries and their reversals. */
 const orderEntries = async (db: Firestore, t: DbTransaction, workspaceId: string, orderId: string) => {
   const mine = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.orderId', '==', orderId))).docs
     .map(d => ({ ...d.data(), id: d.id }) as Transaction);
@@ -84,10 +67,6 @@ export interface DeliveryAccounts {
   cogsAcc: { id: string; name: string };
 }
 
-/**
- * The checks and account reads ahead of either write (read-only): the period is open and both
- * accounts belong to this workspace and are different accounts.
- */
 async function prepareDeliveryAccounts(
   db: Firestore,
   input: { workspaceId: string; uid: string; date: string; inventoryAccountId: string; cogsAccountId: string },
@@ -97,17 +76,11 @@ async function prepareDeliveryAccounts(
   const inventoryAcc = accounts.get(input.inventoryAccountId);
   const cogsAcc = accounts.get(input.cogsAccountId);
   if (!inventoryAcc || !cogsAcc || input.inventoryAccountId === input.cogsAccountId) throw new DeliveryError(400, 'Choose the Inventory and Cost of Goods Sold accounts of this workspace');
-  // DL-01: the accounts must be the right kind — stock leaves Inventory (an asset) and the cost
-  // lands in Cost of Goods Sold (an expense)
   if (inventoryAcc.type !== 'asset') throw new DeliveryError(400, `The Inventory account ${inventoryAcc.name} must be an asset account`);
   if (cogsAcc.type !== 'expense' && cogsAcc.type !== 'cost_of_goods') throw new DeliveryError(400, `The Cost of Goods Sold account ${cogsAcc.name} must be an expense or cost_of_goods account`);
   return { inventoryAcc: { id: inventoryAcc.id, name: inventoryAcc.name }, cogsAcc: { id: cogsAcc.id, name: cogsAcc.name } };
 }
 
-/**
- * The end of both delivery writes: the units move, the entries are created, and the delivery is
- * audited in the same transaction.
- */
 async function commitDeliveryEntries(
   db: Firestore,
   t: DbTransaction,
@@ -124,7 +97,6 @@ async function commitDeliveryEntries(
   return { warnings: stock.warnings };
 }
 
-/** The checks and account reads ahead of the write (read-only). */
 export function prepareDeliverOrder(db: Firestore, input: DeliveryInput): Promise<DeliveryAccounts> {
   return prepareDeliveryAccounts(db, input);
 }
@@ -134,7 +106,6 @@ export async function deliverOrder(db: Firestore, input: DeliveryInput) {
   return db.runTransaction(t => deliverOrderInTransaction(db, t, input, prepared));
 }
 
-/** The write, inside a transaction the caller owns. */
 export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction, input: DeliveryInput, prepared: DeliveryAccounts) {
   const { inventoryAcc, cogsAcc } = prepared;
   {
@@ -155,7 +126,6 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
     if (!order || order.workspaceId !== input.workspaceId) throw new DeliveryError(404, 'Order not found');
     if (!isOrder(order)) throw new DeliveryError(409, 'Deliver from an order: the customer has not accepted this quote yet');
 
-    // a retried request: its entries are there, nothing more to do
     const sending = input.lines.filter(l => l.quantity > 0);
     const ids = sending.map(l => deliveryEntryId(input.deliveryId, l.position));
     const already = ids.length ? (await t.getAll(...ids.map(id => db.collection('transactions').doc(id)))).filter(s => s.exists) : [];
@@ -173,8 +143,6 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
       const line = lines.find(x => x.position === l.position)!;
       const item = items[n].exists ? items[n].data() : undefined;
       if (!item || item.workspaceId !== input.workspaceId) throw new DeliveryError(404, `${line.description || 'An item'} is not in this workspace's stock`);
-      // M-21 step 2: with standard-cost posting on, stock is carried at the standard, so the delivery
-      // relieves it at the standard (the receipt's actual cost stays the item's cost basis)
       const standard = ctx_workspace_standard(workspace, item);
       const unitCost = standard !== null ? standard : (Number(item.unitCostCents) || 0);
       const costCents = Math.round(l.quantity * unitCost);
@@ -195,15 +163,11 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
         metadata: {
           type: DELIVERY_COGS_TYPE, orderId: order.id, orderLine: l.position, deliveryId: input.deliveryId,
           customerId: order.customerId || null, inventoryItemId: line.itemId, quantity: l.quantity,
-          // M-21 step 2: when the delivery relieved stock at the standard, mark the entry so the cost
-          // replay leaves it alone (it carries COGS at the standard, not the moving average)
           ...(standard !== null ? { standard: true } : {}),
           ...(input.locationId ? { locationId: input.locationId } : {}), ...(input.note ? { note: input.note } : {}),
         },
         lines: [
           { accountId: cogsAcc.id, accountName: cogsAcc.name, amountCents: costCents, debitCents: costCents, creditCents: 0, description: `Cost of ${name}`, ...(input.locationId ? { dimensions: { location: input.locationId } } : {}) },
-          // DL-01: the Inventory credit carries the same location label as the COGS debit, so
-          // Balance Sheet by Location stays balanced within the location
           { accountId: inventoryAcc.id, accountName: inventoryAcc.name, amountCents: -costCents, debitCents: 0, creditCents: costCents, description: `Inventory out: ${name}`, ...(input.locationId ? { dimensions: { location: input.locationId } } : {}) },
         ],
       } as unknown as Transaction, { workspaceId: input.workspaceId, user: { uid: input.uid }, wsData: workspace }, undefined, t));
@@ -216,7 +180,6 @@ export async function deliverOrderInTransaction(db: Firestore, t: DbTransaction,
   }
 }
 
-/** Undo a delivery: its entries are reversed (dated like the delivery while that month is open) and the units come back. */
 export interface UndoDeliveryInput { workspaceId: string; uid: string; email?: string; orderId: string; deliveryId: string; date: string }
 
 export async function prepareUndoDelivery(db: Firestore, input: UndoDeliveryInput): Promise<void> {
@@ -228,7 +191,6 @@ export async function undoDelivery(db: Firestore, input: UndoDeliveryInput) {
   return db.runTransaction(t => undoDeliveryInTransaction(db, t, input));
 }
 
-/** The write, inside a transaction the caller owns. */
 export async function undoDeliveryInTransaction(db: Firestore, t: DbTransaction, input: UndoDeliveryInput) {
   {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
@@ -237,11 +199,9 @@ export async function undoDeliveryInTransaction(db: Firestore, t: DbTransaction,
     const entries = await orderEntries(db, t, input.workspaceId, input.orderId);
     const delivery = orderDeliveries(entries, input.orderId).find(d => d.deliveryId === input.deliveryId);
     if (!delivery) throw new DeliveryError(404, 'That delivery is not on this order, or it was undone already');
-    // DL-01: a reversal cannot be dated earlier than the delivery it reverses
     if (String(input.date) < String(delivery.date)) {
       throw new DeliveryError(400, `A delivery undone on ${input.date} cannot be dated before the delivery it reverses (${delivery.date})`);
     }
-    // goods already came back from this order: undoing a whole delivery would put them back twice
     if (liveDeliveryEntries(entries, input.orderId, DELIVERY_RETURN_TYPE).length > 0) {
       throw new DeliveryError(409, 'Goods from this order already came back, so a delivery can no longer be undone whole: record what else came back instead.');
     }
@@ -277,18 +237,11 @@ export async function undoDeliveryInTransaction(db: Firestore, t: DbTransaction,
   }
 }
 
-/**
- * Goods that came back after a delivery (BF-08): stock comes back in and the cost of goods sold is
- * taken back at what the deliveries of that line booked, never more than was delivered and kept.
- * One entry per order line ('delivery-return-auto'), ids from the return id: a retry changes
- * nothing. The money owed back to the customer is a credit note, made apart.
- */
 export interface ReturnDeliveredInput {
   workspaceId: string; uid: string; email?: string; orderId: string; returnId: string; date: string;
   lines: Array<{ position: number; quantity: number }>; inventoryAccountId: string; cogsAccountId: string; note?: string;
 }
 
-/** The checks and account reads ahead of the write (read-only). */
 export function prepareReturnDelivered(db: Firestore, input: ReturnDeliveredInput): Promise<DeliveryAccounts> {
   return prepareDeliveryAccounts(db, input);
 }
@@ -298,12 +251,6 @@ export async function returnDelivered(db: Firestore, input: ReturnDeliveredInput
   return db.runTransaction(t => returnDeliveredInTransaction(db, t, input, prepared));
 }
 
-/**
- * M-21 step 2: the refusal for a delivery return whose restoring value does not match the item's current
- * standard. Under standard-cost posting the deliveries relieved stock at the standard, so restoring the
- * units at the delivery's booked cost leaves Inventory out of step when the standard has since changed —
- * a one-cent allowance covers the delivery's own rounding of fractional quantities.
- */
 export function deliveryReturnStandardProblem(
   standardCosting: { enabled?: boolean } | undefined,
   standardCostCents: unknown,
@@ -320,7 +267,6 @@ export function deliveryReturnStandardProblem(
   return null;
 }
 
-/** The write, inside a transaction the caller owns. */
 export async function returnDeliveredInTransaction(db: Firestore, t: DbTransaction, input: ReturnDeliveredInput, prepared: DeliveryAccounts) {
   const { inventoryAcc, cogsAcc } = prepared;
   {
@@ -342,9 +288,6 @@ export async function returnDeliveredInTransaction(db: Firestore, t: DbTransacti
     if (problem) throw new DeliveryError(400, problem);
     const unitCost = deliveredUnitCost(entries, input.orderId);
     const now = new Date().toISOString();
-    // M-21 step 2: under standard-cost posting the deliveries relieve stock at the standard, so a return
-    // restoring the units at the delivery's booked cost would leave Inventory out of step when the item's
-    // standard has since changed. Check the restoring value against the current standard before posting.
     const itemIds = Array.from(new Set(sending.map(l => lines.find(x => x.position === l.position)!.itemId)));
     const itemDocs = itemIds.length ? (await t.getAll(...itemIds.map(id => db.collection('inventory').doc(id)))).filter(snap => snap.exists) : [];
     const itemsById = new Map(itemDocs.map(snap => [snap.id, snap.data() as InventoryItem]));
@@ -379,17 +322,12 @@ export async function returnDeliveredInTransaction(db: Firestore, t: DbTransacti
   }
 }
 
-/**
- * The owner chooses when stock leaves. Back to "the invoice" is refused while an order is part-way:
- * units delivered that are not invoiced, or invoiced that are not delivered.
- */
 export interface GoodsLeaveWithInput { workspaceId: string; uid: string; email?: string; value: GoodsLeaveWith }
 
 export async function setGoodsLeaveWith(db: Firestore, input: GoodsLeaveWithInput) {
   return db.runTransaction(t => setGoodsLeaveWithInTransaction(db, t, input));
 }
 
-/** The write, inside a transaction the caller owns. */
 export async function setGoodsLeaveWithInTransaction(db: Firestore, t: DbTransaction, input: GoodsLeaveWithInput) {
   {
     const ref = db.collection('workspaces').doc(input.workspaceId);

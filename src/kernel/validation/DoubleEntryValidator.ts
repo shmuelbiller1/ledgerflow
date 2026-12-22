@@ -2,12 +2,7 @@ import { Transaction } from '../../types';
 import Decimal from 'decimal.js';
 import { validateSplitAllocations } from '../../lib/dimensionUtils';
 
-/** A validation refusal, distinct from a database or configuration failure during preflight. */
 export class PostingInputError extends Error {
-  /** SEC-0c (#827, #821 follow-up): a refused posting is a 4xx the caller can act on — the command
-   * runner reads these fields for its answer, so no door leaks a PostingInputError as a masked 500
-   * any more (the bulk door mapped it by hand; every other door inherits this). The status follows
-   * the reason: a closed period is the AUP-25 409, bad input is a 400. */
   readonly status: number;
   readonly code: 'INVALID_INPUT' | 'PERIOD_LOCKED';
   constructor(message: string, readonly reason: 'INVALID_INPUT' | 'PERIOD_LOCKED' = 'INVALID_INPUT') {
@@ -19,10 +14,6 @@ export class PostingInputError extends Error {
 }
 
 export class DoubleEntryValidator {
-  /**
-   * Validates that a journal entry (transaction) balances safely and securely.
-   * Sum(Debits) = Sum(Credits) and validates split allocation weight integrity (100%).
-   */
   
   static validateJournalEntry(transaction: Transaction): boolean {
     if (!transaction || typeof transaction !== 'object') {
@@ -32,12 +23,10 @@ export class DoubleEntryValidator {
       throw new PostingInputError('Validation Failed: Transaction must have at least two line items (Double-entry requirement).');
     }
     
-    // ISO 4217 Currency Code Validation
     if (transaction.currency && !/^[A-Z]{3}$/.test(transaction.currency)) {
       throw new PostingInputError('Validation Failed: Currency must be a valid ISO 4217 3-letter code (e.g., USD, EUR).');
     }
 
-    // Validate line split allocation integrity if splits are defined
     for (let i = 0; i < transaction.lines.length; i++) {
       const line = transaction.lines[i];
       if (!line || typeof line !== 'object') {
@@ -67,7 +56,6 @@ export class DoubleEntryValidator {
       return sum.plus(new Decimal(cents));
     }, new Decimal(0));
     
-    // Enforce strict zero-balance double-entry ledger equality
     if (!netImpact.isZero()) {
       const debitTotal = transaction.lines
         .filter(l => (l.amountCents || 0) > 0)

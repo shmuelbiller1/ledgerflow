@@ -1,17 +1,9 @@
-/**
- * FLO-Q Phase 5: the numbers behind Admin → Flo Intelligence.
- *
- * Every rate names its numerator and denominator. Verification is reported per check, and the
- * accounting-quality block keeps a wrong figure visible even when most answers are fine. All input is
- * `FloExecutionRecord` — metadata only — plus feedback ratings, so these functions are pure and testable.
- */
 import type { FloExecutionRecord } from './types';
 import { verificationReport, type VerificationReport } from './signals';
 
 export interface Rate {
   numerator: number;
   denominator: number;
-  /** 0–100 with two decimals; null when the denominator is zero (not "100%"). */
   percent: number | null;
 }
 
@@ -29,7 +21,6 @@ export interface RoutingShare {
   luna: Rate;
   terra: Rate;
   other: Rate;
-  /** The denominator for every share: all executions in the window. */
   total: number;
 }
 
@@ -123,7 +114,6 @@ export interface AccountingQuality {
   basisMatch: Rate;
   currencyMismatch: Rate;
   entityCorrection: Rate;
-  /** Drafts accepted unchanged / decided drafts (accepted unchanged + edited + rejected). */
   draftAcceptance: Rate;
   draftCorrection: Rate;
   paidDocumentAttempts: number;
@@ -131,15 +121,9 @@ export interface AccountingQuality {
   duplicateProposalPrevention: Rate;
   unnecessaryClarification: Rate;
   receiptFieldCorrections: Rate;
-  /** Answers handled by deterministic code without a model call. */
   codeWithoutAi: Rate;
 }
 
-/**
- * The rate over the checks that actually ran. `pick` returns both sides, so each caller states which one
- * is its numerator: a *match* rate counts PASS, a *failure* or *mismatch* rate counts FAIL over the same
- * denominator (PASS + FAIL, never the `unknown` checks, and never "all executions").
- */
 function decided(
   records: readonly FloExecutionRecord[],
   pick: (record: FloExecutionRecord) => { pass: number; fail: number },
@@ -172,11 +156,8 @@ export function accountingQuality(records: readonly FloExecutionRecord[]): Accou
   const ocrRecords = records.filter(record => record.ocrFieldsCorrected > 0 || record.signals.some(s => s.code === 'OCR_FIELD_CORRECTED'));
   const ocrCorrected = records.reduce((sum, record) => sum + record.ocrFieldsCorrected, 0);
   const duplicatesPrevented = records.reduce((sum, record) => sum + record.proposal.duplicatePrevented, 0);
-  // Every draft that could have become a record: the ones the duplicate guard stopped, plus the ones it
-  // let through. The prevention rate is the share of those that never became a draft.
   const seenDrafts = records.reduce((sum, record) => sum + record.proposal.drafted, 0);
   return {
-    // Failure indicators count FAIL; the period/basis rates below count PASS (they are match rates).
     amountVerificationFailure: decided(records, record => ({
       pass: record.verification.amount === 'pass' ? 1 : 0,
       fail: record.verification.amount === 'fail' ? 1 : 0,
@@ -220,7 +201,6 @@ export interface PromptModelRow {
   averageCostCents: number | null;
 }
 
-/** A comparison table across prompt and model versions, with its sample size stated per row. */
 export function promptModelComparison(records: readonly FloExecutionRecord[], feedback: readonly FeedbackRatingRow[]): PromptModelRow[] {
   const downByExecution = new Set(feedback.filter(row => row.rating === 'down').map(row => row.executionId));
   const groups = new Map<string, FloExecutionRecord[]>();
@@ -253,7 +233,6 @@ export function promptModelComparison(records: readonly FloExecutionRecord[], fe
   }).sort((a, b) => b.sampleSize - a.sampleSize);
 }
 
-/** Funnel: which signal codes appear most, with their severity (the improvement queue's order). */
 export function signalCounts(records: readonly FloExecutionRecord[]): Array<{ code: string; severity: string; count: number }> {
   const counts = new Map<string, { code: string; severity: string; count: number }>();
   for (const record of records) {

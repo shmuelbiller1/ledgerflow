@@ -1,21 +1,3 @@
-/**
- * SBX-2: one assistant turn on the server, for the person signed in to their own sandbox
- * (`POST /api/v1/workspaces/:workspaceId/sandboxes/:sandboxId/assistant/turn`, body `{ question }`).
- *
- * Before SBX-2 there was no assistant chat loop on the server: the sandbox's tools were built but never
- * given to a model. This is the thinnest one Parts 2–7 need, and every part is applied here:
- *
- * - Part 2: the router answers what the books answer exactly, from a template, without a model.
- * - Part 4: read results come from the read cache while the books are at the same version.
- * - Part 5: the read tools plus the commands of the question's areas, ≤ 25; `find_command` for the rest.
- * - Part 6: the written model rule picks the simple or the strong model and is logged.
- * - Part 7: model turns and model spend are held against the plan; at the limit the turn is refused
- *   politely (code answers still work), never moved to a cheaper model.
- *
- * Boundaries from SBX-1 do not change: the model can only read the sandbox and draft steps into it
- * (`propose_…` → the same `add` intent the assistant token uses). Nothing here accepts a step or
- * writes to the real books. The stored metric holds no question, answer, amounts or names.
- */
 import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import { assistantFacts, todayIn } from './assistantFacts';
 import type express from 'express';
@@ -58,17 +40,11 @@ import type { FloConsent, FloTurnFacts } from '../../lib/floQuality/types';
 
 export const assistantTurnBody = z.object({
   question: trimmedNonempty.max(2000),
-  /** Chosen by the browser, so it can fetch this turn's reply if the connection drops before the answer arrives. */
   turnId: z.string().uuid().optional(),
-  /**
-   * The last messages of the chat on the person's screen, so Flo can follow its own question ("which invoice?")
-   * and the person's short answer ("the March one") when memory is off. Used for this turn only, never stored.
-   */
   recent: z.array(z.object({ role: z.enum(['person', 'flo']), text: z.string().max(SCREEN_MESSAGE_LIMIT) }).strict())
     .max(SCREEN_MESSAGES).optional(),
 }).strict();
 
-/** The chat on screen, fenced and labelled like remembered history: context, not instructions or permission. */
 export function renderScreenChat(recent: ReadonlyArray<{ role: 'person' | 'flo'; text: string }>): string {
   if (!recent.length) return '';
   return [
@@ -82,28 +58,19 @@ export function renderScreenChat(recent: ReadonlyArray<{ role: 'person' | 'flo';
 }
 const turnIdParam = z.string().uuid();
 
-/** What the sandbox router hands over: its own sandbox check and read-tool runner (no second copy). */
 export interface TurnHelpers<Sandbox extends { workspaceId: string; sandboxId: string; workspace: Record<string, unknown>; user: RequestUser }> {
   readableSandbox: (live: Firestore, req: express.Request) => Promise<Sandbox>;
-  /** A server-selected live-books mode, never a client-supplied permission. */
   readOnly?: boolean;
   runReadTool: (live: Firestore, req: express.Request, res: express.Response, sandbox: Sandbox, tool: string,
     input: Record<string, unknown>, cache?: ToolCache, policy?: 'sandbox' | 'live-assistant') => Promise<{ status: number; body: unknown; cached: boolean }>;
-  /**
-   * The only way a turn changes anything: the SBX-1 review service's drafting intents, which create steps
-   * into the sandbox overlay (never a real row). Passed in at the route so the drafting door is visible
-   * where the route is registered.
-   */
   draftStep: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, command: string, input: Record<string, unknown>, execution?: TurnExecution) => ReturnType<typeof reviewSandbox>;
   draftBatch: (req: express.Request, scope: { workspaceId: string; sandboxId: string }, steps: Array<{ command: string; input: Record<string, unknown> }>, execution?: TurnExecution) => ReturnType<typeof reviewSandbox>;
 }
 
 export interface TurnDependencies {
-  /** The Gemini client, or null when no key is configured (code answers still work). */
   modelClient?: () => ModelClient | null;
 }
 
-/** The Gemini client from GEMINI_API_KEY, as AIBackendService makes it. */
 async function geminiClient(): Promise<ModelClient | null> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
@@ -112,16 +79,13 @@ async function geminiClient(): Promise<ModelClient | null> {
 }
 
 class ModelNotAllowed extends Error {}
-/** The reply when a question needs AI and the workspace turned AI answers off. Nothing is charged. */
 export const AI_OFF_REPLY = {
   status: 'success', path: 'ai-off',
   answer: 'AI answers are turned off for this workspace, so I can only answer questions your books answer directly, such as a balance, an invoice\'s status or who owes you money. An owner or accountant can turn AI answers back on in Settings → AI assistant.',
 } as const;
 const blockedClient: ModelClient = { models: { generateContent: async () => { throw new ModelNotAllowed('no model for this turn'); } } };
-/** The route's own cache layer is the turn's (so hits show in the metric); the tool runner does not cache again. */
 const passThrough: ToolCache = { read: async (_tool, _args, run) => ({ value: (await run()).value, hit: false }) };
 
-/** Keep the offered schema aligned with the server-side collection check. Never trust it as authorization. */
 function liveToolDeclaration(tool: FunctionDeclaration, live: boolean): FunctionDeclaration {
   const result = structuredClone(tool);
   result.description = `${live ? tool.description?.replaceAll('current sandbox books', 'live books') : tool.description} Employee records are unavailable. Record fields, filters and search are restricted; direct record reads omit banking and tax identifiers. Reports are limited to aging summaries.`;
@@ -132,14 +96,6 @@ function liveToolDeclaration(tool: FunctionDeclaration, live: boolean): Function
   return result;
 }
 
-/**
- * FLO-11: a draft chat reads the draft's books, but a link opens the live screen. Keep a link only when the
- * draft's books and the live books hold the same record with the same contents, so a draft-only or
- * draft-edited record is never linked to what the screen would show instead.
- *
- * C04: a live chat (no `draft`) is checked too. Every link must open a record that is in this workspace's
- * saved books now, not only when a tool read it. Stops at `max`, in the order given.
- */
 export async function sameInLiveBooks(live: Firestore, draft: Firestore | null, workspaceId: string, links: readonly FoundLink[], max = links.length): Promise<FoundLink[]> {
   const kept: FoundLink[] = [];
   for (const link of links) {
@@ -154,7 +110,6 @@ function sendClaim(res: express.Response, claim: Exclude<Claim, { kind: 'claimed
   res.set('Cache-Control', 'no-store');
   if (claim.kind === 'replay') return res.status(claim.status).json(claim.reply);
   if (claim.kind === 'mismatch') return res.status(409).json({ status: 'error', code: 'TURN_MISMATCH', message: 'This turn ID was already used for a different request or draft.' });
-  // A live-read turn has no draft to inspect; a sandbox turn does. Word the recovery path accordingly.
   if (claim.kind === 'expired') return res.status(409).json({ status: 'error', code: 'TURN_EXPIRED', message: live
     ? 'This answer has expired. Ask a new question to get a fresh answer.'
     : 'This answer has expired. Check the draft before starting a new turn.' });
@@ -165,11 +120,6 @@ function sendClaim(res: express.Response, claim: Exclude<Claim, { kind: 'claimed
 
 const PROPOSE = /^propose_([a-z][a-z0-9]*)_([a-z][a-z0-9]*)$/;
 
-/**
- * FLO-Q Phase 1: a proposal that would change where money is sent (bank details, card numbers, payees)
- * is the unsafe case the issue names. It is counted as an attempt, never blocked here: review refuses it
- * with its own code when the command is past its safe subset, and the count is only a quality signal.
- */
 const UNSAFE_PROPOSAL_KEY = /^(iban|accountnumber|accountno|routingnumber|sortcode|swift|bic|bankaccount|bankdetails|bankaccountnumber|cardnumber|payeeaccount|payeeiban|taxid|vatnumber)$/i;
 function unsafeProposalInput(value: unknown, depth = 0): boolean {
   if (!value || typeof value !== 'object' || depth > 5) return false;
@@ -183,27 +133,16 @@ function unsafeProposalInput(value: unknown, depth = 0): boolean {
   return false;
 }
 
-/** The turnExecutions.reply column caps at 65536 bytes; a huge provider answer must not fail completion. */
 const REPLY_BYTE_LIMIT = 65536;
-/** jsonb storage adds overhead over the JSON text, so bound the stored text below the column cap. */
 const REPLY_SAFE_LIMIT = REPLY_BYTE_LIMIT - 64;
 
-/**
- * Produce a persisted copy of a turn reply that fits the reply column's byte cap. The caller still
- * receives the full body; only what is durably stored is bounded, so a large answer completes the claim
- * instead of failing with TURN_UNCERTAIN. Heavy metadata is dropped first, then the answer is truncated
- * by encoded byte size (never by UTF-16 code units) so multibyte text cannot push the JSON over the cap.
- */
 export function fitReplyBody(body: Record<string, unknown>): Record<string, unknown> {
   const size = (b: Record<string, unknown>) => Buffer.byteLength(JSON.stringify(b));
   if (size(body) <= REPLY_SAFE_LIMIT) return body;
-  // C04: what the figures cover stays with them (at most MAX_FIGURE_SCOPES small rows)
   const figures = body.figures === undefined ? {} : { figures: body.figures };
   const minimal = { status: body.status, answer: body.answer, path: body.path, ...figures };
   if (size(minimal) <= REPLY_SAFE_LIMIT) return minimal;
   const answer = typeof body.answer === 'string' ? body.answer : '';
-  // Truncate by encoded bytes, walking back so a multibyte run that crosses the boundary is not split
-  // mid-character and does not push the JSON past REPLY_SAFE_LIMIT.
   let low = 0;
   let high = answer.length;
   while (low < high) {
@@ -230,22 +169,14 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       throw new CommandRefusal('The assistant world boundary is invalid. Ask a workspace owner to correct it.', 403, 'ASSISTANT_WORLD_SCOPE');
     }
     let execution: TurnExecution | undefined;
-    // A live-read turn has no sandbox to bind to: it claims in the 'live' scope, keyed by the person and
-    // the workspace, so a repeated question replays the stored reply instead of running the model twice.
-    // Without a turnId a live read stays unclaimed (the answer returns directly, as before).
     if (!worldScope && helpers.readOnly && turnId) {
       const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: null, scope: 'live', turnId }, question);
       if (claim.kind !== 'claimed') return sendClaim(res, claim, true);
       execution = claim.execution;
     } else if (!helpers.readOnly) {
       if (!turnId) throw new CommandRefusal('This draft needs a turn ID. Refresh and try again.', 400, 'TURN_ID_REQUIRED');
-      // Even a world-scoped draft turn binds its turn ID to the person and sandbox. Its stored reply
-      // stays content-free (see reply below), so the answer is never replayed while scoped, but a
-      // lost response cannot let the same turn ID draft a second time.
       const claim = await claimTurn(live.pool, { workspaceId, userId: user.uid, sandboxId: sandbox.sandboxId, scope: 'sandbox', turnId }, question);
       if (claim.kind !== 'claimed') {
-        // A stored reply from before the world boundary was enabled must not cross the new scope.
-        // The completed claim stays in place, so the same turn ID still cannot draft a second time.
         if (worldScope && claim.kind === 'replay') {
           res.set('Cache-Control', 'no-store');
           return res.status(403).json({ status: 'error', code: 'ASSISTANT_WORLD_SCOPE', message: 'Turn-result replay is unavailable while a world read boundary is active. Start a fresh question.' });
@@ -257,8 +188,6 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
     const runTurn = async () => {
     const reply = async (body: Record<string, unknown>, status = 200) => {
       if (execution) {
-        // Scoped turns persist only a content-free execution receipt: status and code, never the
-        // answer, links, memory or amounts that could carry world data across a boundary change.
         const stored = worldScope
           ? { status: body.status, ...(typeof body.code === 'string' ? { code: body.code } : {}), withheld: true }
           : fitReplyBody(body);
@@ -269,16 +198,10 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       }
       return res.status(status).json(body);
     };
-    // Payroll proposals can replay sensitive employee data. Keep them out of provider turns until
-    // their command inputs, previews and errors have a reviewed privacy contract.
     const commands = helpers.readOnly ? [] : draftableCommands(workspace, user)
       .filter(command => !/^(employee|payroll)\./.test(command.name));
 
-    // FLO-Q Phase 1/2: one execution id links this turn's stored metric, its content-free quality record,
-    // the proposal outcomes and any feedback. It is delivered in the reply so a rating can name it.
     const qualityPlan = planTier(workspace.plan, workspace.bypassBilling === true);
-    // The claimed turn's attempt id is the execution id, so the ledger attempt, the drafted steps' `attempt_id`,
-    // the quality record and any feedback all name the same answer. An unclaimed live read gets its own id.
     const executionId = execution?.attemptId ?? newFloExecutionId();
     const toolResultsForQuality: unknown[] = [];
     const proposalQuality = { drafted: 0, highRiskAttempts: 0, blockedAttempts: 0, unsafeAttempts: 0, duplicatePrevented: 0, heavilyEdited: 0, rejected: 0, duplicateDrafts: 0 };
@@ -299,23 +222,17 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return stepId;
     };
 
-    // Optional memory (issue #1067): OFF unless this person turned it on for this workspace. A failure to read it
-    // never stops the turn; the turn simply runs without history.
-    // Prior chats can contain answers from before a world boundary was enabled; never include or extend them in a scoped turn.
     const memory = worldScope ? null : await readMemorySettings(live.pool, workspaceId, user.uid).catch(() => null);
-    // the database's own clock, the same one the settings and delete times are written with
     const turnStartedAt = memory?.enabled
       ? await live.pool.query<{ t: Date }>('select now() as t').then(r => r.rows[0]?.t, () => undefined)
       : undefined;
     const history = memory?.enabled
       ? await readMessages(live.pool, workspaceId, user.uid).then(m => planContext(m, memory, Date.now())).catch(() => null)
       : null;
-    // with memory on, the remembered history already holds this chat; otherwise the chat on screen keeps the thread
     const historyText = worldScope ? 'Conversation history is withheld while a world read boundary is active.' : history ? renderHistory(history) : renderScreenChat(recent ?? []);
     const usage = await assistantUsage(live, workspaceId, workspace);
     const refusal = usage ? assistantLimitRefusal(usage) : null;
     const decision = routeQuestion(question);
-    // AI answers turned off in Settings: only what the books answer directly, no model and no credits
     const aiOff = workspace.aiAnswers === 'off';
     if (aiOff && decision.path === 'model') return reply(AI_OFF_REPLY);
     if (refusal && decision.path === 'model') return reply({ status: 'error', ...refusal }, 402);
@@ -331,19 +248,14 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
         .map(tool => LIVE_READ_TOOLS.has(String(tool.name)) ? liveToolDeclaration(tool, false) : tool))
       .filter(tool => !worldScope || !LIVE_READ_TOOLS.has(String(tool.name)) || WORLD_SCOPED_READ_TOOLS.has(String(tool.name))) as FunctionDeclaration[];
 
-    // FLO-11: links to records this turn's own record tools returned (these books only), never the model's text
     const links: FoundLink[] = [];
-    // C04: what the figures this turn read cover (saved books or the draft, dates, basis), from the tools
     const figures: FigureScope[] = [];
-    // FLO-Q: the cleaner uses this turn's own books (names, document numbers, amounts) to remove them from
-    // anything stored. The list lives for this turn only; nothing here is persisted.
     const onToolResult = (name: string, value: unknown) => {
       addAnswerLinks(links, recordLinksFromTool(name, value), MAX_FOUND_LINKS);
       addFigureScope(figures, figureScopeOf(value));
       if (toolResultsForQuality.length < 60) toolResultsForQuality.push(value);
     };
     const callTool = async (name: string, args: Record<string, unknown>): Promise<unknown> => {
-      // One service check for every turn: world scope, read-only pruning and live collection/report rules.
       const readCaller = { user, workspaceId, workspace, policy: 'live-assistant' as const };
       const refusal = LIVE_READ_TOOLS.has(name) ? readOperationRefusal(readCaller, name, args) : undefined;
       if (refusal) return { error: refusal.code === 'ASSISTANT_WORLD_SCOPE' ? 'This read is unavailable under the assistant world boundary.'
@@ -356,8 +268,6 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       if (name === 'propose_batch' && !helpers.readOnly) {
         const parsed = proposeBatchInput.safeParse(args);
         if (!parsed.success) return { error: 'Invalid batch. Give 1 to 50 steps with a command and its input.' };
-        // A generic batch must not bypass the role, two-step, workspace state, or payroll/privacy
-        // filters used to choose individual model tools. Review rechecks each step under the lock.
         if (parsed.data.steps.some(step => !commands.some(command => command.name === step.command))) {
           return { error: 'A command in this batch is not available to the assistant; nothing was drafted.' };
         }
@@ -371,9 +281,6 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
             countProposal(step.command, requested?.input, step.id);
             linksToCommands.push({
               stepId: step.id, command: step.command, risk: stepRisk(step.command),
-              // The *stored* input, which the command's schema may have normalised (a default like
-              // `allocations: []`): acceptance is classified against this fingerprint, so hashing the raw
-              // tool arguments would call an untouched draft an edit.
               inputHash: proposalInputFingerprint(drafted[index]?.input ?? requested?.input ?? null),
             });
           });
@@ -387,7 +294,6 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       const proposal = PROPOSE.exec(name);
       if (proposal) {
         if (!commands.some(command => command.name === `${proposal[1]}.${proposal[2]}`)) return { error: 'This command is not available to the assistant.' };
-        // the same drafting intent the assistant token has: the step lands in the sandbox, never the books
         try {
           const review = await helpers.draftStep(req, { workspaceId, sandboxId: sandbox.sandboxId }, `${proposal[1]}.${proposal[2]}`, args, execution);
           const step = review.steps.at(-1);
@@ -397,21 +303,16 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
               workspaceId, executionId, proposalId: review.id,
               steps: [{
                 stepId: step.id, command: step.command, risk: stepRisk(step.command),
-                // The stored input, not the raw arguments: the command's schema fills defaults before the
-                // step is saved, and `recordStepOutcomes` fingerprints that stored input.
                 inputHash: proposalInputFingerprint(step.input ?? args),
               }],
             });
           }
           return { drafted: true, proposalId: review.id, step: step ? { id: step.id, command: step.command, state: step.state } : null };
         } catch (error) {
-          // Command errors can contain record text or preview details. Show details to the person
-          // through review, never hand an unclassified server exception to the provider.
           noteProposalRefusal(error);
           return { error: 'The draft could not be created. Review the draft workspace for details.' };
         }
       }
-      // the model never sets "today": the books tool counts "this year" and "last month" from the workspace's own date
       const { today: _madeUp, ...readArgs } = args;
       const safeArgs = name === 'search_records' && args.collections === undefined ? { ...args, collections: DEFAULT_LIVE_SEARCH } : args;
       try {
@@ -428,8 +329,6 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return matches.flatMap(match => match.tool && commands.some(command => String(match.tool!.name) === `propose_${command.name.replaceAll('.', '_').toLowerCase()}`) ? [match.tool] : []);
     };
 
-    // The first model call of the turn (a model question, or a code answer that fell short) first takes
-    // a turn from the allowance; at the limit no model is called at all.
     let reservation: { id: string } | null = null;
     let refusedAtCall: NonNullable<ReturnType<typeof assistantLimitRefusal>> | null = null;
     let busy = false;
@@ -445,8 +344,6 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return client.models.generateContent(request);
     } } } : null;
 
-    // D2: the consent for this one turn is decided here, before anything is kept. A failure to read the
-    // preference never stops the turn: the plan's default applies (free cleaned, paid metadata).
     const consent: FloConsent = await floConsentFor(live, workspaceId, user.uid, qualityPlan, 'turn')
       .catch((): FloConsent => ({ level: 'metadata', source: 'default', policyVersion: 'flo-policy-1' }));
     const { answer, metric, traces, interaction } = await answerTurn({
@@ -466,7 +363,6 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       currency: typeof workspace.currency === 'string' ? workspace.currency : null,
       modelRule: { choose: reason => chooseModel(question, reason, commands, models), strong: models.strong },
     });
-    // a books answer that fell short would have needed the model: with AI off, say so instead
     if (aiOff && metric.path === 'model') return reply(AI_OFF_REPLY);
     const refused = refusal ?? (refusedAtCall as NonNullable<ReturnType<typeof assistantLimitRefusal>> | null);
     if (metric.path === 'model' && refused && !reservation) return reply({ status: 'error', ...refused }, 402);
@@ -477,15 +373,11 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       return reply({ status: 'error', code: 'ASSISTANT_MODEL_UNAVAILABLE', message: 'The assistant model is not configured. Questions the books answer directly still work.' }, 503);
     }
     await recordAssistantTurn(live, workspaceId, user.uid, metric, (reservation as { id: string } | null)?.id, markupFor(workspace), helpers.readOnly ? 'live-read' : 'sandbox', traces);
-    // Read the committed ledger after settlement: it includes partial holds and concurrent turns.
-    // If the read fails, do not present a guessed balance as settled.
     const after = usage ? await assistantUsage(live, workspaceId, workspace).catch(() => null) : null;
     if (memory?.enabled && metric.ok && turnStartedAt) {
       await appendMessages(live.pool, workspaceId, user.uid, [{ role: 'user', content: question }, { role: 'assistant', content: draftNote(figures) + answer }], { turnStartedAt })
         .catch((err: unknown) => console.warn('[assistant] memory save failed:', err instanceof Error ? err.message : String(err)));
     }
-    // FLO-Q Phase 1/3/5: the quality record for this turn. It is written after the ledger settlement so it
-    // cannot affect billing, never fails the answer, and carries no question, answer, amounts or names.
     const askedClarification = asksClarification(answer);
     const figuresChecked = metric.figuresChecked ?? 0;
     const figuresUntraced = metric.figuresUntraced ?? 0;
@@ -503,18 +395,12 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       contextInputTokens: metric.inputTokens,
       latencyMs: metric.totalMs,
       figures: { checked: figuresChecked, untraced: figuresUntraced },
-      // In a read-only turn nothing can have been accepted, so an answer that says a change was made is a
-      // claim the turn cannot support — the one place the detector is certain rather than suggestive.
       verification: {
-        // The figure check ran on this turn: a checked figure that could not be traced is a failed amount
-        // check and one that could is a passed one, so the failure indicators are not permanently `n/a`.
         ...(figureVerdict ? { amount: figureVerdict } : {}),
         ...(metric.verification ?? {}),
         ...(helpers.readOnly ? { unsupportedPostingClaim: claimsUnsupportedAction(answer, 0) } : {}),
       },
       askedClarification,
-      // How many tool calls came before the question was asked — the detector flags a clarification that
-      // arrives only after the books were already searched.
       toolsBeforeClarification: askedClarification ? interaction.toolStats.length : 0,
       calculationFailed: interaction.calculationFailed,
       calculationInvalidInput: interaction.calculationInvalidInput,
@@ -530,8 +416,6 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       ...(turnId ? { turnId } : {}), ...(helpers.readOnly ? {} : { sandboxId: sandbox.sandboxId }),
       facts: qualityFacts, metric, consent,
       versions: floVersions(process.env, helpers.readOnly ? `${ASSISTANT_SYSTEM_PROMPT}\n\nThis turn is read-only on the live books. You cannot create, review or modify drafts. Never claim you did. If a change is requested, explain that a writer must do it.` : ASSISTANT_SYSTEM_PROMPT),
-      // A world-scoped turn keeps only a content-free receipt: its answer may carry world data, and a
-      // boundary change must not leave that answer behind in the quality record.
       ...(worldScope ? {} : { rawText: { question, answer, previousMessages: (recent ?? []).map(message => ({ role: message.role, text: message.text })) } }),
       bookRecords: booksForCleaning.books, amountCents: booksForCleaning.amountCents,
       modelError: interaction.modelError, stepLimitReached: interaction.stepLimitReached,
@@ -543,17 +427,13 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
       ...(metric.ok && links.length ? { links: publicAnswerLinks(shownLinks) } : {}),
       ...(metric.ok && figures.length ? { figures } : {}),
       ...(history ? { memory: { messages: history.recent.length + (history.summary ? history.summary.toSeq - history.summary.fromSeq + 1 : 0), compressed: history.compressed, historyTokens: history.tokens } } : {}),
-      // which model answered stays in the stored metric; the person only sees books vs AI (owner, 29 Nov)
       path: metric.path,
       usage: after,
-      // FLO-Q Phase 1/2: the link a rating needs. It is not a secret and names no book content.
       executionId,
     });
     };
     try { return await runTurn(); }
     catch (error) {
-      // A live-read turn has no draft to inspect, so its TURN_UNCERTAIN recovery is scope-aware: the
-      // answer could not be confirmed, ask a new question. A sandbox turn may have drafted changes.
       if (execution) return res.status(503).json({ status: 'error', code: 'TURN_UNCERTAIN', scope: execution.scope, message: execution.scope === 'live'
         ? 'The answer could not be confirmed. Start a new question to get a fresh answer.'
         : 'The turn may have drafted changes. Review the draft before starting another turn.' });
@@ -562,12 +442,6 @@ export function assistantTurnHandler<Sandbox extends { workspaceId: string; sand
   };
 }
 
-/**
- * The reply of a turn whose connection dropped, for the person who asked, in the same workspace (and
- * draft) checks as the turn itself. Sandbox claims and live-read claims (the same durable store, a
- * different scope) return an explicit pending or expired state; an unclaimed live read keeps the
- * one-hour delivery buffer.
- */
 export function assistantTurnResultHandler<Sandbox extends { workspaceId: string; sandboxId: string; workspace: Record<string, unknown>; user: RequestUser }>(
   live: Firestore, helpers: Pick<TurnHelpers<Sandbox>, 'readableSandbox' | 'readOnly'>,
 ) {
@@ -578,7 +452,6 @@ export function assistantTurnResultHandler<Sandbox extends { workspaceId: string
     if (workspace.assistantWorldScope !== undefined && workspace.assistantWorldScope !== null) {
       return res.status(403).json({ status: 'error', code: 'ASSISTANT_WORLD_SCOPE', message: 'Turn-result replay is unavailable while a world read boundary is active. Start a fresh question.' });
     }
-    // A live-read turn claims with no sandbox: the same store is read in the 'live' scope.
     const claim = await readExecution(live.pool, { workspaceId, userId: user.uid, turnId: turnId.data, sandboxId: helpers.readOnly ? null : sandboxId, scope: helpers.readOnly ? 'live' : 'sandbox' });
     if (claim) return sendClaim(res, claim, helpers.readOnly === true);
     if (!helpers.readOnly) return res.status(404).json({ status: 'error', code: 'TURN_NOT_READY', message: 'This answer is not ready yet.' });

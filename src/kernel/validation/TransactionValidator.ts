@@ -19,11 +19,9 @@ export interface ValidationContext {
 }
 
 export interface ValidationOptions {
-  /** Server-verified original for journal.reverse; only an exact opposite line-for-line reversal may skip legacy strict labels. */
   exactReversalOf?: Transaction;
 }
 
-/** Narrow check for a server-built exact reversal of a pre-strict original (same labels and opposite amounts). */
 function isExactReversalOf(tx: Transaction, original: Transaction): boolean {
   if (tx.type !== 'reversal' || tx.metadata?.isReversal !== true) return false;
   if (String(tx.metadata?.reversesTxId || '') !== String(original.id || '')) return false;
@@ -47,7 +45,6 @@ function isExactReversalOf(tx: Transaction, original: Transaction): boolean {
   });
 }
 
-/** Refusal for a postable entry that breaks an opted-in strict label policy; null when it passes. */
 export function strictPostingRefusal(transaction: Transaction, dimensions: DimensionDefinition[] | undefined): string | null {
   const enforced = enforcedDimensions(dimensions);
   if (!enforced.length) return null;
@@ -64,18 +61,15 @@ export class TransactionValidator {
     context: ValidationContext, 
     options?: { isReversalUpdate?: boolean }
   ) {
-    // 1. Period Lock (exempt if setting reversalEventId as part of a sanctioned reversal)
     const lock = !options?.isReversalUpdate && existingTx.date ? postingLock(existingTx.date, context.wsData, context.user.uid, worldValuesOfEntry(existingTx, context.wsData)) : null;
     if (lock) {
       throw new Error(`Period Locked: Cannot modify transaction on ${existingTx.date}: ${lockMessage(existingTx.date, lock).replace(/^Period Locked: /, '')}`);
     }
 
-    // 2. Status Locks
     if ((existingTx.status === 'certified' || existingTx.status === 'void') && !context.user.admin) {
       throw new Error(`Forbidden: Transaction ${existingTx.id} status is locked.`);
     }
 
-    // 3. Ownership
     if (existingTx.workspaceId !== context.workspaceId) {
       throw new Error(`Forbidden: Transaction does not belong to authorized workspace.`);
     }
@@ -88,21 +82,15 @@ export class TransactionValidator {
     t?: Pick<import("../../server/db/pgFirestore").Transaction, 'getAll'> & { db?: Firestore },
     options?: ValidationOptions
   ): Promise<Transaction> {
-    // The transaction's own database wins over a caller's `context.db`: a command step runs against the sandbox
-    // handle, and a reference built from the live one would read live rows into the draft (or throw "a different
-    // database scope"). Falls back to the caller's handle only for a plain mock transaction with no `db`.
     const db = t?.db ?? context.db ?? getDb();
     
-    // Ensure ownership & workspace (N14: Unconditionally enforce ownership)
     transaction.workspaceId = context.workspaceId;
     transaction.uid = context.user.uid;
 
-    // N9: Prevent ghost simulation IDs from persisting as regular ledger transactions
     if (transaction.id && typeof transaction.id === 'string' && transaction.id.startsWith('ghost-') && transaction.type !== 'forecast') {
       throw new PostingInputError("Invalid transaction ID: 'ghost-' prefix is reserved for ephemeral client simulations.");
     }
 
-    // #88 & N15 - Semantic contract: totalAmountCents is ALWAYS absolute positive safe integer, using FX-aware line amounts
     if (Array.isArray(transaction.lines) && transaction.lines.length > 0) {
       const calculatedTotal = getAbsoluteTotal(transaction as Transaction);
       if (!Number.isSafeInteger(calculatedTotal)) {
@@ -117,7 +105,6 @@ export class TransactionValidator {
       transaction.totalAmountCents = absVal;
     }
 
-    // Full Schema Validation
     const parsed = TransactionSchema.safeParse(transaction);
     if (!parsed.success) {
       const errMsgs = parsed.error.issues.map(i => `${i.path.join('.')}: ${i.message}`).join(', ');
@@ -126,17 +113,13 @@ export class TransactionValidator {
 
     const validatedTx = {
       ...parsed.data,
-      // the entry being validated already has an id (an update keeps it); asking for a new doc id when it
-      // does starts a write-side lookup for nothing, which a sandbox step refuses (FLO-15 reconciliation)
       id: parsed.data.id || transaction.id || db.collection("transactions").doc().id,
       totalAmountCents: transaction.totalAmountCents ?? 0
     } as Transaction;
 
-    // 1. Period Lock
     const lock = validatedTx.date && postingLock(validatedTx.date, context.wsData, context.user.uid, worldValuesOfEntry(validatedTx, context.wsData));
     if (lock) throw new PostingInputError(lockMessage(validatedTx.date, lock), 'PERIOD_LOCKED');
 
-    // 2. Status Locks
     if (existingTx && (existingTx.status === 'certified' || existingTx.status === 'void') && !context.user.admin) {
       throw new PostingInputError(`Forbidden: Transaction ${existingTx.id} status is locked.`);
     }
@@ -144,12 +127,10 @@ export class TransactionValidator {
     const certify = certifyRefusal(existingTx?.status, validatedTx.status, Boolean(context.user.admin));
     if (certify) throw new PostingInputError(`Forbidden: ${certify}`);
 
-    // 3. Ownership / Immutability
     if (existingTx && existingTx.workspaceId !== context.workspaceId) {
       throw new PostingInputError(`Forbidden: Transaction does not belong to authorized workspace.`);
     }
 
-    // 4. Account Verification
     if (validatedTx.lines) {
       const accountIds = Array.from(new Set<string>(validatedTx.lines.map((l) => l.accountId).filter(Boolean)));
       if (accountIds.length > 0) {
@@ -176,21 +157,16 @@ export class TransactionValidator {
       }
     }
 
-    // 5. Double Entry (in the entry's currency, then in the home currency — BUG-07)
     DoubleEntryValidator.validateJournalEntry(validatedTx);
     settleHomeCurrency(validatedTx, (context.wsData as { currency?: string } | undefined)?.currency);
-    // Strict axis gates are opt-in. Advisory findings remain the default; an opted-in axis refuses
-    // a post when any line lacks its value or a self-balancing value does not net to zero.
     const dimensions = (context.wsData as { dimensions?: DimensionDefinition[] } | undefined)?.dimensions || [];
     const legacyExactReversal = options?.exactReversalOf ? isExactReversalOf(validatedTx, options.exactReversalOf) : false;
     if (!legacyExactReversal) {
       const strictRefusal = strictPostingRefusal(validatedTx, dimensions);
       if (strictRefusal) throw new PostingInputError(strictRefusal);
     }
-    // #654: settling can move a rounding cent onto a line; the total follows the settled home amounts
     if (Array.isArray(validatedTx.lines) && validatedTx.lines.length > 0) validatedTx.totalAmountCents = getAbsoluteTotal(validatedTx);
     
-    // 6. Server-Authoritative Forensic Hash Stamping
     if (!process.env.SYSTEM_SALT && process.env.NODE_ENV !== 'test') {
       throw new Error("SYSTEM_SALT environment variable is required for forensic stamping.");
     }

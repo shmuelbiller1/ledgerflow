@@ -1,16 +1,3 @@
-/**
- * Changing many journal entries at once (`POST /api/v1/transactions/batch`, #112 and #113).
- *
- * A batch may change only the fields a batch is for — notes, labels, flags, dimensions, the review and
- * cleared state, and moving amounts between existing accounts. Totals, dates, currency and identity go
- * through the entry editor, which checks everything. Every entry is read and checked inside ONE
- * transaction before anything is written, so a refused entry or a version conflict leaves every entry
- * of the batch unchanged; the audit line commits with the writes.
- *
- * This was written inline in `routes/transactions/bulkRoutes.ts`. It moved here so the registered
- * command (`journal.batchupdate`) can run it with the runner's checks in front of it: a service may
- * not import from `routes/`, and a route-file transaction cannot be handed to another transaction.
- */
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue, isWorkspaceMemberData } from '../db/firestore';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
@@ -26,7 +13,6 @@ import { writeServerAuditLog } from './auditLogService';
 import { auditSnapshot, isPostedEntry, postedStatusRefusal } from './ledgerEditGuards';
 import { settlesUnpostedRefusal } from './reconciliationAudit';
 
-/** The entry's home-currency debits, read the way the reports read them (a line's own base amount or rate first). */
 function homeDebits(tx: Transaction): number {
   return (tx.lines || []).reduce((sum, line) => {
     const l = line as unknown as Record<string, unknown>;
@@ -54,34 +40,16 @@ function linesDifferOnlyByDimensions(before: unknown, after: unknown): boolean {
     delete left.dimensions; delete right.dimensions;
     return JSON.stringify(stableValue(left)) === JSON.stringify(stableValue(right));
   });
-  // A byte-for-byte replay of the same lines is not a labelling action: source-linked entries
-  // must still refuse line rewrites, even when no amount would change.
   return onlyDimensionsChanged && dimensionsChanged;
 }
 
-/** The most entries one batch may change. */
 export const RULE_MAX = 2000;
 
-/**
- * The statuses an entry may be moved to in a batch. Not `certified` (#843): that is a signing act with its
- * own route. `draft`, `failed` and `void` stay for entries that are not posted yet; a posted entry is
- * refused them by `postedStatusRefusal` below, because un-posting in place drops it from every report.
- */
 export const BATCH_STATUSES = [
   'draft', 'pending', 'void', 'reconciled', 'completed', 'failed', 'flagged', 'reviewed', 'overdue', 'approved',
 ];
 
-/**
- * #112: only these fields can change in a batch. `expectedUpdatedAt` is the version check, not a field.
- * `date` and `totalAmountCents` are deliberately absent: a batch may move amounts between the existing
- * accounts of an entry (which the ledger check below verifies), never change what the entry totals.
- */
 export const BATCH_FIELDS = new Set([
-  // Source ownership, reversal identity and system-run provenance are not batch
-  // annotations. Replacing metadata can detach a posting or forge another one's
-  // reversal; notes and review flags have their own fields below (PR-029).
-  // MA12: these two dotted keys are the trust stamps only — they merge into the
-  // entry's own metadata below, the rest of metadata is never written from a batch.
   'metadata.suggestedAccountId', 'metadata.editedByHuman',
   'lines', 'description', 'status', 'tags', 'classId', 'locationId', 'projectId', 'dimensions',
   'dimensions.category', 'dimensions.project', 'category', 'isLocked', 'isFlagged', 'isReviewed', 'isCleared',
@@ -89,7 +57,6 @@ export const BATCH_FIELDS = new Set([
   'updatedAt',
 ]);
 
-/** The trust stamps a batch may merge into `metadata` (MA12), with the type each one must have. */
 const METADATA_STAMPS: Record<string, 'string' | 'boolean'> = {
   'metadata.suggestedAccountId': 'string',
   'metadata.editedByHuman': 'boolean',
@@ -105,15 +72,9 @@ export interface BatchActor {
   workspaceId: string;
   uid: string;
   email?: string;
-  /** a platform admin may change an entry that is certified, void or reconciled */
   admin?: boolean;
 }
 
-/**
- * What the legacy handler refused before opening a transaction, in the same order and the same words.
- * A `null` answer is also the proof that every entry has an id, so the caller can hand the list on as
- * `BatchUpdate[]` without checking it again.
- */
 export function batchProblem(updates: ReadonlyArray<Partial<BatchUpdate> & { id?: unknown }>): string | null {
   if (updates.length === 0) return 'Missing workspaceId or updates';
   if (updates.length > RULE_MAX) return `At most ${RULE_MAX} entries per batch`;
@@ -132,7 +93,6 @@ export function batchProblem(updates: ReadonlyArray<Partial<BatchUpdate> & { id?
   return null;
 }
 
-/** A version conflict: the entry moved on since the caller read it, so nothing in the batch was saved. */
 export class BatchVersionConflict extends Error {
   readonly status = 409;
   constructor(readonly transactionId: string, readonly current: Record<string, unknown>) {
@@ -141,23 +101,14 @@ export class BatchVersionConflict extends Error {
   }
 }
 
-/**
- * Read and check every entry, then write them all — or none. Answers the number of entries written.
- * A version conflict throws `BatchVersionConflict` with the entry as it is now.
- */
 export async function batchWrites(db: Firestore, actor: BatchActor, updates: readonly BatchUpdate[], outerTx?: DbTransaction): Promise<{ updated: number }> {
-  // Keep the allowlist at the write owner too: internal/staged callers must not
-  // bypass the command's early batchProblem check.
   const problem = batchProblem(updates);
   if (problem) throw Object.assign(new Error(problem), { status: 400 });
   const { workspaceId, uid } = actor;
   const ids = updates.map(update => String(update.id));
   const run = <R>(work: (t: DbTransaction) => Promise<R>) => outerTx ? work(outerTx) : db.runTransaction(work);
   return run(async t => {
-    // AUD-08: the workspace (closing date, role) as it is at commit, not as it was read before
     const workspace = (await t.get(db.collection('workspaces').doc(workspaceId))).data();
-    // the route answered 403 only for the membership refusal it made before opening the transaction;
-    // a role that changed in between was, and remains, one of the handler's 400s
     if (!actor.admin && (!workspace || !isWorkspaceMemberData(workspace, { uid }, workspaceId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(workspace, uid)))) {
       throw Object.assign(new Error('Only owners, accountants and bookkeepers change entries'), { status: 400 });
     }
@@ -173,7 +124,6 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
     const ownAccounts = new Set(accountDocs.filter(doc => doc.exists && doc.data()?.workspaceId === workspaceId).map(doc => doc.id));
 
     const writes: Array<{ ref: (typeof refs)[number]; data: Record<string, unknown> }> = [];
-    // #843: what each entry's figures, status and account lines were before and after, for the audit line
     const changes: Array<Record<string, unknown>> = [];
     for (let index = 0; index < docs.length; index += 1) {
       const doc = docs[index];
@@ -189,8 +139,6 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       if (revaluationLock) throw Object.assign(new Error(revaluationLock), { status: 400 });
 
       const updateData = { ...updates[index].data } as Record<string, unknown>;
-      // OPEN-148 (BL1b): only a posted entry can be marked cleared or reconciled against the bank. The entry is
-      // judged as it will be after this update, so posting it and clearing it in one batch row still works.
       const unposted = settlesUnpostedRefusal(id, entry, { ...(entry || {}), ...updateData });
       if (unposted) throw Object.assign(new Error(unposted), { status: 409 });
       const expectedUpdatedAt = updates[index].expectedUpdatedAt || updateData.expectedUpdatedAt;
@@ -198,7 +146,6 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       const unsettles = ['isCleared', 'reconciled', 'isReconciled', 'reconciledAt'].some(key => key in updateData && updateData[key] !== entry?.[key]);
       const labelsOnly = updateData.lines !== undefined && linesDifferOnlyByDimensions(entry?.lines, updateData.lines);
       const touchesAmounts = (updateData.lines !== undefined && !labelsOnly) || updateData.status !== undefined || unsettles;
-      // a locked or settled entry is one of the handler's 400s, message included — not a 403
       if (!actor.admin && ((entry?.status === 'certified' || entry?.status === 'void') || (settledFlag && touchesAmounts))) {
         throw Object.assign(new Error(`Forbidden: Transaction ${id} status is locked, cleared, or reconciled.`), { status: 400 });
       }
@@ -207,8 +154,6 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
         throw new BatchVersionConflict(id, { ...(entry || {}), id: doc.id });
       }
       const metadata = (entry?.metadata || {}) as Record<string, unknown>;
-      // MA12: pull the trust stamps out of the update — they merge into the entry's own metadata at
-      // write time below; `updateData` itself must stay clear of them (metadata is not batch-replaced).
       const stamps: Record<string, unknown> = {};
       for (const key of Object.keys(METADATA_STAMPS)) {
         if (key in updateData) {
@@ -223,8 +168,6 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       if (updateData.lines !== undefined) {
         const lines = updateData.lines as Array<{ accountId?: string; amountCents?: number }>;
         if (!Array.isArray(lines) || lines.length < 2) throw Object.assign(new Error(`Entry ${id} needs at least two lines`), { status: 400 });
-        // #843: on a posted entry a batch moves amounts between accounts; it never restates the rate. Each
-        // line keeps a rate the entry already has, and the home-currency debits stay what they were.
         if (!actor.admin && isPostedEntry(entry as Partial<Transaction>)) {
           const entryRate = Number(entry?.exchangeRate ?? 1);
           const oldLines = (Array.isArray(entry?.lines) ? entry.lines : []) as Array<Record<string, unknown>>;
@@ -238,7 +181,6 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
         updateData.lines = settled.lines;
         checkLedgerEntry(settled as unknown as Record<string, unknown>);
         if (!actor.admin && isPostedEntry(entry as Partial<Transaction>) && Array.isArray(entry?.lines)
-          // settling a reallocation at the same rate may move a rounding cent per line, never more
           && Math.abs(homeDebits(entry as Transaction) - homeDebits(settled)) > lines.length) {
           throw Object.assign(new Error(`Entry ${id}: a batch may not change what a posted entry is worth in the home currency; edit or reverse the entry instead`), { status: 400 });
         }
@@ -253,16 +195,13 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
       if (updateData.status && !BATCH_STATUSES.includes(String(updateData.status))) {
         throw Object.assign(new Error(`Invalid status '${updateData.status}' provided for transaction ${id}.`), { status: 400 });
       }
-      // #843: the same rule as the entry editor — a posted entry is reversed, never un-posted in place
       const unpost = postedStatusRefusal(entry as Partial<Transaction>, updateData.status, Boolean(actor.admin));
       if (unpost) throw Object.assign(new Error(`Entry ${id}: ${unpost}`), { status: 400 });
       const merged = { ...entry, ...updateData, ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}) } as unknown as Transaction;
-      // #1493 review: a batch edit must not reach into a closed world, from either its stored or proposed world values.
       if (entry?.date) {
         const proposedWorlds = worldValuesOfEntry(merged, workspace as never);
         assertPostingOpen(entry.date, workspace as never, uid, [...new Set([...storedWorlds, ...proposedWorlds])]);
       }
-      // Strict dimension gates apply whenever a batch update turns a draft into a postable entry.
       if (!isPostable(entry as Transaction) && isPostable(merged)) {
         const strictRefusal = strictPostingRefusal(merged, (workspace as { dimensions?: DimensionDefinition[] } | undefined)?.dimensions);
         if (strictRefusal) throw Object.assign(new Error(`Entry ${id}: ${strictRefusal}`), { status: 400 });
@@ -274,7 +213,6 @@ export async function batchWrites(db: Firestore, actor: BatchActor, updates: rea
         ref: doc.ref,
         data: {
           ...updateData,
-          // MA12: the trust stamps merge into the entry's metadata; the rest is never batch-written
           ...(Object.keys(stamps).length ? { metadata: { ...metadata, ...stamps } } : {}),
           updatedAt: FieldValue.serverTimestamp(),
         },

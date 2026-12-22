@@ -9,9 +9,6 @@ import { writeServerAuditLog } from './auditLogService';
 import { checkLedgerEntry } from './ledgerDoor';
 import { InvoiceSchema, BillSchema, ProjectSchema, CreditNoteSchema, VendorCreditSchema } from '../../schemas';
 
-// Only caches that are rebuilt from the restored books. paymentAllocations / allocationOperations (the
-// EG-2 payment ledger, append-only) and periodClosings (close history) are records, not caches: a restore
-// cannot write them back, so it must never delete them.
 const DERIVED_RESTORE_TABLES = [
   'periodBalances',
   'stockClosings',
@@ -27,16 +24,6 @@ function signBackupLockState(workspaceId: string, lockDate: string, softLockDate
     .digest('hex');
 }
 
-/**
- * Restores a workspace from a backup file (the export's JSON), all or nothing.
- *
- * Safety rules:
- * - A record id that already belongs to ANOTHER workspace refuses the whole restore; otherwise
- *   a crafted backup could overwrite or take over another company's records.
- * - Ownership, membership, billing and system fields of the workspace are never restored.
- * - The old records are deleted and the backup written in ONE database transaction, so a
- *   failure leaves the workspace as it was.
- */
 
 export class RestoreError extends Error {
   constructor(readonly status: number, message: string) {
@@ -45,14 +32,8 @@ export class RestoreError extends Error {
   }
 }
 
-/**
- * One table of the backup. `onlyIfInBackup` (BK-10 additions): replaced only when the backup has the
- * key, so an older backup leaves that table as it is. `holds`: the table's rows this key carries (the
- * `documents` table also keeps the uploaded files, which a backup never carries or replaces).
- */
 export interface RestoreTable { key: string; coll: string; onlyIfInBackup?: true; holds?: (data: DocumentData) => boolean }
 
-/** A row of `documents` that keeps an uploaded file (an attachment or a Vault file): never restored. */
 export const isStoredFile = (data: DocumentData) => typeof data.fileUrl === 'string' && data.fileUrl !== '';
 
 export const RESTORE_COLLECTIONS: RestoreTable[] = [
@@ -73,7 +54,6 @@ export const RESTORE_COLLECTIONS: RestoreTable[] = [
   { key: 'taxRates', coll: 'taxRates' },
   { key: 'autoRules', coll: 'autoRules' },
   { key: 'reconciliations', coll: 'reconciliations' },
-  // L-07: the rest of the books (older backups simply don't have these keys)
   { key: 'creditNotes', coll: 'creditNotes' },
   { key: 'vendorCredits', coll: 'vendorCredits' },
   { key: 'bankLines', coll: 'bankLines' },
@@ -85,20 +65,11 @@ export const RESTORE_COLLECTIONS: RestoreTable[] = [
   { key: 'dimensionNodes', coll: 'dimensionNodes' },
   { key: 'numberingSeries', coll: 'numberingSeries' },
   { key: 'periods', coll: 'periods' },
-  // W-02: the stock history goes with the quantities (an older backup without it clears it)
   { key: 'stockMoves', coll: 'stockMoves' },
-  // BK-01: the repost queue is pending work, not a stale cache: a backup taken after a backdated
-  // purchase but before its cost repost must carry the queue so the restore can finish the repost.
   { key: 'repostQueue', coll: 'repostQueue' },
-  // The EG-2 payment ledger and the close history are records, not caches: a backup carries them and a
-  // restore writes them back with the payments they belong to (an older backup without them clears them,
-  // so no allocation row outlives the payments it points at).
   { key: 'paymentAllocations', coll: 'paymentAllocations' },
   { key: 'allocationOperations', coll: 'allocationOperations' },
   { key: 'periodClosings', coll: 'periodClosings' },
-  // BK-10: the rest of the workspace's own records — templates, learned bank-rule patterns, forecast
-  // scenarios, loans, filed tax returns, the fixed-asset table, client queries, and the `documents`
-  // rows that are records (tasks, time entries, stage and rate settings), not files.
   { key: 'customTemplates', coll: 'customTemplates', onlyIfInBackup: true },
   { key: 'rulePatterns', coll: 'rulePatterns', onlyIfInBackup: true },
   { key: 'scenarios', coll: 'scenarios', onlyIfInBackup: true },
@@ -110,11 +81,6 @@ export const RESTORE_COLLECTIONS: RestoreTable[] = [
   { key: 'documentRecords', coll: 'documents', onlyIfInBackup: true, holds: data => !isStoredFile(data) },
 ];
 
-/**
- * BK-10: workspace tables a backup leaves out on purpose, and why (the archive's notes repeat it).
- * Uploaded file bytes are not carried either: the backup lists them (`attachments`) and the restore
- * reports which are not in the workspace.
- */
 export const NOT_IN_BACKUP: Record<string, string> = {
   members: 'who may open the workspace: membership is never restored from a file',
   invites: 'open invitations carry sign-in tokens',
@@ -138,13 +104,11 @@ export const NOT_IN_BACKUP: Record<string, string> = {
   transaction_lines: 'derived ledger-line projection, rebuilt automatically from transactions',
 };
 
-/** The attachment list a backup carries: each stored file's details and SHA-256, never its bytes. */
 export function attachmentListEntry(id: string, data: DocumentData, sha256: (text: string) => string): Record<string, unknown> {
   const { fileUrl, ...details } = data;
   return { id, ...details, fileSha256: sha256(String(fileUrl)), fileInBackup: false };
 }
 
-/** Workspace fields a backup may not change: ownership, membership, billing, closing and system state. */
 export const PROTECTED_WORKSPACE_FIELDS = new Set([
   'lockDate', 'softLockDate', 'lockException',
   'id', 'uid', 'createdAt', 'plan', 'billingCycle', 'computeCreditBalance', 'apiQuotaMonthlyLimitCents',
@@ -153,12 +117,7 @@ export const PROTECTED_WORKSPACE_FIELDS = new Set([
   'billingLedgerChain', 'allowedWorldPaths', 'analyticalTopology', 'computeHardnessScore', 'roles',
   'admins', 'members', 'adminCount', 'deletedAt', 'scheduledPurgeAt', 'retention', 'setupCompletedAt', 'openingBalanceDate', 'totalQueriesThisMonth',
   'aiUnlimited', 'aiCreditsGranted', 'aiCreditsGrantedMonth', 'aiCreditsGrantSource', 'aiCreditsPlanOverride', 'aiCreditMarkup', 'maxAssistantCents', 'maxAssistantModelTurns',
-  // Grant provenance (#1335): these are entitlement facts the resolver trusts — a user-supplied
-  // backup must never inject a baseline or bypass mirror (review P1: planBeforeGrant alone would
-  // hand a Free workspace Enterprise capacity and included AI credits).
   'planBeforeGrant', 'bypassBillingGrantId', 'bypassBillingUntil', 'legacyBypassBilling',
-  // Stripe-sourced facts the resolver trusts while the subscription pointer is live (review P1):
-  // a restored backup must not raise a paid Pro workspace to Enterprise over Stripe's own plan.
   'subscriptionPlan', 'subscriptionStatus', 'planEndsAt',
 ]);
 
@@ -171,13 +130,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export interface RestoreResult {
   restoredCollections: string[];
   counts: Record<string, number>;
-  /** BK-10: the backup's attachment list against the files in the workspace (files are never restored). */
   attachments?: { listed: number; present: number; missing: string[] };
 }
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 
-/** The later of two YYYY-MM-DD dates ('' when neither is set). */
 function latestDate(a: unknown, b: unknown): string {
   const x = typeof a === 'string' ? a : '';
   const y = typeof b === 'string' ? b : '';
@@ -186,7 +143,6 @@ function latestDate(a: unknown, b: unknown): string {
 
 export interface RestoreActor { uid: string; email?: string }
 
-/** `files` and `trusted`: only for a server-signed account archive whose signature and file checksums were verified (accountArchiveService). */
 export interface RestoreOptions { files?: boolean; trusted?: boolean }
 
 export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string, backup: unknown, actor?: RestoreActor, transaction?: Transaction, options: RestoreOptions = {}): Promise<RestoreResult> {
@@ -199,7 +155,6 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     throw new RestoreError(400, 'Unsupported schema version');
   }
 
-  // 1. Collect the backup's records (the same record under two keys: the last one wins).
   const records = new Map<string, { coll: string; id: string; data: DocumentData }>();
   for (const { key, coll } of RESTORE_COLLECTIONS) {
     const items = backup[key];
@@ -207,8 +162,6 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     if (!Array.isArray(items)) throw new RestoreError(400, `Backup field "${key}" must be a list`);
     for (const item of items) {
       if (!isRecord(item)) throw new RestoreError(400, `Backup field "${key}" contains an invalid record`);
-      // a trusted archive may name the row key separately (`__rowId`) when the record's own `id` is a logical code
-      // that readers use, such as a dimension node's (accountArchiveService)
       const { id: rawId, __rowId: rowKey, ...fields } = item;
       const ownRowKey = options.trusted && typeof rowKey === 'string' ? rowKey : undefined;
       const extCanonicalId = coll === 'extensionRecords'
@@ -237,9 +190,6 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     throw new RestoreError(400, 'Backup field "attachments" must be a list of files');
   }
 
-  // AUD-02: every ledger entry in the backup must be one the ledger door would accept (its workspace,
-  // whole cents, debits = credits, total = lines) — checked before anything is read or written, so a
-  // tampered or broken backup restores nothing.
   for (const r of records.values()) {
     if (r.coll !== 'transactions' && r.coll !== 'journalEntries') continue;
     const metadata = isRecord(r.data.metadata) ? r.data.metadata : undefined;
@@ -249,9 +199,6 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     }
     if (r.coll !== 'transactions') continue;
     try {
-      // Legacy transaction backups may carry a non-boolean marker. Restore it as an ordinary entry
-      // only when its full ledger data independently passes balance validation; never coerce it to
-      // true, which could suppress it from projections. Unbalanced entries remain rejected.
       checkLedgerEntry(r.data);
     } catch (err) {
       throw new RestoreError(400, `Backup entry transactions/${r.id} is not a valid ledger entry (${err instanceof Error ? err.message : 'invalid'}); nothing was restored`);
@@ -263,15 +210,10 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     }
   }
 
-  // A8N-03 (#776): a file the Backup screen built in the browser when the server export failed holds only the
-  // lists the screen had loaded. Restoring it would delete every record it does not carry, so it is never
-  // accepted as a backup.
   if (isRecord(backup.metadata) && backup.metadata.serverAuthoritative === false) {
     throw new RestoreError(400, 'This file was saved by the browser when the server backup failed; it holds only what the screen had loaded and cannot replace the books. Nothing was restored. Make a new backup from Settings → Backup.');
   }
 
-  // A8-017: verify backup checksum and server HMAC lockSignature when present so a modified export
-  // cannot forge workspace.lockDate to overwrite closed periods.
   let hasVerifiedLockSignature = options.trusted === true;
   if (isRecord(backup.metadata)) {
     const rawChecksum = typeof backup.metadata.checksum === 'string' ? backup.metadata.checksum : '';
@@ -302,18 +244,10 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     }
   }
 
-  // AUD-02: the closed-books check, the ownership check and the reads of what is deleted all happen
-  // inside the one serializable transaction that writes the backup — a month closed, or a record moved
-  // or added, between checking and writing can no longer slip past the checks.
   const counts: Record<string, number> = {};
   let attachments: RestoreResult['attachments'];
   const restore = async (t: Transaction) => {
-    // a retried transaction (serialization conflict) counts again from zero, or the answer doubles
     for (const key of Object.keys(counts)) delete counts[key];
-    // Closed books are never replaced by an older state: a backup may be restored over closed periods
-    // only if it was made when the books were closed at least as far as they are now, so its closed
-    // months are those closed books. (Refusing every restore once a month was closed left no way to
-    // restore at all: reopening a month never clears the lock date. Found by the main-path test, DA-07.)
     const current = (await t.get(db.collection('workspaces').doc(workspaceId))).data() || {};
     const closedNow = latestDate(current.lockDate, current.softLockDate);
     if (closedNow) {
@@ -323,18 +257,11 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
           ? `Books are closed through ${closedNow}, but this backup was made when they were closed through ${closedInBackup}: it can't replace the months closed since. Use a backup made after the close, or reopen those months first (Month-End Close).`
           : `Books are closed through ${closedNow}, and this backup was made before any month was closed: it can't replace closed periods. Use a backup made after the close.`);
       }
-      // A8N-02 (#777): once a month is closed, only a backup signed by this server may be restored. Comparing an
-      // unsigned file's closed-month entries field by field missed new entries, voided ones coming back and the
-      // fields that hide an entry from reports; a signature leaves nothing to compare.
       if (!hasVerifiedLockSignature) {
         throw new RestoreError(409, `Books are closed through ${closedNow}: only a backup exported by ${BRAND_NAME}, unchanged, can be restored over closed months. Nothing was restored.`);
       }
     }
 
-    // AUD-02: the documents with a schema (the same ones a normal save checks): every field they carry must
-  // have the type a save would accept — an amount as text or a date as a number refuses the whole backup.
-  // Fields that are missing, and the status label (older versions wrote others), are not judged, and the
-  // record is restored as it was: the check never strips fields an older or newer version wrote.
   const DOCUMENT_SCHEMAS = { invoices: InvoiceSchema, bills: BillSchema, projects: ProjectSchema, creditNotes: CreditNoteSchema, vendorCredits: VendorCreditSchema } as const;
   for (const r of records.values()) {
     const schema = DOCUMENT_SCHEMAS[r.coll as keyof typeof DOCUMENT_SCHEMAS];
@@ -347,7 +274,6 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     }
   }
 
-  // 2. Refuse ids that belong to another workspace.
     const byCollection = new Map<string, string[]>();
     for (const r of records.values()) byCollection.set(r.coll, [...(byCollection.get(r.coll) || []), r.id]);
     for (const [coll, ids] of byCollection) {
@@ -364,20 +290,15 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
       }
     }
 
-    // 3. Delete this workspace's records, write the backup, update safe settings.
     const tables = RESTORE_COLLECTIONS.filter(c => !c.onlyIfInBackup || backup[c.key] != null);
     const colls = Array.from(new Set(tables.map(c => c.coll)));
-    // every read happens before the first write (a transaction rule)
     const existing = [];
     for (const coll of colls) {
       const snap = await t.get(db.collection(coll).where('workspaceId', '==', workspaceId));
-      // a signed account archive carries its files, so its restore replaces the stored files too (Codex #1072)
       const holds = options.files && coll === 'documents' ? undefined : tables.find(c => c.coll === coll)?.holds;
       const docs = holds ? snap.docs.filter(doc => holds(doc.data() || {})) : snap.docs;
       existing.push(docs);
     }
-    // A8-017: clear stale derived caches (periodBalances, stockClosings, repostQueue) whenever core books/settlements/stock are restored
-    // so reports and payment voids never read stale pre-restore derived rows.
     const shouldClearDerived = colls.some(c => ['transactions', 'payments', 'invoices', 'bills', 'creditNotes', 'vendorCredits', 'stockMoves'].includes(c));
     const staleDerivedDocs: Array<{ ref: Parameters<typeof t.delete>[0] }> = [];
     if (shouldClearDerived) {
@@ -400,11 +321,6 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
         .filter(a => !sums.has(a.id) || (typeof a.fileSha256 === 'string' && sums.get(a.id) !== a.fileSha256)).map(a => a.id);
       attachments = { listed: attachmentList.length, present: attachmentList.length - missing.length, missing };
     }
-    // BK-01: restoring stock moves writes them back exactly as the backup carried them — each move
-    // keeps its own dbSeq (the same-day chronological order the export was taken in) and the insert
-    // triggers do not re-dirty the repost queue (the backup is one consistent, already-reposted
-    // moment; the derived caches were cleared just above). The triggers honor this restore-only
-    // marker, which is dropped when the transaction commits, so it affects this restore only.
     if (Array.isArray(backup.stockMoves)) {
       await t[transactionRunner]().query('create temp table lf_restore_stock_moves_active(ok int) on commit drop');
     }
@@ -419,8 +335,6 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
       for (const [k, v] of Object.entries(backupWorkspace)) {
         if (!PROTECTED_WORKSPACE_FIELDS.has(k)) safe[k] = v;
       }
-      // BK-10: the close dates come back only forward (a backup never reopens a closed month: the
-      // check above already refused one closed less far), and the opening-balance date only where none is set.
       for (const k of ['lockDate', 'softLockDate'] as const) {
         const v = backupWorkspace[k];
         if (typeof v === 'string' && YMD.test(v) && v > (typeof current[k] === 'string' ? current[k] : '')) safe[k] = v;
@@ -429,8 +343,6 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
       if (!current.openingBalanceDate && typeof opening === 'string' && YMD.test(opening)) safe.openingBalanceDate = opening;
       if (Object.keys(safe).length > 0) t.set(db.collection('workspaces').doc(workspaceId), safe, { merge: true });
     }
-    // A8N-05 (#778): the action that replaces every record says so on the audit trail, in the same transaction:
-    // who, how many rows per table, which file (its checksum) and whether this server had signed it.
     if (actor?.uid) {
       const checksum = isRecord(backup.metadata) && typeof backup.metadata.checksum === 'string' ? backup.metadata.checksum : '';
       await writeServerAuditLog({
@@ -462,10 +374,6 @@ export interface TransactionLinesProjectionCheck {
   postableNetBaseCents: number;
 }
 
-/**
- * DB-1 (#1073): Rebuilds and verifies `public.transaction_lines` projection consistency for a
- * workspace after backup restore (and verifies zero net base-currency drift on postable entries).
- */
 export async function verifyAndRebuildWorkspaceTransactionLines(
   db: Firestore,
   workspaceId: string,
@@ -487,13 +395,11 @@ export async function verifyAndRebuildWorkspaceTransactionLines(
     } catch (error) {
       if (error instanceof RestoreError) throw error;
       const code = (error as { code?: unknown } | null)?.code;
-      // Older database schemas before the DB-1 migration simply skip SQL projection rebuild.
       if (code !== '42883' && code !== '42P01') throw error;
     }
   }
 
   const txSnap = await db.collection('transactions').where('workspaceId', '==', workspaceId).get();
-  // CUR-4: the books' currency, read once (USD for an old workspace with none set, as the SQL projection does)
   const workspaceSnap = await db.collection('workspaces').doc(workspaceId).get();
   const workspaceCurrency = workspaceSnap.exists ? workspaceSnap.data()?.currency : undefined;
   const booksCurrency = typeof workspaceCurrency === 'string' && workspaceCurrency.trim() ? workspaceCurrency.trim() : 'USD';
@@ -518,8 +424,6 @@ export async function verifyAndRebuildWorkspaceTransactionLines(
     const entryCurrency = typeof data.currency === 'string' && data.currency.trim() ? data.currency.trim() : '';
     for (const rawLine of lines) {
       if (!isRecord(rawLine)) continue;
-      // CUR-4: the same rule as lf_extract_transaction_lines_in and settleHomeCurrency — a foreign rate converts
-      // across minor-unit exponents (EUR cents at 150 into yen is × 1.5, not × 150); rate-1 lines are already home
       const rate = Number(rawLine.exchangeRate ?? data.exchangeRate ?? 1);
       const factor = rate !== 1 && rate > 0 && Number.isFinite(rate) && entryCurrency ? minorUnitRate(rate, entryCurrency, booksCurrency) : rate;
       const base = typeof rawLine.baseAmountCents === 'number'
@@ -537,17 +441,9 @@ export async function verifyAndRebuildWorkspaceTransactionLines(
   return { rebuilt: false, projectedLines, postableNetBaseCents };
 }
 
-/** Collections a backup holds: one entry per table (old backups used "recurringRules" too). */
 const BACKUP_TABLES = RESTORE_COLLECTIONS.filter(c => c.key !== 'recurring');
 
-/**
- * The backup file (export): every collection RESTORE_COLLECTIONS restores, the attachment list
- * (BK-10, details only), the workspace's settings, counts, and a SHA-256 checksum over the payload without it (the Settings screen checks
- * it before restoring).
- */
 export async function exportWorkspaceBackup(db: Firestore, workspaceId: string, exportedBy: string): Promise<Record<string, unknown> & { metadata: Record<string, unknown> }> {
-  // AUD-02: every table is read inside one transaction, so the backup is one consistent moment of the
-  // books — a save made while the export runs is either wholly in it or wholly out of it.
   const { createHash } = await import('node:crypto');
   const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
   const tables: Record<string, Array<Record<string, unknown>>> = {};
@@ -557,7 +453,6 @@ export async function exportWorkspaceBackup(db: Firestore, workspaceId: string, 
       const snap = await t.get(db.collection(coll).where('workspaceId', '==', workspaceId));
       tables[key] = snap.docs.filter(d => !holds || holds(d.data() || {})).map(d => ({ id: d.id, ...d.data() }));
     }
-    // BK-10: the attachment list (each file's details and checksum; the bytes stay in the workspace)
     const files = await t.get(db.collection('documents').where('workspaceId', '==', workspaceId));
     tables.attachments = files.docs.filter(d => isStoredFile(d.data() || {})).map(d => attachmentListEntry(d.id, d.data() || {}, sha256));
     return wsDoc.exists ? wsDoc.data() || {} : {};

@@ -26,13 +26,6 @@ import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE } from '../../lib/deliveries';
 import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
 import { existingImportIdentities, prepareBankRuleSuggestions } from './bankRuleService';
 
-/**
- * The commit of POST /transactions/bulk, moved here unchanged (L94-STEP2) so that POST /documents/:type/:id/post, which
- * builds an invoice's or bill's entries on the server, saves them through exactly the same checks: membership and
- * role at commit, the closed period, the idempotency key, one live posting per document (INT-2), the order limit,
- * stock moves, the document's schema and approval, all in ONE database transaction.
- * A refusal is a BulkRefusal (status and the JSON body the route answers with) or a LedgerPostingError.
- */
 export class BulkRefusal extends Error {
   constructor(readonly status: number, readonly body: Record<string, unknown>, readonly code?: string) {
     super(String(body.error || 'Refused'));
@@ -48,13 +41,9 @@ export interface BulkRequest {
 }
 
 export interface BulkResult {
-  /** the JSON answer */
   body: Record<string, unknown>;
-  /** the entries as checked and written (empty when nothing was committed) */
   transactions: Transaction[];
-  /** false for a no-op or replay, including one recognized inside the transaction */
   committed: boolean;
-  /** pure approval transition metadata (#1073 §2 EVT-1), dispatched via `internal.approval_notifications` */
   approvalNotice?: {
     invoiceId: string;
     event: ApprovalEvent;
@@ -62,18 +51,13 @@ export interface BulkResult {
   };
 }
 
-/** EG-5: a check made inside the commit's transaction (reads only); may add invoice metadata, answer fields and an audit entry written with the save */
 export type BeforeWrite = (t: Parameters<Parameters<Firestore['runTransaction']>[0]>[0], state: { existingEntity?: Record<string, unknown>; workspace?: Record<string, unknown> }) =>
   Promise<{ metadata?: Record<string, unknown>; body?: Record<string, unknown>; audit?: AuditLogEntryInput }>;
 
 export interface LedgerBulkPreflight {
-  /** Workspace snapshot used only for validation/preview work outside the writer transaction. */
   workspace: Record<string, unknown>;
-  /** The same TransactionValidator output the normal bulk path computes before opening its transaction. */
   transactions: Transaction[];
-  /** Budget calculations are intentionally done before holding a transaction connection (EG-4). */
   budgetWarnings: BudgetWarning[];
-  /** BF-05: system accounts synthesized during preparation (e.g. Consignment payable (accrued)), created only on commit. */
   ensureAccounts?: ChartAccount[];
 }
 
@@ -84,9 +68,7 @@ interface LedgerBulkPrepareOptions {
   idempotencyKey?: string;
   hashOf?: unknown;
   beforeWrite?: BeforeWrite;
-  /** Reuse validation and budget work done by the document posting builder. */
   preflight?: LedgerBulkPreflight;
-  /** The existing named document path performs its own retry check in the runner. */
   skipLegacyReplayRead?: boolean;
 }
 type LedgerBulkCommitOptions = LedgerBulkPrepareOptions & LedgerBulkExecution;
@@ -100,7 +82,6 @@ export interface PreparedLedgerBulkCommit {
 const noWrite = (body: Record<string, unknown>): BulkResult => ({ body, transactions: [], committed: false });
 const alreadyAnswered = (result: BulkResult): PreparedLedgerBulkCommit => ({ transactions: [], bankLineCount: 0, async execute() { return result; } });
 
-/** Legacy bulk and document callers share this exact retry namespace and stored body. */
 export async function readLegacyBulkReplay(db: Firestore, user: RequestUser, scopedKey: string, payloadHash: string | undefined, count: number): Promise<BulkResult | undefined> {
   const previous = await db.collection('idempotencyKeys').doc(scopedKey).get();
   if (!previous.exists) return undefined;
@@ -109,13 +90,10 @@ export async function readLegacyBulkReplay(db: Firestore, user: RequestUser, sco
   return noWrite(stored?.body || { status: 'ok', count });
 }
 
-/** Read and validate outside the writer transaction, then use the same commit for both APIs. */
 export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, request: BulkRequest, options: LedgerBulkPrepareOptions = {}): Promise<PreparedLedgerBulkCommit> {
   const { workspaceId } = request;
   let transactions = request.transactions;
-  // may be absent: every use below checks it first (the request body was untyped before the move)
   const entityMutation = request.entityMutation as NonNullable<BulkRequest['entityMutation']>;
-  // Imported bank statement lines (the browser may not write bankLines itself)
   let bankLines = BankLineImportSchema.array().max(5000).parse(request.bankLines ?? []);
   const wsId = workspaceId || transactions?.[0]?.workspaceId;
   if (!wsId) throw new BulkRefusal(400, { error: 'Missing workspaceId' });
@@ -137,8 +115,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   const scopedIdempotencyKey = idempotencyKey ? `${wsId}_${idempotencyKey}` : null;
   const payloadHash = scopedIdempotencyKey ? requestPayloadHash(options.hashOf ?? request) : undefined;
 
-  // EG-9: one bank line per statement fingerprint. A line already imported (or twice in this request) is
-  // skipped, with the entry made for it in this request; the check is made again inside the transaction.
   let skippedDuplicates = 0;
   if (bankLines.some(b => b.importIdentity)) {
     const seen = await existingImportIdentities(db, null, wsId, bankLines);
@@ -169,7 +145,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     if (replay) return alreadyAnswered(replay);
   }
 
-  // Allowlist entityMutation collections to close arbitrary Admin-SDK mutation primitive
   const ALLOWED_ENTITY_COLLECTIONS = ['invoices', 'bills', 'orders', 'projects', 'creditNotes', 'vendorCredits'];
   if (entityMutation) {
     if (!ALLOWED_ENTITY_COLLECTIONS.includes(entityMutation.collection)) {
@@ -180,12 +155,10 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     }
   }
 
-  // Period lock, duplicate ID check, and account verification (TransactionValidator) for transactions
   const seenTxIds = new Set<string>();
   const validatedTransactions: Transaction[] = options.preflight ? [...options.preflight.transactions] : [];
   const validationSource = options.preflight?.transactions || transactions || [];
   for (const raw of validationSource) {
-    // RV2: a bulk entry is hand-made too; the server alone marks an entry reversed or a correction of another
     const tx = options.preflight ? raw : stripServerOwnedEntryFields(raw);
     if (tx.id) {
       if (seenTxIds.has(tx.id)) {
@@ -210,18 +183,14 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     }
   }
 
-  // BF-08 step 2: a delivery's cost entries are made by the delivery (Deliver on the order), never posted directly
   const delivery = validatedTransactions.find(tx => tx.metadata?.type === DELIVERY_COGS_TYPE || tx.metadata?.type === DELIVERY_RETURN_TYPE);
   if (delivery) throw new BulkRefusal(400, { error: 'Deliver goods from the order (Deliver), not as an entry', transactionId: delivery.id });
 
-  // OPEN-148 (BL1b): an entry that is not posted cannot be saved cleared or reconciled against the bank
   for (const tx of validatedTransactions) {
     const unposted = settlesUnpostedRefusal(tx.id, null, tx as unknown as Record<string, unknown>);
     if (unposted) throw new BulkRefusal(409, { error: unposted, transactionId: tx.id });
   }
 
-  // Z-12: a required label whose rule refuses stops an entry a person typed without it. Entries
-  // made with bank lines imported in this request are saved and listed instead: an import never stops.
   const imported = new Set(bankLines.map(b => b.matchedTransactionId).filter(Boolean));
   const dimensions = Array.isArray(wsData?.dimensions) ? wsData.dimensions as DimensionDefinition[] : undefined;
   for (const tx of validatedTransactions) {
@@ -229,19 +198,13 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     if (missing.length > 0) throw new BulkRefusal(400, { error: refusedLabelsMessage(missing), transactionId: tx.id, missingLabels: missing });
   }
 
-  // ONE database transaction: the document change, the ledger entries, stock moved by cost of
-  // goods sold entries, and the idempotency record all commit together or not at all.
   const commit = async (t: FirestoreTransaction) => {
     let body: Record<string, unknown> = { status: 'ok', count: validatedTransactions.length, ...(skippedDuplicates ? { skippedDuplicates } : {}) };
-    // S-09 & #1073 §2: pure approval transition metadata; dispatched via `internal.approval_notifications`
     let approvalNotice: {
       invoiceId: string;
       event: ApprovalEvent;
       invoiceSnapshot?: Record<string, unknown>;
     } | undefined;
-    // Reads first
-    // AUD-07: a replay is recognised first, before any other read or check, and only for the same
-    // user and the same request
     const idempotencyRef = scopedIdempotencyKey ? db.collection('idempotencyKeys').doc(scopedIdempotencyKey) : null;
     if (idempotencyRef) {
       const replay = await t.get(idempotencyRef);
@@ -250,11 +213,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         return { result: noWrite(replay.data()?.body || body) };
       }
     }
-    // AUD-08: the closing date as it is at commit — a month closed after the checks above but
-    // before this save refuses the save instead of posting into the closed month
     const wsNow = (await t.get(db.collection('workspaces').doc(wsId))).data();
-    // authority at commit: the role and membership as they are now, read in this transaction, so a
-    // role taken away after the first check (middleware) cannot still let this save through
     if (!user.admin) {
       if (!wsNow || !isWorkspaceMemberData(wsNow, user, wsId) || !LEDGER_WRITER_ROLES.includes(roleInWorkspace(wsNow, user.uid))) {
         throw new LedgerPostingError(403, 'You no longer have permission to change these books');
@@ -275,9 +234,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         throw new LedgerPostingError(403, `Forbidden: Entity ${entityMutation.docId} does not belong to authorized workspace.`);
       }
     }
-    // SEC-2: authority over a document does not grant authority over a different
-    // workspace's customer/vendor. Check the merged record here, not only the
-    // incoming fields or the preflight snapshot, before any ledger/audit write.
     if (entityRef && entityMutation.action !== 'delete'
       && ['invoices', 'bills', 'creditNotes', 'vendorCredits'].includes(entityMutation.collection)) {
       const document = { ...existingEntity, ...entityMutation.data };
@@ -285,18 +241,12 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         const parentId = document[field];
         if (typeof parentId !== 'string' || !parentId) continue;
         const parent = await t.get(db.collection(collection).doc(parentId));
-        // Unresolved legacy/staged party IDs keep their existing behavior. A real
-        // party (including one with a corrupt/missing workspace) must belong here.
         if (parent.exists && parent.data()?.workspaceId !== wsId) {
           throw new LedgerPostingError(403, 'The referenced party is not in this workspace.');
         }
       }
     }
-    // EG-5: the credit limit (documentPostService), with what this transaction reads; fresh on each attempt
     const extra = options.beforeWrite ? await options.beforeWrite(t, { existingEntity, workspace: wsNow }) : {};
-    // DEP-1: an invoice made from an estimate/order never takes the order past its total — the
-    // invoices already made from it are read here, inside the save, so two people invoicing the
-    // same order at once cannot both get through (a deposit is a payment, not an invoice)
     if (entityRef && entityMutation.collection === 'invoices' && (entityMutation.action === 'create' || entityMutation.action === 'update')) {
       const data = (entityMutation.data || {}) as { amountCents?: unknown; status?: unknown; metadata?: { convertedFromEstimateId?: unknown } };
       const estimateId = data.metadata?.convertedFromEstimateId ?? (existingEntity?.metadata as { convertedFromEstimateId?: unknown } | undefined)?.convertedFromEstimateId;
@@ -315,20 +265,9 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         }
       }
     }
-    // INT-2 (BUG-03): one live posting per invoice, decided here on the server. The client builds the
-    // reversal of the previous posting from what it has loaded; if that was out of date (another tab,
-    // a retry after a lost answer) the invoice's live posting is still there and not reversed by this
-    // request. Then: the very same posting again → this save already happened, answer as before and
-    // write nothing; a different posting → refused, so the invoice is never counted twice.
-    // the same for bills (INT-2 for bills): one live 'bill-accrual' per bill; and for the payment posted with
-    // the document (INT-2 for payments): one live 'invoice-payment' / 'bill-payment' per document. Only when
-    // every such entry of the request is already live and identical is it a replay; a stale save that adds or
-    // changes one of them (e.g. marks the invoice paid from an old tab) is refused, never half-applied.
     const ACCRUAL_KINDS = [
       { type: 'invoice-accrual', key: 'invoiceId' }, { type: 'bill-accrual', key: 'billId' },
       { type: 'invoice-payment', key: 'invoiceId' }, { type: 'bill-payment', key: 'billId' },
-      // audit F2 (5 Nov): one live issuance per customer or vendor credit too, so two saves built from the same old
-      // state cannot both count the credit
       { type: 'credit-note-issuance', key: 'creditNoteId' }, { type: 'vendor-credit-issuance', key: 'vendorCreditId' },
     ] as const;
     const DOCUMENT_WORD: Record<string, string> = { invoiceId: 'invoice', billId: 'bill', creditNoteId: 'credit note', vendorCreditId: 'vendor credit' };
@@ -356,15 +295,11 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       const parsed = (entityMutation.action === 'update' ? creditSchema.partial() : creditSchema).parse(sent);
       const fields = entityMutation.action === 'update'
         ? Object.entries(parsed).filter(([key]) => key in sent) : Object.entries(parsed);
-      // Identical ledger lines alone do not make a changed document an identical retry.
       if (replayedIds.length > 0 && fields.some(([key, value]) => !isDeepStrictEqual(existingEntity?.[key], value))) {
         stale = 'credit';
       }
       const status = parsed.status ?? existingEntity?.status;
       if (status === 'draft' || status === 'void') {
-        // audit F1 (Codex on #521): the credit as stored now, inside the save. An application or refund committed after
-        // this save was built leaves less unused than the plan assumed; reversing the issuance then would undo money
-        // that already moved, so the save is refused rather than half-applied.
         const storedRemaining = existingEntity?.remainingCents;
         const storedAmount = existingEntity?.amountCents;
         if (validatedTransactions.some(tx => tx.metadata?.isReversal)
@@ -380,10 +315,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         if (docs.some(tx => isPostable(tx) && !tx.metadata?.isReversal && !reversed.has(tx.id))) stale = 'credit';
       }
     }
-    // some entries already live and the rest new: an old tab adding to a posted document
     if (!stale && replayedIds.length > 0 && replayedIds.length < accruals.length) stale = DOCUMENT_WORD[accruals[0].kind.key];
-    // audit F2: a reversal of a posting that is already reversed (two stale voids, or two saves back to draft) would
-    // take the document off the books twice; read here, inside the save
     if (!stale) {
       const targets = new Set<string>();
       for (const incoming of validatedTransactions) {
@@ -402,7 +334,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     if (replayedIds.length > 0) {
       return { result: noWrite({ status: 'ok', count: 0, replayed: true, transactionIds: replayedIds }) };
     }
-    // EG-4: the budget control as the workspace has it now, after a replay is recognised (a replay adds nothing)
     let budgetWarnings: BudgetWarning[];
     const freshBudgetWarnings = await budgetWarningsFor(db, wsId, wsNow, validatedTransactions, t);
     try { budgetWarnings = enforceBudgetControl(wsNow, freshBudgetWarnings); } catch (err) {
@@ -421,8 +352,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       const snap = await t.get(db.collection('chartAccounts').doc(acc.id));
       if (!snap.exists) missingEnsureAccounts.push(acc);
     }
-    // BF-08: where deliveries ship the goods, an invoice made from no order ships its own; the one
-    // saved here may not be stored yet, so whether it came from an order is read as DEP-1 reads it above
     const savingInvoice = entityRef && entityMutation.collection === 'invoices' && entityMutation.action !== 'delete'
       ? {
         invoiceId: entityMutation.docId,
@@ -438,10 +367,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       const postedIds = new Set(validatedTransactions.map(tx => tx.id));
       const unknown = bankLines.find(b => b.matchedTransactionId && !postedIds.has(b.matchedTransactionId));
       if (unknown) throw new LedgerPostingError(400, `Bank line ${unknown.id} points to a transaction outside this request`);
-      // OPEN-148 (BL1b): an imported line counts as matched only against a posted entry. A line whose entry is
-      // saved as a draft (an AI categorisation awaiting review) is stored pending with that entry as its
-      // suggestion. The user approves the draft in the Inbox, then matches the line to the posted entry;
-      // matching alone does not post the draft.
       const unpostedIds = new Set(validatedTransactions.filter(tx => !isPostable(tx)).map(tx => tx.id));
       if (unpostedIds.size > 0) {
         bankLines = bankLines.map(b => (b.status === 'matched' && b.matchedTransactionId && unpostedIds.has(b.matchedTransactionId)
@@ -451,20 +376,15 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     if ((await existingImportIdentities(db, t, wsId, bankLines)).size > 0) {
       throw new LedgerPostingError(409, 'Some of these statement lines were imported meanwhile. Import the file again; lines already there are skipped.');
     }
-    // EG-9: the bank rules suggest an account, a contact and labels for each new pending line (never posted)
     const ruleSuggestions = await prepareBankRuleSuggestions(db, t, wsId, bankLines);
 
-    // Writes
     if (entityRef && (entityMutation.action === 'create' || entityMutation.action === 'update')) {
       const schemaMap: Record<string, z.ZodObject<z.ZodRawShape>> = { invoices: InvoiceSchema, bills: BillSchema, orders: OrderSchema, projects: ProjectSchema, creditNotes: CreditNoteSchema, vendorCredits: VendorCreditSchema };
       const schema = schemaMap[entityMutation.collection];
       if (!schema) throw new Error(`Forbidden: No schema for entityMutation collection '${entityMutation.collection}'.`);
-      // An update sends only the changed fields: check those, and never fill in defaults for the rest
       const sent = { ...(entityMutation.data || {}), workspaceId: wsId };
       const parsed = (entityMutation.action === 'update' ? schema.partial() : schema).parse(sent);
       const validatedData = entityMutation.action === 'update' ? Object.fromEntries(Object.entries(parsed).filter(([k]) => k in sent)) : parsed;
-      // who approved an invoice or a bill is decided here, not by the request (BE-04, L-191, G-19 #893;
-      // A8-006: use fresh in-tx wsNow)
       if (entityMutation.collection === 'bills') keepStoredBillApproval(validatedData, existingEntity);
       try {
         if (entityMutation.collection === 'invoices') {
@@ -496,7 +416,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
       t.set(entityRef, { ...validatedData, uid: user.uid, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     } else if (entityRef && entityMutation.action === 'delete') {
       t.delete(entityRef);
-      // what was deleted, kept in the audit trail with the deletion itself (CA-10)
       if (existingEntity) {
         await writeServerAuditLog({
           workspaceId: wsId, uid: user.uid, email: user.email, action: 'DOCUMENT_DELETED',
@@ -510,8 +429,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     }
     validatedTransactions.forEach((tx, j) => t.create(refs[j], { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() }));
     stock.apply();
-    // B-5 (docs/design/B-5-bank-line-provenance.md): the server records where the line came from and the
-    // import it arrived in; the file name and row stay as the browser reported them
     const importBatchId = bankLines.length ? `imp_${randomBytes(9).toString('hex')}` : '';
     bankLines.forEach((b, j) => t.create(bankLineRefs[j], { ...b, ...ruleSuggestions.fieldsFor(b), matchedTransactionId: b.matchedTransactionId ?? null, source: 'statement_import', importBatchId, workspaceId: wsId, uid: user.uid, createdAt: new Date().toISOString() }));
     ruleSuggestions.apply();
@@ -539,7 +456,6 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
   };
 }
 
-/** Existing document callers may supply a command-owned transaction plus their outside preflight. */
 export async function commitLedgerBulk(db: Firestore, user: RequestUser, request: BulkRequest, options: LedgerBulkCommitOptions = {}): Promise<BulkResult> {
   if (options.transaction && !options.preflight) {
     throw new Error('A command-owned ledger transaction requires its read-only preflight result');

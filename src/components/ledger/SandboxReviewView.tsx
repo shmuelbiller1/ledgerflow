@@ -13,6 +13,8 @@ import { displayDimensionName } from '../../lib/dimensionUtils';
 import { uiLanguageNow } from '../../lib/i18n/uiLanguageNow';
 import { useDialog } from '../../hooks/useDialog';
 import SandboxStepEditor from './SandboxStepEditor';
+import SandboxManifestPanel from './SandboxManifestPanel';
+import type { ReviewManifestView } from '../../lib/reviewManifestContract';
 import {
   billFieldsOf, editableKind,
   type MoneyField, type MoneySummary, type ReviewPlan, type ReviewSelectionPlan, type ReviewStep, type SandboxReview,
@@ -53,6 +55,12 @@ function message(err: unknown): string {
   const t = assistantTextIn(language);
   if (err instanceof Error || err instanceof ServerCommandError) return assistantErrorText(err, t, language, 'The assistant could not answer.');
   return String(err);
+}
+
+function parseManifest(raw: unknown): ReviewManifestView {
+  const body = raw as ReviewManifestView;
+  if (!body || typeof body.id !== 'string' || !Array.isArray(body.groups)) throw new ServerCommandError(200, assistantTextIn(uiLanguageNow())('The frozen selection could not be read'));
+  return body;
 }
 
 function parseTrialBalance(raw: unknown): TrialBalance {
@@ -140,6 +148,8 @@ export default function SandboxReviewView() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [selectionPlan, setSelectionPlan] = useState<ReviewSelectionPlan | null>(null);
   const [selectionError, setSelectionError] = useState<string | null>(null);
+  const [manifest, setManifest] = useState<ReviewManifestView | null>(null);
+  const [manifests, setManifests] = useState<ReviewManifestView[]>([]);
   const [confirming, setConfirming] = useState<{ stepId: string; preview: StepPreview } | null>(null);
   const [previewing, setPreviewing] = useState<Step | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -203,6 +213,14 @@ export default function SandboxReviewView() {
       .catch(err => { if (on) setError(message(err)); });
     return () => { on = false; };
   }, [base, reviewTick]);
+  useEffect(() => {
+    if (!base) { setManifest(null); setManifests([]); return; }
+    let on = true;
+    runCommand<{ manifests: ReviewManifestView[] }>({ path: `${base}/manifests` })
+      .then(body => { if (on) { const list = Array.isArray(body.manifests) ? body.manifests : []; setManifests(list); setManifest(list[0] ?? null); } })
+      .catch(() => { /* no frozen list yet, or the list is unavailable */ });
+    return () => { on = false; };
+  }, [base]);
   const shownReview = review && base && review.id === sandboxId ? review : null;
   const plan = shownReview?.plan ?? null;
   const revision = shownReview?.revision || '';
@@ -267,6 +285,35 @@ export default function SandboxReviewView() {
     const body = await runCommand<{ sandbox: Review }>({ path: `/api/v1/workspaces/${workspaceId}/sandboxes`, method: 'POST', body: {} });
     setSandboxId(body.sandbox.id);
   }, 'Sandbox opened');
+
+  const freezeManifest = async () => {
+    if (!shownReview || !base) return;
+    setBusy(true);
+    try {
+      const ready = plan ? plan.readyStepIds : activeSteps.map(s => s.id);
+      const next = await runCommand({ path: `${base}/manifests`, method: 'POST', body: ready.length ? { stepIds: ready } : {}, parse: parseManifest });
+      setManifest(next); setManifests(list => [next, ...list.filter(row => row.id !== next.id)]);
+      toast.success(t('Selection frozen'));
+    } catch (err) { toast.error(message(err)); }
+    finally { setBusy(false); }
+  };
+
+  const approveManifestGroup = async (groupId: string, confirmRechecked?: string[]) => {
+    if (!manifest || !base) return;
+    setBusy(true);
+    try {
+      const body = await runCommand<{ receipt: ReviewManifestView['receipts'][number]; manifest: ReviewManifestView }>({
+        path: `${base}/manifests/${encodeURIComponent(manifest.id)}/groups/${encodeURIComponent(groupId)}/approve`, method: 'POST',
+        body: confirmRechecked?.length ? { confirmRechecked } : {}, parse: raw => raw as { receipt: ReviewManifestView['receipts'][number]; manifest: ReviewManifestView },
+      });
+      const next = parseManifest(body.manifest);
+      setManifest(next); setManifests(list => list.map(row => row.id === next.id ? next : row));
+      if (body.receipt.status === 'accepted') toast.success(t('Group accepted'));
+      else if (body.receipt.status === 'uncertain') toast.error(body.receipt.note);
+      else toast.warning(body.receipt.note || body.receipt.reason || t('Group paused'));
+    } catch (err) { toast.error(message(err)); }
+    finally { setBusy(false); }
+  };
 
   const saveEdit = async (stepId: string, input: unknown) => {
     if (!shownReview) return;
@@ -447,6 +494,17 @@ export default function SandboxReviewView() {
         </dl>
       )}
 
+      {shownReview && (
+        <SandboxManifestPanel
+          manifest={manifest}
+          manifests={manifests}
+          busy={approvalBlocked}
+          canFreeze={readyCount > 0}
+          onSelect={id => setManifest(manifests.find(row => row.id === id) ?? null)}
+          onFreeze={() => void freezeManifest()}
+          onApprove={(groupId, confirmRechecked) => void approveManifestGroup(groupId, confirmRechecked)}
+        />
+      )}
       {shownReview && (
         <>
           <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 space-y-3">

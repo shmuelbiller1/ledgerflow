@@ -193,3 +193,10 @@ test('Section F F03: money movement, payroll and access commands are refused fro
   const payroll = step(2, 1, { command: 'payroll.approve' } as Partial<ReviewStep>);
   assert.throws(() => frozen([payroll], now), /outside generic bulk approval/);
 });
+
+test('Section F F03: a list with a high-risk step is refused when it is frozen', () => {
+  const now = new Date('2026-12-22T10:00:00Z');
+  const highRisk = step(1, 1, { command: 'period.close' } as Partial<ReviewStep>);
+  assert.throws(() => frozen([highRisk], now), (error: { code?: string; message?: string }) =>
+    error.code === 'MANIFEST_HIGH_RISK_ALONE' && /high-risk/.test(error.message || ''));
+});

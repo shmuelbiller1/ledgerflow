@@ -21,11 +21,9 @@ import { transactionResetCommand } from '../../commands/transactionHousekeeping'
 const revaluationBodySchema = z.object({
   workspaceId: id200,
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  /** today's rates may be fetched when missing; historical month-ends require each rate to be supplied */
   rates: z.record(z.string(), positiveNumber).optional(),
 }).strict();
 
-/** What an error costs the caller: the service's own status and the plain sentence to show. */
 function revaluationError(res: express.Response, err: unknown): void {
   if (err instanceof z.ZodError) {
     res.status(400).json({ status: 'error', message: 'This needs the workspace to revalue, and a date as YYYY-MM-DD if you name one.' });
@@ -81,7 +79,6 @@ function revaluationInvocation(definition: CommandInvocation['definition'], work
 
 export { fiscalYearStart };
 
-/** Adapt the legacy hard-close endpoint to the shared period command and its established wire shape. */
 export function closeMonthInvocation(workspaceId: string, month: string): CommandInvocation {
   return {
     definition: periodCloseCommand,
@@ -113,20 +110,7 @@ export function closeMonthInvocation(workspaceId: string, month: string): Comman
   };
 }
 
-/** Period work: currency revaluation, year-end and month-end close, workspace reset. Part of /api/v1/transactions (F-06), registered in the original order. */
 export function registerPeriodRoutes(transactionRouter: express.Router): void {
-  // ==========================================
-  // MONTH-END CURRENCY REVALUATION (R-07)
-  // ==========================================
-  // The entry a period end needs: the open foreign invoices and bills valued at today's rate, the
-  // difference against an unrealized FX gain/loss account, and its reversal the next day so the
-  // documents keep their own rates. preview posts nothing; run posts both. Every rule — which
-  // documents, which accounts, when nothing is posted at all — is in the service and in
-  // src/lib/fxRevaluation.ts, where it is tested.
-  //
-  // What used to be here (behind LF_ENABLE_LEGACY_REVALUATION) applied one rate to every asset and
-  // liability account, home-currency ones included, on invented rates when the rate service was down
-  // (L-187). It is gone: the flag no longer means anything.
   transactionRouter.post('/revaluation/preview', revaluationRoute(true));
   transactionRouter.post('/revaluation/run', async (req, res) => {
     try {
@@ -186,7 +170,6 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
     });
   });
 
-  // EG-3: the period-closing documents, every version (superseded ones too), read-only; any member, a viewer too
   transactionRouter.get('/period-closings', async (req, res) => {
     const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId : '';
     if (!workspaceId) return res.status(400).json({ error: 'Missing required parameter: workspaceId.' });
@@ -203,8 +186,6 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
     }
   });
 
-  // L-123: the named command rebuilds missing closed-year and stale snapshots in the runner transaction;
-  // keep the historical URL and response shape for existing clients.
   transactionRouter.post('/period-balances/rebuild', async (req, res) => {
     const workspaceId = typeof req.body?.workspaceId === 'string' ? req.body.workspaceId : '';
     if (!workspaceId) return res.status(400).json({ error: 'Missing required parameter: workspaceId.' });
@@ -229,9 +210,6 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
     });
   });
 
-  // Hard close through the end of a month. Same service as the Month-End Close screen
-  // (src/server/services/periodCloseService.ts): owner/accountant only, refused while drafts are
-  // dated in the period, audited. The year-end closing entry is /close-year.
   transactionRouter.post('/close-month', async (req, res) => {
     const { workspaceId, month } = (req.body || {}) as { workspaceId?: string; month?: string };
     if (!workspaceId || !month || !/^\d{4}-\d{2}$/.test(month)) {
@@ -243,9 +221,6 @@ export function registerPeriodRoutes(transactionRouter: express.Router): void {
     await executeCommand(req, res, closeMonthInvocation(workspaceId, month));
   });
 
-  // Registered command (src/server/commands/transactionHousekeeping.ts). Only a workspace that holds demo
-  // data can be emptied, the owner's confirmation is required, and the audit trail is never cleared — the
-  // answers are the ones this address gave: { status: 'ok' }, or { error } with its own status.
   transactionRouter.post('/reset', async (req, res) => {
     const { workspaceId, confirmReset } = (req.body || {}) as { workspaceId?: string; confirmReset?: unknown };
     if (confirmReset !== true) {

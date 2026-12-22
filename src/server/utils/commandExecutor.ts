@@ -38,10 +38,6 @@ export interface CommandContext {
   operationId?: string;
 }
 
-/**
- * Legacy routes can assemble command input from both the request body and URL parameters. Hash the
- * validated input so reusing an operation ID for another path target is rejected instead of replayed.
- */
 export function withLegacyInputIdempotencyHash<Schema extends ZodType, Result, Prepared, Audit extends CommandAuditResult>(
   definition: CommandDefinition<Schema, Result, Prepared, Audit>,
 ): CommandDefinition<Schema, Result, Prepared, Audit> {
@@ -57,32 +53,19 @@ export function withLegacyInputIdempotencyHash<Schema extends ZodType, Result, P
   };
 }
 
-/** The response's request id on a JSON body that does not carry one yet (K3: one reader, serverKit's). */
 function withResponseRequestId<T>(res: Response, body: T): T {
   if (!isRecord(body) || typeof body.requestId === 'string') return body;
   const requestId = responseRequestId(res);
   return requestId ? ({ ...body, requestId } as T) : body;
 }
 
-/**
- * Standardizes command execution with idempotency across legacy callers. New routes pass a
- * CommandInvocation and use the registered-command pipeline below; the string overload remains
- * only while old routes are converted in small batches.
- */
 async function executeLegacyCommand<T>(
   req: Request,
   res: Response,
   workspaceId: string,
   operationType: string,
   action: (ctx: CommandContext, t: FirestoreTransaction) => Promise<T>,
-  /** EG-4: fields added to a successful answer beside `data` (e.g. budgetWarnings), read after the action ran */
   extra: () => Record<string, unknown> = () => ({}),
-  /** ID-01: money-creating legacy routes opt in to an implicit content-scoped operation id */
-  /**
-   * `capacity`: the route's writes are metered by the API transaction quota, so the slot is taken here, inside the
-   * save's own transaction (the middleware before the route is only the early refusal).
-   * `getDb`: the same injection point `runRegisteredCommand`'s dependencies offer, for tests to supply a database.
-   */
   options: { implicitIdempotency?: boolean; capacity?: 'transactions'; getDb?: () => Firestore } = {},
 ) {
   if (!workspaceId || typeof workspaceId !== 'string' || !workspaceId.trim()) {
@@ -94,10 +77,6 @@ async function executeLegacyCommand<T>(
 
   const user = requestUser(req);
   const rawOperationId = extractCanonicalOperationId(req);
-  // ID-01: an opted-in route gives a request with no explicit id an implicit, content-derived one,
-  // so a headerless retry of the same content replays the stored result instead of executing the
-  // money movement a second time. The record carries the actor: a different user repeating the same
-  // content is refused (409), never replayed.
   const operationId = rawOperationId || (options.implicitIdempotency ? `implicit_${requestPayloadHash(req.body)}` : undefined);
 
   const ctx: CommandContext = {
@@ -108,14 +87,10 @@ async function executeLegacyCommand<T>(
   };
 
   const db = options.getDb ? options.getDb() : getDb();
-  // QT1 (#1337): a legacy route that the API quota gates takes its slot inside the same transaction that saves
-  // the entry — the middleware before the route is only the friendly early refusal. A batch counts in full.
   const actionInTransaction = async (t: FirestoreTransaction) => {
     if (options.capacity !== 'transactions') return action(ctx, t);
     const snap = await t.get(db.collection('workspaces').doc(ctx.workspaceId));
     const latest = snap.data();
-    // A workspace that is gone is refused as before (the route's own membership check: 403), never saved
-    // unmetered; a present document whose policy cannot be read is refused inside withMonthlyQuota (D5BW1).
     if (!snap.exists || !isWorkspaceMemberData(latest, user, ctx.workspaceId)) {
       throw new HttpError('Not a member', 403);
     }
@@ -123,8 +98,6 @@ async function executeLegacyCommand<T>(
   };
 
   if (!operationId) {
-    // No operation ID and the route did not opt into an implicit one: execute within a single
-    // Firestore transaction, exactly as before ID-01.
     try {
       const result = await db.runTransaction(async (t) => {
         return await actionInTransaction(t);
@@ -151,7 +124,6 @@ async function executeLegacyCommand<T>(
     }
   }
 
-  // Canonical namespaced key: workspaceId:operationType:operationId
   const scopedKey = deriveScopedOperationKey(ctx.workspaceId, operationType, operationId);
 
   try {
@@ -202,7 +174,6 @@ function valueAtPath(value: unknown, path: string): unknown {
   return current;
 }
 
-/** #941: a sign-in time (seconds) no older than `windowSec`; a missing time is never recent. */
 export function signedInWithin(authTime: number | undefined, windowSec: number, nowMs = Date.now()): boolean {
   return typeof authTime === 'number' && authTime > 0 && nowMs / 1000 - authTime <= windowSec;
 }
@@ -214,7 +185,6 @@ export class CommandRefusal extends Error {
   }
 }
 
-/** Exported for the sandbox: accepting a plan-metered step checks capacity again, against the live books. */
 export async function enforcePlanCapacity(
   req: Request,
   workspaceId: string,
@@ -272,16 +242,12 @@ function defaultResponse(outcome: CommandExecutionOutcome): { status: number; bo
 }
 
 export function errorOutcome(error: unknown, command: string): CommandExecutionOutcome {
-  // D5BW1: a metered save refused because its workspace policy could not be read keeps its own answer (503,
-  // QUOTA_POLICY_UNAVAILABLE) instead of being reported as an unexplained internal failure.
   if (error instanceof QuotaPolicyUnavailable) {
     return { ok: false, status: error.status, command, message: error.message, code: error.code, error };
   }
   if (error instanceof ZodError) {
     return { ok: false, status: 400, command, message: 'Invalid command input', code: 'INVALID_INPUT', details: error.issues, error };
   }
-  // AUP-25: a closed period reaches the runner as a plain "Period Locked" error (assertPostingOpen, the
-  // transaction validator) from many services; it is a refusal the person can act on, never a 500
   const periodLocked = (error as { reason?: unknown } | null)?.reason === 'PERIOD_LOCKED' || /^Period Locked\b/i.test(errorMessage(error));
   const status = Number((error as { status?: unknown } | null)?.status) || (periodLocked ? 409 : 500);
   const body = (error as { body?: unknown } | null)?.body;
@@ -308,16 +274,10 @@ function previewErrorOutcome(error: unknown, command: string): Exclude<CommandPr
     : outcome;
 }
 
-/**
- * Commands a workspace scheduled for deletion still accepts: cancelling the deletion, and retention
- * (a legal hold or a longer grace period), which must stay possible until the purge runs.
- */
 const PENDING_DELETION_ALLOWED = new Set(['workspace.canceldeletion', 'workspace.retention']);
 
 export function assertWorkspaceActiveForCommand(workspace: Record<string, unknown>, commandName: string): void {
   ensureExtensionPostingBridge();
-  // Finishing usage accounting is not a write to the books. The legacy meter also accepts a
-  // completed sample after the workspace has been frozen or scheduled for deletion.
   if (commandName === 'billing.recordcompute') return;
   if (workspace.concurrentUserLimit === 0) {
     throw new CommandRefusal('Forbidden: This workspace is administratively suspended/frozen by Systems Administration.', 403, 'WORKSPACE_FROZEN');
@@ -335,7 +295,6 @@ export function assertWorkspaceActiveForCommand(workspace: Record<string, unknow
   }
 }
 
-/** The idempotency and audit scope of a person-scoped command (no workspace gates it). */
 export function personCommandScope(uid: string): string {
   return `person:${uid}`;
 }
@@ -351,12 +310,6 @@ interface CommandAccess {
   role: CommandRole;
 }
 
-/**
- * The gates every command call passes before its own input is read: a signed-in person, a workspace
- * the caller may see (and, for a person-scoped command, their own scope), a role the command allows,
- * and — when the caller asks — a workspace that is still open for changes. Execution and preview ask
- * the same questions here, so a preview can never answer for a command the runner would refuse.
- */
 async function commandAccess(
   req: Request,
   invocation: CommandInvocation,
@@ -377,8 +330,6 @@ async function commandAccess(
   if (command.denyWorkspaceApiKey && user.developerWorkspaceId) {
     return { refusal: { ok: false, status: 403, command: command.name, message: 'Forbidden: Workspace-scoped API keys cannot create workspaces', code: 'WORKSPACE_SCOPE' } };
   }
-  // A command that mints or revokes access is a person's to run: an API key holding a broad scope
-  // must not be able to grant itself another key, or a wider one, by calling the command router.
   if ((command.peopleOnly || (personScope && !command.apiKeyAllowed)) && (user.usedApiKeyId || user.developerWorkspaceId)) {
     return { refusal: { ok: false, status: 403, command: command.name, message: 'Forbidden: this command is for a signed-in person, not an API key', code: 'PERSON_ONLY' } };
   }
@@ -410,19 +361,12 @@ async function commandAccess(
 
 const OPERATION_ID_SHAPE = /^[A-Za-z0-9_.:-]{1,128}$/;
 
-/**
- * #824: an id the server derives from the input (a contract id and period, a lease name) is the caller's own
- * text, so it can hold spaces, slashes or accents. One that already has the safe shape is used as it is (it
- * then matches the record the old route wrote); any other is replaced by a stable hash of itself, so the
- * repeated call still finds the same record instead of being refused or naming an unsafe record id.
- */
 function safeDerivedOperationId(derived: string | undefined): string | undefined {
   if (!derived) return undefined;
   if (OPERATION_ID_SHAPE.test(derived)) return derived;
   return `derived_${createHash('sha256').update(derived, 'utf8').digest('hex').slice(0, 48)}`;
 }
 
-/** Shared commit policy for a direct command and for each explicitly accepted draft step. */
 export function assertCommandCommitAccess(command: AnyCommandDefinition, workspace: Record<string, unknown> | undefined,
   user: RegisteredContext['user'], workspaceId: string, date?: string, worlds: PostingWorlds = WORLDS_UNKNOWN): CommandRole {
   if (!workspace || !isWorkspaceMemberData(workspace, user, workspaceId)) {
@@ -483,11 +427,9 @@ export async function handlePreparedCommand(command: AnyCommandDefinition, ctx: 
   if (outboxWriter && !ctx.db.sandboxId && envelopes.length > 0) {
     outboxWriter(ctx, tx, envelopes);
   }
-  // The sandbox uses the first summary to label a step; every summary goes to the live audit chain.
   return { result, summary: summaries[0] ?? null };
 }
 
-/** The runner behind both the command router and the legacy wrappers (exported so a test can hold each to its gate). */
 export async function runRegisteredCommand(
   req: Request,
   invocation: CommandInvocation,
@@ -515,14 +457,7 @@ export async function runRegisteredCommand(
     return { ok: false, status: 400, command: command.name, message: 'Invalid operation ID', code: 'INVALID_OPERATION_ID' };
   }
   const derivedOperationId = explicitOperationId ? undefined : safeDerivedOperationId(command.defaultOperationId?.(input));
-  // ID-01: when neither an explicit nor a command-derived id exists, an implicit content-derived
-  // id is attached below, once the record's payload hash is known.
   let operationId = explicitOperationId || derivedOperationId;
-  // #824: a derived id stands for the thing posted (a contract's period, a lease), not for one person's request,
-  // so its record carries no actor, as the old route's did: a teammate repeating the same contract and period
-  // gets the replay rather than an "already used by another user" refusal. An implicit id (ID-01) is bound to
-  // the request content, so its record does carry the actor: a different user repeating the same content is
-  // refused, never replayed.
   const idempotencyActor = derivedOperationId ? '' : user.uid;
 
   const operationType = command.operationType || command.name;
@@ -544,15 +479,7 @@ export async function runRegisteredCommand(
   } catch (error) {
     return errorOutcome(error, command.name);
   }
-  // ID-01: a money-creating command that opts in (command.implicitIdempotency) gives a request
-  // with neither an explicit nor a command-derived id an implicit, content-derived one, so a
-  // headerless retry of the same content replays the stored result instead of executing the
-  // money movement again. The key is derived from the very hash the record stores (the command's
-  // own idempotency hash when it has one), so a retry always finds its record regardless of how
-  // the command fingerprints its input. Commands that do not opt in keep the old behavior: no
-  // key, no replay lookup, one execution per request.
   let payloadHash: string | undefined;
-  // ID-01: implicit keys expire after the retry window so later identical content is a new event.
   let implicitKey = false;
   const implicitOptIn = command.implicitIdempotency === true || command.implicitIdempotencyFor?.(input) === true;
   if (operationId || implicitOptIn) {
@@ -562,10 +489,6 @@ export async function runRegisteredCommand(
       if (!operationId && implicitOptIn) {
         implicitKey = true;
         operationId = `implicit_${payloadHash}`;
-        // #1151 (Codex): the services keep their own operation log by this id and replay it with no age limit, so
-        // the same content after the window (a second identical installment) silently applied nothing. The
-        // executor's record already replays a retry inside the window and serializes concurrent copies, so the
-        // service gets an id of its own for this one execution.
         initialContext.operationId = `${operationId}_${Date.now().toString(36)}`;
       }
     } catch (error) {
@@ -625,8 +548,6 @@ export async function runRegisteredCommand(
   let didRunHandler = false;
 
   const handlerInTransaction = async (tx: CommandTransaction) => {
-    // Idempotency may invoke this callback more than once on a serializable retry. Only side effects
-    // registered by the final successful attempt are run after commit.
     afterCommitCallbacks.length = 0;
     didRunHandler = false;
     if (!personScope) {
@@ -647,9 +568,6 @@ export async function runRegisteredCommand(
       );
       return result;
     };
-    // QT1 (#1337): the transaction quota's slot is taken in the same serialized transaction as the save, so
-    // two requests holding the last slot cannot both pass; a refusal here writes nothing. The admission check
-    // before the transaction stays as the friendly early refusal; this is the one that holds.
     const result = command.capacity === 'transactions'
       ? await withMonthlyQuota(tx as never, db, workspaceId, context.workspace, pendingEntries(input), run)
       : await run();
@@ -667,7 +585,6 @@ export async function runRegisteredCommand(
         operationType,
         payloadHash,
         db,
-        // an implicit key never had a pre-upgrade legacy record, and one would replay with no age limit
         ...(command.legacyKey && !implicitKey ? { legacyKey: command.legacyKey(workspaceId, operationId) } : {}),
         ...(implicitKey ? { replayWindowMs: IMPLICIT_REPLAY_WINDOW_MS } : {}),
         ...(command.idempotencyReplay ? { shouldReplay: (tx, storedResult) => command.idempotencyReplay!(initialContext, tx, input, storedResult) } : {}),
@@ -689,7 +606,6 @@ export async function runRegisteredCommand(
   }
 }
 
-/** Do not call until the owning transaction has committed. */
 export async function runCommandAfterCommit(callbacks: readonly CommandAfterCommit[]): Promise<Record<string, unknown>> {
   const responseFields: Record<string, unknown> = {};
   for (const callback of callbacks) {
@@ -703,7 +619,6 @@ export async function runCommandAfterCommit(callbacks: readonly CommandAfterComm
   return responseFields;
 }
 
-/** Run the definition's preview hook after the same authentication and authorization gates as execution. */
 export async function previewCommand(
   req: Request,
   invocation: CommandInvocation,
@@ -789,8 +704,6 @@ export async function executeCommand<T>(
 
   const dependencies = typeof operationTypeOrDependencies === 'object' ? operationTypeOrDependencies : undefined;
   const outcome = await runRegisteredCommand(req, invocationOrWorkspaceId, dependencies);
-  // AUP-25: a closed period is 409 PERIOD_LOCKED for the command API; a legacy address keeps the answer it has
-  // always given, so its formatter still sees the status it saw before (each maps that one in its own way)
   const formatted = invocationOrWorkspaceId.legacyRoute && !outcome.ok && outcome.code === 'PERIOD_LOCKED'
     && !(outcome.error as { status?: unknown } | undefined)?.status ? { ...outcome, status: 500 } : outcome;
   const response = invocationOrWorkspaceId.formatResponse?.(formatted) || defaultResponse(outcome);

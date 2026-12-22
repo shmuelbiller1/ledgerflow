@@ -9,18 +9,6 @@ import { CommandRefusal } from '../utils/commandExecutor';
 import { runReportParamsDescription } from '../reports/reportContracts';
 import { applyFieldPolicy, fieldPolicyFor, isReadablePath, RECORD_METADATA } from './assistantFieldPolicy';
 
-/**
- * The assistant's read tools (CMD-1 "Tools for the assistant", built here on the sandbox handle as
- * SBX-1 says). Each is a thin wrapper over the existing data layer: the handle it is given is the
- * sandbox-scoped `getDb({ sandboxId })`, so every list, record and figure already includes the
- * draft steps and the person's live books underneath them. Nothing here calculates money: figures
- * come from the report routes (`run_report`, `explain_number`, `ask_books` delegate to them) and
- * `calculate` is the same rational-arithmetic evaluator the amount fields use.
- *
- * Reads are allow-listed twice: by collection (the reviewed book collections a person sees in the
- * app) and by field (credentials, links that grant access and hashes never leave the server). Text
- * inside a record is returned as data; nothing in it is executed or turned into a step.
- */
 export const READ_COLLECTIONS = [
   'bills', 'budgets', 'chartAccounts', 'creditNotes', 'customers', 'dimensionNodes', 'documents', 'employees', 'estimates',
   'fixedAssets', 'inventory', 'invoices', 'journalEntries', 'loans', 'numberingSeries', 'paymentAllocations', 'payments',
@@ -29,32 +17,22 @@ export const READ_COLLECTIONS = [
 ] as const;
 export type ReadCollection = (typeof READ_COLLECTIONS)[number];
 
-/** Keys never returned by a read tool, at any depth. */
 const HIDDEN_KEY = /(secret|token|hash|password|passcode|otp|apikey|signature|paymentlink|portallink|portalurl|signlink|accesscode)/i;
 
-/** The text fields `search_records` matches, in the order they are shown. */
 const SEARCH_FIELDS = ['name', 'number', 'invoiceNumber', 'billNumber', 'poNumber', 'assetTag', 'contactName', 'lender', 'periodId', 'itemName', 'reference', 'description', 'memo', 'notes', 'email', 'title', 'customerName', 'vendorName', 'entityName', 'payee', 'sku', 'code'];
 
-// A deliberately small scalar projection for the live, read-only assistant. It is not a
-// general-purpose field-level permission system. Unknown/custom fields and nested objects never
-// reach the model; add fields only after reviewing their meaning for every admitted collection.
 const LIVE_RECORD_FIELDS = new Set([
   'id', 'name', 'number', 'invoiceNumber', 'billNumber', 'sku', 'code', 'status', 'type', 'category',
   'customerName', 'vendorName', 'currency', 'date', 'issueDate', 'dueDate', 'createdAt',
   'amountCents', 'balanceCents', 'totalAmountCents', 'taxAmountCents', 'writtenOffCents', 'quantity',
 ]);
-// Additional identifiers are only exposed on the record type where they have reviewed meaning.
 const LIVE_TYPE_FIELDS: Readonly<Record<string, readonly string[]>> = {
   purchaseOrders: ['poNumber'], fixedAssets: ['assetTag'], payments: ['contactName'], loans: ['lender', 'reference'], periods: ['periodId'], stockMoves: ['itemName'],
 };
-// On a person/party collection the live projection is narrowed by that collection's field policy as well.
 const liveFields = (collection: string) => {
   const policy = fieldPolicyFor(collection);
   return new Set([...LIVE_RECORD_FIELDS, ...(LIVE_TYPE_FIELDS[collection] ?? [])].filter(field => !policy || isReadablePath(field, policy)));
 };
-// #1029 / #1319 Phase 4: pay, direct deposit, banking, tax and personal identity keys (compared with case and
-// separators removed). Withholding facts (filing status, allowances, local tax code) and national identity
-// numbers are personal data the books do not need the model to see.
 const LIVE_SENSITIVE_KEY = new RegExp('^(?:' + [
   'bankdetails', 'bankrouting', 'bankaccount', 'bankaccountnumber', 'routingcode', 'routingnumber', 'accountnumber', 'accountholder',
   'accountholdername', 'sortcode', 'iban', 'swift', 'swiftcode', 'bic',
@@ -62,28 +40,21 @@ const LIVE_SENSITIVE_KEY = new RegExp('^(?:' + [
   'salarycents', 'hourlyratecents', 'pretaxdeductionscents', 'deductions', 'filingstatus', 'allowances', 'localtaxcode',
   'ssn', 'socialsecuritynumber', 'sin', 'nationalid', 'nationalidnumber', 'idnumber', 'passport', 'passportnumber',
   'dateofbirth', 'birthdate', 'dob',
-  // C05: a stored file itself (or a link that opens it), the text read from a scan, and free-form close papers
   'fileurls?', 'receipturl', 'ocrtext', 'workpapers',
 ].join('|') + ')$', 'i');
-// Both patterns are tested on the key with case and separators (`_`, `-`, `.`, spaces, …) removed, so `api_key`,
-// `access-code` and `PASS_CODE` are hidden like `apiKey`, `accessCode` and `passcode`. Removing characters never
-// turns a match into a miss, so this is strictly wider than testing the raw key.
 const normalizedKey = (key: string) => key.replace(/[^a-z0-9]/gi, '');
 const isLiveSensitive = (key: string) => {
   const normalized = normalizedKey(key);
   return HIDDEN_KEY.test(normalized) || LIVE_SENSITIVE_KEY.test(normalized);
 };
-/** True when a read tool never returns this key (credentials and links, or the sensitive keys above). */
 export const isSensitiveKey = isLiveSensitive;
 const isMetadata = (key: string) => normalizedKey(key).toLowerCase() === 'metadata';
-/** A dotted field path is unreadable when any of its segments is: filters and sort orders on it would leak it. */
 const isSensitivePath = (path: string) => {
   const keys = path.split('.');
   const at = keys.findIndex(isMetadata);
   return keys.some(isLiveSensitive) || (at >= 0 && !isReadablePath(keys.slice(at + 1).join('.'), RECORD_METADATA));
 };
 
-/** Extra best-effort protection for report responses; arbitrary user-authored text is not classified. */
 export function redactLiveReport(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(redactLiveReport);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value as Record<string, unknown>)
@@ -100,11 +71,9 @@ function liveRecord(record: Record<string, unknown>, collection: string): Record
   return Object.fromEntries(Object.entries(record).filter(([key, value]) => allowed.has(key) && liveScalar(value)));
 }
 
-/** Collections whose lines (transactions/journal entries) or items (invoices/documents) are world-checked. */
 const LINE_DETAIL_COLLECTIONS = new Set(['transactions', 'journalEntries']);
 const ITEM_DETAIL_COLLECTIONS = new Set(['invoices', 'bills', 'estimates', 'creditNotes', 'vendorCredits', 'purchaseOrders', 'documents']);
 
-/** The detail arrays this collection can disclose: lines for ledger entries, items for documents, or both defensively. */
 function detailArrays(record: Record<string, unknown>, collection: string): TransactionLine[][] {
   const arrays: TransactionLine[][] = [];
   const add = (key: 'lines' | 'items') => {
@@ -116,7 +85,6 @@ function detailArrays(record: Record<string, unknown>, collection: string): Tran
   return arrays;
 }
 
-/** Every explicit world assignment stored on one object: direct field, dimension map and world tags. */
 function explicitWorlds(value: Record<string, unknown>): { values: string[]; invalid: boolean } {
   const values: string[] = [];
   let invalid = false;
@@ -145,12 +113,10 @@ function explicitWorlds(value: Record<string, unknown>): { values: string[]; inv
   return { values, invalid };
 }
 
-/** A scoped assistant sees only records carrying an explicit exact world value on every disclosed detail line. */
 function hasExplicitWorld(record: unknown, worldId: string, collection: string): boolean {
   if (!record || typeof record !== 'object' || Array.isArray(record)) return false;
   const document = record as Record<string, unknown>;
   const header = explicitWorlds(document);
-  // Every explicit header assignment must name the selected boundary; conflicting or empty values are withheld.
   if (header.invalid || header.values.some(value => value !== worldId)) return false;
   const arrays = detailArrays(document, collection);
   const populated = arrays.filter(array => array.length > 0);
@@ -158,7 +124,6 @@ function hasExplicitWorld(record: unknown, worldId: string, collection: string):
     return populated.every(items => items.every(item => {
       if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
       const detail = explicitWorlds(item as unknown as Record<string, unknown>);
-      // Each detail line must carry its own matching assignment; a header value never stands in for it.
       return !detail.invalid && detail.values.length > 0 && detail.values.every(value => value === worldId);
     }));
   }
@@ -171,10 +136,6 @@ function liveField(field: string, collection: string) {
   if (!liveFields(collection).has(field)) refuse('That field is not available in the read-only assistant');
 }
 
-/**
- * What the writer/sandbox tools return for one record: the person/party field policy first (an allowlist, see
- * assistantFieldPolicy.ts), then the sensitive-key denylist at every depth for every collection.
- */
 function sandboxRecord(record: Record<string, unknown>, collection: string): Record<string, unknown> {
   const policy = fieldPolicyFor(collection);
   return redact(policy ? applyFieldPolicy(record, policy) : record);
@@ -192,8 +153,6 @@ export function redact<T>(value: T): T {
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
-      // PR-004: the sandbox door must strip the same sensitive keys the live assistant does (bank
-      // routing/account, salary, tax ids), not only the credential/link patterns.
       if (isLiveSensitive(key)) continue;
       if (!isMetadata(key)) out[key] = redact(inner);
       else if (inner && typeof inner === 'object' && !Array.isArray(inner)) out[key] = applyFieldPolicy(inner as Record<string, unknown>, RECORD_METADATA);
@@ -220,7 +179,6 @@ export const listRecordsInput = z.object({
   where: z.array(whereSchema).max(10).optional(),
   orderBy: z.object({ field: fieldName, direction: z.enum(['asc', 'desc']).default('asc') }).strict().optional(),
   limit: integer.min(1).max(MAX_LIMIT).default(25),
-  /** the `nextCursor` of the previous page */
   cursor: z.string().max(2000).optional(),
   fields: z.array(fieldName).max(50).optional(),
   count: z.boolean().default(false),
@@ -235,16 +193,13 @@ export const searchRecordsInput = z.object({
 }).strict();
 
 export const calculateInput = z.object({
-  /** +, -, *, / and parentheses over decimal amounts, e.g. "(1250.50 + 99) * 0.17" */
   expression: trimmedNonempty.max(500).optional(),
-  /** several calculations in one call, e.g. ["4600 - 4200", "600 - 300"]; answered in the same order */
   expressions: z.array(trimmedNonempty.max(500)).min(1).max(20).optional(),
 }).strict().refine(v => (v.expression === undefined) !== (v.expressions === undefined), 'Give expression or expressions, not both');
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const askBooksInput = z.object({
   question: trimmedNonempty.max(500),
-  /** the day "this year" and "last month" are counted from; defaults to today in the workspace time zone. Not offered to the model. */
   today: day.optional(),
 }).strict();
 
@@ -254,16 +209,13 @@ export const explainNumberInput = z.object({
   endDate: day.optional(),
   labelDimension: z.string().max(100).optional(),
   labelValue: z.string().max(200).optional(),
-  /** RCC-1: a label filter in the report's text form (labelExpression.ts), e.g. `region=NORTH|SOUTH;department!=SALES` */
   labels: z.string().max(2000).optional()
     .describe('Label filter: region=NORTH|SOUTH;project=LAUNCH;department!=SALES. Without startDate the answer is a balance: completeness "balance" includes opening balances; "labelled-balance" is the labelled entries only (opening balances carry no label) — say which.'),
 }).strict();
 
 export const runReportInput = z.object({
-  /** the report's address under /api/v1/reports (e.g. `profit-and-loss`, `registry/profit-and-loss`, `registry/ar-aging-summary`, `trial-balance`) or /api/v1/balances */
   report: trimmedNonempty.max(80).regex(/^[a-z][a-z0-9-]*(\/[a-z][a-z0-9-]*)?$/, 'Name the report by its address'),
   source: z.enum(['reports', 'balances']).default('reports'),
-  /** its query parameters (period, basis, `labels`); `workspaceId` is supplied. A parameter the report does not take is refused (400). */
   params: z.record(z.string().max(80), z.union([z.string().max(2000), z.number(), z.boolean()])).default({})
     // RCC-1: written from the report contracts (reports/reportContracts.ts), so Flo is told which reports take labels
     .describe(runReportParamsDescription()),
@@ -333,8 +285,6 @@ export async function listRecords(db: Firestore, workspaceId: string, raw: unkno
   const rows = snap.docs.slice(0, input.limit).map(doc => ({ ...doc.data(), id: doc.id }) as Record<string, unknown>);
   const last = rows.at(-1);
   const cursorValue = last && orderField !== 'id' ? fieldValue(last, orderField) ?? null : null;
-  // Cursors are only base64-encoded, not secret, and they reach the model: never put a nested value into one, in
-  // either mode. A scalar here is on a path the checks above allowed, so the record itself shows the same value.
   if (snap.docs.length > input.limit && !liveScalar(cursorValue)) {
     refuse(policy === 'live-assistant' ? 'Cannot page by a non-scalar field in the read-only assistant' : 'Cannot page by a non-scalar field');
   }
@@ -364,7 +314,6 @@ export async function searchRecords(db: Firestore, workspaceId: string, raw: unk
   for (const collection of input.collections) {
     if (matches.length >= input.limit) break;
     const snap = await db.collection(collection).where('workspaceId', '==', workspaceId).limit(SEARCH_SCAN).get();
-    // matching a hidden field would say what is in it, so only readable fields are searched
     const availableFields = policy === 'live-assistant' ? liveFields(collection) : null;
     const fieldPolicy = fieldPolicyFor(collection);
     const searchFields = SEARCH_FIELDS.filter(field => (availableFields ? availableFields.has(field) : !fieldPolicy || isReadablePath(field, fieldPolicy)));
@@ -389,7 +338,6 @@ function calculateOne(expression: string) {
 
 export function calculate(raw: unknown) {
   const input = calculateInput.parse(raw);
-  // each sum stands alone: a bad one is reported on its own entry, the others still answer
   if (input.expressions) return { results: input.expressions.map(expression => {
     try { return calculateOne(expression); }
     catch (err) { return { expression, error: err instanceof Error ? err.message : 'That expression could not be calculated' }; }
@@ -397,7 +345,6 @@ export function calculate(raw: unknown) {
   return calculateOne(input.expression!);
 }
 
-/** What `ask_books` understood; the figure itself comes from the explain report on the same handle. */
 export async function readBooksQuestion(db: Firestore, workspaceId: string, workspace: Record<string, unknown>, raw: unknown): Promise<{ question: string; reading: AskReading; today: string }> {
   const input = askBooksInput.parse(raw);
   const today = input.today ?? todayIn(typeof workspace.timezone === 'string' ? workspace.timezone : null);
@@ -408,8 +355,6 @@ export async function readBooksQuestion(db: Firestore, workspaceId: string, work
   const reading = readQuestion(input.question, {
     accounts: accounts.docs.map(doc => ({ ...doc.data(), id: doc.id }) as ChartAccount),
     dimensions: Array.isArray(workspace.dimensions) ? workspace.dimensions as DimensionDefinition[] : [],
-    // RCC-1: the value's own code is `data.id` (the row id is `${workspace}_${label}_${code}`); reading the row id as the
-    // value made every labelled answer match nothing
     nodes: nodes.docs.map(doc => ({ id: doc.id, ...doc.data() }) as DimensionNode),
     today,
     ...(typeof workspace.fiscalYearStartMonth === 'number' ? { fiscalYearStartMonth: workspace.fiscalYearStartMonth } : {}),

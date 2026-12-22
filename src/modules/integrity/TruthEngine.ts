@@ -1,8 +1,6 @@
 import { currencyDigits } from '../../lib/currencyMinorUnits';
 import { normalizeAmountSeparators } from '../../lib/moneyFormat';
 import { parseLocalDate } from '../../lib/calendarDate';
-// Architecture: Core Integrity Engine
-// Enforces that numbers, facts, and validations are strictly correct. No false info.
 import { TemporalValidity, ChartAccount } from '../../types';
 import Decimal from 'decimal.js';
 import { evaluateAmountExpression } from '../../lib/amountExpression';
@@ -60,19 +58,16 @@ export class TruthEngine {
         return acc && acc.type === 'liability';
       });
       if (liabilityLines.length > 0) {
-        // Liability increasing (credit/negative) means inflow of cash
         return -liabilityLines.reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine), 0);
       }
     }
     
-    // Fallback when accounts context is absent: sum of debit legs
     const debitSum = lines
       .filter(l => (l.amountCents || 0) > 0)
       .reduce((sum, l) => sum + lineAmount(l as unknown as import("../../types").TransactionLine), 0);
     return debitSum || Math.abs(lineAmount(lines[0] as unknown as import("../../types").TransactionLine));
   }
 
-  /** Minor units of `currency` (BM-04: whole yen, three-decimal dinars); cents when no currency is given. */
   static parseAmountToCents(amountString: string | number | null | undefined, currency?: string | null): number {
     if (amountString === null || amountString === undefined) {
       throw new Error('Integrity Violation: Amount cannot be empty');
@@ -80,22 +75,14 @@ export class TruthEngine {
     let s = String(amountString).trim();
     if (!s) throw new Error('Integrity Violation: Amount cannot be empty');
 
-    // AF-010-F4: Arabic-Indic / Persian digits are the digits they are, with the Arabic decimal and
-    // thousands separators as '.' and ','
     s = s.replace(/[\u0660-\u0669\u066B\u066C\u06F0-\u06F9]/g, c => '0123456789%.,'[c.charCodeAt(0) % 16]);
-    // DC1 / PR-046: use AF-011's existing decimal-comma rule for each numeric
-    // literal before removing grouping commas. Do not change the expression grammar
-    // or infer a decimal separator from the currency (EUR can be typed in either style).
     s = s.replace(/\d[\d,.]*/g, literal => normalizeAmountSeparators(literal));
-    // Handle unicode minus, currency symbols, grouping commas, and whitespace
     s = s.replace(/\u2212/g, '-').replace(/[$€£¥]/g, '').replace(/,/g, '').trim();
 
-    // Handle parenthesized negatives: (123.45) -> -123.45 (only if not an arithmetic expression)
     if (s.startsWith('(') && s.endsWith(')') && !/[+\-*/]/.test(s.slice(1, -1))) {
       s = '-' + s.slice(1, -1).trim();
     }
 
-    // Handle trailing CR (credit / negative) / DR (debit / positive)
     let isCR = false;
     let isDR = false;
     if (/[\s]?(CR|cr)$/i.test(s)) {
@@ -108,10 +95,8 @@ export class TruthEngine {
 
     try {
       let val: number;
-      // If the string contains arithmetic operators (+, -, *, /, or parenthesis), route through evaluateAmountExpression
       const digits = currencyDigits(currency);
       if (/[+\-*/(]/.test(s) && !/^-?[0-9.]+$/.test(s)) {
-        // DC2: the exact evaluator rounds once at this currency's minor unit.
         val = evaluateAmountExpression(s, currency);
       } else {
         val = new Decimal(s).mul(10 ** digits).round().toNumber();
@@ -245,7 +230,6 @@ export class TruthEngine {
     const totalCapital = e.plus(d);
     if (totalCapital.lessThanOrEqualTo(0)) return 0;
     
-    // Normalize percentage inputs (> 1 assumed to be e.g. 21% or 10%)
     const normKe = costOfEquity > 1 ? new Decimal(costOfEquity).div(100) : new Decimal(costOfEquity);
     const normKd = costOfDebt > 1 ? new Decimal(costOfDebt).div(100) : new Decimal(costOfDebt);
     const normTax = corporateTaxRate > 1 ? new Decimal(corporateTaxRate).div(100) : new Decimal(corporateTaxRate);
@@ -313,7 +297,6 @@ export class TruthEngine {
     return new Decimal(totalLiabilitiesCents).div(totalEquityCents).toNumber();
   }
 
-  // Fallback for typed arrays
   static generateVectorizedDCF(
     forecastsLen: number,
     baseFCFsCents: Float64Array,
@@ -410,7 +393,7 @@ export class TruthEngine {
   }
 
   static calculateCAC(totalMarketingAndSalesCostCents: number, newCustomersAcquired: number): number {
-    if (newCustomersAcquired <= 0) return Infinity; // infinite CAC if no customers acquired
+    if (newCustomersAcquired <= 0) return Infinity;
     return new Decimal(totalMarketingAndSalesCostCents).div(newCustomersAcquired).round().toNumber();
   }
 

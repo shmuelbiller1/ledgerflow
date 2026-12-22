@@ -17,27 +17,7 @@ import type { ChartAccount } from '../../types';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 import { ALLOCATIONS } from './allocationLedger';
 
-/**
- * Month-end currency revaluation (R-07): the open foreign-currency invoices and bills are worth a
- * different amount in the workspace's currency today than when they were booked, and a balance sheet
- * may need that number. This posts one entry — the receivables and payables move to today's value and
- * an unrealized FX gain/loss account takes the other side — together with its reversal the next day,
- * so the documents keep their own rates and the ledger after tomorrow reads exactly what they say.
- *
- * The rules it is built on (all of them are the reason the old run was switched off, L-187):
- * - only owners and accountants run it, and nothing is posted in a closed or locked period;
- * - today's rates come from the exchange service and are never invented; for a past month-end the
- *   caller must supply a positive rate for every open foreign currency, so today's rate is never
- *   mistaken for yesterday's; a missing rate stops the run;
- * - only the open balance of a document in a foreign currency is touched, with the same two rules the
- *   aging uses (`calculateAmountDue` and `toBaseCents`), so this entry and the A/R report agree;
- * - no account is created here. The gain/loss account must exist in the chart of accounts;
- * - one run per date: the same date cannot be revalued twice (the message says where it is).
- *
- * The arithmetic and every skip rule are in `src/lib/fxRevaluation.ts`, where they are tested.
- */
 
-/** The books' currency, or a refusal: a revaluation is measured in it, so there is no dollar default. */
 function bookCurrency(workspace: DocumentData | undefined): string {
   const code = bookCurrencyFrom(workspace);
   if (!code) throw new FxRevaluationError(409, BOOK_CURRENCY_MISSING);
@@ -53,17 +33,13 @@ export class FxRevaluationError extends Error {
 
 const ADMIN_ROLES = ['owner', 'accountant'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-/** The account the difference goes to; found by its name, never by a hardcoded id. */
 const FX_ACCOUNT_NAME = /unrealized.*fx|fx.*(gain|loss)|foreign exchange|exchange (gain|loss)|revaluation/i;
 
 export interface RevaluationInput {
   workspaceId: string;
   user: { uid: string; email?: string; admin?: boolean };
-  /** today uses live rates; a past month-end uses only rates the caller enters for that day */
   date?: string;
-  /** show what would be posted and post nothing */
   dryRun?: boolean;
-  /** rates the caller already has (currency → the workspace's currency); the rest are fetched */
   rates?: Record<string, number>;
 }
 
@@ -85,11 +61,6 @@ export interface RevaluationResult {
   summary: string;
 }
 
-/**
- * The account an open balance sits in: A/R for a customer, A/P for a vendor. The document's own
- * choice first, then the workspace's mapping, then the chart by role — never a hardcoded id, and
- * nothing is created here.
- */
 function ledgerAccountFor(accounts: ChartAccount[], side: 'customer' | 'vendor', preferredId?: string, mappingId?: string) {
   const byId = new Map(accounts.map(a => [a.id, a]));
   const chosen = (preferredId ? byId.get(preferredId) : undefined) || (mappingId ? byId.get(mappingId) : undefined);
@@ -108,7 +79,7 @@ async function ratesFor(currencies: string[], base: string, given?: Record<strin
     try {
       out[currency] = await FxService.getRate(currency, base);
     } catch {
-      out[currency] = undefined; // never a made-up rate (L-187)
+      out[currency] = undefined;
     }
   }));
   return out;
@@ -164,7 +135,6 @@ async function postEntry(
         workspaceId: input.workspaceId,
         uid: input.user.uid,
         currency: bookCurrency(workspace),
-        // the lines are already in the workspace's currency: a rate on the entry would convert twice
         exchangeRate: 1,
         type: 'journal',
         status: 'completed',
@@ -190,7 +160,6 @@ function result(date: string, reversalDate: string, base: string, plan: Revaluat
   };
 }
 
-/** Preview or post the revaluation, in the same call: `dryRun` posts nothing and changes nothing. */
 export async function revaluateForeignBalances(db: Firestore, input: RevaluationInput, transaction?: DbTransaction): Promise<RevaluationResult> {
   const run = async (t: DbTransaction) => {
     const workspace = (await t.get(db.collection('workspaces').doc(input.workspaceId))).data();
@@ -217,8 +186,6 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
     const mapping = { ar: String(workspace.defaultAccountMappings?.ar || '') || undefined, ap: String(workspace.defaultAccountMappings?.ap || '') || undefined };
     const openDocs = async (collection: string) => (await t.get(db.collection(collection).where('workspaceId', '==', input.workspaceId)))
       .docs.map(d => ({ ...d.data(), id: d.id }) as DocumentData);
-    // #806: a past date takes the documents that existed then, and refuses when one of them was settled
-    // after it: today's open amount is not that day's, and it cannot be rebuilt here
     const existedBy = (rows: DocumentData[]) => historical ? rows.filter(d => String(d.date || d.issueDate || '').slice(0, 10) <= date) : rows;
     const invoiceRows = existedBy(await openDocs('invoices'));
     const billRows = existedBy(await openDocs('bills'));
@@ -231,7 +198,6 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
           if (known.has(a?.documentId) && Number(a?.amountCents) > 0) settledLater.add(a.documentId);
         }
       }
-      // credits and write-offs settle a document too: every live row of the allocation ledger counts, and a write-off's own date (Gitar on #901)
       for (const a of (await t.get(db.collection(ALLOCATIONS).where('workspaceId', '==', input.workspaceId))).docs.map(d => d.data())) {
         if (a.kind === 'reversal' || a.reversedBy || String(a.date || '').slice(0, 10) <= date) continue;
         if (known.has(a.documentId) && Number(a.amountCents) > 0) settledLater.add(a.documentId);
@@ -248,8 +214,6 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
       ...toRevaluable(billRows, 'vendor', base, accounts, mapping),
     ];
 
-    // Only what is still open is anybody's business here: a paid bill with no A/P account is not a
-    // reason to refuse the run, and a rate for its currency need not be fetched for it.
     const open = docs.filter(d => REVALUATION_SIDES[d.side].open({ status: d.status }));
     const noAccount = open.filter(d => !d.accountId);
     if (noAccount.length > 0) {
@@ -281,15 +245,12 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
       .where('workspaceId', '==', input.workspaceId)
       .where('date', 'in', [date, reversalDate]))).docs
       .map(d => d.data() as DocumentData);
-    // A8-001: ignore already-reversed/voided revaluations so re-running after undo succeeds
     if (sameDay.some(tx => tx.metadata?.type === 'fx-revaluation' && tx.metadata?.revaluationDate === date && !tx.reversalEventId && tx.status !== 'void')) {
       throw new FxRevaluationError(409, `A revaluation for ${date} is already in the books and reverses on ${reversalDate}. Undo it first if you mean to run ${date} again.`);
     }
     if (input.dryRun) return result(date, reversalDate, base, plan, false, null, null, rateDate);
 
     const description = `Currency revaluation at ${date} (${plan.currencies.join(', ')})`;
-    // Both ids first: the entry is to be pointed at by its reversal and the reversal at it, and the
-    // pair is written together so a half-posted revaluation cannot exist.
     const entryId = db.collection('transactions').doc().id;
     const reversalId = db.collection('transactions').doc().id;
     const entry = await postEntry(db, t, input, workspace, {
@@ -298,8 +259,6 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
       description,
       totalAmountCents: plan.debitTotalCents,
       lines: plan.lines.map(l => ({ ...l })),
-      // not `reversalEventId`: that word means "somebody undid this", and the reversal below is only
-      // scheduled — it is dated tomorrow and has not taken effect. Undoing it early sets the field.
       metadata: {
         type: 'fx-revaluation',
         revaluationDate: date,
@@ -336,10 +295,6 @@ export async function revaluateForeignBalances(db: Firestore, input: Revaluation
   return transaction ? run(transaction) : db.runTransaction(run);
 }
 
-/**
- * Undo a revaluation by posting its mirror today and voiding the paired next-day reversal in the
- * same transaction. Refuses unless both entries still agree and it has not already been undone.
- */
 export async function undoRevaluation(db: Firestore, input: { workspaceId: string; user: RevaluationInput['user']; date: string }, transaction?: DbTransaction): Promise<{ transactionId: string; reversesTxId: string }> {
   const date = String(input.date || '');
   if (!DAY.test(date)) throw new FxRevaluationError(400, 'Date must be YYYY-MM-DD');
@@ -370,9 +325,6 @@ export async function undoRevaluation(db: Firestore, input: { workspaceId: strin
     }
 
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
-    // AUP-34: once the scheduled reversal's date has come, it has taken effect and reports up to today
-    // already count it; the revaluation is fully reversed. Voiding it now (and posting a mirror today)
-    // would rewrite every as-of balance in between, so there is nothing left to undo.
     const scheduledDate = String(scheduledData.date || '').slice(0, 10);
     if (scheduledDate && scheduledDate <= today) {
       throw new FxRevaluationError(409, `The revaluation for ${date} already reversed itself on ${scheduledDate}, so there is nothing to undo. Run a new revaluation if the rates need correcting.`);
@@ -393,8 +345,6 @@ export async function undoRevaluation(db: Firestore, input: { workspaceId: strin
     const now = new Date().toISOString();
     ledgerCreate(t, db.collection('transactions').doc(String(reversal.id)), { ...reversal, createdAt: FieldValue.serverTimestamp(), updatedAt: now });
     ledgerMark(t, db.collection('transactions').doc(String(found.id)), { reversalEventId: reversal.id, updatedAt: now });
-    // The active scheduled entry was checked above and is voided in the same transaction as this
-    // mirror. It stays in the audit trail; isPostable drops it so it cannot reverse the entry twice.
     ledgerMark(t, scheduled, { status: 'void', voidedReason: `Undone early, with an entry dated ${today}`, updatedAt: now });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.user.uid, email: input.user.email,

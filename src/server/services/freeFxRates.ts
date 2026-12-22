@@ -1,35 +1,20 @@
-/**
- * Frankfurter (frankfurter.dev, owner 29 Nov) is asked first: official central-bank rates, free and allowed for
- * commercial use: the Bank of Israel when shekels are involved, then the ECB, then Frankfurter's blend of about
- * 200 currencies. A currency none of them carries, or a failed call, falls back to the daily files below.
- *
- * Keyless exchange rates for /api/v1/currency when CURRENCY_API_KEY is not set (owner, 29 Nov): the free,
- * public-domain currency API published at github.com/fawazahmed0/exchange-api, daily rates since March 2024.
- * Answers in the apilayer currency_data shape the screens already read: quotes keyed `${SOURCE}${CURRENCY}`,
- * meaning 1 SOURCE = rate CURRENCY.
- */
 
 import { safeFetch } from '../utils/safeFetch';
 import { guardEffect } from './sandboxEffects';
 
 export const FREE_FX_HOSTS = ['api.frankfurter.dev', 'cdn.jsdelivr.net', 'currency-api.pages.dev'];
-/** Longest timeframe answered from the free API: one request per day. */
 export const FREE_FX_MAX_DAYS = 366;
-/** Days fetched at once for a timeframe, so a cold year stays well inside the 60-second function limit. */
 export const FREE_FX_PARALLEL = 16;
 
 export type DayRates = (date: string, base: string) => Promise<Record<string, number> | undefined>;
-/** GET a Frankfurter path (e.g. `/v2/rates?providers=ecb&base=USD`), the parsed JSON, or undefined when the call failed. */
 export type FrankfurterGet = (path: string) => Promise<unknown>;
 
-/** Test seams for the consolidation lookup; production calls use safeFetch and the system clock. */
 export interface FreeFxLookupDeps {
   now?: () => number;
   frankfurter?: FrankfurterGet;
   dayRates?: DayRates;
 }
 
-/** Free, safe consolidation rate lookup: Frankfurter central-bank sources first, daily file mirrors second. */
 const consolidationFxCache = new Map<string, { expires: number; rate: number }>();
 
 function isRealIsoDate(value: string): boolean {
@@ -68,8 +53,6 @@ export async function lookupFreeFxRate(fromInput: string, toInput: string, date 
   const rate = answer?.success ? answer.quotes?.[`${from}${to}`] : undefined;
   if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) return undefined;
   if (consolidationFxCache.size >= 2_000) consolidationFxCache.delete(consolidationFxCache.keys().next().value!);
-  // Same policy as the currency route: latest and dates within the last week can still change, so
-  // cache them six hours; older dates are settled history and stay cached for a year.
   const fetchedAt = now();
   const recent = new Date(fetchedAt - 7 * 86_400_000).toISOString().slice(0, 10);
   const ttlMs = date === 'latest' || date >= recent ? 6 * 60 * 60_000 : 365 * 24 * 60 * 60_000;
@@ -77,10 +60,6 @@ export async function lookupFreeFxRate(fromInput: string, toInput: string, date 
   return rate;
 }
 
-/**
- * When shekels are involved the Bank of Israel representative rate is the official one (VAT and accounting in
- * Israel), so it is asked first through Frankfurter's provider route; the answer is a list of rows.
- */
 export function v2Path(provider: string | undefined, base: string, currencies: string[], when: { date?: string; from?: string; to?: string }): string {
   const q = new URLSearchParams(provider ? { providers: provider, base } : { base });
   if (currencies.length) q.set('quotes', currencies.join(','));
@@ -88,7 +67,6 @@ export function v2Path(provider: string | undefined, base: string, currencies: s
   return `/v2/rates?${q.toString()}`;
 }
 
-/** Frankfurter v2 rows ({ date, base, quote, rate }) grouped by day. */
 export function boiByDay(payload: unknown): Record<string, Record<string, number>> {
   const out: Record<string, Record<string, number>> = {};
   if (!Array.isArray(payload)) return out;
@@ -102,9 +80,7 @@ export function boiByDay(payload: unknown): Record<string, Record<string, number
 }
 
 const usesShekel = (source: string, currencies: string[]) => source === 'ILS' || currencies.includes('ILS');
-/** Most official first: Bank of Israel for shekels, then the ECB (about 45 currencies), then Frankfurter's blend (about 200). */
 const providersFor = (source: string, currencies: string[]) =>
-  // no currencies named means "all of them": only the blend has the full list (Codex #1064)
   currencies.length ? [...(usesShekel(source, currencies) ? ['boi'] : []), 'ecb', undefined] : [undefined];
 
 function cleanRates(table: unknown): Record<string, number> | undefined {
@@ -122,7 +98,6 @@ const hasAll = (rates: Record<string, number> | undefined, currencies: string[])
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const CODE = /^[A-Za-z]{3}$/;
 
-/** The two published mirrors for one day ('latest' or YYYY-MM-DD), base in lower case. */
 export function freeFxUrls(date: string, base: string): string[] {
   const b = base.toLowerCase();
   return [
@@ -131,7 +106,6 @@ export function freeFxUrls(date: string, base: string): string[] {
   ];
 }
 
-/** Picks the base's rate table out of a published file ({ date, usd: { eur: 0.92, ... } }). */
 export function ratesFromFile(payload: unknown, base: string): Record<string, number> | undefined {
   return cleanRates((payload as Record<string, unknown> | null)?.[base.toLowerCase()]);
 }
@@ -155,7 +129,6 @@ function daysBetween(start: string, end: string): string[] | undefined {
   return Array.from({ length: count }, (_, i) => new Date(from + i * 86_400_000).toISOString().slice(0, 10));
 }
 
-/** One currency endpoint (live, historical, timeframe) answered from the free API; others are not offered. */
 export async function freeCurrencyAnswer(endpoint: string, query: Record<string, unknown>, dayRates: DayRates,
   frankfurter?: FrankfurterGet): Promise<unknown> {
   const source = String(query.source ?? 'USD').toUpperCase();
@@ -165,11 +138,8 @@ export async function freeCurrencyAnswer(endpoint: string, query: Record<string,
   if (endpoint === 'live' || endpoint === 'historical') {
     const date = endpoint === 'live' ? 'latest' : String(query.date ?? '');
     if (endpoint === 'historical' && !ISO.test(date)) return failure('date must be YYYY-MM-DD.');
-    // Frankfurter first; on a weekend or holiday it answers with the last bank working day before it
     let fromBank: Record<string, number> | undefined;
     for (const provider of frankfurter ? providersFor(source, currencies) : []) {
-      // a provider answers each currency with its latest observation, and those dates can differ (a weekend,
-      // a holiday): keep the latest rate per currency, not only the latest day (Codex #1064)
       const days = Object.entries(boiByDay(await frankfurter!(v2Path(provider, source, currencies, { date }))));
       fromBank = days.length ? Object.assign({}, ...days.sort(([a], [b]) => a.localeCompare(b)).map(([, r]) => r)) : undefined;
       if (hasAll(fromBank, currencies)) break;
@@ -185,7 +155,6 @@ export async function freeCurrencyAnswer(endpoint: string, query: Record<string,
     const start = String(query.start_date ?? ''), end = String(query.end_date ?? '');
     const days = ISO.test(start) && ISO.test(end) ? daysBetween(start, end) : undefined;
     if (!days) return failure(`start_date and end_date must be YYYY-MM-DD, in order, at most ${FREE_FX_MAX_DAYS} days.`);
-    // Frankfurter answers a range in one call, bank working days only (weekends are not missing days)
     for (const provider of frankfurter ? providersFor(source, currencies) : []) {
       const byDay = Object.entries(boiByDay(await frankfurter!(v2Path(provider, source, currencies, { from: start, to: end }))));
       if (byDay.length && byDay.every(([, r]) => hasAll(r, currencies))) {
@@ -193,8 +162,6 @@ export async function freeCurrencyAnswer(endpoint: string, query: Record<string,
         return { success: true, timeframe: true, start_date: start, end_date: end, source, quotes };
       }
     }
-    // the daily files publish every calendar day, so a missing day is a failed fetch: refuse the whole period rather
-    // than let the report average the days that happened to arrive
     const quotes: Record<string, Record<string, number>> = {};
     const missing: string[] = [];
     for (let i = 0; i < days.length; i += FREE_FX_PARALLEL) {

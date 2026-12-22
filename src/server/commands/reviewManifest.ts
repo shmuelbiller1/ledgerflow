@@ -20,6 +20,7 @@ import { reviewSandbox, type SandboxReviewIntent } from './sandboxReview';
 import { parentsOf } from './sandboxRebuild';
 import { summarizeAmounts } from './sandboxReviewPlan';
 import { commandRegistry } from './defaultRegistry';
+import { stepRisk } from './sandboxStepCommands';
 import type { ReviewReceipt, ReviewStep, StepPreview } from '../../lib/sandboxReviewContract';
 
 export const MANIFEST_GROUP_MAX_STEPS = 50; // same bound as the section B acceptance batch
@@ -250,6 +251,10 @@ export function createFrozenManifest(input: {
   if (forbidden) {
     throw new CommandRefusal(`${forbidden.command} is outside generic bulk approval and needs its own review`, 403, 'MANIFEST_EXCLUDED_COMMAND');
   }
+  const highRisk = selected.find(step => stepRisk(step.command) === 'high');
+  if (highRisk) {
+    throw new CommandRefusal(`${highRisk.command} is high-risk and must be reviewed on its own; remove it from this frozen list`, 409, 'MANIFEST_HIGH_RISK_ALONE');
+  }
   const ttl = Math.max(60, Math.min(MANIFEST_MAX_TTL_SECONDS, Math.floor(input.ttlSeconds)));
   const createdAt = input.createdAt.toISOString();
   const expiresAt = new Date(input.createdAt.getTime() + ttl * 1000).toISOString();
@@ -418,6 +423,7 @@ function makeReceipt(manifest: ReviewManifest, group: ManifestGroup, now: Date, 
   const frozen = frozenSummary(manifest, group);
   const sandboxReceipt = input.sandboxReceipt || null;
   const acceptedSteps = input.acceptedSteps || sandboxReceipt?.accepted || [];
+  const nothing = acceptedSteps.length > 0 ? 'Nothing more was applied' : 'Nothing was applied';
   return {
     manifestId: manifest.id, groupId: group.groupId, workspaceId: group.workspaceId, status: input.status,
     reason: input.reason, decidedBy: input.decidedBy, decidedAt: now.toISOString(), frozen,
@@ -426,7 +432,7 @@ function makeReceipt(manifest: ReviewManifest, group: ManifestGroup, now: Date, 
     delivery: sandboxReceipt?.delivery || 'none', sandboxReceipt,
     note: input.note || (input.status === 'accepted'
       ? (input.changes?.length ? 'Accepted only frozen items that still match. Changed items stayed out of this approval.' : 'Accepted exactly the frozen selection.')
-      : input.status === 'paused' ? 'Nothing was applied. Freeze a new selection or resolve the reason before trying again.'
+      : input.status === 'paused' ? `${nothing}. Freeze a new selection or resolve the reason before trying again.`
         : 'The commit result is uncertain. Check the sandbox and this manifest before retrying; do not submit the selection again.'),
   };
 }
@@ -438,6 +444,11 @@ function manifestCollection(db: Firestore) {
 export async function loadReviewManifest(db: Firestore, id: string): Promise<ReviewManifest | null> {
   const snap = await manifestCollection(db).doc(id).get();
   return snap.exists ? (snap.data() as ReviewManifest) : null;
+}
+
+export async function listReviewManifests(db: Firestore, workspaceId: string, sandboxId: string): Promise<ReviewManifest[]> {
+  const snap = await manifestCollection(db).where('workspaceId', '==', workspaceId).where('sandboxId', '==', sandboxId).limit(20).get();
+  return snap.docs.map(doc => doc.data() as ReviewManifest).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 async function saveReviewManifest(db: Firestore, manifest: ReviewManifest): Promise<void> {
@@ -507,21 +518,25 @@ export async function approveManifestGroup(req: Request, input: {
     throw new CommandRefusal('You do not have access to this workspace or sandbox', 403, 'MANIFEST_ACCESS_DENIED');
   }
   // Transactional merge: overlapping group approvals must not overwrite each other's receipts.
+  // An already accepted group keeps its first full receipt; a later caller gets that receipt back.
   const persist = async (receipt: ManifestReceipt): Promise<ManifestReceipt> => {
-    await db.runTransaction(async tx => {
+    const stored = await db.runTransaction(async tx => {
       const ref = manifestCollection(db).doc(manifest.id);
       const snap = await tx.get(ref);
       if (!snap.exists) throw new CommandRefusal('Review manifest not found', 404, 'MANIFEST_NOT_FOUND');
       const latest = snap.data() as ReviewManifest;
+      const accepted = latest.receipts.find(row => row.groupId === group.groupId && row.status === 'accepted');
+      if (accepted) return { receipt: accepted, latest };
       latest.receipts = [...latest.receipts.filter(row => row.groupId !== receipt.groupId), receipt];
       latest.groupStates[group.groupId] = receipt.status === 'accepted' && receipt.changedSinceFreeze.length > 0 ? 'paused' : receipt.status;
       if (!latest.reviewerUid && receipt.decidedBy) latest.reviewerUid = receipt.decidedBy;
       tx.set(ref, latest);
-      manifest.receipts = latest.receipts;
-      manifest.groupStates = latest.groupStates;
-      manifest.reviewerUid = latest.reviewerUid;
+      return { receipt, latest };
     });
-    return receipt;
+    manifest.receipts = stored.latest.receipts;
+    manifest.groupStates = stored.latest.groupStates;
+    manifest.reviewerUid = stored.latest.reviewerUid;
+    return stored.receipt;
   };
   const paused = (reason: string, changes: ManifestChange[] = [], note?: string, acceptedSteps: string[] = []) =>
     persist(makeReceipt(manifest, group, now, { status: 'paused', reason, decidedBy: uid, changes, note, acceptedSteps }));
@@ -533,11 +548,11 @@ export async function approveManifestGroup(req: Request, input: {
   // Recover the accepted outcome from the sandbox instead of saying nothing was applied.
   if (alreadyAccepted.length === group.stepIds.length && group.stepIds.length > 0) {
     return persist(makeReceipt(manifest, group, now, {
-      status: 'accepted', reason: null, decidedBy: uid, acceptedSteps: alreadyAccepted,
+      status: 'accepted', reason: null, decidedBy: null, acceptedSteps: alreadyAccepted,
       note: 'The shared sandbox already accepted these frozen steps; this receipt was recovered from the sandbox.',
     }));
   }
-  if (manifestIsExpired(manifest, now)) return paused('expired', [], 'The frozen selection expired. Nothing was applied; freeze a new selection.', alreadyAccepted);
+  if (manifestIsExpired(manifest, now)) return paused('expired', [], `The frozen selection expired. ${alreadyAccepted.length ? 'Nothing more' : 'Nothing'} was applied; freeze a new selection.`, alreadyAccepted);
   for (const blocker of group.blockedBy) {
     if (manifest.groupStates[blocker] !== 'accepted') return paused('dependency-pending', [], `Wait for the earlier group ${blocker} to finish before this group is approved.`, alreadyAccepted);
   }
@@ -563,12 +578,11 @@ export async function approveManifestGroup(req: Request, input: {
   if (outside) {
     return persist(makeReceipt(manifest, group, now, {
       status: 'paused', reason: 'unfrozen-prerequisite', decidedBy: uid, changes: live.changed, acceptedSteps: alreadyAccepted,
-      note: `This frozen group needs step ${outside}, which is not in the validated frozen group. Freeze a new selection that includes it. Nothing was applied.`,
+      note: `This frozen group needs step ${outside}, which is not in the validated frozen group. Freeze a new selection that includes it. ${alreadyAccepted.length ? 'Nothing more' : 'Nothing'} was applied.`,
     }));
   }
-  // A frozen step that still matches its frozen version is the person's confirmation of a recheck.
-  const recheckIds = pendingIds.filter(id => liveById.get(id)?.state === 'needs-recheck');
-  const confirmed = [...new Set([...(input.confirmRechecked || []), ...recheckIds])].filter(id => pendingSet.has(id));
+  // A rechecked step needs the person's explicit confirmation; the accept gate refuses it otherwise.
+  const confirmed = [...new Set(input.confirmRechecked || [])].filter(id => pendingSet.has(id));
   const intent: SandboxReviewIntent = {
     kind: 'accept', stepIds: pendingIds, revision: review.revision,
     ...(confirmed.length ? { confirmRechecked: confirmed } : {}),
@@ -597,16 +611,4 @@ export async function approveManifestGroup(req: Request, input: {
       changes: live.changed, acceptedSteps: [],
     }));
   }
-}
-
-/** Daily cleanup: expired manifests have no open group left and are removed after their expiry. */
-export async function pruneExpiredReviewManifests(db: Firestore, now = new Date()): Promise<number> {
-  const snap = await manifestCollection(db).get();
-  const expired = snap.docs.filter(doc => {
-    const manifest = doc.data() as ReviewManifest;
-    return new Date(manifest.expiresAt).getTime() <= now.getTime()
-      && !Object.values(manifest.groupStates || {}).some(state => state === 'pending');
-  });
-  for (const doc of expired) await doc.ref.delete();
-  return expired.length;
 }

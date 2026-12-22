@@ -1,15 +1,3 @@
-/**
- * Sales orders (K-04): an estimate the customer said yes to becomes an order, and the order is
- * invoiced in one go or in parts (a percentage, an amount, or the rest). How much is invoiced is
- * read from the invoices made from it (`metadata.convertedFromEstimateId`, voided ones not
- * counted), so there is no second running total that could disagree with the invoices.
- *
- * BF-08 step 1: an order whose lines name stock items is invoiced by quantity. Each invoice line
- * then carries the item and the units, so the invoice lowers stock and books the cost of exactly
- * those units, and two parts never book the same units twice. A percentage or an amount of such an
- * order is refused: a share cut by amount says nothing about how many units left, and copying the
- * item onto it would book the wrong cost. Money before delivery is a deposit (Deposit on the order).
- */
 import type { Estimate, Invoice } from '../types';
 import { convertEstimateToInvoice } from './estimateConverter';
 
@@ -20,7 +8,6 @@ export type OrderPart =
   /** how many of each order line to invoice now, by line (BF-08) */
   | { mode: 'quantities'; quantities: number[] };
 
-/** Stable identity of the user's selection, distinct from the amount it currently resolves to. */
 export function orderPartSelectionKey(part: OrderPart): string {
   if (part.mode === 'quantities') return `quantities:${part.quantities.map(Number).join(',')}`;
   if (part.mode === 'percent') return `percent:${part.percent}`;
@@ -28,13 +15,10 @@ export function orderPartSelectionKey(part: OrderPart): string {
   return 'rest';
 }
 
-/** One order line: what it is for, what is invoiced of it so far, and what is left. */
 export interface OrderLineProgress {
-  /** where the line is on the order (0 for the first) */
   position: number;
   description: string;
   itemId?: string;
-  /** W-08: the units are bought and shipped straight to the customer; the invoice carries no item */
   dropShip?: boolean;
   quantity: number;
   unitPriceCents: number;
@@ -54,7 +38,6 @@ export interface OrderProgress {
   totalCents: number;
   invoicedCents: number;
   leftCents: number;
-  /** the invoices made from it, oldest first (voided and cancelled ones left out) */
   invoices: Invoice[];
 }
 
@@ -62,7 +45,6 @@ const NOT_COUNTED = new Set(['void', 'cancelled']);
 
 export const isOrder = (est: Pick<Estimate, 'orderedAt'>) => Boolean(est.orderedAt);
 
-/** What has been invoiced from an estimate or order so far, and what is left. */
 export function orderProgress(est: Estimate, invoices: Invoice[]): OrderProgress {
   const made = invoices
     .filter(inv => inv.metadata?.convertedFromEstimateId === est.id && !NOT_COUNTED.has(String(inv.status)))
@@ -72,7 +54,6 @@ export function orderProgress(est: Estimate, invoices: Invoice[]): OrderProgress
   return { totalCents, invoicedCents, leftCents: Math.max(0, totalCents - invoicedCents), invoices: made };
 }
 
-/** Where an estimate stands, in the words the list shows. */
 export function orderStage(est: Estimate, progress: OrderProgress): OrderStage {
   if (est.status === 'declined') return 'declined';
   if (!isOrder(est)) return est.status === 'converted' ? 'invoiced' : est.status === 'expired' ? 'expired' : 'quote';
@@ -80,7 +61,6 @@ export function orderStage(est: Estimate, progress: OrderProgress): OrderStage {
   return progress.invoicedCents > 0 ? 'partly invoiced' : 'order';
 }
 
-/** The amount a part stands for, in cents (`est` is needed for a part by quantity). */
 export function partCents(part: OrderPart, progress: OrderProgress, est?: Estimate): number {
   if (part.mode === 'quantities') {
     if (!est) return 0;
@@ -91,7 +71,6 @@ export function partCents(part: OrderPart, progress: OrderProgress, est?: Estima
   return Math.round(part.cents);
 }
 
-/** Why this part can't be invoiced, or null (`est` is needed for an order with stock items). */
 export function partProblem(part: OrderPart, progress: OrderProgress, est?: Estimate): string | null {
   if (progress.leftCents <= 0) return 'Nothing is left to invoice on this order';
   if (est && hasItemLines(est) && (part.mode === 'percent' || part.mode === 'amount')) return ITEM_ORDER_BY_QUANTITY;
@@ -123,10 +102,8 @@ function orderLines(est: Estimate): Estimate['lines'] {
 const lineCents = (l: Estimate['lines'][number]) => Math.round(Number(l.amountCents) || (l.quantity || 1) * (l.unitPriceCents || 0));
 const hundredths = (n: number) => Math.round(n * 100) / 100;
 
-/** Whether any line of the order names a stock item (then it is invoiced by quantity). */
 export const hasItemLines = (est: Pick<Estimate, 'lines'>) => (est.lines || []).some(l => Boolean(l.itemId));
 
-/** Each order line's progress, read from the lines of the invoices made from the order. */
 export function orderLineProgress(est: Estimate, progress: OrderProgress): OrderLineProgress[] {
   return orderLines(est).map((line, position) => {
     let invoicedQuantity = 0;
@@ -156,7 +133,6 @@ export function orderLineProgress(est: Estimate, progress: OrderProgress): Order
   });
 }
 
-/** Check a submitted quantity invoice against the order's authoritative, invoice-derived remainder. */
 export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | undefined, progress: OrderProgress, partCents: number): { message: string; code: 'CONFLICT' | 'INVALID_INPUT' } | null {
   if (!hasItemLines(est)) return null;
   const lines = orderLineProgress(est, progress);
@@ -197,17 +173,14 @@ export function remainingOrderQuantityProblem(est: Estimate, items: unknown[] | 
   return null;
 }
 
-/** An order with stock items invoices "the rest" as every line's quantity that is left. */
 export function resolvePart(part: OrderPart, est: Estimate, progress: OrderProgress): OrderPart {
   if (part.mode !== 'rest' || !hasItemLines(est)) return part;
   return { mode: 'quantities', quantities: orderLineProgress(est, progress).map(l => l.leftQuantity) };
 }
 
-/** What `quantity` units of a line cost: the line's exact remainder when they are all that is left. */
 const quantityCents = (line: OrderLineProgress, quantity: number) =>
   quantity >= line.leftQuantity ? line.leftCents : Math.round(quantity * line.unitPriceCents);
 
-/** Each line's share once `cumulative` of the order is invoiced: proportional, whole cents, the remainder on the last line. */
 function allocate(amounts: number[], total: number, cumulative: number): number[] {
   if (total <= 0 || cumulative >= total) return amounts.slice();
   const shares = amounts.map(a => Math.round(a * cumulative / total));
@@ -215,18 +188,11 @@ function allocate(amounts: number[], total: number, cumulative: number): number[
   return shares;
 }
 
-/**
- * The draft invoice for one part of an order (without id, uid and workspace, which saving sets).
- * Each order line gets its share of the part, so once everything is invoiced every line has been
- * invoiced exactly; a line invoiced whole keeps its quantity and price.
- */
 export function orderPartInvoice(est: Estimate, progress: OrderProgress, cents: number, label: string, part?: OrderPart): Omit<Invoice, 'id' | 'uid' | 'workspaceId'> {
   const number = progress.invoices.length + 1;
   const { id: _id, uid: _uid, workspaceId: _ws, ...base } = convertEstimateToInvoice(est);
   const metadata = { convertedFromEstimateId: est.id, convertedFromEstimateNumber: est.number || est.id, salesOrderPart: number };
   if (part?.mode === 'quantities') {
-    // by quantity (BF-08): each line keeps its item, its units and its price — except a drop-ship line
-    // (W-08): its units never come into stock, so the invoice carries no item and posts no cost
     const items = orderLineProgress(est, progress).flatMap(line => {
       const quantity = part.quantities[line.position] ?? 0;
       if (!(quantity > 0)) return [];
@@ -237,7 +203,6 @@ export function orderPartInvoice(est: Estimate, progress: OrderProgress, cents: 
         quantity,
         rateCents: line.unitPriceCents,
         amountCents: quantityCents(line, quantity),
-        // no account picked: posting uses the workspace's income account
         accountId: '',
         metadata: { orderLine: line.position },
       }];
@@ -257,7 +222,6 @@ export function orderPartInvoice(est: Estimate, progress: OrderProgress, cents: 
       quantity: whole ? line.quantity || 1 : 1,
       rateCents: whole ? line.unitPriceCents || 0 : share,
       amountCents: share,
-      // no account picked: posting uses the workspace's income account
       accountId: '',
       metadata: { orderLine: i },
     };
@@ -265,7 +229,6 @@ export function orderPartInvoice(est: Estimate, progress: OrderProgress, cents: 
   return { ...base, amountCents: cents, items, metadata };
 }
 
-/** The words on a part's lines: "40% of order EST-0012" or "part 2 of order EST-0012". */
 export function partLabel(part: OrderPart, est: Estimate, progress: OrderProgress): string {
   const order = `order ${est.number || ''}`.trim();
   if (part.mode === 'quantities') return `part ${progress.invoices.length + 1} of ${order}`;

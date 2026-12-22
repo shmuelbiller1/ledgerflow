@@ -1,10 +1,3 @@
-/**
- * EXT-1 (Issue #1073 §5): Vertical Extension Loader & Lifecycle Registry.
- *
- * Registers built-in (and test-provided) `LedgerFlowExtension` packs once, resolves which
- * extension owns a command, checks workspace enablement, and binds extension `eventHandlers`
- * onto the `EVT-1` `DomainEventBus` with workspace-level enablement gating.
- */
 import type { AnyCommandDefinition } from '../server/commands/types';
 import type { Firestore, Transaction } from '../server/db/firestore';
 import type { DomainEventEnvelope } from '../server/events/domainEvents';
@@ -80,11 +73,6 @@ export class ExtensionRegistry {
     return workspace.modules[extensionId] === true;
   }
 
-  /**
-   * Subscribes all registered extension `eventHandlers` to a `DomainEventBus`, automatically
-   * skipping dispatch when the extension is disabled for `envelope.workspaceId` while leaving
-   * stored workspace data untouched.
-   */
   bindEventHandlers(
     bus: DomainEventBus,
     options: {

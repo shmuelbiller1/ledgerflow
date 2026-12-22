@@ -16,13 +16,6 @@ import type { Transaction as LedgerTransaction } from '../../types';
 
 type WorkspaceData = ValidationContext['wsData'] & { currency?: string };
 
-/**
- * Changing stock with the books (K-13 BA-04 W-04 W-05): every change of an item's quantity on hand
- * posts the same value to the Inventory account against an offset account (a variance / shrinkage
- * expense for losses and counts, equity for opening stock, cash or payables for a purchase), and
- * both are written in one database transaction. A stock count adjusts many items in one entry.
- * Quantities never go below zero; values are in the workspace currency at each item's cost.
- */
 
 export class StockAdjustmentError extends Error {
   constructor(readonly status: number, message: string) {
@@ -33,11 +26,8 @@ export class StockAdjustmentError extends Error {
 
 export interface StockChange {
   itemId: string;
-  /** Units added (positive) or removed (negative); for a count, computed from the counted quantity. */
   quantityChange?: number;
-  /** Count only: the quantity found. */
   counted?: number;
-  /** Cost per unit for added stock (a purchase); otherwise the item's own cost. */
   unitCostCents?: number;
 }
 
@@ -48,11 +38,9 @@ export interface StockAdjustmentInput {
   date: string;
   inventoryAccountId: string;
   offsetAccountId: string;
-  /** purchase recalculates the average cost; opening, adjustment and count keep it. */
   kind: 'purchase' | 'opening' | 'adjustment' | 'count';
   reason?: string;
   changes: StockChange[];
-  /** W-01: where the change happened (a Location label value); none = no location */
   locationId?: string;
 }
 
@@ -68,12 +56,10 @@ export interface StockAdjustmentAccounts {
   inventoryAcc: { id: string; name: string };
   offsetAcc: { id: string; name: string };
   currency: string;
-  /** W-02: whether the stock history is set up (a count at a location needs it). */
   historyKept: boolean;
   budgetWarnings?: BudgetWarning[];
 }
 
-/** The checks and reads ahead of the write (read-only); the command runner and `adjustStock` share them. */
 export async function prepareAdjustStock(db: Firestore, input: StockAdjustmentInput): Promise<StockAdjustmentAccounts> {
   const { workspaceId, date } = input;
   if (input.inventoryAccountId === input.offsetAccountId) throw new StockAdjustmentError(400, 'Choose an offset account other than the Inventory account');
@@ -84,8 +70,6 @@ export async function prepareAdjustStock(db: Firestore, input: StockAdjustmentIn
   if (!inventoryAcc || !offsetAcc) throw new StockAdjustmentError(400, 'Choose accounts from this workspace');
   const historyKept = await stockMovesReady(db);
   let budgetWarnings: BudgetWarning[] = [];
-  // A location count needs its location-specific opening quantity; defer that uncommon plan to
-  // the posting's established stock-history check rather than budget against the total item count.
   if (!(input.kind === 'count' && input.locationId)) {
     const itemDocs = await Promise.all(input.changes.map(change => db.collection('inventory').doc(change.itemId).get()));
     const changes = input.changes.flatMap((change, i) => {
@@ -110,14 +94,9 @@ export async function adjustStock(db: Firestore, input: StockAdjustmentInput): P
   return db.runTransaction(t => adjustStockInTransaction(db, t, input, prepared));
 }
 
-/** The write, inside a transaction the caller owns: quantities, the entry and the history together. */
 export async function adjustStockInTransaction(db: Firestore, t: Transaction, input: StockAdjustmentInput, prepared: StockAdjustmentAccounts): Promise<StockAdjustmentResult> {
   const { workspaceId, date, kind } = input;
   const { inventoryAcc, offsetAcc, currency, historyKept } = prepared;
-  // M-21 step 2: while the workspace posts at the standard, the stock is carried at quantity × standard in the
-  // books, so an adjust/count/manual-purchase that posts Inventory at the item's actual cost (unitCostCents)
-  // would leave the account out of step with the standard-valued stock. These paths were not converted to the
-  // standard basis, so they are refused for standard items until they are.
   const ws = (await t.get(db.collection('workspaces').doc(workspaceId))).data() as Record<string, unknown> | undefined;
   const standardizing = isStandardizing(ws);
   if (input.locationId) {
@@ -135,7 +114,6 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
   {
     const refs = input.changes.map(c => db.collection('inventory').doc(c.itemId));
     const snaps = await Promise.all(refs.map(r => t.get(r)));
-    // W-01: a count at one location is compared with what is there, not with the item's total
     const atLocation = new Map<string, number>();
     if (kind === 'count' && input.locationId && historyKept) {
       for (const change of input.changes) {
@@ -149,9 +127,7 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
     input.changes.forEach((change, i) => {
       const snap = snaps[i];
       const item = snap.exists ? snap.data() || {} : null;
-      // another workspace's item answers like a missing one
       if (!item || item.workspaceId !== workspaceId) throw new StockAdjustmentError(404, `Item ${change.itemId} not found`);
-      // M-21 step 2: refuse standard items while the workspace posts at the standard (see above)
       if (standardizing && validStandardCost(item.standardCostCents) !== null) {
         throw new StockAdjustmentError(409, `${item.name || change.itemId} is valued at its standard cost and this workspace posts at the standard. Stock counts, adjustments and manual purchases post at the standard carrying basis (with the variance to the variance account), which is not supported yet: turn standard-cost posting off, or change the item's standard to none.`);
       }
@@ -167,7 +143,6 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
       const valueCents = delta.mul(unitCost).round().toNumber();
       const data: Record<string, unknown> = { quantityAtHand: after.toNumber(), updatedAt: FieldValue.serverTimestamp() };
       if (kind === 'purchase' && delta.gt(0)) {
-        // weighted average cost of what is on hand after the purchase
         const average = before.mul(itemCost).plus(delta.mul(unitCost)).div(after).round().toNumber();
         data.unitCostCents = average;
       }
@@ -213,13 +188,11 @@ export async function adjustStockInTransaction(db: Firestore, t: Transaction, in
       await ledgerWrite(t, db.collection('transactions').doc(tx.id), { ...tx, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
     }
     for (const u of updates) t.update(u.ref, u.data);
-    // W-02: the history of each item changed, with the entry it belongs to
     writeStockMoves(db, t, moves.map(m => ({
       workspaceId, itemId: m.itemId, itemName: m.name, date, kind,
       quantity: Number(new Decimal(m.after).minus(m.before)), quantityBefore: m.before, quantityAfter: m.after,
       unitCostCents: m.unitCostCents, valueCents: m.valueCents, transactionId, documentType: 'adjustment' as const,
       uid: input.user.uid, ...(input.locationId ? { locationId: input.locationId } : {}),
-      // DIM-2 phase 3: why, as written with the adjustment
       ...(typeof input.reason === 'string' && input.reason.trim() ? { purpose: input.reason.trim().slice(0, 200) } : {}),
     })));
     return { transactionId, valueCents, items: moves };

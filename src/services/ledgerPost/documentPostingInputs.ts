@@ -1,25 +1,11 @@
-/**
- * DR-02 (audit #1002, review #1062): what an invoice's or bill's own journal is built from. While a
- * revenue or prepaid schedule is active, its deferral entry was sized from that journal, so a change to
- * any of these would rebuild the journal and leave the schedule deferring the old amount.
- *
- * This list is not kept by hand alone: src/tests/document-posting-inputs-guard.test.ts reads every field
- * the posting builders (invoicePosting, billPosting, documentMath, taxLineStamp) use and fails when one is
- * neither here nor in NOT_DOCUMENT_JOURNAL_INPUTS with its reason. A dotted name is a nested field.
- */
 export const DOCUMENT_JOURNAL_INPUTS = [
-  // amounts and how they are split
   'amountCents', 'discountCents', 'items', 'splits', 'lines', 'retainageCents', 'selfAssessedTaxCents',
-  // tax
   'taxAmountCents', 'taxRate', 'taxCents', 'salesTaxCents', 'taxInclusive', 'taxVersion',
   'taxBreakdown', 'taxCodeId', 'taxTreatment', 'metadata.customTaxSource',
-  // currency, conversion and date
   'currency', 'exchangeRate', 'metadata.rateUsed', 'date', 'issueDate',
-  // Changes accrual clearing, variance and payable lines, not just descriptive metadata.
   'metadata.consignmentSettlement',
 ] as const;
 
-/** Fields the builders read that do not change the document's own journal, and why. */
 export const NOT_DOCUMENT_JOURNAL_INPUTS: Record<string, string> = {
   number: 'description text only',
   customerName: 'description text only',
@@ -42,10 +28,8 @@ export const NOT_DOCUMENT_JOURNAL_INPUTS: Record<string, string> = {
 const pathValue = (record: Record<string, unknown>, path: string): unknown =>
   path.split('.').reduce<unknown>((v, key) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[key] : undefined), record);
 
-/** Whether an update sends the field (a nested one counts when its parent is sent). */
 export const sendsField = (incoming: Record<string, unknown>, path: string) => path.split('.')[0] in incoming;
 
-/** The journal inputs an update would change, compared with `same` (by value, not key order). */
 export function changedJournalInputs(incoming: Record<string, unknown>, existing: Record<string, unknown>, same: (a: unknown, b: unknown) => boolean): string[] {
   return DOCUMENT_JOURNAL_INPUTS.filter(path => sendsField(incoming, path) && !same(pathValue(incoming, path), pathValue(existing, path)));
 }

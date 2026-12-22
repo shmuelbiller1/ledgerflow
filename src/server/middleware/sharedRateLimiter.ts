@@ -25,15 +25,6 @@ interface StoredLimit {
 
 const COLLECTION = 'rateLimitEntries';
 
-/**
- * Postgres-backed rate limiter. One SHA-256 key per identifier, window and
- * namespace (not 10 independent shards). Does not persist IPs or API keys in
- * plaintext, and stays within Postgres' 127-character document-id limit.
- *
- * pgFirestore.runTransaction uses SERIALIZABLE isolation and retries transient
- * serialization conflicts. The check and increment are one commit, never a
- * separate read followed by an unprotected write.
- */
 export class SharedRateLimiter {
   constructor(
     private readonly config: SharedRateLimitConfig,
@@ -86,12 +77,6 @@ export class SharedRateLimiter {
     }, { maxAttempts: 32 });
   }
 
-  /**
-   * Give back one use taken by `checkAndIncrement` in the window that ended at `resetTime`, for a
-   * limiter that counts only some outcomes (S-22: only wrong passwords). Counting first and giving
-   * back afterwards keeps concurrent attempts inside the cap; a give-back for a window that has
-   * already rolled over does nothing, and the count never goes below zero.
-   */
   async refund(identifier: string, resetTime: number, workspaceId = ''): Promise<void> {
     const keyHash = this.key(identifier, workspaceId);
     const ref = this.db.collection(COLLECTION).doc(`rl_${keyHash}`);
@@ -106,14 +91,12 @@ export class SharedRateLimiter {
   }
 }
 
-/** Counters whose window ended long ago are removed: every new visitor adds one. No window is longer than a day. */
 export async function pruneRateLimitEntries(db: Firestore, now = Date.now()): Promise<number> {
   const cutoff = now - 7 * 86_400_000;
   let removed = 0;
   for (;;) {
     const snap = await db.collection(COLLECTION).where('windowStart', '<', cutoff).limit(500).get();
     if (snap.empty) return removed;
-    // read again in the same transaction as the delete: a counter used since the query keeps its new window
     removed += await db.runTransaction(async t => {
       const fresh = await t.getAll(...snap.docs.map(d => d.ref));
       const stale = fresh.filter(d => d.exists && Number((d.data() as Partial<StoredLimit>).windowStart) < cutoff);
@@ -124,7 +107,6 @@ export async function pruneRateLimitEntries(db: Firestore, now = Date.now()): Pr
   }
 }
 
-/** Do not let DB outages silently disable protection on authentication routes. */
 export function sharedRateLimitMiddleware(
   limiter: SharedRateLimiter,
   identify: (request: Parameters<RequestHandler>[0]) => string,

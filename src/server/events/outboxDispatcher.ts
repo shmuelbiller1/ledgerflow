@@ -50,7 +50,6 @@ interface RegisteredSubscriber {
 
 const DEFAULT_MAX_ATTEMPTS = 5;
 const STALE_PROCESSING_LEASE_MS = 5 * 60 * 1000;
-/** Deterministic backoff schedule in milliseconds: 30s, 2m, 10m, 1h (zero in-memory timers). */
 const BACKOFF_DELAYS_MS = [30_000, 120_000, 600_000, 3_600_000] as const;
 
 export function computeNextRetryAt(attempts: number, now: Date = new Date()): string {
@@ -58,11 +57,6 @@ export function computeNextRetryAt(attempts: number, now: Date = new Date()): st
   return new Date(now.getTime() + BACKOFF_DELAYS_MS[idx]).toISOString();
 }
 
-/**
- * Typed in-process domain event bus backed by `outboxEvents`. Each subscriber has a stable `id`
- * recorded in `completedSubscribers` so retrying a transient failure in one subscriber never
- * re-invokes sibling subscribers that already succeeded for the same event.
- */
 export class DomainEventBus {
   private readonly subscribers = new Map<string, RegisteredSubscriber>();
 
@@ -103,7 +97,6 @@ export class DomainEventBus {
     return [...this.subscribers.keys()];
   }
 
-  /** True when any subscriber beyond the built-in internal & webhook handlers is registered on this bus. */
   hasCustomSubscribers(): boolean {
     const builtins = new Set<string>([...BUILTIN_INTERNAL_SUBSCRIBER_IDS, 'webhooks.outbound']);
     for (const id of this.subscribers.keys()) {
@@ -115,23 +108,16 @@ export class DomainEventBus {
 
 export const domainEventBus = new DomainEventBus();
 
-// Built-in internal subscriber: workspace report/read-model watermark invalidation.
 registerInternalDomainSubscribers(domainEventBus);
 
-// Built-in subscriber: signed outbound webhooks per workspace.
 domainEventBus.subscribe('*', 'webhooks.outbound', async (envelope, ctx) => {
   await deliverDomainEventToWebhooks(ctx.db, envelope, ctx.webhookDeps);
 });
 
-/** Minimum interval between opportunistic background retry sweeps on a single server process. */
 const OPPORTUNISTIC_SWEEP_INTERVAL_MS = 30_000;
 const inFlightOutboxTasks = new Set<Promise<void>>();
 let lastOpportunisticSweepAtMs = 0;
 
-/**
- * Registers a background outbox promise with the hosting platform's request-context `waitUntil`
- * hook when available (e.g. Vercel Serverless Functions), without introducing any runtime dependency.
- */
 export function attachServerlessWaitUntil(task: Promise<void>): void {
   try {
     const ctxHolder = (globalThis as Record<symbol, unknown>)[Symbol.for('@vercel/request-context')] as
@@ -158,10 +144,6 @@ function trackBackgroundOutboxTask(work: () => Promise<void>): void {
   attachServerlessWaitUntil(task);
 }
 
-/**
- * Awaits all detached post-commit and opportunistic outbox tasks currently in flight.
- * Used by tests and graceful shutdown hooks to assert deterministic post-commit completion.
- */
 export async function flushScheduledOutboxDrains(): Promise<void> {
   while (inFlightOutboxTasks.size > 0) {
     await Promise.allSettled([...inFlightOutboxTasks]);
@@ -172,10 +154,6 @@ export function resetOpportunisticOutboxSweepThrottle(): void {
   lastOpportunisticSweepAtMs = 0;
 }
 
-/**
- * Schedules a non-blocking post-commit drain for newly staged outbox events plus an opportunistic
- * due-retry check, returning synchronously so slow webhook endpoints never delay command HTTP responses.
- */
 export function schedulePostCommitOutboxDrain(
   db: Firestore,
   eventIds: readonly string[],
@@ -202,13 +180,6 @@ async function runThrottledOpportunisticSweep(
   });
 }
 
-/**
- * Piggybacks a throttled (30s per process), detached sweep of due `retry` and stale `processing`
- * outbox events onto normal server traffic (`GET /api/v1/webhooks` and post-commit drains).
- * Under active server traffic, transient failures retry shortly after their 30s / 2m / 10m / 1h
- * `nextAttemptAt` window; during completely idle periods with zero incoming requests, the daily
- * `outbox_sweep` scheduled job guarantees eventual delivery without any background timers (`AUD-05`).
- */
 export function maybeScheduleOpportunisticOutboxSweep(
   db: Firestore,
   options: OutboxDispatchOptions & { workspaceId?: string } = {},
@@ -219,10 +190,6 @@ export function maybeScheduleOpportunisticOutboxSweep(
   trackBackgroundOutboxTask(() => runThrottledOpportunisticSweep(db, options));
 }
 
-/**
- * Stages one or more domain event envelopes into `outboxEvents` inside the caller's active database
- * transaction. If the command transaction rolls back, zero outbox events are persisted.
- */
 export function stageDomainEventsInTx(
   db: Firestore,
   tx: Transaction,
@@ -260,12 +227,6 @@ export function stageDomainEventsInTx(
   return ids;
 }
 
-/**
- * Stages domain events in the command's database transaction and schedules non-blocking post-commit
- * delivery (`schedulePostCommitOutboxDrain` + serverless `waitUntil`). Stages rows with an active
- * `processing` lease token so an overlapping `sweepPendingOutboxEvents` pass can never race
- * immediate post-commit subscribers (`payment_side_effects`, `approval_notifications`).
- */
 export function publishCommandOutbox(
   ctx: {
     db: Firestore;
@@ -300,17 +261,10 @@ export interface OutboxDispatchOptions {
   bus?: DomainEventBus;
   now?: () => Date;
   webhookDeps?: WebhookDeliveryDependencies;
-  /** Subscriber IDs already completed immediately post-commit in this process for specific event IDs. */
   preCompletedByEvent?: ReadonlyMap<string, readonly string[]>;
-  /** Lease tokens pre-claimed inside `publishCommandOutbox` during the command transaction. */
   preClaimedLeases?: ReadonlyMap<string, string>;
 }
 
-/**
- * True when an `outboxEvents` row is currently held by an unexpired `processing` lease (`< 5m` old).
- * Used both by worker claim checks and by `webhook.replay` to prevent manual replay from racing
- * an active in-flight webhook delivery.
- */
 export function hasActiveOutboxLease(record: OutboxEventRecord, now: Date = new Date()): boolean {
   if (record.status !== 'processing') return false;
   if (!record.processingStartedAt) return false;
@@ -432,13 +386,6 @@ async function finalizeOutboxEventAtomically(
 
 export type SingleDispatchOutcome = 'delivered' | 'retry' | 'dead_letter' | 'skipped';
 
-/**
- * Atomically claims one `outboxEvents` row via single-statement PostgreSQL CAS (or transactional CAS
- * in memory tests) with a unique `leaseToken`, runs all not-yet-completed subscribers outside any DB
- * transaction, and commits the resulting `delivered`, `retry`, or `dead_letter` state only if the
- * caller's `leaseToken` still owns the row. Concurrent workers racing on the same `eventId` cleanly
- * return `'skipped'`, and expired workers cannot overwrite a stolen or replayed row.
- */
 export async function dispatchOutboxEventById(
   db: Firestore,
   eventId: string,
@@ -519,10 +466,6 @@ export async function dispatchOutboxEventById(
   return finalized ? nextStatus : 'skipped';
 }
 
-/**
- * Best-effort immediate post-commit drain for events staged during a command transaction.
- * Failures never bubble into the command's HTTP response; undelivered rows remain queued for sweep.
- */
 export async function drainStagedOutboxEvents(
   db: Firestore,
   eventIds: readonly string[],
@@ -548,9 +491,6 @@ export interface OutboxSweepSummary {
   skipped: number;
 }
 
-/**
- * Sweeps due `pending`, `retry`, and stale `processing` outbox events in bounded, indexed batches.
- */
 export async function sweepPendingOutboxEvents(
   db: Firestore,
   options: OutboxDispatchOptions & { workspaceId?: string; limit?: number } = {},
@@ -597,10 +537,6 @@ export async function sweepPendingOutboxEvents(
   return summary;
 }
 
-/**
- * Requeues a `dead_letter` outbox event back to `pending` so workspace owners/operators can replay
- * events after fixing a broken destination.
- */
 export async function replayDeadLetterOutboxEvent(
   db: Firestore,
   workspaceId: string,

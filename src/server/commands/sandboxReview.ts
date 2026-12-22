@@ -24,7 +24,6 @@ export interface SandboxReview extends Omit<ReviewResponse, 'steps'> {
   steps: StoredStep[];
 }
 
-/** Adapter so the pure planner calls the service's two-step high-risk gate without importing it. */
 function planGate(selected: readonly StoredStep[], intent: AcceptanceIntent, riskOf: (command: string) => CommandRisk): StoredStep[] {
   return highRiskGate(selected, intent as Extract<SandboxReviewIntent, { kind: 'accept' }>, riskOf);
 }
@@ -46,15 +45,6 @@ export type SandboxReviewIntent =
   | ({ kind: 'reject'; stepIds?: readonly string[] } & Revision)
   | ({ kind: 'accept'; stepIds?: readonly string[]; confirmRechecked?: readonly string[]; confirmHighRisk?: string } & Revision);
 
-/**
- * SBX-1 requirement 5: a high-risk step is accepted on its own, in two steps.
- *
- * "Accept all" skips it; a selection naming it must name it alone, and must name it a second time as
- * `confirmHighRisk` — the first call answers 409 SANDBOX_HIGH_RISK_CONFIRM with the step's preview, the
- * screen shows the preview and asks again, and only the second call applies. The high-risk flag is the
- * command's own (`risk: 'high'`, the same one the command router asks a second factor for), so admitting
- * such a command as a step later does not need a second rule here. Pure, so it is tested on its own.
- */
 export function highRiskGate(selected: readonly StoredStep[], intent: Extract<SandboxReviewIntent, { kind: 'accept' }>,
   riskOf: (command: string) => CommandRisk): StoredStep[] {
   const highRisk = selected.filter(step => riskOf(step.command) === 'high');
@@ -85,11 +75,6 @@ function person(req: Request, options: { allowAgentGrant?: boolean } = {}): Requ
   return { ...user, admin: false };
 }
 
-/**
- * Section E: a partner grant may only draft one bill proposal into the person's sandbox. It can
- * never accept, edit, reorder, reject or undo, even in its own sandbox. The live grant is checked
- * again here so a revoked grant cannot finish a draft started just before revocation.
- */
 async function assertPartnerMayDo(user: RequestUser, sandboxId: string, intent: SandboxReviewIntent, db: Firestore, workspaceId: string): Promise<void> {
   if (!user.agentGrantId) return;
   if (intent.kind !== 'add' || intent.command !== 'bill.create') {
@@ -111,13 +96,10 @@ async function assertPartnerMayDo(user: RequestUser, sandboxId: string, intent: 
   void sandboxId;
 }
 
-/** The intents an assistant token may send: drafting only. Nothing here reaches the real books. */
 const ASSISTANT_INTENTS: ReadonlySet<SandboxReviewIntent['kind']> = new Set(['add', 'add-batch', 'review', 'edit', 'reorder', 'reject']);
 
-/** FLO-12: how many steps one batch call may draft at once. The sandbox itself holds MAX_PENDING_STEPS. */
 export const MAX_BATCH_STEPS = 50;
 
-/** FLO-12: the batch's own shape checks, before anything is drafted. Pure, so it is tested on its own. */
 export function assertBatchShape(steps: readonly { command: string }[], pending: number): void {
   if (steps.length === 0) throw new CommandRefusal('Give at least one step to draft', 400, 'SANDBOX_BATCH_EMPTY');
   if (steps.length > MAX_BATCH_STEPS) {
@@ -128,10 +110,6 @@ export function assertBatchShape(steps: readonly { command: string }[], pending:
   }
 }
 
-/**
- * An assistant principal (auth/assistantToken.ts) acts for the person inside the one sandbox its
- * token names. It may draft; it may not accept, undo, reject the whole sandbox or open another one.
- */
 function assertAssistantMayDo(user: RequestUser, sandboxId: string, intent: SandboxReviewIntent): void {
   if (!user.assistantSandboxId) return;
   if (user.assistantSandboxId !== sandboxId) throw new CommandRefusal('This assistant token belongs to another sandbox', 403, 'ASSISTANT_SANDBOX_MISMATCH');
@@ -161,7 +139,6 @@ const planAccounts = new WeakMap<object, readonly PlanAccount[]>();
 
 async function planAccountsOf(db: Firestore, workspaceId: string, runner?: SandboxBatch['runner']): Promise<PlanAccount[]> {
   if (runner) {
-    // Inside a batch transaction the caller's connection is the only one available; read on it.
     const { rows } = await runner.query<{ id: string; data: Record<string, unknown> }>(
       `select id, data from ${db.tableSource('chartAccounts')} where workspace_id = $1`, [workspaceId]);
     return rows.map(row => ({ ...row.data, id: row.id }) as PlanAccount);
@@ -204,7 +181,6 @@ function response(id: string, steps: StoredStep[], outcome: SandboxReview['outco
   return review;
 }
 
-/** Internal person-only entry points. No public header, token or route can opt in. */
 export async function openSandbox(req: Request, workspaceId: string, db: Firestore = getDb()): Promise<SandboxReview> {
   const user = person(req);
   if (user.assistantSandboxId) throw new CommandRefusal('Only the person can open a sandbox', 403, 'ASSISTANT_CANNOT_COMMIT');
@@ -234,7 +210,6 @@ function acceptanceList(steps: StoredStep[], intent: Extract<SandboxReviewIntent
   }
 }
 
-/** The person-safe editable view and server-calculated selection plan; never changes a draft or a book. */
 export async function previewSandboxSelection(req: Request, scope: Scope,
   intent: { stepIds?: string[]; confirmRechecked?: string[]; revision?: string } = {}, db: Firestore = getDb()): Promise<SandboxReview> {
   const user = person(req);
@@ -283,9 +258,6 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
   const accepted = new Set(selected.map(step => step.id));
   for (const step of rows.filter(row => accepted.has(row.id))) {
     const command = stepCommand(step.command);
-    // exactly the tables the reviewed draft wrote; `expectedLive` then holds the replay to the same records
-    // the gate's own record (`quotaMeters`, QT1) is bookkeeping written by the server beside the reviewed
-    // writes, as the audit trail is — never a record of the step's own posting
     const writable = new Set([...step.dependencies.filter(ref => ref.written).map(ref => ref.collectionId), 'auditLogs', 'outboxEvents', 'quotaMeters']);
     try {
       const { value } = await batch.live({ ids: new Map(Object.entries(step.preview.allocatedIds)), writable,
@@ -293,8 +265,6 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
       async (db, tx) => {
         const replay = await replayReviewedStep(actor, db, tx, command, step.input, callbacks);
         const basis = (preview: typeof replay.preview) => requestPayloadHash([preview.entityId, preview.effectiveDate, preview.ledgerHash, preview.effects,
-          // only a command that decides its posting without ledger rows adds anything: every other step's
-          // basis is exactly what it was, so stored drafts are not all invalidated by this field
           ...(preview.postingBasis === undefined ? [] : [preview.postingBasis])]);
         if (basis(step.preview) !== basis(replay.preview)) {
           throw new CommandRefusal('The real step differs from the reviewed posting or delivery', 409, 'SANDBOX_POSTING_CHANGED');
@@ -306,12 +276,10 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
       throw stepFailure(err, step);
     }
   }
-  // SBX-2 Part 3: the accepted choices join this workspace's remembered decisions, in the same transaction.
   await recordOutcome(batch.runner, actor.workspaceId, rows.filter(row => accepted.has(row.id)), 'accepted');
   if (accepted.size) await rebuild(batch, actor, rows.filter(row => !accepted.has(row.id)), false);
   const skipped = intent.stepIds ? [] : rows.filter(row => !accepted.has(row.id)).map(row => row.id);
   const final = await stepsOf(batch.runner, id);
-  // The receipt reads the committed accepted rows (their live replay previews), never the pre-accept draft.
   const committedAccepted = final.filter(row => accepted.has(row.id));
   const delivery = committedAccepted.some(row => Array.isArray(row.preview.effects) && row.preview.effects.length > 0)
     ? 'pending' : 'none';
@@ -338,7 +306,6 @@ function documentOf(step: Pick<StoredStep, 'command' | 'input'>): Record<string,
   return doc;
 }
 
-/** Editing a proposed document may never change its record id, workspace, command or source evidence. */
 function assertEditableInput(step: StoredStep, next: unknown): void {
   const protectedKeys = step.command === 'bill.create' || step.command === 'invoice.create';
   if (!protectedKeys) return;
@@ -363,7 +330,6 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
   if (intent.kind === 'reject' && intent.stepIds === undefined) {
     await batch.draft(id, async phase => clearDraft(phase.runner, await overlayTables(phase.runner)));
     for (const step of active) await saveStep(batch.runner, id, { ...step, state: 'rejected' });
-    // the assistant removing its own draft is not the person's rejection
     if (!byAssistant) await recordOutcome(batch.runner, actor.workspaceId, active, 'rejected');
     return response(id, await stepsOf(batch.runner, id), 'closed', [], [], { workspace: actor.workspace, personId: actor.user.uid, submittedBy: userLabel(actor.user) });
   }
@@ -410,15 +376,12 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
     assertDraftOrder(active, next);
     const last = all.at(-1)?.position ?? 0;
     for (const step of removed) await saveStep(batch.runner, id, { ...step, state: 'rejected' });
-    // the assistant removing its own draft is not the person's rejection
     if (!byAssistant) await recordOutcome(batch.runner, actor.workspaceId, removed, 'rejected');
     await rebuild(batch, actor, next.map((step, index) => ({ ...step, position: last + index + 1 })), true);
   }
   return response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace: actor.workspace, personId: actor.user.uid, submittedBy: userLabel(actor.user) });
 }
 
-/** One serializable transaction owns the selection, all accepted ledger writes, and the remaining
- * overlay. A failed selection queues no delivery. Only the winning attempt can run callbacks. */
 export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxReviewIntent, db: Firestore = getDb(), execution?: TurnExecution): Promise<SandboxReview> {
   const user = person(req, { allowAgentGrant: true });
   let id: string;
@@ -467,13 +430,9 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
       result = response(id, await stepsOf(batch.runner, id), 'review', [], [], { workspace, personId: user.uid, submittedBy: userLabel(user) });
     } else if (intent.kind === 'add-batch') {
       assertBatchShape(intent.steps, active.length);
-      // one overlay transaction for the whole batch: a step that cannot draft refuses the call and leaves
-      // nothing behind, exactly like a single add
       await batch.draft(id, async phase => {
         for (const [index, entry] of intent.steps.entries()) {
           const step = { id: randomUUID(), position: (all.at(-1)?.position ?? 0) + index + 1, command: entry.command, input: entry.input, attemptId: execution?.attemptId ?? null };
-          // each entry allocates its own new record ids: the slot map is per step, so two entries of the
-          // same command never propose the same new document id
           try { await saveStep(phase.runner, id, await saveDraftStep(phase, actor, step, new Map())); }
           catch (err) { throw stepFailure(err, step); }
         }
@@ -498,11 +457,6 @@ export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxR
   return result;
 }
 
-/**
- * Undo after accepting (CMD-1 part 3): claim the step under the sandbox lock, then run its recorded
- * inverse as the person through the central command runner. Restore `accepted` if the inverse fails.
- * Nothing here reads or writes the overlay; an assistant token is refused.
- */
 export async function undoSandboxStep(req: Request, scope: Scope, stepId: string, db: Firestore = getDb()): Promise<{ step: StoredStep; outcome: CommandExecutionOutcome }> {
   const user = person(req);
   if (user.assistantSandboxId) throw new CommandRefusal('Only the person can undo an accepted step', 403, 'ASSISTANT_CANNOT_COMMIT');
@@ -518,8 +472,6 @@ export async function undoSandboxStep(req: Request, scope: Scope, stepId: string
     if (found.state !== 'accepted') throw new CommandRefusal('Only an accepted step can be undone', 409, 'SANDBOX_STEP_NOT_ACCEPTED', { state: found.state });
     if (!found.inverse) throw new CommandRefusal('This step recorded no inverse; undo it by hand', 409, 'SANDBOX_NO_INVERSE');
     const inverse = found.inverse;
-    // Older accepted steps may still contain inverses that are now excluded or high-risk.
-    // The direct undo endpoint has no high-risk preview/confirmation gate.
     if (!safeSandboxInverse(inverse.command)) {
       throw new CommandRefusal('This undo requires a dedicated screen or a new reviewed step', 409, 'SANDBOX_NO_INVERSE');
     }

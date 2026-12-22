@@ -1,10 +1,6 @@
 import { optionalBool, integer, positiveInt, positiveNumber, nonempty, trimmedNonempty, id200, z } from './lib/validation';
 
-// Zod construction is side-effect free. Keep each complete initializer in a pure factory so
-// builds can omit unused schemas, including their nested field constructors and refinements.
-// Validation still runs normally for every imported schema; no validation rules are removed.
 
-// Zod schema instances are immutable; reuse identical field validators without widening rules.
 const optionalText = z.string().optional();
 const optionalNumber = z.number().optional();
 const optionalFlag = optionalBool;
@@ -38,14 +34,7 @@ export const TransactionLineSchema = /* @__PURE__ */ (() => z.object({
   accountId: nonempty,
   accountName: optionalText,
   amountCents: integer.min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
-  // BUG-07: explicit settled home units must survive server validation; dropping
-  // them silently recalculates manually settled FX journals on metadata-only edits.
   baseAmountCents: integer.min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER).optional(),
-  // CL-01: a missing line rate must stay missing so every reader (lineAmount,
-  // settleHomeCurrency, the ledger-integrity DB trigger) inherits the entry's
-  // header rate. Defaulting to 1 here silently converted foreign entries 1:1
-  // (¥1M @ 0.0067 stored as $10,000 instead of $6,700). An explicit 1 still
-  // means "this line is already in the books' currency".
   exchangeRate: optionalPositiveNumber,
   description: optionalNote,
   class: optionalText,
@@ -56,7 +45,6 @@ export const TransactionLineSchema = /* @__PURE__ */ (() => z.object({
   splitAllocations: z.array(SplitAllocationSchema).optional(),
   taxRate: optionalPercent,
   taxAmountCents: integer.min(0).max(Number.MAX_SAFE_INTEGER).optional(),
-  /** EG-12: on an invoice's or bill's tax line, the tax code, treatment and parts the document used */
   taxCodeId: optionalShortText,
   taxTreatment: z.enum(['standard', 'zero_rated', 'exempt', 'reverse_charge', 'out_of_scope']).optional(),
   taxBreakdown: z.array(z.object({ name: z.string().max(100), rate: z.number().min(0).max(100), taxCents: integer })).max(10).optional(),
@@ -144,7 +132,6 @@ export const ReportRangeSchema = /* @__PURE__ */ (() => WorkspaceIdSchema.extend
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal('')).optional()
 }))();
 
-// --- Enterprise Math API Schemas ---
 export const DepreciationRequestSchema = /* @__PURE__ */ (() => z.object({
   type: z.enum(['straight_line', 'declining_balance', 'double_declining_balance', 'sum_of_years_digits']),
   costCents: positiveCents,
@@ -226,7 +213,6 @@ export const InventoryEOQRequestSchema = /* @__PURE__ */ (() => z.object({
 }))();
 
 export const BankLineUpdateSchema = /* @__PURE__ */ (() => z.object({
-  // OPEN-148: 'reconciled' is set only by completing a reconciliation, never by a client update
   status: z.enum(['matched', 'unmatched', 'excluded', 'pending', 'ignored']).optional(),
   matchedTransactionId: z.string().nullable().optional(),
   ruleId: z.string().nullable().optional(),
@@ -234,12 +220,10 @@ export const BankLineUpdateSchema = /* @__PURE__ */ (() => z.object({
   notes: optionalReason,
   isReviewed: optionalFlag,
   confidence: z.number().min(0).max(1).optional(),
-  // MA12: trust flags stamped when the line's suggestion is accepted — read by the practice no-touch rate
   acceptedUnchanged: optionalFlag,
   humanEdited: optionalFlag,
 }).strict())();
 
-/** A bank statement line sent with an import (POST /api/v1/transactions/bulk); the server adds workspace and user. */
 export const BankLineImportSchema = /* @__PURE__ */ (() => z.object({
   id: z.string().regex(/^[A-Za-z0-9_-]{1,127}$/),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}/),
@@ -248,14 +232,11 @@ export const BankLineImportSchema = /* @__PURE__ */ (() => z.object({
   status: z.enum(['pending', 'matched']).default('pending'),
   matchedTransactionId: z.string().nullable().optional(),
   accountId: optionalShortText,
-  /** EG-9: the statement line's source fingerprint (generateImportIdentity); the server keeps one line per fingerprint */
   importIdentity: nonempty.max(300).optional(),
-  /** B-5: the file and row the browser says the line came from (as sent, never checked against a file) */
   importFile: trimmedNonempty.max(200).optional(),
   importRow: integer.min(1).max(1_000_000).optional(),
 }).strict())();
 
-/** Discount, retainage and tax fields shared by invoices and bills (src/lib/taxCodes.ts, documentMath.ts). */
 const documentTaxFields = {
   discountCents: optionalCents,
   retainageCents: optionalCents,
@@ -271,7 +252,6 @@ const documentTaxFields = {
   pricesIncludeTax: optionalFlag,
 };
 
-/** A credit note / vendor credit carries the tax of the document it credits (L-118). */
 const creditTaxFields = {
   taxAmountCents: optionalCents,
   taxInclusive: optionalFlag,
@@ -306,7 +286,6 @@ export const InvoiceSchema = /* @__PURE__ */ (() => z.object({
   isLocked: optionalFlag,
   lockedAt: optionalText,
   reversalEventId: optionalText,
-  // Fields the invoice form saves that were silently dropped before (L-114)
   type: z.enum(['standard', 'recurring', 'progress', 'estimate', 'quote', 'change-order', 'time-materials']).optional(),
   recurringInterval: z.enum(['monthly', 'weekly', 'yearly']).optional(),
   paymentTerms: z.string().max(50).optional(),
@@ -315,7 +294,6 @@ export const InvoiceSchema = /* @__PURE__ */ (() => z.object({
   paymentDate: optionalText,
   paidAt: optionalText,
   posted: optionalFlag,
-  /** Invoice approval (BE-04): the signature or the note that sent it back (src/lib/invoiceApproval.ts). */
   approval: z.object({
     state: z.enum(['awaiting', 'approved', 'rejected']),
     thresholdCents: nonnegativeCents,
@@ -354,7 +332,6 @@ export const BillSchema = /* @__PURE__ */ (() => z.object({
   paymentToken: optionalText,
   amountPaidCents: optionalCents,
   settledByRecordsCents: optionalCents,
-  // Fields the bill form saves that were silently dropped before (L-114)
   currency: z.string().max(10).optional(),
   paymentDate: optionalText,
   paidAt: optionalText,
@@ -397,7 +374,6 @@ export const ProjectSchema = /* @__PURE__ */ (() => z.object({
   dimensions: optionalTags,
   tags: optionalTags,
   metadata: optionalMetadata,
-  // #924: each partner's share is a real percentage, and the shares cannot add up to more than the whole
   splitRules: z.array(z.object({
     partnerId: id200,
     partnerName: optionalShortText,
@@ -436,12 +412,6 @@ export const AdminGlobalConfigSchema = /* @__PURE__ */ (() => z.object({
   freeWorkspaceTxCap: z.number().nonnegative(),
 }).strict())();
 
-/**
- * #1335 B5: the workspace policy defaults an admin may set globally. Strictly the operational
- * limit/pricing fields only — plan (the paid subscription), computeCreditBalance (balances),
- * maxSeats (seats) and the grant ledger are deliberately NOT here, so a defaults apply can
- * never overwrite an individual's subscription, balance, seats or grants.
- */
 export const AdminWorkspaceDefaultsSchema = /* @__PURE__ */ (() => z.object({
   concurrentUserLimit: optionalNonnegativeNumber,
   apiQuotaMonthlyLimitCents: optionalNonnegativeNumber,
@@ -452,12 +422,10 @@ export const AdminWorkspaceDefaultsSchema = /* @__PURE__ */ (() => z.object({
   freeWorkspaceTxCap: optionalNonnegativeNumber,
 }).strict())();
 
-/** B5: preview the edited defaults before any workspace is changed. */
 export const AdminWorkspaceDefaultsPreviewSchema = /* @__PURE__ */ (() => z.object({
   defaults: AdminWorkspaceDefaultsSchema,
 }).strict())();
 
-/** B5: apply the defaults to a chosen set of workspaces (the safe-preview targets). */
 export const AdminWorkspaceDefaultsApplySchema = /* @__PURE__ */ (() => z.object({
   defaults: AdminWorkspaceDefaultsSchema,
   workspaceIds: z.array(z.string().min(1)).min(1).max(100)
@@ -573,7 +541,6 @@ export const CreditNoteSchema = /* @__PURE__ */ (() => z.object({
   tags: optionalTags,
   metadata: optionalMetadata,
   ...creditTaxFields,
-  // BF-06: goods the customer sent back, per stock line of the credited invoice
   returnedGoods: z.array(z.object({
     invoiceLineId: id200,
     itemId: id200,
@@ -599,7 +566,6 @@ export const VendorCreditSchema = /* @__PURE__ */ (() => z.object({
   tags: optionalTags,
   metadata: optionalMetadata,
   ...creditTaxFields,
-  // BF-07: stock sent back to the vendor, by line of the credited bill
   returnedGoods: z.array(z.object({
     billLine: nonnegativeCents, itemId: id200,
     quantity: positiveNumber.finite(), valueCents: nonnegativeCents,

@@ -13,12 +13,6 @@ import type { ChartAccount, Transaction } from '../../types';
 import { logger } from '../utils/logger';
 import { notify } from './notificationService';
 
-/**
- * Alerts about the books (S-08 close reminder, S-10 budget overspent, S-11 cash low), part of the
- * daily job; the rules are src/lib/bookAlerts.ts. The ledger is read only for workspaces that asked
- * for a cash alert or have budgets, and only when their books or budgets changed since the last
- * look or a new month began. What was told is kept on the workspace (`alertsSent`, server-only).
- */
 const BOOK_TABLES = ['transactions', 'chartAccounts', 'budgets'];
 
 export class AlertSettingsError extends Error {
@@ -32,7 +26,6 @@ export interface AlertSettingsWriteResult {
   currency: string;
 }
 
-/** Apply the defaults the nightly job has always used when a setting was omitted. */
 export function normalizeAlertSettings(alerts: AlertSettings): AlertSettings {
   return {
     cashLowCents: alerts.cashLowCents ?? null,
@@ -41,7 +34,6 @@ export function normalizeAlertSettings(alerts: AlertSettings): AlertSettings {
   };
 }
 
-/** The stable audit summary used by the legacy response and the registered command. */
 export function alertSettingsAuditDescription(alerts: AlertSettings, currency: string): string {
   const parts = [
     alerts.closeReminderDay ? `close reminder from day ${alerts.closeReminderDay}` : 'no close reminder',
@@ -51,7 +43,6 @@ export function alertSettingsAuditDescription(alerts: AlertSettings, currency: s
   return `Alerts: ${parts.join(', ')}`;
 }
 
-/** Settings → Alerts core write; the command runner owns transaction, retry, and audit policy. */
 export async function saveAlertSettingsInTransaction(
   db: Firestore,
   tx: FirestoreTransaction,
@@ -73,7 +64,6 @@ export async function saveAlertSettingsInTransaction(
     workspaceId: input.workspaceId,
     alerts,
     previousAlerts: normalizeAlertSettings((ws.alerts || {}) as AlertSettings),
-    // the alert's amounts are the book's: a workspace with no currency has nothing to say them in
     currency: bookCurrencyFrom(ws) ?? '',
   };
 }
@@ -86,12 +76,10 @@ async function fingerprint(db: Firestore, workspaceId: string): Promise<string> 
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** "2026-10" → "October 2026" (no clock or time zone involved). */
 const monthName = (month: string) => `${MONTHS[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`;
 
 interface Sent extends AlertsSent { fingerprint?: string }
 
-/** One workspace's alerts for today; returns how many people-notifications went out. */
 export async function checkBookAlerts(db: Firestore, workspaceId: string, now = new Date()): Promise<number> {
   requireLiveDb(db, 'Book alerts');
   const wsRef = db.collection('workspaces').doc(workspaceId);
@@ -101,12 +89,10 @@ export async function checkBookAlerts(db: Firestore, workspaceId: string, now = 
   const settings = (ws.alerts || {}) as AlertSettings;
   const sent: Sent = { ...((ws.alertsSent || {}) as Sent) };
   const currency = bookCurrencyFrom(ws);
-  // no book currency, no money alert: skipping beats telling the owner their balance is in dollars
   if (!currency) return 0;
   let told = 0;
   let changed = false;
 
-  // S-08: close last month (only once the workspace has entries at all)
   const month = closeReminderMonth({ lockDate: ws.lockDate, softLockDate: ws.softLockDate, alerts: settings, alertsSent: sent }, today);
   if (month) {
     const { rows } = await db.pool.query(`select 1 from ${db.tableSource('transactions')} where workspace_id = $1 limit 1`, [workspaceId]);
@@ -121,7 +107,6 @@ export async function checkBookAlerts(db: Firestore, workspaceId: string, now = 
     }
   }
 
-  // S-10 and S-11 read the ledger: only when asked for, and when something changed or a month began
   const wantsCash = settings.cashLowCents !== undefined && settings.cashLowCents !== null;
   let wantsBudgets = settings.budgetAlerts !== false;
   if (wantsBudgets && !wantsCash && !sent.cashLow) {
@@ -133,12 +118,7 @@ export async function checkBookAlerts(db: Firestore, workspaceId: string, now = 
     if (print !== sent.fingerprint) {
       const [accounts, transactions, budgets] = await Promise.all(['chartAccounts', 'transactions', 'budgets'].map(async table =>
         (await db.collection(table).where('workspaceId', '==', workspaceId).limit(table === 'transactions' ? 20000 : 2000).get()).docs.map(d => ({ ...d.data(), id: d.id }))));
-      // PR-045: the read is capped and unordered, so a full page is a partial, arbitrary subset. The
-      // cash figure and the budget actuals over it would be wrong (and change as rows are added), so
-      // skip the alerts rather than report a figure that is not the books.
       const txCap = 20000;
-      // PR-045: skip the cash and budget figures (and their alerts) when the read is capped, but still
-      // record the fingerprint so the monitor does not retry the same partial read every run.
       const truncated = transactions.length >= txCap;
       if (truncated) {
         logger.warn('book alerts skipped: transactions read is capped', { workspaceId, read: transactions.length });
@@ -179,7 +159,6 @@ export async function checkBookAlerts(db: Firestore, workspaceId: string, now = 
   return told;
 }
 
-/** The nightly run over every workspace (or the given ones), bounded by time. */
 export async function runBookAlerts(db: Firestore, opts: { now?: Date; budgetMs?: number; workspaceIds?: string[] } = {}): Promise<{ checked: number; told: number }> {
   requireLiveDb(db, 'Book alert job');
   const { now = new Date(), budgetMs = 60_000 } = opts;

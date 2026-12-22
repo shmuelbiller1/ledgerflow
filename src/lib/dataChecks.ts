@@ -1,9 +1,3 @@
-/**
- * Data-health checks (launch step 8; shortcut 11): each check is one entry in DATA_CHECKS with an
- * id, a label and a pure `run` over the workspace's records; the Data Health screen lists the
- * registry and links each finding to its record (Z-32). Adding a check = adding one entry.
- * Money is compared in integer cents with lineAmount() on postable entries (AGENTS.md).
- */
 import type { BankStatementLine, Bill, ChartAccount, Customer, DimensionDefinition, Invoice, Payment, RecurringTransaction, Transaction, Vendor } from '../types';
 import { isPostable, lineAmount } from './txFilters';
 import { calculateAmountDue, cashPostedWithDocumentCents, depositAppliedCents } from './documentMath';
@@ -53,33 +47,22 @@ export interface CheckContext {
     status?: string;
   }>;
   bankLines?: BankStatementLine[];
-  /** The workspace's today (YYYY-MM-DD). */
   today: string;
-  /** Home currency, for documents without one. */
   baseCurrency: string;
-  /** Optional home country from workspace tax profiles, for filing-readiness checks (A-196). */
   workspaceCountry?: string;
-  /** Customers and vendors, for filing tax-ID and address checks (A-196). */
   customers?: Array<Partial<Customer> & { id: string; name?: string; metadata?: Record<string, unknown> }>;
   vendors?: Array<Partial<Vendor> & { id: string; name?: string; is1099?: boolean; isForeign?: boolean; country?: string; metadata?: Record<string, unknown> }>;
-  /** The workspace's labels, with their required-label rules (Z-12). */
   dimensions?: DimensionDefinition[];
-  /** The stock-moves ledger (W-02); the nightly check reads it, the browser does not load it. */
   stockMoves?: StockMove[];
-  /** EG-7: the stock closing snapshots (server-only), checked against the moves they cover */
   stockClosings?: StockClosing[];
-  /** The sources read only up to a cap, by name (nightly caps; the browser's cut collections, EG-10), never an any-collection flag. */
   truncated?: string[];
-  /** EG-2 payment-ledger rows (`paymentAllocations`); the nightly check reads them, the browser does not. */
   allocations?: Array<{ id: string; documentId?: string; documentType?: string; kind?: string; amountCents?: number; baseClearedCents?: number }>;
-  /** Payment records (CB-23: each has its entry in the ledger). */
   payments?: Array<Partial<Payment> & { id: string; number?: string; status?: string; amountCents?: number; exchangeRate?: number; paymentExchangeRate?: number; paymentDate?: string; currency?: string; date?: string; contactName?: string; entityName?: string }>;
 }
 
 export interface DataCheck {
   id: string;
   label: string;
-  /** What to do about a finding, in one sentence. */
   remedy: string;
   run: (ctx: CheckContext) => CheckFinding[];
 }
@@ -87,7 +70,6 @@ export interface DataCheck {
 const ISSUED = new Set(['sent', 'pending', 'approved', 'paid', 'partially_paid', 'overdue']);
 const label = (doc: { number?: string; id: string }) => doc.number || doc.id;
 
-/** Groups by key and returns the groups with more than one member. */
 function duplicates<T>(items: T[], key: (item: T) => string | null): T[][] {
   const groups = new Map<string, T[]>();
   for (const item of items) {
@@ -106,9 +88,6 @@ export const DATA_CHECKS: DataCheck[] = [
     run: ({ transactions }) => transactions.filter(isPostable).flatMap(tx => {
       const lines = tx.lines || [];
       if (lines.length === 0) return [];
-      // balanced in the entry's own currency (the server's rule) or after each line's own rate.
-      // Only the converted sum used to count, and rounding each converted line makes balanced
-      // foreign entries look a cent off (+5.5 → 6, −5.5 → −5; see L-164).
       const sum = lines.reduce((s, l) => s + (l.amountCents || 0), 0);
       if (sum === 0 || lines.reduce((s, l) => s + lineAmount(l, tx), 0) === 0) return [];
       return [{
@@ -322,7 +301,6 @@ export const DATA_CHECKS: DataCheck[] = [
         const tx = line.status === 'matched' && line.matchedTransactionId ? byId.get(line.matchedTransactionId) : undefined;
         const cleared = String(line.date || '').slice(0, 10);
         const made = String(tx?.date || '').slice(0, 10);
-        // a few days' difference is how banks and books date the same payment
         if (!tx || !cleared || !made || shiftDays(made, -3) <= cleared) return [];
         return [{
           id: `cleared-early-${line.id}`, checkId: 'cleared-before-issued', severity: 'medium' as const,
@@ -342,10 +320,8 @@ export const DATA_CHECKS: DataCheck[] = [
       const reversed = new Set(transactions.filter(t => t.metadata?.isReversal || t.metadata?.reversesTxId).map(t => String(t.metadata?.reversesTxId || t.metadata?.reversedTransactionId || '')));
       const posting = new Map<string, Transaction>();
       for (const t of transactions) {
-        // older postings carry the payment id without a type; a later application of it is not its posting
         if (t.metadata?.paymentId && t.metadata?.type !== 'payment-application' && isPostable(t) && !t.reversalEventId && !reversed.has(t.id)) posting.set(String(t.metadata.paymentId), t);
       }
-      // only payments inside the entries read (the browser reads the newest ones), so none looks missing for that
       const oldest = transactions.reduce((min, t) => (t.date && String(t.date).slice(0, 10) < min ? String(t.date).slice(0, 10) : min), '9999-12-31');
       return payments.filter(p => p.status !== 'void' && (p.amountCents || 0) > 0 && String(p.paymentDate || p.date || '').slice(0, 10) >= oldest).flatMap(p => {
         const name = p.number || p.id;
@@ -356,7 +332,6 @@ export const DATA_CHECKS: DataCheck[] = [
             title: `Payment ${name}${who ? ` (${who})` : ''} has no entry in the ledger`,
             description: 'The payment is recorded but its money is not in the books, so the bank and the receivables or payables disagree with it.' }];
         }
-        // a payment at another day's rate books the difference as exchange gain or loss: not compared
         if (p.paymentExchangeRate) return [];
         const expected = convertMinorUnits(p.amountCents || 0, p.exchangeRate && p.exchangeRate > 0 ? p.exchangeRate : 1, p.currency || baseCurrency, baseCurrency);
         const booked = Math.round(Number(entry.totalAmountCents) || 0);
@@ -373,7 +348,6 @@ export const DATA_CHECKS: DataCheck[] = [
     label: 'Entries missing a required label (Z-12)',
     remedy: 'Open the entry and fill in the label. The rules (which label on which accounts) are in Settings → Dimensions.',
     run: ({ transactions, accounts, dimensions }) => {
-      // an entry that was corrected and its reversal cancel out: only the entry that replaced them counts
       const reversed = new Set(transactions.map(t => t.metadata?.reversesTxId || t.metadata?.reversedTransactionId).filter(Boolean));
       return transactions.flatMap(tx => {
       if (tx.reversalEventId || tx.metadata?.isReversal || tx.metadata?.reversesTxId || reversed.has(tx.id)) return [];
@@ -401,7 +375,6 @@ export const DATA_CHECKS: DataCheck[] = [
         return {
           id: `label-role-${first.transactionId}`, checkId: 'label-role', severity: unbalanced ? 'medium' as const : 'low' as const,
           title: `${first.description} (${first.date}): ${problems.map(p => (p.kind === 'unbalanced'
-            // the difference is already in base minor units: state it in the book's decimals
             ? `${p.dimensionName} ${p.value} is off by ${formatCurrency(p.cents || 0, baseCurrency)}`
             : `no ${p.dimensionName} on ${p.accountName}`)).join('; ')}`,
           description: unbalanced
@@ -474,7 +447,6 @@ export const DATA_CHECKS: DataCheck[] = [
       }));
     },
   },
-  // EG-7: stock against the books, stock below zero on a day, stale stock closings (src/lib/stockInvariants.ts)
   ...STOCK_INVARIANT_CHECKS,
   {
     id: 'settlement-ledger',
@@ -482,14 +454,10 @@ export const DATA_CHECKS: DataCheck[] = [
     remedy: 'Open the document and compare its payments with what it says is paid; record or void the payment that is missing or extra.',
     run: ({ invoices, bills, allocations, truncated }) => {
       if (!allocations) return [];
-      // with rows missing, a document's rows add up to less than it paid: not a mismatch to report
       const cut = (truncated || []).filter(k => k === 'allocations');
       if (cut.length) return [incompleteFinding('settlement-ledger', cut)];
-      // signed sum per document (an invoice and a bill may share an id): a reversal row is negative,
-      // so originals + reversals = the live total
       const sums = new Map<string, number>();
       for (const r of allocations) {
-        // a document's own `manual` / `deposit` row is the cash posted with it, counted below from the document
         if (!r.documentId || r.kind === 'manual' || r.kind === 'deposit') continue;
         const key = `${r.documentType}|${r.documentId}`;
         sums.set(key, (sums.get(key) || 0) + (Number(r.amountCents) || 0));
@@ -498,7 +466,6 @@ export const DATA_CHECKS: DataCheck[] = [
       const withoutRows: Record<'invoice' | 'bill', string[]> = { invoice: [], bill: [] };
       for (const { d, type } of openDocuments(invoices, bills)) {
         const paid = Math.round(paidCents(d));
-        // what was paid with the document has no payment record and so no row: the rows cover the rest
         const withDocument = Math.round(cashPostedWithDocumentCents(d));
         const rowsOnly = sums.get(`${type}|${d.id}`);
         if (rowsOnly === undefined) { if (paid - withDocument !== 0) withoutRows[type].push(label(d)); continue; }
@@ -528,7 +495,6 @@ export const DATA_CHECKS: DataCheck[] = [
     label: 'Receivable or payable account balance that differs from the open invoices or bills (EG-10)',
     remedy: 'Look for entries posted to the receivable or payable account by hand, or documents whose posting is missing (Month-end close → Postings).',
     run: ({ invoices, bills, accounts, transactions, allocations, baseCurrency, truncated }) => {
-      // a balance over part of the entries or documents is not a difference to report
       const cut = (truncated || []).filter(k => k === 'transactions' || k === 'accounts' || k === 'chartAccounts' || k === 'invoices' || k === 'bills');
       const open = openDocuments(invoices, bills);
       return (['ar', 'ap'] as const).flatMap(role => {
@@ -536,14 +502,11 @@ export const DATA_CHECKS: DataCheck[] = [
         if (controls.length === 0) return [];
         if (cut.length) return role === 'ar' ? [incompleteFinding('control-balance', cut)] : [];
         const control = new Set(controls.map(a => a.id));
-        // the opening balances (debit-positive), then the entries
         let ledger = controls.reduce((s, a) => s + openingDebitCents(a), 0);
         for (const tx of transactions) if (isPostable(tx)) for (const l of tx.lines || []) if (control.has(l.accountId)) ledger += lineAmount(l, tx);
-        if (role === 'ap') ledger = 0 - ledger; // payables carry a credit balance
+        if (role === 'ap') ledger = 0 - ledger;
         const type = role === 'ar' ? 'invoice' : 'bill';
         const docs = open.filter(o => o.type === type);
-        // as posting books it: the original at the document's rate, less each settlement converted and rounded on
-        // its own (a ledger row's baseClearedCents; without rows, the amount paid in one conversion), less the deposit
         const cleared = new Map<string, number>();
         for (const r of allocations || []) if (r.documentType === type && r.documentId && Number.isFinite(Number(r.baseClearedCents))) cleared.set(r.documentId, (cleared.get(r.documentId) || 0) + Number(r.baseClearedCents));
         const expected = docs.reduce((s, { d }) => {
@@ -551,8 +514,6 @@ export const DATA_CHECKS: DataCheck[] = [
           const home = (cents: number) => convertMinorUnits(cents, rate, d.currency || baseCurrency, baseCurrency);
           const paid = paidCents(d);
           if (calculateAmountDue({ ...d, amountPaidCents: paid }) === 0) return s;
-          // the part paid with the document is posted by the document itself (invoicePosting/billPosting), converted
-          // on its own; the payment records' part is the rows' cleared amounts, or what is left of the amount paid
           const withDocument = cashPostedWithDocumentCents(d);
           const records = cleared.has(d.id) && cleared.get(d.id) !== 0 ? cleared.get(d.id)! : home(Math.max(0, paid - withDocument));
           const settled = home(withDocument) + records;
@@ -570,7 +531,6 @@ export const DATA_CHECKS: DataCheck[] = [
   },
 ];
 
-/** Issued, not void or draft, invoices and bills (what the receivable and payable accounts hold), by the reports' rule. */
 function openDocuments(invoices: Invoice[], bills: Bill[]) {
   return [
     ...invoices.filter(d => INVOICE_IS_ISSUED.has(d.status)).map(d => ({ d, type: 'invoice' as const })),
@@ -578,21 +538,11 @@ function openDocuments(invoices: Invoice[], bills: Bill[]) {
   ];
 }
 
-/** What a document has paid, as posting counts it: "Mark as paid" without an amount settles what the deposit left. */
 function paidCents(d: Invoice | Bill): number {
   if (d.status !== 'paid' && d.status !== 'partially_paid') return d.amountPaidCents || 0;
   return cashPostedWithDocumentCents({ ...d, settledByRecordsCents: 0 });
 }
 
-/**
- * The browser's cut collections as store keys (DataHealthView); the store's any-collection flag is not used.
- *
- * The map arrives keyed by **database collection name** (`setCollectionTruncated(spec.collection, …)`),
- * which differs from the store key for the chart of accounts (`chartAccounts` → `accounts`). The checks
- * below name store keys, so the names are converted here; before this, a chart of accounts cut at its cap
- * never reached `control-balance` and the screen compared A/R and A/P over a partial chart while saying
- * nothing. (AF-013.)
- */
 export function truncatedInputs(truncatedCollections: Record<string, boolean> | undefined): string[] {
   return Object.keys(truncatedCollections || {})
     .filter(k => truncatedCollections?.[k])
@@ -621,8 +571,6 @@ export function runDataChecks(ctx: CheckContext, checks: DataCheck[] = DATA_CHEC
     try {
       return check.run(ctx);
     } catch {
-      // A broken check is an unavailable result, not an all-clear or a blank
-      // dashboard. Do not expose exception text that could contain record data.
       return [{
         id: `check-error-${check.id}`, checkId: check.id, severity: 'medium' as const,
         title: `${check.label}: unavailable`,

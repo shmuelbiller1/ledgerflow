@@ -29,7 +29,7 @@ import { computeBudgetActual, legacyBudgetReport } from '../reports/budgetActual
 import { stockMovesReady } from '../services/stockMoveService';
 import { itemDetails, stockAging, type StockMove } from '../../lib/stockMoves';
 import { openingDebitCents } from '../../lib/accountUtils';
-export { balanceRouter } from './balanceRoutes'; // L-123 step 3, mounted at /api/v1/balances
+export { balanceRouter } from './balanceRoutes';
 import { grossOf, labelOpeningOf, openingBefore, openingKey } from '../reports/reportOpening';
 import { logSafe, logSafeDetail } from '../utils/logSafe';
 import { createOperationalReportRouter } from './operationalReportRoutes';
@@ -41,7 +41,6 @@ import { enforceRouteContract } from '../reports/reportContracts';
 import { chartWithoutOpenings, historyNote, activityNote, LabelFilterRefusal, labelExpressionFromParams, resolveRequestLabels, scopeCashFlowEntries, type LabelScopeNote } from '../reports/labelledReports';
 import { FULL_LABEL_SUPPORT, LabelExpressionError, scopeTransactionsToExpression, type LabelExpression, type ResolvedLabelExpression } from '../../lib/labelExpression';
 
-// the report cache (reportCache.ts); its exports stay importable from here
 import { REPORT_CACHE, remember, withProvenance, getCacheKey } from '../reports/reportCache';
 export { invalidateWorkspaceReportCache, REPORT_CACHE_LIMIT, rememberReport, reportCacheSize, getCacheKey } from '../reports/reportCache';
 
@@ -62,13 +61,7 @@ function sendError(res: express.Response, message: string, status: number = 500,
   });
 }
 
-/**
- * Standard error mapping shared by all report routes: membership → 403, missing → 404, a book with no
- * currency → 409 (the report's amounts would have no unit), else 500.
- */
 function reportError(res: express.Response, error: unknown, fallbackMessage = "Internal Reporting Error") {
-  // RCC-1: a label filter the report cannot honour is refused with its reason, never computed as something else
-  // (a label value found ambiguous while the entries are scoped, too: LabelExpressionError from labelExpression.ts)
   if (error instanceof LabelFilterRefusal || error instanceof LabelExpressionError) {
     return res.status(400).json({ status: 'error', code: error.code, message: error.message, ...(error.details ? { details: error.details } : {}) });
   }
@@ -79,12 +72,8 @@ function reportError(res: express.Response, error: unknown, fallbackMessage = "I
   sendError(res, fallbackMessage, 500, msg);
 }
 
-/** Load and annotate payments with advance-application rows for cash-basis reporting. */
 async function loadCashBasisPayments(db: ReturnType<typeof getDb>, workspaceId: string): Promise<CashBasisPayment[]> {
   const payments = (await db.collection('payments').where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as CashBasisPayment);
-  // RP-07: the allocation ledger's advance_application rows date when an unapplied advance was
-  // applied to a document; the cash basis dates that document's share with the application, not
-  // with the original payment date, so disjoint monthly reports add up to their union.
   const advanceRows = (await db.collection('paymentAllocations').where('workspaceId', '==', workspaceId).where('kind', '==', 'advance_application').get())
     .docs.map(d => d.data() as { sourceId?: string; documentId?: string; documentType?: 'invoice' | 'bill'; date?: string });
   const applicationsByPayment = new Map<string, CashBasisPayment['applications']>();
@@ -101,11 +90,9 @@ async function loadCashBasisPayments(db: ReturnType<typeof getDb>, workspaceId: 
   return payments;
 }
 
-/** The public mount always uses the live handle; an authorized server caller can bind scoped books. */
 export function createReportRouter(live = getDb(), db = live): express.Router {
   const scope = reportReadScope(live, db);
   const reportRouter = express.Router();
-  // RCC-1: every route's declared parameters (reportContracts.ts); anything else is refused with a 400, never dropped
   reportRouter.use(enforceRouteContract('reports'));
   if (db.sandboxId) reportRouter.use((_req, res, next) => {
     res.setHeader('Cache-Control', 'private, no-store');
@@ -137,7 +124,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     return scope.authorize(workspaceId, req.user);
   }
 
-  /** The books' currency, or a refusal: a money report cannot be built in a currency nobody set. */
   function bookCurrency(ws: { currency?: string } | undefined): string {
     const code = bookCurrencyFrom(ws);
     if (!code) throw new BookCurrencyMissingError();
@@ -153,16 +139,12 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
       txQuery = txQuery.where("date", ">=", startDate);
     }
     if (endDate) {
-      // RP-06: the end bound is exclusive of the day after it, so a timestamped entry dated on the
-      // end date ('2026-05-31T12:00:00Z' sorts after the date-only '2026-05-31') is not dropped,
-      // matching the day semantics of transactionDate/isTransactionInDateRange below.
       txQuery = txQuery.where("date", "<", addDaysYMD(endDate, 1));
     }
 
     const transactions: LedgerTransaction[] = [];
     const txStream = txQuery.stream();
 
-    // the row's own id: a restored entry's data does not repeat it (DA-07)
     for await (const chunk of txStream as AsyncIterable<{ id: string; data: () => DocumentData }>) {
       transactions.push({ ...chunk.data(), id: chunk.id } as LedgerTransaction);
     }
@@ -170,19 +152,12 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     return {
       accounts: accountsSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as ChartAccount),
       transactions,
-      // CUR-1b: every report converts lines without a stored home amount into the books' own minor units
-      // (¥ none, KWD three). A workspace that never set one cannot be reported in dollars by guess: the
-      // route refuses the report instead (caught below as a 409 by money reports).
       baseCurrency: bookCurrency(ws as { currency?: string } | undefined),
       workspaceData: (ws || {}) as Record<string, unknown>,
       defaultAccountMappings: (ws as { defaultAccountMappings?: Record<string, string | undefined> } | undefined)?.defaultAccountMappings,
     };
   }
 
-  /**
-   * RCC-1: the request's label filter (`labels`, or `labelDimension` + `labelValue`), read before anything is
-   * computed so a malformed one is a 400; resolved against the workspace's labels by `labelsOf`.
-   */
   function requestLabels(res: express.Response, params: Record<string, unknown>): { expr: LabelExpression | null } | null {
     try {
       return { expr: labelExpressionFromParams(params) };
@@ -339,15 +314,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     }
   });
 
-  /**
-   * N-12: explain this number. The lines behind a report figure (accounts, period, optional label),
-   * from the full history, adding up to the figure (explain.ts), with each line's document, bank match
-   * and attached files.
-   */
-  /**
-   * J-10: inventory item details for a period, from the stock-moves ledger (every change to each item's
-   * quantity, written by the server with the change): opening, each movement, closing. Any member reads.
-   */
   reportRouter.get("/inventory-details", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
     const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -366,7 +332,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     }
   });
 
-  /** W-09: how old the stock on hand is, item by item, from the stock-moves ledger (stockMoves.ts `stockAging`). */
   reportRouter.get("/stock-aging", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
     const parsed = z.object({ workspaceId: id200, asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).safeParse(req.query);
@@ -389,7 +354,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
   type ExplainQuery = { workspaceId: string; accountIds: string[]; startDate?: string; endDate?: string; labelDimension?: string; labelValue?: string; labels?: string };
 
   async function sendExplanation(authReq: AuthenticatedRequest, res: express.Response, q: ExplainQuery) {
-    // RCC-1: one label filter for every report (labels, or the older labelDimension + labelValue); half a pair is refused
     const labelled = requestLabels(res, { ...(q.labels !== undefined ? { labels: q.labels } : {}), ...(q.labelDimension !== undefined ? { labelDimension: q.labelDimension } : {}), ...(q.labelValue !== undefined ? { labelValue: q.labelValue } : {}) });
     if (!labelled) return;
     try {
@@ -400,7 +364,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
         accountIds: q.accountIds, ...(q.startDate ? { startDate: q.startDate } : {}), ...(q.endDate ? { endDate: q.endDate } : {}),
         ...(q.labelDimension && q.labelValue ? { label: { dimensionId: q.labelDimension, value: q.labelValue } } : {}),
       }, labels);
-      // attached files, counted without reading them
       const documentIds = [...new Set(explanation.lines.map(l => l.document?.type !== 'transaction' ? l.document?.id : undefined).filter((x): x is string => Boolean(x)))];
       if (documentIds.length > 0) {
         const rows = await db.readRows<{ id: string; n: number }>(
@@ -422,14 +385,12 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     await sendExplanation(req as AuthenticatedRequest, res, { ...parsed.data, accountIds: parsed.data.accountIds.split(',').filter(Boolean) });
   });
 
-  /** The same, with the accounts in the body: a total over a large chart of accounts does not fit in a link. Reads only. */
   reportRouter.post("/explain", async (req, res) => {
     const parsed = z.object({ workspaceId: id200, accountIds: z.array(id200).min(1).max(5000), ...explainFilters }).strict().safeParse(req.body);
     if (!parsed.success) return sendError(res, "Say which accounts and which period", 400, parsed.error.issues);
     await sendExplanation(req as AuthenticatedRequest, res, parsed.data);
   });
 
-  /** CB-25: the profit and loss split by the values of one label, adding back to the P&L (byLabel.ts). */
   reportRouter.get("/by-label", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
     const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -444,7 +405,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     }
   });
 
-  /** W5-BS: the balance sheet of one label value at a date, and what has no value for that label (byLabel.ts). */
   reportRouter.get("/balance-sheet-by-label", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
     const parsed = z.object({ workspaceId: id200, dimensionId: nonempty.max(100), value: id200, endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).safeParse(req.query);
@@ -462,7 +422,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     }
   });
 
-  /** Z-20: one of the person's groups of books, each member side by side and the total (groupReport.ts). */
   reportRouter.get("/group-summary", async (req, res) => {
     if (db.sandboxId) return sendError(res, "Group reports span multiple workspaces and are not available in a sandbox", 403);
     const parsed = z.object({
@@ -632,7 +591,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     };
   }
 
-  /** Both budget routes load the same month; the reader owns the accounting semantics. */
   async function loadBudgetMonth(authReq: AuthenticatedRequest, workspaceId: string, month?: string) {
     const { data: wsData } = await authorizeWorkspace(authReq, workspaceId);
     const wsTimezone = typeof wsData?.timezone === 'string' ? wsData.timezone : undefined;
@@ -644,8 +602,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     ]);
     return {
       targetMonth,
-      // Budgets name their account in targetId (by id, name or code, as Budgets → BudgetManager
-      // shows them); older budgets used accountId.
       budgets: budgetsSnap.docs.map((doc) => doc.data() as Budget & { accountId?: string }),
       accounts: context.accounts,
       transactions: context.transactions,
@@ -702,7 +658,6 @@ export function createReportRouter(live = getDb(), db = live): express.Router {
     }
   });
 
-  /** AUD-01: a customer's or vendor's statement, by the scope the screen and the PDF use (statementService.ts). */
   reportRouter.get("/statement", async (req, res) => {
     const authReq = req as AuthenticatedRequest;
     const result = WorkspaceIdSchema.extend({

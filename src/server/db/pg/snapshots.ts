@@ -14,7 +14,6 @@ export class DocumentSnapshot<T = DocumentData> {
   ) {}
   get id(): string { return this.ref.id; }
   get exists(): boolean { return this.raw !== null; }
-  /** A fresh copy on every call, like firebase-admin (callers may mutate it). */
   data(): T | undefined {
     return this.raw === null ? undefined : (JSON.parse(this.raw) as T);
   }

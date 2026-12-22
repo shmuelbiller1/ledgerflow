@@ -1,22 +1,3 @@
-/**
- * FLO-Q (#1456) HTTP surface.
- *
- * Person-facing (under the ordinary sign-in, `/api/v1/workspaces/:workspaceId/flo`):
- *   GET  feedback/options            what the dialog may offer this person in this workspace
- *   POST feedback                    a rating, an optional note, and only the ticked content (cleaned)
- *   POST preferences/diagnostics     free: cleaned by default; paid: metadata unless opted in
- *   POST preferences/content-sharing owner/accountant only: members | managers | off
- *
- * There is deliberately no "what happened to the step" endpoint: an outcome is written by the sandbox
- * route that committed the decision, from the record it just wrote. Accepting the person's word for it
- * would let any member claim an acceptance that never happened, and the real decision would then be
- * ignored as a repeat.
- *
- * Developer-facing (`/api/v1/admin/flo`, admin only): the overview, the execution trace, the queues,
- * the access history and emergency access. Every one of these writes an access-log line *before* it
- * answers; the mode is `standard` (metadata) unless the person explicitly opens a case or an
- * emergency grant, so a page can never quietly widen its own permission.
- */
 import express from 'express';
 import { z } from '../../lib/validation';
 import { requestUser } from '../auth/requestUser';
@@ -87,15 +68,12 @@ function send(res: express.Response, error: unknown): void {
   res.status(status).json(body);
 }
 
-/** The signed-in person's workspace, with the workspace row (its own policy and plan live here). */
 async function memberWorkspace(db: Firestore, req: express.Request): Promise<{ workspaceId: string; workspace: Record<string, unknown> }> {
   const workspaceId = String(req.params.workspaceId ?? '');
   if (!/^[A-Za-z0-9:_-]{1,128}$/.test(workspaceId)) throw new CommandRefusal('Unknown workspace', 404, 'WORKSPACE_NOT_FOUND');
   const snap = await db.collection('workspaces').doc(workspaceId).get();
   const workspace = snap.data() as Record<string, unknown> | undefined;
   if (!snap.exists || !workspace) throw new CommandRefusal('Unknown workspace', 404, 'WORKSPACE_NOT_FOUND');
-  // The shared membership test (M-4), never a hand-written `members.includes`: one place decides who
-  // belongs to a workspace, so a rule added there applies to this one too.
   if (!isWorkspaceMemberData(workspace, { uid: requestUser(req).uid }, workspaceId)) {
     throw new CommandRefusal('You are not a member of these books', 403, 'FORBIDDEN');
   }
@@ -103,8 +81,6 @@ async function memberWorkspace(db: Firestore, req: express.Request): Promise<{ w
 }
 
 export function createFloQualityPersonRouter(live: Firestore = getDb()): express.Router {
-  // mergeParams: the workspace address is the mount's, and every handler reads `req.params.workspaceId`
-  // from it (the sandbox router is mounted the same way).
   const router = express.Router({ mergeParams: true });
 
   router.get('/feedback/options', async (req, res) => {
@@ -191,8 +167,6 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
       const days = daysQuery(req.query.days);
       const from = daysAgo(days);
       const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId : undefined;
-      // The window, in pages: the totals below are totals of the period, not of its first page. The queue
-      // is read for the same workspace and window, so a filtered page shows only its own opportunities.
       const [executionRead, feedbackRead, stored] = await Promise.all([
         listFloExecutionsWindow(live, { from, ...(workspaceId ? { workspaceId } : {}) }),
         listFloFeedbackWindow(live, { from, ...(workspaceId ? { workspaceId } : {}) }),
@@ -227,7 +201,6 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
       res.json({
         status: 'success', execution: maskExecutionForDeveloper(execution),
         proposals,
-        // Has cleaned content but has not asked for it: the page shows that a request is possible.
         diagnosticsAvailable: Boolean(execution.diagnostics),
       });
     } catch (error) { send(res, error); }
@@ -252,7 +225,6 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
       const rows = await listFloFeedback(live, { from: daysAgo(days) });
       const me = actor(req);
       await logFloAccess(live, { ...me, mode: 'standard', action: 'view_feedback', workspaceId: 'all', purpose: `feedback queue, ${days} days` });
-      // Content (`shared`, `note`) is not in the queue response: it needs its own logged read.
       res.json({
         status: 'success',
         feedback: rows.map(row => ({
@@ -281,8 +253,6 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
 
   app.get('/api/v1/admin/flo/access-log', authenticate, requireAdmin, async (req, res) => {
     try {
-      // One entry more than we show: when the log is longer than a page, the extra (oldest) entry is the
-      // predecessor the rest must link to, so a truncated read proves the page and not the whole history.
       const page = await listAccessLog(live, 501);
       const me = actor(req);
       await logFloAccess(live, { ...me, mode: 'standard', action: 'view_access_history', workspaceId: 'system', purpose: 'access history' });
@@ -301,8 +271,6 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
     try {
       const workspaceId = typeof req.query.workspaceId === 'string' ? req.query.workspaceId : undefined;
       const grants = await listEmergencyGrants(live, workspaceId);
-      // Every admin read writes its access-log line first, and refuses the view if the line cannot be
-      // written: listing the grants is itself a look at who was given emergency access.
       const me = actor(req);
       await logFloAccess(live, { ...me, mode: 'standard', action: 'view_overview', workspaceId: workspaceId ?? 'all', purpose: 'emergency grants' });
       res.json({ status: 'success', grants });
@@ -322,8 +290,6 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
       if (!parsed.success) throw Object.assign(new Error('Check the grant details'), { status: 400, code: 'INVALID_INPUT' });
       const me = actor(req);
       const user = requestUser(req);
-      // Freshness and the approver both come from the session, never from the body: a client cannot claim
-      // it just signed in, and it cannot name the second admin who is supposed to approve the request.
       const grant = await createEmergencyGrant(live, {
         ...parsed.data,
         reason: parsed.data.reason as EmergencyReason,
@@ -336,10 +302,6 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
     } catch (error) { send(res, error); }
   });
 
-  /**
-   * The second signature. Only a *different* signed-in admin can approve, and the approver's identity is
-   * their session's — nothing in the body decides it. Until this answers, the grant reveals nothing.
-   */
   app.post('/api/v1/admin/flo/emergency/:grantId/approve', authenticate, requireAdmin, requireAdminStepUp, async (req, res) => {
     try {
       const me = actor(req);
@@ -380,10 +342,6 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
     } catch (error) { send(res, error); }
   });
 
-  /**
-   * Turn an opportunity into a draft regression case. The draft is fictional-data only; it is not
-   * approved here, because a person has to review the expected values first.
-   */
   app.post('/api/v1/admin/flo/opportunities/:id/regression', authenticate, requireAdmin, async (req, res) => {
     try {
       const parsed = z.object({
@@ -420,13 +378,7 @@ export function registerFloQualityAdminRoutes(app: express.Express, live: Firest
 
 }
 
-/**
- * Mount both routers. The person router sits under the workspace address, so it is registered before the
- * workspace router (as the sandbox routes are) to keep that address from being swallowed.
- */
 export function registerFloQualityRoutes(app: express.Express, signIn: express.RequestHandler, live: Firestore = getDb()): void {
   app.use('/api/v1/workspaces/:workspaceId/flo', signIn, createFloQualityPersonRouter(live));
-  // The admin half registers its own full addresses, as adminRoutes.ts and adminDirectoryRoutes.ts do:
-  // a platform-admin view is not one of a workspace's write routes.
   registerFloQualityAdminRoutes(app, live);
 }

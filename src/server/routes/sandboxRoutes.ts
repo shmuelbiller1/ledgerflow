@@ -15,6 +15,7 @@ import { countMessages, exportMessages, MEMORY_RETENTION_DAYS, readMemorySetting
 import { listRemembered, suggestionFrom } from '../services/rememberedDecisions';
 import type { ToolCache } from '../services/assistantReadCache';
 import { CommandRefusal, errorOutcome } from '../utils/commandExecutor';
+import { approveManifestGroup, freezeReviewManifest, listReviewManifests, loadReviewManifest } from '../commands/reviewManifest';
 import { createBalanceRouter } from './balanceRoutes';
 import { createReportRouter } from './reportRoutes';
 import { assistantTurnHandler, assistantTurnResultHandler, type TurnDependencies } from '../services/assistantTurnHandler';
@@ -56,6 +57,25 @@ const orderBody = z.object({ stepIds, revision }).strict();
 const rejectBody = z.object({ stepIds: stepIds.optional(), revision }).strict();
 const removeBody = z.object({ revision }).strict();
 const acceptBody = z.object({ stepIds: stepIds.optional(), confirmRechecked: z.array(z.string().uuid()).max(200).optional(), confirmHighRisk: z.string().uuid().optional(), revision }).strict();
+const manifestFreezeBody = z.object({
+  stepIds: stepIds.optional(), preparer: z.string().trim().min(1).max(200).optional(),
+  reviewerUid: z.string().trim().min(1).max(200).nullable().optional(), clientId: z.string().trim().min(1).max(200).nullable().optional(),
+  ruleVersion: z.string().trim().min(1).max(120).optional(), policyVersion: z.string().trim().min(1).max(120).optional(),
+  ttlSeconds: z.number().int().min(60).max(86400).optional(), crossWorkspaceApproved: z.boolean().optional(),
+}).strict();
+const manifestApproveBody = z.object({
+  confirmRechecked: z.array(z.string().uuid()).max(200).optional(), confirmHighRisk: z.string().uuid().optional(), confirmCrossWorkspace: z.boolean().optional(),
+}).strict();
+
+async function manifestInSandbox(live: Firestore, req: express.Request, manifestId: string) {
+  const scope = sandboxScope(req);
+  await reviewSandbox(req, scope, { kind: 'review' }, live);
+  const manifest = await loadReviewManifest(live, manifestId);
+  if (!manifest || manifest.workspaceId !== scope.workspaceId || manifest.sandboxId !== scope.sandboxId) {
+    throw new CommandRefusal('Review manifest not found', 404, 'MANIFEST_NOT_FOUND');
+  }
+  return manifest;
+}
 
 type Handler = (req: express.Request, res: express.Response) => Promise<unknown>;
 
@@ -371,6 +391,25 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
     }, options)));
   draftRoutes(router, live);
   toolRoutes(router, live);
+  router.get('/:sandboxId/manifests', guarded(async (req, res) => {
+    const scope = sandboxScope(req);
+    await reviewSandbox(req, scope, { kind: 'review' }, live);
+    res.json({ manifests: await listReviewManifests(live, scope.workspaceId, scope.sandboxId) });
+  }));
+  router.get('/:sandboxId/manifests/:manifestId', guarded(async (req, res) => {
+    res.json(await manifestInSandbox(live, req, param(req, 'manifestId')));
+  }));
+  router.post('/:sandboxId/manifests', guarded(async (req, res) => {
+    const body = parse(manifestFreezeBody, req.body ?? {});
+    const scope = sandboxScope(req);
+    res.status(201).json(await freezeReviewManifest(req, { ...body, ...scope }, live));
+  }));
+  router.post('/:sandboxId/manifests/:manifestId/groups/:groupId/approve', guarded(async (req, res) => {
+    const manifest = await manifestInSandbox(live, req, param(req, 'manifestId'));
+    const body = parse(manifestApproveBody, req.body ?? {});
+    const receipt = await approveManifestGroup(req, { manifestId: manifest.id, groupId: param(req, 'groupId'), ...body }, live);
+    res.json({ receipt, manifest: await loadReviewManifest(live, manifest.id) });
+  }));
   router.post('/:sandboxId/plan', guarded(async (req, res) => {
     const body = parse(planBody, req.body ?? {});
     res.json(await previewSandboxSelection(req, sandboxScope(req), body, live));

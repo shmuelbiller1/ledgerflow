@@ -6,42 +6,25 @@ import { mergedAccount, mergeProblem, replaceAccountId } from '../../lib/account
 import type { ChartAccount } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
 
-/**
- * Merging two accounts (CA-33), for owners and accountants: every record of the workspace that
- * points at the merged account is changed to point at the kept one, the kept account takes the
- * opening balance, and the merged account is removed, in one database transaction with an audit
- * line. Refused when the merge would change an entry or document in a closed period (reopen the
- * months first), or when the accounts are of different kinds or currencies. `preview` says what
- * would change without changing anything.
- */
 export class AccountMergeError extends Error {
   constructor(readonly status: number, message: string, readonly details?: unknown) { super(message); }
 }
 
-/** Records with a posting date: changing their account changes the books on that date. */
 const POSTED = new Set(['transactions', 'journalEntries', 'invoices', 'bills', 'payments', 'creditNotes', 'vendorCredits']);
-/** History and messages: what happened is kept as it was. */
-// Tables the merge never touches. Two reasons to be here: the row cannot name an account (a member, an
-// invite, a webhook), or the table is server-only and has no sandbox overlay, so a draft preview must not
-// read it at all — the FLO-Q tables (quality records, the access log, grants) are the second kind: nothing
-// in them ever mentions an account, and a draft has no business reading them.
 const LEFT_AS_THEY_WERE = new Set(['periods', 'notifications', 'emailEvents', 'errorLogs', 'presence', 'deepAuditJobs', 'clientQueries',
   'idempotencyKeys', 'billingLedgerTraces', 'invites', 'members', 'apiKeys', 'supportTickets', 'supportMessages', 'workspaceShards', 'taxReturns',
   'outboxEvents', 'webhookSubscriptions', 'webhookDeliveries',
   'integrationConnections', 'externalEntityLinks', 'integrationSyncRuns', 'syncExceptions', 'integrationInboxEvents', 'extensionRecords', 'estimateSignLinks',
   'floExecutions', 'floFeedback', 'floOpportunities', 'floAccessLog', 'floEmergencyAccess', 'floProposalOutcomes', 'floPreferences',
-  // Section D private queue and run progress: server-only, no sandbox overlay, never read by a preview.
   'backgroundJobs', 'agentRuns']);
 const TABLES = WORKSPACE_PURGE_ORDER.filter(t => t !== 'chartAccounts' && !LEFT_AS_THEY_WERE.has(t));
 
 interface Input { workspaceId: string; uid: string; email?: string; fromId: string; intoId: string }
 export interface MergePreview { from: string; into: string; changes: Record<string, number>; total: number }
 
-/** The rows (by table) whose stored data mentions the account id; checked again record by record. */
 async function mentioning(db: Firestore, workspaceId: string, accountId: string): Promise<Array<{ table: string; id: string }>> {
   const found: Array<{ table: string; id: string }> = [];
   const needle = JSON.stringify(accountId);
-  // a table whose migration is not applied yet is skipped (it has no rows to change)
   const existing = await db.tables();
   for (const table of [...TABLES, 'chartAccounts'].filter(name => existing.has(name))) {
     const rows = await db.readRows<{ id: string }>(
@@ -53,7 +36,6 @@ async function mentioning(db: Firestore, workspaceId: string, accountId: string)
   return found;
 }
 
-/** A caller's open transaction (the command runner's): the work joins it, and `afterCommit` runs what must follow it. */
 export interface OuterTransaction { tx: Transaction; afterCommit(work: () => Promise<Record<string, unknown> | void>): void }
 
 async function mergeOnce(db: Firestore, input: Input, apply: boolean, outer?: Transaction): Promise<MergePreview> {
@@ -105,7 +87,6 @@ async function mergeOnce(db: Firestore, input: Input, apply: boolean, outer?: Tr
     if (externalLinkDocs.length > 0) {
       changes.externalEntityLinks = externalLinkDocs.length;
     }
-    // the workspace's own settings (default accounts and the like)
     const wsReplaced = replaceAccountId(ws as Record<string, unknown>, from!.id, into!.id, into!.name);
     const wsFields = Object.fromEntries(Object.entries(wsReplaced.value).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify((ws as Record<string, unknown>)[k])));
     if (wsReplaced.changes) changes.settings = 1;
@@ -141,24 +122,17 @@ async function mergeOnce(db: Firestore, input: Input, apply: boolean, outer?: Tr
   });
 }
 
-/** What merging would change (nothing is changed). */
 export function previewAccountMerge(db: Firestore, input: Input): Promise<MergePreview> {
   return mergeOnce(db, input, false);
 }
 
-/**
- * Merges, then looks once more for anything written meanwhile that still names the merged account
- * (it no longer exists, so those records are moved too).
- */
 export async function mergeAccounts(db: Firestore, input: Input, outer?: OuterTransaction): Promise<MergePreview> {
   const result = await mergeOnce(db, input, true, outer?.tx);
-  // the sweep for rows written meanwhile reads the committed books, so it follows the outer commit
   if (outer) {
     outer.afterCommit(async () => {
       try {
         await moveStragglers(db, input);
       } catch (err) {
-        // the merge itself is saved: say what may be left instead of failing it
         console.error('[Account merge] sweep failed', input.workspaceId, err);
         return { warning: 'The accounts were merged, but a record added at the same moment may still name the old account. Run the data check.' };
       }

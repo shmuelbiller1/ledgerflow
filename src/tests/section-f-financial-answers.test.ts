@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeBudgetActual, legacyBudgetReport } from '../server/reports/budgetActual';
-import { explainBudgetActual } from '../server/reports/explain';
+import { explainBudgetActual } from '../server/reports/budgetActualExplain';
 import { groupExplanation } from '../server/reports/groupReport';
 import { resolveReadableGroup } from '../server/services/workspaceGroupService';
 import type { ChartAccount, Transaction } from '../types';

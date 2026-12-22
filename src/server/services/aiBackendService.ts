@@ -23,16 +23,13 @@ export class AIBackendService {
     });
   }
 
-  /** `traces` collects each model call (src/server/services/aiGateway.ts); the route stores them. */
   static async processTask(task: string, payload: Record<string, unknown>, traces: AiCallTrace[] = []): Promise<unknown> {
-    // F-27: each call is traced, and a passing provider failure is asked again with backoff
     const ai = withModelRetry(tracedClient(this.getAiClient(), traces));
 
     switch (task) {
       case 'strategic-analysis': {
         const mode = (payload.mode as string) || 'growth';
         if (!ai) {
-          // no AI configured: say so, with no made-up plan or confidence (strategic review, 11 Oct)
           return { directives: [], scenarios: [], confidence: null, degraded: true, source: 'unavailable', message: 'AI analysis is not available right now.' };
         }
         try {
@@ -75,8 +72,6 @@ export class AIBackendService {
         const txs = (payload.transactions as Array<{ date?: string; totalAmountCents?: number; currency?: string }>) || [];
         const horizon = (payload.horizon as number) || 3;
         if (!ai || txs.length === 0) {
-          // PR-042: do not present the historical totals as a forecast with a fake confidence, and do not
-          // charge for a canned answer. Report it as degraded with no figures.
           return {
             points: [],
             confidence: null,
@@ -162,7 +157,6 @@ export class AIBackendService {
       case 'analyze-trends': {
         const txs = (payload.transactions as unknown[]) || [];
         if (!ai) {
-          // PR-042: a fixed sentence is not an analysis; report it as degraded with no figures.
           return {
             trends: [],
             anomalies: [],
@@ -260,27 +254,21 @@ export class AIBackendService {
 
       case 'parse-receipt':
       case 'read-document': {
-        // SBX-2 Part 6: the separate OCR service (receiptOcr.ts) on the OCR model; the result is a draft only
         if (!payload.base64Data) {
           throw new Error("Cannot read the document: Missing image data.");
         }
         const mimeType = typeof payload.mimeType === 'string' && payload.mimeType ? payload.mimeType : 'image/png';
         const fallbackCurrency = typeof payload.fallbackCurrency === 'string' ? payload.fallbackCurrency : undefined;
-        // The OCR service traces its own calls. A non-Gemini provider needs no Google key and
-        // should not depend on the assistant's unrelated simple/strong model configuration.
         const gemini = this.getAiClient() as unknown as ModelClient | null;
         const ocrClient = routedOcrModelClient(gemini);
         if (!ocrClient) throw new Error('Receipt model is not configured');
         const draft = await readDocumentDraft(ocrClient,
           { base64Data: payload.base64Data, mimeType, ...(fallbackCurrency ? { fallbackCurrency } : {}) }, traces);
         if (task === 'read-document') return { draft };
-        // the receipt screen's fields, from the same draft (totals stay empty rather than guessed)
         return {
           status: draft.status, posted: draft.posted, needsReview: draft.needsReview,
           vendorName: draft.vendorName ?? undefined, documentNumber: draft.documentNumber ?? undefined,
           date: draft.date ?? undefined, currency: draft.currency ?? undefined,
-          // the legacy fields keep their contract (major units x 100, as readerCentsToMinor expects);
-          // the exact amount in the currency's own minor units is totalMinor
           totalAmountCents: legacyCents(draft.totalMinor, draft.currency), taxAmountCents: legacyCents(draft.taxMinor, draft.currency),
           totalMinor: draft.totalMinor ?? undefined,
           lines: draft.lines.flatMap(line => line.amountMinor === null ? [] : [{ description: line.description, amountCents: legacyCents(line.amountMinor, draft.currency) }]),
@@ -426,13 +414,11 @@ export class AIBackendService {
             throw new Error("Failed to parse rule structure from response.");
           }
 
-          // Strict Security Guard: strip destructive actions server-side
           if (parsed.rule.action) {
             delete parsed.rule.action.deleteTransaction;
             delete parsed.rule.action.setAmountCents;
           }
 
-          // Validate targetCategory against workspace categories
           if (parsed.rule.action?.targetCategory && Array.isArray(categories) && categories.length > 0) {
             if (!categories.includes(parsed.rule.action.targetCategory)) {
               const err = new Error(`Target category '${parsed.rule.action.targetCategory}' is not valid for this workspace.`) as Error & { status?: number };
@@ -441,7 +427,6 @@ export class AIBackendService {
             }
           }
 
-          // Validate targetProject against workspace projects
           if (parsed.rule.action?.targetProject && Array.isArray(projects) && projects.length > 0) {
             if (!projects.includes(parsed.rule.action.targetProject)) {
               const err = new Error(`Target project '${parsed.rule.action.targetProject}' is not valid for this workspace.`) as Error & { status?: number };
@@ -450,7 +435,6 @@ export class AIBackendService {
             }
           }
 
-          // Complete remaining missing fields for a valid AutoRule
           const ruleCandidate = {
             id: `rule_ai_${Date.now()}`,
             isActive: false,
@@ -459,7 +443,6 @@ export class AIBackendService {
             ...parsed.rule
           };
 
-          // Server-side strict Zod Schema validation
           const validationResult = AutoRuleSchema.safeParse(ruleCandidate);
           if (!validationResult.success) {
             throw new Error(`AI generated rule did not meet safety constraints: ${validationResult.error.message}`);

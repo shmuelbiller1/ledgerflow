@@ -16,20 +16,12 @@ import { getAccounts, getDimensionNodes, getTransactions, getWorkspaces, loadInv
 import type { EntityMutation, LedgerPostContext } from './postingCore';
 import { isOpeningBalanceEquity } from '../../lib/openingBalances';
 
-/**
- * The book's currency for a document that names none of its own: the workspace's, or a refusal. A
- * document is never posted into dollars because nobody set the book's currency (CUR-1, #1081).
- */
 function documentBookCurrency(workspace: { currency?: string } | undefined, documentCurrency?: string): string {
   const code = bookCurrencyFrom({ currency: documentCurrency || workspace?.currency });
   if (!code) throw new BookCurrencyMissingError();
   return code;
 }
 
-/**
- * Post standard double-entry journal entries for an invoice.
- * Reverses prior postings instead of deleting them.
- */
 export async function postInvoiceLedger(
   invoiceId: string, 
   invoiceData: Partial<Invoice>, 
@@ -40,7 +32,6 @@ export async function postInvoiceLedger(
 ): Promise<{ cogsPendingReason?: string }> {
   if (!workspaceId || !invoiceId) return {};
 
-  // an invoice spread over months (K-16) keeps its monthly entries: undo the spread before un-posting it
   const unposting = ['draft', 'rejected', 'void', 'cancelled'].includes(String(invoiceData.status || 'pending'));
   if (unposting && invoiceData.revenueSchedule?.id) {
     throw new Error('This invoice is spread over months: undo the spread first (Sales → Undo spread)');
@@ -78,8 +69,6 @@ export async function postInvoiceLedger(
     'Cash & Cash Equivalents'
   );
 
-  // 1. Reversing entries for the standing postings: never one already reversed, and never a
-  // separate-lifecycle bad-debt write-off/recovery entry managed exclusively by badDebtService (A8-013)
   const today = postingToday(context);
   const existingTxs = liveDocumentPostings(
     getTransactions(context),
@@ -94,8 +83,6 @@ export async function postInvoiceLedger(
 
   const status = invoiceData.status || 'pending';
   if (status === 'draft' || status === 'rejected' || status === 'void' || status === 'cancelled') {
-    // If setting to draft, rejected, voided, or cancelled, reversing prior postings (if any) is sufficient
-    // the document itself is saved with them; a new draft has nothing to reverse and is still saved
     if (txsToPost.length > 0 || entityMutation) {
       await postTxsServerApi(txsToPost, workspaceId, entityMutation, context);
     }
@@ -103,7 +90,6 @@ export async function postInvoiceLedger(
   }
 
   const rawAmount = invoiceData.amountCents || 0;
-  // BM-04: minor units of the document's currency → minor units of the books' (¥ has none, KWD three)
   const rate = documentMinorRate(invoiceData, workspaceId, context);
   const amount = roundCents(rawAmount * rate);
   if (amount <= 0) { if (entityMutation) { await postTxsServerApi([], workspaceId, entityMutation, context); } return {}; }
@@ -139,7 +125,6 @@ export async function postInvoiceLedger(
     'Retainage Receivable'
   ) : null;
   
-  // income accounts; Opening Balance Equity only for a customer's opening balance (BA-02)
   const docLines = lineAccounts(invoiceData.items, accounts, revenueAccount, a => isIncomeAccount(a) || isOpeningBalanceEquity(a));
   const accrualLines = TransactionTemplates.buildInvoiceLines({
     invoiceNumber: String(invoiceNum),
@@ -178,8 +163,6 @@ export async function postInvoiceLedger(
   };
   txsToPost.push(inBaseCurrency(accrualTx, workspaceId, context, invoiceData.metadata?.rateUsed as never));
 
-  // 2.2 Deposit received in advance (AF-03): the money was booked to a Customer Deposits liability
-  // when it came in; the invoice moves it against the receivable. Tax stays on the full invoice.
   const depositAmount = roundCents(depositAppliedCents(invoiceData) * rate);
   if (depositAmount > 0) {
     const depositAccount = resolveAccount(
@@ -209,22 +192,12 @@ export async function postInvoiceLedger(
     }, workspaceId, context, invoiceData.metadata?.rateUsed as never));
   }
 
-  // 2.5 Cost of goods sold for lines that sell inventory items (the server moves the stock). Where
-  // deliveries ship the goods (BF-08 step 2) an invoice made from an order books none, unless it
-  // already shipped its goods before the workspace switched (an edit keeps that). An invoice made
-  // from no order has no order to deliver from, so it ships its own goods.
   const fromOrder = Boolean(invoiceData.metadata?.convertedFromEstimateId);
   const shipsGoods = goodsLeaveWith(currentWs) === 'invoice' || !fromOrder || existingTxs.some(t => t.metadata?.type === INVOICE_COGS_TYPE || t.metadata?.type === CONSIGNMENT_COGS_TYPE);
-  // M-21 step 2: the standard each existing sale line was already posted at. Reposting an invoice
-  // reverses its old cost-of-goods entries and rebuilds them; a line whose standard has since changed
-  // must keep the basis it was posted at, or the repost would reprice it and leave Inventory out of step.
   const originalStandards = new Map<string, { itemId: string; cohorts: Array<{ standardCostCents: number; quantity: number }> }>();
   for (const tx of existingTxs) {
     const meta = tx.metadata as { type?: string; cogsForLineId?: string; inventoryItemId?: string; standardCostCents?: number; quantity?: number; standardQty?: number; standards?: Array<{ standardCostCents?: number; quantity?: number }> } | undefined;
     if (meta?.type === INVOICE_COGS_TYPE && typeof meta.cogsForLineId === 'string' && typeof meta.inventoryItemId === 'string') {
-      // the accumulated basis of the line, as recorded by its most recent cost-of-goods entry: the
-      // cohort list when present, or the single standard the entry posted at (the units it applies to
-      // are the split recorded when a later edit added units at the then-current standard)
       const cohorts = Array.isArray(meta.standards)
         ? meta.standards.filter(c => typeof c?.standardCostCents === 'number' && Number.isFinite(c?.quantity) && (c?.quantity as number) > 0)
           .map(c => ({ standardCostCents: c.standardCostCents as number, quantity: c.quantity as number }))
@@ -244,7 +217,6 @@ export async function postInvoiceLedger(
     cogsAccount,
     items: loadedInventory,
     dimensionNodes,
-    // M-21 step 2: a workspace posting at standard relieves the stock at the item's standard
     postAtStandard: Boolean(currentWs?.standardCosting?.enabled),
     originalStandards,
   });
@@ -278,9 +250,7 @@ export async function postInvoiceLedger(
     entityMutation.data = { ...entityMutation.data, metadata: { ...(invoiceData.metadata || {}), cogsPending: Boolean(cogs.pendingReason) } };
   }
 
-  // 3. Transaction 2: Payment Posting (DR Cash, CR A/R)
   if (status === 'paid' || status === 'partially_paid') {
-    // Only what was marked paid on the document itself; payment records and credits post their own entries
     const paidAmtCents = roundCents(cashPostedWithDocumentCents({ ...invoiceData, status }) * rate);
     if (paidAmtCents > 0) {
       const paymentDate = invoiceData.paymentDate || invoiceData.paidAt || today;
@@ -308,14 +278,13 @@ export async function postInvoiceLedger(
           cashAccount,
           offsetAccount: arAccount,
           isReceipt: true,
-          lineAccounts: docLines // DIM-1: the payment carries the invoice lines' labels
+          lineAccounts: docLines
         })
       };
       txsToPost.push(inBaseCurrency(paymentTx, workspaceId, context, invoiceData.metadata?.rateUsed as never));
     }
   }
 
-  // Atomic post via Server API
   await postTxsServerApi(txsToPost, workspaceId, entityMutation, context);
   return { cogsPendingReason: cogs.pendingReason };
 }

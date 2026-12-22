@@ -1,12 +1,3 @@
-/**
- * SBX-2: lets the assistant loop (assistantTurn.ts, written against the Gemini request shape) call
- * an OpenAI-compatible Chat Completions endpoint such as the Arena API. It translates one
- * `generateContent` request into `/chat/completions` and the reply back, including tool calls and
- * token usage, so the same measured loop runs on either provider.
- *
- * The API key is not handled here: the session's network proxy adds `Authorization: Bearer` for the
- * configured host, so `apiKey` is only a placeholder the endpoint never sees from this code.
- */
 import { EXTERNAL_TIMEOUT_MS } from '../utils/externalTimeouts';
 import type { Content, FunctionDeclaration } from '@google/genai';
 import type { ModelClient } from './assistantTurn';
@@ -19,13 +10,11 @@ type ChatMessage =
   | { role: 'tool'; tool_call_id: string; content: string };
 
 interface ChatReply {
-  /** The model the provider actually served; it can differ from the requested name. */
   model?: string;
   choices?: Array<{ message?: { content?: string | null; tool_calls?: Array<{ id: string; function: { name: string; arguments: string } }> } }>;
   usage?: { cost?: unknown; prompt_tokens?: number; completion_tokens?: number; prompt_tokens_details?: { cached_tokens?: number } };
 }
 
-/** Gemini `contents` → OpenAI `messages`. Tool call ids are made from position, which is stable within a turn. */
 export function toChatMessages(systemPrompt: string, contents: Content[]): ChatMessage[] {
   const messages: ChatMessage[] = [{ role: 'system', content: systemPrompt }];
   let callNo = 0;
@@ -43,7 +32,6 @@ export function toChatMessages(systemPrompt: string, contents: Content[]): ChatM
     } else if (responses.length) {
       for (const p of responses) messages.push({ role: 'tool', tool_call_id: pending.shift() ?? `call_${callNo++}`, content: JSON.stringify(p.functionResponse!.response ?? {}) });
     } else if (content.role !== 'model' && parts.some(p => p.inlineData)) {
-      // an image (receipt reading): sent as a data URL part beside the text, never dropped
       messages.push({ role: 'user', content: parts.flatMap((p): ChatPart[] => {
         if (p.inlineData?.data) return [{ type: 'image_url', image_url: { url: `data:${p.inlineData.mimeType ?? 'application/octet-stream'};base64,${p.inlineData.data}` } }];
         return p.text ? [{ type: 'text', text: p.text }] : [];
@@ -62,12 +50,6 @@ export function toChatTools(declarations: FunctionDeclaration[]) {
   } }));
 }
 
-/**
- * The JSON schema as OpenAI-style structured output accepts it: every object says `additionalProperties:
- * false` and lists every property as required, and a property that was optional may be null instead.
- * Gemini takes the schema as written; OpenAI (and Arena, which serves the same models) refuses the whole
- * request with 400 invalid_json_schema, so no receipt could be read there (found 27 Nov 2026).
- */
 export function closedSchema(schema: unknown): unknown {
   if (Array.isArray(schema)) return schema.map(closedSchema);
   if (!schema || typeof schema !== 'object') return schema;
@@ -79,7 +61,6 @@ export function closedSchema(schema: unknown): unknown {
     const properties: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(src.properties as Record<string, unknown>)) {
       const closed = closedSchema(value) as Record<string, unknown>;
-      // an optional field stays optional by being allowed to be null
       properties[key] = required.has(key) || typeof closed.type !== 'string' ? closed : { ...closed, type: [closed.type, 'null'] };
     }
     out.properties = properties;
@@ -89,7 +70,6 @@ export function closedSchema(schema: unknown): unknown {
   return out;
 }
 
-/** usage.cost is USD; absence, strings, negative or non-finite values are never inferred. */
 function reportedCostCents(usd: unknown): number | undefined {
   return typeof usd === 'number' && Number.isFinite(usd) && usd >= 0 && Number.isFinite(usd * 100) ? usd * 100 : undefined;
 }
@@ -103,9 +83,7 @@ export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: stri
       model: req.model,
       messages: toChatMessages(String(config.systemInstruction ?? ''), (req.contents ?? []) as Content[]),
       ...(declarations.length ? { tools: toChatTools(declarations) } : {}),
-      // Gemini's "no function calls" setting: the tools stay (the history refers to them), none may be called
       ...(declarations.length && config.toolConfig?.functionCallingConfig?.mode === 'NONE' ? { tool_choice: 'none' } : {}),
-      // a JSON reply was asked for (receipt reading): the schema when given, else JSON mode
       ...(config.responseMimeType === 'application/json'
         ? { response_format: config.responseJsonSchema ? { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: closedSchema(config.responseJsonSchema) } } : { type: 'json_object' } }
         : {}),
@@ -114,15 +92,11 @@ export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: stri
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${options.apiKey ?? 'injected-by-proxy'}` },
       body: JSON.stringify(body),
-      // Keep both deadlines: the retry budget must cancel the actual HTTP call, while the
-      // transport timeout still bounds direct callers that have no retry budget.
       signal: config.abortSignal
         ? AbortSignal.any([config.abortSignal, AbortSignal.timeout(options.timeoutMs ?? EXTERNAL_TIMEOUT_MS.ai)])
         : AbortSignal.timeout(options.timeoutMs ?? EXTERNAL_TIMEOUT_MS.ai),
     });
     if (!res.ok) {
-      // Some providers attach usage to an unsuccessful response. Only retain the validated cost;
-      // never propagate their error body, which can contain prompts or account information.
       const error = new Error(`Model endpoint answered ${res.status}`) as Error & { providerCostCents?: number };
       try {
         const body = await res.json() as ChatReply;
@@ -139,17 +113,13 @@ export function openAiCompatibleClient(options: { baseUrl: string; apiKey?: stri
       try { args = JSON.parse(c.function.arguments || '{}'); } catch { args = {}; }
       return { name: c.function.name, args };
     });
-    // This endpoint reports usage.cost in USD. Do not infer a cost when it is missing or invalid.
     const usd = reply.usage?.cost;
     const providerCostCents = reportedCostCents(usd);
     return {
       ...(providerCostCents === undefined ? {} : { providerCostCents }),
-      // The revision the provider actually served (it can differ from the requested name). The gateway
-      // records it as `providerRevision`; without it every stored turn lost the resolved model name.
       ...(typeof reply.model === 'string' && reply.model ? { model: reply.model } : {}),
       text: message.content ?? '',
       ...(functionCalls.length ? { functionCalls, candidates: [{ content: { role: 'model', parts: functionCalls.map(functionCall => ({ functionCall })) } }] } : {}),
-      // Preserve absent token fields: the gateway must not turn missing usage into a zero-cost call.
       usageMetadata: { promptTokenCount: reply.usage?.prompt_tokens, candidatesTokenCount: reply.usage?.completion_tokens,
         cachedContentTokenCount: reply.usage?.prompt_tokens_details?.cached_tokens },
     };

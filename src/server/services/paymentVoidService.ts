@@ -1,7 +1,4 @@
 import { BOOK_CURRENCY_MISSING, bookCurrencyFrom } from '../../lib/bookCurrency';
-/**
- * EG-2 step 4: voiding a payment on the server (POST /api/v1/payments/:id/void). Split out of paymentService.
- */
 import { formatTzDate } from '../../lib/calendarDate';
 import { settledStatus } from '../../lib/documentMath';
 import { assertPostingOpen, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
@@ -16,16 +13,9 @@ type StoredEntry = {
   totalAmountCents?: number; lines: Array<Record<string, unknown>>; metadata?: { type?: string; isReversal?: boolean; reversesTxId?: string; reversedTransactionId?: string };
 };
 const REVERSIBLE_TYPES = new Set(['payment-posting', 'standalone-payment', 'payment-application']);
-/** Issued, paid and overdue documents: their status follows what is paid. Any other (draft, void, cancelled, rejected…) stays. */
 const ISSUED_STATUSES = new Set(['sent', 'pending', 'approved', 'unpaid', 'partially_paid', 'paid', 'overdue']);
-/** TransactionSchema: lines.max(100) */
 export const MAX_ENTRY_LINES = 100;
 
-/**
- * Splits an entry's lines into chunks of at most `max` lines that each balance: lines are grouped by their labels
- * (spreadLabels makes each label's slice balance), groups that do not balance on their own are merged into one,
- * and the groups are packed greedily. A balanced group longer than `max` cannot be split and throws.
- */
 export function balancedChunks<L extends { amountCents: number; dimensions?: unknown }>(lines: L[], max: number): L[][] {
   if (lines.length <= max) return [lines];
   const key = (l: L) => JSON.stringify(Object.entries((l.dimensions as Record<string, string> | undefined) || {}).sort(([a], [b]) => a.localeCompare(b)));
@@ -47,17 +37,6 @@ export function balancedChunks<L extends { amountCents: number; dimensions?: unk
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const laterOf = (a: string, b: string) => (a > b ? a : b);
 
-/**
- * EG-2 step 4: void a payment on the server, in one database transaction. Its GL entries (the payment posting,
- * with any realized FX line, and every `payment-application` entry of it) get reversing entries, each dated
- * max(void date, the entry's date); each live payment-ledger row of it gets a `reversal` row through
- * allocationLedger (nothing deleted); each document's amountPaidCents / settledByRecordsCents go down by what
- * this payment put on it and its status is re-derived; the payment is `void` with nothing unapplied.
- * The void date defaults to the payment's date while open, else today (postingCore's reversalDate rule); a
- * void date in a locked period is refused (409). A payment in a bank deposit is refused (409). Voiding a
- * void payment posts nothing and returns the first result (`replayed: true`).
- */
-/** After two days the daily check has had its chance, and a person who looked at the processor may decide. */
 const PAYOUT_HOLD_MS = 48 * 3_600_000;
 function payoutUnanswered(payment: Record<string, unknown>): boolean {
   const transfer = payment.payoutTransfer as { state?: string; lastAttemptAt?: string } | undefined;
@@ -77,10 +56,8 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     const payment = (await tx.get(paymentRef)).data();
     if (!payment || payment.workspaceId !== workspaceId) throw new PaymentApplyError(404, 'Payment not found');
     if (payment.status === 'void') {
-      // a retry: nothing more is posted
       return { ...(payment.voidResult as Record<string, unknown> || { paymentId, transactionIds: [], reversedAllocationIds: [], documents: [] }), replayed: true } as VoidPaymentResult & { replayed: boolean };
     }
-    // Undoing a payout whose transfer may have gone out would open the bill and pay it twice.
     if (payoutUnanswered(payment)) throw new PaymentApplyError(409, 'The bank has not confirmed whether this payout went out. Check the payout again, or void it once the daily check has settled it.');
     if (payment.depositTransactionId) throw new PaymentApplyError(409, 'The payment is in a bank deposit; undo the deposit first');
 
@@ -96,7 +73,6 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       throw new PaymentApplyError(409, err instanceof Error ? err.message : String(err));
     }
 
-    // reads, all before any write: the payment's entries, its rows, its documents
     const entries = (await tx.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.paymentId', '==', paymentId))).docs
       .map(d => ({ ...d.data(), id: d.id }) as StoredEntry);
     const reversedIds = new Set(entries.filter(e => e.metadata?.isReversal || e.metadata?.reversesTxId).map(e => String(e.metadata?.reversesTxId || e.metadata?.reversedTransactionId)));
@@ -117,10 +93,9 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
     for (const [documentId, { documentType, cents }] of perDoc) {
       const ref = db.collection(documentType === 'invoice' ? 'invoices' : 'bills').doc(documentId);
       const doc = (await tx.get(ref)).data();
-      if (!doc || doc.workspaceId !== workspaceId) continue; // a deleted document: nothing to restore
+      if (!doc || doc.workspaceId !== workspaceId) continue;
       const paid = Math.max(0, (Number(doc.amountPaidCents) || 0) - cents);
       const overdue = doc.dueDate && String(doc.dueDate).slice(0, 10) < today;
-      // a document that is not issued (void, draft, cancelled, rejected…) keeps its status: only the settled amounts go
       const status = !ISSUED_STATUSES.has(String(doc.status)) ? String(doc.status)
         : paid > 0 ? settledStatus(doc, paid)
         : overdue ? 'overdue' : documentType === 'invoice' ? 'sent' : 'approved';
@@ -134,12 +109,9 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
 
     const reason = String(input.reason || '').trim().slice(0, 300);
     const { TransactionValidator } = await import('../../kernel/validation/TransactionValidator');
-    // one reversing entry per original, or several balanced chunks of ≤ MAX_ENTRY_LINES lines when it is longer
     const reversals: Array<{ original: StoredEntry; chunks: Array<Record<string, unknown>> }> = [];
     for (const e of toReverse) {
       const description = `Void of payment ${payment.number || paymentId}${reason ? `: ${reason}` : ''}`;
-      // A8-019: negate baseAmountCents alongside amountCents so settleHomeCurrency does not preserve
-      // same-sign home-currency amounts and double Cash/AR on FX payment voids.
       const negated = (e.lines || []).map(l => {
         const rawBase = (l as { baseAmountCents?: unknown }).baseAmountCents;
         return {
@@ -160,7 +132,6 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
         const prepared = await TransactionValidator.validateAndPrepare(
           {
             id: db.collection('transactions').doc().id, workspaceId, uid, date: laterOf(date, String(e.date || date).slice(0, 10)), description,
-            // a reversal is the same money in the same currency: the entry's own, else the book's — never a guess
             currency: (() => { const c = String(e.currency || bookCurrencyFrom(wsData) || ''); if (!c) throw new PaymentApplyError(409, BOOK_CURRENCY_MISSING); return c; })(),
             exchangeRate: e.exchangeRate || 1, status: 'completed', type: 'actual',
             metadata: { paymentId, type: 'payment-reversal', reversesTxId: e.id, isReversal: true, reversesType: e.metadata?.type || null, ...(parts.length > 1 ? { part: i + 1, parts: parts.length } : {}) },
@@ -177,11 +148,9 @@ export async function voidPayment(db: Firestore, input: { workspaceId: string; u
       reversals.push({ original: e, chunks });
     }
 
-    // writes
     const now = new Date().toISOString();
     for (const { original, chunks } of reversals) {
       for (const r of chunks) ledgerCreate(tx, db.collection('transactions').doc(String(r.id)), { ...r, createdAt: now, updatedAt: now });
-      // the original points at its first reversing entry (the others carry reversesTxId and part/parts)
       ledgerMark(tx, db.collection('transactions').doc(String(original.id)), { reversalEventId: chunks[0].id, updatedAt: now });
     }
     const reversalOf = new Map(reversals.map(r => [String(r.original.id), String(r.chunks[0].id)]));

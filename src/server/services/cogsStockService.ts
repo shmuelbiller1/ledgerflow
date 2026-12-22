@@ -11,24 +11,6 @@ import type { StockMove } from '../../lib/stockMoves';
 import { stockMovesReady, writeStockMoves, type NewStockMove } from './stockMoveService';
 import { REPOST_COGS_TYPE } from './repostMarker';
 
-/**
- * Stock follows the ledger: a cost-of-goods-sold entry for an invoice line (metadata.type
- * 'invoice-cogs-auto') lowers the item's quantity on hand, and reversing that entry raises it
- * back. The stock change is written in the same database transaction as the ledger entries,
- * so the two can't drift apart. A ledger entry can be reversed only once. Selling more than is on
- * hand is recorded with a warning, unless an owner turned on "Refuse sales beyond stock"
- * (`refuseNegativeStock` on the workspace, W-06: stockPolicyService.ts); then it is refused and
- * nothing is written. Putting stock back (a reversal) is never refused.
- *
- * J-08: a bill's entry may carry its item lines (`metadata.stockIn`): the units come in at the value
- * the line posted to Inventory, and the item's average cost moves with them; reversing the entry
- * takes them out again.
- *
- * BF-08 step 2: in a workspace where stock leaves with deliveries (`goodsLeaveWith: 'delivery'`), a
- * delivery's cost entry ('delivery-cogs-auto', deliveryService.ts) lowers stock the same way, and the
- * cost entry of an invoice made from an order is refused: the goods leave once, with the delivery.
- * An invoice made from no order has no order to deliver from, so it ships its own goods (Q: BF-08).
- */
 
 export class LedgerPostingError extends Error {
   constructor(readonly status: number, message: string) {
@@ -45,48 +27,30 @@ interface LedgerEntry {
   metadata?: Record<string, unknown>;
 }
 
-/** One entry's effect on one item, in the order of the request (W-02 records each as a stock move). */
 interface PendingMove {
   itemId: string;
   quantity: number;
   kind: 'sale' | 'sale-reversal' | 'return' | 'return-reversal' | 'purchase' | 'purchase-reversal' | 'purchase-return' | 'purchase-return-reversal';
   entry: LedgerEntry;
   valueCents: number;
-  /** M-21 step 2: a receipt's actual cost, beside the standard value it posted at */
   actualValueCents?: number;
   location?: string;
-  /** DIM-2 phase 2: the document line the units came in on or went back from, and the entry that names them */
   line?: number;
   source?: LedgerEntry;
 }
 
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
 
-/**
- * INV-02: the moving average is carried at full precision, not rounded to whole cents on the item, so
- * that a sale of a fractionally-priced lot takes the whole lot's value out of inventory. The stored
- * unit cost is still rounded to cents for display; the exact figure lives in `unitCostMicroCents`
- * (unit cost in millionths of a cent), falling back to the rounded value when it is absent.
- */
 export function unitCostMicroCentsOf(item: { unitCostCents?: unknown; unitCostMicroCents?: unknown } | null | undefined): number {
   const exact = item?.unitCostMicroCents;
   const cents = Math.round(Number(item?.unitCostCents) || 0);
   if (typeof exact === 'number' && Number.isFinite(exact)) {
-    // INV-02 P1: a revaluation that updated unitCostCents without syncing unitCostMicroCents
-    // leaves the stored micro-cent figure stale. Detect the inconsistency and prefer the
-    // rounded cent value the revaluation wrote, rather than the stale micro-cent figure.
     if (Math.round(exact / 1_000_000) !== cents) return cents * 1_000_000;
     return exact;
   }
   return cents * 1_000_000;
 }
 
-/**
- * The moving-average cost after units come in (or go back) at a value: what was on hand (never below zero) at the old
- * cost plus the value, over what is on hand after. Shared by the posting (below) and the EG-1 repost replay
- * (repostService.ts), so a replay with nothing backdated finds the very same figures.
- * INV-02: the stored figure is kept at micro-cent precision rather than rounded to whole cents.
- */
 export function movingAverageCents(before: number, costCents: number, valueCents: number, after: number): number {
   return Math.round((Math.max(0, before) * costCents + valueCents) / after);
 }
@@ -102,7 +66,6 @@ function cogsMove(tx: { metadata?: Record<string, unknown> }): { itemId: string;
   return { itemId, quantity };
 }
 
-/** Goods a customer sent back (BF-06, src/lib/salesReturns.ts): the units come back into stock. */
 function returnMove(tx: { metadata?: Record<string, unknown> }): { itemId: string; quantity: number; invoiceId: string; lineId: string } | null {
   const meta = tx.metadata;
   if (meta?.type !== SALES_RETURN_TYPE) return null;
@@ -113,15 +76,6 @@ function returnMove(tx: { metadata?: Record<string, unknown> }): { itemId: strin
   return { itemId: meta.inventoryItemId, quantity, invoiceId: meta.invoiceId, lineId: meta.returnForLineId };
 }
 
-/**
- * J-08: the item lines of a bill (`metadata.stockIn` on its entry, src/lib/billStock.ts): each brings
- * units in at the value its line posted to Inventory.
- */
-/**
- * M-21 step 2: the actual cost, kept beside the standard value the books posted it at. Emitted only
- * when the value is a safe, non-negative whole number of cents; `negated` flips the sign for the
- * moves that undo a receipt or a return.
- */
 function actualValueField(value: unknown, negated = false): { actualValueCents: number } | Record<string, never> {
   const cents = Number(value);
   if (!Number.isSafeInteger(cents) || cents < 0) return {};
@@ -141,7 +95,6 @@ function billStockIn(tx: LedgerEntry): Array<{ itemId: string; quantity: number;
     if (typeof l.itemId !== 'string' || !l.itemId || !Number.isFinite(quantity) || quantity <= 0 || !Number.isSafeInteger(valueCents) || valueCents < 0) {
       throw new LedgerPostingError(400, 'Each item line of a bill needs the item, a positive quantity and its value in whole cents.');
     }
-    // DIM-2 phase 2: the bill's own line (src/lib/billStock.ts keeps its index), when it is a whole number
     return {
       itemId: l.itemId, quantity, valueCents,
       ...actualValueField(l.actualValueCents),
@@ -150,10 +103,6 @@ function billStockIn(tx: LedgerEntry): Array<{ itemId: string; quantity: number;
   });
 }
 
-/**
- * BF-07: the stock a vendor credit sends back (`metadata.stockOut` on its entry, src/lib/vendorReturns.ts):
- * each takes units out at the value its line took off Inventory.
- */
 function vendorReturnOut(tx: LedgerEntry): Array<{ itemId: string; quantity: number; valueCents: number; actualValueCents?: number; line?: number }> {
   const lines = tx.metadata?.stockOut;
   if (lines === undefined) return [];
@@ -167,17 +116,10 @@ function vendorReturnOut(tx: LedgerEntry): Array<{ itemId: string; quantity: num
     if (typeof l.itemId !== 'string' || !l.itemId || !Number.isFinite(quantity) || quantity <= 0 || !Number.isSafeInteger(valueCents) || valueCents < 0) {
       throw new LedgerPostingError(400, 'Each line sent back to a vendor needs the item, a positive quantity and its value in whole cents.');
     }
-    // DIM-2 phase 2: the line of the bill the units go back from
     return { itemId: l.itemId, quantity, valueCents, ...actualValueField(l.actualValueCents), ...(Number.isSafeInteger(l.billLine) && Number(l.billLine) >= 0 ? { line: Number(l.billLine) } : {}) };
   });
 }
 
-/**
- * DIM-2 phase 2 (GitHub #132): where stock came from, kept with the move when it is received. A bill's units keep the
- * bill line they came in on and the vendor; units sent back keep the line of the bill they go back from
- * (`returnsFromBillId`) and the vendor. A reversal keeps its original's. Nothing is inferred: what the entry does not
- * name is left out.
- */
 function sourceOf(p: PendingMove): { documentLine?: number; vendorId?: string; sourceBillId?: string } & ReturnType<typeof destinationOf> {
   if (!p.kind.startsWith('purchase')) return destinationOf(p);
   const meta = { ...(p.source?.metadata || {}), ...(p.entry.metadata || {}) } as Record<string, unknown>;
@@ -186,12 +128,6 @@ function sourceOf(p: PendingMove): { documentLine?: number; vendorId?: string; s
   return { ...(p.line !== undefined ? { documentLine: p.line } : {}), ...(vendorId ? { vendorId } : {}), ...(fromBill ? { sourceBillId: fromBill } : {}) };
 }
 
-/**
- * DIM-2 phase 3: where sold units went, kept with the move: the customer, the invoice line (or the order line of a
- * delivery) and the sold line's labels (project, property, … — its location is already `locationId`). A return keeps
- * the customer and the invoice line it came back against; a reversal keeps its original's. Only what the entry (or
- * its original) names is kept.
- */
 function destinationOf(p: PendingMove): { customerId?: string; documentLineId?: string; documentLine?: number; labels?: Record<string, string> } {
   const original = p.source || p.entry;
   const meta = { ...(original.metadata || {}), ...(p.entry.metadata || {}) } as Record<string, unknown>;
@@ -199,7 +135,6 @@ function destinationOf(p: PendingMove): { customerId?: string; documentLineId?: 
   const customerId = text(meta.customerId);
   const documentLineId = text(meta.cogsForLineId) || text(meta.returnForLineId);
   const orderLine = Number.isSafeInteger(meta.orderLine) && Number(meta.orderLine) >= 0 ? Number(meta.orderLine) : undefined;
-  // the labels the sold line carried, on the original entry's cost (or returned-cost) line
   const labelled = ((original as { lines?: Array<{ dimensions?: Record<string, unknown> }> }).lines || []).find(l => l.dimensions && Object.keys(l.dimensions).length);
   const labels = Object.fromEntries(Object.entries(labelled?.dimensions || {}).filter(([k, v]) => k !== 'location' && typeof v === 'string' && v));
   return {
@@ -208,13 +143,11 @@ function destinationOf(p: PendingMove): { customerId?: string; documentLineId?: 
   };
 }
 
-/** What an entry does to stock: a sale takes units out, a return brings them back. */
 function stockEffect(tx: LedgerEntry): { itemId: string; quantity: number; kind: 'sale' | 'return' } | null {
   const sale = cogsMove(tx);
   if (sale) return { itemId: sale.itemId, quantity: -sale.quantity, kind: 'sale' };
   const back = returnMove(tx);
   if (back) return { itemId: back.itemId, quantity: back.quantity, kind: 'return' };
-  // BF-08: goods that came back after a delivery
   const meta = tx.metadata;
   if (meta?.type !== DELIVERY_RETURN_TYPE) return null;
   const quantity = Number(meta.quantity);
@@ -225,27 +158,15 @@ function stockEffect(tx: LedgerEntry): { itemId: string; quantity: number; kind:
 }
 
 export interface PreparedStockMoves {
-  /** Queue the stock writes on the transaction (call after all reads). */
   apply: () => void;
-  /** Human-readable notes, e.g. stock below zero. */
   warnings: string[];
 }
 
-/**
- * Reads what the entries need and checks the reversal rules. Call inside the posting's
- * database transaction, before any write.
- */
-/**
- * BF-06: a line of an invoice can't take back more than was sold on it. Counts the returns in force
- * after this request (stored ones, this request's new ones, less those this request reverses) against
- * the line's sale in force.
- */
 async function checkReturns(db: Firestore, t: DbTransaction, workspaceId: string, entries: LedgerEntry[]): Promise<void> {
   const invoices = new Set(entries.map(e => returnMove(e)?.invoiceId).filter((x): x is string => Boolean(x)));
   for (const invoiceId of invoices) {
     const stored = (await t.get(db.collection('transactions').where('workspaceId', '==', workspaceId).where('metadata.invoiceId', '==', invoiceId))).docs
       .map(d => ({ ...d.data(), id: d.id }) as Transaction);
-    // the reversals of those entries need not name the invoice (a voided credit note's names only the note)
     const storedIds = stored.map(e => e.id);
     const reversals: Transaction[] = [];
     for (let i = 0; i < storedIds.length; i += 200) {
@@ -271,20 +192,15 @@ export async function prepareStockMoves(
   t: DbTransaction,
   workspaceId: string,
   entries: LedgerEntry[],
-  /** the invoice this request saves, and whether it was made from an order (its stored copy may not exist yet) */
   saving?: { invoiceId: string; fromOrder: boolean },
 ): Promise<PreparedStockMoves> {
   await stockMovesReady(db, t);
   const deltas = new Map<string, number>();
   const add = (itemId: string, delta: number) => deltas.set(itemId, round6((deltas.get(itemId) || 0) + delta));
   const pending: PendingMove[] = [];
-  // the reversal entry of each target in this request (its stock move belongs to it)
   const reversalOf = new Map(entries.filter(e => typeof e.metadata?.reversesTxId === 'string').map(e => [String(e.metadata!.reversesTxId), e]));
-  // invoices whose earlier cost entry this request reverses (an edit keeps how that invoice ships)
   const reshipped = new Set<string>();
-  // EG-1 review: repost corrections undone with the entry they correct (a document edited or voided)
   const repostUndo: Array<{ entry: LedgerEntry; original: LedgerEntry }> = [];
-  // BF-05 phase 2: supplier-owned consignment sales & their reversals (never touch owned InventoryItem.quantityAtHand)
   const consignedPending: Array<{
     itemId: string;
     quantity: number;
@@ -330,12 +246,10 @@ export async function prepareStockMoves(
       return;
     }
     if (original.metadata?.type === INVOICE_COGS_TYPE) reshipped.add(String(original.metadata.invoiceId));
-    // J-08: a bill's item lines go back out with it
     for (const line of billStockIn(original)) {
       add(line.itemId, -line.quantity);
       pending.push({ itemId: line.itemId, quantity: -line.quantity, kind: 'purchase-reversal', entry: reversalOf.get(target) || original, valueCents: -line.valueCents, ...actualValueField(line.actualValueCents, true), location: original.metadata?.locationId as string | undefined, line: line.line, source: original });
     }
-    // BF-07: stock sent back to a vendor comes back in when the credit is undone
     for (const line of vendorReturnOut(original)) {
       add(line.itemId, line.quantity);
       pending.push({ itemId: line.itemId, quantity: line.quantity, kind: 'purchase-return-reversal', entry: reversalOf.get(target) || original, valueCents: line.valueCents, ...actualValueField(line.actualValueCents), location: original.metadata?.locationId as string | undefined, line: line.line, source: original });
@@ -367,7 +281,6 @@ export async function prepareStockMoves(
   }
   await checkReturns(db, t, workspaceId, entries);
 
-  // Reversals: each target once, in this workspace, not reversed before.
   const targets: string[] = [];
   for (const tx of entries) {
     const target = tx.metadata?.reversesTxId;
@@ -377,8 +290,6 @@ export async function prepareStockMoves(
     targets.push(target);
   }
   if (targets.length > 0) {
-    // an entry posted together with its own reversal (R-05: an accrual reversing next month) is in this
-    // request, not in the database yet; its stock move comes back the same way
     const inRequest = new Map(entries.filter(e => e.id).map(e => [String(e.id), e]));
     for (const target of targets.filter(id => inRequest.has(id))) putBack(target, inRequest.get(target)!);
     const stored = targets.filter(id => !inRequest.has(id));
@@ -399,7 +310,6 @@ export async function prepareStockMoves(
     }
   }
 
-  // a repost correction is undone only together with the entry it corrects, and its stock value goes with it
   for (const u of repostUndo) {
     if (!targets.includes(String(u.original.metadata?.correctsTxId || ''))) {
       throw new LedgerPostingError(409, `Entry ${u.original.id} corrects the cost of ${String(u.original.metadata?.itemName || 'an item')} after a backdated change; it is undone only with the entry it corrects (edit or void that document).`);
@@ -416,9 +326,6 @@ export async function prepareStockMoves(
   const workspace = invoiceSale || itemIds.some(id => (deltas.get(id) || 0) < 0)
     ? (await t.get(db.collection('workspaces').doc(workspaceId))).data()
     : undefined;
-  // BF-08 step 2: where deliveries ship the goods, a new invoice made from an order moves no stock
-  // (an invoice that already shipped its goods, before the switch, keeps doing so when it is edited).
-  // An invoice from no order ships its own goods; one that cannot be read is refused, as before.
   if (invoiceSale && goodsLeaveWith(workspace) === 'delivery') {
     for (const invoiceId of sellingInvoices) {
       let fromOrder: boolean | undefined;
@@ -432,7 +339,6 @@ export async function prepareStockMoves(
       }
     }
   }
-  // W-06: selling below zero is allowed with a warning, unless an owner chose to refuse it
   const refuseBelowZero = itemIds.some(id => (deltas.get(id) || 0) < 0) && workspace?.refuseNegativeStock === true;
   if (itemIds.length > 0) {
     const items = await t.getAll(...itemIds.map(id => db.collection('inventory').doc(id)));
@@ -450,20 +356,14 @@ export async function prepareStockMoves(
         throw new LedgerPostingError(409, `Only ${Math.max(0, current)} of ${item.name || snap.id} in stock, and this needs ${-delta}. Record the stock received first (Inventory → Adjust stock); an owner can allow selling below zero on Inventory.`);
       }
       if (quantityAtHand < 0) warnings.push(`Stock of ${item.name || snap.id} is now ${quantityAtHand} (below zero).`);
-      // W-02: each entry's change, in order, from the quantity before
       let before = current;
-      // J-08: what is bought (or a purchase undone) moves the weighted average cost of what is on hand
       let cost = unitCostMicroCentsOf(item);
       let costChanged = false;
-      // a bill edited in this request: its old units go out before its new ones come in
       const mine = pending.filter(x => x.itemId === snap.id);
       const undoFirst = (k: string) => k === 'purchase-reversal' || k === 'purchase-return-reversal';
       for (const p of [...mine.filter(x => undoFirst(x.kind)), ...mine.filter(x => !undoFirst(x.kind))]) {
         const after = round6(before + p.quantity);
-        // what is bought or sent back (or either undone) moves the average cost by its own value; under
-        // standard-cost posting the receipt carries its actual cost, and the average keeps the actual basis
         if (['purchase', 'purchase-reversal', 'purchase-return', 'purchase-return-reversal'].includes(p.kind) && after > 0) {
-          // INV-02: the average runs in micro-cents, so the value comes in at the same scale
           cost = movingAverageCents(before, cost, (p.actualValueCents ?? p.valueCents) * 1_000_000, after);
           costChanged = true;
         }
@@ -483,7 +383,6 @@ export async function prepareStockMoves(
           unitCostCents: Math.round(Math.abs(p.valueCents) / Math.abs(p.quantity)), valueCents: p.valueCents,
           ...(p.actualValueCents !== undefined ? { actualValueCents: p.actualValueCents } : {}),
           transactionId: p.entry.id, ...document,
-          // W-01: where the units left from or came back to (a reversal is where its original was)
           ...(typeof p.location === 'string' && p.location ? { locationId: p.location } : {}),
           ...sourceOf(p),
           uid: String(p.entry.uid || ''),
@@ -495,10 +394,6 @@ export async function prepareStockMoves(
   }
 
   if (consignedPending.length > 0) {
-    // A saved location mark is not continuing authority to accrue a new
-    // liability to its supplier. Resolve the live parent in this transaction,
-    // just as receive/return does. Historical reversals use their recorded
-    // ownership so a deleted supplier cannot trap an already-posted sale.
     const saleVendorIds = [...new Set(consignedPending.filter(c => c.kind === 'sale').map(c => c.vendorId))];
     if (saleVendorIds.length > 0) {
       const suppliers = await t.getAll(...saleVendorIds.map(id => db.collection('vendors').doc(id)));

@@ -1,28 +1,16 @@
-/**
- * A-18 (tracker CC-04): recurring estimates. An estimate can be set to repeat monthly, quarterly or
- * yearly; the daily job copies it as a **new draft estimate** with the next number and the next
- * date, and nothing is sent and nothing is posted — a person reviews the draft and sends it.
- *
- * The same schedule shape as recurring bills (`recurringBills.ts`) so the job reads every repeating
- * document the same way; the invoice/estimate numbering itself stays with the calling service
- * (src/services/documentNumbers.ts). Pure.
- */
 import type { Estimate, RecurringTransaction } from '../types';
 import { calculateNextOccurrence } from './recurringEngine';
 import { getLocalDateISO } from './calendarDate';
 
 const DAY_MS = 86_400_000;
-/** An estimate may repeat monthly, quarterly or yearly (not daily or weekly). */
 export const ESTIMATE_FREQUENCIES: Array<RecurringTransaction['frequency']> = ['monthly', 'quarterly', 'yearly'];
 
-/** The days an estimate stays valid; when it has none, 30. */
 export function estimateValidityDays(estimate: Partial<Estimate>): number {
   if (!estimate.date || !estimate.expiryDate) return 30;
   const days = Math.round((Date.parse(`${String(estimate.expiryDate).slice(0, 10)}T00:00:00Z`) - Date.parse(`${String(estimate.date).slice(0, 10)}T00:00:00Z`)) / DAY_MS);
   return days > 0 ? days : 30;
 }
 
-/** Why an estimate cannot repeat, in plain words, or null when it can. */
 export function recurringEstimateProblem(schedule: { frequency?: string; customerId?: string; lines?: unknown[] }): string | null {
   if (!schedule.customerId) return 'A recurring estimate needs a customer.';
   if (Array.isArray(schedule.lines) && schedule.lines.length === 0) return 'An estimate with no lines cannot repeat.';
@@ -32,15 +20,9 @@ export function recurringEstimateProblem(schedule: { frequency?: string; custome
   return null;
 }
 
-/**
- * The schedule saved when an estimate is set to repeat: like a recurring bill, everything the next
- * draft needs is copied here (the customer, lines and currency), and the number, dates, status and
- * any signing are left out — each copy gets its own when it is made.
- */
 export function recurringEstimateSchedule(estimate: Partial<Estimate>, frequency: RecurringTransaction['frequency'], today: string = getLocalDateISO()) {
   const start = (estimate.date || today).slice(0, 10);
   const anchorDay = Number(start.split('-')[2]) || 1;
-  // an old estimate starts repeating from now: no draft for every date already gone by
   let nextOccurrence = calculateNextOccurrence(start, frequency, anchorDay);
   for (let steps = 0; steps < 1000 && nextOccurrence <= today.slice(0, 10); steps += 1) nextOccurrence = calculateNextOccurrence(nextOccurrence, frequency, anchorDay);
   const validityDays = estimateValidityDays(estimate);
@@ -63,18 +45,12 @@ export function recurringEstimateSchedule(estimate: Partial<Estimate>, frequency
   };
 }
 
-/** One occurrence a schedule owes: the date to make the draft for and where the schedule goes next. */
 export interface EstimateOccurrence {
   scheduleId: string;
   dueDate: string;
   nextOccurrence: string;
 }
 
-/**
- * The drafts a set of schedules owes as of `today`, oldest first. A schedule that was not run for a
- * while owes one draft per missed occurrence (never more than 60 at a time), and every returned
- * occurrence carries the schedule's next date after it.
- */
 export function estimateDraftsDue(
   schedules: Array<Pick<RecurringTransaction, 'id' | 'isActive' | 'nextOccurrence' | 'frequency' | 'anchorDay' | 'status'>>,
   today: string,
@@ -94,10 +70,6 @@ export function estimateDraftsDue(
   return due.sort((a, b) => (a.dueDate === b.dueDate ? a.scheduleId.localeCompare(b.scheduleId) : a.dueDate.localeCompare(b.dueDate)));
 }
 
-/**
- * The new draft: a fresh id and number, the due date, the customer's lines and prices, and nothing
- * that could send it or link it to a signature — it is a draft a person reviews.
- */
 export function nextEstimateDraft(
   estimate: Partial<Estimate>,
   copy: { id: string; number: string; date: string },
@@ -115,7 +87,6 @@ export function nextEstimateDraft(
     date,
     expiryDate: expiry,
     status: 'draft',
-    // each copy bills its own milestones: none is invoiced yet
     ...(Array.isArray(estimate.milestones) ? { milestones: estimate.milestones.map(({ invoicedAt: _done, ...m }) => m) } : {}),
     signature: undefined,
     convertedInvoiceId: undefined,

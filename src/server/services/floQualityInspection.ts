@@ -1,25 +1,9 @@
-/**
- * FLO-Q (#1456): the content-free inspection helpers the quality service hands to its callers.
- *
- * Everything here formats, masks or reads: the developer-facing execution view, the report's technical
- * summary, the books the cleaner may use (in memory, from the turn's own tool results) and the short
- * server audit line. Nothing writes a quality record and nothing calls back into floQualityService.
- */
 import type { Firestore } from '../db/firestore';
 import { writeServerAuditLog } from './auditLogService';
 import { maskId } from '../../lib/floQuality/access';
 import type { BookRecords } from '../../lib/floQuality/cleaner';
 import type { FloExecutionRecord } from '../../lib/floQuality/types';
 
-/**
- * The masked ids shown on the developer pages.
- *
- * The record is rebuilt field by field, never spread: a standard page may show *metadata only*. Cleaned
- * diagnostics (`diagnostics.text` holds the customer's own question, answer and earlier messages) are
- * reduced to their audit facts here and revealed only by `readFloContent`, behind an emergency grant and
- * its access-log line. A new field added to `FloExecutionRecord` shows up on the page only once it is
- * listed below, so a text field can never leak by accident.
- */
 export function maskExecutionForDeveloper(record: FloExecutionRecord): Record<string, unknown> {
   const diagnostics = record.diagnostics;
   return {
@@ -51,7 +35,6 @@ export function maskExecutionForDeveloper(record: FloExecutionRecord): Record<st
     refusals: record.refusals ?? [],
     consent: record.consent,
     retention: record.retention,
-    // That cleaned diagnostics exist, how many placeholders and when they expire — never their text.
     diagnostics: diagnostics
       ? {
         level: diagnostics.level,
@@ -65,7 +48,6 @@ export function maskExecutionForDeveloper(record: FloExecutionRecord): Record<st
   };
 }
 
-/** Collect record names, document numbers and amounts from tool results so the cleaner can use the books first. */
 export function bookRecordsFromToolResults(results: readonly unknown[]): { books: BookRecords; amountCents: number[] } {
   const customers = new Set<string>();
   const vendors = new Set<string>();
@@ -110,7 +92,6 @@ export function bookRecordsFromToolResults(results: readonly unknown[]): { books
   };
 }
 
-/** A short, content-free line for a server audit entry (the access log carries the full access trail). */
 export async function auditFloAccess(db: Firestore, input: { actorUid: string; actorEmail: string; action: string; workspaceId: string; details: string }): Promise<void> {
   await writeServerAuditLog({
     workspaceId: input.workspaceId, uid: input.actorUid, email: input.actorEmail, action: input.action,

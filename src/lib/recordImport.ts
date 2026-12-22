@@ -2,14 +2,6 @@ import { currencyDigits } from './currencyMinorUnits';
 import { normalizeSearchText } from './textNormalization';
 import { unguardCsvCell } from './csv';
 import { isEmailShape } from './textShape';
-/**
- * Bulk import of records from a spreadsheet (K-01): customers, vendors, items and accounts.
- * One set of rules used by the import screen (preview with per-row problems) and by the server
- * (which checks every row again and saves all of them in one database transaction, or none).
- *
- * Flow: CSV rows → guessMapping (columns by header name) → applyMapping (field → raw text per
- * row) → prepareImport (checked, typed document fields per row, or the row's problems).
- */
 
 export const IMPORT_KINDS = ['customers', 'vendors', 'items', 'accounts'] as const;
 export type ImportKind = typeof IMPORT_KINDS[number];
@@ -22,19 +14,16 @@ export interface ImportField {
   label: string;
   type: FieldType;
   required?: boolean;
-  /** Header names that map to this field (compared without case, spaces or punctuation). */
   aliases: string[];
 }
 
 export interface ImportKindDefinition {
   id: ImportKind;
   label: string;
-  /** Database collection the records go to. */
   collection: 'customers' | 'vendors' | 'inventory' | 'chartAccounts';
   fields: ImportField[];
 }
 
-// Spreadsheet data may use Hebrew headings; UI labels and enum choices stay English.
 const HEBREW_HEADERS: Record<string, string[]> = {
   name: ['שם', 'שם לקוח', 'שם ספק', 'שם חברה', 'שם פריט', 'שם מוצר', 'שם חשבון'],
   email: ['דואל', 'דואר אלקטרוני', 'אימייל'], phone: ['טלפון', 'נייד'],
@@ -117,12 +106,9 @@ export const IMPORT_DEFINITIONS: Record<ImportKind, ImportKindDefinition> = {
   },
 };
 
-// ----- reading values -----
 
 const normalizeHeader = (h: string) => normalizeSearchText(h).replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 
-/** Money text → integer cents, or null when it isn't a number. "1,234.50", "$12", "(5.00)",
- *  "1.234,50" and "12,5" are read the usual way; "1,250" is one thousand two hundred fifty. */
 export function parseMoneyCents(raw: string, currency?: string): number | null {
   let s = raw.trim().replace(/\s/g, '');
   if (!s) return null;
@@ -159,7 +145,6 @@ export function parseMoneyCents(raw: string, currency?: string): number | null {
 
 type AccountTypeResult = { type: string; category?: string; subtype?: string };
 const ACCOUNT_TYPE_RULES: Array<[RegExp, AccountTypeResult]> = [
-  // CE-09 / BK-03: Wave's and Xero's own names, before the general words they contain
   [/expected payments from customers/, { type: 'asset', category: 'Accounts Receivable' }],
   [/expected payments to vendors/, { type: 'liability', category: 'Accounts Payable' }],
   [/customer prepayments|sales tax|due for payroll|due to you/, { type: 'liability' }],
@@ -184,8 +169,6 @@ const ACCOUNT_TYPE_RULES: Array<[RegExp, AccountTypeResult]> = [
   [/expense|overhead/, { type: 'expense' }],
 ];
 
-/** "Bank", "Accounts receivable (A/R)", "Other Current Liability", "Cost of Goods Sold", … →
- *  the account type (and the category that makes resolveAccountRole find its role). */
 export function parseAccountType(raw: string): AccountTypeResult | null {
   const s = raw.trim().toLowerCase();
   if (!s) return null;
@@ -193,11 +176,8 @@ export function parseAccountType(raw: string): AccountTypeResult | null {
   return null;
 }
 
-// ----- mapping columns -----
 
-/** Field key → column position (-1 = not in the file). */
 export type FieldMapping = Record<string, number>;
-/** Field key → the cell text of one row. */
 export type ImportRow = Record<string, string>;
 
 export function guessMapping(kind: ImportKind, header: string[]): FieldMapping {
@@ -213,11 +193,6 @@ export function guessMapping(kind: ImportKind, header: string[]): FieldMapping {
   return mapping;
 }
 
-/**
- * `csvGuarded`: the rows come from a plain spreadsheet/CSV file, which may be this app's own export. Its
- * formula guard (a leading apostrophe before `=`, `+`, `-`, `@`) is removed so the exported value comes back
- * (J-1). Never set it for other sources (vCard, IIF, another product's format): there an apostrophe is data.
- */
 export function applyMapping(kind: ImportKind, dataRows: string[][], mapping: FieldMapping, options: { csvGuarded?: boolean } = {}): ImportRow[] {
   const fields = IMPORT_DEFINITIONS[kind].fields;
   return dataRows.map(cells => {
@@ -230,10 +205,8 @@ export function applyMapping(kind: ImportKind, dataRows: string[][], mapping: Fi
   });
 }
 
-// ----- checking rows -----
 
 export interface ImportIssue {
-  /** Spreadsheet row number (the header is row 1). */
   row: number;
   field?: string;
   message: string;
@@ -244,7 +217,6 @@ export type ImportValue = string | number | boolean;
 export interface PreparedRecord {
   row: number;
   data: Record<string, ImportValue>;
-  /** Identity used to find duplicates ("name:acme", "sku:a-1", "code:1000"). */
   keys: string[];
   label: string;
 }
@@ -254,7 +226,6 @@ export interface PreparedImport {
   errors: ImportIssue[];
 }
 
-/** Collapses spaces (keeping line breaks in long text) and drops control characters. */
 const clean = (s: string, max: number, keepLines = false) =>
   Array.from(keepLines ? s.replace(/[^\S\n]+/g, ' ') : s.replace(/\s+/g, ' '))
     .filter(ch => ch === '\n' || (ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127))
@@ -262,7 +233,6 @@ const clean = (s: string, max: number, keepLines = false) =>
 
 const identity = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 
-/** Keys that make two records "the same" (a duplicate) for one kind. */
 export function identityKeys(kind: ImportKind, data: Record<string, unknown>): string[] {
   const name = identity(String(data.name ?? ''));
   if (kind === 'items') return data.sku ? [`sku:${identity(String(data.sku))}`] : [`name:${name}`];
@@ -270,15 +240,8 @@ export function identityKeys(kind: ImportKind, data: Record<string, unknown>): s
   return [`name:${name}`];
 }
 
-/** J-3: what an imported customer or vendor can match an existing one on. */
 export type ContactMatchField = 'name' | 'email' | 'taxId';
 
-/**
- * J-3: the keys a customer or vendor is "already there" by — the same name (as identityKeys), the same email
- * (letter case and spaces ignored) or the same tax number (spaces, dots, dashes and slashes ignored, so
- * "51-512 345/6" is 515123456). An empty value matches nothing; a stored contact's tax number may be under
- * taxId, taxNumber or vatNumber.
- */
 export function contactMatchKeys(data: Record<string, unknown>): Array<{ field: ContactMatchField; key: string }> {
   const out: Array<{ field: ContactMatchField; key: string }> = [];
   const name = identity(String(data.name ?? ''));
@@ -296,8 +259,6 @@ function readValue(field: ImportField, raw: string, currency?: string): { value?
     case 'text': return { value: clean(text, 200) };
     case 'longText': return { value: clean(text, 2000, true) };
     case 'email':
-      // Validate the trimmed view, but preserve the imported email value. E-37 cleanup is an
-      // explicit user choice; this shared reader must not lowercase/trim email behind the preview.
       return isEmailShape(text) && raw.length <= 200 ? { value: raw } : { error: `"${text}" is not an email address` };
     case 'money': {
       const cents = parseMoneyCents(text, currency);
@@ -346,10 +307,6 @@ const DEFAULTS: Record<ImportKind, Record<string, ImportValue>> = {
   accounts: {},
 };
 
-/**
- * Checks and converts every row. Rows with problems are listed in `errors` (all of them, so the
- * whole file can be fixed at once); two rows that are the same record are an error too.
- */
 export function prepareImport(kind: ImportKind, rows: ImportRow[], firstRowNumber = 2, currency?: string): PreparedImport {
   const definition = IMPORT_DEFINITIONS[kind];
   const records: PreparedRecord[] = [];
@@ -375,7 +332,6 @@ export function prepareImport(kind: ImportKind, rows: ImportRow[], firstRowNumbe
         errors.push({ row, field: field.key, message: `${field.label}: ${error}` });
         rowOk = false;
       } else if (field.required && (value === undefined || value === '')) {
-        // PREV-6: a cell of only control characters is empty once cleaned
         errors.push({ row, field: field.key, message: `${field.label} is missing` });
         rowOk = false;
       } else if (value !== undefined && value !== '') {
@@ -383,7 +339,6 @@ export function prepareImport(kind: ImportKind, rows: ImportRow[], firstRowNumbe
         Object.assign(implied, extra);
       }
     }
-    // A category or subtype in its own column wins over the one implied by the account type.
     for (const [key, value] of Object.entries(implied)) if (data[key] === undefined) data[key] = value;
     if (!rowOk) return;
 
@@ -399,7 +354,6 @@ export function prepareImport(kind: ImportKind, rows: ImportRow[], firstRowNumbe
   return { records, errors };
 }
 
-/** Opening stock value of imported items: quantity × cost, integer cents. */
 export function openingStockCents(records: Pick<PreparedRecord, 'data'>[]): number {
   return records.reduce((sum, r) => sum + (Number(r.data.quantityAtHand) || 0) * (Number(r.data.unitCostCents) || 0), 0);
 }

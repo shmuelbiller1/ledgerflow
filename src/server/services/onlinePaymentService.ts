@@ -1,14 +1,3 @@
-/**
- * A customer paid an invoice online through its payment link (K-11: /i/:token → Stripe Checkout).
- * Stripe's webhook calls this once per event. The money is recorded exactly like a payment a
- * person records (paymentService.createPaymentInTransaction): a payment record, the invoice's
- * paid amount and status, and one ledger entry in the home currency. It lands in a "Stripe
- * Clearing" account (Stripe pays out to the bank later, minus its fees). Replays of the same
- * event do nothing; a payment in another currency than the invoice's is not booked.
- * INT-7: money above what is still due (the invoice was paid by hand meanwhile, or twice online) is never applied
- * twice: it is the customer's credit, kept in Customer Deposits (created on first use, so A/R never goes below
- * zero), and the payment is flagged for refund review with a notice to the books' people.
- */
 import { randomUUID } from 'node:crypto';
 import type { DocumentData, Firestore } from '../db/firestore';
 import { createPaymentInTransaction } from './paymentService';
@@ -33,8 +22,6 @@ export interface StripeInvoiceSession {
 }
 
 
-/** Only sessions created with one explicitly selected rail can identify the paid method from metadata.
- * Older mixed-rail sessions are unknown: never silently classify them as cards. */
 export function checkoutRail(session: StripeInvoiceSession): 'card' | 'us_bank_account' | null {
   if (session.metadata?.railSelectionVersion !== '1') return null;
   const rail = session.metadata.rail;
@@ -45,7 +32,6 @@ export type OnlinePaymentResult =
   | { status: 'recorded'; paymentId: string; overpaidCents?: number }
   | { status: 'already_processed' | 'pending' | 'not_found' | 'currency_mismatch' | 'nothing_due' };
 
-/** The workspace's Stripe clearing account, created on first use. */
 async function clearingAccountId(db: Firestore, workspaceId: string): Promise<string> {
   const accounts = await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get();
   const existing = accounts.docs.find(d => {
@@ -65,7 +51,6 @@ async function clearingAccountId(db: Firestore, workspaceId: string): Promise<st
   return id;
 }
 
-/** INT-7: where a customer's overpayment waits — the chart's Customer Deposits account, created on first use. */
 async function ensureCustomerDeposits(db: Firestore, workspaceId: string, mappings?: Record<string, string | undefined>): Promise<void> {
   const chart = (await db.collection('chartAccounts').where('workspaceId', '==', workspaceId).get()).docs.map(d => ({ ...d.data(), id: d.id }) as ChartAccount);
   if (advanceAccount(chart, 'received', mappings)) return;
@@ -80,13 +65,11 @@ async function ensureCustomerDeposits(db: Firestore, workspaceId: string, mappin
   }
 }
 
-/** A Customer Deposits account was missing when the overpayment was found inside the transaction: try again. */
 class RetryOverpayment extends Error {}
 
 export async function recordStripeInvoicePayment(db: Firestore, eventId: string, eventType: string, session: StripeInvoiceSession): Promise<OnlinePaymentResult> {
   const invoiceId = session.metadata?.invoiceId;
   const eventRef = db.collection('stripeProcessedEvents').doc(eventId);
-  // every outcome is kept, with the workspace when known, for Settings → Incoming events (K-37)
   const markEvent = (note: string, workspaceId?: string) => eventRef.set({ id: eventId, type: eventType, sessionId: session.id, note, outcome: note, ...(workspaceId ? { workspaceId } : {}), ...(invoiceId ? { invoiceId: String(invoiceId) } : {}), processedAt: new Date().toISOString() });
   if ((await eventRef.get()).exists) return { status: 'already_processed' };
 
@@ -100,8 +83,6 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
   const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() || {};
 
   if (session.payment_status !== 'paid') {
-    // A late pending event must not overwrite the state of an already settled session. Check and
-    // write under the same serializable transaction as settlement, including historical events.
     const pending = await db.runTransaction(async t => {
       if ((await t.get(eventRef)).exists) return 'already_processed' as const;
       const events = await t.get(db.collection('stripeProcessedEvents').where('workspaceId', '==', workspaceId).where('sessionId', '==', session.id));
@@ -131,8 +112,6 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
     return { status: 'nothing_due' };
   }
   const cashAccountId = await clearingAccountId(db, workspaceId);
-  // INT-7: an actual overpayment needs a deposits account. Create it only after the session has
-  // passed the transactional duplicate check; a replay must not create unrelated chart accounts.
   const mappings = workspace.defaultAccountMappings as Record<string, string | undefined> | undefined;
   const paymentIntent = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id;
   const rail = checkoutRail(session);
@@ -143,9 +122,6 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
 
   const run = () => db.runTransaction(async (t) => {
     if ((await t.get(eventRef)).exists) return null;
-    // The existing successful event is committed in the same serializable transaction as its
-    // payment. Checking session identity here also protects historical events without a migration;
-    // pending/failed events do not count as settled. Conflicting concurrent transactions retry.
     const events = await t.get(db.collection('stripeProcessedEvents').where('workspaceId', '==', workspaceId).where('sessionId', '==', session.id));
     const earlierPaid = events.docs.find(event => ['recorded', 'recorded_overpaid'].includes(String(event.data().outcome || '')));
     if (earlierPaid) {
@@ -154,7 +130,6 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
         ...(paymentId ? { paymentId } : {}), processedAt: new Date().toISOString() });
       return null;
     }
-    // what is due now, inside the transaction: a payment recorded by hand a moment ago counts
     const current = (await t.get(invoiceRef)).data() || invoice;
     const due = calculateAmountDue(current as DocumentData);
     const overpaidCents = Math.max(0, paidCents - due);
@@ -173,7 +148,6 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
       customerId: invoice.customerId ? String(invoice.customerId) : undefined,
       entityName: String(invoice.customerName || ''),
       cashAccountId,
-      // anything above what is due stays on the payment as unapplied (a credit for the customer)
       allocations: due > 0 ? [{ documentId: invoiceRef.id, documentType: 'invoice', amountCents: Math.min(paidCents, due) }] : [],
     });
     t.update(db.collection('payments').doc(payment.paymentId), {
@@ -214,7 +188,6 @@ export async function recordStripeInvoicePayment(db: Firestore, eventId: string,
     result = await run();
   } catch (err) {
     if (!(err instanceof RetryOverpayment)) throw err;
-    // The transaction found a genuine overpayment without its account: create it and retry.
     await ensureCustomerDeposits(db, workspaceId, mappings);
     result = await run();
   }

@@ -50,11 +50,6 @@ export interface TagBreakdown {
   count: number;
 }
 
-/**
- * Entries that cancel out: every reversal and the entry it reverses. Lists of single items (top
- * expenses) leave both out; totals simply add every line with its sign, so a reversal cancels
- * what it reverses and a refund reduces the total (L-157).
- */
 function reversalPairIds(transactions: Transaction[]): Set<string> {
   const ids = new Set<string>();
   for (const tx of transactions) {
@@ -75,7 +70,6 @@ export function computeExpenseByCategory(
   homeCurrency?: string
 ): CategoryExpenseBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
-  // keyed by text from entries (a line's category): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
   const catTotals: Record<string, { total: number; count: number }> = Object.create(null);
   const paired = reversalPairIds(transactions);
   let grandTotal = 0;
@@ -107,7 +101,6 @@ export function computeExpenseByCategory(
       category,
       totalAmountCents: data.total,
       transactionCount: data.count,
-      // #923: a net below zero (refunds over charges) still gives each row its share of the size of the net, sign kept
       percentage: grandTotal !== 0 ? (data.total / Math.abs(grandTotal)) * 100 : 0
     }))
     .sort((a, b) => b.totalAmountCents - a.totalAmountCents);
@@ -121,7 +114,6 @@ export function computeIncomeBySource(
   homeCurrency?: string
 ): IncomeBySourceBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
-  // keyed by text from entries (payee, line description): no prototype, so "__proto__" is an ordinary key (CodeRabbit on #496)
   const sourceTotals: Record<string, { total: number; count: number }> = Object.create(null);
   const paired = reversalPairIds(transactions);
   let grandTotal = 0;
@@ -153,7 +145,6 @@ export function computeIncomeBySource(
       source,
       totalAmountCents: data.total,
       transactionCount: data.count,
-      // #923: a net below zero (refunds over charges) still gives each row its share of the size of the net, sign kept
       percentage: grandTotal !== 0 ? (data.total / Math.abs(grandTotal)) * 100 : 0
     }))
     .sort((a, b) => b.totalAmountCents - a.totalAmountCents);
@@ -268,7 +259,6 @@ export function computeMonthlyAverages(
     ? Math.round(activeIncomeMonths.reduce((sum, m) => sum + m.incomeCents, 0) / activeIncomeMonths.length)
     : 0;
 
-  // Anomaly detection: > 50% deviation from average
   monthlyTotals.forEach(m => {
     if (avgExpense > 0 && m.expenseCents > avgExpense * 1.5) {
       m.isExpenseAnomaly = true;
@@ -294,7 +284,6 @@ export function computeTagReport(
   homeCurrency?: string
 ): TagBreakdown[] {
   const accountMap = new Map(accounts.map(a => [a.id, a]));
-  // keyed by tags typed on entries and lines: no prototype, so "__proto__" is an ordinary tag (as for #496)
   const tagMap: Record<string, { income: number; expense: number; count: number }> = Object.create(null);
   const paired = reversalPairIds(transactions);
 

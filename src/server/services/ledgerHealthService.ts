@@ -11,14 +11,6 @@ import { logger } from '../utils/logger';
 import { notify } from './notificationService';
 import { byCodeUnit } from '../../lib/codeUnitOrder';
 
-/**
- * Ledger health monitor (CA-32), part of the daily job: runs the Data Health checks on each
- * workspace whose books changed since its last check (anything added, changed or deleted; or not
- * checked for a week), keeps the
- * result on the workspace (`ledgerHealth`, server-only), and notifies the owner and accountants of
- * serious problems that are new since the last check. Bounded by time so the daily job always
- * finishes; workspaces checked longest ago go first, the rest the next night.
- */
 const SOURCES = {
   transactions: { table: 'transactions', cap: 20000 },
   accounts: { table: 'chartAccounts', cap: 2000 },
@@ -27,25 +19,16 @@ const SOURCES = {
   recurring: { table: 'recurring', cap: 1000 },
   inventory: { table: 'inventory', cap: 5000 },
   bankLines: { table: 'bankLines', cap: 10000 },
-  // CB-23: each payment has its entry
   payments: { table: 'payments', cap: 20000 },
   reconciliations: { table: 'reconciliations', cap: 1000 },
-  // W-02: the stock history, checked against each item's quantity
   stockMoves: { table: 'stockMoves', cap: 50000 },
-  // EG-7: the stock closings, checked against the moves they cover
   stockClosings: { table: 'stockClosings', cap: 200 },
-  // EG-10: the payment ledger, checked against each document's amount paid
   allocations: { table: 'paymentAllocations', cap: 50000 },
 } as const;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-/**
- * What the checks read, in one string that changes when anything is added, changed or deleted: how
- * many rows and when the newest change was. Equal to the last check's: nothing to check again.
- */
 async function booksFingerprint(db: Firestore, workspaceId: string): Promise<string> {
-  // a table whose migration is not applied yet is left out (reads of it return nothing)
   const existing = await db.tables();
   const parts = Object.values(SOURCES).filter(s => existing.has(s.table)).map(s => `select count(*) as n, max(updated_at) as at from ${db.tableSource(s.table)} where workspace_id = $1`);
   const { rows } = await db.pool.query(`select sum(n)::bigint as n, max(at) as at from (${parts.join(' union all ')}) changes`, [workspaceId]);
@@ -53,7 +36,6 @@ async function booksFingerprint(db: Firestore, workspaceId: string): Promise<str
   return `${rows[0]?.n || 0}:${at ? new Date(at).toISOString() : ''}`;
 }
 
-/** Runs the checks on one workspace, keeps the result and tells about new serious problems. */
 export async function checkLedgerHealth(db: Firestore, workspaceId: string, now = new Date()): Promise<{ problems: number; newProblems: number } | null> {
   requireLiveDb(db, 'Ledger health');
   const wsRef = db.collection('workspaces').doc(workspaceId);
@@ -65,16 +47,11 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
     return [key, snap.docs.map(d => ({ ...d.data(), id: d.id }))] as const;
   }));
   const data = Object.fromEntries(loaded) as unknown as Omit<CheckContext, 'today' | 'baseCurrency'>;
-  // EG-7: a source read up to its cap is partial: the checks over it say so instead of comparing
   data.truncated = loaded.filter(([key, rows]) => rows.length >= SOURCES[key as keyof typeof SOURCES].cap).map(([key]) => key);
-  // PR-045: the reconciliation drift and the unusual-entry scan compute balances and sums over the
-  // (capped, unordered) transactions subset as if it were complete. Skip them when the transactions
-  // read is truncated so neither a shifted baseline nor a wrong figure is stored or notified.
   const transactionsTruncated = data.truncated.includes('transactions');
   const today = formatTzDate(now, typeof ws.timezone === 'string' ? ws.timezone : 'UTC');
   const findings = runDataChecks({ ...data, today, baseCurrency: String(ws.currency || 'USD'), dimensions: Array.isArray(ws.dimensions) ? ws.dimensions : undefined });
   const fresh = newSeriousProblems(findings, ws.ledgerHealth as LedgerHealth | undefined);
-  // S-07: a reconciled period whose books moved since (the difference to the statement is kept per reconciliation)
   const kept = ((ws.ledgerHealth as LedgerHealth | undefined)?.reconciled || {}) as Record<string, number>;
   const { baselines, drifted } = transactionsTruncated
     ? { baselines: kept, drifted: [] }
@@ -97,7 +74,6 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
       eventKey: `health:${today}:${fresh.map(f => f.id).sort(byCodeUnit).join(',').slice(0, 150)}`, workspace: ws,
     });
   }
-  // S-17: entries of the last two weeks far bigger than their account usually sees (once per entry)
   for (const u of (transactionsTruncated ? [] : unusualEntries(data.transactions as Transaction[], data.accounts as ChartAccount[], today))) {
     await notify(db, {
       workspaceId, kind: 'transaction.unusual', title: `An unusual entry on ${u.account.name}`,
@@ -108,7 +84,6 @@ export async function checkLedgerHealth(db: Firestore, workspaceId: string, now 
   return { problems: findings.length, newProblems: fresh.length };
 }
 
-/** The nightly run: workspaces whose books changed since their last check, oldest check first. */
 export async function runLedgerHealthMonitor(
   db: Firestore,
   opts: { now?: Date; budgetMs?: number; workspaceIds?: string[] } = {},
@@ -125,7 +100,6 @@ export async function runLedgerHealthMonitor(
     if (!ws || ws.deletedAt) continue;
     const last = ws.ledgerHealth as LedgerHealth | undefined;
     const checkedAt = String(last?.checkedAt || '');
-    // checked within the week and nothing added, changed or deleted since: nothing to do
     if (checkedAt && now.getTime() - new Date(checkedAt).getTime() < WEEK_MS && last?.fingerprint === await booksFingerprint(db, doc.id)) continue;
     due.push({ id: doc.id, checkedAt });
   }

@@ -4,10 +4,6 @@ import type { AnyCommandDefinition, CommandAuditSummary, CommandEmittedEvent } f
 import type { Firestore } from '../db/firestore';
 import { commandStageId } from '../db/pg/commandStage';
 
-/**
- * Canonical catalog of domain events emitted through the transactional outbox (#1073 §2 EVT-1).
- * Subscribers and outbound webhooks subscribe to specific event types or `*` for all workspace events.
- */
 export const DOMAIN_EVENT_TYPES = [
   'invoice.created',
   'invoice.updated',
@@ -69,11 +65,6 @@ export const DomainEventEnvelopeSchema = z.object({
 
 export type DomainEventEnvelope = z.infer<typeof DomainEventEnvelopeSchema>;
 
-/**
- * Mapping from registered command names (`src/server/commands/*`) to first-class domain event types.
- * Commands whose event type depends on input/result fields (`document.post`, `payment.receive`,
- * `contact.delete`, `reconciliations.clear`) are refined in `resolveImplicitEvents` below.
- */
 const EVENT_COMMANDS: Partial<Record<DomainEventType, readonly string[]>> = {
   'invoice.created': ['invoice.create'],
   'invoice.updated': ['invoice.update', 'invoice.writeoff', 'invoice.writeoffreverse', 'invoice.spread', 'invoice.spreadundo'],
@@ -122,7 +113,6 @@ const COMMAND_EVENT_MAP: Readonly<Record<string, DomainEventType>> = Object.free
   ),
 );
 
-/** Ephemeral telemetry, meta-webhook, and credential-lifecycle commands that should never stage outbox events. */
 const SUPPRESSED_OUTBOX_COMMANDS = new Set<string>([
   'presence.beat',
   'presence.leave',
@@ -190,11 +180,6 @@ function resolveDynamicEventType(
   return COMMAND_EVENT_MAP[commandName] ?? 'command.committed';
 }
 
-/**
- * Handles registered commands whose underlying service writes its own audit log (returning `null`
- * from `command.audit`), including payment applications/voids, period closes/reopens/depreciation/FX,
- * fixed-asset lifecycle commands, document adjustments, payroll runs, tax filings, and batch journal updates.
- */
 function deriveAuditlessCommandEvents(
   commandName: string,
   input: unknown,
@@ -203,7 +188,6 @@ function deriveAuditlessCommandEvents(
   const inp = isPlainRecord(input) ? input : {};
   const res = isPlainRecord(result) ? result : {};
 
-  // Service-level idempotent replays or explicit no-ops never emit duplicate domain events.
   if (res.replayed === true || res.noop === true || res.unchanged === true) {
     return [];
   }
@@ -241,7 +225,6 @@ function deriveAuditlessCommandEvents(
     }];
   }
 
-  // Payments & credits (`src/server/commands/payments.ts`)
   if (commandName === 'payment.apply') {
     const paymentId = String(inp.paymentId ?? res.paymentId ?? '');
     if (!paymentId) return [];
@@ -291,8 +274,6 @@ function deriveAuditlessCommandEvents(
       type: 'payment.applied',
       entityType: 'credit',
       entityId: String(inp.partyId ?? 'workspace'),
-      // The legacy total spans currencies on multi-currency books. Preserve it for compatibility
-      // and provide the amounts grouped in the currencies the credits were actually settled in.
       payload: { kind: inp.kind, applicationsCount: apps.length, totalCents, currencyTotals },
     }];
   }
@@ -322,7 +303,6 @@ function deriveAuditlessCommandEvents(
     }];
   }
 
-  // Accounting periods (`src/server/commands/periods.ts`)
   if (commandName === 'period.close') {
     const month = String(inp.month ?? res.month ?? '');
     if (!month) return [];
@@ -392,7 +372,6 @@ function deriveAuditlessCommandEvents(
     }];
   }
 
-  // Fixed assets (`src/server/commands/assets.ts`)
   if (commandName === 'asset.dispose' || commandName === 'asset.transfer' || commandName === 'asset.placeservice' || commandName === 'asset.costaddition') {
     const assetId = String(inp.assetId ?? res.assetId ?? '');
     if (!assetId) return [];
@@ -404,7 +383,6 @@ function deriveAuditlessCommandEvents(
     }];
   }
 
-  // Document adjustments (`src/server/commands/documentAdjustments.ts`)
   if (commandName === 'invoice.writeoff' || commandName === 'invoice.writeoffreverse' || commandName === 'invoice.spread' || commandName === 'invoice.spreadundo') {
     const invoiceId = String(inp.invoiceId ?? '');
     if (!invoiceId) return [];
@@ -426,7 +404,6 @@ function deriveAuditlessCommandEvents(
     }];
   }
 
-  // Payroll (`src/server/commands/payroll.ts`) & Tax (`src/server/commands/tagAndTax.ts`)
   if (commandName === 'payroll.run') {
     if (res.awaitingApproval === true) return [];
     const payRunId = String(res.payRunId ?? inp.date ?? '');
@@ -480,7 +457,6 @@ function deriveAuditlessCommandEvents(
     }];
   }
 
-  // Multi-entry journal operations (`src/server/commands/transactions.ts`)
   if (commandName === 'journal.recategorize') {
     const changes = Array.isArray(inp.changes) ? inp.changes : [];
     if (changes.length === 0) return [];
@@ -514,18 +490,9 @@ export interface DeriveDomainEventsContext {
   actor: string;
   operationId?: string;
   occurredAt?: string;
-  /**
-   * Optional per-execution allocator so retries of the same serializable transaction reuse the
-   * same `evt_*` ID while genuinely new executions (including after `IMPLICIT_REPLAY_WINDOW_MS`)
-   * receive fresh, distinct `evt_*` IDs.
-   */
   allocateEventId?: (index: number) => string;
 }
 
-/**
- * Derives zero or more typed `DomainEventEnvelope` records for a committed command execution.
- * Person-scoped commands and no-op executions emit nothing.
- */
 export function deriveCommandDomainEvents(
   command: AnyCommandDefinition,
   ctx: DeriveDomainEventsContext,

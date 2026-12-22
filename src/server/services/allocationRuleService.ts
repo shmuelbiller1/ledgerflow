@@ -1,8 +1,3 @@
-/**
- * Cost allocation rules (Q-05, src/lib/allocationRules.ts): owners and accountants keep the
- * workspace's rules. Only the server writes them (`allocationRules` on the workspace), with new ids
- * for new rules and an audit line. A rule never posts anything: it is a suggestion on a bill.
- */
 import crypto from 'crypto';
 import type { Firestore, Transaction } from '../db/firestore';
 import { inTransaction } from '../db/inTransaction';
@@ -20,7 +15,6 @@ export class AllocationRuleError extends Error {
 export async function setAllocationRules(db: Firestore, input: { workspaceId: string; uid: string; email?: string; rules: unknown }, tx?: Transaction) {
   const problem = allocationRulesProblem(input.rules);
   if (problem) throw new AllocationRuleError(400, problem);
-  // FLO-15: inside a command (a drafted step, or its replay at accept) the write joins that transaction
   return inTransaction(db, tx, async t => {
     const ref = db.collection('workspaces').doc(input.workspaceId);
     const workspace = (await t.get(ref)).data();
@@ -30,7 +24,6 @@ export async function setAllocationRules(db: Firestore, input: { workspaceId: st
     const before = Array.isArray(workspace.allocationRules) ? workspace.allocationRules as AllocationRule[] : [];
     const known = new Set(before.map(r => r.id));
     const rules: AllocationRule[] = (input.rules as AllocationRule[]).map(r => ({
-      // an id that is not one of this workspace's rules gets a new one
       id: r.id && known.has(r.id) ? r.id : `ar_${crypto.randomBytes(6).toString('hex')}`,
       name: r.name.trim(),
       match: r.match.trim(),
