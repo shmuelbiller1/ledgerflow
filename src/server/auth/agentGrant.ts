@@ -95,6 +95,7 @@ export interface AgentGrantRecord {
   refreshHash: string | null;
   refreshExpiresAt: string | null;
   openSandboxId?: string | null;
+  openSandboxClaim?: { id: string; at: string } | null;
   usage: AgentGrantUsage;
   lastAccessAt: string | null;
   lastError?: { code: string; message: string; at: string } | null;

@@ -15,7 +15,7 @@ import type express from 'express';
 import {
   AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentGrantContext, agentGrantKey,
   assertAgentGrantUsable, consumeAgentGrantBudget, recordAgentGrantError, requireAgentOperation,
-  type AgentGrantContext,
+  type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { executeAgentRead } from './agentOperations';
@@ -57,6 +57,7 @@ export interface AgentEvidenceRecord {
   proposal?: {
     proposalId: string; sandboxId: string; stepId: string; reviewUrl: string; createdAt: string;
   } | null;
+  proposalClaim?: { id: string; at: string } | null;
 }
 
 // ── Validation ───────────────────────────────────────────────────────────────────────────────
@@ -376,17 +377,104 @@ async function proposalReviewStatus(db: Firestore, proposal: { sandboxId: string
   return 'awaiting_person_review';
 }
 
-/** Serialize proposal creation for one evidence record so concurrent or retried requests recover the same step. */
-async function withEvidenceProposalLock<T>(db: Firestore, key: string, work: () => Promise<T>): Promise<T> {
-  const client = await db.pool.connect();
-  try {
-    await client.query('select pg_advisory_lock(hashtext($1))', [key]);
-    return await work();
-  } finally {
-    let broken: Error | undefined;
-    try { await client.query('select pg_advisory_unlock(hashtext($1))', [key]); }
-    catch (error) { broken = error instanceof Error ? error : new Error(String(error)); }
-    client.release(broken);
+const PROPOSAL_CLAIM_TTL_MS = 60_000;
+const PROPOSAL_SANDBOX_WAIT_MS = 3_000;
+const PROPOSAL_SANDBOX_RETRY_MS = 25;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/** Take a short row claim on the evidence; no database connection is held while work runs. */
+async function claimEvidenceProposal(
+  db: Firestore, context: AgentGrantContext, evidenceId: string, now: number,
+): Promise<{ claimId: string; evidence: AgentEvidenceRecord } | { existing: AgentEvidenceRecord }> {
+  const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(evidenceId);
+  const claimId = crypto.randomUUID();
+  const at = new Date(now).toISOString();
+  let claimed: { claimId: string; evidence: AgentEvidenceRecord } | undefined;
+  let existing: AgentEvidenceRecord | undefined;
+  await db.runTransaction(async tx => {
+    const evidence = (await tx.get(ref)).data() as AgentEvidenceRecord | undefined;
+    if (!evidence || evidence.workspaceId !== context.workspaceId || evidence.grantId !== context.grant.id) {
+      throw new AgentGrantRefused('Evidence not found for this grant', 404, 'EVIDENCE_NOT_FOUND');
+    }
+    if (evidence.proposal) { existing = evidence; return; }
+    const current = evidence.proposalClaim;
+    const started = current ? Date.parse(current.at) : NaN;
+    if (current && Number.isFinite(started) && now - started < PROPOSAL_CLAIM_TTL_MS) {
+      throw new AgentGrantRefused('Another proposal for this evidence is in progress. Retry shortly.', 409, 'PROPOSAL_IN_PROGRESS', { evidenceId }, { retryable: true });
+    }
+    tx.set(ref, { ...evidence, proposalClaim: { id: claimId, at } }, { merge: false });
+    claimed = { claimId, evidence };
+  });
+  if (existing) return { existing };
+  if (!claimed) throw new Error('The evidence proposal claim did not complete');
+  return claimed;
+}
+
+async function releaseEvidenceProposalClaim(db: Firestore, evidenceId: string, claimId: string): Promise<void> {
+  const ref = db.collection(AGENT_EVIDENCE_COLLECTION).doc(evidenceId);
+  await db.runTransaction(async tx => {
+    const evidence = (await tx.get(ref)).data() as AgentEvidenceRecord | undefined;
+    if (!evidence || evidence.proposalClaim?.id !== claimId) return;
+    tx.set(ref, { ...evidence, proposalClaim: null }, { merge: false });
+  });
+}
+
+/** One grant-level claim serializes opening a review sandbox, so parallel proposals share one sandbox. */
+async function chooseProposalSandbox(
+  db: Firestore, context: AgentGrantContext, liveGrant: AgentGrantRecord, personReq: express.Request, at: string,
+): Promise<string> {
+  const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);
+  const initialOpen = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).map(row => row.id);
+  const preferred = findOpenSandboxId(liveGrant);
+  if (preferred && initialOpen.includes(preferred)) return preferred;
+  const claimId = crypto.randomUUID();
+  const deadline = Date.now() + PROPOSAL_SANDBOX_WAIT_MS;
+  while (true) {
+    const openIds = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).map(row => row.id);
+    const decision: { outcome: 'use' | 'claim' | 'wait'; chosen: string | null } = { outcome: 'wait', chosen: null };
+    await db.runTransaction(async tx => {
+      const grant = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
+      if (!grant || grant.workspaceId !== context.workspaceId) {
+        throw new AgentGrantRefused('This grant no longer exists', 401, 'AGENT_GRANT_NOT_FOUND');
+      }
+      const saved = findOpenSandboxId(grant);
+      if (saved && openIds.includes(saved)) { decision.chosen = saved; decision.outcome = 'use'; return; }
+      const current = grant.openSandboxClaim;
+      const started = current ? Date.parse(current.at) : NaN;
+      if (current && Number.isFinite(started) && Date.now() - started < PROPOSAL_CLAIM_TTL_MS) {
+        decision.outcome = 'wait';
+        return;
+      }
+      tx.set(grantRef, { ...grant, openSandboxClaim: { id: claimId, at } }, { merge: false });
+      decision.outcome = 'claim';
+    });
+    if (decision.outcome === 'use' && decision.chosen) return decision.chosen;
+    if (decision.outcome === 'claim') {
+      try {
+        const opened = await openSandbox(personReq, context.workspaceId, db);
+        await db.runTransaction(async tx => {
+          const grant = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
+          if (!grant) return;
+          tx.set(grantRef, { ...grant, openSandboxId: opened.id, openSandboxClaim: null, updatedAt: at }, { merge: false });
+        });
+        return opened.id;
+      } catch (error) {
+        await db.runTransaction(async tx => {
+          const grant = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
+          if (!grant || grant.openSandboxClaim?.id !== claimId) return;
+          tx.set(grantRef, { ...grant, openSandboxClaim: null }, { merge: false });
+        }).catch(() => { /* the claim expires on its own */ });
+        throw error;
+      }
+    }
+    if (Date.now() >= deadline) {
+      if (openIds.length) return openIds[0];
+      throw new AgentGrantRefused('The review sandbox is still being opened. Retry shortly.', 409, 'PROPOSAL_IN_PROGRESS', { sandbox: true }, { retryable: true });
+    }
+    await sleep(PROPOSAL_SANDBOX_RETRY_MS);
   }
 }
 
@@ -403,23 +491,22 @@ export async function proposePartnerBill(
   const input = parsed.data;
   parseIdempotencyKey(idempotencyKeyHeader);
   requirePartnerWriter(context, 'This person’s role cannot draft a bill proposal');
-  return withEvidenceProposalLock(db, `partner-proposal:${context.grant.id}:${input.evidenceId}`, async () => {
-    const evidenceRef = db.collection(AGENT_EVIDENCE_COLLECTION).doc(input.evidenceId);
-    const evidence = (await evidenceRef.get()).data() as AgentEvidenceRecord | undefined;
-    if (!evidence || evidence.workspaceId !== context.workspaceId || evidence.grantId !== context.grant.id) {
-      throw new AgentGrantRefused('Evidence not found for this grant', 404, 'EVIDENCE_NOT_FOUND');
-    }
-    // Drafting must be a live, authorized act on the current grant and role.
-    const liveGrant = await assertAgentGrantUsable(db, {
-      grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now,
-    });
-    if (evidence.proposal) {
-      // One proposal per evidence: a retry with a new key returns the same draft, never a second bill.
-      return {
-        proposalId: evidence.proposal.proposalId, sandboxId: evidence.proposal.sandboxId, stepId: evidence.proposal.stepId,
-        reviewUrl: evidence.proposal.reviewUrl, proposalStatus: await proposalReviewStatus(db, evidence.proposal), evidenceId: evidence.id, created: false,
-      };
-    }
+  // Drafting must be a live, authorized act on the current grant and role.
+  const liveGrant = await assertAgentGrantUsable(db, {
+    grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now,
+  });
+  const claim = await claimEvidenceProposal(db, context, input.evidenceId, now);
+  if ('existing' in claim) {
+    // One proposal per evidence: a retry with a new key returns the same draft, never a second bill.
+    const existing = claim.existing.proposal!;
+    return {
+      proposalId: existing.proposalId, sandboxId: existing.sandboxId, stepId: existing.stepId,
+      reviewUrl: existing.reviewUrl, proposalStatus: await proposalReviewStatus(db, existing), evidenceId: claim.existing.id, created: false,
+    };
+  }
+  const { claimId, evidence } = claim;
+  const evidenceRef = db.collection(AGENT_EVIDENCE_COLLECTION).doc(input.evidenceId);
+  try {
     if (!evidence.dueDate) throw new AgentGrantRefused('Evidence needs a dueDate before a bill can be proposed', 422, 'EVIDENCE_INCOMPLETE', { missing: ['dueDate'] });
     if (evidence.accountId && evidence.accountId !== input.accountId) {
       throw new AgentGrantRefused('The proposal account does not match the submitted evidence account', 422, 'INVALID_INPUT');
@@ -446,7 +533,7 @@ export async function proposePartnerBill(
       if (!existingStep) continue;
       const reviewUrl = `/?sandboxId=${encodeURIComponent(candidateSandboxId)}&workspaceId=${encodeURIComponent(context.workspaceId)}#sandbox-review`;
       const proposal = { proposalId: existingStep.id, sandboxId: candidateSandboxId, stepId: existingStep.id, reviewUrl, createdAt: at };
-      await evidenceRef.set({ ...evidence, status: 'proposed', proposal, updatedAt: at });
+      await evidenceRef.set({ ...evidence, status: 'proposed', proposal, proposalClaim: null, updatedAt: at });
       const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);
       await grantRef.update({ openSandboxId: candidateSandboxId, updatedAt: at });
       return { proposalId: proposal.proposalId, sandboxId: proposal.sandboxId, stepId: proposal.stepId, reviewUrl, proposalStatus: await proposalReviewStatus(db, proposal), evidenceId: evidence.id, created: false };
@@ -456,13 +543,7 @@ export async function proposePartnerBill(
       user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false },
       headers: {},
     } as unknown as express.Request;
-    let sandboxId = preferred && openIds.includes(preferred) ? preferred : null;
-    if (!sandboxId) {
-      const opened = await openSandbox(personReq, context.workspaceId, db);
-      sandboxId = opened.id;
-    }
-    const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);
-    await grantRef.update({ openSandboxId: sandboxId, updatedAt: at });
+    const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personReq, at);
     const partnerReq = {
       user: {
         uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}),
@@ -490,9 +571,11 @@ export async function proposePartnerBill(
     if (!step) throw new Error('The bill proposal step was not drafted');
     const reviewUrl = `/?sandboxId=${encodeURIComponent(sandboxId)}&workspaceId=${encodeURIComponent(context.workspaceId)}#sandbox-review`;
     const proposal = { proposalId: step.id, sandboxId, stepId: step.id, reviewUrl, createdAt: at };
-    await evidenceRef.set({ ...evidence, status: 'proposed', proposal, updatedAt: at });
+    await evidenceRef.set({ ...evidence, status: 'proposed', proposal, proposalClaim: null, updatedAt: at });
     return { proposalId: proposal.proposalId, sandboxId: proposal.sandboxId, stepId: proposal.stepId, reviewUrl, proposalStatus: await proposalReviewStatus(db, proposal), evidenceId: evidence.id, created: true };
-  });
+  } finally {
+    await releaseEvidenceProposalClaim(db, input.evidenceId, claimId).catch(() => { /* the claim expires on its own */ });
+  }
 }
 
 // ── Status and opaque pagination ─────────────────────────────────────────────────────────────

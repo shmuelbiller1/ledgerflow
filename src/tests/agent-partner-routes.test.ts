@@ -79,10 +79,13 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   before(async () => {
     savedEnv = saveEnv();
     const savedRate = process.env.LF_AGENT_RATE_LIMIT_PER_MIN;
+    const savedPoolMax = process.env.PG_POOL_MAX;
     setTestEnv('sectione');
+    process.env.PG_POOL_MAX = '5';
     process.env.SESSION_SECRET = 'test-section-e-session-secret-000000000000001';
     process.env.LF_AGENT_RATE_LIMIT_PER_MIN = '1000';
     savedEnv = { ...savedEnv, LF_AGENT_RATE_LIMIT_PER_MIN: savedRate };
+    if (savedPoolMax !== undefined) savedEnv.PG_POOL_MAX = savedPoolMax;
     const { getDb } = await import('../server/db/firestore');
     const appModule = await import('../../server');
     db = getDb();
@@ -112,6 +115,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
 
   after(async () => {
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
+    if (savedEnv.PG_POOL_MAX === undefined) delete process.env.PG_POOL_MAX;
     restoreEnv(savedEnv);
     if (!db) return;
     for (const table of ['agentEvidence', 'agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'auditLogs', 'workspaces']) {
@@ -501,12 +505,18 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
       api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId: raceEvidenceId, accountId: `${ws}_exp` }, { 'Idempotency-Key': 'proposal-race-key-1' }),
       api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId: raceEvidenceId, accountId: `${ws}_exp` }, { 'Idempotency-Key': 'proposal-race-key-2' }),
     ]);
-    assert.deepEqual(results.map(result => result.status).sort((a, b) => a - b), [200, 201], results.map(result => result.text).join(' | '));
-    const proposalIds = new Set(results.map(result => (result.json as { stepId: string }).stepId));
-    const sandboxIds = new Set(results.map(result => (result.json as { sandboxId: string }).sandboxId));
+    const successes = results.filter(result => result.status === 200 || result.status === 201);
+    assert.ok(successes.length >= 1, results.map(result => result.text).join(' | '));
+    for (const refused of results.filter(result => result.status >= 300)) {
+      assert.equal(refused.status, 409, refused.text);
+      assert.equal(errorCode(refused), 'PROPOSAL_IN_PROGRESS');
+      assert.equal((refused.json as { retryable?: boolean }).retryable, true);
+    }
+    assert.equal(results.some(result => result.status === 201), true, 'exactly one request creates the draft');
+    const proposalIds = new Set(successes.map(result => (result.json as { stepId: string }).stepId));
+    const sandboxIds = new Set(successes.map(result => (result.json as { sandboxId: string }).sandboxId));
     assert.equal(proposalIds.size, 1, 'concurrent proposals reuse one step');
     assert.equal(sandboxIds.size, 1, 'concurrent proposals reuse one sandbox');
-    assert.equal(results.filter(result => (result.json as { created: boolean }).created === false).length, 1);
 
     const raceSandboxId = [...sandboxIds][0];
     const review = await api(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${raceSandboxId}`, ownerToken);
@@ -716,6 +726,46 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(newTokens.status, 200, newTokens.text);
     const audit = (await db.collection('auditLogs').where('workspaceId', '==', ws).get()).docs.map(doc => doc.data() as { action?: string; entityId?: string });
     assert.ok(audit.some(row => row.action === 'AGENT_GRANT_RECONSENTED' && row.entityId === firstBody.grant.id), 're-consent is audited');
+  });
+
+  test('a recent proposal claim answers retryable 409 and a stale claim is taken over', async () => {
+    const evidence = await api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, {
+      ...evidenceBody, sourceRef: { externalId: 'inv-claim-1', version: '1' }, invoiceNumber: 'claim-1', amountCents: 5100,
+    }, { 'Idempotency-Key': 'evidence-key-claim-1' });
+    assert.equal(evidence.status, 201, evidence.text);
+    const evidenceId = (evidence.json as { evidenceId: string }).evidenceId;
+    const claim = { evidenceId, accountId: `${ws}_exp` };
+    await db.collection('agentEvidence').doc(evidenceId).update({ proposalClaim: { id: 'other-request', at: new Date().toISOString() } });
+    const busy = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, claim, { 'Idempotency-Key': 'proposal-claim-key-1' });
+    assert.equal(busy.status, 409, busy.text);
+    assert.equal(errorCode(busy), 'PROPOSAL_IN_PROGRESS');
+    assert.equal((busy.json as { retryable?: boolean }).retryable, true);
+    await db.collection('agentEvidence').doc(evidenceId).update({ proposalClaim: { id: 'old-request', at: new Date(Date.now() - 120_000).toISOString() } });
+    const taken = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, claim, { 'Idempotency-Key': 'proposal-claim-key-2' });
+    assert.equal(taken.status, 201, taken.text);
+    assert.equal((taken.json as { created?: boolean }).created, true);
+  });
+
+  test('eight concurrent proposals on different evidence records fit a five-connection pool', async () => {
+    const { res, verifier } = await consent('pool-limit-app');
+    assert.equal(res.status, 201, res.text);
+    const body = res.json as { grant: { id: string }; authorizationCode: string };
+    const exchanged = await exchange(body.grant.id, body.authorizationCode, verifier, 'pool-limit-app');
+    assert.equal(exchanged.status, 200, exchanged.text);
+    const token = (exchanged.json as { access_token: string }).access_token;
+    const evidence = await Promise.all(Array.from({ length: 8 }, (_, index) => api(base, 'POST', '/api/v1/agent/v1/evidence', token, {
+      ...evidenceBody, sourceRef: { externalId: `pool-inv-${index}`, version: '1' }, invoiceNumber: `pool-${index}`, amountCents: 1000 + index,
+    }, { 'Idempotency-Key': `pool-evidence-key-${index}` })));
+    assert.deepEqual(evidence.map(result => result.status), Array(8).fill(201), evidence.map(result => result.text).join(' | '));
+    const evidenceIds = evidence.map(result => (result.json as { evidenceId: string }).evidenceId);
+    const proposals = await Promise.all(evidenceIds.map((evidenceId, index) => api(base, 'POST', '/api/v1/agent/v1/proposals/bill', token, {
+      evidenceId, accountId: `${ws}_exp`,
+    }, { 'Idempotency-Key': `pool-proposal-key-${index}` })));
+    assert.deepEqual(proposals.map(result => result.status), Array(8).fill(201), proposals.map(result => result.text).join(' | '));
+    assert.equal(new Set(proposals.map(result => (result.json as { stepId: string }).stepId)).size, 8, 'each evidence gets one distinct draft step');
+    assert.equal(new Set(proposals.map(result => (result.json as { sandboxId: string }).sandboxId)).size, 1, 'parallel proposals share one review sandbox');
+    const ownerRead = await api(base, 'GET', `/api/v1/workspaces/${ws}`, ownerToken);
+    assert.equal(ownerRead.status, 200, ownerRead.text);
   });
 
   test('one-world limit and viewer role refuse partner reads and writes', async () => {
