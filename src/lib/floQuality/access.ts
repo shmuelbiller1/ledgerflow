@@ -180,7 +180,7 @@ export function maskId(value: string, prefix = 'org'): string {
   return `${prefix}_${visible}${visible ? '…' : ''}${digest}`;
 }
 
-export type AccessAction = 'view_overview' | 'view_execution' | 'view_diagnostics' | 'view_feedback' | 'view_access_history' | 'create_emergency' | 'approve_emergency' | 'revoke_emergency' | 'emergency_read' | 'create_regression_test' | 'decide_opportunity' | 'view_user_directory' | 'view_user' | 'view_workspace';
+export type AccessAction = 'view_overview' | 'view_execution' | 'view_diagnostics' | 'view_feedback' | 'view_access_history' | 'create_emergency' | 'approve_emergency' | 'revoke_emergency' | 'emergency_read' | 'create_regression_test' | 'decide_opportunity' | 'view_customer_records';
 
 export interface AccessLogInput {
   actorUid: string;

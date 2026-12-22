@@ -10,7 +10,7 @@ import type express from 'express';
 import test from 'node:test';
 import type { Firestore } from '../server/db/firestore';
 import { handlePayoutRun } from '../server/routes/paymentRoutes';
-import { settleUnconfirmedPayouts, type PayoutTransfer } from '../server/services/payoutTransferService';
+import { settleUnconfirmedPayouts, unrecordedPayouts, type PayoutTransfer } from '../server/services/payoutTransferService';
 import { voidPayment } from '../server/services/paymentVoidService';
 import type { Stripe } from '../server/services/stripeService';
 import { MemoryDb } from './helpers/commandTestUtils';
@@ -223,8 +223,12 @@ test('LB-36: a payout saved with no transfer state is reported, not ignored and 
   const [{ id, data }] = db.entries('payments');
   const { payoutTransfer: _t, ...old } = data as Record<string, unknown>;
   db.seed(`payments/${id}`, { ...old, referenceNumber: '', reference: '', memo: 'Processor ACH payout (pob_old)', createdAt: '2026-11-01T00:00:00.000Z' });
-  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 0, left: 1 });
+  assert.deepEqual(await unrecordedPayouts(live(db)), [id]);
+  assert.deepEqual(await settleUnconfirmedPayouts(live(db), bank.stripe), { sent: 0, undone: 0, left: 0 }, 'logged, and the daily job does not fail on it');
   assert.equal(paid(db), AMOUNT);
+  // a payment typed in today with the same memo is not reported
+  db.seed(`payments/${id}`, { ...db.read(`payments/${id}`)!, createdAt: '2027-01-01T00:00:00.000Z' });
+  assert.deepEqual(await unrecordedPayouts(live(db)), []);
 });
 
 test('a server that stopped before sending: the daily check opens the bill again', async () => {

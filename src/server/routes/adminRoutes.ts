@@ -340,6 +340,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       // AUP-19: every row carries its document id (an id stored in the row itself still wins), so an older row
       // written without one is shown instead of making the whole viewer reject the response
       const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      await logAdminView(db, req, `audit log${userId ? ` of ${String(userId)}` : ''}${workspaceId ? ` in ${String(workspaceId)}` : ''}`);
       
       res.json({ status: "success", logs });
     } catch (err) {
@@ -358,6 +359,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
       
       const snap = await query.limit(Number(limit)).get();
       const logs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      await logAdminView(db, req, "error log");
       res.json({ status: "success", logs });
     } catch (err) {
       handleApiError(res, err);
@@ -507,7 +509,7 @@ export function registerAdminRoutes(app: express.Express, ctx: ServerContext): v
         ownerUids.includes(g.uid) && platformGrantActive(g, now) &&
         (g.scope === "all_owned_workspaces" || (g.workspaceIds ?? []).includes(workspaceId))
       );
-      await logAdminView(db, req, "view_workspace", workspaceId, "workspace page");
+      await logAdminView(db, req, `workspace ${workspaceId}`);
       res.json({ status: "success", workspace, grants });
     } catch (err) {
       handleApiError(res, err);

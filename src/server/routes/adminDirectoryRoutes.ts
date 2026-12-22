@@ -128,7 +128,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       });
       const countRow = await db.pool.query<{ profiles: string }>(
         `select count(*)::text as profiles from ${db.tableSource('users')}`);
-      await logAdminView(db, req, 'view_user_directory', 'all', `${page.users.length} accounts listed`);
+      await logAdminView(db, req, 'account list');
       res.json({
         status: 'success',
         users: page.users,
@@ -149,7 +149,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
       const detail = await directoryUserDetail(getDb(), userId);
       if (!detail) return sendError(res, 'No account uses this id', 404);
-      await logAdminView(getDb(), req, 'view_user', 'system', userId);
+      await logAdminView(getDb(), req, `account ${userId}`);
       res.json({ status: 'success', data: detail });
     } catch (err) {
       handleApiError(res, err);
@@ -163,7 +163,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (!USER_ID.test(userId)) return sendError(res, 'Invalid user id', 400);
       const status = await adminIdentityStatus(getDb(), userId);
       const directoryAdmin = status.role === 'admin' || status.index;
-      await logAdminView(getDb(), req, 'view_user', 'system', userId);
+      await logAdminView(getDb(), req, `account ${userId}`);
       res.json({
         status: 'success',
         data: {
@@ -253,6 +253,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       const includeEnded = String(req.query.includeEnded || '') === 'true';
       let grants = await listPlatformGrants(db, uid);
       if (!includeEnded) grants = grants.filter(g => g.status === 'active');
+      await logAdminView(db, req, uid ? `access grants of ${uid}` : 'access grant list');
       res.json({ status: 'success', data: grants.slice(0, 200) });
     } catch (err) {
       handleApiError(res, err);

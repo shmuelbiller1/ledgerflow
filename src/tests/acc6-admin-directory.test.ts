@@ -21,6 +21,7 @@ import { callApi, closeServer, listenOnRandomPort, signTestJwt, useLiveApiEnv } 
 // this suite (authz-untested-ratchet), and so the mounting contract is checked here too
 import { GrantCreateBody, GrantExtendBody, GrantRevokeBody, registerAdminDirectoryRoutes } from '../server/routes/adminDirectoryRoutes';
 import type { AccessLogEntry } from '../lib/floQuality/access';
+import { forgetRecentAdminViews } from '../server/services/adminViewLog';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -823,6 +824,7 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
   });
 
   it('#1456: looking at the list, an account or a workspace writes the access history, also when two views arrive together', async () => {
+    forgetRecentAdminViews();
     const before = new Date().toISOString();
     const views = await Promise.all([
       api('GET', '/api/v1/admin/users?limit=1', adminToken),
@@ -833,8 +835,14 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     const rows = await db.pool.query<{ data: AccessLogEntry }>(
       `select data from public."floAccessLog" where data->>'actorUid' = $1 and data->>'at' >= $2 order by data->>'at'`, [adminUid, before]);
     const entries = rows.rows.map(r => r.data);
-    assert.deepEqual(entries.map(e => e.action).sort(), ['view_user', 'view_user', 'view_user_directory']);
-    assert.ok(entries.filter(e => e.action === 'view_user').every(e => e.resource === targetUid));
+    assert.ok(entries.every(e => e.action === 'view_customer_records' && e.workspaceId === 'system'));
+    const seen = entries.map(e => e.resource);
+    assert.ok(seen.includes('account list') && seen.includes(`account ${targetUid}`), seen.join());
+    // the screen refreshing itself adds no more lines
+    const count = async () => (await db.pool.query(`select 1 from public."floAccessLog" where data->>'actorUid' = $1`, [adminUid])).rowCount;
+    const lines = await count();
+    assert.equal((await api('GET', '/api/v1/admin/users?limit=1', adminToken)).status, 200);
+    assert.equal(await count(), lines);
     // Views that ran together must not fork the history: each line follows one earlier line, and no
     // other line follows that same one. (Other test files write to this log too.)
     for (const entry of entries) {

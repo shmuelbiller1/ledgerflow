@@ -76,10 +76,20 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       };
     }
 
-    // Cash basis: a bill counts in the year it was paid, which only the payment records know. A voided or
-    // draft payment paid nothing. A paid bill with no payment record at all is counted by its bill date, and said so.
+    // Cash basis: money counts in the year it was paid, which the payment records know. A voided or draft
+    // payment paid nothing. What a bill says was paid beyond what records settled it (payments, applied advances,
+    // credits) is counted by the bill's own date, and said so.
     const paidOut = (ctx.entities?.payments || []).filter(p => p.status !== 'void' && p.status !== 'draft' && p.direction !== 'received');
-    const billsWithPayments = new Set(paidOut.flatMap(p => (p.allocations || []).filter(a => a.documentType === 'bill').map(a => a.documentId)));
+    const allocatedTo = new Map<string, number>();
+    const billVendor = new Map(bills.map(b => [b.id, b.vendorId]));
+    const paymentsOf = new Map<string, typeof paidOut>();
+    for (const payment of paidOut) {
+      const toBills = (payment.allocations || []).filter(a => a.documentType === 'bill');
+      for (const a of toBills) allocatedTo.set(a.documentId, (allocatedTo.get(a.documentId) || 0) + (a.amountCents || 0));
+      // a payment saved without a vendor belongs to the vendor of the bill it paid
+      const vendorId = (payment as { vendorId?: string | null }).vendorId || payment.contactId || billVendor.get(toBills[0]?.documentId ?? '');
+      if (vendorId) paymentsOf.set(vendorId, [...(paymentsOf.get(vendorId) || []), payment]);
+    }
     let undatedBills = 0;
 
     const rows: AlgoResultRow[] = [];
@@ -103,24 +113,25 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
     eligibleVendors.forEach((vendor) => {
       let paidCents = 0;
 
-      // 1. What the payment records say was paid to this vendor in the year
-      for (const payment of paidOut) {
-        if (payment.contactId !== vendor.id || !String(payment.date || '').startsWith(year)) continue;
-        paidCents += convertMinorUnits(payment.amountCents || 0, payment.exchangeRate && payment.exchangeRate > 0 ? payment.exchangeRate : 1, payment.currency, baseCurrency);
+      // 1. What the payment records say was paid to this vendor in the year, at the payment day's rate
+      for (const payment of paymentsOf.get(vendor.id) || []) {
+        if (!String(payment.date || '').startsWith(year)) continue;
+        const rate = (payment as { paymentExchangeRate?: number }).paymentExchangeRate || payment.exchangeRate;
+        paidCents += convertMinorUnits(payment.amountCents || 0, rate && rate > 0 ? rate : 1, payment.currency, baseCurrency);
       }
 
-      // Paid bills with no payment record (entered as already paid, or older than payment records)
+      // Bills marked paid beyond what any record settled (entered as already paid, or older than the records)
       bills.forEach((bill) => {
-        if (bill.vendorId !== vendor.id || billsWithPayments.has(bill.id)) return;
-        if (bill.status !== 'paid' && bill.status !== 'partially_paid') return;
+        if (bill.vendorId !== vendor.id || (bill.status !== 'paid' && bill.status !== 'partially_paid')) return;
         const recordedDate = bill.paidAt || bill.paymentDate || bill.paidDate;
         if (!(recordedDate || bill.date || '').startsWith(year)) return;
-        // what was actually paid (a part-paid bill counts its payments, not its total)
-        const cents = convertMinorUnits(bill.amountPaidCents ?? (bill.status === 'paid' ? bill.amountCents : 0) ?? 0, bill.exchangeRate && bill.exchangeRate > 0 ? bill.exchangeRate : 1, bill.currency, baseCurrency);
-        if (cents > 0 && !recordedDate) undatedBills++;
-        paidCents += cents;
+        const paid = bill.amountPaidCents ?? (bill.status === 'paid' ? bill.amountCents : 0) ?? 0;
+        const unrecorded = paid - (typeof bill.settledByRecordsCents === 'number' ? bill.settledByRecordsCents : allocatedTo.get(bill.id) || 0);
+        if (unrecorded <= 0) return;
+        if (!recordedDate) undatedBills++;
+        paidCents += convertMinorUnits(unrecorded, bill.exchangeRate && bill.exchangeRate > 0 ? bill.exchangeRate : 1, bill.currency, baseCurrency);
       });
-      
+
       // 2. Also find direct cash expense transactions paid to vendor (not mapped to a bill)
       transactions.forEach(tx => {
         if (!isPostable(tx) || !tx.date.startsWith(year)) return;
@@ -129,12 +140,14 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
 
         if (isVendorMatch) {
           // Check if tx is cash-out to expense without a bill
-          const isCashOut = tx.lines?.some(e => lineAmount(e, tx, ctx.reportingCurrency) < 0);
+          // money left the business: a credit to payables only records a debt
+          const isCashOut = tx.lines?.some(e => lineAmount(e, tx, ctx.reportingCurrency) < 0 && !accounting.isAP?.(e.accountId));
           const hasExpense = tx.lines?.some(e => accounting.isExpense(e.accountId) || accounting.isCOGS(e.accountId));
 
           if (isCashOut && hasExpense) {
-            // Avoid double counting if transaction was generated from a bill
-            const isBillTx = (tx as typeof tx & { billId?: string }).billId || (tx as typeof tx & { source?: string }).source === 'bill';
+            // Avoid double counting: a bill's own entry, and a payment's (with its exchange difference), are counted above
+            const meta = (tx as { metadata?: { billId?: string; paymentId?: string } }).metadata;
+            const isBillTx = meta?.billId || meta?.paymentId || (tx as typeof tx & { billId?: string }).billId || (tx as typeof tx & { source?: string }).source === 'bill';
             if (!isBillTx) {
               const expCents = tx.lines
                 .filter(l => (l.amountCents || 0) > 0)
@@ -167,7 +180,7 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
       insights: [
         `Found ${qualifyingVendorCount} vendors exceeding the ${formatCurrency(thresholdCents, baseCurrency)} threshold (${thresholdNote}) for tax year ${year}.`,
         'Ensure you have valid W-9s on file for these vendors prior to filing 1099-NEC forms.',
-        ...(undatedBills ? [`${undatedBills} paid bill(s) have no payment record, so they are counted in the year on the bill. Check when they were really paid.`] : []),
+        ...(undatedBills ? [`${undatedBills} paid bill(s) have no payment record for some or all of the amount, so it is counted in the year on the bill. Check when it was really paid.`] : []),
       ],
       rows,
       sourceTransactionIds: Array.from(sourceTransactionIds)

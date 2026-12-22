@@ -112,12 +112,17 @@ test('removes plain bank and routing numbers named as such, and keeps account co
   for (const [question, number] of [
     ['bank account 12345678', '12345678'], ['account no. 000123456789', '000123456789'], ['Account no. 12-345-678901', '12-345-678901'],
     ['routing 021000021', '021000021'], ['sort code 20-00-00', '20-00-00'], ['חשבון בנק 1234567', '1234567'],
+    ['my account number is 12345678', '12345678'], ['bank account number is 12345678', '12345678'], ['account_number=12345678', '12345678'],
+    ['accountNumber: 12345678', '12345678'], ['Account Number - 12345678', '12345678'], ['account #: 12345678', '12345678'],
+    ['להעביר לחשבון 12345678', '12345678'], ['Account:\n12345678', '12345678'],
   ]) {
     const text = clean(question);
     assert.ok(!text.includes(number), `${question} -> ${text}`);
     assert.match(text, /\[BANK_ACCOUNT_1\]/);
   }
   assert.match(clean('account 4000 Sales'), /account 4000 Sales/);
+  assert.match(clean('account 4000 2026'), /account 4000 2026/);
+  assert.match(clean('account 4000-100'), /account 4000-100/);
   assert.match(clean('posted to account 61000'), /account 61000/);
   assert.doesNotMatch(clean('account 2026-01-31 statement'), /BANK_ACCOUNT/);
   assert.doesNotMatch(clean('account 100000.50'), /BANK_ACCOUNT/);

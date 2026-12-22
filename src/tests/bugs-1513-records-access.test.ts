@@ -107,6 +107,32 @@ test('LB-24: the 1099 estimate counts a paid bill in the year it was paid, and s
   const old = run('2026', [bill('b2', '2026-03-01')], []);
   assert.equal(old.rows!.length, 1);
   assert.match(old.insights!.join(' '), /1 paid bill\(s\) have no payment record/);
+
   // a voided payment paid nothing and its bill is open again
   assert.equal(run('2026', [{ ...bill('b3', '2026-03-01'), status: 'open', amountPaidCents: 0 }], [payment('p3', '2026-03-02', 'b3', 'void')]).rows!.length, 0);
+});
+
+test('LB-24: one payment is counted once, and only money that was paid', () => {
+  const vendors = [{ id: 'a', name: 'Acme', is1099: true }];
+  const entry = (id: string, metadata: Record<string, string>, credit: string, amountCents = 300_000) => ({ id, date: '2026-02-01', status: 'completed', type: 'actual', description: 'Acme', metadata,
+    lines: [{ accountId: 'exp', amountCents }, { accountId: credit, amountCents: -amountCents }] });
+  const total = (bills: unknown[], payments: unknown[], transactions: unknown[] = []) => COMPLIANCE_1099_ALGO.compute({
+    transactions, entities: { vendors, bills, payments }, reportingCurrency: 'USD', accounting: { isExpense: (id: string) => id === 'exp', isCOGS: () => false, isAP: (id: string) => id === 'ap' },
+  } as never, { year: '2026', threshold: 600 }).rows!.map(r => String(r.amount))[0];
+  const bill = (extra: Record<string, unknown>) => ({ id: 'b1', vendorId: 'a', date: '2026-01-10', status: 'paid', amountCents: 300_000, amountPaidCents: 300_000, currency: 'USD', ...extra });
+  const payment = (extra: Record<string, unknown> = {}) => ({ id: 'p1', contactId: 'a', direction: 'made', date: '2026-02-01', status: 'posted', amountCents: 300_000, currency: 'USD', allocations: [{ documentId: 'b1', documentType: 'bill', amountCents: 300_000 }], ...extra });
+  const once = total([bill({ settledByRecordsCents: 300_000 })], [payment()]);
+  assert.match(once, /3,000/);
+  // the bill's own entry and the payment's entry (with an exchange difference) add nothing
+  assert.equal(total([bill({ settledByRecordsCents: 300_000 })], [payment()], [entry('t1', { billId: 'b1' }, 'ap'), entry('t2', { paymentId: 'p1' }, 'cash', 500)]), once);
+  // an unpaid bill's entry is a debt, not a payment
+  assert.equal(total([bill({ status: 'open', amountPaidCents: 0 })], [], [entry('t3', {}, 'ap')]), undefined);
+  // settled by a vendor credit: no money paid
+  assert.equal(total([bill({ settledByRecordsCents: 300_000 })], []), undefined);
+  // part by a payment record, the rest marked paid without one
+  assert.equal(total([bill({ settledByRecordsCents: 100_000 })], [payment({ amountCents: 100_000, allocations: [{ documentId: 'b1', documentType: 'bill', amountCents: 100_000 }] })]), once);
+  // a payment saved without a vendor belongs to the bill's vendor
+  assert.equal(total([bill({ settledByRecordsCents: 300_000 })], [payment({ contactId: null })]), once);
+  // a foreign payment counts at the payment day's rate
+  assert.match(total([], [payment({ currency: 'EUR', exchangeRate: 1, paymentExchangeRate: 1.1, allocations: [] })]), /3,300/);
 });

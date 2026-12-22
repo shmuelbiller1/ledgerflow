@@ -201,23 +201,26 @@ export async function settleUnconfirmedPayouts(db: Firestore, stripe: Stripe, no
       else { result.left++; console.error('[payouts] still unconfirmed:', doc.id, messageOf(err)); }
     }
   }
-  result.left += await countUnrecordedPayouts(db, now);
+  for (const id of await unrecordedPayouts(db)) console.error('[payouts] no transfer state, check the processor by hand:', id);
   return result;
 }
 
+/** The transfer state is stored on every payout saved from this day (#1522). */
+const STATE_STORED_FROM = '2026-12-23';
+
 /**
  * Payouts saved before the transfer state was stored, with no transfer id: nothing says where they were sent,
- * so they are not touched, only reported until a person checks the processor and records or voids them.
+ * so they are not touched, only logged for a person to check. Newer rows always have the state, so a payment
+ * typed in today with the same memo is not one of these.
  */
-async function countUnrecordedPayouts(db: Firestore, now: number): Promise<number> {
+export async function unrecordedPayouts(db: Firestore): Promise<string[]> {
   const rows = await db.collection('payments').where('paymentMethod', '==', 'vendor_payout').get();
-  const unrecorded = rows.docs.filter(doc => {
+  return rows.docs.filter(doc => {
     const payment = doc.data() as StoredPayment;
-    return !payment.payoutTransfer && !referenceOf(payment) && payment.status !== 'void'
-      && String(payment.memo || '').startsWith('Processor ACH payout') && now - Date.parse(String(payment.createdAt || '')) > SETTLE_AFTER_MS;
-  });
-  for (const doc of unrecorded) console.error('[payouts] no transfer state, check the processor by hand:', doc.id);
-  return unrecorded.length;
+    const saved = String(payment.createdAt || '');
+    return !payment.payoutTransfer && !referenceOf(payment) && payment.status !== 'void' && saved !== '' && saved < STATE_STORED_FROM
+      && String(payment.memo || '').startsWith('Processor ACH payout');
+  }).map(doc => doc.id);
 }
 
 /** The daily job. Nothing to settle without a processor. */
