@@ -349,5 +349,6 @@
   "Amount for {document}": "Amount for {document}",
   "The documents this payment settles are not loaded here, so their currency is not known and the amounts cannot be changed.": "The documents this payment settles are not loaded here, so their currency is not known and the amounts cannot be changed.",
   "Remove this step": "Remove this step",
-  "Loading…": "Loading…"
+  "Loading…": "Loading…",
+  "{names} and {count} more": "{names} and {count} more"
 }

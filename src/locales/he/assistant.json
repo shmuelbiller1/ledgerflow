@@ -349,5 +349,6 @@
   "Amount for {document}": "סכום עבור {document}",
   "The documents this payment settles are not loaded here, so their currency is not known and the amounts cannot be changed.": "המסמכים שהתשלום הזה סוגר לא נטענו כאן, ולכן המטבע שלהם אינו ידוע ואי אפשר לשנות את הסכומים.",
   "Remove this step": "הסרת הצעד הזה",
-  "Loading…": "טוען…"
+  "Loading…": "טוען…",
+  "{names} and {count} more": "{names} ועוד {count}"
 }

@@ -5,7 +5,8 @@ import { LabelSelects, useLabelAxes } from './SandboxLabelSelects';
 
 interface NamedRecord { id: string; name?: string; code?: string }
 const label = 'block text-xs text-[var(--muted)] mb-1';
-const titles = (steps: ReviewStep[]) => steps.map(step => `${step.position}. ${step.preview.title}`).join(', ');
+/** Names listed before the rest is only counted: a whole draft can be selected at once. */
+const NAMED = 6;
 
 /** One change to every chosen bill, to its labels or its category. The server applies all of it or none. */
 export default function SandboxBulkEdit({ eligible, excluded, projects, projectName, accounts, disabled, onApply }: {
@@ -13,6 +14,10 @@ export default function SandboxBulkEdit({ eligible, excluded, projects, projectN
   disabled: boolean; onApply: (patch: ReviewBulkPatch) => Promise<boolean>;
 }) {
   const t = useAssistantText();
+  const titles = (steps: ReviewStep[]) => {
+    const names = steps.slice(0, NAMED).map(step => `${step.position}. ${step.preview.title}`).join(', ');
+    return steps.length > NAMED ? t('{names} and {count} more', { names, count: steps.length - NAMED }) : names;
+  };
   const axes = useLabelAxes();
   const [projectId, setProjectId] = useState('');
   const [accountId, setAccountId] = useState('');

@@ -80,6 +80,7 @@ describe('Reviewing many drafted steps', () => {
     await press('Select this page (25)');
     await press('Select all 29 found, on every page');
     await waitFor(() => assert.equal(acceptSelected().textContent, 'Accept selected (29)'));
+    screen.getByText(/^Selected rows will change: 2\. .* 12\. Bill B-12 Harbor Paper and 23 more$/);
     screen.getByRole('button', { name: 'Accept all ready steps' });
     await press('Next page');
     assert.equal(shown(), 5);
