@@ -107,9 +107,7 @@ async function buildApp(): Promise<{ app: ExpressApp; port: number }> {
 
   registerDeveloperApiRoutes(app, routeContext);
   registerApiKeysRoutes(app, routeContext);
-
   registerAgentRoutes(app, routeContext); // Section E (#1470): partner surface + connected-app consent/revocation, before the workspace router
-
   registerMetricsAuditRoutes(app, routeContext);
 
   registerBrainRoutes(app, routeContext);

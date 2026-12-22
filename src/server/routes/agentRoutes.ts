@@ -215,9 +215,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
   app.use('/api/v1/agent/v1', agentErrorHandler);
 
   // ── Owner consent and revocation inside existing settings ────────────────────────────────────
-  const ownerOnly = [authenticate, requireWorkspaceRole(['owner'])];
-
-  app.get('/api/v1/workspaces/:workspaceId/connected-apps', ...ownerOnly, async (req, res) => {
+  app.get('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     try {
       const grants = await listAgentGrants(db, String(req.params.workspaceId));
@@ -228,7 +226,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     }
   });
 
-  app.post('/api/v1/workspaces/:workspaceId/connected-apps', ...ownerOnly, async (req, res) => {
+  app.post('/api/v1/workspaces/:workspaceId/connected-apps', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     try {
       const parsed = agentConsentSchema.safeParse(req.body);
@@ -245,7 +243,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     }
   });
 
-  app.delete('/api/v1/workspaces/:workspaceId/connected-apps/:grantId', ...ownerOnly, async (req, res) => {
+  app.delete('/api/v1/workspaces/:workspaceId/connected-apps/:grantId', authenticate, requireWorkspaceRole(['owner']), async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     try {
       const user = requestUser(req);
