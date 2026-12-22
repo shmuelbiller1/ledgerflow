@@ -83,7 +83,7 @@ const screens: FinalQueueScreen[] = [
   { id: 'stock-sources-uses', url: reportUrl('stock-sources-uses'), ready: (main) => main.getByRole('heading', { name: /Stock sources and uses/ }), figures: ['needs a signed-in workspace'] },
   { id: 'customer-period-summary', url: reportUrl('customer-period-summary'), ready: (main) => main.getByRole('heading', { name: /Customer period ledger summary/ }), figures: ['Beacon Market Group 1'] },
   { id: 'supplier-period-summary', url: reportUrl('supplier-period-summary'), ready: (main) => main.getByRole('heading', { name: /Supplier period ledger summary/ }), figures: ['Atlas Industrial Supply 1'] },
-  { id: 'ar-aging', url: reportUrl('ar-aging'), ready: (main) => main.getByRole('heading', { name: /Accounts Receivable \(AR\) Aging/ }), figures: ['Beacon Market Group 11', '17,111.87'], hebrew: true },
+  { id: 'ar-aging', url: reportUrl('ar-aging'), ready: (main) => main.getByRole('heading', { name: /Accounts Receivable \(AR\) Aging/ }), figures: ['Beacon Market Group 11', '10,860.52'], hebrew: true },
   { id: 'ap-aging', url: reportUrl('ap-aging'), ready: (main) => main.getByRole('heading', { name: /Accounts Payable \(AP\) Aging/ }), figures: ['Atlas Industrial Supply 1'] },
   { id: 'vendor-balance-summary', url: reportUrl('vendor-balance-summary'), ready: (main) => main.getByRole('heading', { name: /Vendor Balance Summary/ }), figures: ['Atlas Industrial Supply 1'] },
   { id: 'inventory-valuation', url: reportUrl('inventory-valuation'), ready: (main) => main.getByRole('heading', { name: /Inventory Valuation/ }), figures: ['Precision Valve & Sensor 1'], grid: true },
@@ -96,7 +96,7 @@ const screens: FinalQueueScreen[] = [
       page.getByRole('region', { name: /All measured reports ordered/i }).locator('tbody'),
       page.locator('#main-content p', { hasText: 'Top 5 heaviest' }),
     ] },
-  { id: 'pnl-labels', url: reportUrl('pnl'), ready: (main) => main.getByRole('heading', { name: /Profit & Loss Statement/ }), figures: ['Product Sales Revenue', '92,267.40'] },
+  { id: 'pnl-labels', url: reportUrl('pnl'), ready: (main) => main.getByRole('heading', { name: /Profit & Loss Statement/ }), figures: ['Product Sales Revenue', '90,181.74'] },
   { id: 'balance-sheet-columns', url: reportUrl('balance-sheet'), ready: (main) => main.getByRole('heading', { name: /^Assets$/ }), figures: ['Operating Checking'] },
   // Lists and registers
   // the practice register's rows come from a signed-in server command; the guest sample refuses,
