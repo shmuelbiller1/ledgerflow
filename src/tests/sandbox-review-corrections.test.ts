@@ -75,6 +75,23 @@ describe('Correcting drafted steps: labels on many bills, and payments (PostgreS
     assert.deepEqual(labels, ['van-2', 'van-2', 'van-2']);
   });
 
+  test('#1470 B09: a label on a bill without lines is kept, posts to the same account, and leaves the bill ready', { timeout: 15_000 }, async t => {
+    const f = await setup(t);
+    await live.doc(`workspaces/${f.scope.workspaceId}`).update({ dimensions: [{ id: 'vehicle', name: 'Vehicle', sortOrder: 1, requiredOn: { accountIds: [f.id('exp')], since: '2026-12-01' } }] });
+    await live.doc(`dimensionNodes/${f.scope.workspaceId}_vehicle_van-1`).create({ workspaceId: f.scope.workspaceId, dimensionId: 'vehicle', id: 'van-1', description: 'Vehicle van-1', status: 'active' });
+    const { splits: _splits, ...bill } = billStep(f, 'B-401', 5_000, 'E-401').input.bill;
+    const added = await f.add('bill.create', { bill });
+    const ids = [added.steps[0].id];
+    assert.deepEqual(added.plan?.categories.needsInput, ids);
+    const done = await f.change({ kind: 'edit-many', revision: added.revision, stepIds: ids, patch: { dimensions: { vehicle: 'van-1' } } });
+    assert.equal(done.steps[0].state, 'pending');
+    assert.deepEqual(done.plan?.readyStepIds, ids);
+    assert.deepEqual((await f.change({ kind: 'accept', revision: done.revision })).accepted, ids);
+    const [entry] = (await live.collection('transactions').where('workspaceId', '==', f.scope.workspaceId).get()).docs;
+    const lines = entry.data().lines as Array<{ accountId: string; dimensions?: Record<string, string> }>;
+    assert.equal(lines.find(line => line.accountId === f.id('exp'))?.dimensions?.vehicle, 'van-1');
+  });
+
   test('#1470 B15: a payment cannot be edited off its last document, which would turn 900 yen into 9 dollars', { timeout: 15_000 }, async t => {
     const f = await setup(t);
     const customerId = (await f.add('customer.create', { customer: { name: 'Acme Design' } })).steps[0].preview.allocatedIds['customers:0'];

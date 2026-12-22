@@ -144,7 +144,8 @@ describe('Reviewing many drafted steps', () => {
   });
 
   test('payment amounts are typed in the currency of the document paid, and are not offered when it is unknown', async () => {
-    seed({ invoices: [{ id: 'inv-1', number: 'INV-7', customerName: 'Acme Design', currency: 'JPY', amountCents: 900 }] });
+    seed({ invoices: [{ id: 'inv-1', number: 'INV-7', customerName: 'Acme Design', currency: 'JPY', amountCents: 900 }],
+      bills: [{ id: 'inv-1', number: 'B-9', vendorName: 'Same id, another list', currency: 'USD', amountCents: 900 }] });
     const pay = (n: number, documentId: string) => step(n, 'payment.apply', `Apply ${documentId}`, { paymentId: 'pay-1', allocations: [{ documentId, documentType: 'invoice', amountCents: 900 }] });
     const { sent } = open(reviewOf([pay(1, 'inv-1'), pay(2, 'inv-gone')]));
     fireEvent.click(await screen.findByLabelText('Edit Apply inv-gone'));

@@ -43,13 +43,16 @@ test('a payment edit changes amounts and the date; a document set to zero is lef
 });
 
 test('labels: shared values are shown, a change goes on every line, and untouched lines keep their shape', () => {
-  const bill = (dimensions: Record<string, string> | undefined, ...rows: Array<Record<string, string> | undefined>) => ({ bill: {
-    ...(dimensions ? { dimensions } : {}), amountCents: rows.length * 100, splits: rows.map(row => ({ accountId: 'exp', amountCents: 100, ...(row ? { dimensions: row } : {}) })) } });
+  const bill = (...rows: Array<Record<string, string> | undefined>) => ({ bill: { amountCents: rows.length * 100, splits: rows.map(row => ({ accountId: 'exp', amountCents: 100, ...(row ? { dimensions: row } : {}) })) } });
   const shown = (input: unknown) => billFieldsOf(input)!.dimensions;
-  assert.deepEqual(shown(bill(undefined, { vehicle: 'van-1', crew: 'day' }, { vehicle: 'van-1', crew: 'night' })), { vehicle: 'van-1' });
-  assert.deepEqual(shown(bill({ vehicle: 'van-1' }, undefined, { vehicle: 'van-2' })), {}, 'a line without a label takes the bill’s');
-  const mixed = bill(undefined, { crew: 'day' }, undefined);
+  assert.deepEqual(shown(bill({ vehicle: 'van-1', crew: 'day' }, { vehicle: 'van-1', crew: 'night' })), { vehicle: 'van-1' });
+  assert.deepEqual(shown(bill({ vehicle: 'van-1' }, undefined)), {}, 'one line lacks it');
+  const mixed = bill({ crew: 'day' }, undefined);
   assert.deepEqual(withBillFields(mixed, { dimensions: shown(mixed) }), mixed);
-  assert.deepEqual(withBillFields(mixed, { dimensions: { vehicle: 'van-1' } }), bill(undefined, { crew: 'day', vehicle: 'van-1' }, { vehicle: 'van-1' }));
-  assert.deepEqual(withBillFields(bill({ vehicle: 'van-1' }, undefined), { dimensions: { vehicle: '' } }), bill(undefined, undefined), 'clearing it leaves no trace on the bill either');
+  assert.deepEqual(withBillFields(mixed, { dimensions: { vehicle: 'van-1' } }), bill({ crew: 'day', vehicle: 'van-1' }, { vehicle: 'van-1' }));
+  assert.deepEqual(withBillFields(bill({ vehicle: 'van-1' }), { dimensions: { vehicle: '' } }), bill(undefined), 'clearing it leaves no trace');
+  const plain = { bill: { vendorName: 'Northwind Supplies', amountCents: 1_180, taxAmountCents: 180 } };
+  assert.deepEqual(withBillFields(plain, { dimensions: {} }), plain);
+  assert.deepEqual(withBillFields(plain, { dimensions: { vehicle: 'van-1' } }),
+    { bill: { ...plain.bill, splits: [{ description: 'Northwind Supplies', amountCents: 1_000, dimensions: { vehicle: 'van-1' } }] } }, 'a bill without lines gets one to carry the label');
 });

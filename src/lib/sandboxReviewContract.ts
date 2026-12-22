@@ -240,10 +240,9 @@ export function isProtectedMetadataKey(key: string): boolean {
   return PROTECTED_METADATA_PREFIXES.some(prefix => lower.startsWith(prefix));
 }
 
-/** The labels of a bill that all its lines share; a line without one takes the bill's own. */
-function sharedDimensions(bill: Json, splits: Json[]): Record<string, string> {
-  const own = asObject(bill.dimensions) ?? {};
-  const rows = splits.length > 0 ? splits.map(row => ({ ...own, ...asObject(row.dimensions) })) : [own];
+/** The labels that all lines of a bill share. The books keep labels on lines only, never on the bill itself. */
+function sharedDimensions(splits: Json[]): Record<string, string> {
+  const rows = splits.map(row => asObject(row.dimensions) ?? {});
   return Object.fromEntries(Object.entries(rows[0] ?? {}).flatMap(([axis, value]) =>
     text(value) && rows.every(row => row[axis] === value) ? [[axis, text(value)]] : []));
 }
@@ -269,7 +268,7 @@ export function billFieldsOf(input: unknown): BillProposalFields | null {
     currency: text(bill.currency),
     projectId: text(bill.projectId),
     accountId: text(splits[0]?.accountId),
-    dimensions: sharedDimensions(bill, splits),
+    dimensions: sharedDimensions(splits),
     splits: splits.map(row => ({ accountId: text(row.accountId), amountCents: cents(row.amountCents), description: text(row.description) })),
   };
 }
@@ -336,22 +335,20 @@ export function withBillFields(input: unknown, fields: Partial<BillProposalField
     }
   }
   if (splitsChanged) next.splits = splits;
-  const labelled = fields.dimensions === undefined ? next : withBillDimensions(next, splits, sharedDimensions(bill, rawSplits), fields.dimensions);
+  const labelled = fields.dimensions === undefined ? next : withBillDimensions(next, splits, sharedDimensions(rawSplits), fields.dimensions);
   return { ...wrapper, bill: labelled };
 }
 
-/** Labels go on every line, where the entry reads them; an unchanged label leaves the lines exactly as they were. */
+/**
+ * Labels go on every line, where the entry reads them; an unchanged label leaves the lines exactly as they were. A bill
+ * without lines gets one for its whole net amount, without an account: it posts to the same default account as before.
+ */
 function withBillDimensions(bill: Json, splits: Json[], before: Record<string, string>, wanted: Record<string, string>): Json {
-  let next = bill;
-  let rows = splits;
-  for (const [axis, raw] of Object.entries(wanted)) {
-    const value = raw.trim();
-    if (value === (before[axis] ?? '')) continue;
-    // the bill's own label would come back for a line that has none, so it changes too
-    if (rows.length === 0 || asObject(next.dimensions)?.[axis] !== undefined) next = withDimension(next, axis, value);
-    rows = rows.map(row => withDimension(row, axis, value));
-  }
-  return rows === splits ? next : { ...next, ...(rows.length > 0 ? { splits: rows } : {}) };
+  const changes = Object.entries(wanted).map(([axis, raw]) => [axis, raw.trim()] as const).filter(([axis, value]) => value !== (before[axis] ?? ''));
+  if (changes.length === 0) return bill;
+  const lines = splits.length > 0 ? splits
+    : [{ description: text(bill.vendorName) || text(bill.number), amountCents: cents(bill.amountCents) - cents(bill.taxAmountCents) }];
+  return { ...bill, splits: lines.map(line => changes.reduce<Json>((row, [axis, value]) => withDimension(row, axis, value), line)) };
 }
 
 export function invoiceFieldsOf(input: unknown): InvoiceProposalFields | null {

@@ -99,6 +99,9 @@ export function MatchFields({ id, value, currency, disabled, onChange }: {
 
 interface PaidDocument { name: string; currency: string }
 
+/** An invoice and a bill may have the same id, so a document is known by its type and id: `collection/id`. */
+const paidKey = (row: PaymentProposalFields['allocations'][number]) => `${row.documentType === 'bill' ? 'bills' : 'invoices'}/${row.documentId}`;
+
 /** The documents a payment settles, from the books or from an earlier step of the same draft. */
 function usePaidDocuments(value: PaymentProposalFields, steps: ReviewStep[], home: string): { documents: Map<string, PaidDocument>; loading: boolean } {
   const lists = useLedgerCollections('invoices', 'bills');
@@ -106,26 +109,26 @@ function usePaidDocuments(value: PaymentProposalFields, steps: ReviewStep[], hom
   const bills = useLedgerStore(s => s.bills);
   const documents = useMemo(() => {
     const found = new Map<string, PaidDocument>();
-    const add = (id: string | null | undefined, row: { number?: string; currency?: string } | null, party?: string) => {
-      if (id && row) found.set(id, { name: [row.number, party].filter(Boolean).join(' · ') || id, currency: row.currency || home });
+    const add = (collection: 'invoices' | 'bills', id: string | null | undefined, row: { number?: string; currency?: string } | null, party?: string) => {
+      if (id && row) found.set(`${collection}/${id}`, { name: [row.number, party].filter(Boolean).join(' · ') || id, currency: row.currency || home });
     };
     for (const step of steps) {
       const invoice = step.command === 'invoice.create' ? invoiceFieldsOf(step.input) : null;
       const bill = step.command === 'bill.create' ? billFieldsOf(step.input) : null;
-      add(step.preview.entityId, invoice ?? bill, invoice?.customerName ?? bill?.vendorName);
+      add('invoices', step.preview.entityId, invoice, invoice?.customerName);
+      add('bills', step.preview.entityId, bill, bill?.vendorName);
     }
-    for (const row of invoices) add(row.id, row, row.customerName);
-    for (const row of bills) add(row.id, row, row.vendorName);
+    for (const row of invoices) add('invoices', row.id, row, row.customerName);
+    for (const row of bills) add('bills', row.id, row, row.vendorName);
     return found;
   }, [steps, invoices, bills, home]);
-  const missing = value.allocations.filter(row => row.documentId && !documents.has(row.documentId))
-    .map(row => `${row.documentType === 'bill' ? 'bills' : 'invoices'}/${row.documentId}`);
+  const missing = value.allocations.filter(row => row.documentId).map(paidKey).filter(key => !documents.has(key));
   const saved = useSavedRecords(lists.loading ? [] : missing);
   if (saved.records.size === 0) return { documents, loading: lists.loading || saved.loading };
   const all = new Map(documents);
-  for (const row of saved.records.values()) {
+  for (const [key, row] of saved.records) {
     const { number, currency, customerName, vendorName } = row as { number?: string; currency?: string; customerName?: string; vendorName?: string };
-    all.set(row.id, { name: [number, customerName ?? vendorName].filter(Boolean).join(' · ') || row.id, currency: currency || home });
+    all.set(key, { name: [number, customerName ?? vendorName].filter(Boolean).join(' · ') || row.id, currency: currency || home });
   }
   return { documents: all, loading: false };
 }
@@ -136,7 +139,7 @@ export function PaymentFields({ id, value, steps, currency, disabled, onChange }
 }) {
   const t = useAssistantText();
   const { documents, loading } = usePaidDocuments(value, steps, currency);
-  const known = value.allocations.map(row => documents.get(row.documentId)?.currency).find(code => code !== undefined);
+  const known = value.allocations.map(row => documents.get(paidKey(row))?.currency).find(code => code !== undefined);
   const paidIn = value.allocations.length === 0 ? currency : known;
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -154,7 +157,7 @@ export function PaymentFields({ id, value, steps, currency, disabled, onChange }
       )}
       {paidIn && value.allocations.map((row, position) => (
         <div key={`${row.documentType}:${row.documentId}`}>
-          <label htmlFor={`${id}-document-${position}`} className={labelClass}>{t('Amount for {document}', { document: documents.get(row.documentId)?.name ?? row.documentId })}</label>
+          <label htmlFor={`${id}-document-${position}`} className={labelClass}>{t('Amount for {document}', { document: documents.get(paidKey(row))?.name ?? row.documentId })}</label>
           <MoneyInput id={`${id}-document-${position}`} value={row.amountCents} currency={paidIn} min={0} disabled={disabled}
             onChange={amountCents => onChange({ ...value, allocations: value.allocations.map((other, index) => index === position ? { ...other, amountCents } : other) })} />
         </div>

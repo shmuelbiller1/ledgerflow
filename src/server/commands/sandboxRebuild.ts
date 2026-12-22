@@ -82,12 +82,20 @@ async function retryDraftStep(phase: DraftPhase, actor: ReviewActor, step: Store
 /** True when an edit changes only the bill's labels (project or any other dimension), compared with the input it replaces. */
 function labelOnlyEdit(command: string, previousInput: unknown, currentInput: unknown): boolean {
   if (command !== 'bill.create') return false;
+  const linesOf = (input: unknown) => {
+    const splits = (input as { bill?: { splits?: unknown } } | null)?.bill?.splits;
+    return Array.isArray(splits) ? splits as Array<{ accountId?: unknown }> : [];
+  };
+  // a label on a bill without lines adds one line without an account, which posts exactly as no line does
+  const [line, ...others] = linesOf(currentInput);
+  const lineForLabel = linesOf(previousInput).length === 0 && line !== undefined && others.length === 0 && !line.accountId;
   const withoutLabels = (input: unknown) => {
     const wrapper = input && typeof input === 'object' && !Array.isArray(input) ? { ...(input as Record<string, unknown>) } : undefined;
     const bill = wrapper && wrapper.bill && typeof wrapper.bill === 'object' && !Array.isArray(wrapper.bill) ? { ...(wrapper.bill as Record<string, unknown>) } : undefined;
     if (!wrapper || !bill) return input;
     delete bill.projectId;
     delete bill.dimensions;
+    if (lineForLabel) delete bill.splits;
     if (Array.isArray(bill.splits)) bill.splits = bill.splits.map(row => ({ ...row, dimensions: undefined }));
     return { ...wrapper, bill };
   };
