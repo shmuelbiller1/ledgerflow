@@ -25,6 +25,15 @@ function sha256(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');
 }
 
+/**
+ * The operation id of one live step. It carries the attempt: a step that was undone after a failure must run again on
+ * the next attempt, and with the same id the command would answer "already done" and write nothing. What stops a second
+ * bill is its id, which comes from the file's content.
+ */
+export function stepOperationId(job: Pick<BackgroundJobRecord, 'id' | 'attempt'>, step: 'bill' | 'link' | 'cleanup', key: string): string {
+  return `evrun_${sha256([job.id, job.attempt, step, key].join('\u001f')).slice(0, 40)}`;
+}
+
 function syntheticReq(actorUid: string, opId: string, body: Record<string, unknown>): Request {
   const headers: Record<string, string> = { 'idempotency-key': opId, 'x-operation-id': opId };
   return {
@@ -138,10 +147,9 @@ export async function updateRunFenced(
 
 export async function linkEvidenceDocument(
   db: Firestore,
-  input: { actorUid: string; workspaceId: string; jobId: string; contentHash: string; documentId: string; billId: string; label: string },
+  input: { actorUid: string; workspaceId: string; job: BackgroundJobRecord; contentHash: string; documentId: string; billId: string; label: string },
 ): Promise<void> {
-  const linkOp = `evrun_${sha256(`${input.jobId}\u001flink\u001f${input.contentHash}`).slice(0, 40)}`;
-  await commandOrRefuse(db, input.actorUid, input.workspaceId, 'document.save', linkOp, {
+  await commandOrRefuse(db, input.actorUid, input.workspaceId, 'document.save', stepOperationId(input.job, 'link', input.contentHash), {
     id: input.documentId,
     linkedCollection: 'bills',
     linkedId: input.billId,
@@ -290,6 +298,5 @@ export async function cleanupCancelledDraft(
   ]);
   const freshRun = runSnap.data() as AgentRunRecord | undefined;
   if (freshRun?.status !== 'cancelled' && freshJob?.status !== 'cancelled') return;
-  const deleteOp = `evrun_${sha256(`${job.id}\u001fcleanup\u001f${billId}`).slice(0, 40)}`;
-  await commandOrRefuse(db, actorUid, job.workspaceId, 'bill.delete', deleteOp, { id: billId }).catch(() => undefined);
+  await commandOrRefuse(db, actorUid, job.workspaceId, 'bill.delete', stepOperationId(job, 'cleanup', billId), { id: billId }).catch(() => undefined);
 }
