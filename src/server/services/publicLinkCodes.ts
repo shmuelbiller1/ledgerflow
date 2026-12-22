@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import type { Firestore } from '../db/firestore';
+import type { Firestore, Transaction } from '../db/firestore';
 
 /**
  * The codes in payment links (`/i/<code>`) and customer-portal links (`/c/<code>`). Whoever holds one gets in without
@@ -48,17 +48,55 @@ export async function linkCodeOf(db: Firestore, kind: LinkKind, recordId: string
 
 /** The invoice's pay code, made and kept if it has none. Callers at the same moment get the same one. */
 export async function ensurePayCode(db: Firestore, invoiceId: string, workspaceId: string): Promise<string> {
+  const ref = linkRowRef(db, 'invoice', invoiceId);
+  const kept = (await ref.get()).data();
+  if (kept?.workspaceId === workspaceId && typeof kept.code === 'string') return kept.code;
+  const before = (await db.collection('invoices').doc(invoiceId).get()).data();
+  const old = typeof before?.paymentToken === 'string' ? before.paymentToken : '';
+  const keepsOld = old !== '' && await opensInvoice(db, old, invoiceId);
   return db.runTransaction(async t => {
-    const ref = linkRowRef(db, 'invoice', invoiceId);
     const row = (await t.get(ref)).data();
     const invoice = (await t.get(db.collection('invoices').doc(invoiceId))).data();
     if (!invoice || invoice.workspaceId !== workspaceId) throw new Error('The invoice is not in this workspace');
-    const held = codeFrom('invoice', row, invoice);
-    if (held && row?.code === held) return held;
-    const code = held || newLinkCode('invoice');
+    if (row?.workspaceId === workspaceId && typeof row.code === 'string') return row.code;
+    const code = keepsOld && invoice.paymentToken === old ? old : newLinkCode('invoice');
     t.set(ref, { workspaceId, kind: 'invoice', recordId: invoiceId, code, createdAt: new Date().toISOString() } satisfies LinkRow);
     return code;
   });
+}
+
+/**
+ * Whether an old code is this invoice's to keep. Two invoices can carry one (a copied schedule template): it stays
+ * with the one it opens today, which is nobody else's row and the first the field lookup finds.
+ */
+async function opensInvoice(db: Firestore, code: string, invoiceId: string): Promise<boolean> {
+  const row = (await db.collection(TABLE).where('code', '==', code).limit(1).get()).docs[0];
+  if (row) return row.id === linkRowId('invoice', invoiceId);
+  const first = (await db.collection('invoices').where('paymentToken', '==', code).limit(1).get()).docs[0];
+  return !first || first.id === invoiceId;
+}
+
+/**
+ * A restored backup made before the move carries codes on its rows. They come off, and a record with no row of its
+ * own gets one, so a link already sent keeps working; a link turned off or replaced since stays that way. Call before
+ * the restore's writes: it reads. Changes `data` on the records given.
+ */
+export async function adoptRestoredCodes(db: Firestore, t: Transaction, workspaceId: string, records: Iterable<{ coll: string; id: string; data: Data }>): Promise<void> {
+  const taken = new Set<string>();
+  const made: LinkRow[] = [];
+  for (const record of [...records].sort((a, b) => a.id.localeCompare(b.id))) {
+    const kind = (Object.keys(KINDS) as LinkKind[]).find(k => KINDS[k].collection === record.coll);
+    if (!kind) continue;
+    const { [KINDS[kind].field]: code, ...rest } = record.data;
+    if (code === undefined) continue;
+    record.data = rest;
+    if (typeof code !== 'string' || !code || taken.has(code)) continue;
+    if ((await t.get(linkRowRef(db, kind, record.id))).data()?.workspaceId === workspaceId) continue;
+    if ((await t.get(db.collection(TABLE).where('code', '==', code).limit(1))).docs[0]) continue;
+    taken.add(code);
+    made.push({ workspaceId, kind, recordId: record.id, code, createdAt: new Date().toISOString() });
+  }
+  for (const row of made) t.set(linkRowRef(db, row.kind, row.recordId), row);
 }
 
 /** The invoice or customer a public code opens, or null. */

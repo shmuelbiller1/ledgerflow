@@ -8,6 +8,7 @@ import { minorUnitRate } from '../../lib/currencyMinorUnits';
 import { writeServerAuditLog } from './auditLogService';
 import { checkLedgerEntry } from './ledgerDoor';
 import { InvoiceSchema, BillSchema, ProjectSchema, CreditNoteSchema, VendorCreditSchema } from '../../schemas';
+import { adoptRestoredCodes } from './publicLinkCodes';
 
 // Only caches that are rebuilt from the restored books. paymentAllocations / allocationOperations (the
 // EG-2 payment ledger, append-only) and periodClosings (close history) are records, not caches: a restore
@@ -409,6 +410,7 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     if (Array.isArray(backup.stockMoves)) {
       await t[transactionRunner]().query('create temp table lf_restore_stock_moves_active(ok int) on commit drop');
     }
+    await adoptRestoredCodes(db, t, workspaceId, records.values());
     for (const docs of existing) docs.forEach(doc => t.delete(doc.ref));
     for (const doc of staleDerivedDocs) t.delete(doc.ref);
     for (const r of records.values()) {

@@ -165,6 +165,38 @@ describe('Customer portal (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
     assert.doesNotMatch(await pdf('view-1'), /Scan to view and pay/);
   });
 
+  test('one old code on two invoices stays with the one it opens; the other gets its own', async () => {
+    const shared = `pay_${crypto.randomBytes(32).toString('hex')}`;
+    await db.collection('customers').doc(id('twins')).set({ workspaceId: ws, name: 'Twins' });
+    for (const name of ['twinA', 'twinB']) await invoice(name, { customerId: id('twins'), number: name, date: '2026-10-01', status: 'sent', amountCents: 100, paymentToken: shared });
+    const { ensurePayCode } = await import('../server/services/publicLinkCodes');
+    const other = await ensurePayCode(db, id('twinB'), ws);
+    assert.notEqual(other, shared);
+    assert.equal(await ensurePayCode(db, id('twinA'), ws), shared);
+    assert.equal(await ensurePayCode(db, id('twinB'), ws), other);
+    assert.deepEqual([await invoicePage(shared), await invoicePage(other)], [200, 200]);
+  });
+
+  test('a restored backup from before the move keeps sent links and revives none', async () => {
+    const { adoptRestoredCodes } = await import('../server/services/publicLinkCodes');
+    const [sent, off] = [`pay_${crypto.randomBytes(32).toString('hex')}`, `cp_${crypto.randomBytes(24).toString('hex')}`];
+    await db.collection('publicLinkCodes').doc(`portal_${id('gone')}`).set({ workspaceId: ws, kind: 'customer', recordId: id('gone'), revokedAt: 'x' });
+    const records = [
+      { coll: 'invoices', id: id('restored'), data: { workspaceId: ws, paymentToken: sent } as Record<string, unknown> },
+      { coll: 'customers', id: id('gone'), data: { workspaceId: ws, portalToken: off } as Record<string, unknown> },
+    ];
+    await db.runTransaction(t => adoptRestoredCodes(db, t, ws, records));
+    assert.deepEqual(records.map(r => r.data), [{ workspaceId: ws }, { workspaceId: ws }]);
+    assert.equal((await rowOf('publicLinkCodes', `pay_${id('restored')}`))?.code, sent);
+    assert.equal((await rowOf('publicLinkCodes', `portal_${id('gone')}`))?.code, undefined);
+  });
+
+  test('a read-only API key and an outside assistant download the PDF without the pay link', async () => {
+    const get = async (headers: Record<string, string>) => pdfText(Buffer.from(await (await fetch(`${base}/pdf/invoice/${id('later')}?workspaceId=${ws}&preview=1`, { headers: { 'x-test-uid': 'owner-1', ...headers } })).arrayBuffer()));
+    assert.match(await get({}), /Scan to view and pay/);
+    assert.doesNotMatch(await get({ 'x-test-api-key': ws }), /Scan to view and pay/);
+  });
+
   test('the move takes sent codes off the rows and keeps every link', async () => {
     const sql = readFileSync(new URL('../../supabase/migrations/20261222233000_move_public_link_codes.sql', import.meta.url), 'utf8');
     const hex = (bytes: number) => crypto.randomBytes(bytes).toString('hex');

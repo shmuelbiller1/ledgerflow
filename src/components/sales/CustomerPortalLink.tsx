@@ -45,7 +45,8 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
       .then(data => { if (!stale) setRead({ scope, token: data?.token || '', worldId: data?.worldId }); })
       .catch(err => { if (!stale) setRead({ scope, error: err instanceof Error ? err.message : String(err) }); });
     return () => { stale = true; };
-  }, [workspaceId, uid, canShare, customer.id, scope]);
+    // portalTokenAt changes when someone else replaces the link or turns it off: ask again
+  }, [workspaceId, uid, canShare, customer.id, customer.portalTokenAt, scope]);
   const needsRefresh = uncertain?.scope === scope;
   const link = token && !needsRefresh ? `${window.location.origin}/c/${token}` : '';
   const stillCurrent = () => alive.current && currentScope.current === scope && useAuthStore.getState().currentWorkspaceId === workspaceId && useAuthStore.getState().user?.uid === uid;

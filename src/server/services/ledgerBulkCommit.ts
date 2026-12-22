@@ -25,6 +25,7 @@ import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { DELIVERY_COGS_TYPE, DELIVERY_RETURN_TYPE } from '../../lib/deliveries';
 import { BudgetBlocked, budgetWarningsFor, enforceBudgetControl, type BudgetWarning } from './budgetGuard';
 import { existingImportIdentities, prepareBankRuleSuggestions } from './bankRuleService';
+import { linkRowRef } from './publicLinkCodes';
 
 /**
  * The commit of POST /transactions/bulk, moved here unchanged (L94-STEP2) so that POST /documents/:type/:id/post, which
@@ -493,9 +494,13 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
         throw err;
       }
       if (extra.metadata) validatedData.metadata = { ...((existingEntity?.metadata as object) || {}), ...((validatedData.metadata as object) || {}), ...extra.metadata };
+      // the pay link's code is made and kept by the server (publicLinkCodes.ts)
+      if (entityMutation.collection === 'invoices') delete (validatedData as Record<string, unknown>).paymentToken;
       t.set(entityRef, { ...validatedData, uid: user.uid, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     } else if (entityRef && entityMutation.action === 'delete') {
       t.delete(entityRef);
+      // its pay link goes with it: an invoice made later under the same id is not opened by the old one
+      if (entityMutation.collection === 'invoices') t.delete(linkRowRef(db, 'invoice', entityRef.id));
       // what was deleted, kept in the audit trail with the deletion itself (CA-10)
       if (existingEntity) {
         await writeServerAuditLog({
