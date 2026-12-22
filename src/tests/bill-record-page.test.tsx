@@ -356,7 +356,7 @@ describe('BillRecordPage on the shared record shell', () => {
     assert.equal(screen.queryByTestId('bill-rejection-reason'), null, 'a blank reason is not a reason');
   });
 
-  test('P-1: the decision panel speaks Hebrew', () => {
+  test('P-1: the decision panel speaks Hebrew', async () => {
     setComponentWorkspace('owner');
     const currency = TEST_CURRENCY;
     useLedgerStore.setState({ bills: [heldBill(currency)] });
@@ -364,7 +364,9 @@ describe('BillRecordPage on the shared record shell', () => {
     try {
       mountRecord();
       const panel = screen.getByTestId('bill-approval-decision');
-      assert.ok(within(panel).getByRole('button', { name: 'אישור' }));
+      // I18N-1: the panel's words are rows of the text table, and the Hebrew column is a file the
+      // screen downloads — so the words arrive a moment after the panel does (English until then).
+      await waitFor(() => assert.ok(within(panel).getByRole('button', { name: 'אישור' })));
       fireEvent.click(within(panel).getByRole('button', { name: 'דחייה' }));
       assert.ok(within(panel).getByLabelText('מדוע היא נדחית?'));
     } finally {

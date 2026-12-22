@@ -428,6 +428,24 @@ process.stdin.on('end', () => {
   }
 });
 
+test('catalog JSON that psql prints across several lines (json_agg) is parsed whole', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ledgerflow-query-json-multiline-'));
+  const executable = join(directory, 'psql');
+  // The real json_agg output shape: one item per line, joined by ", " and a line break.
+  await writeFile(executable, `#!/usr/bin/env node
+process.stdin.resume();
+process.stdin.on('end', () => {
+  process.stdout.write('[{"schema_name" : "auth", "note" : "a, b"}, \\n {"schema_name" : "public", "note" : "[x]"}]\\n');
+});
+`, { mode: 0o755 });
+  try {
+    const result = await queryJson('select 1 as value', fixtureToolEnv(directory), 'snapshot-id', directory);
+    assert.deepEqual(result, [{ schema_name: 'auth', note: 'a, b' }, { schema_name: 'public', note: '[x]' }]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('subprocess lookup ignores inherited PATH and requires an explicit fixture directory', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'ledgerflow-tool-path-'));
   const command = 'ledgerflow-fixture-tool';
@@ -631,5 +649,19 @@ else if (args[0] === 'purge') {
     assert.match(await readFile(purgeLog, 'utf8'), new RegExp(`${backupPeriod(ids[0], true)}/${ids[0]}`));
   } finally {
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('every query read through queryJson asks Postgres for JSON (psql prints plain values otherwise)', async () => {
+  // The first live run failed because the read-only role check sent `select pg_has_role(...)`,
+  // which psql prints as `t`, not JSON. Loopback tests skip that check, so scan the sources.
+  const { readFile: read } = await import('node:fs/promises');
+  for (const file of ['scripts/drive-backup.ts', 'scripts/drive-restore.ts']) {
+    const source = await read(file, 'utf8');
+    const calls = [...source.matchAll(/queryJson\(\s*([`'"])([\s\S]*?)\1/g)].map(match => match[2].trim());
+    assert.ok(calls.length > 0, `${file} has queryJson calls`);
+    for (const sql of calls) {
+      assert.match(sql, /^select (coalesce\(json_agg|json_agg|json_build_array)\(/, `${file}: not a JSON query: ${sql.slice(0, 80)}`);
+    }
   }
 });

@@ -818,3 +818,11 @@ describe('SEC-13(k) Part 2 — All 84 browser-db-function surfaces & isolation c
     }
   });
 });
+
+test('unit tests never point the browser database client at the live project', () => {
+  // A screen rendered without a faked database must not send reads to production (seen in the
+  // live logs as anonymous fixture-workspace queries from `node`).
+  assert.equal(process.env.NODE_ENV, 'test');
+  assert.equal(SUPABASE_URL, 'https://ledgerflow-unconfigured.invalid');
+  assert.ok(!SUPABASE_URL.includes('.supabase.co'));
+});

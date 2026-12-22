@@ -15,9 +15,13 @@ function readEnv(name: string): string | undefined {
 
 // A local dev copy without its own project must never authenticate against the live project.
 // Keep an inert valid URL so the guest/demo experience can start without remote credentials.
+// Tests get the same: a unit test that renders a screen without faking the database used to send
+// anonymous reads for fixture workspaces to the live project (refused, but noise in its logs and a
+// network wait inside the test). A test that needs a real project sets VITE_SUPABASE_URL itself.
+const runningTests = typeof process !== 'undefined' && process.env?.NODE_ENV === 'test';
 const unconfiguredLocalDev = readEnv('MODE') === 'development' &&
   (!readEnv('VITE_SUPABASE_URL') || !readEnv('VITE_SUPABASE_PUBLISHABLE_KEY'));
-export const SUPABASE_URL = unconfiguredLocalDev
+export const SUPABASE_URL = unconfiguredLocalDev || (runningTests && !readEnv('VITE_SUPABASE_URL'))
   ? 'https://ledgerflow-unconfigured.invalid'
   : (readEnv('VITE_SUPABASE_URL') || supabaseConfig.url);
 export const SUPABASE_PUBLISHABLE_KEY = unconfiguredLocalDev
