@@ -1,0 +1,240 @@
+/**
+ * Section E (#1470): thin remote MCP translation layer over the same partner service as the
+ * versioned HTTP routes. It uses the established @modelcontextprotocol/sdk server and streamable
+ * HTTP transport in stateless JSON mode. Each HTTP request creates its own server bound to the
+ * already-authorized grant context, so every MCP request re-checks the live grant (revocation
+ * stops cached capabilities, reports, status and new drafts). Tools call partnerCapabilities,
+ * partnerReadReport, submitPartnerEvidence, proposePartnerBill and the status functions; there is
+ * no second implementation of any operation and no MCP tool that can accept, approve or move money.
+ */
+import type express from 'express';
+import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { CallToolRequestSchema, InitializeRequestSchema, ListToolsRequestSchema, SUPPORTED_PROTOCOL_VERSIONS, type Tool } from '@modelcontextprotocol/sdk/types.js';
+import type { Firestore } from '../db/firestore';
+import { agentGrantContext, AgentGrantRefused, recordAgentGrantError, requireAgentOperation, type AgentGrantContext, type AgentRequest } from '../auth/agentGrant';
+import {
+  partnerCapabilities, partnerGetStatus, partnerListStatus, partnerReadReport, parsePartnerReportQuery,
+  proposePartnerBill, runPartnerOperation, submitPartnerEvidence,
+} from '../services/agentPartner';
+import { errorEnvelope, normalizeAgentError } from '../services/agentPartnerErrors';
+import { PARTNER_API_BASE, PARTNER_CONTRACT_VERSION, PARTNER_MCP_TOOL_NAMES } from '../../lib/agentPartnerContract';
+
+const MCP_PROTOCOL_VERSIONS: readonly string[] = SUPPORTED_PROTOCOL_VERSIONS;
+
+const evidenceToolSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['source', 'sourceRef', 'vendorName', 'date', 'amountCents', 'currency'],
+  properties: {
+    source: { type: 'string', pattern: '^[a-z][a-z0-9-]{1,39}$', description: 'Allowed evidence source label from the grant; the server never fetches a URL.' },
+    sourceRef: {
+      type: 'object', additionalProperties: false, required: ['externalId'],
+      properties: {
+        externalId: { type: 'string', maxLength: 200 },
+        version: { type: 'string', maxLength: 80 },
+        contentHash: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+      },
+    },
+    vendorName: { type: 'string', maxLength: 120 },
+    invoiceNumber: { type: 'string', maxLength: 80 },
+    date: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+    dueDate: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+    amountCents: { type: 'integer', minimum: 1 },
+    currency: { type: 'string', pattern: '^[A-Z]{3}$' },
+    memo: { type: 'string', maxLength: 500 },
+    accountId: { type: 'string', maxLength: 200 },
+    idempotencyKey: { type: 'string', minLength: 8, maxLength: 120, description: 'Optional idempotency key; defaults to the request correlation ID.' },
+  },
+} as const;
+
+const proposalToolSchema = {
+  type: 'object', additionalProperties: false, required: ['evidenceId', 'accountId'],
+  properties: {
+    evidenceId: { type: 'string', maxLength: 240 },
+    accountId: { type: 'string', maxLength: 200, description: 'Active expense or cost-of-goods account to debit on the draft bill.' },
+    idempotencyKey: { type: 'string', minLength: 8, maxLength: 120 },
+  },
+} as const;
+
+const statusListSchema = {
+  type: 'object', additionalProperties: false,
+  properties: {
+    cursor: { type: 'string', maxLength: 4000, description: 'Opaque nextCursor from the previous page.' },
+    limit: { type: 'integer', minimum: 1, maximum: 50 },
+  },
+} as const;
+
+const statusGetSchema = {
+  type: 'object', additionalProperties: false, required: ['id'],
+  properties: { id: { type: 'string', maxLength: 240 } },
+} as const;
+
+export const MCP_TOOL_NAMES = PARTNER_MCP_TOOL_NAMES;
+
+/** Tools are filtered by the grant's allowed operations so MCP discovery matches HTTP capabilities. */
+export function mcpToolsFor(context: AgentGrantContext): Tool[] {
+  const tools: Tool[] = [];
+  const allowed = (operation: Parameters<typeof requireAgentOperation>[1]) => context.operations.includes(operation);
+  if (allowed('capabilities.read')) tools.push({
+    name: 'ledgerflow_capabilities',
+    description: 'Read the grant’s allowed operations, fields, limits and the one permitted report.',
+    inputSchema: { type: 'object', additionalProperties: false, properties: {} },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  });
+  if (allowed('reports.read')) tools.push({
+    name: 'ledgerflow_report_profit_and_loss',
+    description: 'Read the profit-and-loss figures permitted by the grant for a period. Amounts are in minor units of the workspace currency.',
+    inputSchema: {
+      type: 'object', additionalProperties: false,
+      properties: {
+        startDate: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+        endDate: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+        basis: { type: 'string', enum: ['accrual', 'cash'] },
+      },
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  });
+  if (allowed('evidence.submit')) tools.push({
+    name: 'ledgerflow_submit_evidence',
+    description: 'Submit one structured evidence record under the grant’s allowed source. Duplicate source/version or content returns the existing record; no bill is created or posted.',
+    inputSchema: evidenceToolSchema as unknown as Tool['inputSchema'],
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  });
+  if (allowed('bills.propose')) tools.push({
+    name: 'ledgerflow_propose_bill',
+    description: 'Draft one draft bill proposal in the consenting person’s review sandbox. It is never accepted, approved or posted by this tool.',
+    inputSchema: proposalToolSchema as unknown as Tool['inputSchema'],
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  });
+  if (allowed('status.read')) {
+    tools.push({
+      name: 'ledgerflow_list_status',
+      description: 'List the grant’s own evidence and proposal links with opaque pagination.',
+      inputSchema: statusListSchema as unknown as Tool['inputSchema'],
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    }, {
+      name: 'ledgerflow_get_status',
+      description: 'Read one status link for this grant. Stops working when the owner revokes the grant.',
+      inputSchema: statusGetSchema as unknown as Tool['inputSchema'],
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    });
+  }
+  return tools;
+}
+
+async function callMcpTool(db: Firestore, context: AgentGrantContext, name: string, rawArgs: unknown, correlationId: string, now = Date.now()): Promise<Record<string, unknown>> {
+  const args = rawArgs && typeof rawArgs === 'object' && !Array.isArray(rawArgs) ? rawArgs as Record<string, unknown> : {};
+  switch (name) {
+    case 'ledgerflow_capabilities':
+      return (await runPartnerOperation(db, context, 'capabilities.read', async () => partnerCapabilities(context), { now })) as unknown as Record<string, unknown>;
+    case 'ledgerflow_report_profit_and_loss': {
+      const params = parsePartnerReportQuery(args);
+      return runPartnerOperation(db, context, 'reports.read', async () => {
+        const result = await partnerReadReport(db, context, params, { now });
+        return {
+          report: { status: 'success', contractVersion: PARTNER_CONTRACT_VERSION, ...result.report, cached: result.cached, correlationId },
+        };
+      }, { now }) as unknown as Promise<Record<string, unknown>>;
+    }
+    case 'ledgerflow_submit_evidence': {
+      const { idempotencyKey, ...payload } = args;
+      const key = typeof idempotencyKey === 'string' && idempotencyKey.trim() ? idempotencyKey : `mcp-${correlationId}`;
+      const result = await runPartnerOperation(db, context, 'evidence.submit', () => submitPartnerEvidence(db, context, payload, key, now), { budgetKind: 'evidence', now });
+      return {
+        status: 'success', evidenceId: result.evidence.id, duplicateStatus: result.duplicateStatus,
+        duplicateOfId: result.evidence.duplicateOfId ?? null, statusUrl: result.statusUrl,
+        createdAt: result.evidence.createdAt, created: result.created, correlationId,
+      };
+    }
+    case 'ledgerflow_propose_bill': {
+      const { idempotencyKey, ...payload } = args;
+      const key = typeof idempotencyKey === 'string' && idempotencyKey.trim() ? idempotencyKey : `mcp-${correlationId}`;
+      const result = await runPartnerOperation(db, context, 'bills.propose', () => proposePartnerBill(db, context, payload, key, now), { budgetKind: 'proposal', now });
+      return { status: 'success', ...result, correlationId };
+    }
+    case 'ledgerflow_list_status': {
+      const cursor = typeof args.cursor === 'string' ? args.cursor : undefined;
+      const limit = typeof args.limit === 'number' ? args.limit : undefined;
+      const result = await runPartnerOperation(db, context, 'status.read', () => partnerListStatus(db, context, { cursor, limit }, now), { now });
+      return { status: 'success', items: result.items, nextCursor: result.nextCursor, correlationId };
+    }
+    case 'ledgerflow_get_status': {
+      const id = typeof args.id === 'string' ? args.id : '';
+      if (!id) throw new AgentGrantRefused('Status id is required', 400, 'INVALID_INPUT');
+      const view = await runPartnerOperation(db, context, 'status.read', () => partnerGetStatus(db, context, id, now), { now });
+      return { ok: true, ...view, correlationId };
+    }
+    default:
+      throw new AgentGrantRefused(`Unknown tool: ${name}`, 404, 'NOT_FOUND', { tools: MCP_TOOL_NAMES });
+  }
+}
+
+/** Express handler for POST/GET/DELETE /api/v1/agent/v1/mcp. Auth and correlation already ran. */
+export function createMcpHandler(getDb: () => Firestore): express.RequestHandler {
+  return async (req, res, next) => {
+    try {
+      const context = agentGrantContext(req);
+      const correlationId = (req as AgentRequest).correlationId || '';
+      const headerVersion = req.headers['mcp-protocol-version'];
+      if (typeof headerVersion === 'string' && headerVersion && !MCP_PROTOCOL_VERSIONS.includes(headerVersion)) {
+        const error = errorEnvelope({ status: 400, code: 'MCP_UNSUPPORTED_VERSION', message: 'Unsupported MCP protocol version', retryable: false, details: { supported: MCP_PROTOCOL_VERSIONS } }, correlationId);
+        res.status(400).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Unsupported MCP protocol version', data: { ...error, supported: MCP_PROTOCOL_VERSIONS } } });
+        return;
+      }
+      const db = getDb();
+      const server = new Server(
+        { name: 'ledgerflow-partner', version: PARTNER_CONTRACT_VERSION },
+        {
+          capabilities: { tools: {} },
+          instructions: `LedgerFlow partner tools for this grant. Base HTTP API: ${PARTNER_API_BASE}. This server never accepts, approves, posts or moves money.`,
+        },
+      );
+      // Version negotiation: the SDK answers initialize with the client's requested version when
+      // supported, else the latest supported version. Refuse an unknown requested version explicitly
+      // instead of silently pretending it is supported.
+      server.setRequestHandler(InitializeRequestSchema, async request => {
+        const requested = request.params.protocolVersion;
+        if (typeof requested === 'string' && !MCP_PROTOCOL_VERSIONS.includes(requested)) {
+          throw new AgentGrantRefused('Unsupported MCP protocol version', 400, 'MCP_UNSUPPORTED_VERSION', { supported: MCP_PROTOCOL_VERSIONS });
+        }
+        const protocolVersion = MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : MCP_PROTOCOL_VERSIONS[0];
+        return {
+          protocolVersion,
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { name: 'ledgerflow-partner', version: PARTNER_CONTRACT_VERSION },
+          instructions: `LedgerFlow partner tools for this grant. Base HTTP API: ${PARTNER_API_BASE}. This server never accepts, approves, posts or moves money.`,
+        };
+      });
+      server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: mcpToolsFor(context) }));
+      server.setRequestHandler(CallToolRequestSchema, async request => {
+        try {
+          const body = await callMcpTool(db, context, request.params.name, request.params.arguments, correlationId);
+          return {
+            content: [{ type: 'text' as const, text: JSON.stringify(body) }],
+            structuredContent: body,
+            _meta: { correlationId },
+          };
+        } catch (error) {
+          const normalized = normalizeAgentError(error);
+          const body = errorEnvelope(normalized, correlationId);
+          if (context && normalized.code !== 'AGENT_GRANT_REVOKED' && normalized.code !== 'AGENT_GRANT_EXPIRED') {
+            await recordAgentGrantError(db, context.grant.id, context.workspaceId, normalized.code, normalized.message);
+          }
+          return {
+            isError: true,
+            content: [{ type: 'text' as const, text: JSON.stringify(body) }],
+            structuredContent: { error: body },
+            _meta: { correlationId },
+          };
+        }
+      });
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      res.on('close', () => { void transport.close(); void server.close(); });
+      await server.connect(transport);
+      await transport.handleRequest(req, res, req.body);
+    } catch (error) {
+      next(error);
+    }
+  };
+}

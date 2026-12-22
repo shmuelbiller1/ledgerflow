@@ -1,0 +1,376 @@
+{
+  "contractVersion": "1.0",
+  "generatedBy": "scripts/generate-commands.ts",
+  "fixtures": [
+    {
+      "name": "capabilities",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/agent/v1/capabilities",
+        "headers": {
+          "Authorization": "Bearer lfp_…",
+          "X-Agent-Contract-Version": "1.0"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "contractVersion": "1.0",
+          "apiVersion": "v1",
+          "policyVersion": "partner-policy-v1",
+          "client": {
+            "id": "partner-sample",
+            "name": "Partner Sample",
+            "version": "1.0.0"
+          },
+          "workspace": {
+            "id": "ws_fixture",
+            "currency": "USD"
+          },
+          "grant": {
+            "id": "grant_fixture",
+            "operations": [
+              "capabilities.read",
+              "reports.read",
+              "evidence.submit",
+              "bills.propose",
+              "status.read"
+            ],
+            "fields": [
+              "totals"
+            ],
+            "sources": [
+              "partner-upload"
+            ],
+            "purpose": "Accounts payable assistant",
+            "budget": {
+              "requestsPerDay": 500,
+              "evidencePerDay": 50,
+              "proposalsPerDay": 20
+            },
+            "usage": {
+              "day": "2026-12-22",
+              "requests": 0,
+              "evidence": 0,
+              "proposals": 0
+            },
+            "expiresAt": "2027-01-21T00:00:00.000Z"
+          },
+          "reports": [
+            {
+              "name": "profit-and-loss",
+              "version": 1,
+              "parameters": [
+                "startDate",
+                "endDate",
+                "basis"
+              ],
+              "fields": [
+                "totals",
+                "income",
+                "expense",
+                "cogs",
+                "netIncome"
+              ],
+              "amountUnit": "minor-units-of-workspace-currency"
+            }
+          ],
+          "operations": [
+            {
+              "name": "capabilities.read",
+              "version": 1,
+              "method": "GET",
+              "path": "/capabilities",
+              "write": false,
+              "description": "Read the allowed operations, fields, limits and supported report."
+            },
+            {
+              "name": "reports.read",
+              "version": 1,
+              "method": "GET",
+              "path": "/reports/profit-and-loss",
+              "write": false,
+              "description": "Read the permitted profit-and-loss figures for a period."
+            },
+            {
+              "name": "evidence.submit",
+              "version": 1,
+              "method": "POST",
+              "path": "/evidence",
+              "write": true,
+              "description": "Submit one structured piece of evidence under the grant’s allowed source."
+            },
+            {
+              "name": "bills.propose",
+              "version": 1,
+              "method": "POST",
+              "path": "/proposals/bill",
+              "write": true,
+              "description": "Draft one draft bill proposal in the person’s review sandbox. Never accepts or posts it."
+            },
+            {
+              "name": "status.read",
+              "version": 1,
+              "method": "GET",
+              "path": "/status",
+              "write": false,
+              "description": "Read the status of the grant’s own evidence and proposal links."
+            }
+          ],
+          "limits": {
+            "pageSizeMax": 50,
+            "maxRequestBytes": 1000000,
+            "rateLimitPerMinute": 120
+          },
+          "mcp": {
+            "endpoint": "/api/v1/agent/v1/mcp",
+            "transport": "streamable-http",
+            "supportedProtocolVersions": [
+              "2025-11-25",
+              "2025-06-18",
+              "2025-03-26",
+              "2024-11-05"
+            ]
+          },
+          "prohibited": [
+            "accept",
+            "approve",
+            "reject",
+            "post",
+            "publish",
+            "send",
+            "pay",
+            "delete",
+            "void",
+            "close-period",
+            "invite-member",
+            "change-role",
+            "change-bank",
+            "accept-sandbox",
+            "apply-proposal"
+          ],
+          "correlationId": "corr-partner-fixture-0001"
+        }
+      }
+    },
+    {
+      "name": "report-permitted-number",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/agent/v1/reports/profit-and-loss?startDate=2026-01-01&endDate=2026-12-31&basis=accrual",
+        "headers": {
+          "Authorization": "Bearer lfp_…"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "contractVersion": "1.0",
+          "report": "profit-and-loss",
+          "amountUnit": "minor-units-of-workspace-currency",
+          "fields": [
+            "totals"
+          ],
+          "totals": {
+            "income": 120000,
+            "expense": 70000,
+            "cogs": 20000,
+            "grossProfit": 100000,
+            "netIncome": 30000
+          },
+          "period": {
+            "startDate": "2026-01-01",
+            "endDate": "2026-12-31",
+            "basis": "accrual"
+          },
+          "currency": "USD",
+          "cached": false,
+          "correlationId": "corr-partner-fixture-0001"
+        }
+      }
+    },
+    {
+      "name": "evidence-submitted",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/agent/v1/evidence",
+        "headers": {
+          "Authorization": "Bearer lfp_…",
+          "Idempotency-Key": "fixture-evidence-0001"
+        },
+        "body": {
+          "source": "partner-upload",
+          "sourceRef": {
+            "externalId": "inv-1001",
+            "version": "1",
+            "contentHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "vendorName": "Northwind Supplies",
+          "invoiceNumber": "1001",
+          "date": "2026-12-01",
+          "dueDate": "2026-12-31",
+          "amountCents": 12500,
+          "currency": "USD"
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "status": "success",
+          "evidenceId": "ev_fixture",
+          "duplicateStatus": "new",
+          "duplicateOfId": null,
+          "statusUrl": "/api/v1/agent/v1/status/ev_fixture",
+          "createdAt": "2026-12-22T10:00:00.000Z",
+          "created": true,
+          "correlationId": "corr-partner-fixture-0001"
+        }
+      }
+    },
+    {
+      "name": "bill-proposal-draft",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/agent/v1/proposals/bill",
+        "headers": {
+          "Authorization": "Bearer lfp_…",
+          "Idempotency-Key": "fixture-proposal-0001"
+        },
+        "body": {
+          "evidenceId": "ev_fixture",
+          "accountId": "acct_expense"
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "status": "success",
+          "proposalId": "step_fixture",
+          "sandboxId": "sandbox_fixture",
+          "stepId": "step_fixture",
+          "reviewUrl": "/?sandboxId=sandbox_fixture&workspaceId=ws_fixture#sandbox-review",
+          "proposalStatus": "awaiting_person_review",
+          "evidenceId": "ev_fixture",
+          "created": true,
+          "correlationId": "corr-partner-fixture-0001"
+        }
+      }
+    },
+    {
+      "name": "status-page",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/agent/v1/status?limit=20",
+        "headers": {
+          "Authorization": "Bearer lfp_…"
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "items": [
+            {
+              "id": "ev_fixture",
+              "kind": "evidence",
+              "status": "proposed",
+              "evidenceId": "ev_fixture",
+              "createdAt": "2026-12-22T10:00:00.000Z",
+              "updatedAt": "2026-12-22T10:01:00.000Z"
+            },
+            {
+              "id": "step_fixture",
+              "kind": "proposal",
+              "status": "awaiting_person_review",
+              "evidenceId": "ev_fixture",
+              "proposalId": "step_fixture",
+              "sandboxId": "sandbox_fixture",
+              "reviewUrl": "/?sandboxId=sandbox_fixture&workspaceId=ws_fixture#sandbox-review",
+              "createdAt": "2026-12-22T10:00:00.000Z",
+              "updatedAt": "2026-12-22T10:01:00.000Z"
+            }
+          ],
+          "nextCursor": null,
+          "correlationId": "corr-partner-fixture-0001"
+        }
+      }
+    },
+    {
+      "name": "version-unsupported",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/agent/v1/capabilities",
+        "headers": {
+          "Authorization": "Bearer lfp_…",
+          "X-Agent-Contract-Version": "9.9"
+        }
+      },
+      "response": {
+        "status": 400,
+        "body": {
+          "status": "error",
+          "code": "UNSUPPORTED_VERSION",
+          "message": "Unsupported agent contract version",
+          "retryable": false,
+          "details": {
+            "supported": [
+              "1.0"
+            ],
+            "current": "1.0"
+          },
+          "correlationId": "corr-partner-fixture-0001"
+        }
+      }
+    },
+    {
+      "name": "grant-revoked",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/agent/v1/status/ev_fixture",
+        "headers": {
+          "Authorization": "Bearer lfp_revoked…"
+        }
+      },
+      "response": {
+        "status": 401,
+        "body": {
+          "status": "error",
+          "code": "AGENT_GRANT_REVOKED",
+          "message": "This grant was revoked",
+          "retryable": false,
+          "correlationId": "corr-partner-fixture-0001"
+        }
+      }
+    },
+    {
+      "name": "operation-not-granted",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/agent/v1/proposals/bill",
+        "headers": {
+          "Authorization": "Bearer lfp_…",
+          "Idempotency-Key": "fixture-proposal-0002"
+        },
+        "body": {
+          "evidenceId": "ev_fixture",
+          "accountId": "acct_expense"
+        }
+      },
+      "response": {
+        "status": 403,
+        "body": {
+          "status": "error",
+          "code": "OPERATION_NOT_GRANTED",
+          "message": "This grant does not include bills.propose",
+          "retryable": false,
+          "details": {
+            "required": "bills.propose"
+          },
+          "correlationId": "corr-partner-fixture-0001"
+        }
+      }
+    }
+  ]
+}

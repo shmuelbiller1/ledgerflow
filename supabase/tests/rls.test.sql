@@ -535,6 +535,12 @@ select pg_temp.expect_denied('owner reads backgroundJobs', 'u-owner', $$select c
 select pg_temp.expect_denied('owner writes backgroundJobs', 'u-owner', $$insert into public."backgroundJobs" (id, data) values ('bj-browser', '{"workspaceId":"ws1","kind":"evidence.prepare_bills"}')$$);
 select pg_temp.expect_denied('owner reads agentRuns', 'u-owner', $$select count(*) from public."agentRuns"$$);
 select pg_temp.expect_denied('owner writes agentRuns', 'u-owner', $$insert into public."agentRuns" (id, data) values ('ar-browser', '{"workspaceId":"ws1","status":"queued"}')$$);
+select pg_temp.expect_denied('owner reads agentClients', 'u-owner', $$select count(*) from public."agentClients"$$);
+select pg_temp.expect_denied('owner writes agentClients', 'u-owner', $$insert into public."agentClients" (id, data) values ('ac-browser', '{"workspaceId":"ws1","clientId":"probe","status":"active"}')$$);
+select pg_temp.expect_denied('owner reads agentGrants', 'u-owner', $$select count(*) from public."agentGrants"$$);
+select pg_temp.expect_denied('owner writes agentGrants', 'u-owner', $$insert into public."agentGrants" (id, data) values ('ag-browser', '{"workspaceId":"ws1","clientId":"probe","status":"active"}')$$);
+select pg_temp.expect_denied('owner reads agentEvidence', 'u-owner', $$select count(*) from public."agentEvidence"$$);
+select pg_temp.expect_denied('owner writes agentEvidence', 'u-owner', $$insert into public."agentEvidence" (id, data) values ('ae-browser', '{"workspaceId":"ws1","grantId":"g","status":"submitted"}')$$);
 
 -- loginAudits (F-09c): server writes only; each user can read only their own sign-in history.
 select set_config('request.jwt.claims', '', true);

@@ -1,6 +1,7 @@
 import { registerWorkspaceApiRoutes } from "./src/server/routes/workspaceApiRoutes.ts";
 import { registerDeveloperApiRoutes } from "./src/server/routes/developerApiRoutes.ts";
 import { registerApiKeysRoutes } from "./src/server/routes/apiKeysRoutes.ts";
+import { registerAgentRoutes } from "./src/server/routes/agentRoutes.ts";
 import { registerMetricsAuditRoutes } from "./src/server/routes/metricsAuditRoutes.ts";
 import { registerBrainRoutes } from "./src/server/routes/brainRoutes.ts";
 import { registerAdminRoutes } from "./src/server/routes/adminRoutes.ts";
@@ -106,6 +107,8 @@ async function buildApp(): Promise<{ app: ExpressApp; port: number }> {
 
   registerDeveloperApiRoutes(app, routeContext);
   registerApiKeysRoutes(app, routeContext);
+
+  registerAgentRoutes(app, routeContext); // Section E (#1470): partner surface + connected-app consent/revocation, before the workspace router
 
   registerMetricsAuditRoutes(app, routeContext);
 

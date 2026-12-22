@@ -281,8 +281,8 @@ export interface SandboxPersonRouterOptions extends TurnDependencies {
 export function createSandboxPersonRouter(live: Firestore = getDb(), options: SandboxPersonRouterOptions = {}): express.Router {
   const router = express.Router({ mergeParams: true });
   router.use((req, res, next) => {
-    if (requestUser(req)?.assistantSandboxId) {
-      res.status(403).json({ status: 'error', code: 'ASSISTANT_CANNOT_COMMIT', message: 'Only the person can use this address' });
+    if (requestUser(req)?.assistantSandboxId || requestUser(req)?.agentGrantId) {
+      res.status(403).json({ status: 'error', code: requestUser(req)?.agentGrantId ? 'PARTNER_CANNOT_COMMIT' : 'ASSISTANT_CANNOT_COMMIT', message: 'Only the person can use this address' });
       return;
     }
     next();
