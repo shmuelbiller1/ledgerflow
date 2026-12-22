@@ -51,7 +51,7 @@ export default function AsyncButton({
     // light theme's white --elevated: a nominal 1:1).
     primary: "bg-[var(--brass)] hover:bg-[var(--brass-hover)] text-[var(--on-brass)] border-[var(--brass-line)] shadow-xs",
     secondary: "bg-[var(--surface)] border border-[var(--line)] text-[var(--text)] hover:bg-[var(--elevated)]",
-    danger: "bg-[var(--neg)]/10 text-[var(--neg)] border border-[var(--neg)]/30/20 hover:bg-[var(--neg)]/20",
+    danger: "bg-[color-mix(in_srgb,var(--neg)_10%,var(--surface))] text-[var(--neg)] border border-[var(--neg)]/30 hover:border-[var(--neg)]",
     ghost: "text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--elevated)] border border-transparent",
     outline: "border-2 border-[var(--brass)] text-[var(--brass-text)] hover:bg-[var(--brass)] hover:text-[var(--on-brass)]"
   };
@@ -72,7 +72,7 @@ export default function AsyncButton({
       disabled={disabled || isPending}
       aria-busy={isPending || undefined}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed disabled:aria-busy:opacity-100 disabled:aria-busy:cursor-progress",
         variants[variant],
         sizes[size],
         className

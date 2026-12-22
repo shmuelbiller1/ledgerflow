@@ -5,6 +5,8 @@ test('phone feedback previews a Hebrew screenshot and retries its upload without
   await page.setViewportSize({ width: 390, height: 640 });
   await page.route('**/feedback-fixture', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/src/index.css"></head><body><div id="fixture"></div></body></html>' }));
   let tickets = 0, uploads = 0;
+  let release = () => {};
+  const held = new Promise<void>(resolve => { release = resolve; });
   const targets: string[] = [];
   // Playwright matches the most recently registered route first: the blanket routes go first so the two specific
   // ones below win for their paths.
@@ -24,6 +26,7 @@ test('phone feedback previews a Hebrew screenshot and retries its upload without
     targets.push(String(input.input.linkedId));
     expect(input.input.linkedCollection).toBe('supportTickets');
     expect(input.input.name).toBe('צילום-מסך.png');
+    if (uploads === 1) await held;
     if (uploads === 1) return await route.fulfill({ status: 403, json: { message: 'Screenshot refused' } });
     await route.fulfill({ status: 200, json: { ok: true, data: { id: `file-${uploads}` } } });
   });
@@ -49,6 +52,17 @@ test('phone feedback previews a Hebrew screenshot and retries its upload without
   await text.fill('Screenshot of Hebrew rows שלום');
   const image = await readFile(new URL('../public/pwa-192x192.png', import.meta.url));
   const file = dialog.getByLabel('Add a screenshot (optional)');
+  // the control a person sees opens the file chooser itself, by pointer and then from "Replace screenshot"
+  await expect(file).toBeVisible();
+  const [first] = await Promise.all([page.waitForEvent('filechooser'), file.click()]);
+  await first.setFiles({ name: 'first.png', mimeType: 'image/png', buffer: image });
+  await expect(dialog.getByAltText('Selected screenshot preview')).toBeVisible();
+  const replace = dialog.getByRole('button', { name: 'Replace screenshot' });
+  const [second] = await Promise.all([page.waitForEvent('filechooser'), replace.click()]);
+  await second.setFiles({ name: 'צילום-מסך.png', mimeType: 'image/png', buffer: image });
+  await expect(dialog.getByText('צילום-מסך.png', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Remove screenshot' }).click();
+  await expect(dialog.getByAltText('Selected screenshot preview')).toHaveCount(0);
   await file.setInputFiles({ name: 'צילום-מסך.png', mimeType: 'image/png', buffer: image });
   await expect(dialog.getByAltText('Selected screenshot preview')).toBeVisible();
   const form = dialog.locator('form');
@@ -57,8 +71,10 @@ test('phone feedback previews a Hebrew screenshot and retries its upload without
   await send.scrollIntoViewIfNeeded();
   expect((await send.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await send.click();
+  await expect(dialog.getByRole('status').filter({ hasText: 'Attaching the screenshot…' })).toBeVisible();
+  release();
   await expect(dialog.getByRole('alert')).toContainText('Screenshot refused');
-  await expect(dialog.getByRole('status')).toContainText('Feedback saved');
+  await expect(dialog.getByRole('status').filter({ hasText: 'Feedback saved' })).toBeVisible();
   await expect(text).toHaveValue('Screenshot of Hebrew rows שלום');
   await expect(text).toHaveAttribute('readonly', '');
   await expect(dialog.getByText('צילום-מסך.png', { exact: true })).toBeVisible();
