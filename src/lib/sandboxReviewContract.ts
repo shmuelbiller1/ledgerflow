@@ -139,6 +139,8 @@ export interface SandboxReview {
 export interface ReviewBulkPatch {
   projectId?: string;
   accountId?: string;
+  /** Any other label the workspace defines: dimension id to value id. */
+  dimensions?: Record<string, string>;
 }
 
 /** Fields a person may change on a proposed bill; everything else stays as the assistant sent it. */
@@ -157,6 +159,8 @@ export interface BillProposalFields {
   currency: string;
   projectId: string;
   accountId: string;
+  /** Labels every line shares, by dimension id. A label whose value differs between lines is left out. */
+  dimensions: Record<string, string>;
   splits: BillSplitFields[];
 }
 
@@ -185,12 +189,28 @@ export interface JournalProposalFields {
   lines: Array<{ accountId: string; amountCents: number; description: string }>;
 }
 
-export type EditableKind = 'bill' | 'invoice' | 'journal';
+/** One bank line matched to one entry: the person may choose another entry, never another bank line. */
+export interface MatchProposalFields {
+  bankLineId: string;
+  transactionId: string;
+}
 
-export function editableKind(command: string): EditableKind | null {
+/** A payment and the documents it settles. An application of money already received has no amount or date to change. */
+export interface PaymentProposalFields {
+  amountCents: number | null;
+  date: string | null;
+  allocations: Array<{ documentId: string; documentType: string; amountCents: number }>;
+}
+
+export type EditableKind = 'bill' | 'invoice' | 'journal' | 'match' | 'payment';
+
+/** The editor for a step, or null when it has none. A match or payment needs its input: not every shape has one. */
+export function editableKind(command: string, input?: unknown): EditableKind | null {
   if (command === 'bill.create') return 'bill';
   if (command === 'invoice.create') return 'invoice';
   if (command === 'journal.create') return 'journal';
+  if (command === 'reconciliations.reconcile' && matchFieldsOf(input)) return 'match';
+  if (PAYMENT_COMMANDS.has(command) && paymentFieldsOf(input)) return 'payment';
   return null;
 }
 
@@ -220,6 +240,21 @@ export function isProtectedMetadataKey(key: string): boolean {
   return PROTECTED_METADATA_PREFIXES.some(prefix => lower.startsWith(prefix));
 }
 
+/** The labels that all lines of a bill share. The books keep labels on lines only, never on the bill itself. */
+function sharedDimensions(splits: Json[]): Record<string, string> {
+  const rows = splits.map(row => asObject(row.dimensions) ?? {});
+  return Object.fromEntries(Object.entries(rows[0] ?? {}).flatMap(([axis, value]) =>
+    text(value) && rows.every(row => row[axis] === value) ? [[axis, text(value)]] : []));
+}
+
+/** `value` for one label; an empty value takes the label away. */
+function withDimension(row: Json, axis: string, value: string): Json {
+  const { [axis]: _old, ...rest } = asObject(row.dimensions) ?? {};
+  const { dimensions: _dimensions, ...others } = row;
+  const next = value ? { ...rest, [axis]: value } : rest;
+  return Object.keys(next).length > 0 ? { ...others, dimensions: next } : others;
+}
+
 export function billFieldsOf(input: unknown): BillProposalFields | null {
   const bill = asObject(asObject(input)?.bill);
   if (!bill) return null;
@@ -233,6 +268,7 @@ export function billFieldsOf(input: unknown): BillProposalFields | null {
     currency: text(bill.currency),
     projectId: text(bill.projectId),
     accountId: text(splits[0]?.accountId),
+    dimensions: sharedDimensions(splits),
     splits: splits.map(row => ({ accountId: text(row.accountId), amountCents: cents(row.amountCents), description: text(row.description) })),
   };
 }
@@ -299,7 +335,20 @@ export function withBillFields(input: unknown, fields: Partial<BillProposalField
     }
   }
   if (splitsChanged) next.splits = splits;
-  return { ...wrapper, bill: next };
+  const labelled = fields.dimensions === undefined ? next : withBillDimensions(next, splits, sharedDimensions(rawSplits), fields.dimensions);
+  return { ...wrapper, bill: labelled };
+}
+
+/**
+ * Labels go on every line, where the entry reads them; an unchanged label leaves the lines exactly as they were. A bill
+ * without lines gets one for its whole net amount, without an account: it posts to the same default account as before.
+ */
+function withBillDimensions(bill: Json, splits: Json[], before: Record<string, string>, wanted: Record<string, string>): Json {
+  const changes = Object.entries(wanted).map(([axis, raw]) => [axis, raw.trim()] as const).filter(([axis, value]) => value !== (before[axis] ?? ''));
+  if (changes.length === 0) return bill;
+  const lines = splits.length > 0 ? splits
+    : [{ description: text(bill.vendorName) || text(bill.number), amountCents: cents(bill.amountCents) - cents(bill.taxAmountCents) }];
+  return { ...bill, splits: lines.map(line => changes.reduce<Json>((row, [axis, value]) => withDimension(row, axis, value), line)) };
 }
 
 export function invoiceFieldsOf(input: unknown): InvoiceProposalFields | null {
@@ -414,6 +463,71 @@ export function withJournalFields(input: unknown, fields: Partial<JournalProposa
     });
   }
   return { ...wrapper, transaction: next };
+}
+
+const onlyKeys = (row: Json, allowed: readonly string[]) => Object.keys(row).every(key => allowed.includes(key));
+
+/** A plain match (one bank line, one existing entry, at most the mark that it cleared). Any other batch has no editor. */
+export function matchFieldsOf(input: unknown): MatchProposalFields | null {
+  const operations = asObject(input)?.operations;
+  if (!Array.isArray(operations) || operations.length > 2) return null;
+  const rows = operations.map(asObject);
+  const line = rows.find(row => row?.type === 'updateBankLine');
+  const data = asObject(line?.data);
+  const transactionId = text(data?.matchedTransactionId);
+  if (!line || !data || data.status !== 'matched' || !transactionId || !onlyKeys(data, ['status', 'matchedTransactionId'])) return null;
+  const others = rows.filter(row => row !== line);
+  const plain = others.every(row => row?.type === 'updateTransaction' && row.id === transactionId
+    && onlyKeys(asObject(row.data) ?? {}, ['isCleared', 'clearedDate']));
+  return plain ? { bankLineId: text(line.id), transactionId } : null;
+}
+
+export function withMatchFields(input: unknown, fields: MatchProposalFields): unknown {
+  const before = matchFieldsOf(input);
+  const wrapper = asObject(input);
+  if (!before || !wrapper) return input;
+  return { ...wrapper, operations: (wrapper.operations as Json[]).map(row => row.type === 'updateBankLine'
+    ? { ...row, data: { ...asObject(row.data), matchedTransactionId: fields.transactionId } }
+    : { ...row, id: fields.transactionId }) };
+}
+
+const PAYMENT_COMMANDS: ReadonlySet<string> = new Set(['payment.receive', 'payment.apply']);
+
+export function paymentFieldsOf(input: unknown): PaymentProposalFields | null {
+  const payment = asObject(input);
+  if (!payment) return null;
+  const allocations = Array.isArray(payment.allocations) ? payment.allocations.map(asObject).filter((row): row is Json => row !== null) : [];
+  const received = typeof payment.amountCents === 'number';
+  if (!received && allocations.length === 0) return null;
+  return {
+    amountCents: received ? cents(payment.amountCents) : null,
+    date: received ? text(payment.paymentDate) : null,
+    allocations: allocations.map(row => ({ documentId: text(row.documentId), documentType: text(row.documentType), amountCents: cents(row.amountCents) })),
+  };
+}
+
+/** Amounts and the date only: which documents are paid, and by whom, stays as proposed. A document set to zero is left out. */
+export function withPaymentFields(input: unknown, fields: PaymentProposalFields): unknown {
+  const payment = asObject(input);
+  if (!payment) return input;
+  const rows = Array.isArray(payment.allocations) ? payment.allocations.map(asObject).filter((row): row is Json => row !== null) : [];
+  return {
+    ...payment,
+    ...(fields.amountCents === null ? {} : { amountCents: fields.amountCents }),
+    ...(fields.date ? { paymentDate: fields.date } : {}),
+    ...(payment.allocations === undefined ? {} : {
+      allocations: rows.map((row, index) => ({ ...row, amountCents: fields.allocations[index]?.amountCents ?? cents(row.amountCents) })).filter(row => row.amountCents !== 0),
+    }),
+  };
+}
+
+/**
+ * True when an edit takes a payment off its last document. A payment is in the currency of the documents it pays; without
+ * one it would be recorded in the books' currency at rate 1, so 900 yen would become 9 dollars.
+ */
+export function losesPaymentCurrency(command: string, before: unknown, after: unknown): boolean {
+  const paid = (input: unknown) => paymentFieldsOf(input)?.allocations.some(row => row.amountCents !== 0) ?? false;
+  return PAYMENT_COMMANDS.has(command) && paid(before) && !paid(after);
 }
 
 /** Protected source identity values in a document's metadata, for the server's edit guard. */

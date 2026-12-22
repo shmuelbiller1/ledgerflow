@@ -108,6 +108,14 @@ export async function payFromBankLineInTransaction(
     if (parties.size !== 1 || !docs[0][partyKey]) {
       throw new BankLineError(400, `All the ${documentType}s paid by one bank line must be for the same ${isDeposit ? 'customer' : 'vendor'}`);
     }
+    // the line is the books' money (readPendingLine), and a payment takes its currency from what it pays:
+    // a foreign document here would book the line's figure as that currency's amount
+    const home = bookCurrency((await t.get(db.collection('workspaces').doc(input.workspaceId))).data());
+    // another workspace's id is left for the payment to refuse as not found
+    const foreign = docs.find(d => d.workspaceId === input.workspaceId && d.currency && String(d.currency).toUpperCase() !== home);
+    if (foreign) {
+      throw new BankLineError(409, `This ${documentType} is in ${String(foreign.currency).toUpperCase()}, not ${home}. Record its payment on the ${documentType} itself, with the day's rate, then match this bank line to it`);
+    }
     const allocated = input.allocations.reduce((sum, a) => sum + a.amountCents, 0);
     if (allocated > Math.abs(amountCents)) throw new BankLineError(400, `The ${documentType}s add up to more than the bank line`);
 
