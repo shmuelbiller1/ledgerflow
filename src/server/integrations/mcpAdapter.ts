@@ -12,6 +12,7 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { CallToolRequestSchema, InitializeRequestSchema, ListToolsRequestSchema, SUPPORTED_PROTOCOL_VERSIONS, type Tool } from '@modelcontextprotocol/sdk/types.js';
 import type { Firestore } from '../db/firestore';
+import { BRAND } from '../../config/brand';
 import { agentGrantContext, AgentGrantRefused, recordAgentGrantError, requireAgentOperation, type AgentGrantContext, type AgentRequest } from '../auth/agentGrant';
 import {
   partnerCapabilities, partnerGetStatus, partnerListStatus, partnerReadReport, parsePartnerReportQuery,
@@ -193,7 +194,7 @@ export function createMcpHandler(getDb: () => Firestore): express.RequestHandler
         { name: 'ledgerflow-partner', version: PARTNER_CONTRACT_VERSION },
         {
           capabilities: { tools: {} },
-          instructions: `LedgerFlow partner tools for this grant. Base HTTP API: ${PARTNER_API_BASE}. This server never accepts, approves, posts or moves money.`,
+          instructions: `${BRAND.name} partner tools for this grant. Base HTTP API: ${PARTNER_API_BASE}. This server never accepts, approves, posts or moves money.`,
         },
       );
       // Version negotiation: the SDK answers initialize with the client's requested version when
@@ -209,7 +210,7 @@ export function createMcpHandler(getDb: () => Firestore): express.RequestHandler
           protocolVersion,
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: 'ledgerflow-partner', version: PARTNER_CONTRACT_VERSION },
-          instructions: `LedgerFlow partner tools for this grant. Base HTTP API: ${PARTNER_API_BASE}. This server never accepts, approves, posts or moves money.`,
+          instructions: `${BRAND.name} partner tools for this grant. Base HTTP API: ${PARTNER_API_BASE}. This server never accepts, approves, posts or moves money.`,
         };
       });
       server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: mcpToolsFor(context) }));

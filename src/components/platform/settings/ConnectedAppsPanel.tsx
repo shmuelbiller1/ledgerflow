@@ -69,10 +69,9 @@ export default function ConnectedAppsPanel() {
   // cleanup and the sequence check ignore any response from the old scope.
   useEffect(() => {
     if (!workspaceId || !userId) return;
-    // Loading is an API request; state updates only happen after it resolves.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    void load();
-    return () => { requestSeq.current += 1; };
+    let live = true;
+    void Promise.resolve().then(() => { if (live) void load(); });
+    return () => { live = false; requestSeq.current += 1; };
   }, [workspaceId, userId, load]);
 
   const toggleOperation = (operation: PartnerOperation) => {

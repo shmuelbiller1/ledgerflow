@@ -148,6 +148,13 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     return tokenRequest({ grant_type: 'authorization_code', grant_id: grant, client_id: clientId, code, code_verifier: verifier });
   }
 
+  /** Fresh app means a fresh per-IP limiter; prior refusal tests must not leak their 4xx count into the next case. */
+  async function restartServer(): Promise<void> {
+    if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
+    ({ server } = await startServer(createApp!));
+    base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+  }
+
   test('owner consent creates an explicit grant and PKCE exchange issues a short-lived partner token', async () => {
     const { res, verifier } = await consent('partner-sample');
     assert.equal(res.status, 201, res.text);
@@ -712,6 +719,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   });
 
   test('one-world limit and viewer role refuse partner reads and writes', async () => {
+    await restartServer();
     const { res, verifier } = await consent('boundary-app');
     assert.equal(res.status, 201, res.text);
     const body = res.json as { grant: { id: string }; authorizationCode: string };

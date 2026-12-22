@@ -62,6 +62,7 @@ describe('Connected external assistants settings', () => {
     }) as typeof fetch;
 
     render(<DeveloperSettings />);
+    await waitFor(() => assert.ok(calls.some(call => call.url.includes('/workspaces/component-workspace/connected-apps') && call.method === 'GET')));
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Give consent' })); });
     await waitFor(() => assert.ok(screen.getByText('one-time-code-abc')));
     assert.ok(screen.getAllByText('grant-old').length >= 1, 'the grant ID needed by the token exchange is shown');

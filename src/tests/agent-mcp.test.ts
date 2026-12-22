@@ -84,6 +84,7 @@ describe('Section E: MCP translation layer', { skip: !hasDb && 'needs LF_TEST_DA
     await makeAccount(db, `${ws}_rev`, ws, '4000', 'Services Income', 'revenue', 'Income');
     await makeAccount(db, `${ws}_exp`, ws, '6000', 'Operating Expense', 'expense', 'Expense');
     await makeAccount(db, `${ws}_cash`, ws, '1000', 'Cash', 'asset', 'Cash');
+    await makeAccount(db, `${ws}_ap`, ws, '2000', 'Accounts Payable', 'liability', 'Payables');
     await db.collection('transactions').doc(`${ws}_tx_income`).set({
       id: `${ws}_tx_income`, workspaceId: ws, date: '2026-03-10', status: 'completed',
       lines: [{ accountId: `${ws}_rev`, amountCents: -100000 }, { accountId: `${ws}_cash`, amountCents: 100000 }],

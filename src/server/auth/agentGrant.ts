@@ -590,8 +590,8 @@ export async function consumeAgentGrantBudget(
 }
 
 function secondsUntilUtcMidnight(now: number): number {
-  const date = new Date(now);
-  const next = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
+  // Epoch-day arithmetic avoids UTC getters (A-231) and still lands on the next UTC midnight.
+  const next = (Math.floor(now / 86_400_000) + 1) * 86_400_000;
   return Math.max(1, Math.ceil((next - now) / 1000));
 }
 
