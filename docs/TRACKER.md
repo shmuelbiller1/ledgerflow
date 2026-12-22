@@ -62,7 +62,7 @@ AI #6 stopped where its UI needs server work only AI #1 may do. In this order (s
 - [x] **PQ-5: encryption format names its algorithm** ✅ (PR below) — securityService's AES-256-GCM records carry a key version; add an algorithm id so a future cipher can be added without breaking old records.
 - [ ] **PQ-6: watch providers** — Supabase (JWT signing, Postgres TLS post-quantum key exchange), Plaid (webhook signing), Vercel (certificates). Check monthly; note in FOR_YOU when one offers ML-DSA / ML-KEM. First check 8 Dec 2026 logged in `docs/security/crypto-inventory.md` (nothing to act on; next early Jan). Recurring, stays open.
 - [x] **H-11/H-12 (#1222)** ✅ #1225 — server PDFs: choose A4 or US Letter; check pagination, repeated headers, totals, Hebrew, on both sizes.
-- [ ] **G-8 (#1223)** — onboarding emails day 1/3/7: consent and revocation, idempotent sends, time zone, provider failure. Sends real email: tests first.
+- [~] **G-8 (#1223)** — onboarding emails day 1/3/7. Built: the daily job, one send each, provider failure. Left (checked 22 Dec): consent and a way to stop them, Hebrew, time zone.
 
 ---
 

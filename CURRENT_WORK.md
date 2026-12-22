@@ -3,6 +3,10 @@
 Rewritten 29 Nov 2026 by AI #1 (Claude). The old version of this page, with its dated status notes, is in
 [`docs/archive/CURRENT_WORK_until_2026-11-29.md`](docs/archive/CURRENT_WORK_until_2026-11-29.md).
 
+**The goal, the three launch steps and where each topic lives:** [issue #1514](https://github.com/shmuelbiller1/ledgerflow/issues/1514).
+Leftover audit bugs are in [#1513](https://github.com/shmuelbiller1/ledgerflow/issues/1513), sorted by topic; #1081, #1321, #1322, #1324, #1325, #1329,
+#1332 and #1372 are closed.
+
 ## 1. Six working agents plus the lead (owner, 9 Dec): find your number
 
 The owner runs **six working agents** (AI #2 to #7) plus the lead (AI #1). Each agent works **up to 3 hours non-stop** through one long
