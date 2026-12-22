@@ -5,6 +5,14 @@ import { isPostable, lineAmount } from '../../lib/txFilters';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
 import { threshold1099CentsFor } from '../../lib/tax/us1099Thresholds';
 
+/** Whether the text holds the supplier's whole name, on word boundaries ("Acme Ltd." matches "Acme Ltd"). */
+export function namesSupplier(text: string | undefined, name: string): boolean {
+  const wanted = name.trim().toLowerCase().replace(/\.+$/, '');
+  if (!wanted || !text) return false;
+  const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'u').test(text.toLowerCase());
+}
+
 export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
   id: '1099-totals',
   name: '1099-NEC Contractor Totals',
@@ -92,8 +100,8 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
         if (!isPostable(tx) || !tx.date.startsWith(year)) return;
         
         const isVendorMatch = (tx as typeof tx & { vendorId?: string }).vendorId === vendor.id ||
-          // the whole name, never a part of it: "Ann" must not take payments made to "Joanne"
-          tx.payee?.trim().toLowerCase() === vendor.name.trim().toLowerCase();
+          // the whole name, never part of a word: "Ann" must not take payments made to "Joanne"
+          namesSupplier(tx.payee, vendor.name) || namesSupplier(tx.description, vendor.name);
 
         if (isVendorMatch) {
           // Check if tx is cash-out to expense without a bill

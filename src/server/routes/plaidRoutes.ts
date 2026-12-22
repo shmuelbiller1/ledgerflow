@@ -219,7 +219,8 @@ export async function syncAllPages(call: SyncCall, accessToken: string, cursor: 
         next = data.next_cursor;
         if (!data.has_more) return { added, modified, removed, cursor: next };
       }
-      throw new Error('Too many pages from the bank feed');
+      // a very long history: keep what was read and its cursor, and the next sync carries on from there
+      return { added, modified, removed, cursor: next };
     } catch (err) {
       if (plaidErrorCode(err) === 'TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION') continue;
       throw err;

@@ -353,8 +353,8 @@ export async function handlePayoutRun(
           // Transfers send the full amount and collect no platform fee.
         };
 
-        const replay = await committedPaymentReplay(db, workspaceId, item.operationId, authReq.user.uid, fp);
-        if (replay) {
+        const committed = await committedPaymentReplay(db, workspaceId, item.operationId, authReq.user.uid, fp);
+        const resume = async (replay: Record<string, unknown>) => {
           const r = replay as { paymentId?: string; id?: string; referenceNumber?: string; payment?: Record<string, unknown>; ledgerTransaction?: { totalAmountCents?: number } };
           const pid = String(r.paymentId || r.id || item.operationId);
           const storedSnap = await db.collection('payments').doc(pid).get();
@@ -369,6 +369,9 @@ export async function handlePayoutRun(
           const cur = String(stored.currency || wsCurrency).toLowerCase();
           const ref = existingRef || await sendTransfer(pid, cur, requireConnectDest(), stored.payoutTransferMetadataVersion, stored.memo);
           recordDone(pid, ref, Number(r.ledgerTransaction?.totalAmountCents) || item.amountCents);
+        };
+        if (committed) {
+          await resume(committed);
           continue;
         }
 
@@ -395,16 +398,19 @@ export async function handlePayoutRun(
           fp,
           { payoutTransferMetadataVersion: 1 },
         ) as { paymentId?: string; id?: string; replayed?: boolean; payment?: { currency?: string; payoutTransferMetadataVersion?: number; memo?: string }; ledgerTransaction?: { totalAmountCents?: number } };
+        // another request with this operation id booked it meanwhile: the same checks as a retry, and never undone here
+        if (created.replayed) {
+          await resume(created as Record<string, unknown>);
+          continue;
+        }
         const pid = String(created.paymentId || created.id || item.operationId);
         const cur = String(created.payment?.currency || wsCurrency).toLowerCase();
         let ref: string;
         try {
           ref = await sendTransfer(pid, cur, dest, created.payment?.payoutTransferMetadataVersion, created.payment?.memo);
         } catch (sendErr) {
-          // only for the attempt that booked the payment: a retry cannot know what an earlier attempt sent
+          // only the attempt that booked the payment reaches here: a retry cannot know what an earlier one sent
           if (!(sendErr instanceof PayoutRefused)) throw sendErr;
-          // another request with this operation id booked it first: its transfer may be on the way
-          if (created.replayed) throw new Error(`${sendErr.message}. Check this payment before paying the bill again.`, { cause: sendErr });
           try {
             await voidPayment(db, { workspaceId, uid: authReq.user.uid, paymentId: pid, reason: REFUSED_VOID_REASON });
           } catch (voidErr) {

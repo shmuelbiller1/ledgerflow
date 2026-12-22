@@ -109,6 +109,11 @@ export const vendorCreateCommand: CommandDefinition<typeof vendorCreateInput, Ve
   },
 };
 
+function sameBank(a: unknown, b: unknown): boolean {
+  const read = (v: unknown) => (v && typeof v === 'object' ? v as Record<string, unknown> : {});
+  return ['accountName', 'accountNumber', 'routingCode'].every(k => String(read(a)[k] ?? '') === String(read(b)[k] ?? ''));
+}
+
 /** Bank details for the trail: the holder's name and the last four characters of each number. */
 function maskedBank(value: unknown): Record<string, string> | null {
   if (!value || typeof value !== 'object') return null;
@@ -138,11 +143,13 @@ export const vendorUpdateCommand: CommandDefinition<typeof vendorUpdateInput, Ve
     const before = maskedBank(current.bankDetails);
     const after = maskedBank((vendor as { bankDetails?: unknown }).bankDetails);
     // compared unmasked: two numbers can end in the same four digits
-    if (JSON.stringify(current.bankDetails ?? null) === JSON.stringify((vendor as { bankDetails?: unknown }).bankDetails ?? null)) return { vendor };
-    // payments are routed by these: the owners hear of a change, made by someone else, once it is saved
+    // field by field: the stored object's key order differs from the request's
+    if (sameBank(current.bankDetails, (vendor as { bankDetails?: unknown }).bankDetails)) return { vendor };
+    // payments are routed by these: every owner hears of it once it is saved, the one acting included
+    // (a stolen session or key would be that owner)
     ctx.afterCommit(async () => {
       await notify(ctx.db, {
-        workspaceId: ctx.workspaceId, kind: 'security.bank_details_changed', actorUid: ctx.actor,
+        workspaceId: ctx.workspaceId, kind: 'security.bank_details_changed',
         title: 'Supplier bank details changed',
         message: `The bank details of "${String((vendor as { name?: unknown }).name || input.id)}" were changed. Check them before the next payment.`,
         recordId: input.id, eventKey: `bankdetails:${input.id}:${patch.updatedAt}`,

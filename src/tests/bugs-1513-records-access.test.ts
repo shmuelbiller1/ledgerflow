@@ -4,6 +4,9 @@ import test from 'node:test';
 import express from 'express';
 import { MAX_VIOLATION_GROUPS, cspViolationSummary, recordCspViolation, resetCspViolations } from '../server/http/cspViolations';
 import { sendError } from '../server/http/serverKit';
+import { withoutServerFaultDetails } from '../server/http/securityMiddleware';
+import { namesSupplier } from '../lib/algorithms/compliance-1099';
+import { vendorUpdateCommand } from '../server/commands/vendors';
 import { pruneRateLimitEntries } from '../server/middleware/sharedRateLimiter';
 
 test('LB-30: a server fault’s thrown wording is not sent; a refusal’s details still are', () => {
@@ -18,11 +21,42 @@ test('LB-30: a server fault’s thrown wording is not sent; a refusal’s detail
 test('LB-32: one-off junk does not keep a later real violation out', () => {
   resetCspViolations();
   for (let i = 0; i < MAX_VIOLATION_GROUPS + 5; i++) recordCspViolation({ directive: 'img-src', blockedSource: `junk${i}`, documentPath: '/' });
+  // junk sent twice must not lock new reports out either
+  for (const g of cspViolationSummary().groups) recordCspViolation(g);
   recordCspViolation({ directive: 'script-src', blockedSource: 'real', documentPath: '/' });
   const summary = cspViolationSummary();
   assert.equal(summary.groups.length, MAX_VIOLATION_GROUPS);
   assert.ok(summary.groups.some(g => g.blockedSource === 'real'));
   resetCspViolations();
+});
+
+test('LB-30: a route that writes its own 500 answer sends no thrown wording either', () => {
+  let sent: Record<string, unknown> = {};
+  const res = { statusCode: 500, json(body: Record<string, unknown>) { sent = body; return this; } } as unknown as express.Response;
+  withoutServerFaultDetails({} as express.Request, res, () => undefined);
+  res.json({ status: 'error', message: 'The tags could not be read', details: 'relation "tags" does not exist' });
+  assert.deepEqual(sent, { status: 'error', message: 'The tags could not be read' });
+});
+
+test('LB-24: a supplier is matched on its whole name, in the payee or the description', () => {
+  assert.equal(namesSupplier('Joanne Smithson', 'Ann'), false);
+  assert.equal(namesSupplier('Check to Joe Smith', 'Joe Smith'), true);
+  assert.equal(namesSupplier('ACME Ltd', 'Acme Ltd.'), true);
+});
+
+test('LB-27: the same bank details in another key order are not a change; a new number alerts', async () => {
+  const stored = { accountName: 'A', routingCode: '111', accountNumber: '00001234' };
+  let alerts = 0;
+  const run = async (accountNumber: string) => {
+    const ctx = { workspaceId: 'w', actor: 'owner', db: { collection: () => ({ doc: () => ({}) }) }, afterCommit: () => { alerts++; } };
+    const tx = { get: async () => ({ data: () => ({ id: 'v', workspaceId: 'w', name: 'Acme', bankDetails: stored }) }), update: () => undefined };
+    return await vendorUpdateCommand.handler(ctx as never, tx as never, { id: 'v', data: { bankDetails: { accountName: 'A', accountNumber, routingCode: '111' } } } as never) as { bankChange?: unknown };
+  };
+  assert.equal((await run('00001234')).bankChange, undefined);
+  assert.equal(alerts, 0);
+  const changed = await run('99995678');
+  assert.equal(alerts, 1);
+  assert.doesNotMatch(JSON.stringify(changed.bankChange), /9999|0000/, 'no full number');
 });
 
 const url = process.env.LF_TEST_DATABASE_URL;

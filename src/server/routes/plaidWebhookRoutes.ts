@@ -18,7 +18,9 @@ import { plaidWebhookLimiter } from "../middleware/rateLimiters.ts";
  * notice is harmless: the sync reads from the saved cursor under the bank's lease (AF-001).
  * Registered before the JSON body parser, because the body hash is taken over the raw bytes.
  */
-const keyCache = new Map<string, JWK>();
+/** A key is asked for again after an hour, so one Plaid has retired stops working without a restart. */
+const KEY_TTL_MS = 60 * 60 * 1000;
+const keyCache = new Map<string, { jwk: JWK; at: number }>();
 const MAX_AGE_SECONDS = 5 * 60;
 
 export class PlaidWebhookRejected extends Error {}
@@ -30,7 +32,8 @@ export async function verifyPlaidWebhook(rawBody: Buffer, token: string | undefi
   let header: ReturnType<typeof decodeProtectedHeader>;
   try { header = decodeProtectedHeader(token); } catch { throw new PlaidWebhookRejected('unreadable token'); }
   if (header.alg !== 'ES256' || typeof header.kid !== 'string' || !header.kid) throw new PlaidWebhookRejected('unexpected token header');
-  let jwk = keyCache.get(header.kid);
+  const cached = keyCache.get(header.kid);
+  let jwk = cached && now - cached.at < KEY_TTL_MS ? cached.jwk : undefined;
   if (!jwk) {
     const client = getPlaidClient();
     if (!client.webhookVerificationKeyGet) throw new PlaidWebhookRejected('verification keys unavailable');
@@ -41,9 +44,9 @@ export async function verifyPlaidWebhook(rawBody: Buffer, token: string | undefi
       throw new Error('Plaid verification key lookup failed');
     });
     const key = res.data.key as unknown as JWK & { expired_at?: number | null };
-    if (key.expired_at) throw new PlaidWebhookRejected('expired verification key');
+    if (key.expired_at) { keyCache.delete(header.kid); throw new PlaidWebhookRejected('expired verification key'); }
     jwk = key;
-    keyCache.set(header.kid, key);
+    keyCache.set(header.kid, { jwk: key, at: now });
   }
   let payload: Record<string, unknown>;
   try {

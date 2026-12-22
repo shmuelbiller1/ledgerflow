@@ -52,7 +52,7 @@ async function mentioning(db: Firestore, workspaceId: string, accountId: string)
 }
 
 /** A caller's open transaction (the command runner's): the work joins it, and `afterCommit` runs what must follow it. */
-export interface OuterTransaction { tx: Transaction; afterCommit(work: () => Promise<void>): void }
+export interface OuterTransaction { tx: Transaction; afterCommit(work: () => Promise<Record<string, unknown> | void>): void }
 
 async function mergeOnce(db: Firestore, input: Input, apply: boolean, outer?: Transaction): Promise<MergePreview> {
   const existingTables = await db.tables();
@@ -151,8 +151,17 @@ export function previewAccountMerge(db: Firestore, input: Input): Promise<MergeP
 export async function mergeAccounts(db: Firestore, input: Input, outer?: OuterTransaction): Promise<MergePreview> {
   const result = await mergeOnce(db, input, true, outer?.tx);
   // the sweep for rows written meanwhile reads the committed books, so it follows the outer commit
-  if (outer) outer.afterCommit(() => moveStragglers(db, input));
-  else await moveStragglers(db, input);
+  if (outer) {
+    outer.afterCommit(async () => {
+      try {
+        await moveStragglers(db, input);
+      } catch (err) {
+        // the merge itself is saved: say what may be left instead of failing it
+        console.error('[Account merge] sweep failed', input.workspaceId, err);
+        return { warning: 'The accounts were merged, but a record added at the same moment may still name the old account. Run the data check.' };
+      }
+    });
+  } else await moveStragglers(db, input);
   return result;
 }
 

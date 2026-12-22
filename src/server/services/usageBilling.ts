@@ -3,6 +3,7 @@
  * a call — quota cents and compute credits on the workspace, the monthly counters, and the trace row
  * the billing ledger keeps — so every metered route charges the same way.
  */
+import { FieldValue } from '../db/firestore';
 import crypto from 'crypto';
 import type { Firestore } from '../db/firestore';
 import { calculateWorkspaceCharges } from '../http/serverKit';
@@ -59,11 +60,10 @@ export async function chargeUsageAndTrace(params: ChargeUsageParams): Promise<Ch
   const { credits: weightScore, cents: deltaCents } = calculateWorkspaceCharges(
     { ...wsData, bypassBilling: bypassed }, baseWeight, baseCents, isCustomKeyUsed);
 
-  const usedCents = typeof wsData.apiQuotaTotalCentsUsed === 'number' ? wsData.apiQuotaTotalCentsUsed : 0;
-  const hardness = typeof wsData.computeHardnessScore === 'number' ? wsData.computeHardnessScore : 0;
+  // increments, so two charges at the same moment are both counted
   await wsRef.update({
-    apiQuotaTotalCentsUsed: usedCents + deltaCents,
-    computeHardnessScore: hardness + weightScore
+    apiQuotaTotalCentsUsed: FieldValue.increment(deltaCents),
+    computeHardnessScore: FieldValue.increment(weightScore)
   });
 
   await incrementShardedCounter(db, workspaceId, 'totalQueriesThisMonth', 1);
