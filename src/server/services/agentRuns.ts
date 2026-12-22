@@ -1,8 +1,6 @@
 import crypto from 'node:crypto';
 import type { Firestore } from '../db/firestore';
 import type { RequestUser } from '../auth/requestUser';
-import { reserveAssistantModelTurn } from '../middleware/planCapacity';
-import { recordAssistantTurn } from './assistantTurn';
 import { attachServerlessWaitUntil } from '../events/outboxDispatcher';
 import {
   backgroundJobDocId,
@@ -31,7 +29,6 @@ import {
   publishAgentRunNotice,
   saveRunFenced,
   saveRunGuarded,
-  settleMetric,
   settleReservation,
   stepProgress,
   updateRunFenced,
@@ -201,7 +198,8 @@ function normalizeDocumentIds(input: unknown): string[] {
 }
 
 /**
- * The one person-triggered action: reserve usage, enqueue the durable job and create its run.
+ * The one person-triggered action: enqueue the durable job and create its run. The worker calls no
+ * model, so it reserves no model turn and does not count against the monthly AI allowance.
  * Repeating the same idempotency key with the same files returns the existing run.
  */
 export async function startEvidenceIntakeRun(
@@ -257,21 +255,11 @@ export async function startEvidenceIntakeRun(
     }
   }
 
-  const wsSnap = await db.collection('workspaces').doc(input.workspaceId).get();
-  const workspace = wsSnap.data() as Record<string, unknown> | undefined;
-  if (!workspace) throw new AgentRunRefused('Workspace not found.', 404, 'NOT_FOUND');
-
-  const reservation = await reserveAssistantModelTurn(db, input.workspaceId, input.actorUser.uid, workspace);
-  if ('refusal' in reservation) {
-    throw new AgentRunRefused(reservation.refusal.message, 402, reservation.refusal.code, { usage: reservation.refusal.usage });
-  }
-
   const jobId = backgroundJobDocId(input.workspaceId, EVIDENCE_INTAKE_JOB_KIND, idempotencyKey);
   const runId = agentRunIdForJob(input.workspaceId, jobId);
   const payload = {
     runId,
     documentIds,
-    reservationId: reservation.id,
     requestHash: requestPayloadHash,
   };
   const steps: AgentRunStep[] = docs.map(doc => ({
@@ -293,8 +281,8 @@ export async function startEvidenceIntakeRun(
     documentIds,
     progress: progressOf({ documentIds, steps }, 'queued'),
     steps,
-    reservationId: reservation.id,
-    usageSettled: false,
+    reservationId: null,
+    usageSettled: true,
     lastError: null,
     lastErrorCode: null,
     createdAt: nowIso,
@@ -303,33 +291,26 @@ export async function startEvidenceIntakeRun(
     completedAt: null,
     retainUntil: null,
   };
-  let enqueued: { job: BackgroundJobRecord; created: boolean };
-  try {
-    enqueued = await enqueueBackgroundJob(db, {
-      workspaceId: input.workspaceId,
-      kind: EVIDENCE_INTAKE_JOB_KIND,
-      idempotencyKey,
-      payload,
-      actorUid: input.actorUser.uid,
-      now,
-      // The queue row and its run row commit or roll back together; a failure releases the hold below.
-      onCreate: async (tx, job) => {
-        const runRef = db.collection('agentRuns').doc(runId);
-        const existingRun = (await tx.get(runRef)).data() as AgentRunRecord | undefined;
-        if (existingRun && existingRun.workspaceId !== input.workspaceId) {
-          throw new Error('Agent run belongs to another workspace');
-        }
-        if (existingRun) throw new Error('An agent run already exists for this request.');
-        tx.set(runRef, { ...run, jobId: job.id });
-      },
-    });
-  } catch (err) {
-    await recordAssistantTurn(db, input.workspaceId, input.actorUser.uid, settleMetric(false, 0), reservation.id);
-    throw err;
-  }
+  const enqueued: { job: BackgroundJobRecord; created: boolean } = await enqueueBackgroundJob(db, {
+    workspaceId: input.workspaceId,
+    kind: EVIDENCE_INTAKE_JOB_KIND,
+    idempotencyKey,
+    payload,
+    actorUid: input.actorUser.uid,
+    now,
+    // The queue row and its run row commit or roll back together.
+    onCreate: async (tx, job) => {
+      const runRef = db.collection('agentRuns').doc(runId);
+      const existingRun = (await tx.get(runRef)).data() as AgentRunRecord | undefined;
+      if (existingRun && existingRun.workspaceId !== input.workspaceId) {
+        throw new Error('Agent run belongs to another workspace');
+      }
+      if (existingRun) throw new Error('An agent run already exists for this request.');
+      tx.set(runRef, { ...run, jobId: job.id });
+    },
+  });
   if (!enqueued.created) {
-    // A concurrent start won the queue key: release this duplicate reservation and return its run.
-    await recordAssistantTurn(db, input.workspaceId, input.actorUser.uid, settleMetric(false, 0), reservation.id);
+    // A concurrent start won the queue key: return the run it created.
     const existingRun = await getAgentRunRecord(db, input.workspaceId, agentRunIdForJob(input.workspaceId, enqueued.job.id));
     if (existingRun) return { run: toPublicAgentRun(existingRun), created: false };
     throw new AgentRunRefused('That request is already queued.', 409, 'IDEMPOTENCY_CONFLICT');
@@ -692,6 +673,8 @@ export interface DrainResult {
   retried: number;
   deadLettered: number;
   stopped: number;
+  /** Earliest nextRunAt of a retryable job from this drain, or null when none is waiting. */
+  nextRetryAt: string | null;
 }
 
 /**
@@ -706,7 +689,7 @@ export async function drainBackgroundJobs(
   const maxJobs = Math.max(1, Math.min(100, options.maxJobs ?? 20));
   const limit = Math.max(1, Math.min(25, options.limit ?? 1));
   const nowFn = options.now ?? (() => new Date());
-  const result: DrainResult = { claimed: 0, completed: 0, retried: 0, deadLettered: 0, stopped: 0 };
+  const result: DrainResult = { claimed: 0, completed: 0, retried: 0, deadLettered: 0, stopped: 0, nextRetryAt: null };
   await recoverExpiredBackgroundJobs(db, nowFn());
 
   while (result.claimed < maxJobs) {
@@ -731,8 +714,12 @@ export async function drainBackgroundJobs(
         await handleJobFailure(db, job, err);
         const latest = await getBackgroundJob(db, job.id);
         if (latest?.status === 'dead_letter') result.deadLettered++;
-        else if (latest?.status === 'failed_retryable') result.retried++;
-        else result.stopped++;
+        else if (latest?.status === 'failed_retryable') {
+          result.retried++;
+          if (latest.nextRunAt && (!result.nextRetryAt || latest.nextRunAt < result.nextRetryAt)) {
+            result.nextRetryAt = latest.nextRunAt;
+          }
+        } else result.stopped++;
       }
     }
     if (jobs.length < limit) break;
@@ -748,15 +735,26 @@ export function scheduleBackgroundDrain(db: Firestore): void {
   if (kickScheduled) return;
   kickScheduled = true;
   const task = Promise.resolve().then(async () => {
+    const startedAt = Date.now();
+    let retries = 0;
     try {
-      await drainBackgroundJobs(db, { workerId: `enqueue_${process.pid}` });
+      while (true) {
+        const result = await drainBackgroundJobs(db, { workerId: `enqueue_${process.pid}` });
+        const nextAt = result.nextRetryAt ? Date.parse(result.nextRetryAt) : Number.NaN;
+        if (!Number.isFinite(nextAt)) break;
+        const waitMs = Math.max(0, nextAt - Date.now());
+        // Stay inside the serverless function limit for the early retries; later ones need a cron.
+        if (retries >= 4 || Date.now() + waitMs - startedAt > 45_000) break;
+        if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+        retries++;
+      }
     } catch (err) {
       console.error('[agentRuns] background drain failed:', scrub(err instanceof Error ? err.message : err));
     } finally {
       kickScheduled = false;
     }
   });
-  // On Vercel the function may freeze after the response; waitUntil keeps the drain alive.
+  // On Vercel the function may freeze after the response; waitUntil keeps the drain and early retries alive.
   attachServerlessWaitUntil(task);
 }
 

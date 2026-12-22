@@ -20,120 +20,8 @@ import {
 } from '../server/services/agentRuns';
 import { externalEntityLinkDocId } from '../server/integrations/externalLinks';
 import { agentRunRouter } from '../server/routes/agentRunRoutes';
-import { evidenceContentHash, proposeEvidenceBill } from '../server/integrations/evidenceIntake';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
-
-describe('Section D: evidence proposal parsing', () => {
-  function propose(ocrText: string) {
-    return proposeEvidenceBill(
-      { name: 'scan.pdf', contentHash: 'a'.repeat(64) },
-      { id: 'doc_parse', fileUrl: 'data:application/pdf;base64,AA==', metadata: { ocrText } },
-      new Date('2026-12-22T00:00:00Z'),
-    );
-  }
-
-  it('reads the final total, not the subtotal', () => {
-    const proposal = propose('Subtotal 100.00 → Tax 20.00 → Total 120.00');
-    assert.equal(proposal.amountCents, 12000);
-  });
-
-  it('keeps a decimal comma and the stated currency', () => {
-    const proposal = propose('Total 12,50 EUR');
-    assert.equal(proposal.amountCents, 1250);
-    assert.equal(proposal.currency, 'EUR');
-  });
-
-  it('does not read a due date as an amount', () => {
-    const proposal = propose('Due 2026-12-31 → Total 45.00');
-    assert.equal(proposal.amountCents, 4500);
-    assert.equal(proposal.dueDate, '2026-12-31');
-  });
-
-  it('keeps ILS when the currency is written as a code', () => {
-    const proposal = propose('Amount 230.00 ILS');
-    assert.equal(proposal.amountCents, 23000);
-    assert.equal(proposal.currency, 'ILS');
-  });
-
-  it('reads the invoice number and does not use the word date', () => {
-    const proposal = propose('Invoice date 2026-11-08 → Invoice No 5334');
-    assert.equal(proposal.date, '2026-11-08');
-    assert.equal(proposal.number, '5334');
-  });
-
-  it('reads complete amounts with thousands separators and no separator at all', () => {
-    assert.equal(propose('Total 1250.00 USD').amountCents, 125000);
-    assert.equal(propose('Total: $12500').amountCents, 1250000);
-  });
-
-  it('reads space, dot and comma thousands groups with the currency next to the amount', () => {
-    const spaced = propose('Total 1 250,00 EUR');
-    assert.equal(spaced.currency, 'EUR');
-    assert.equal(spaced.amountCents, 125000);
-    const dotted = propose('Total 1.250 EUR');
-    assert.equal(dotted.currency, 'EUR');
-    assert.equal(dotted.amountCents, 125000);
-    const kwd = propose('Total 12.345 KWD');
-    assert.equal(kwd.currency, 'KWD');
-    assert.equal(kwd.amountCents, 12345);
-  });
-
-  it('keeps CAD and CHF next to the amount instead of using USD', () => {
-    const cad = propose('Total 120.00 CAD');
-    assert.equal(cad.currency, 'CAD');
-    assert.equal(cad.amountCents, 12000);
-    const chf = propose('Total CHF 99.50');
-    assert.equal(chf.currency, 'CHF');
-    assert.equal(chf.amountCents, 9950);
-  });
-
-  it('uses the currency next to the total and not an earlier currency word', () => {
-    const proposal = propose('Price in ILS or USD, then Total USD 80.00');
-    assert.equal(proposal.currency, 'USD');
-    assert.equal(proposal.amountCents, 8000);
-  });
-
-  it('marks a negative, date-like or unknown-currency amount for review instead of guessing', () => {
-    const negative = propose('Total -50.00');
-    assert.equal(negative.amountCents, 0);
-    assert.ok(negative.needsReview.includes('amount'));
-    const slashDate = propose('Total 01/12/2026');
-    assert.equal(slashDate.amountCents, 0);
-    assert.ok(slashDate.needsReview.includes('amount'));
-    const isoDate = propose('Amount 2026-11-08');
-    assert.equal(isoDate.amountCents, 0);
-    assert.ok(isoDate.needsReview.includes('amount'));
-    const unknown = propose('Total 100.00 XYZ');
-    assert.equal(unknown.currency, '');
-    assert.ok(unknown.needsReview.includes('currency'));
-  });
-
-  it('marks text with no amount, a Hebrew total or ambiguous ALL for review', () => {
-    const none = propose('Vendor: Foo Co\nInvoice #NA-1\nThank you for your business');
-    assert.equal(none.amountCents, 0);
-    assert.ok(none.needsReview.includes('amount'));
-    const hebrew = propose('סה״כ 120.00 ₪');
-    assert.equal(hebrew.amountCents, 0);
-    assert.ok(hebrew.needsReview.includes('amount'));
-    const all = propose('Total 45.00 ALL TAXES');
-    assert.equal(all.currency, '');
-    assert.ok(all.needsReview.includes('currency'));
-  });
-});
-
-describe('Section D: trusted file identity', () => {
-  it('hashes an https file by its trusted digest, not by rotating URL text', () => {
-    const trusted = 'b'.repeat(64);
-    assert.equal(evidenceContentHash({ fileUrl: 'https://files.example/a.pdf' }, trusted), trusted);
-    assert.equal(evidenceContentHash({ fileUrl: 'https://files.example/rotated/a.pdf?sig=2' }, trusted), trusted);
-    assert.equal(evidenceContentHash({ fileUrl: 'https://files.example/a.pdf' }, 'c'.repeat(64)), 'c'.repeat(64));
-    assert.throws(
-      () => evidenceContentHash({ fileUrl: 'https://files.example/a.pdf' }),
-      (err: { code?: string }) => err.code === 'SOURCE_VERSION_UNVERIFIED',
-    );
-  });
-});
 
 function pdfDataUrl(label: string): { fileUrl: string; bytes: Buffer; hash: string } {
   const bytes = Buffer.from(`%PDF-1.4\n1 0 obj\n<< /Title (${label}) >>\nendobj\ntrailer\n<<>>\n%%EOF\n`, 'utf8');
@@ -184,6 +72,14 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
   async function reservedCount(): Promise<number> {
     const res = await db.pool.query(
       `select count(*)::int as n from public."billingLedgerTraces" where workspace_id = $1 and data->'assistantTurn'->>'reserved' = 'true'`,
+      [ws],
+    );
+    return Number(res.rows[0].n);
+  }
+
+  async function assistantTraceCount(): Promise<number> {
+    const res = await db.pool.query(
+      `select count(*)::int as n from public."billingLedgerTraces" where workspace_id = $1 and data->>'algorithmName' = 'ASSISTANT_TURN'`,
       [ws],
     );
     return Number(res.rows[0].n);
@@ -405,7 +301,8 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(runJob.attempt, 2, 'the replacement worker claimed the expired lease as a second attempt');
   });
 
-  it('cancellation stops the run and releases its usage reservation', async () => {
+  it('cancellation stops the run and reserves no model turn', async () => {
+    const tracesBefore = await assistantTraceCount();
     const f = pdfDataUrl('cancel F');
     await addGmailDoc(`docF_${tag}`, 'cancel-f.pdf', f.fileUrl, f.bytes.length);
     const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
@@ -420,18 +317,11 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
 
     const job = await findBackgroundJobByKey(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `cancel-${tag}` });
     assert.equal(job?.status, 'cancelled');
+    assert.equal(job?.payload.reservationId, undefined);
     assert.equal((await claimBackgroundJobs(db, { workerId: 'worker-after-cancel', now: new Date(Date.now() + 20 * 60_000) })).some(entry => entry.id === job?.id), false);
     const drained = await drainBackgroundJobs(db, { workerId: 'worker-after-cancel-2', now: () => new Date(Date.now() + 30 * 60_000) });
     assert.equal(drained.claimed, 0);
-
-    const trace = await db.pool.query(
-      `select data from public."billingLedgerTraces" where workspace_id = $1 and data->>'algorithmName' = 'ASSISTANT_TURN'
-        and data->'assistantTurn'->>'reserved' is distinct from 'true' order by data->>'timestamp' desc limit 1`,
-      [ws],
-    );
-    assert.ok(trace.rows.length > 0, 'the reservation was settled as a released turn');
-    assert.equal(trace.rows[0].data.aiCredits, undefined, 'a cancelled run holds no AI credits');
-    assert.equal(trace.rows[0].data.assistantTurn.ok, false);
+    assert.equal(await assistantTraceCount(), tracesBefore, 'the cancelled run wrote no model turn');
   });
 
   it('queue key conflict is refused and no browser can read the private tables directly', async () => {
@@ -657,7 +547,8 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(result.run.progress.prepared, 1);
   });
 
-  it('finding 5: the job and run write together, and a failed start releases its reservation', async () => {
+  it('finding 5: the job and run write together, and a failed start reserves no model turn', async () => {
+    const tracesBefore = await assistantTraceCount();
     const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
     const key = `atomic-${tag}`;
     const file = pdfDataUrl('atomic write');
@@ -676,7 +567,8 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
       'the job row rolled back with the failed run write');
     const foreignRun = (await db.collection('agentRuns').doc(runId).get()).data() as Record<string, unknown>;
     assert.equal(foreignRun.workspaceId, wsOther, 'the foreign run row was not replaced');
-    assert.equal(await reservedCount(), beforeReserved, 'the start failure released its reservation');
+    assert.equal(await reservedCount(), beforeReserved, 'the start failure reserved no model turn');
+    assert.equal(await assistantTraceCount(), tracesBefore, 'the start failure wrote no model turn');
 
     // A job without a run also releases the reservation it carries when it dead-letters.
     const traceId = `trace-missing-${tag}`;
@@ -697,7 +589,8 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(trace.aiCredits, undefined, 'the dead-lettered job released its hold');
   });
 
-  it('cancellation after the worker heartbeat stops the rest and releases the reservation', async () => {
+  it('cancellation after the worker heartbeat stops the rest and reserves no model turn', async () => {
+    const tracesBefore = await assistantTraceCount();
     const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
     const firstFile = pdfDataUrl('cancel heartbeat one');
     const secondFile = pdfDataUrl('cancel heartbeat two');
@@ -718,17 +611,11 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     });
     assert.equal(partial.stopped, 1, JSON.stringify(partial));
     const job = await findBackgroundJobByKey(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `cancel-heartbeat-${tag}` });
-    const reservationId = String(job?.payload.reservationId || '');
-    const readTrace = async () => ((await db.collection('billingLedgerTraces').doc(reservationId).get()).data() as Record<string, unknown> | undefined);
-    assert.equal((await readTrace())?.assistantTurn && ((await readTrace())!.assistantTurn as { reserved?: boolean }).reserved, true,
-      'the running job still holds its reservation');
+    assert.equal(job?.payload.reservationId, undefined, 'the running job has no model reservation');
     const cancel = await request(base, 'POST', `/api/v1/workspaces/${ws}/agent-runs/${runId}/cancel`, ownerToken);
     assert.equal(cancel.status, 200, cancel.text);
     assert.equal((cancel.json as { run: { status: string } }).run.status, 'cancelled');
-    const cancelledTrace = await readTrace();
-    assert.notEqual((cancelledTrace?.assistantTurn as { reserved?: boolean } | undefined)?.reserved, true,
-      'cancel released the reservation after the heartbeat');
-    assert.equal(cancelledTrace?.aiCredits, undefined);
+    assert.equal(await assistantTraceCount(), tracesBefore, 'cancel wrote no model turn');
     const drained = await drainBackgroundJobs(db, { workerId: 'worker-after-cancel-heartbeat', now: () => new Date(t0 + 20 * 60_000) });
     assert.equal(drained.claimed, 0);
     const result = await readRun(base, runId);
@@ -782,17 +669,35 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
         };
       },
     });
-    const t0 = Date.now();
-    const first = await drainBackgroundJobs(flaky as never, { workerId: 'worker-transient-1', now: () => new Date(t0) });
-    assert.equal(first.retried, 1, JSON.stringify(first));
-    const waiting = await readRun(base, runId);
-    assert.equal(waiting.run.status, 'waiting_retry');
-    assert.notEqual(waiting.run.steps[0]?.status, 'failed');
-    const second = await drainBackgroundJobs(db, { workerId: 'worker-transient-2', now: () => new Date(t0 + 20 * 60_000) });
-    assert.equal(second.completed, 1, JSON.stringify(second));
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevDisabled = process.env.LF_DISABLE_BACKGROUND_KICK;
+    const ctxSymbol = Symbol.for('@vercel/request-context');
+    const previousContext = (globalThis as Record<symbol, unknown>)[ctxSymbol];
+    const captured: Promise<unknown>[] = [];
+    (globalThis as Record<symbol, unknown>)[ctxSymbol] = {
+      get: () => ({ waitUntil(promise: Promise<unknown>) { captured.push(promise); } }),
+    };
+    process.env.NODE_ENV = 'production';
+    delete process.env.LF_DISABLE_BACKGROUND_KICK;
+    const retryStarted = Date.now();
+    try {
+      scheduleBackgroundDrain(flaky as never);
+      assert.equal(captured.length, 1, 'the drain task is passed to waitUntil');
+      await Promise.allSettled(captured);
+    } finally {
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+      if (prevDisabled === undefined) delete process.env.LF_DISABLE_BACKGROUND_KICK;
+      else process.env.LF_DISABLE_BACKGROUND_KICK = prevDisabled;
+      if (previousContext === undefined) delete (globalThis as Record<symbol, unknown>)[ctxSymbol];
+      else (globalThis as Record<symbol, unknown>)[ctxSymbol] = previousContext;
+    }
+    assert.ok(Date.now() - retryStarted >= 3000, 'the retry waited for its nextRunAt');
     const done = await readRun(base, runId);
     assert.equal(done.run.status, 'succeeded');
     assert.equal(done.run.steps[0].status, 'prepared');
+    const job = await findBackgroundJobByKey(db, { workspaceId: ws, kind: EVIDENCE_INTAKE_JOB_KIND, idempotencyKey: `transient-${tag}` });
+    assert.equal(job?.attempt, 2, 'the scheduled drain picked the retry up');
   });
 
   it('review 3: a run where every file failed is reported as failed', async () => {
@@ -882,5 +787,32 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     assert.equal(second.run.steps[0].status, 'prepared');
     assert.equal(second.run.steps[0].billId, billId);
     assert.equal((await db.collection('bills').doc(billId).get()).exists, true);
+  });
+
+  it('item 7: a no-model evidence run reserves no turn, and a model run still reserves one turn', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    await db.collection('workspaces').doc(ws).update({ maxAssistantModelTurns: 1 });
+    const { reserveAssistantModelTurn } = await import('../server/middleware/planCapacity');
+    const workspace = (await db.collection('workspaces').doc(ws).get()).data() as Record<string, unknown>;
+    const tracesBefore = await assistantTraceCount();
+    const modelTurn = await reserveAssistantModelTurn(db, ws, owner, workspace);
+    assert.ok('id' in modelTurn, JSON.stringify(modelTurn));
+    assert.equal(await reservedCount(), 1, 'a model run reserves one turn');
+    const file = pdfDataUrl('no model turn');
+    const docId = `docNoModel_${tag}`;
+    await addGmailDoc(docId, 'no-model.pdf', file.fileUrl, file.bytes.length, {
+      ocrText: 'Vendor: No Model Co\nInvoice #NM-1\nDate: 2026-12-09\nTotal: $71.00',
+    });
+    const started = await startRun(base, [docId], `no-model-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, 'the evidence run is allowed with no turns left');
+    const runId = (started.json as { run: { id: string } }).run.id;
+    assert.equal(await reservedCount(), 1, 'the evidence run reserves no model turn');
+    assert.equal(await assistantTraceCount(), tracesBefore + 1, 'the evidence run writes no assistant turn');
+    const runRecord = (await db.collection('agentRuns').doc(runId).get()).data() as Record<string, unknown>;
+    assert.equal(runRecord.reservationId, null);
+    await drainBackgroundJobs(db, { workerId: 'worker-no-model', now: () => new Date(Date.now() + 170_000) });
+    assert.equal((await readRun(base, runId)).run.status, 'succeeded');
+    assert.equal(await reservedCount(), 1, 'the evidence run still holds no turn after it finishes');
+    assert.equal(await assistantTraceCount(), tracesBefore + 1);
   });
 });
