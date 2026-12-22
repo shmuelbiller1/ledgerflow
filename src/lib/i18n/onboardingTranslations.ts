@@ -2,8 +2,6 @@ import type { UiLanguage } from './uiLanguage';
 import { EXAMPLE_EMAIL, fillOnboarding, indexTable, tableRows, tableText, translationGaps, type StringEntry, type TranslationGap } from './stringTable';
 import enOnboarding from '../../locales/en/onboarding.json';
 import heOnboarding from '../../locales/he/onboarding.json';
-import { onboarding } from '../../locales/areas/onboarding';
-import { areaMap } from './fromJson';
 
 /**
  * AI12-N10-01 (#838): the words on the four screens a person meets before they have any books —
@@ -23,9 +21,20 @@ import { areaMap } from './fromJson';
 export type OnboardingStringEntry = StringEntry;
 export { EXAMPLE_EMAIL, fillOnboarding, translationGaps };
 
-const STRINGS = areaMap(onboarding, enOnboarding, heOnboarding);
+/**
+ * I18N-2: the rows come from the two columns, built here rather than through `areaMap`: this module is
+ * in the first download (the sign-up screens need it before any screen is opened), and pulling the area
+ * helper in kept `stringTable` in that file instead of its own chunk, which took the app chunk 1.4 KB
+ * over its 260 KB test. `src/locales/areas/onboarding.ts` is what puts the rows in the table for `t()`.
+ */
+const STRINGS: Record<keyof typeof enOnboarding, { en: string; he: string }> = Object.fromEntries(
+  (Object.keys(enOnboarding) as (keyof typeof enOnboarding)[]).map(key => [
+    key,
+    { en: enOnboarding[key], he: heOnboarding[key] ?? '' },
+  ]),
+);
 
-export type OnboardingStringKey = keyof typeof STRINGS;
+export type OnboardingStringKey = keyof typeof enOnboarding;
 
 export const ONBOARDING_STRINGS: readonly OnboardingStringEntry[] = tableRows(STRINGS);
 
