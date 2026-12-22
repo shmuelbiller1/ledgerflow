@@ -79,13 +79,14 @@ async function contactStyle(db: Firestore, workspace: PdfWorkspace, docData: Pdf
 }
 
 /** A document of this workspace ready for the PDF (null when missing or another workspace's). */
-async function loadDocumentForPdf(db: Firestore, type: DocType, id: string, workspaceId: string, req: express.Request): Promise<{ docData: PdfDocument; paymentUrl?: string } | null> {
+async function loadDocumentForPdf(db: Firestore, type: DocType, id: string, workspaceId: string, req: express.Request, readOnlyCopy: boolean): Promise<{ docData: PdfDocument; paymentUrl?: string } | null> {
   const snap = await db.collection(PDF_SOURCES[type].collection).doc(id).get();
   const data = snap.exists ? snap.data() : undefined;
   if (!data || data.workspaceId !== workspaceId) return null;
   let paymentUrl: string | undefined;
   // a sent invoice has a payment page: its QR code goes on the PDF (Y-15)
-  const payCode = type === 'invoice' ? await linkCodeOf(db, 'invoice', id, data) : '';
+  // the code opens the pay page with no sign-in: a viewer's copy goes without it (LB-28)
+  const payCode = type === 'invoice' && !readOnlyCopy ? await linkCodeOf(db, 'invoice', id, data) : '';
   if (payCode) {
     try { paymentUrl = `${trimEndChar(getTrustedAppUrl(req), '/')}/i/${payCode}`; } catch { paymentUrl = undefined; }
   }
@@ -117,7 +118,7 @@ export async function handleZipRequest(req: express.Request, res: express.Respon
     const files: Array<{ name: string; data: Buffer }> = [];
     const used = new Set<string>();
     for (const id of [...new Set(body.ids)]) {
-      const loaded = await loadDocumentForPdf(db, body.type, id, body.workspaceId, req);
+      const loaded = await loadDocumentForPdf(db, body.type, id, body.workspaceId, req, readOnlyCopy);
       if (!loaded) continue;
       const base = `${body.type}_${String(loaded.docData.number || id).replace(/[^\p{L}\p{N}._-]+/gu, '-')}`;
       let name = `${base}.pdf`;
@@ -167,7 +168,7 @@ export async function handlePdfRequest(req: express.Request, res: express.Respon
     let style: { language: DocumentLanguage; terms?: string; recipientAddress?: string } | undefined;
 
     if (type !== 'statement') {
-      const loaded = await loadDocumentForPdf(db, type, id, workspaceId, req);
+      const loaded = await loadDocumentForPdf(db, type, id, workspaceId, req, readOnlyCopy);
       // another workspace's document answers like a missing one
       if (!loaded) return res.status(404).json({ status: 'error', message: `${PDF_SOURCES[type].label} not found` });
       ({ docData, paymentUrl } = loaded);

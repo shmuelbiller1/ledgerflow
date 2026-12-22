@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import type { Firestore } from '../server/db/pgFirestore';
+import { pdfText } from './helpers/pdfText';
 
 const url = process.env.LF_TEST_DATABASE_URL;
 describe('Customer portal (database)', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () => {
@@ -57,6 +58,8 @@ describe('Customer portal (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
       next();
     });
     app.use('/api/v1/workspaces', workspaceRouter);
+    const { handlePdfRequest } = await import('../server/routes/documentRoutes');
+    app.get('/pdf/:type/:id', (req, res) => handlePdfRequest(req, res));
     server = app.listen(0);
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   });
@@ -126,6 +129,40 @@ describe('Customer portal (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
     await db.collection('customers').doc(id('old')).update({ portalToken: oldPortal });
     assert.equal((await view(oldPortal)).status, 404);
     assert.equal((await read('book-1', id('old'))).token, '');
+  });
+
+  test('merging customers keeps the sent link and its scope; the kept customer\'s own link wins', async () => {
+    const { mergeContacts } = await import('../server/services/contactMergeService');
+    const code = () => `cp_${crypto.randomBytes(24).toString('hex')}`;
+    const [fromRow, fromField, own] = [code(), code(), code()];
+    const party = (name: string, more: Record<string, unknown> = {}) => db.collection('customers').doc(id(name)).set({ workspaceId: ws, name: `Merge ${name}`, ...more });
+    const merge = (keepId: string, mergeId: string) => mergeContacts(db, { workspaceId: ws, uid: 'owner-1', side: 'customer', keepId: id(keepId), mergeId: id(mergeId), confirmSameBusiness: true });
+    await party('keep1');
+    await party('dup1');
+    await db.collection('publicLinkCodes').doc(`portal_${id('dup1')}`).set({ workspaceId: ws, kind: 'customer', recordId: id('dup1'), code: fromRow });
+    await merge('keep1', 'dup1');
+    assert.deepEqual([(await view(fromRow)).status, (await read('book-1', id('keep1'))).token], [200, fromRow]);
+    assert.equal((await rowOf('customers', id('keep1')))?.portalToken ?? null, null);
+
+    await party('keep2');
+    await party('dup2', { portalToken: fromField, portalWorldId: 'north' });
+    await merge('keep2', 'dup2');
+    assert.deepEqual([(await view(fromField)).status, (await rowOf('customers', id('keep2')))?.portalWorldId], [200, 'north']);
+
+    await party('keep3', { portalToken: own });
+    await party('dup3', { portalToken: code(), portalWorldId: 'north' });
+    await merge('keep3', 'dup3');
+    assert.deepEqual([(await view(own)).status, (await rowOf('customers', id('keep3')))?.portalWorldId ?? null], [200, null], 'its own link, not narrowed');
+  });
+
+  test('a viewer\'s PDF of an invoice carries no pay link', async () => {
+    const pdf = async (uid: string) => {
+      const res = await fetch(`${base}/pdf/invoice/${id('later')}?workspaceId=${ws}&preview=1`, { headers: { 'x-test-uid': uid } });
+      assert.equal(res.status, 200, uid);
+      return pdfText(Buffer.from(await res.arrayBuffer()));
+    };
+    assert.match(await pdf('book-1'), /Scan to view and pay/);
+    assert.doesNotMatch(await pdf('view-1'), /Scan to view and pay/);
   });
 
   test('the move takes sent codes off the rows and keeps every link', async () => {

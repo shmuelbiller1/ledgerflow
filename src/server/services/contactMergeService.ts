@@ -2,6 +2,7 @@ import type { DocumentData, Firestore } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { cleanContacts, MAX_NOTES, parseTags, type ContactNote, type ContactPerson } from '../../lib/contacts';
 import { writeServerAuditLog } from './auditLogService';
+import { codeFrom, linkRowRef } from './publicLinkCodes';
 
 /**
  * Merge duplicate contacts (Y-23 BA-01). Everything that points at the duplicate moves to the
@@ -67,7 +68,9 @@ const NOUNS: Record<string, string> = {
   customers: 'customer link',
 };
 /** Kept as they are on the kept contact, never copied from the duplicate. */
-const OWN_FIELDS = new Set(['id', 'workspaceId', 'uid', 'createdAt', 'updatedAt', 'status', 'importBatchId', 'name', 'contacts', 'tags', 'noteLog']);
+const OWN_FIELDS = new Set(['id', 'workspaceId', 'uid', 'createdAt', 'updatedAt', 'status', 'importBatchId', 'name', 'contacts', 'tags', 'noteLog',
+  // a portal link moves with its scope, or not at all (below)
+  'portalToken', 'portalTokenAt', 'portalWorldId']);
 
 const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
 
@@ -199,6 +202,11 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
         )).docs
       : [];
 
+    // LB-28: the portal link's code has its own row, named by the customer it opens
+    const isCustomer = side.party === 'customers';
+    const dupLink = isCustomer ? (await t.get(linkRowRef(db, 'customer', input.mergeId))).data() : undefined;
+    const keepLink = isCustomer ? (await t.get(linkRowRef(db, 'customer', input.keepId))).data() : undefined;
+
     const now = new Date().toISOString();
     const note: ContactNote = { id: `merge-${input.mergeId}`, text: `Merged with "${String(dup.name || input.mergeId)}"`, at: now, ...(input.email ? { by: input.email } : {}) };
     const moved: Record<string, number> = {};
@@ -220,7 +228,17 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
     // Delete the duplicate before updating the kept record so a carried-over
     // unique value (e.g. customers.linkedVendorId) never collides with itself.
     t.delete(dupRef);
-    t.update(keepRef, { ...mergedPartyFields(keep, dup, note), updatedAt: now });
+    // as before, the kept customer's own link wins; with none, the duplicate's sent link goes on working, same scope
+    const movedLink: DocumentData = {};
+    if (isCustomer) {
+      const code = codeFrom('customer', dupLink, dup);
+      t.delete(linkRowRef(db, 'customer', input.mergeId));
+      if (code && !codeFrom('customer', keepLink, keep)) {
+        t.set(linkRowRef(db, 'customer', input.keepId), { workspaceId: input.workspaceId, kind: 'customer', recordId: input.keepId, code, createdAt: now });
+        Object.assign(movedLink, { portalToken: null, portalTokenAt: dup.portalTokenAt || now, portalWorldId: dup.portalWorldId || null });
+      }
+    }
+    t.update(keepRef, { ...mergedPartyFields(keep, dup, note), ...movedLink, updatedAt: now });
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email,
       action: `${input.side.toUpperCase()}_MERGED`, entityType: side.party, entityId: input.keepId,
@@ -270,6 +288,7 @@ export async function deleteContact(db: Firestore, input: DeleteInput): Promise<
     // checkOnly: the same checks without deleting, so the screen can offer Undo before it deletes
     if (input.checkOnly) return;
     t.delete(ref);
+    if (side.party === 'customers') t.delete(linkRowRef(db, 'customer', input.id));
     await writeServerAuditLog({
       workspaceId: input.workspaceId, uid: input.uid, email: input.email,
       action: `${input.side.toUpperCase()}_DELETED`, entityType: side.party, entityId: input.id,
