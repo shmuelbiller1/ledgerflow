@@ -46,6 +46,10 @@ const SPECS: FoldSpec[] = [
   { file: 'src/lib/i18n/overviewTranslations.ts', area: 'overview', at: ['SCREEN_STRINGS'] },
   { file: 'src/lib/i18n/onboardingTranslations.ts', area: 'onboarding', at: ['STRINGS'] },
   { file: 'src/lib/i18n/setupTranslations.ts', area: 'setup', at: ['SETUP_STRINGS'] },
+  // Not in the list: `src/lib/i18n/screenTranslations.ts`'s eleven per-screen arrays. They were folded
+  // into eleven areas, then merged into one (`screen-strings`, ids `<screen>.<key>` and `name.<screen>`):
+  // each extra JSON file is a chunk in the preload list of every screen that imports the table, which
+  // cost 58 KB of the bundle for 343 rows. The merge is in that module's `stringsOf`.
   // the screens' smaller text parts (G-6 round 2): a `screenTextPart('<screen>', [ … ])` per surface
   { file: 'src/lib/i18n/screens/attachmentsText.ts', area: 'screen-transactions-attachments', at: ['ATTACHMENTS_TEXT'], argument: 1 },
   { file: 'src/lib/i18n/screens/auditTrailText.ts', area: 'screen-forensics-audit-trail', at: ['AUDIT_TRAIL_TEXT'], argument: 1 },
