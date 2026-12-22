@@ -11,10 +11,11 @@ import express from 'express';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import {
-  agentGrantKey, createAgentAuthenticate, grantEffectiveStatus, issueAgentAccessToken, publicGrantView, verifyAgentAccessToken,
-  verifyPkceS256, type AgentAccessClaims, type AgentGrantRecord,
+  AgentGrantRefused, agentGrantKey, createAgentAuthenticate, grantEffectiveStatus, issueAgentAccessToken, publicGrantView,
+  refreshAgentGrantToken, verifyAgentAccessToken, verifyPkceS256, type AgentAccessClaims, type AgentGrantRecord,
 } from '../server/auth/agentGrant';
 import { issueAssistantToken } from '../server/auth/assistantToken';
+import type { Firestore } from '../server/db/firestore';
 import { PARTNER_AUDIENCE, PARTNER_ISSUER, PARTNER_TOKEN_TTL_SECONDS } from '../lib/agentPartnerContract';
 
 const saved = { SESSION_SECRET: process.env.SESSION_SECRET };
@@ -95,6 +96,44 @@ describe('agentGrant token and context boundary', () => {
     assert.equal(grantEffectiveStatus(grant, now), 'active');
     assert.equal(grantEffectiveStatus(grant, now + 120_000), 'expired');
     assert.equal(grantEffectiveStatus({ ...grant, revokedAt: new Date(now).toISOString() }, now), 'revoked');
+  });
+
+  test('refresh issuance checks the grant version and refresh credential inside the transaction', async () => {
+    const now = Date.now();
+    const refresh = 'refresh-token-old-000000000000000000000000';
+    const hash = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
+    const grant: AgentGrantRecord = {
+      id: 'grant_refresh_1', workspaceId: 'ws_1', clientId: 'partner-sample', clientName: 'Partner', personId: 'person-1',
+      operations: ['capabilities.read', 'reports.read', 'status.read'], fields: ['totals'], sources: ['partner-upload'],
+      purpose: 'AP assistant', budget: { requestsPerDay: 500, evidencePerDay: 50, proposalsPerDay: 20 }, status: 'active',
+      policyVersion: 'partner-policy-v1', oauthFlow: 'authorization_code', expiresAt: new Date(now + 60_000).toISOString(),
+      createdAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString(), revokedAt: null, tokenVersion: 1,
+      codeHash: null, codeChallenge: null, codeChallengeMethod: null, codeExpiresAt: null, codeUsedAt: null,
+      refreshHash: hash(refresh), refreshExpiresAt: new Date(now + 60_000).toISOString(),
+      usage: { day: '2026-12-22', requests: 0, evidence: 0, proposals: 0 }, lastAccessAt: null, lastError: null, schedules: [],
+    };
+    const scenarios: Array<[string, (current: AgentGrantRecord) => AgentGrantRecord]> = [
+      ['re-consent replaces the grant', current => ({ ...current, tokenVersion: 2, refreshHash: null })],
+      ['another refresh rotates the credential', current => ({ ...current, refreshHash: 'f'.repeat(64) })],
+    ];
+    for (const [name, mutate] of scenarios) {
+      let stored = grant;
+      let writes = 0;
+      const ref = { get: async () => ({ data: () => stored }) };
+      const db = {
+        collection: () => ({ doc: () => ref }),
+        runTransaction: async (work: (tx: { get: () => Promise<{ data: () => AgentGrantRecord }>; set: () => void }) => Promise<unknown>) => {
+          stored = mutate(stored);
+          return work({ get: async () => ({ data: () => stored }), set: () => { writes += 1; } });
+        },
+      } as unknown as Firestore;
+      await assert.rejects(
+        () => refreshAgentGrantToken(db, { grantId: grant.id, clientId: grant.clientId, refreshToken: refresh }, now),
+        (error: unknown) => error instanceof AgentGrantRefused && error.code === 'INVALID_GRANT',
+        name,
+      );
+      assert.equal(writes, 0, `${name}: no replacement refresh hash was written`);
+    }
   });
 
   test('partner middleware refuses missing, API key, assistant and person-JWT credentials before any lookup', async () => {

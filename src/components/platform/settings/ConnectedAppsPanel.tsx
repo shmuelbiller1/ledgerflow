@@ -4,7 +4,7 @@
  * and draft bill proposals must be checked explicitly. The one-time consent code is shown once and
  * can be copied to the partner app; revocation kills its tokens, cached answers and status links.
  */
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link2, Trash2, Copy, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { runCommand } from '../../../lib/runCommand';
@@ -29,6 +29,7 @@ const sourceText = (sources: string[]) => sources.join(', ');
 
 export default function ConnectedAppsPanel() {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const userId = useAuthStore(s => s.user?.uid ?? null);
   const [grants, setGrants] = useState<PartnerGrantPublic[]>([]);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,23 +41,39 @@ export default function ConnectedAppsPanel() {
   const [expiresInDays, setExpiresInDays] = useState(String(PARTNER_GRANT_DEFAULT_DAYS));
   const [sources, setSources] = useState(sourceText([...PARTNER_SOURCES_DEFAULT]));
   const [operations, setOperations] = useState<PartnerOperation[]>([...PARTNER_DEFAULT_OPERATIONS]);
-  const [consent, setConsent] = useState<ConsentResponse | null>(null);
+  const [consent, setConsent] = useState<(ConsentResponse & { workspaceId: string; userId: string }) | null>(null);
+  const requestSeq = useRef(0);
+  const sameScope = useCallback((scopeWorkspaceId: string, scopeUserId: string) =>
+    workspaceId === scopeWorkspaceId && userId === scopeUserId, [workspaceId, userId]);
 
   const load = useCallback(async () => {
-    if (!workspaceId) return;
+    const scopeWorkspaceId = workspaceId;
+    const scopeUserId = userId;
+    const seq = ++requestSeq.current;
+    if (!scopeWorkspaceId || !scopeUserId) { setGrants([]); setLoading(false); return; }
     setLoading(true);
     setError('');
     try {
-      const body = await runCommand<{ grants: PartnerGrantPublic[] }>({ path: `/api/v1/workspaces/${workspaceId}/connected-apps` });
+      const body = await runCommand<{ grants: PartnerGrantPublic[] }>({ path: `/api/v1/workspaces/${scopeWorkspaceId}/connected-apps` });
+      if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
       setGrants(Array.isArray(body.grants) ? body.grants : []);
     } catch (err) {
+      if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
       setError(err instanceof Error ? err.message : 'Connected apps could not be read');
-    } finally { setLoading(false); }
-  }, [workspaceId]);
+    } finally {
+      if (requestSeq.current === seq && sameScope(scopeWorkspaceId, scopeUserId)) setLoading(false);
+    }
+  }, [workspaceId, userId, sameScope]);
 
-  // Loading is an API request in a callback; state updates happen only after it resolves.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { void load(); }, [load]);
+  // The parent keys this panel by user and workspace, so a scope change remounts with clear state;
+  // cleanup and the sequence check ignore any response from the old scope.
+  useEffect(() => {
+    if (!workspaceId || !userId) return;
+    // Loading is an API request; state updates only happen after it resolves.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+    return () => { requestSeq.current += 1; };
+  }, [workspaceId, userId, load]);
 
   const toggleOperation = (operation: PartnerOperation) => {
     setOperations(current => {
@@ -71,12 +88,15 @@ export default function ConnectedAppsPanel() {
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!workspaceId || busy) return;
+    if (!workspaceId || !userId || busy) return;
+    const scopeWorkspaceId = workspaceId;
+    const scopeUserId = userId;
+    const seq = requestSeq.current;
     setBusy(true);
     setError('');
     try {
       const body = await runCommand<ConsentResponse>({
-        path: `/api/v1/workspaces/${workspaceId}/connected-apps`, method: 'POST',
+        path: `/api/v1/workspaces/${scopeWorkspaceId}/connected-apps`, method: 'POST',
         body: {
           clientId: clientId.trim(), clientName: clientName.trim(), ...(clientVersion.trim() ? { clientVersion: clientVersion.trim() } : {}),
           purpose: purpose.trim(),
@@ -86,10 +106,12 @@ export default function ConnectedAppsPanel() {
           expiresInDays: Number(expiresInDays || PARTNER_GRANT_DEFAULT_DAYS),
         },
       });
-      setConsent(body);
+      if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
+      setConsent({ ...body, workspaceId: scopeWorkspaceId, userId: scopeUserId });
       toast.success('External assistant connected. Copy the one-time code to the app.');
       await load();
     } catch (err) {
+      if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
       const message = err instanceof Error ? err.message : 'Consent could not be saved';
       setError(message);
       toast.error(message);
@@ -97,14 +119,19 @@ export default function ConnectedAppsPanel() {
   };
 
   const revoke = async (grantId: string) => {
-    if (!workspaceId) return;
+    if (!workspaceId || !userId) return;
+    const scopeWorkspaceId = workspaceId;
+    const scopeUserId = userId;
+    const seq = requestSeq.current;
     setBusy(true);
     try {
-      await runCommand({ path: `/api/v1/workspaces/${workspaceId}/connected-apps/${grantId}`, method: 'DELETE' });
-      if (consent?.grant.id === grantId) setConsent(null);
+      await runCommand({ path: `/api/v1/workspaces/${scopeWorkspaceId}/connected-apps/${grantId}`, method: 'DELETE' });
+      if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
+      if (consent?.grant.id === grantId && consent.workspaceId === scopeWorkspaceId && consent.userId === scopeUserId) setConsent(null);
       toast.success('Connected app revoked. Its tokens, cached answers, jobs and status links stop working.');
       await load();
     } catch (err) {
+      if (requestSeq.current !== seq || !sameScope(scopeWorkspaceId, scopeUserId)) return;
       toast.error(err instanceof Error ? err.message : 'Connected app could not be revoked');
     } finally { setBusy(false); }
   };
@@ -127,7 +154,7 @@ export default function ConnectedAppsPanel() {
 
       {error && <p role="alert" className="text-xs text-[var(--neg)]">{error}</p>}
 
-      {consent && (
+      {consent && consent.workspaceId === workspaceId && consent.userId === userId && (
         <div role="status" className="p-4 rounded-xl border border-[var(--brass-line)] bg-[var(--brass)]/10 space-y-2">
           <p className="text-xs font-bold text-[var(--text)]">One-time consent code for {consent.grant.clientName} ({consent.grant.clientId}). It expires at {new Date(consent.codeExpiresAt).toLocaleTimeString()}.</p>
           <div className="flex flex-wrap items-center gap-2">

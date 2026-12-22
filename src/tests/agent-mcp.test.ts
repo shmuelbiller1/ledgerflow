@@ -181,6 +181,22 @@ describe('Section E: MCP translation layer', { skip: !hasDb && 'needs LF_TEST_DA
     assert.equal(reportPayload.report.totals.netIncome, 60000);
     assert.equal(typeof reportPayload.report.cached, 'boolean');
 
+    // Unsupported filters and repeated/non-string values are refused, not silently dropped.
+    const badFilter = await mcp(base, token, {
+      jsonrpc: '2.0', id: 201, method: 'tools/call',
+      params: { name: 'ledgerflow_report_profit_and_loss', arguments: { labels: 'region:north' } },
+    });
+    const badFilterBody = rpcResult(badFilter);
+    assert.equal(badFilterBody.isError, true, badFilter.text);
+    assert.equal((badFilterBody.structuredContent as { error: { code: string } }).error.code, 'INVALID_INPUT');
+    const repeatedDate = await mcp(base, token, {
+      jsonrpc: '2.0', id: 202, method: 'tools/call',
+      params: { name: 'ledgerflow_report_profit_and_loss', arguments: { startDate: ['2026-01-01', '2026-01-02'] } },
+    });
+    const repeatedBody = rpcResult(repeatedDate);
+    assert.equal(repeatedBody.isError, true, repeatedDate.text);
+    assert.equal((repeatedBody.structuredContent as { error: { code: string } }).error.code, 'INVALID_INPUT');
+
     const evidence = await mcp(base, token, {
       jsonrpc: '2.0', id: 21, method: 'tools/call',
       params: {

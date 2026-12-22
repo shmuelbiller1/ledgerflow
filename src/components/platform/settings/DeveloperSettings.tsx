@@ -17,6 +17,8 @@ export default function DeveloperSettings() {
   const computedAccounts = useLedgerStore(state => state.computedAccounts);
   const accounts = computedAccounts && computedAccounts.length > 0 ? computedAccounts : rawAccounts;
   
+  const currentWorkspaceId = useAuthStore(s => s.currentWorkspaceId);
+  const currentUserId = useAuthStore(s => s.user?.uid ?? null);
   const bookCurrency = useAuthStore(s => s.getCurrentWorkspace()?.currency);
   const language = useUIStore(state => state.language);
   const developerMode = useUIStore(state => state.developerMode);
@@ -75,7 +77,7 @@ export default function DeveloperSettings() {
           {developerMode ? 'On' : 'Off'}
         </button>
       </div>
-      <ConnectedAppsPanel />
+      <ConnectedAppsPanel key={`${currentUserId ?? 'anonymous'}:${currentWorkspaceId ?? 'none'}`} />
       {developerMode && <ReadCounterPanel />}
       <div className="ledger-card p-8 md:p-10 bg-[var(--surface)] border-[var(--line)] shadow-sm">
         <div className="flex items-center gap-5 mb-10">

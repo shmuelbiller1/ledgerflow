@@ -275,6 +275,9 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     const extraParam = await api(base, 'GET', `${reportPath}&labels=region:north`, partnerToken);
     assert.equal(extraParam.status, 400, extraParam.text);
     assert.equal(errorCode(extraParam), 'INVALID_INPUT');
+    const repeatedParam = await api(base, 'GET', `${reportPath}&startDate=2026-02-01`, partnerToken);
+    assert.equal(repeatedParam.status, 400, repeatedParam.text);
+    assert.equal(errorCode(repeatedParam), 'INVALID_INPUT');
   });
 
   test('evidence submission is idempotent, detects duplicates and refuses unallowed sources', async () => {
@@ -313,6 +316,28 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
 
     const count = await db.pool.query<{ n: number }>(`select count(*)::int as n from public."agentEvidence" where workspace_id = $1`, [ws]);
     assert.equal(count.rows[0].n, 1, 'duplicate deliveries never create a second evidence record');
+  });
+
+  test('concurrent evidence deliveries are atomic for the idempotency key and canonical source', async () => {
+    const raceBody = { ...evidenceBody, sourceRef: { externalId: 'inv-2001', version: '1' }, invoiceNumber: '2001', amountCents: 5000 };
+    const sameKey = await Promise.all([
+      api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, raceBody, { 'Idempotency-Key': 'evidence-race-key-1' }),
+      api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, raceBody, { 'Idempotency-Key': 'evidence-race-key-1' }),
+    ]);
+    assert.deepEqual(sameKey.map(result => result.status).sort((a, b) => a - b), [200, 201], sameKey.map(result => result.text).join(' | '));
+    assert.equal(new Set(sameKey.map(result => (result.json as { evidenceId: string }).evidenceId)).size, 1);
+
+    const differentKey = { ...evidenceBody, sourceRef: { externalId: 'inv-2002', version: '1' }, invoiceNumber: '2002', amountCents: 6000 };
+    const canonical = await Promise.all([
+      api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, differentKey, { 'Idempotency-Key': 'evidence-race-key-2' }),
+      api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, differentKey, { 'Idempotency-Key': 'evidence-race-key-3' }),
+    ]);
+    assert.deepEqual(canonical.map(result => result.status).sort((a, b) => a - b), [200, 201], canonical.map(result => result.text).join(' | '));
+    assert.equal(new Set(canonical.map(result => (result.json as { evidenceId: string }).evidenceId)).size, 1);
+    assert.equal(canonical.filter(result => (result.json as { duplicateStatus: string }).duplicateStatus === 'duplicate').length, 1);
+
+    const count = await db.pool.query<{ n: number }>(`select count(*)::int as n from public."agentEvidence" where workspace_id = $1`, [ws]);
+    assert.equal(count.rows[0].n, 3, 'concurrent deliveries create one record per canonical delivery');
   });
 
   test('one draft bill proposal returns a person review link and no live bill can be accepted by the partner', async () => {
@@ -374,6 +399,21 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(viewerConsent.res.status, 403, 'only an owner can consent');
     const viewerList = await api(base, 'GET', `/api/v1/workspaces/${ws}/connected-apps`, viewerToken);
     assert.equal(viewerList.status, 403);
+    const outsiderConsent = await consent('outsider-client', {}, outsiderToken);
+    assert.ok([403, 404].includes(outsiderConsent.res.status), `non-member consent status ${outsiderConsent.res.status}`);
+
+    // Once the person rejects the draft, both partner status endpoints report the authoritative state.
+    const rejected = await api(base, 'POST', `/api/v1/workspaces/${ws}/sandboxes/${sandboxId}/reject`, ownerToken, {
+      revision: reviewBody.revision, stepIds: [stepId],
+    });
+    assert.equal(rejected.status, 200, rejected.text);
+    const statusRejected = await api(base, 'GET', `/api/v1/agent/v1/status/${evidenceId}`, partnerToken);
+    assert.equal(statusRejected.status, 200, statusRejected.text);
+    assert.equal((statusRejected.json as { status: string }).status, 'rejected');
+    const proposalAfterReject = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId, accountId: `${ws}_exp` }, { 'Idempotency-Key': 'proposal-key-0004' });
+    assert.equal(proposalAfterReject.status, 200, proposalAfterReject.text);
+    assert.equal((proposalAfterReject.json as { proposalStatus: string }).proposalStatus, 'rejected');
+    assert.equal((proposalAfterReject.json as { created: boolean }).created, false);
   });
 
   test('authorized status uses opaque pagination bound to the grant and returns review links', async () => {
@@ -391,12 +431,18 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     const cursor = page1Body.nextCursor!;
     assert.equal(cursor.includes(grantId), false, 'cursor is opaque');
 
-    const page2 = await api(base, 'GET', `/api/v1/agent/v1/status?limit=1&cursor=${encodeURIComponent(cursor)}`, partnerToken);
-    assert.equal(page2.status, 200, page2.text);
-    const page2Body = page2.json as { items: Array<{ id: string }>; nextCursor: string | null };
-    assert.equal(page2Body.items.length, 1);
-    assert.notEqual(page2Body.items[0].id, page1Body.items[0].id);
-    assert.equal(page2Body.nextCursor, null);
+    const seen = new Set([page1Body.items[0].id]);
+    let pageCursor: string | null = cursor;
+    while (pageCursor) {
+      const page = await api(base, 'GET', `/api/v1/agent/v1/status?limit=1&cursor=${encodeURIComponent(pageCursor)}`, partnerToken);
+      assert.equal(page.status, 200, page.text);
+      const pageBody = page.json as { items: Array<{ id: string }>; nextCursor: string | null };
+      assert.equal(pageBody.items.length, 1);
+      assert.equal(seen.has(pageBody.items[0].id), false, 'pagination never repeats a row');
+      seen.add(pageBody.items[0].id);
+      pageCursor = pageBody.nextCursor;
+    }
+    assert.ok(seen.size >= 2);
 
     const tampered = await api(base, 'GET', `/api/v1/agent/v1/status?limit=1&cursor=${encodeURIComponent(`${cursor.slice(0, -2)}xx`)}`, partnerToken);
     assert.equal(tampered.status, 400, tampered.text);
@@ -421,6 +467,30 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     const missing = await api(base, 'GET', '/api/v1/agent/v1/status/does-not-exist', partnerToken);
     assert.equal(missing.status, 404, missing.text);
     assert.equal(errorCode(missing), 'NOT_FOUND');
+  });
+
+  test('concurrent proposals recover one sandbox step for the same evidence', async () => {
+    const raceEvidence = await api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, {
+      ...evidenceBody, sourceRef: { externalId: 'inv-7001', version: '1' }, invoiceNumber: '7001', amountCents: 7700,
+    }, { 'Idempotency-Key': 'evidence-key-7001' });
+    assert.equal(raceEvidence.status, 201, raceEvidence.text);
+    const raceEvidenceId = (raceEvidence.json as { evidenceId: string }).evidenceId;
+    const results = await Promise.all([
+      api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId: raceEvidenceId, accountId: `${ws}_exp` }, { 'Idempotency-Key': 'proposal-race-key-1' }),
+      api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId: raceEvidenceId, accountId: `${ws}_exp` }, { 'Idempotency-Key': 'proposal-race-key-2' }),
+    ]);
+    assert.deepEqual(results.map(result => result.status).sort((a, b) => a - b), [200, 201], results.map(result => result.text).join(' | '));
+    const proposalIds = new Set(results.map(result => (result.json as { stepId: string }).stepId));
+    const sandboxIds = new Set(results.map(result => (result.json as { sandboxId: string }).sandboxId));
+    assert.equal(proposalIds.size, 1, 'concurrent proposals reuse one step');
+    assert.equal(sandboxIds.size, 1, 'concurrent proposals reuse one sandbox');
+    assert.equal(results.filter(result => (result.json as { created: boolean }).created === false).length, 1);
+
+    const raceSandboxId = [...sandboxIds][0];
+    const review = await api(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${raceSandboxId}`, ownerToken);
+    assert.equal(review.status, 200, review.text);
+    const steps = (review.json as { steps: Array<{ command: string; input: { bill: { metadata: { evidenceId: string } } } }> }).steps;
+    assert.equal(steps.filter(step => step.command === 'bill.create' && step.input.bill.metadata.evidenceId === raceEvidenceId).length, 1, 'only one draft bill step exists for the evidence');
   });
 
   test('settings show usage, last access and errors; revocation stops tokens, cached responses, jobs and status links', async () => {

@@ -9,7 +9,7 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import type { Firestore } from '../db/firestore';
-import { ownsOpenSandbox } from '../db/pg/sandboxReviewStore';
+import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
 import type express from 'express';
 import {
@@ -95,10 +95,12 @@ export const partnerReportQuerySchema = z.object({
   basis: z.enum(['accrual', 'cash']).optional(),
 }).strict();
 
-export function parsePartnerReportQuery(query: Record<string, unknown>): { startDate?: string; endDate?: string; basis?: 'accrual' | 'cash' } {
-  const clean: Record<string, unknown> = {};
-  for (const key of ['startDate', 'endDate', 'basis']) if (typeof query[key] === 'string' && query[key] !== '') clean[key] = query[key];
-  const parsed = partnerReportQuerySchema.safeParse(clean);
+export function parsePartnerReportQuery(query: unknown): { startDate?: string; endDate?: string; basis?: 'accrual' | 'cash' } {
+  if (query === undefined || query === null) return {};
+  if (typeof query !== 'object' || Array.isArray(query)) {
+    throw new AgentGrantRefused('Invalid report parameters', 400, 'INVALID_INPUT');
+  }
+  const parsed = partnerReportQuerySchema.safeParse(query);
   if (!parsed.success) throw new AgentGrantRefused('Invalid report parameters', 400, 'INVALID_INPUT', parsed.error.issues);
   return parsed.data;
 }
@@ -115,7 +117,7 @@ function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
   if (value && typeof value === 'object') {
     const input = value as Record<string, unknown>;
-    return `{${Object.keys(input).sort().filter(key => input[key] !== undefined).map(key => `${JSON.stringify(key)}:${canonicalJson(input[key])}`).join(',')}}`;
+    return `{${Object.keys(input).sort((a, b) => a.localeCompare(b)).filter(key => input[key] !== undefined).map(key => `${JSON.stringify(key)}:${canonicalJson(input[key])}`).join(',')}}`;
   }
   return JSON.stringify(value) ?? 'null';
 }
@@ -284,42 +286,47 @@ export async function submitPartnerEvidence(
   const retainUntil = new Date(now + PARTNER_EVIDENCE_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
   const collection = db.collection(AGENT_EVIDENCE_COLLECTION);
 
-  const existingByKey = (await collection.doc(recordId).get()).data() as AgentEvidenceRecord | undefined;
-  if (existingByKey) {
-    if (existingByKey.requestHash !== requestHash) {
-      throw new AgentGrantRefused('That Idempotency-Key was already used with different evidence', 409, 'IDEMPOTENCY_CONFLICT');
+  // Claim the idempotency key and run duplicate detection in one serializable transaction, so two
+  // concurrent deliveries cannot both create evidence or bypass the canonical-source scan.
+  const result = await db.runTransaction(async tx => {
+    const existingByKey = (await tx.get(collection.doc(recordId))).data() as AgentEvidenceRecord | undefined;
+    if (existingByKey) {
+      if (existingByKey.requestHash !== requestHash) {
+        throw new AgentGrantRefused('That Idempotency-Key was already used with different evidence', 409, 'IDEMPOTENCY_CONFLICT');
+      }
+      return { evidence: existingByKey, created: false, duplicateStatus: existingByKey.duplicateStatus };
     }
-    await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
-    return { evidence: existingByKey, created: false, duplicateStatus: existingByKey.duplicateStatus, statusUrl: `${PARTNER_API_BASE}/status/${existingByKey.id}` };
-  }
 
-  // Duplicate detection across deliveries and grants in this workspace: one canonical evidence record
-  // for the same partner source+version or the same content digest. Never a second bill.
-  const all = await collection.where('workspaceId', '==', context.workspaceId).get();
-  const records = all.docs.map(doc => doc.data() as AgentEvidenceRecord);
-  const duplicate = records.find(record => record.id !== recordId
-    && (record.canonicalSourceId === canonicalSourceId
-      || (input.sourceRef.contentHash !== undefined && record.contentHash === contentHash)
-      || (record.contentHash === contentHash && record.canonicalSourceId === canonicalSourceId)));
-  if (duplicate) {
+    // Duplicate detection across deliveries and grants in this workspace: one canonical evidence record
+    // for the same partner source+version or the same content digest. Never a second bill.
+    const all = await tx.get(collection.where('workspaceId', '==', context.workspaceId));
+    const records = all.docs.map(doc => doc.data() as AgentEvidenceRecord);
+    const duplicate = records.find(record => record.id !== recordId
+      && (record.canonicalSourceId === canonicalSourceId
+        || (input.sourceRef.contentHash !== undefined && record.contentHash === contentHash)
+        || (record.contentHash === contentHash && record.canonicalSourceId === canonicalSourceId)));
+    if (duplicate) {
+      const evidence: AgentEvidenceRecord = {
+        ...duplicate, duplicateStatus: 'duplicate', duplicateOfId: duplicate.id,
+      };
+      return { evidence, created: false, duplicateStatus: 'duplicate' as const };
+    }
+
     const evidence: AgentEvidenceRecord = {
-      ...duplicate, duplicateStatus: 'duplicate', duplicateOfId: duplicate.id,
+      id: recordId, workspaceId: context.workspaceId, grantId: context.grant.id, clientId: context.grant.clientId,
+      source: input.source, sourceRef: input.sourceRef, vendorName: input.vendorName,
+      ...(input.invoiceNumber ? { invoiceNumber: input.invoiceNumber } : {}),
+      date: input.date, ...(input.dueDate ? { dueDate: input.dueDate } : {}),
+      amountCents: input.amountCents, currency: input.currency, ...(input.memo ? { memo: input.memo } : {}),
+      idempotencyKey, requestHash, contentHash, canonicalSourceId, duplicateStatus: 'new', duplicateOfId: null,
+      status: 'submitted', createdBy: context.personId, createdAt: at, updatedAt: at, retainUntil, proposal: null,
+      ...(input.accountId ? { accountId: input.accountId } : {}),
     };
-    return { evidence, created: false, duplicateStatus: 'duplicate', statusUrl: `${PARTNER_API_BASE}/status/${duplicate.id}` };
-  }
-
-  const evidence: AgentEvidenceRecord = {
-    id: recordId, workspaceId: context.workspaceId, grantId: context.grant.id, clientId: context.grant.clientId,
-    source: input.source, sourceRef: input.sourceRef, vendorName: input.vendorName,
-    ...(input.invoiceNumber ? { invoiceNumber: input.invoiceNumber } : {}),
-    date: input.date, ...(input.dueDate ? { dueDate: input.dueDate } : {}),
-    amountCents: input.amountCents, currency: input.currency, ...(input.memo ? { memo: input.memo } : {}),
-    idempotencyKey, requestHash, contentHash, canonicalSourceId, duplicateStatus: 'new', duplicateOfId: null,
-    status: 'submitted', createdBy: context.personId, createdAt: at, updatedAt: at, retainUntil, proposal: null,
-    ...(input.accountId ? { accountId: input.accountId } : {}),
-  };
-  await collection.doc(recordId).set(evidence);
-  return { evidence, created: true, duplicateStatus: 'new', statusUrl: `${PARTNER_API_BASE}/status/${evidence.id}` };
+    tx.set(collection.doc(recordId), evidence);
+    return { evidence, created: true, duplicateStatus: 'new' as const };
+  });
+  await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
+  return { ...result, statusUrl: `${PARTNER_API_BASE}/status/${result.evidence.id}` };
 }
 
 // ── One bill proposal into the person's review sandbox ───────────────────────────────────────
@@ -329,13 +336,43 @@ export interface PartnerProposalResult {
   sandboxId: string;
   stepId: string;
   reviewUrl: string;
-  proposalStatus: 'awaiting_person_review';
+  proposalStatus: string;
   evidenceId: string;
   created: boolean;
 }
 
 function findOpenSandboxId(grant: { openSandboxId?: string | null }): string | null {
   return typeof grant.openSandboxId === 'string' && grant.openSandboxId ? grant.openSandboxId : null;
+}
+
+function isBillStepForEvidence(step: StoredStep, evidenceId: string): boolean {
+  return step.command === 'bill.create'
+    && (step.input as { bill?: { metadata?: { evidenceId?: string } } })?.bill?.metadata?.evidenceId === evidenceId;
+}
+
+/** Resolve a proposal's current review state from the authoritative sandbox step, not only the link. */
+async function proposalReviewStatus(db: Firestore, proposal: { sandboxId: string; stepId: string }): Promise<string> {
+  const steps = await stepsOf(db.pool, proposal.sandboxId);
+  const step = steps.find(row => row.id === proposal.stepId);
+  if (!step) return 'awaiting_person_review';
+  if (step.state === 'accepted' || step.state === 'rejected' || step.state === 'undone') return step.state;
+  if (step.state === 'needs-recheck') return 'needs_recheck';
+  if (step.state === 'failed') return 'failed';
+  return 'awaiting_person_review';
+}
+
+/** Serialize proposal creation for one evidence record so concurrent or retried requests recover the same step. */
+async function withEvidenceProposalLock<T>(db: Firestore, key: string, work: () => Promise<T>): Promise<T> {
+  const client = await db.pool.connect();
+  try {
+    await client.query('select pg_advisory_lock(hashtext($1))', [key]);
+    return await work();
+  } finally {
+    let broken: Error | undefined;
+    try { await client.query('select pg_advisory_unlock(hashtext($1))', [key]); }
+    catch (error) { broken = error instanceof Error ? error : new Error(String(error)); }
+    client.release(broken);
+  }
 }
 
 export async function proposePartnerBill(
@@ -356,81 +393,96 @@ export async function proposePartnerBill(
     }
     throw new AgentGrantRefused('This person’s role cannot draft a bill proposal', 403, 'ROLE_REQUIRED');
   }
-  const evidenceRef = db.collection(AGENT_EVIDENCE_COLLECTION).doc(input.evidenceId);
-  const evidence = (await evidenceRef.get()).data() as AgentEvidenceRecord | undefined;
-  if (!evidence || evidence.workspaceId !== context.workspaceId || evidence.grantId !== context.grant.id) {
-    throw new AgentGrantRefused('Evidence not found for this grant', 404, 'EVIDENCE_NOT_FOUND');
-  }
-  if (evidence.proposal) {
-    // One proposal per evidence: a retry with a new key returns the same draft, never a second bill.
-    return {
-      proposalId: evidence.proposal.proposalId, sandboxId: evidence.proposal.sandboxId, stepId: evidence.proposal.stepId,
-      reviewUrl: evidence.proposal.reviewUrl, proposalStatus: 'awaiting_person_review', evidenceId: evidence.id, created: false,
-    };
-  }
-  if (!evidence.dueDate) throw new AgentGrantRefused('Evidence needs a dueDate before a bill can be proposed', 422, 'EVIDENCE_INCOMPLETE', { missing: ['dueDate'] });
-  if (evidence.accountId && evidence.accountId !== input.accountId) {
-    throw new AgentGrantRefused('The proposal account does not match the submitted evidence account', 422, 'INVALID_INPUT');
-  }
-  const accounts = await db.collection('chartAccounts').where('workspaceId', '==', context.workspaceId).get();
-  const account = accounts.docs.map(doc => ({ id: doc.id, ...doc.data() }) as { id: string; type?: string; category?: string; name?: string; archived?: boolean })
-    .find(row => row.id === input.accountId);
-  if (!account || account.archived === true) throw new AgentGrantRefused('Choose an active expense or cost-of-goods account in this workspace', 422, 'ACCOUNT_NOT_FOUND', { accountId: input.accountId });
-  const type = String(account.type ?? '').toLowerCase();
-  const category = String(account.category ?? '').toLowerCase();
-  if (!(type === 'expense' || type === 'cost_of_goods' || category === 'expense' || category === 'cogs' || category === 'direct costs')) {
-    throw new AgentGrantRefused('A bill proposal account must be an expense or cost-of-goods account', 422, 'ACCOUNT_NOT_FOUND', { accountId: input.accountId });
-  }
-  // Drafting must be a live, authorized act on the current grant and role.
-  const liveGrant = await assertAgentGrantUsable(db, {
-    grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now,
-  });
+  return withEvidenceProposalLock(db, `partner-proposal:${context.grant.id}:${input.evidenceId}`, async () => {
+    const evidenceRef = db.collection(AGENT_EVIDENCE_COLLECTION).doc(input.evidenceId);
+    const evidence = (await evidenceRef.get()).data() as AgentEvidenceRecord | undefined;
+    if (!evidence || evidence.workspaceId !== context.workspaceId || evidence.grantId !== context.grant.id) {
+      throw new AgentGrantRefused('Evidence not found for this grant', 404, 'EVIDENCE_NOT_FOUND');
+    }
+    // Drafting must be a live, authorized act on the current grant and role.
+    const liveGrant = await assertAgentGrantUsable(db, {
+      grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now,
+    });
+    if (evidence.proposal) {
+      // One proposal per evidence: a retry with a new key returns the same draft, never a second bill.
+      return {
+        proposalId: evidence.proposal.proposalId, sandboxId: evidence.proposal.sandboxId, stepId: evidence.proposal.stepId,
+        reviewUrl: evidence.proposal.reviewUrl, proposalStatus: await proposalReviewStatus(db, evidence.proposal), evidenceId: evidence.id, created: false,
+      };
+    }
+    if (!evidence.dueDate) throw new AgentGrantRefused('Evidence needs a dueDate before a bill can be proposed', 422, 'EVIDENCE_INCOMPLETE', { missing: ['dueDate'] });
+    if (evidence.accountId && evidence.accountId !== input.accountId) {
+      throw new AgentGrantRefused('The proposal account does not match the submitted evidence account', 422, 'INVALID_INPUT');
+    }
+    const accounts = await db.collection('chartAccounts').where('workspaceId', '==', context.workspaceId).get();
+    const account = accounts.docs.map(doc => ({ id: doc.id, ...doc.data() }) as { id: string; type?: string; category?: string; name?: string; archived?: boolean })
+      .find(row => row.id === input.accountId);
+    if (!account || account.archived === true) throw new AgentGrantRefused('Choose an active expense or cost-of-goods account in this workspace', 422, 'ACCOUNT_NOT_FOUND', { accountId: input.accountId });
+    const type = String(account.type ?? '').toLowerCase();
+    const category = String(account.category ?? '').toLowerCase();
+    if (!(type === 'expense' || type === 'cost_of_goods' || category === 'expense' || category === 'cogs' || category === 'direct costs')) {
+      throw new AgentGrantRefused('A bill proposal account must be an expense or cost-of-goods account', 422, 'ACCOUNT_NOT_FOUND', { accountId: input.accountId });
+    }
 
-  const personReq = {
-    user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false },
-    headers: {},
-  } as unknown as express.Request;
-  let sandboxId = findOpenSandboxId(liveGrant);
-  const stillOpen = sandboxId ? await ownsOpenSandbox(db.pool, { id: sandboxId, workspaceId: context.workspaceId, personId: context.personId }) : false;
-  if (!sandboxId || !stillOpen) {
-    const opened = await openSandbox(personReq, context.workspaceId, db);
-    sandboxId = opened.id;
-  }
-  const partnerReq = {
-    user: {
-      uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}),
-      admin: false, agentGrantId: context.grant.id, agentGrantVersion: context.grant.tokenVersion,
-    },
-    headers: {},
-  } as unknown as express.Request;
-  const sourceRef = `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`;
-  const billInput = {
-    bill: {
-      vendorId: `unverified:${context.grant.clientId}:${evidence.sourceRef.externalId}`.slice(0, 200),
-      vendorName: evidence.vendorName,
-      ...(evidence.invoiceNumber ? { number: evidence.invoiceNumber } : {}),
-      date: evidence.date, dueDate: evidence.dueDate, status: 'draft', currency: evidence.currency,
-      amountCents: evidence.amountCents, taxAmountCents: 0,
-      splits: [{ accountId: account.id, amountCents: evidence.amountCents, description: evidence.memo || `Partner evidence ${evidence.id}` }],
-      metadata: {
-        sourceRef, evidenceRef: evidence.id, evidenceId: evidence.id,
-        partnerGrantId: context.grant.id, partnerClientId: context.grant.clientId, partnerSourceVersion: evidence.sourceRef.version ?? null,
+    const at = new Date(now).toISOString();
+    const openIds = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).map(row => row.id);
+    const preferred = findOpenSandboxId(liveGrant);
+    const candidateIds = preferred && openIds.includes(preferred)
+      ? [preferred, ...openIds.filter(id => id !== preferred)] : openIds;
+    // Recover a step whose draft committed before the evidence write could finish, and never add a
+    // second step for the same evidence. Grant.openSandboxId is saved before drafting to make this cheap.
+    for (const candidateSandboxId of candidateIds) {
+      const existingStep = (await stepsOf(db.pool, candidateSandboxId)).find(step => isBillStepForEvidence(step, evidence.id));
+      if (!existingStep) continue;
+      const reviewUrl = `/?sandboxId=${encodeURIComponent(candidateSandboxId)}&workspaceId=${encodeURIComponent(context.workspaceId)}#sandbox-review`;
+      const proposal = { proposalId: existingStep.id, sandboxId: candidateSandboxId, stepId: existingStep.id, reviewUrl, createdAt: at };
+      await evidenceRef.set({ ...evidence, status: 'proposed', proposal, updatedAt: at });
+      const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);
+      await grantRef.update({ openSandboxId: candidateSandboxId, updatedAt: at });
+      return { proposalId: proposal.proposalId, sandboxId: proposal.sandboxId, stepId: proposal.stepId, reviewUrl, proposalStatus: await proposalReviewStatus(db, proposal), evidenceId: evidence.id, created: false };
+    }
+
+    const personReq = {
+      user: { uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}), admin: false },
+      headers: {},
+    } as unknown as express.Request;
+    let sandboxId = preferred && openIds.includes(preferred) ? preferred : null;
+    if (!sandboxId) {
+      const opened = await openSandbox(personReq, context.workspaceId, db);
+      sandboxId = opened.id;
+    }
+    const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);
+    await grantRef.update({ openSandboxId: sandboxId, updatedAt: at });
+    const partnerReq = {
+      user: {
+        uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}),
+        admin: false, agentGrantId: context.grant.id, agentGrantVersion: context.grant.tokenVersion,
       },
-    },
-  };
-  const review = await reviewSandbox(partnerReq, { workspaceId: context.workspaceId, sandboxId: sandboxId! }, { kind: 'add', command: 'bill.create', input: billInput }, db);
-  const step = review.steps.find(candidate => candidate.command === 'bill.create'
-    && ((candidate.input as { bill?: { metadata?: { evidenceId?: string } } })?.bill?.metadata?.evidenceId === evidence.id));
-  if (!step) throw new Error('The bill proposal step was not drafted');
-  const reviewUrl = `/?sandboxId=${encodeURIComponent(sandboxId!)}&workspaceId=${encodeURIComponent(context.workspaceId)}#sandbox-review`;
-  const proposal = { proposalId: step.id, sandboxId: sandboxId!, stepId: step.id, reviewUrl, createdAt: new Date(now).toISOString() };
-  const at = new Date(now).toISOString();
-  const updated: AgentEvidenceRecord = { ...evidence, status: 'proposed', proposal, updatedAt: at };
-  await evidenceRef.set(updated);
-  const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);
-  const latestGrant = (await grantRef.get()).data() as { openSandboxId?: string | null } | undefined;
-  if (latestGrant) await grantRef.update({ openSandboxId: sandboxId!, updatedAt: at });
-  return { proposalId: proposal.proposalId, sandboxId: proposal.sandboxId, stepId: proposal.stepId, reviewUrl, proposalStatus: 'awaiting_person_review', evidenceId: evidence.id, created: true };
+      headers: {},
+    } as unknown as express.Request;
+    const sourceRef = `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`;
+    const billInput = {
+      bill: {
+        vendorId: `unverified:${context.grant.clientId}:${evidence.sourceRef.externalId}`.slice(0, 200),
+        vendorName: evidence.vendorName,
+        ...(evidence.invoiceNumber ? { number: evidence.invoiceNumber } : {}),
+        date: evidence.date, dueDate: evidence.dueDate, status: 'draft', currency: evidence.currency,
+        amountCents: evidence.amountCents, taxAmountCents: 0,
+        splits: [{ accountId: account.id, amountCents: evidence.amountCents, description: evidence.memo || `Partner evidence ${evidence.id}` }],
+        metadata: {
+          sourceRef, evidenceRef: evidence.id, evidenceId: evidence.id,
+          partnerGrantId: context.grant.id, partnerClientId: context.grant.clientId, partnerSourceVersion: evidence.sourceRef.version ?? null,
+        },
+      },
+    };
+    const review = await reviewSandbox(partnerReq, { workspaceId: context.workspaceId, sandboxId }, { kind: 'add', command: 'bill.create', input: billInput }, db);
+    const step = review.steps.find(candidate => isBillStepForEvidence(candidate, evidence.id));
+    if (!step) throw new Error('The bill proposal step was not drafted');
+    const reviewUrl = `/?sandboxId=${encodeURIComponent(sandboxId)}&workspaceId=${encodeURIComponent(context.workspaceId)}#sandbox-review`;
+    const proposal = { proposalId: step.id, sandboxId, stepId: step.id, reviewUrl, createdAt: at };
+    await evidenceRef.set({ ...evidence, status: 'proposed', proposal, updatedAt: at });
+    return { proposalId: proposal.proposalId, sandboxId: proposal.sandboxId, stepId: proposal.stepId, reviewUrl, proposalStatus: await proposalReviewStatus(db, proposal), evidenceId: evidence.id, created: true };
+  });
 }
 
 // ── Status and opaque pagination ─────────────────────────────────────────────────────────────
@@ -459,10 +511,10 @@ export function decodeAgentCursor(cursor: string, grantId: string): number {
   return value.o;
 }
 
-export function statusViewOf(evidence: AgentEvidenceRecord): PartnerStatusView {
+export async function statusViewOf(db: Firestore, evidence: AgentEvidenceRecord): Promise<PartnerStatusView> {
   if (evidence.proposal) {
     return {
-      id: evidence.proposal.proposalId, kind: 'proposal', status: 'awaiting_person_review', evidenceId: evidence.id,
+      id: evidence.proposal.proposalId, kind: 'proposal', status: await proposalReviewStatus(db, evidence.proposal), evidenceId: evidence.id,
       proposalId: evidence.proposal.proposalId, sandboxId: evidence.proposal.sandboxId, reviewUrl: evidence.proposal.reviewUrl,
       createdAt: evidence.createdAt, updatedAt: evidence.updatedAt,
     };
@@ -491,7 +543,7 @@ export async function partnerListStatus(
   // Re-check the live grant before releasing the page: revocation stops status links too.
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   return {
-    items: page.map(statusViewOf),
+    items: await Promise.all(page.map(record => statusViewOf(db, record))),
     nextCursor: nextOffset < rows.length ? encodeAgentCursor(context.grant.id, nextOffset) : null,
   };
 }
@@ -504,7 +556,7 @@ export async function partnerGetStatus(db: Firestore, context: AgentGrantContext
     .find(row => row.id === id || row.proposal?.proposalId === id || row.proposal?.stepId === id || row.proposal?.sandboxId === id);
   await assertAgentGrantUsable(db, { grantId: context.grant.id, workspaceId: context.workspaceId, personId: context.personId, tokenVersion: context.grant.tokenVersion, now });
   if (!record) throw new AgentGrantRefused('Status link not found for this grant', 404, 'NOT_FOUND');
-  return statusViewOf(record);
+  return statusViewOf(db, record);
 }
 
 export function partnerLimits() {

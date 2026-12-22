@@ -138,6 +138,7 @@ describe('partner contract artifacts', () => {
     assert.equal(tokens.access_token, 'lfp_new');
     assert.equal(calls.at(-1)!.url, '/api/v1/agent/v1/oauth/token');
     assert.match(String(calls.at(-1)!.init.body), /"grant_type":"authorization_code"/);
+    assert.equal((calls.at(-1)!.init.headers as Record<string, string>)['X-LedgerFlow-Request'], '1');
   });
 
   test('capabilities fixture matches the public capabilities contract shape', () => {

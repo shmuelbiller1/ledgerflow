@@ -309,7 +309,7 @@ export async function consentAgentGrant(
       ...(input.clientVersion ? { version: input.clientVersion } : {}),
       ...(input.redirectUri ? { redirectUri: input.redirectUri } : {}),
       status: 'active', createdBy: actor.uid,
-      createdAt: (previous ? at : at), updatedAt: at,
+      createdAt: at, updatedAt: at,
     };
     tx.set(clientRef, client, { merge: true });
     const tokenVersion = (previous?.tokenVersion ?? 0) + 1;
@@ -373,7 +373,8 @@ interface TokenExchangeInput { grantId: string; clientId: string; code?: string;
 type TokenGrantRecord = AgentGrantRecord;
 
 async function issueTokensForGrant(db: Firestore, grantRef: DocumentReference,
-  grant: AgentGrantRecord, now: number, scope: PartnerOperation[]): Promise<PartnerTokenResponse> {
+  grant: AgentGrantRecord, now: number, scope: PartnerOperation[],
+  expected: { refreshHash?: string | null; requireRefresh?: boolean } = {}): Promise<PartnerTokenResponse> {
   const refreshToken = randomToken(32);
   const refreshExpiresAt = new Date(now + PARTNER_REFRESH_TTL_SECONDS * 1000).toISOString();
   const updatedAt = new Date(now).toISOString();
@@ -381,6 +382,14 @@ async function issueTokensForGrant(db: Firestore, grantRef: DocumentReference,
     const fresh = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
     if (!fresh || grantEffectiveStatus(fresh, now) !== 'active') {
       throw new AgentGrantRefused('This grant is no longer active', 401, 'AGENT_GRANT_REVOKED');
+    }
+    // Bind issuance to the same consent version and (for refresh) the same refresh credential that
+    // was validated before the transaction. Re-consent or another rotation must not be overwritten.
+    if (fresh.tokenVersion !== grant.tokenVersion) {
+      throw new AgentGrantRefused('This grant changed; obtain a new consent code', 401, 'INVALID_GRANT');
+    }
+    if (expected.requireRefresh && fresh.refreshHash !== expected.refreshHash) {
+      throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
     }
     tx.set(grantRef, { ...fresh, refreshHash: hashPasswordValue(refreshToken), refreshExpiresAt, updatedAt }, { merge: false });
   });
@@ -438,7 +447,7 @@ export async function refreshAgentGrantToken(db: Firestore, input: { grantId: st
     || !input.refreshToken || !constantTimeEqualHex(hashPasswordValue(input.refreshToken), grant.refreshHash)) {
     throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
   }
-  return issueTokensForGrant(db, grantRef, grant, now, grant.operations);
+  return issueTokensForGrant(db, grantRef, grant, now, grant.operations, { requireRefresh: true, refreshHash: grant.refreshHash });
 }
 
 // ── Live resolution and authorization used by every request, cache hit and job ─────────────────

@@ -158,7 +158,8 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
 
   surface.get('/reports/:report', async (req, res) => {
     const context = agentGrantContext(req);
-    const reportName = String(req.params.report || '').replace(/\/+$/, '');
+    let reportName = String(req.params.report || '');
+    while (reportName.endsWith('/')) reportName = reportName.slice(0, -1);
     if (!(PARTNER_REPORT_NAMES as readonly string[]).includes(reportName)) {
       throw new AgentGrantRefused('No such partner report', 404, 'NOT_FOUND', { reports: PARTNER_REPORT_NAMES });
     }
@@ -166,7 +167,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     // partner read policy if it reaches it, and the service validates the three it uses.
     const extraParams = Object.keys(req.query).filter(key => !['startDate', 'endDate', 'basis'].includes(key));
     if (extraParams.length) throw new AgentGrantRefused('Only startDate, endDate and basis are allowed for this report', 400, 'INVALID_INPUT', { parameters: extraParams });
-    const params = parsePartnerReportQuery(req.query as Record<string, unknown>);
+    const params = parsePartnerReportQuery(req.query);
     const result = await runPartnerOperation(db, context, 'reports.read', async () => partnerReadReport(db, context, params));
     res.json({
       status: 'success', contractVersion: PARTNER_CONTRACT_VERSION, ...result.report,

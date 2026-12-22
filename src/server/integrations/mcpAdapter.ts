@@ -129,7 +129,7 @@ async function callMcpTool(db: Firestore, context: AgentGrantContext, name: stri
     case 'ledgerflow_capabilities':
       return (await runPartnerOperation(db, context, 'capabilities.read', async () => partnerCapabilities(context), { now })) as unknown as Record<string, unknown>;
     case 'ledgerflow_report_profit_and_loss': {
-      const params = parsePartnerReportQuery(args);
+      const params = parsePartnerReportQuery(rawArgs ?? {});
       return runPartnerOperation(db, context, 'reports.read', async () => {
         const result = await partnerReadReport(db, context, params, { now });
         return {
