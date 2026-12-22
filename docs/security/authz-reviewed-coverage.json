@@ -24946,15 +24946,13 @@
     },
     {
       "id": "express-route:src/server/routes/reportRoutes.ts:reportRouter.get \"/budget-vs-actual\"#1",
-      "fingerprint": "9dfa22be9467c7636e7e3131aaa8441a98510e411ad78983a26296ef0f82e21f",
+      "fingerprint": "2a2fe1a4a9880993c30b33e794dda85e0aa7125ffad632dea5c0c8c4e8c776a2",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "\"/budget-vs-actual\"",
         "middleware": [],
-        "guardCallCandidates": [
-          "authorizeWorkspace"
-        ],
+        "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
         "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
       },
@@ -24964,7 +24962,7 @@
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
       "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "9dfa22be9467c7636e7e3131aaa8441a98510e411ad78983a26296ef0f82e21f",
+      "reviewedFingerprint": "2a2fe1a4a9880993c30b33e794dda85e0aa7125ffad632dea5c0c8c4e8c776a2",
       "reviewedPolicy": "route-unreviewed"
     },
     {

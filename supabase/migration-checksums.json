@@ -121,6 +121,7 @@
     "20261222120000_evidence_intake_and_agent_runs.sql",
     "20261222190000_agent_grants.sql",
     "20261222210000_vendor_bank_details_view_only.sql",
+    "20261222220000_review_manifests.sql",
     "20261222230000_public_link_codes.sql"
   ],
   "migrations": {
@@ -244,6 +245,7 @@
     "20261222120000_evidence_intake_and_agent_runs.sql": "ed124474e6b901fb0674f95bbc3385e8832a01cdab72bfbb42e4cfec6ec6aa4d",
     "20261222190000_agent_grants.sql": "8c130b74a682b06d9e416e71a4b9c1a5d04d1fb9cf213ddc1f0d99bd48751ab7",
     "20261222210000_vendor_bank_details_view_only.sql": "3291af831ae7218e941f0e299a2d0f9a2bf030c1c5704c47a8d5cdfa1821d839",
-    "20261222230000_public_link_codes.sql": "5483c1466ec7e926ff5f29443eecb7c1126403045205bc621c23df5b8b88a68b"
+    "20261222230000_public_link_codes.sql": "5483c1466ec7e926ff5f29443eecb7c1126403045205bc621c23df5b8b88a68b",
+    "20261222220000_review_manifests.sql": "2e0af62013d72b07a31524c400fd0d580f9b813819f518072ee27446b3bd6859"
   }
 }
