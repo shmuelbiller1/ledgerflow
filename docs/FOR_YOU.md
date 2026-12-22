@@ -42,10 +42,13 @@ history, so it is temporary. Nothing was encrypted at the time (0 bank/app conne
 #1392 was merged on 17 Dec although this file said it would wait for your answer (AI #1's mistake). Live now:
 
 - **Only owners can save or delete a budget.** Before, accountants and bookkeepers could too.
+  An owner cannot allow anyone else today; the only way is to make that person an owner, which gives them everything.
+  The budget screen still shows accountants and bookkeepers the add and edit buttons, and the server then refuses them
+  (`BudgetManager.tsx:68` against `commands/budgets.ts`). That is a bug, to fix together with your answer.
 - **"Block" stops everything that goes over budget,** including depreciation, bank lines, bills and recurring entries.
   The normal setting is "warn", which stops nothing.
 
-**Default: left as merged.** To change it, say "budgets owner + accountant", or "budgets warn on depreciation and payroll".
+**Default: left as merged.** AI #1 suggests a setting where the owner picks who may edit budgets. Say "budget setting yes", "budgets as before" (accountants and bookkeepers too), or "budgets warn on depreciation and payroll".
 
 ## 17 Dec — Plan table: needs your final yes
 
