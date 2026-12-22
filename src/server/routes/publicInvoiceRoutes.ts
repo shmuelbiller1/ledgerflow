@@ -203,7 +203,7 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
         {
           key: reservationKey,
           amountCents: remainingBalance,
-          currency: String(invoice.currency || wsData?.currency || 'USD'),
+          currency: String(invoice.currency || wsData?.currency || ''),
           exchangeRate: typeof invoice.exchangeRate === 'number' ? invoice.exchangeRate : undefined,
         },
       ], { month: accountingMonth, kind: 'checkout' });

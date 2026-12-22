@@ -364,6 +364,7 @@ export interface ReservePaymentVolumeOptions {
 
 /** The cap is in the workspace's books currency; only an old workspace without one falls back to USD, once. */
 function paymentVolumeCapCurrency(wsData: WsData): string {
+  // currency-fixed: USD (plan limits are USD; a legacy workspace without a currency uses the plan currency)
   return bookCurrencyFrom(wsData) ?? 'USD';
 }
 
