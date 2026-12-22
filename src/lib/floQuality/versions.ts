@@ -7,7 +7,7 @@
  * fails when the artifact behind a pin changes without the pin moving, which is what keeps the pins honest.
  */
 import { createHash } from 'node:crypto';
-import appPackage from '../../../package.json' with { type: 'json' };
+import { APP_VERSION } from '../appVersion';
 import { ASSISTANT_SYSTEM_PROMPT } from '../../../assistant/systemPrompt.generated';
 import type { FloVersions } from './types';
 
@@ -52,7 +52,7 @@ export function deployedCommit(env: NodeJS.ProcessEnv = process.env): string {
 /** Every version recorded on a turn. No prompt text, question or answer is included. */
 export function floVersions(env: NodeJS.ProcessEnv = process.env, template: string = ASSISTANT_SYSTEM_PROMPT): FloVersions {
   return {
-    appVersion: String(appPackage.version || '0.0.0'),
+    appVersion: APP_VERSION || '0.0.0',
     gitCommit: deployedCommit(env),
     promptVersion: promptVersionFor(template),
     promptTemplateHash: promptTemplateHash(template),
