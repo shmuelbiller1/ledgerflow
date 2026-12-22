@@ -18,8 +18,48 @@ import {
 import { drainBackgroundJobs, EVIDENCE_INTAKE_JOB_KIND, scheduleBackgroundDrain } from '../server/services/agentRuns';
 import { externalEntityLinkDocId } from '../server/integrations/externalLinks';
 import { agentRunRouter } from '../server/routes/agentRunRoutes';
+import { proposeEvidenceBill } from '../server/integrations/evidenceIntake';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
+
+describe('Section D: evidence proposal parsing', () => {
+  function propose(ocrText: string) {
+    return proposeEvidenceBill(
+      { name: 'scan.pdf', contentHash: 'a'.repeat(64) },
+      { id: 'doc_parse', fileUrl: 'data:application/pdf;base64,AA==', metadata: { ocrText } },
+      new Date('2026-12-22T00:00:00Z'),
+    );
+  }
+
+  it('reads the final total, not the subtotal', () => {
+    const proposal = propose('Subtotal 100.00 → Tax 20.00 → Total 120.00');
+    assert.equal(proposal.amountCents, 12000);
+  });
+
+  it('keeps a decimal comma and the stated currency', () => {
+    const proposal = propose('Total 12,50 EUR');
+    assert.equal(proposal.amountCents, 1250);
+    assert.equal(proposal.currency, 'EUR');
+  });
+
+  it('does not read a due date as an amount', () => {
+    const proposal = propose('Due 2026-12-31 → Total 45.00');
+    assert.equal(proposal.amountCents, 4500);
+    assert.equal(proposal.dueDate, '2026-12-31');
+  });
+
+  it('keeps ILS when the currency is written as a code', () => {
+    const proposal = propose('Amount 230.00 ILS');
+    assert.equal(proposal.amountCents, 23000);
+    assert.equal(proposal.currency, 'ILS');
+  });
+
+  it('reads the invoice number and does not use the word date', () => {
+    const proposal = propose('Invoice date 2026-11-08 → Invoice No 5334');
+    assert.equal(proposal.date, '2026-11-08');
+    assert.equal(proposal.number, '5334');
+  });
+});
 
 function pdfDataUrl(label: string): { fileUrl: string; bytes: Buffer; hash: string } {
   const bytes = Buffer.from(`%PDF-1.4\n1 0 obj\n<< /Title (${label}) >>\nendobj\ntrailer\n<<>>\n%%EOF\n`, 'utf8');
