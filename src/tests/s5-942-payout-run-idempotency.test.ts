@@ -504,6 +504,35 @@ describe('S-5 (#942): payout-run idempotency, resumability, and worked multi-cur
     assert.match((again.json as { failed: Array<{ message: string }> }).failed[0].message, /voided/);
   });
 
+  it('LB-01: an idempotency error is an unknown outcome, and a person-voided payout is never "pay again"', async () => {
+    currentDb = new MemoryDb();
+    const { cashId, vendorId } = seedBook(currentDb, {
+      wsId: 'ws_payout_idem', uid: ownerUid, currency: 'USD', plan: 'pro', bills: [{ id: 'b_idem', amountCents: 2_000 }],
+    });
+    let sends = 0;
+    currentStripe = { transfers: { async create() {
+      sends++;
+      throw Object.assign(new Error('Keys for idempotent requests can only be used with the same parameters'), { statusCode: 400, type: 'StripeIdempotencyError' });
+    } } } as unknown as Stripe;
+    const run = { workspaceId: 'ws_payout_idem', cashAccountId: cashId, paymentDate: '2026-11-20', payouts: [{
+      vendorId, vendorName: 'Acme Industrial Ltd', amountCents: 2_000, operationId: 'op_idem',
+      allocations: [{ documentId: 'b_idem', documentType: 'bill', amountCents: 2_000 }],
+    }] };
+    const failures = (res: { json: unknown }) => (res.json as { failed: Array<{ voided?: boolean; message: string }> }).failed;
+
+    const first = await postRun(run);
+    assert.equal(failures(first)[0].voided, undefined);
+    assert.match(failures(first)[0].message, /may still have been sent/);
+    const snap = await currentDb.collection('payments').where('workspaceId', '==', 'ws_payout_idem').get();
+    assert.notEqual(snap.docs[0].data()?.status, 'void');
+
+    await currentDb.collection('payments').doc(snap.docs[0].id).update({ status: 'void', voidReason: 'entered twice' });
+    const again = await postRun(run);
+    assert.equal(failures(again)[0].voided, undefined, 'the dialog must keep its operation id');
+    assert.match(failures(again)[0].message, /check the payment processor/i);
+    assert.equal(sends, 1);
+  });
+
   it('LB-03: books with no currency send nothing', async () => {
     currentDb = new MemoryDb();
     const { cashId, vendorId } = seedBook(currentDb, {

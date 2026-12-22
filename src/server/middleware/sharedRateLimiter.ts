@@ -106,6 +106,20 @@ export class SharedRateLimiter {
   }
 }
 
+/** Counters whose window ended long ago are removed: every new visitor adds one. No window is longer than a day. */
+export async function pruneRateLimitEntries(db: Firestore, now = Date.now()): Promise<number> {
+  let removed = 0;
+  for (;;) {
+    const snap = await db.collection(COLLECTION).where('windowStart', '<', now - 7 * 86_400_000).limit(500).get();
+    if (snap.empty) return removed;
+    const batch = db.batch();
+    snap.docs.forEach(d => batch.delete(d.ref));
+    await batch.commit();
+    removed += snap.docs.length;
+    if (snap.docs.length < 500) return removed;
+  }
+}
+
 /** Do not let DB outages silently disable protection on authentication routes. */
 export function sharedRateLimitMiddleware(
   limiter: SharedRateLimiter,

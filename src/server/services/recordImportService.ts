@@ -199,6 +199,14 @@ export async function importRecordsInTransaction(db: Firestore, t: Transaction, 
     }
   }
   const existingExternalLinks = await readExistingExternalLinksInTx(db, t, [...externalKeyByRow.values()]);
+  // a link whose record has since been deleted no longer blocks the row: it is imported again and the link rewritten
+  const linked = [...existingExternalLinks.entries()];
+  if (linked.length) {
+    const records = await t.getAll(...linked.map(([, link]) => db.collection(definition.collection).doc(String(link.internalId))));
+    records.forEach((snap, i) => {
+      if (snap.data()?.workspaceId !== input.workspaceId) existingExternalLinks.delete(linked[i][0]);
+    });
+  }
   const seenExternalDocIdsInBatch = new Set<string>();
 
   const skipped: ImportIssue[] = [];

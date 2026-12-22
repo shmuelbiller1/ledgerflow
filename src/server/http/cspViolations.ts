@@ -117,7 +117,7 @@ export function parseCspReport(body: unknown): CspViolation | null {
   };
 }
 
-/** Counts one violation. Past MAX_VIOLATION_GROUPS new combinations are counted, not kept. */
+/** Counts one violation. At MAX_VIOLATION_GROUPS a new combination takes the place of one seen only once, if any. */
 export function recordCspViolation(violation: CspViolation, now: Date = new Date()): void {
   total++;
   const key = `${violation.directive}|${violation.blockedSource}|${violation.documentPath}`;
@@ -129,7 +129,13 @@ export function recordCspViolation(violation: CspViolation, now: Date = new Date
   }
   if (groups.size >= MAX_VIOLATION_GROUPS) {
     dropped++;
-    return;
+    // one-off (junk) reports must not shut real ones out: the longest-quiet group seen only once makes room
+    let quietest: [string, { lastSeen: string }] | undefined;
+    for (const entry of groups) {
+      if (entry[1].count === 1 && (!quietest || entry[1].lastSeen <= quietest[1].lastSeen)) quietest = entry;
+    }
+    if (!quietest) return;
+    groups.delete(quietest[0]);
   }
   groups.set(key, { ...violation, count: 1, firstSeen: now.toISOString(), lastSeen: now.toISOString() });
 }

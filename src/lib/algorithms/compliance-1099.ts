@@ -92,8 +92,8 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
         if (!isPostable(tx) || !tx.date.startsWith(year)) return;
         
         const isVendorMatch = (tx as typeof tx & { vendorId?: string }).vendorId === vendor.id ||
-          (tx.payee && tx.payee.toLowerCase().includes(vendor.name.toLowerCase())) ||
-          (tx.description && tx.description.toLowerCase().includes(vendor.name.toLowerCase()));
+          // the whole name, never a part of it: "Ann" must not take payments made to "Joanne"
+          tx.payee?.trim().toLowerCase() === vendor.name.trim().toLowerCase();
 
         if (isVendorMatch) {
           // Check if tx is cash-out to expense without a bill

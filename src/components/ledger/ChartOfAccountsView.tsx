@@ -177,7 +177,7 @@ export default function ChartOfAccountsView({ accounts: allAccounts, searchTerm,
               onClick={() => downloadCsv(
                 'chart-of-accounts.csv',
                 ['Code', 'Name', 'Type', 'Category', 'Description', 'Currency', 'Balance'],
-                listed.map(a => [a.code, a.name, a.type, a.category || '', a.description || '', a.currency || bookCurrency || '', csvMoneyIn(a.currency || bookCurrency)(a.balanceCents || 0)]),
+                listed.map(a => [a.code, a.name, a.type, a.category || '', a.description || '', bookCurrency || '', csvMoneyIn(bookCurrency)(a.balanceCents || 0)]),
               )}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--surface)] text-xs font-semibold text-[var(--text)] hover:border-[var(--brass-line)]"
             >

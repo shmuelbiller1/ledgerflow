@@ -110,10 +110,10 @@ export default function QueryView() {
       id: 'total',
       header: reportText('r.amount', 'Amount'),
       cell: (info) => {
-        return <span className="font-mono font-bold text-[var(--text)]">{formatCurrency(getAbsoluteTotal(info.row.original), info.row.original.currency)}</span>;
+        return <span className="font-mono font-bold text-[var(--text)]">{formatCurrency(getAbsoluteTotal(info.row.original, bookCurrency), bookCurrency)}</span>;
       }
     }
-  ], [reportText]);
+  ], [reportText, bookCurrency]);
 
   // CSV Export
   const handleExportCSV = () => {
@@ -124,7 +124,7 @@ export default function QueryView() {
 
     downloadCsv(`ledger_query_${getLocalDateISO()}.csv`,
       ['Date', 'Transaction ID', 'Payee', 'Description', 'Amount'],
-      queryResults.map(tx => [tx.date, tx.id, tx.payee || '', tx.description || '', csvMoneyIn(tx.currency || bookCurrency)(getAbsoluteTotal(tx))]));
+      queryResults.map(tx => [tx.date, tx.id, tx.payee || '', tx.description || '', csvMoneyIn(bookCurrency)(getAbsoluteTotal(tx, bookCurrency))]));
     toast.success('Query results exported to CSV');
   };
 

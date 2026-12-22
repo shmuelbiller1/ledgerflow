@@ -204,16 +204,21 @@ const payoutRunSchema = z.object({
 /** A 4xx Stripe rejection (except a timeout, conflict or rate limit) proves no transfer was created. */
 function confirmedTransferFailure(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
-  const candidate = error as { statusCode?: unknown; type?: unknown };
+  const candidate = error as { statusCode?: unknown; type?: unknown; rawType?: unknown };
+  // "idempotency" means an earlier request used this key: that transfer may well have gone out
+  if (candidate.type === 'StripeIdempotencyError' || candidate.rawType === 'idempotency_error' || candidate.type === 'idempotency_error') return false;
   const statusCode = typeof candidate.statusCode === 'number' ? candidate.statusCode : undefined;
   if (statusCode !== undefined) return statusCode >= 400 && statusCode < 500 && ![408, 409, 429].includes(statusCode);
   return ['StripeInvalidRequestError', 'StripeCardError', 'StripeAuthenticationError', 'StripePermissionError']
     .includes(String(candidate.type || ''));
 }
 
-/** The processor refused the transfer (nothing left the account), or its payment is already void. */
+/** The void reason written only when the processor refused the transfer: the one void that proves nothing was sent. */
+const REFUSED_VOID_REASON = 'Payout transfer refused by the payment processor';
+
+/** The processor refused the transfer (nothing left the account). */
 class PayoutRefused extends Error {}
-/** The payment is void, so the screen must use a new operation id to pay the bill again. */
+/** Nothing was sent and the payment is void, so the screen must use a new operation id to pay the bill again. */
 class PayoutVoided extends PayoutRefused {}
 
 /** Strategy 4: Processor-backed vendor ACH/bank payouts initiated directly from a payment run. */
@@ -304,18 +309,20 @@ export async function handlePayoutRun(
           }
           return dest;
         };
-        const sendTransfer = async (paymentId: string, currency: string, destination: string, metadataVersion: unknown) => {
+        const sendTransfer = async (paymentId: string, currency: string, destination: string, metadataVersion: unknown, memo?: unknown) => {
+          // Stripe refuses a reused key with other parameters, and a retry's batch can differ: keep the first one
+          const batchId = /\((pob_[^)\s]+)\)/.exec(typeof memo === 'string' ? memo : '')?.[1] ?? payoutBatchId;
           let transfer: { id: string };
           try {
             transfer = await stripe.transfers.create({
             amount: item.amountCents,
             currency,
             destination,
-            description: `Vendor payout (${payoutBatchId}) to ${item.vendorName}`,
+            description: `Vendor payout (${batchId}) to ${item.vendorName}`,
             metadata: {
               workspaceId,
               vendorId: item.vendorId,
-              payoutBatchId,
+              payoutBatchId: batchId,
               operationId: item.operationId,
               // Legacy pending operations must retry the exact original parameters under the same Stripe key.
               platformFeeCents: String(metadataVersion === 1 ? 0 : legacyPayoutFee),
@@ -329,7 +336,7 @@ export async function handlePayoutRun(
           await db.collection('payments').doc(paymentId).update({
             reference: transfer.id,
             referenceNumber: transfer.id,
-            memo: `Processor ACH payout (${payoutBatchId}) · ${transfer.id}`,
+            memo: `Processor ACH payout (${batchId}) · ${transfer.id}`,
           });
           return transfer.id;
         };
@@ -354,9 +361,13 @@ export async function handlePayoutRun(
           const stored = (storedSnap.exists ? storedSnap.data() : r.payment) || {};
           const existingRef = typeof stored.referenceNumber === 'string' && stored.referenceNumber ? stored.referenceNumber : r.referenceNumber;
           // voided since it was first sent: sending now would move money the books say was never paid
-          if (stored.status === 'void') throw new PayoutVoided('This payment was voided. Pay the bill again as a new payout.');
+          if (stored.status === 'void') {
+            if (existingRef) throw new Error(`This payment was voided, but its transfer (${existingRef}) had already been sent. Check the payment processor before paying this bill again.`);
+            if (stored.voidReason === REFUSED_VOID_REASON) throw new PayoutVoided('This payment was voided because the transfer was refused. Pay the bill again as a new payout.');
+            throw new Error('This payment was voided. Its transfer may already have been sent: check the payment processor before paying this bill again.');
+          }
           const cur = String(stored.currency || wsCurrency).toLowerCase();
-          const ref = existingRef || await sendTransfer(pid, cur, requireConnectDest(), stored.payoutTransferMetadataVersion);
+          const ref = existingRef || await sendTransfer(pid, cur, requireConnectDest(), stored.payoutTransferMetadataVersion, stored.memo);
           recordDone(pid, ref, Number(r.ledgerTransaction?.totalAmountCents) || item.amountCents);
           continue;
         }
@@ -383,17 +394,19 @@ export async function handlePayoutRun(
           item.operationId,
           fp,
           { payoutTransferMetadataVersion: 1 },
-        ) as { paymentId?: string; id?: string; payment?: { currency?: string; payoutTransferMetadataVersion?: number }; ledgerTransaction?: { totalAmountCents?: number } };
+        ) as { paymentId?: string; id?: string; replayed?: boolean; payment?: { currency?: string; payoutTransferMetadataVersion?: number; memo?: string }; ledgerTransaction?: { totalAmountCents?: number } };
         const pid = String(created.paymentId || created.id || item.operationId);
         const cur = String(created.payment?.currency || wsCurrency).toLowerCase();
         let ref: string;
         try {
-          ref = await sendTransfer(pid, cur, dest, created.payment?.payoutTransferMetadataVersion);
+          ref = await sendTransfer(pid, cur, dest, created.payment?.payoutTransferMetadataVersion, created.payment?.memo);
         } catch (sendErr) {
           // only for the attempt that booked the payment: a retry cannot know what an earlier attempt sent
           if (!(sendErr instanceof PayoutRefused)) throw sendErr;
+          // another request with this operation id booked it first: its transfer may be on the way
+          if (created.replayed) throw new Error(`${sendErr.message}. Check this payment before paying the bill again.`, { cause: sendErr });
           try {
-            await voidPayment(db, { workspaceId, uid: authReq.user.uid, paymentId: pid, reason: 'Payout transfer refused by the payment processor' });
+            await voidPayment(db, { workspaceId, uid: authReq.user.uid, paymentId: pid, reason: REFUSED_VOID_REASON });
           } catch (voidErr) {
             throw new Error(`The transfer was refused (${sendErr.message}) and payment ${pid} could not be undone (${voidErr instanceof Error ? voidErr.message : String(voidErr)}). Void it before paying this bill again.`, { cause: voidErr });
           }

@@ -41,6 +41,7 @@ publicPortalRouter.get('/:token', async (req, res) => {
   } catch (err) {
     const status = err instanceof PortalError ? err.status : 500;
     if (status < 500) return res.status(status).json({ status: 'error', message: (err as Error).message });
-    res.status(500).json({ status: 'error', message: 'The invoices could not be shown', details: err instanceof Error ? err.message : String(err) });
+    console.error('[Customer portal]', err);
+    res.status(500).json({ status: 'error', message: 'The invoices could not be shown' });
   }
 });

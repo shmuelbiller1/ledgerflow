@@ -136,8 +136,9 @@ async function customerAddressRate(req: express.Request, res: express.Response) 
   const user = requestUser(req);
   try {
     await validateWorkspaceMember(getDb(), workspaceId, user);
-  } catch (err) {
-    return sendError(res, errorMessage(err) || 'Forbidden', 403);
+  } catch {
+    // one wording: whether the workspace exists is not for a stranger to learn
+    return sendError(res, 'Forbidden', 403);
   }
   try {
     res.json(await lookupUsSalesTaxForTool(getDb(), workspaceId, { customerId, ...(date ? { date } : {}) }, q => lookupUsSalesTaxFor(q, user.uid)));

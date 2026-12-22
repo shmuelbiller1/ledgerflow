@@ -220,3 +220,7 @@ membership checks did not change.
 takes the book currency without a dollar fallback and undoes a payment whose transfer was refused; the command gained
 `payoutBankAccountId`. Roles, scopes and membership checks did not change.
 
+2026-12-22 (#1513 records and access): item card save, account merge, tag change, vendor update, the portal and
+signing error answers and the payout transfer changed. Re-pinned with the same roles and scopes. `vendor.update`
+now alerts owners and records masked before/after bank details.
+
