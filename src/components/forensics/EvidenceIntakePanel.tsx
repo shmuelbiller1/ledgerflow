@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Clock, FileText, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, FileText, PauseCircle, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { percentWidthStyle } from '../../lib/percentBar';
 import { useAuthStore } from '../../stores/useAuthStore';
 import type { CloudDocument } from '../../types';
 import {
-  cancelEvidenceIntakeRun,
+  changeEvidenceIntakeRun,
   readEvidenceIntakeRun,
   readEvidenceIntakeRuns,
   startEvidenceIntakeRun,
@@ -21,6 +21,10 @@ function newRequestKey(): string {
   return `evidence:${Date.now()}`;
 }
 
+const STATUS_TEXT: Record<PublicAgentRun['status'], string> = {
+  queued: 'Waiting to start', running: 'Working', waiting_retry: 'Trying again soon', succeeded: 'Finished', failed: 'Failed', cancelled: 'Stopped',
+};
+
 /** One person-triggered action: prepare draft bills from selected Gmail Vault files and show run state. */
 export default function EvidenceIntakePanel({ documents }: { documents: CloudDocument[] }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
@@ -28,6 +32,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
   const [selected, setSelected] = useState<string[]>([]);
   const [run, setRun] = useState<PublicAgentRun | null>(null);
   const [starting, setStarting] = useState(false);
+  const [changing, setChanging] = useState(false);
   const requestKey = useRef('');
 
   useEffect(() => {
@@ -40,7 +45,7 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
   }, [workspaceId]);
 
   useEffect(() => {
-    if (!workspaceId || !run || !['queued', 'running', 'waiting_retry'].includes(run.status)) return;
+    if (!workspaceId || !run || run.pausedAt || !['queued', 'running', 'waiting_retry'].includes(run.status)) return;
     const timer = window.setTimeout(() => {
       void readEvidenceIntakeRun(workspaceId, run.id).then(setRun)
         // one failed look must not end the watching
@@ -73,12 +78,17 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
     }
   };
 
-  const cancel = async () => {
-    if (!workspaceId || !run) return;
+  const change = async (action: 'cancel' | 'pause' | 'resume') => {
+    if (!workspaceId || !run || changing) return;
+    setChanging(true);
     try {
-      setRun(await cancelEvidenceIntakeRun(workspaceId, run.id));
+      setRun(await changeEvidenceIntakeRun(workspaceId, run.id, action));
     } catch (err) {
-      toast.error(err instanceof Error && err.message ? err.message : 'The run could not be cancelled.');
+      toast.error(err instanceof Error && err.message ? err.message : 'That did not work. Try again.');
+      // it may have finished meanwhile: show what it is now
+      void readEvidenceIntakeRun(workspaceId, run.id).then(setRun).catch(() => undefined);
+    } finally {
+      setChanging(false);
     }
   };
 
@@ -117,11 +127,16 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
         <div className="rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 space-y-2" aria-live="polite">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-bold">
-              {run.status === 'succeeded' ? <CheckCircle2 size={16} aria-hidden="true" /> : run.status === 'failed' || run.status === 'cancelled' ? <XCircle size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
-              <span>Run {run.id.slice(0, 12)}: {run.status.replace('_', ' ')}</span>
+              {run.status === 'succeeded' ? <CheckCircle2 size={16} aria-hidden="true" /> : run.status === 'failed' || run.status === 'cancelled' ? <XCircle size={16} aria-hidden="true" /> : run.pausedAt ? <PauseCircle size={16} aria-hidden="true" /> : <Clock size={16} aria-hidden="true" />}
+              <span>{run.pausedAt ? 'Paused' : STATUS_TEXT[run.status]}</span>
             </div>
             {active && (
-              <button type="button" onClick={() => void cancel()} className="text-xs font-bold underline">Cancel</button>
+              <div className="flex gap-1">
+                <button type="button" disabled={changing} onClick={() => void change(run.pausedAt ? 'resume' : 'pause')}
+                  className="h-10 px-3 rounded-lg text-xs font-bold underline disabled:opacity-50">{run.pausedAt ? 'Continue' : 'Pause'}</button>
+                <button type="button" disabled={changing} onClick={() => void change('cancel')}
+                  className="h-10 px-3 rounded-lg text-xs font-bold underline disabled:opacity-50">Stop</button>
+              </div>
             )}
           </div>
           <div className="h-2 rounded bg-[var(--ink)]/20 overflow-hidden">
