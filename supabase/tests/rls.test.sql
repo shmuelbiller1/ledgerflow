@@ -522,7 +522,7 @@ begin
   foreach t in array array['stripeProcessedEvents','idempotencyKeys','external_api_cache','jobRuns',
                            'emailEvents','numberingSeries','members','banks','admins','platformGrants',
                            'adminInvitations','platformStaffRoles','adminNotes','testerFeedback','testerEnvironmentResets','dataRightsRequests',
-                           'publicFreeInvoices','sellerBillingRuns','paymentVolumeReservations'] loop
+                           'publicFreeInvoices','sellerBillingRuns'] loop
     perform set_config('request.jwt.claims', '', true);
     -- publicFreeInvoices ids have a strict pfi_<24 hex> shape; the other server-only tables take any text.
     execute format('insert into public.%I (id, data) values (%L, %L::jsonb)', t,
@@ -1316,7 +1316,7 @@ begin
     'emailEvents', 'errorLogs', 'estimateSignLinks', 'external_api_cache', 'idempotencyKeys', 'invites', 'jobRuns', 'learnedDeltas',
     'loginAudits', 'members', 'notifications', 'platformGrants', 'presence', 'rateLimitEntries', 'recoveryCodes', 'sbx_future_private',
     'adminInvitations', 'platformStaffRoles', 'adminNotes', 'testerFeedback', 'testerEnvironmentResets', 'dataRightsRequests',
-    'publicFreeInvoices', 'sellerBillingRuns', 'paymentVolumeReservations',
+    'publicFreeInvoices', 'sellerBillingRuns',
     'stripeProcessedEvents', 'supportMessages', 'supportTickets', 'users', 'workspaceGroups', 'workspaceShards'
   ] loop
     if has_any_column_privilege('lf_sandbox', format('public.%I', t), 'SELECT') then

@@ -10188,7 +10188,7 @@
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.remove#1",
-      "fingerprint": "5a59571bcca02fb21411b37a855de1d66c6af9144ff34317af12feb400613196",
+      "fingerprint": "6691308e2e40debe0e3660b8866f16e4da9e95cf57403b2871cbd08ad7b3be4c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10216,12 +10216,12 @@
       ],
       "assertions": "Re-reviewed after adjacent attachment command changes: authorization remains owner/accountant/bookkeeper/viewer with viewer own-file restriction; command tests and SEC-13(j) preserve signed-out, role, scope and workspace refusals. DR1 verifies non-file documents are refused without deletion; ordinary in-workspace file removal succeeds. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: adjacent attachment size-accounting changed; removal authorization and scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "5a59571bcca02fb21411b37a855de1d66c6af9144ff34317af12feb400613196",
+      "reviewedFingerprint": "6691308e2e40debe0e3660b8866f16e4da9e95cf57403b2871cbd08ad7b3be4c",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/attachments.ts:document.save#1",
-      "fingerprint": "5a59571bcca02fb21411b37a855de1d66c6af9144ff34317af12feb400613196",
+      "fingerprint": "6691308e2e40debe0e3660b8866f16e4da9e95cf57403b2871cbd08ad7b3be4c",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -10249,7 +10249,7 @@
       ],
       "assertions": "SEC-13(j) retains owner/accountant/bookkeeper-only authorization and API/workspace scope refusals. OPEN-3126: linkedCollection is an explicit enum allowlist; command tests refuse unknown collections, missing targets, and foreign/missing workspace ownership without writes; DB-enabled SEC-2e exercises invalid collection and missing parent at the persisted command boundary. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: replacement/size edits now store and check the resulting record; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "5a59571bcca02fb21411b37a855de1d66c6af9144ff34317af12feb400613196",
+      "reviewedFingerprint": "6691308e2e40debe0e3660b8866f16e4da9e95cf57403b2871cbd08ad7b3be4c",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -11644,7 +11644,7 @@
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.create#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11671,12 +11671,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.delete#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11702,12 +11702,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:bill.update#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11733,12 +11733,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.create#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11764,12 +11764,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.delete#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11795,12 +11795,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:creditnote.update#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11826,12 +11826,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.create#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11857,12 +11857,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.delete#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11888,12 +11888,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:invoice.update#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11919,12 +11919,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.create#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11950,12 +11950,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.delete#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -11981,12 +11981,12 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
       "id": "command:src/server/commands/documents.ts:vendorcredit.update#1",
-      "fingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "fingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -12012,7 +12012,7 @@
       ],
       "assertions": "SEC-13(j): policy pinned in PINNED_COMMAND_POLICY (roles: [owner, accountant, bookkeeper], scope: write:transactions, risk: normal); refuses signed-out (401), cross-workspace non-member (403 NOT_A_MEMBER), all disallowed roles ([viewer] -> 403 ROLE_REQUIRED), foreign-workspace API key (403 WORKSPACE_SCOPE), and live mismatched-scope API key (403) on both run and preview, with full MemoryDb snapshot and transaction count unchanged. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged.",
       "reviewedAtRevision": "c50f0b9612e5a8c78213a606ce5c58336b8dbe9f",
-      "reviewedFingerprint": "03bcdd84a1d88eb2440f36e88733e10fe5037d5b0873370c3f56e9ae9e62a3f3",
+      "reviewedFingerprint": "dac6db96d47ee85ae3783a0a787f7e6e093e22b277c07c37e6c6d0852011e372",
       "reviewedPolicy": "command-workspace"
     },
     {
@@ -24770,7 +24770,7 @@
     },
     {
       "id": "express-route:src/server/routes/publicInvoiceRoutes.ts:publicInvoiceRouter.post '/:token/pay'#1",
-      "fingerprint": "0a3ed97f12c1411ffc77e125a747cef1e6a872e2406d5b0e7445c8bbf1f25b39",
+      "fingerprint": "9d9322225a44cf61bf1025fb7ccebd02ae86fba74ea18ebaae52db0cdb39c4fe",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -24790,9 +24790,9 @@
         "src/tests/customer-portal.test.ts",
         "src/tests/int6-checkout-idempotency.test.ts"
       ],
-      "assertions": "SEC-13(f)/CR1: malformed or unknown tokens are refused without record enumeration; token scope is enforced, missing Connect setup opens no checkout, and card/ACH rail, currency, amount and idempotency parameters agree before the mocked Stripe call. Re-reviewed for the CR6 follow-up branch: plan-limit or step-up enforcement was added; caller roles and workspace scope are unchanged. Re-reviewed for the review follow-up: public 402 refusals now hide workspace usage and cap values; token scope and checkout guards are unchanged. Re-reviewed for the multi-currency follow-up: checkout admission now converts the payment at its recorded rate, refuses a missing rate with generic 409 PAYMENT_VOLUME_RATE_UNAVAILABLE, and releases reservations when Stripe is unavailable; token scope and checkout guards are unchanged. Re-reviewed for the multi-currency payment-volume follow-up: capacity admission converts at recorded rates, refuses missing rates, and preserves unknown-outcome recovery; caller roles and guards are unchanged. Re-reviewed after the CI fix: the payment-volume reservation currency no longer assumes USD when both invoice and workspace omit it; token scope, Stripe guard and 409 no-guess rate refusal are unchanged.",
+      "assertions": "SEC-13(f)/CR1: malformed or unknown tokens are refused without record enumeration; token scope is enforced, missing Connect setup opens no checkout, and card/ACH rail, currency, amount and idempotency parameters agree before the mocked Stripe call. Re-reviewed for the follow-up: the CR6 payment-volume admission was moved out with its migration to draft PR #1549, restoring the reviewed public checkout path; token scope and gateway guards are unchanged.",
       "reviewedAtRevision": "62f21ffb091e56d538f75383ca371843ab879923",
-      "reviewedFingerprint": "0a3ed97f12c1411ffc77e125a747cef1e6a872e2406d5b0e7445c8bbf1f25b39",
+      "reviewedFingerprint": "9d9322225a44cf61bf1025fb7ccebd02ae86fba74ea18ebaae52db0cdb39c4fe",
       "reviewedPolicy": "route-unreviewed"
     },
     {

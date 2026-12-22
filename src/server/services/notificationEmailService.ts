@@ -4,6 +4,7 @@ import { digestEmail, emailMode, noticeEmail, type NotificationEmailMode } from 
 import { isMailConfigured, sendMail } from './mailer';
 import { getTrustedAppUrl } from '../utils/urlHelper';
 import { logger } from '../utils/logger';
+import { assertEmailAllowance } from './planLimitEnforcement';
 
 /**
  * Notices by email (S-18). The choice is kept on the person's user record (`notificationEmail`,
@@ -31,15 +32,29 @@ export async function setNotificationEmail(db: Firestore, uid: string, mode: Not
 
 const appUrl = () => { try { return getTrustedAppUrl(); } catch { return 'https://ledgerflow.app'; } };
 
+async function logNoticeEmail(db: Firestore, event: Record<string, unknown>) {
+  const ref = db.collection('emailEvents').doc();
+  await ref.set({ id: ref.id, ...event, recipient: String(event.recipient || '').toLowerCase(), timestamp: new Date().toISOString() });
+}
+
 /** Called by notify() with the people just told and their user records. */
-export async function emailNoticeNow(recipients: Array<{ uid: string; user?: Record<string, unknown> }>, notice: { workspaceName: string; title: string; message: string }) {
+export async function emailNoticeNow(
+  db: Firestore,
+  recipients: Array<{ uid: string; user?: Record<string, unknown> }>,
+  notice: { workspaceId: string; workspace: Record<string, unknown>; workspaceName: string; title: string; message: string },
+) {
   if (!isMailConfigured()) return 0;
   let sent = 0;
   for (const { uid, user } of recipients) {
     const to = typeof user?.email === 'string' ? user.email : '';
     if (!to || emailMode(user?.notificationEmail) !== 'immediate') continue;
     try {
-      await sendMail({ to, ...noticeEmail(notice, appUrl()) });
+      await assertEmailAllowance(db, notice.workspaceId, notice.workspace);
+      const result = await sendMail({ to, ...noticeEmail(notice, appUrl()) });
+      await logNoticeEmail(db, {
+        workspaceId: notice.workspaceId, event: 'sent', kind: 'notice', uid,
+        provider: result.provider, messageId: result.messageId || null,
+      });
       sent++;
     } catch (err) {
       logger.warn('notice email failed', { uid, error: err instanceof Error ? err.message : String(err) });
@@ -69,8 +84,24 @@ export async function runNotificationDigest(db: Firestore, now = new Date()): Pr
       if (!names.has(r.workspace_id)) names.set(r.workspace_id, String((await db.collection('workspaces').doc(r.workspace_id).get()).data()?.name || ''));
     }
     const email = digestEmail(rows.map(r => ({ workspaceName: names.get(r.workspace_id) || '', title: r.title, message: r.message, createdAt: r.created })), appUrl());
+    const digestWorkspaceIds = Array.from(new Set(rows.map(r => r.workspace_id).filter(Boolean)));
     try {
-      if (email) { await sendMail({ to, ...email }); sent++; }
+      if (email) {
+        const workspaces = await Promise.all(digestWorkspaceIds.map(id => db.collection('workspaces').doc(id).get()));
+        for (let i = 0; i < digestWorkspaceIds.length; i++) {
+          const wsData = workspaces[i].data();
+          if (wsData) await assertEmailAllowance(db, digestWorkspaceIds[i], wsData, now);
+        }
+        const result = await sendMail({ to, ...email });
+        sent++;
+        for (let i = 0; i < digestWorkspaceIds.length; i++) {
+          if (!workspaces[i].exists) continue;
+          await logNoticeEmail(db, {
+            workspaceId: digestWorkspaceIds[i], event: 'sent', kind: 'digest', uid: person.id,
+            provider: result.provider, messageId: result.messageId || null,
+          });
+        }
+      }
       await db.collection('users').doc(person.id).set({ lastDigestAt: now.toISOString() }, { merge: true });
     } catch (err) {
       logger.warn('notice digest failed', { uid: person.id, error: err instanceof Error ? err.message : String(err) });

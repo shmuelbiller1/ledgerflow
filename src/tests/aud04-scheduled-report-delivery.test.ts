@@ -72,6 +72,24 @@ describe('AUD-04 scheduled report delivery', { skip: !url && 'LF_TEST_DATABASE_U
     assert.deepEqual(mine().map(m => m.to).sort(), ['acct@example.com', 'owner@example.com']);
     assert.equal((await record())?.status, 'sent');
     assert.equal(await marker(), 'M:2031-01');
+    const logged = await db.pool.query<{ n: number }>(
+      'select count(*)::int as n from public."emailEvents" where data->>\'workspaceId\' = $1 and data->>\'event\' = $2 and data->>\'kind\' = $3',
+      [ws, 'sent', 'scheduled_report'],
+    );
+    assert.equal(Number(logged.rows[0]?.n || 0), 2, 'both delivered report emails count against the workspace allowance');
+  });
+
+  test('a workspace at its monthly email allowance sends no scheduled report and records the refusal', async () => {
+    const month = new Date().toISOString().slice(0, 7);
+    for (let i = 0; i < 50; i++) {
+      await db.collection('emailEvents').doc(`${ws}_cap_${i}`).set({ workspaceId: ws, event: 'sent', timestamp: `${month}-01T00:00:00.000Z` });
+    }
+    await runOwn(at('2031-02-04T08:00:00Z'));
+    assert.equal(mine().length, 0, 'no scheduled report email is sent after the cap');
+    const first = await record();
+    assert.equal(first?.status, 'failed');
+    assert.match(first?.recipients['owner@example.com'].error, /Monthly email allowance reached/);
+    assert.equal(await marker(), undefined, 'the period is not marked sent');
   });
 
   test('one address refused: the other delivered; only the refused one is tried again, after an hour', async () => {

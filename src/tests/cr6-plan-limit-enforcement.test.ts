@@ -1,6 +1,6 @@
 /**
  * #1423 CR6/CR9: enforcement of the plans.ts limits that already exist (entities, firm clients,
- * storage, monthly payment volume). Values are not changed; each gate refuses with 402, a stable
+ * storage, monthly outbound emails). Values are not changed; each gate refuses with 402, a stable
  * code and a plain-language reason, and an active bypass still waives it.
  */
 import test, { after, before, describe, it } from 'node:test';
@@ -14,55 +14,20 @@ import { billCreateCommand } from '../server/commands/documents';
 import { buildEmailStagedDraftBill } from '../lib/receiptEmailParser';
 import { workspaceCreateCommand, workspaceCreateInput } from '../server/commands/bootstrap';
 import { PLANS } from '../lib/plans';
+import { emailNoticeNow } from '../server/services/notificationEmailService';
+import { setMailTransportForTests } from '../server/services/mailer';
 import {
   assertEmailAllowance,
-  assertPaymentVolumeCapacity,
   assertStorageCapacity,
-  monthlyPaymentVolumeCents,
-  paymentVolumeReservationId,
-  PaymentVolumeRateError,
   PlanLimitError,
-  releasePaymentVolumeReservation,
-  reservePaymentVolumeCapacity,
   storedFileBytes,
 } from '../server/services/planLimitEnforcement';
-import { handlePayoutRun } from '../server/routes/paymentRoutes';
-import { paymentRequestHash } from '../server/services/paymentService';
-import { getDateInTimezoneISO } from '../lib/calendarDate';
-import { deriveScopedOperationKey } from '../server/utils/idempotency';
 import { captureResponse, fakeRequest, MemoryDb, owner, runnerDependencies, seedWorkspace, workspaceId } from './helpers/commandTestUtils';
 import type { RequestUser } from '../server/auth/requestUser';
 import type { Firestore } from '../server/db/pgFirestore';
 
 function runCommand(db: MemoryDb, definition: Parameters<typeof runRegisteredCommand>[1]['definition'], input: unknown, ws = workspaceId, user: RequestUser = owner) {
   return runRegisteredCommand(fakeRequest(user, input), { definition, workspaceId: ws, input }, runnerDependencies(db)) as Promise<CommandExecutionOutcome>;
-}
-
-function payoutRunFixture(db: MemoryDb, ws: string, operationId: string, paymentDate?: string) {
-  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
-  db.seed('vendors/v1', { id: 'v1', workspaceId: ws, name: 'Vendor', stripeConnectAccountId: 'acct_connect_1', createdAt: '2026-12-01T00:00:00.000Z' });
-  db.seed('chartAccounts/cash-1', { id: 'cash-1', workspaceId: ws, name: 'Cash', type: 'asset', category: 'Cash', code: '1010', currency: 'USD', status: 'active', isActive: true });
-  db.seed('chartAccounts/ap-1', { id: 'ap-1', workspaceId: ws, name: 'Accounts Payable', type: 'liability', category: 'Payables', code: '2010', currency: 'USD', status: 'active', isActive: true });
-  db.seed('bills/bill-1', {
-    id: 'bill-1', workspaceId: ws, vendorId: 'v1', vendorName: 'Vendor', number: 'BIL-1', date: paymentDate || '2026-12-01', dueDate: '2027-01-01',
-    status: 'open', amountCents: 200_000, totalAmountCents: 200_000, amountPaidCents: 0, currency: 'USD',
-  });
-  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
-  const call = async (stripe: { transfers: { create: () => Promise<{ id: string }> } }, operation = operationId) => {
-    const req = {
-      user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
-      body: {
-        workspaceId: ws, cashAccountId: 'cash-1', ...(paymentDate ? { paymentDate } : {}),
-        payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: operation, allocations }],
-      },
-    } as never;
-    let status = 0;
-    let payload: Record<string, unknown> = {};
-    const res = { status(code: number) { status = code; return this; }, json(data: Record<string, unknown>) { status = status || 200; payload = data; return this; } } as never;
-    await handlePayoutRun(req, res, { db: db as never, stripe: stripe as never });
-    return { status, payload };
-  };
-  return { allocations, call };
 }
 
 test('CR6 storage: document.save refuses over the existing plan storage cap and reports 402 with a clear reason', async () => {
@@ -294,371 +259,6 @@ test('CR6 entities: workspace.create enforces owned-workspace allowance, exclude
   assert.equal(scopedDb.entries('workspaces').length, 2);
 });
 
-test('CR6 payment volume: sums current UTC month non-void payments inside the existing plan allowance', async () => {
-  const db = new MemoryDb();
-  const ws = 'ws_pay_cr6';
-  seedWorkspace(db, ws, { plan: 'free', currency: 'USD' });
-  const month = new Date().toISOString().slice(0, 7);
-  const previous = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() - 1, 10)).toISOString().slice(0, 10);
-  db.seed('payments/p1', { workspaceId: ws, status: 'posted', amountCents: 400_000, paymentDate: `${month}-10`, metadata: { stripeSessionId: 'cs_test_cr6' } });
-  db.seed('payments/p2', { workspaceId: ws, status: 'void', amountCents: 900_000, paymentDate: `${month}-11`, paymentMethod: 'vendor_payout' });
-  db.seed('payments/p3', { workspaceId: ws, status: 'failed', amountCents: 100_000, paymentDate: `${month}-12`, paymentMethod: 'vendor_payout' });
-  db.seed('payments/p4', { workspaceId: ws, status: 'posted', amountCents: 500_000, paymentDate: previous, paymentMethod: 'vendor_payout' });
-  // Ordinary accounting payments (cash, checks, manual cards) do not use the online allowance.
-  db.seed('payments/p5', { workspaceId: ws, status: 'posted', amountCents: 900_000, paymentDate: `${month}-13`, paymentMethod: 'cash' });
-  // A manual payment cannot borrow the payout method label without server provenance and a transfer reference.
-  db.seed('payments/p6', { workspaceId: ws, status: 'posted', amountCents: 900_000, paymentDate: `${month}-14`, paymentMethod: 'vendor_payout' });
-
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 400_000);
-  await assert.doesNotReject(() => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'USD' }, 600_000));
-  await assert.rejects(
-    () => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'USD' }, 600_001),
-    (err: unknown) => err instanceof PlanLimitError
-      && err.status === 402 && err.code === 'PAYMENT_VOLUME_CAPACITY_EXCEEDED'
-      && /Monthly payment volume limit reached/.test(err.message)
-      && /USD/.test(err.message),
-  );
-  await assert.doesNotReject(() => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'USD', bypassBilling: true }, 999_999_999));
-});
-
-test('CR6 payment volume: converts mixed-currency payments to the workspace currency and refuses a missing rate', async () => {
-  const db = new MemoryDb();
-  const ws = 'ws_pay_fx_cr6';
-  const month = new Date().toISOString().slice(0, 7);
-  seedWorkspace(db, ws, { plan: 'free', currency: 'USD' });
-  db.seed('payments/p_usd', { workspaceId: ws, status: 'posted', currency: 'USD', amountCents: 400_000, paymentDate: `${month}-05`, metadata: { stripeSessionId: 'cs_fx_usd' } });
-  // ¥10,000 × 0.0067 USD/JPY = $67.00 = 6,700 cents.
-  db.seed('payments/p_jpy', { workspaceId: ws, status: 'posted', currency: 'JPY', amountCents: 10_000, exchangeRate: 0.0067, paymentDate: `${month}-06`, metadata: { stripeSessionId: 'cs_fx_jpy' } });
-  // KWD 12.345 × 3.25 USD/KWD = $40.12125 → 4,012 cents (half away from zero).
-  db.seed('payments/p_kwd', { workspaceId: ws, status: 'posted', currency: 'KWD', amountCents: 12_345, exchangeRate: 3.25, paymentDate: `${month}-07`, metadata: { stripeSessionId: 'cs_fx_kwd' } });
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 410_712, 'USD 4,000.00 + USD 67.00 + USD 40.12');
-  await assert.doesNotReject(() => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'USD' }, 589_288));
-  await assert.rejects(
-    () => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'USD' }, 589_289),
-    (err: unknown) => err instanceof PlanLimitError && err.status === 402 && err.code === 'PAYMENT_VOLUME_CAPACITY_EXCEEDED' && /USD/.test(err.message),
-  );
-
-  // Missing rate: never guess 1 or today's rate; both the meter and admission refuse with a stable code.
-  db.seed('payments/p_eur', { workspaceId: ws, status: 'posted', currency: 'EUR', amountCents: 10_000, paymentDate: `${month}-08`, metadata: { stripeSessionId: 'cs_fx_eur' } });
-  await assert.rejects(
-    () => monthlyPaymentVolumeCents(db as never, ws),
-    (err: unknown) => err instanceof PaymentVolumeRateError && err.status === 409 && err.code === 'PAYMENT_VOLUME_RATE_UNAVAILABLE',
-  );
-  await assert.rejects(
-    () => reservePaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'USD' }, [{ key: 'checkout:fx', amountCents: 1_000 }]),
-    (err: unknown) => err instanceof PaymentVolumeRateError && err.code === 'PAYMENT_VOLUME_RATE_UNAVAILABLE',
-  );
-});
-
-test('CR6 payment volume: a JPY workspace converts the USD plan allowance at the month rate for admission', async () => {
-  const db = new MemoryDb();
-  const ws = 'ws_pay_jpy_cap_cr6';
-  const now = new Date('2026-12-15T12:00:00Z');
-  const month = '2026-12';
-  seedWorkspace(db, ws, { plan: 'free', currency: 'JPY' });
-  db.seed('payments/p_jpy', { workspaceId: ws, status: 'posted', currency: 'JPY', amountCents: 1_400_000, paymentDate: '2026-12-10', metadata: { stripeSessionId: 'cs_jpy' } });
-  // Free $10,000 × 150 JPY/USD = ¥1,500,000 (whole yen).
-  const lookup = async (from: string, to: string, date: string) => {
-    assert.deepEqual([from, to, date], ['USD', 'JPY', '2026-12-01']);
-    return 150;
-  };
-  await assert.doesNotReject(() => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'JPY' }, 100_000, now, month, lookup));
-  await assert.rejects(
-    () => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'JPY' }, 100_001, now, month, lookup),
-    (err: unknown) => err instanceof PlanLimitError && err.status === 402 && /1500000 JPY/.test(err.message),
-  );
-  await assert.rejects(
-    () => assertPaymentVolumeCapacity(db as never, ws, { plan: 'free', currency: 'JPY' }, 1, now, month, async () => undefined),
-    (err: unknown) => err instanceof PaymentVolumeRateError && err.code === 'PAYMENT_VOLUME_RATE_UNAVAILABLE',
-  );
-});
-
-test('CR6 payment volume: vendor payout run refuses with 402 before calling Stripe when the allowance is reached', async () => {
-  const db = new MemoryDb();
-  const ws = 'ws_payout_cr6';
-  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
-  const month = new Date().toISOString().slice(0, 7);
-  db.seed('payments/spent', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_spent', amountCents: 900_000, paymentDate: `${month}-02` });
-  const req = {
-    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
-    body: {
-      workspaceId: ws, cashAccountId: 'cash-1',
-      payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: 'op-1', allocations: [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }] }],
-    },
-  } as never;
-  let status = 0;
-  let body: Record<string, unknown> = {};
-  const res = { status(code: number) { status = code; return this; }, json(payload: Record<string, unknown>) { body = payload; return this; } } as never;
-  await handlePayoutRun(req, res, { db: db as never, stripe: {} as never });
-  assert.equal(status, 402);
-  assert.equal(body.code, 'PAYMENT_VOLUME_CAPACITY_EXCEEDED');
-  assert.match(String(body.message), /Monthly payment volume limit reached/);
-});
-
-test('CR6 payment volume: retrying a committed payout operation does not count it as new volume', async () => {
-  const db = new MemoryDb();
-  const ws = 'ws_payout_retry_cr6';
-  seedWorkspace(db, ws, { uid: owner.uid, plan: 'free', currency: 'USD' });
-  const month = new Date().toISOString().slice(0, 7);
-  const op = 'op-retry';
-  const allocations = [{ documentId: 'bill-1', documentType: 'bill', amountCents: 200_000 }];
-  db.seed('payments/spent', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_spent', amountCents: 700_000, paymentDate: `${month}-02`, currency: 'USD' });
-  db.seed('payments/p_committed', {
-    id: 'p_committed', workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, amountCents: 200_000,
-    paymentDate: `${month}-03`, currency: 'USD', referenceNumber: 'tr_existing',
-  });
-  const effectiveDate = getDateInTimezoneISO(new Date(), undefined);
-  const fp = { workspaceId: ws, uid: owner.uid, vendorId: 'v1', amountCents: 200_000, paymentDate: effectiveDate, cashAccountId: 'cash-1', allocations };
-  const key = deriveScopedOperationKey(ws, 'PAYMENT_CREATE', op);
-  db.seed(`idempotencyKeys/${key}`, {
-    id: key, workspaceId: ws, actor: owner.uid, operationType: 'PAYMENT_CREATE', status: 'success',
-    payloadHash: paymentRequestHash(fp),
-    result: { paymentId: 'p_committed', payment: { currency: 'USD' }, ledgerTransaction: { totalAmountCents: 200_000 } },
-    createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
-  });
-  const req = {
-    user: { uid: owner.uid, email: owner.email, aal: 'aal2', auth_time: Math.floor(Date.now() / 1000) },
-    body: {
-      workspaceId: ws, cashAccountId: 'cash-1',
-      payouts: [{ vendorId: 'v1', vendorName: 'Vendor', amountCents: 200_000, operationId: op, allocations }],
-    },
-  } as never;
-  let status = 0;
-  let body: Record<string, unknown> = {};
-  let transferCalls = 0;
-  const stripe = { transfers: { create: async () => { transferCalls += 1; throw new Error('must not send a second transfer'); } } };
-  const res = { status(code: number) { status = code; return this; }, json(payload: Record<string, unknown>) { status = status || 200; body = payload; return this; } } as never;
-  await handlePayoutRun(req, res, { db: db as never, stripe: stripe as never });
-  assert.equal(status, 200, JSON.stringify(body));
-  assert.equal(body.status, 'success');
-  assert.equal((body.completed as Array<unknown>).length, 1);
-  assert.equal((body.failed as Array<unknown>).length, 0);
-  assert.equal(transferCalls, 0, 'the committed transfer is replayed, not sent again');
-});
-
-test('CR6 payment volume: a confirmed failed payout transfer is not counted until its transfer reference exists', async () => {
-  const db = new MemoryDb();
-  const ws = 'ws_payout_fail_cr6';
-  const { call } = payoutRunFixture(db, ws, 'op-fail');
-  const rejected = Object.assign(new Error('Transfer rejected by processor'), { type: 'StripeInvalidRequestError', statusCode: 400 });
-  const first = await call({ transfers: { create: async () => { throw rejected; } } });
-  assert.equal(first.status, 200, JSON.stringify(first.payload));
-  assert.equal((first.payload.failed as Array<{ message: string }>)[0]?.message.includes('Transfer rejected'), true);
-  const failedStored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-  assert.equal(failedStored?.data.status, 'void', 'a confirmed Stripe refusal voids the payment');
-  assert.equal((failedStored?.data.payoutTransfer as { state?: string })?.state, 'refused', 'a confirmed Stripe 4xx is stored as refused');
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 0, 'a confirmed failed payout is not counted');
-
-  const fresh = await call({ transfers: { create: async () => ({ id: 'tr_retry_ok' }) } }, 'op-fail-new');
-  assert.equal(fresh.status, 200, JSON.stringify(fresh.payload));
-  assert.equal((fresh.payload.completed as Array<{ payoutReference: string }>)[0]?.payoutReference, 'tr_retry_ok');
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'the issued transfer is counted after a new payout');
-});
-
-test('CR6 payment volume: a confirmed failed payout retry must pass the capacity check again', async () => {
-  const db = new MemoryDb();
-  const ws = 'ws_payout_retry_cap_cr6';
-  const month = new Date().toISOString().slice(0, 7);
-  const { call } = payoutRunFixture(db, ws, 'op-retry-cap');
-  const rejected = Object.assign(new Error('Transfer rejected by processor'), { type: 'StripeInvalidRequestError', statusCode: 400 });
-  const first = await call({ transfers: { create: async () => { throw rejected; } } });
-  assert.equal(first.status, 200, JSON.stringify(first.payload));
-  assert.equal((first.payload.failed as Array<unknown>).length, 1);
-  const recorded = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-  assert.equal(recorded?.data.status, 'void');
-  assert.equal((recorded?.data.payoutTransfer as { state?: string })?.state, 'refused');
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 0, 'the confirmed failure is not counted yet');
-
-  // Other volume consumes the remaining allowance before the confirmed failure is retried.
-  db.seed('payments/other', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_other', amountCents: 900_000, paymentDate: `${month}-02` });
-  let transferCalls = 0;
-  const retry = await call({ transfers: { create: async () => { transferCalls += 1; return { id: 'tr_must_not_send' }; } } });
-  assert.equal(retry.status, 402, JSON.stringify(retry.payload));
-  assert.equal(retry.payload.code, 'PAYMENT_VOLUME_CAPACITY_EXCEEDED');
-  assert.equal(transferCalls, 0, 'the confirmed-failure retry is refused before Stripe is called');
-  const stillRecorded = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-  assert.equal(stillRecorded?.data.status, 'void');
-  assert.equal((stillRecorded?.data.payoutTransfer as { state?: string })?.state, 'refused');
-  assert.equal(Boolean(stillRecorded?.data.reference), false);
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 900_000, 'only the other volume is counted');
-
-  // Within the allowance the old operation stays voided and sends nothing; a new payout pays once.
-  db.seed('payments/other', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_other', amountCents: 100_000, paymentDate: `${month}-02` });
-  const voidedReplay = await call({ transfers: { create: async () => { transferCalls += 1; return { id: 'tr_must_not_send' }; } } });
-  assert.equal(voidedReplay.status, 200, JSON.stringify(voidedReplay.payload));
-  assert.equal((voidedReplay.payload.failed as Array<{ code?: string }>)[0]?.code, 'PAYOUT_VOIDED');
-  assert.equal(transferCalls, 0, 'the voided payout operation sends no transfer');
-  const fresh = await call({ transfers: { create: async () => { transferCalls += 1; return { id: 'tr_recovered' }; } } }, 'op-retry-cap-new');
-  assert.equal(fresh.status, 200, JSON.stringify(fresh.payload));
-  assert.equal(transferCalls, 1);
-  assert.equal((fresh.payload.completed as Array<{ payoutReference: string }>)[0]?.payoutReference, 'tr_recovered');
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 300_000, 'the new payout is counted once');
-});
-
-test('CR6 payment volume: an unknown payout outcome is counted and its retry is not refused as new volume', async () => {
-  const db = new MemoryDb();
-  const ws = 'ws_payout_unknown_cr6';
-  const month = new Date().toISOString().slice(0, 7);
-  const { call } = payoutRunFixture(db, ws, 'op-unknown');
-  const lostResponse = { transfers: { create: async () => { throw new Error('socket hang up'); } } };
-  const first = await call(lostResponse);
-  assert.equal(first.status, 200, JSON.stringify(first.payload));
-  const stored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-  assert.equal((stored?.data.payoutTransfer as { state?: string })?.state, 'sending', 'a lost processor response stays in sending');
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'an unknown outcome counts against the limit');
-
-  // Other volume consumes the remaining allowance after the unknown outcome was already counted.
-  db.seed('payments/other', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_other', amountCents: 900_000, paymentDate: `${month}-02` });
-  let transferCalls = 0;
-  const retry = await call({ transfers: { create: async () => { transferCalls += 1; return { id: 'tr_unknown_retry' }; } } });
-  assert.equal(retry.status, 200, JSON.stringify(retry.payload));
-  assert.equal(transferCalls, 1, 'the retry is allowed because the operation is already counted, not new volume');
-  assert.equal((retry.payload.completed as Array<unknown>).length, 1);
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 1_100_000, 'the retried payout is counted once, not twice');
-});
-
-for (const [label, list] of [
-  ['when the lookup fails', undefined],
-  ['when the lookup is empty', async function* () { /* no transfer listed yet */ }],
-] as const) {
-  test(`CR6 payment volume: a rejected retry keeps an unknown payout outcome counted ${label}`, async () => {
-    const db = new MemoryDb();
-    const ws = `ws_payout_unknown_reject_cr6_${list ? 'empty' : 'fail'}`;
-    const { call } = payoutRunFixture(db, ws, 'op-unknown-reject');
-    const lostResponse = { transfers: { create: async () => { throw new Error('socket hang up'); } } };
-    const first = await call(lostResponse);
-    assert.equal(first.status, 200, JSON.stringify(first.payload));
-    assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000);
-
-    const rejected = Object.assign(new Error('Transfer rejected by processor'), { type: 'StripeInvalidRequestError', statusCode: 400 });
-    const stripe = list
-      ? { transfers: { create: async () => { throw rejected; }, list: () => list() }, accounts: { retrieve: async () => ({ id: 'acct_vendor' }) } }
-      : { transfers: { create: async () => { throw rejected; } } };
-    const retry = await call(stripe as never);
-    assert.equal(retry.status, 200, JSON.stringify(retry.payload));
-    assert.equal((retry.payload.failed as Array<{ code?: string }>)[0]?.code, 'PAYOUT_UNCONFIRMED');
-    const stored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-    assert.equal(stored?.data.status, 'posted', 'the payment is not voided while the earlier attempt may be in flight');
-    assert.equal((stored?.data.payoutTransfer as { state?: string })?.state, 'sending', 'a rejected retry does not turn an unknown outcome into a confirmed failure');
-    assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'the possibly successful transfer stays counted');
-  });
-}
-
-test('CR6 payment volume: a payout whose reference write fails is counted as unknown and recovers on retry', async () => {
-  const db = new MemoryDb();
-  const ws = 'ws_payout_ref_write_cr6';
-  const { call } = payoutRunFixture(db, ws, 'op-ref-write');
-
-  const originalCollection = db.collection.bind(db);
-  let failReferenceWrite = true;
-  db.collection = ((name: string) => {
-    const collection = originalCollection(name);
-    if (name !== 'payments') return collection;
-    const originalDoc = collection.doc.bind(collection);
-    collection.doc = (id: string) => {
-      const ref = originalDoc(id);
-      const originalUpdate = ref.update.bind(ref);
-      ref.update = async (patch: Record<string, unknown>) => {
-        if (failReferenceWrite && 'reference' in patch) {
-          failReferenceWrite = false;
-          throw new Error('reference write failed');
-        }
-        return originalUpdate(patch);
-      };
-      return ref;
-    };
-    return collection;
-  }) as typeof db.collection;
-
-  try {
-    const first = await call({ transfers: { create: async () => ({ id: 'tr_issued_before_write_failed' }) } });
-    assert.equal(first.status, 200, JSON.stringify(first.payload));
-    assert.equal((first.payload.failed as Array<unknown>).length, 1);
-    const stored = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-    assert.equal((stored?.data.payoutTransfer as { state?: string })?.state, 'sending', 'a lost reference write leaves an unknown outcome');
-    assert.equal(Boolean(stored?.data.reference), false, 'the failed reference write left no reference');
-    assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'the possibly successful transfer is still counted');
-
-    const retry = await call({ transfers: { create: async () => ({ id: 'tr_issued_before_write_failed' }) } });
-    assert.equal(retry.status, 200, JSON.stringify(retry.payload));
-    assert.equal((retry.payload.completed as Array<unknown>).length, 1);
-    const recovered = db.entries('payments').find(entry => entry.data.payoutTransferMetadataVersion === 1);
-    assert.equal((recovered?.data.payoutTransfer as { state?: string })?.state, 'sent');
-    assert.equal(await monthlyPaymentVolumeCents(db as never, ws), 200_000, 'recovery does not double count the transfer');
-  } finally {
-    db.collection = originalCollection;
-  }
-});
-
-test('CR6 payment volume: checkout and payout reservations share one allowance, stay idempotent and expire', async () => {
-  const db = new MemoryDb();
-  const ws = 'ws_payment_reservation_cr6';
-  const now = new Date();
-  const month = now.toISOString().slice(0, 7);
-  const wsData = { plan: 'free', currency: 'USD', maxMonthlyPaymentVolumeCents: 1_000_000 };
-  seedWorkspace(db, ws, wsData);
-  // An expired hold is released automatically and does not consume the allowance.
-  const expiredId = paymentVolumeReservationId(ws, 'checkout:expired');
-  db.seed(`paymentVolumeReservations/${expiredId}`, {
-    id: expiredId, workspaceId: ws, month, key: 'checkout:expired', kind: 'checkout', amountCents: 900_000,
-    expiresAt: new Date(now.getTime() - 1_000).toISOString(), createdAt: new Date(now.getTime() - 60_000).toISOString(),
-  });
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws, now), 0);
-
-  const checkout = await reservePaymentVolumeCapacity(db as never, ws, wsData, [
-    { key: 'checkout:inv-1', amountCents: 600_000 },
-  ], { now, month, kind: 'checkout' });
-  assert.equal(checkout.length, 1);
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws, now), 600_000, 'the active hold counts as used volume');
-
-  // The same key and amount is an idempotent replay: it does not reserve twice.
-  await reservePaymentVolumeCapacity(db as never, ws, wsData, [
-    { key: 'checkout:inv-1', amountCents: 600_000 },
-  ], { now, month, kind: 'checkout' });
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws, now), 600_000);
-
-  // A payout spending the remaining headroom on top of the checkout hold is refused.
-  await assert.rejects(
-    () => reservePaymentVolumeCapacity(db as never, ws, wsData, [
-      { key: 'payout:op-1', amountCents: 500_000 },
-    ], { now, month, kind: 'payout' }),
-    (err: unknown) => err instanceof PlanLimitError && err.status === 402 && err.code === 'PAYMENT_VOLUME_CAPACITY_EXCEEDED',
-  );
-  await releasePaymentVolumeReservation(db as never, checkout[0].id);
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws, now), 0, 'releasing the hold gives the headroom back');
-  await assert.doesNotReject(() => reservePaymentVolumeCapacity(db as never, ws, wsData, [
-    { key: 'payout:op-1', amountCents: 500_000 },
-  ], { now, month, kind: 'payout' }));
-});
-
-test('CR6 payment volume: payout admission uses the accounting month of the chosen payment date', async () => {
-  const now = new Date();
-  const currentMonth = now.toISOString().slice(0, 7);
-  const previousDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15));
-  const previousDate = previousDay.toISOString().slice(0, 10);
-  const previousMonth = previousDate.slice(0, 7);
-
-  // Current-month volume is at the cap, but a payout dated in the previous open month fits that month.
-  const db = new MemoryDb();
-  const ws = 'ws_payout_month_cr6';
-  const { call } = payoutRunFixture(db, ws, 'op-prev-month', previousDate);
-  db.seed('payments/current_spent', { workspaceId: ws, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_current', amountCents: 900_000, paymentDate: `${currentMonth}-02` });
-  const allowed = await call({ transfers: { create: async () => ({ id: 'tr_prev_month' }) } });
-  assert.equal(allowed.status, 200, JSON.stringify(allowed.payload));
-  assert.equal((allowed.payload.completed as Array<unknown>).length, 1);
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws, now, currentMonth), 900_000, 'current month unchanged');
-  assert.equal(await monthlyPaymentVolumeCents(db as never, ws, now, previousMonth), 200_000, 'accounted in the payment date month');
-
-  // Previous-month volume is at the cap: the same chosen date is refused by admission.
-  const blockedDb = new MemoryDb();
-  const blockedWs = 'ws_payout_month_blocked_cr6';
-  const blocked = payoutRunFixture(blockedDb, blockedWs, 'op-prev-month-blocked', previousDate);
-  blockedDb.seed('payments/prev_spent', { workspaceId: blockedWs, status: 'posted', payoutTransferMetadataVersion: 1, reference: 'tr_prev_spent', amountCents: 900_000, paymentDate: `${previousMonth}-02` });
-  const refused = await blocked.call({ transfers: { create: async () => ({ id: 'tr_must_not_send' }) } });
-  assert.equal(refused.status, 402, JSON.stringify(refused.payload));
-  assert.equal(refused.payload.code, 'PAYMENT_VOLUME_CAPACITY_EXCEEDED');
-});
-
 test('CR6 emails: the final plan allowances are 50/500/2,500/10,000 and the monthly send log is enforced', async () => {
   assert.deepEqual(PLANS.map(p => p.limits.emailsPerMonth), [50, 500, 2500, 10000]);
   const db = new MemoryDb();
@@ -683,6 +283,29 @@ test('CR6 emails: the final plan allowances are 50/500/2,500/10,000 and the mont
   for (let i = 0; i < 50; i++) bypass.seed(`emailEvents/sent-${i}`, { workspaceId: bypassWs, event: 'sent', timestamp: `${month}-01T00:00:00.000Z` });
   const bypassData = (await bypass.collection('workspaces').doc(bypassWs).get()).data() || {};
   await assert.doesNotReject(() => assertEmailAllowance(bypass as never, bypassWs, bypassData));
+});
+
+test('CR6 emails: an immediate notice email counts against the workspace allowance and stops at the cap', async () => {
+  const db = new MemoryDb();
+  const ws = 'ws_notice_email';
+  seedWorkspace(db, ws, { plan: 'free', uid: owner.uid, members: [owner.uid] });
+  const month = new Date().toISOString().slice(0, 7);
+  for (let i = 0; i < 49; i++) db.seed(`emailEvents/sent-${i}`, { workspaceId: ws, event: 'sent', timestamp: `${month}-01T00:00:00.000Z` });
+  const wsData = (await db.collection('workspaces').doc(ws).get()).data() || {};
+  let mailed = 0;
+  setMailTransportForTests(async () => { mailed += 1; return { delivered: true, provider: 'test', messageId: `m${mailed}` }; });
+  try {
+    const notice = { workspaceId: ws, workspace: wsData, workspaceName: 'Notice Co', title: 'Invoice overdue', message: 'Please pay' };
+    const recipients = [{ uid: owner.uid, user: { email: 'owner@example.test', notificationEmail: 'immediate' } }];
+    assert.equal(await emailNoticeNow(db as never, recipients, notice), 1);
+    const logged = db.entries('emailEvents').filter(entry => entry.data.event === 'sent' && entry.data.workspaceId === ws);
+    assert.equal(logged.length, 50, 'the delivered notice was logged as a sent email');
+    assert.equal(logged.some(entry => entry.data.kind === 'notice'), true);
+    assert.equal(await emailNoticeNow(db as never, recipients, notice), 0, 'the cap refuses the next notice email');
+    assert.equal(mailed, 1, 'no provider call after the cap');
+  } finally {
+    setMailTransportForTests(null);
+  }
 });
 
 test('CR6 storage helper refuses direct over-cap writes inside a transaction with a clear message', async () => {
@@ -836,9 +459,87 @@ describe('CR6 entities enforced against real PostgreSQL', { skip: !databaseUrl &
       await assertStorageCapacity(tx as never, db as never, wsStorage, { plan: 'free', currency: 'USD', maxStorageMb: 1 }, addedBytes);
     });
     await assert.doesNotReject(() => fits(8_565), '1,040,011 + 8,565 = 1,048,576 bytes (exactly 1 MB)');
+    const cached = await Promise.all(['b64', 'url', 'pct'].map(suffix => db.collection('documents').doc(`${wsStorage}_${suffix}`).get()));
+    assert.deepEqual(cached.map(doc => doc.data()?.storageBytes), [700_000, 340_000, 11], 'legacy file rows were measured once and cached');
     await assert.rejects(
       () => fits(8_566),
       (err: unknown) => err instanceof PlanLimitError && err.code === 'STORAGE_CAPACITY_EXCEEDED' && /1\.000001\/1 MB|1\/1 MB/.test(err.message),
     );
+  });
+
+  it('counts sent emails for the current month in SQL without loading email rows', async () => {
+    const emailUid = crypto.randomUUID();
+    const emailWs = `ws_cr6_pg_email_${tag}`;
+    await db.collection('workspaces').doc(emailWs).set({
+      id: emailWs, uid: emailUid, name: 'Email', currency: 'USD', plan: 'free', maxStorageMb: 1,
+      createdAt: new Date().toISOString(),
+    });
+    const month = new Date().toISOString().slice(0, 7);
+    for (let i = 0; i < 3; i++) await db.collection('emailEvents').doc(`${emailWs}_m${i}`).set({ workspaceId: emailWs, event: 'sent', timestamp: `${month}-02T00:00:00.000Z` });
+    await db.collection('emailEvents').doc(`${emailWs}_old`).set({ workspaceId: emailWs, event: 'sent', timestamp: '2020-01-02T00:00:00.000Z' });
+    await db.collection('emailEvents').doc(`${emailWs}_failed`).set({ workspaceId: emailWs, event: 'failed', timestamp: `${month}-02T00:00:00.000Z` });
+    const wsData = (await db.collection('workspaces').doc(emailWs).get()).data() || {};
+    await assertEmailAllowance(db, emailWs, wsData);
+    for (let i = 3; i < 50; i++) await db.collection('emailEvents').doc(`${emailWs}_m${i}`).set({ workspaceId: emailWs, event: 'sent', timestamp: `${month}-02T00:00:00.000Z` });
+    await assert.rejects(
+      () => assertEmailAllowance(db, emailWs, wsData),
+      (err: unknown) => err instanceof PlanLimitError && err.code === 'EMAIL_CAPACITY_EXCEEDED' && /50\/50/.test(err.message),
+    );
+    await db.pool.query('delete from public."workspaces" where id = $1', [emailWs]);
+    await db.pool.query('delete from public."emailEvents" where id like $1', [`${emailWs}_%`]);
+  });
+
+  it('lets only one of two concurrent firm-client provisions through for the last free client, persisted as one created and one refused', async () => {
+    const sellerUid = crypto.randomUUID();
+    const sellerWs = `ws_cr6_pg_seller_${tag}`;
+    await db.collection('workspaces').doc(sellerWs).set({
+      id: sellerWs, uid: sellerUid, name: 'Practice', currency: 'USD', plan: 'free', createdAt: new Date().toISOString(),
+    });
+    const sellerKey: RequestUser = { ...userFor(sellerUid), developerWorkspaceId: sellerWs, usedApiKeyId: 'lf_id_ws_seller_pg_0123456789abcdef' };
+    const provision = (name: string) => runCommand(db as unknown as MemoryDb, sellerProvisionClientCommand, { name, currency: 'USD' }, sellerWs, sellerKey);
+    const [first, second] = await Promise.all([provision('Client A'), provision('Client B')]);
+    const outcomes = [first, second];
+    assert.equal(outcomes.filter(outcome => outcome.ok).length, 1, `exactly one concurrent provision succeeds: ${JSON.stringify(outcomes)}`);
+    const refused = outcomes.find(outcome => !outcome.ok);
+    if (refused && !refused.ok) {
+      assert.equal(refused.status, 402);
+      assert.equal(refused.code, 'FIRM_CLIENT_CAPACITY_EXCEEDED');
+    }
+    const clients = await db.pool.query<{ n: number }>(
+      `select count(*)::int as n from public."workspaces" where data->'provisionedBySeller'->>'sellerWorkspaceId' = $1`,
+      [sellerWs],
+    );
+    assert.equal(Number(clients.rows[0]?.n || 0), 1, 'only the winning client book is persisted');
+    await db.pool.query(`delete from public."workspaces" where data->'provisionedBySeller'->>'sellerWorkspaceId' = $1 or id = $2`, [sellerWs, sellerWs]);
+    await db.pool.query(`delete from public."auditLogs" where data->>'uid' = $1`, [sellerUid]);
+  });
+
+  it('lets only one of two concurrent storage writes through for the last free byte and persists only the winner', async () => {
+    const storageWs = `ws_cr6_pg_slot_${tag}`;
+    const storageWsUid = crypto.randomUUID();
+    await db.collection('workspaces').doc(storageWs).set({
+      id: storageWs, uid: storageWsUid, name: 'Storage Slot', currency: 'USD', plan: 'free', maxStorageMb: 1, createdAt: new Date().toISOString(),
+    });
+    await db.collection('documents').doc(`${storageWs}_existing`).set({
+      id: `${storageWs}_existing`, workspaceId: storageWs, name: 'existing.pdf', fileUrl: 'https://files.example.test/existing.pdf', sizeBytes: 700_000,
+    });
+    const wsData = (await db.collection('workspaces').doc(storageWs).get()).data() || {};
+    const add = (suffix: string) => db.runTransaction(async tx => {
+      await assertStorageCapacity(tx as never, db as never, storageWs, wsData, 200_000);
+      const ref = db.collection('documents').doc(`${storageWs}_${suffix}`);
+      tx.set(ref, { id: `${storageWs}_${suffix}`, workspaceId: storageWs, name: `${suffix}.pdf`, fileUrl: `https://files.example.test/${suffix}.pdf`, sizeBytes: 200_000, storageBytes: 200_000 });
+    });
+    const outcomes = await Promise.allSettled([add('a'), add('b')]);
+    assert.equal(outcomes.filter(outcome => outcome.status === 'fulfilled').length, 1, `exactly one concurrent write fits: ${JSON.stringify(outcomes)}`);
+    const failure = outcomes.find(outcome => outcome.status === 'rejected') as PromiseRejectedResult | undefined;
+    assert.ok(failure && failure.reason instanceof PlanLimitError && failure.reason.code === 'STORAGE_CAPACITY_EXCEEDED');
+    const rows = await db.pool.query<{ n: number }>(
+      `select count(*)::int as n from public."documents" where workspace_id = $1`,
+      [storageWs],
+    );
+    assert.equal(Number(rows.rows[0]?.n || 0), 2, 'the existing row and only the winning write are persisted');
+    await db.pool.query('delete from public."documents" where workspace_id = $1', [storageWs]);
+    await db.pool.query('delete from public."workspaces" where id = $1', [storageWs]);
+    await db.pool.query(`delete from public."auditLogs" where data->>'uid' = $1`, [storageWsUid]);
   });
 });

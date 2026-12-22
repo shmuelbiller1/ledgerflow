@@ -269,19 +269,19 @@ the owner.
   counts and the same effective-plan/grant answer (`src/server/services/planLimitEnforcement.ts`):
   storage on `document.save`, email-receipt attachment and vendor portal upload; firm clients on
   `seller.provisionclient`; owned entities on `workspace.create` and `workspace.apicreate`; monthly
-  payment volume on public invoice checkout and vendor payout runs; monthly outbound document/reminder
-  emails against `limits.emailsPerMonth` (50/500/2,500/10,000). Refusals are HTTP 402 with stable
-  codes (`STORAGE_CAPACITY_EXCEEDED`, `FIRM_CLIENT_CAPACITY_EXCEEDED`, `ENTITY_CAPACITY_EXCEEDED`,
-  `PAYMENT_VOLUME_CAPACITY_EXCEEDED`, `EMAIL_CAPACITY_EXCEEDED`) and a plain-language reason;
-  covering grants/legacy bypass still waive the gates. No plan price or add-on was changed.
-- **CR6 storage aggregate:** live PostgreSQL sums stored file bytes in SQL (`Transaction.readRows`)
-  without loading file bodies; only non-base64 data URIs are read by ID for exact decoded bytes.
-  Memory/sandbox transactions keep the row walk.
-- **CR6 multi-currency payment volume:** the cap currency is the workspace currency (USD when unset);
-  the USD plan allowance converts at the first day of the accounting month and each payment uses its
-  recorded exchange rate. Missing rates refuse 409 `PAYMENT_VOLUME_RATE_UNAVAILABLE` rather than
-  guessing. A confirmed failed payout is excluded from usage, but its retry reserves again and passes
-  the capacity check before Stripe; unknown outcomes stay counted and recoverable until reconciled.
+  outbound emails against `limits.emailsPerMonth` (50/500/2,500/10,000), including document/reminder
+  emails, immediate notice emails, the daily notice digest and scheduled report emails. Refusals are
+  HTTP 402 with stable codes (`STORAGE_CAPACITY_EXCEEDED`, `FIRM_CLIENT_CAPACITY_EXCEEDED`,
+  `ENTITY_CAPACITY_EXCEEDED`, `EMAIL_CAPACITY_EXCEEDED`) and a plain-language reason; covering
+  grants/legacy bypass still waive the gates. Payment-volume enforcement moved with its migration to
+  draft PR #1549; this PR does not ship that policy. No plan price or add-on was changed.
+- **CR6 storage aggregate:** every file writer stores the measured exact size as `storageBytes`;
+  live PostgreSQL sums that cached number in SQL without loading file bodies. Legacy rows without
+  the cache are measured once and written back in the same transaction. Memory/sandbox transactions
+  use the same cache with a row walk.
+- **CR6 email allowance:** `assertEmailAllowance` counts sent events with SQL `count(*)` on live
+  PostgreSQL (row walk only on MemoryDb/sandbox). Document emails, immediate notices, daily digests
+  and scheduled reports all check and log against the same workspace monthly allowance.
 - **CR6/CR9 usage consistency:** `workspaceUsage` counts entities and firm clients with the same owned,
   seller-provisioned and non-deleted rules as enforcement, and the rental-unit compatibility field is
   gone. Trade-neutral guard test added for posting/permission/limit/price code (ANY-6).

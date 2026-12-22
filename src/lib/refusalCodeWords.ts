@@ -12,8 +12,7 @@ registerAreaText('he', refusals.name, refusalsHebrew);
 type CapacityRefusalId =
   | 'entityCapacityExceeded'
   | 'firmClientCapacityExceeded'
-  | 'storageCapacityExceeded'
-  | 'paymentVolumeCapacityExceeded';
+  | 'storageCapacityExceeded';
 
 function capacityRefusal(id: CapacityRefusalId, keepsServerWords = false): RefusalEntry {
   return {
@@ -129,7 +128,6 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   ENTITY_CAPACITY_EXCEEDED: capacityRefusal('entityCapacityExceeded'),
   FIRM_CLIENT_CAPACITY_EXCEEDED: capacityRefusal('firmClientCapacityExceeded'),
   STORAGE_CAPACITY_EXCEEDED: capacityRefusal('storageCapacityExceeded'),
-  PAYMENT_VOLUME_CAPACITY_EXCEEDED: capacityRefusal('paymentVolumeCapacityExceeded', true),
   CONNECTION_IDENTITY_MISMATCH: {
     en: { title: 'This connection belongs to another account', remedy: 'Reconnect it from the account that set it up.' },
     he: { title: 'החיבור שייך לחשבון אחר', remedy: 'יש לחבר אותו מחדש מהחשבון שהגדיר אותו.' } },

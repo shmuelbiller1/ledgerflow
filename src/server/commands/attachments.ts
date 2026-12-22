@@ -102,11 +102,13 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     if (!id) {
       // CR6: the plan storage cap is checked inside this transaction before the file row is kept.
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
-      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, storedFileBytes(fields), 0);
+      const measuredBytes = storedFileBytes(fields);
+      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, measuredBytes, 0);
       const ref = ctx.db.collection('documents').doc();
       const rowId = (ref as unknown as { id: string }).id;
       tx.set(ref, {
         ...fields,
+        storageBytes: measuredBytes,
         ...(ocrText !== undefined ? { metadata: { ocrText } } : {}),
         id: rowId,
         uid: ctx.actor,
@@ -151,7 +153,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
     const keepPatch = linksIt && existing.deleteAfter != null ? { deleteAfter: null } : {};
     const replacesFile = typeof fields.fileUrl === 'string' && fields.fileUrl !== existing.fileUrl;
     const resizesFile = fields.sizeBytes !== undefined && fields.sizeBytes !== existing.sizeBytes;
-    let sizePatch: { sizeBytes?: number } = {};
+    let sizePatch: { sizeBytes?: number; storageBytes?: number } = {};
     if (replacesFile || resizesFile) {
       // When the file is replaced or its recorded size changes, the saved row's size must match the
       // resulting file, not keep a stale larger sizeBytes that would later block unrelated uploads.
@@ -161,7 +163,7 @@ export const documentSaveCommand: CommandDefinition<typeof documentSaveInput, Do
       const nextBytes = storedFileBytes(nextFile);
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
       await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, nextBytes, storedFileBytes(existing));
-      sizePatch = { sizeBytes: nextBytes };
+      sizePatch = { sizeBytes: nextBytes, storageBytes: nextBytes };
     }
     tx.update(ref, { ...fields, ...sizePatch, ...metadataPatch, ...keepPatch, updatedAt: now });
     return { id, created: false };

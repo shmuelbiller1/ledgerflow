@@ -435,9 +435,10 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
     }, input.postingDay);
   },
   async handler(ctx, tx, input) {
+    const receiptBytes = input.emailReceipt ? storedFileBytes(input.emailReceipt as unknown as Record<string, unknown>) : 0;
     if (input.emailReceipt) {
       const wsData = (await tx.get(ctx.db.collection('workspaces').doc(ctx.workspaceId))).data() as Record<string, unknown> | undefined;
-      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, storedFileBytes(input.emailReceipt as unknown as Record<string, unknown>), 0);
+      await assertStorageCapacity(tx, ctx.db, ctx.workspaceId, wsData || {}, receiptBytes, 0);
     }
     const result = await commitPrepared(ctx, tx);
     if (input.emailReceipt) {
@@ -445,7 +446,7 @@ export const billCreateCommand: typeof ordinaryBillCreate = {
       const id = `${result.documentId}-receipt`;
       const now = new Date().toISOString();
       tx.create(ctx.db.collection('documents').doc(id), {
-        ...receipt, id, uid: ctx.actor, workspaceId: ctx.workspaceId,
+        ...receipt, storageBytes: receiptBytes, id, uid: ctx.actor, workspaceId: ctx.workspaceId,
         source: 'email-inbox', tags: ['Receipt', 'Email Inbox'],
         linkedCollection: 'bills', linkedId: result.documentId,
         metadata: { ...(ocrText ? { ocrText } : {}), ...(messageId ? { emailMessageId: messageId } : {}) },

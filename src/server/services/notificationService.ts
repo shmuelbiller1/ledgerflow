@@ -83,7 +83,7 @@ export async function notify(db: Firestore, input: NotifyInput): Promise<number>
     // S-18: those who chose an email for each notice get one (a notice told before is not emailed again)
     if (told.length) {
       const users = new Map(profiles.map((p, i) => [everyone[i], p.data() as Record<string, unknown> | undefined]));
-      await emailNoticeNow(told.map(uid => ({ uid, user: users.get(uid) })), { workspaceName: String(workspace.name || ''), title: input.title, message: input.message });
+      await emailNoticeNow(db, told.map(uid => ({ uid, user: users.get(uid) })), { workspaceId: input.workspaceId, workspace: workspace as Record<string, unknown>, workspaceName: String(workspace.name || ''), title: input.title, message: input.message });
     }
     return sent;
   } catch (err) {
