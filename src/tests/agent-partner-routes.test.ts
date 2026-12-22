@@ -729,24 +729,32 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   });
 
   test('a recent proposal claim answers retryable 409 and a stale claim is taken over', async () => {
-    const evidence = await api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, {
+    await restartServer();
+    const { res, verifier } = await consent('claim-app');
+    assert.equal(res.status, 201, res.text);
+    const body = res.json as { grant: { id: string }; authorizationCode: string };
+    const exchanged = await exchange(body.grant.id, body.authorizationCode, verifier, 'claim-app');
+    assert.equal(exchanged.status, 200, exchanged.text);
+    const token = (exchanged.json as { access_token: string }).access_token;
+    const evidence = await api(base, 'POST', '/api/v1/agent/v1/evidence', token, {
       ...evidenceBody, sourceRef: { externalId: 'inv-claim-1', version: '1' }, invoiceNumber: 'claim-1', amountCents: 5100,
     }, { 'Idempotency-Key': 'evidence-key-claim-1' });
     assert.equal(evidence.status, 201, evidence.text);
     const evidenceId = (evidence.json as { evidenceId: string }).evidenceId;
     const claim = { evidenceId, accountId: `${ws}_exp` };
     await db.collection('agentEvidence').doc(evidenceId).update({ proposalClaim: { id: 'other-request', at: new Date().toISOString() } });
-    const busy = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, claim, { 'Idempotency-Key': 'proposal-claim-key-1' });
+    const busy = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', token, claim, { 'Idempotency-Key': 'proposal-claim-key-1' });
     assert.equal(busy.status, 409, busy.text);
     assert.equal(errorCode(busy), 'PROPOSAL_IN_PROGRESS');
     assert.equal((busy.json as { retryable?: boolean }).retryable, true);
     await db.collection('agentEvidence').doc(evidenceId).update({ proposalClaim: { id: 'old-request', at: new Date(Date.now() - 120_000).toISOString() } });
-    const taken = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, claim, { 'Idempotency-Key': 'proposal-claim-key-2' });
+    const taken = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', token, claim, { 'Idempotency-Key': 'proposal-claim-key-2' });
     assert.equal(taken.status, 201, taken.text);
     assert.equal((taken.json as { created?: boolean }).created, true);
   });
 
   test('eight concurrent proposals on different evidence records fit a five-connection pool', async () => {
+    await restartServer();
     const { res, verifier } = await consent('pool-limit-app');
     assert.equal(res.status, 201, res.text);
     const body = res.json as { grant: { id: string }; authorizationCode: string };
