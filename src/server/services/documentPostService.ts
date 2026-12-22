@@ -23,6 +23,7 @@ import { claimOf, decisionProblem } from '../../lib/expenseClaims';
 import { BulkRefusal, commitLedgerBulk, readLegacyBulkReplay, type BeforeWrite, type LedgerBulkPreflight } from './ledgerBulkCommit';
 import { requestPayloadHash } from '../utils/idempotency';
 import { enforceCreditLimit } from './creditLimitGuard';
+import { refuseSecondBillFromFile, UNPOSTED_DOCUMENT_STATUSES } from './billSourceGuard';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { budgetWarningsFor, type BudgetWarning } from './budgetGuard';
 import { canonicalJson } from '../../lib/auditHashChain';
@@ -113,7 +114,6 @@ const SERVER_MANAGED_DOCUMENT_FIELDS = [
   'appliedTo',
 ] as const;
 
-const UNPOSTED_DOCUMENT_STATUSES = new Set(['draft', 'void', 'cancelled', 'rejected']);
 const PAYMENT_MANAGED_STATUSES = new Set(['paid', 'partially_paid']);
 
 /** Payment records, not document saves, own both the paid total and payment-derived status. */
@@ -526,6 +526,11 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     assertDocumentMutationAllowed(collection, guardAction, state.existingEntity, sanitizedData);
     assertClaimDecision(collection, guardAction, state.existingEntity, sanitizedData, state.workspace, user.uid);
     await checkConsignmentSettlement(t, state.existingEntity);
+    const wasIssued = Boolean(state.existingEntity) && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity?.status));
+    if (collection === 'bills' && action !== 'delete' && !wasIssued) {
+      const next = { ...state.existingEntity, ...sanitizedData, id: docId, workspaceId };
+      if (!UNPOSTED_DOCUMENT_STATUSES.has(String((next as Record<string, unknown>).status))) await refuseSecondBillFromFile(db, t, next, state.workspace);
+    }
     // Preserve the same invariant when the parent changes, including unapplied issued credits.
     if (collection === 'invoices' && state.existingEntity) {
       const linked = await t.get(db.collection('creditNotes').where('workspaceId', '==', workspaceId).where('invoiceId', '==', docId));

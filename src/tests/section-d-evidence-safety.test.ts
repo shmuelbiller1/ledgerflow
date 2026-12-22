@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { looksLikeSameBill } from '../lib/duplicateBills';
 import { Firestore } from '../server/db/firestore';
+import { postDocument } from '../server/services/documentPostService';
 import { drainBackgroundJobs, getAgentRun, startEvidenceIntakeRun } from '../server/services/agentRuns';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -95,6 +96,60 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
     assert.match(first.note ?? '', /Looks like bill LA-1, already in the books/);
     assert.equal(second.note, undefined);
     assert.equal((await billsNumbered('LA-1')).length, 2, 'nothing is merged or removed');
+  });
+
+  describe('one file cannot be issued as two bills', () => {
+    const issue = (id: string) => postDocument(db, { uid: owner, email: `${owner}@example.test` } as never, { collection: 'bills', docId: id, workspaceId: ws, action: 'update', data: { status: 'pending' }, idempotencyKey: crypto.randomUUID() } as never);
+    const statusOf = async (id: string) => (await db.doc(`bills/${id}`).get()).data()?.status;
+    /** A bill Flo prepared from a file, and one a person typed and linked to the same file afterwards. */
+    const pair = async (name: string, typed: Record<string, unknown> = {}) => {
+      const file = await addFile(name, `Vendor: ${name} Co\nInvoice #${name}-1\nDate: 2026-12-10\nTotal: $70.00`);
+      await start([file]);
+      await work();
+      const [prepared] = await billsNumbered(`${name}-1`);
+      assert.ok(prepared, 'the bill was prepared');
+      const hand = await addBill(`${name}_hand`, { vendorName: 'Typed Co', number: 'my own', date: '2026-12-10', amountCents: 7_000, currency: 'USD', expenseAccountId: `${ws}_exp`, ...typed });
+      await db.doc(`documents/${file}`).update({ linkedCollection: 'bills', linkedId: hand });
+      return { file, prepared, hand };
+    };
+    const refused = (error: { status?: number; body?: { error?: string } }) => error.status === 409 && /already in the books as bill/.test(JSON.stringify(error.body));
+
+    it('the prepared bill is refused once the typed one is issued', async () => {
+      const { prepared, hand } = await pair('ONE');
+      await issue(hand);
+      await assert.rejects(issue(prepared), refused);
+      assert.equal(await statusOf(prepared), 'draft');
+    });
+    it('the typed bill is refused once the prepared one is issued, and goes through after its file is unlinked', async () => {
+      const { file, prepared, hand } = await pair('TWO');
+      await issue(prepared);
+      await assert.rejects(issue(hand), refused);
+      await db.doc(`documents/${file}`).update({ linkedCollection: null, linkedId: null });
+      await issue(hand);
+      assert.equal(await statusOf(hand), 'pending');
+    });
+    it('issued at the same moment, only one of them succeeds', async () => {
+      const { prepared, hand } = await pair('SAME');
+      const results = await Promise.allSettled([issue(prepared), issue(hand)]);
+      assert.deepEqual(results.map(result => result.status).sort(), ['fulfilled', 'rejected']);
+      assert.deepEqual([await statusOf(prepared), await statusOf(hand)].sort(), ['draft', 'pending']);
+    });
+    it('a different bill from the same file, or one whose twin was voided, is issued', async () => {
+      const other = await pair('OTHER', { amountCents: 1_500 });
+      await issue(other.prepared);
+      await issue(other.hand);
+      const voided = await pair('VOIDED');
+      await db.doc(`bills/${voided.hand}`).update({ status: 'void' });
+      await issue(voided.prepared);
+      assert.equal(await statusOf(voided.prepared), 'pending');
+    });
+    it('a bill that was already issued can still be edited', async () => {
+      const { prepared, hand } = await pair('EDIT');
+      await issue(hand);
+      await db.doc(`bills/${prepared}`).update({ status: 'pending' });
+      await postDocument(db, { uid: owner, email: `${owner}@example.test` } as never, { collection: 'bills', docId: hand, workspaceId: ws, action: 'update', data: { dueDate: '2027-01-15' }, idempotencyKey: crypto.randomUUID() } as never);
+      assert.equal((await db.doc(`bills/${hand}`).get()).data()?.dueDate, '2027-01-15');
+    });
   });
 
   it('a person removed from the books during a run: what is done stays, and the rest writes nothing', async () => {

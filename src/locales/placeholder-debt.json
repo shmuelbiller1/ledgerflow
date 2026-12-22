@@ -1,7 +1,32 @@
 {
-  "reports-more/r.still-owed-one": "Hebrew writes the singular out (`מסמך אחד`) instead of the count: English `({n} document, …)` keeps a place the Hebrew drops. A wording fix, not a move — I18N-2 changes no words, so the row moved as it is and this is listed for a person.",
-  "reports-more2/r.n-row": "Same shape: English `{n} row`, Hebrew `שורה אחת` — the count is written as words rather than a place, so a list of five is described in the singular. Wording fix, listed.",
-  "reports-more2/r.n-change": "Same shape: English `{n} change`, Hebrew `שינוי אחד`. Wording fix, listed.",
-  "reports-more3/r.0-item-1-could-not-be-valued-the-reason-is-on-it": "The `{1}` place is English's plural suffix (`item{1}`); Hebrew pluralises in the word itself (`פריטים`) and deliberately has no place for it. The number `{0}` is kept.",
-  "reports-more3/r.0-item-1-negative-stock-valued-at-zero": "The `{1}` place is English's plural suffix; Hebrew pluralises in the word itself and has no place for it. The number `{0}` is kept."
+  "reports-more/r.still-owed-one": {
+    "missing": [
+      "n"
+    ],
+    "why": "Hebrew writes the singular out (`מסמך אחד`) instead of the count: English `({n} document, …)` keeps a place the Hebrew drops. A wording fix, not a move — I18N-2 changes no words, so the row moved as it is and this is listed for a person."
+  },
+  "reports-more2/r.n-row": {
+    "missing": [
+      "n"
+    ],
+    "why": "Same shape: English `{n} row`, Hebrew `שורה אחת` — the count is written as words rather than a place, so a list of five is described in the singular. Wording fix, listed."
+  },
+  "reports-more2/r.n-change": {
+    "missing": [
+      "n"
+    ],
+    "why": "Same shape: English `{n} change`, Hebrew `שינוי אחד`. Wording fix, listed."
+  },
+  "reports-more3/r.0-item-1-could-not-be-valued-the-reason-is-on-it": {
+    "missing": [
+      "1"
+    ],
+    "why": "The `{1}` place is English's plural suffix (`item{1}`); Hebrew pluralises in the word itself (`פריטים`) and deliberately has no place for it. The number `{0}` is kept."
+  },
+  "reports-more3/r.0-item-1-negative-stock-valued-at-zero": {
+    "missing": [
+      "1"
+    ],
+    "why": "The `{1}` place is English's plural suffix; Hebrew pluralises in the word itself and has no place for it. The number `{0}` is kept."
+  }
 }

@@ -11,6 +11,7 @@ import {
   languageDirs,
   parseCsv,
   placeholderNames,
+  readPlaceholderDebt,
   readAreaFile,
   readTable,
   toCsv,
@@ -77,9 +78,8 @@ describe('the text table on disk', () => {
     // place for English's plural suffix. Fixing that is a wording change, which a move may not make, so
     // each is written down here; the file may only shrink, and an entry that is no longer a mismatch
     // fails this test just like a new one would.
-    const debt: Record<string, string> = JSON.parse(
-      fs.readFileSync(path.join(root, 'src/locales/placeholder-debt.json'), 'utf8')
-    );
+    // Each names exactly which places are gone, so a row listed for one cannot quietly lose another.
+    const debt = readPlaceholderDebt(root);
     const seen = new Set<string>();
     for (const row of table.rows) {
       assert.ok(row.cells.en.trim() !== '', `en has no text for ${row.area}/${row.id}`);
@@ -92,7 +92,10 @@ describe('the text table on disk', () => {
         const key = `${row.area}/${row.id}`;
         if (same) continue;
         assert.ok(debt[key], `${language} needs the same places as English in ${key} (or a line in src/locales/placeholder-debt.json that says why not)`);
-        assert.ok(debt[key].trim().length > 20, `the reason for ${key} must say what is wrong`);
+        const found = placeholderNames(value);
+        assert.deepEqual(found.filter(name => !expected.includes(name)), [], `${language} has a place in ${key} that English never fills in`);
+        assert.deepEqual(expected.filter(name => !found.includes(name)), [...debt[key].missing].sort(), `${language} drops other places in ${key} than the ones written down`);
+        assert.ok(debt[key].why.trim().length > 20, `the reason for ${key} must say what is wrong`);
         seen.add(key);
       }
     }
