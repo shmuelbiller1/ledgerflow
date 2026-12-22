@@ -174,6 +174,17 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     assert.equal((again.body.data as { totalCents: number }).totalCents, 7500);
   });
 
+  test('a payment whose entry an admin reversed from the journal holds nothing to deposit', async () => {
+    const { createPaymentAtomic } = await import('../server/services/paymentService');
+    await db.collection('invoices').doc(id('adm')).set({ workspaceId: ws, customerId: 'c1', amountCents: 2000, status: 'sent', dueDate: '2026-07-01' });
+    const pay = await createPaymentAtomic(db, { workspaceId: ws, uid: 'owner-1', paymentDate: '2026-06-10', amountCents: 2000, customerId: 'c1', entityName: 'Acme',
+      cashAccountId: id('udf'), allocations: [{ documentId: id('adm'), documentType: 'invoice', amountCents: 2000 }] });
+    // what that reversal leaves: the entry marked as reversed, and a mirror that does not name the payment
+    await db.pool.query(`update public."transactions" set data = data || '{"reversalEventId":"rev-by-admin"}'::jsonb where workspace_id = $1 and data->'metadata'->>'paymentId' = $2`, [ws, pay.paymentId]);
+    const res = await deposit('owner-1', { paymentIds: [pay.paymentId] });
+    assert.equal(res.status, 409, JSON.stringify(res.body));
+  });
+
   test('a payment can be deposited only once', async () => {
     assert.equal((await deposit('owner-1', { paymentIds: [paymentIds[0]] })).status, 409);
   });
