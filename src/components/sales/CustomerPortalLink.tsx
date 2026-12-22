@@ -38,13 +38,14 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
   const current = read?.scope === scope ? read : null;
   const token = current && 'token' in current ? current.token : '';
   const readError = current && 'error' in current ? current.error : '';
+  // each read and each change takes a number: an answer is kept only if nothing was started after it
+  const latest = useRef(0);
   useEffect(() => {
     if (!workspaceId || !uid || !canShare) return;
-    let stale = false;
+    const mine = ++latest.current;
     runCommand<{ token?: string; worldId?: string }>({ path: linkPath(workspaceId, customer.id), method: 'GET' })
-      .then(data => { if (!stale) setRead({ scope, token: data?.token || '', worldId: data?.worldId }); })
-      .catch(err => { if (!stale) setRead({ scope, error: err instanceof Error ? err.message : String(err) }); });
-    return () => { stale = true; };
+      .then(data => { if (mine === latest.current) setRead({ scope, token: data?.token || '', worldId: data?.worldId }); })
+      .catch(err => { if (mine === latest.current) setRead({ scope, error: err instanceof Error ? err.message : String(err) }); });
     // portalTokenAt changes when someone else replaces the link or turns it off: ask again
   }, [workspaceId, uid, canShare, customer.id, customer.portalTokenAt, scope]);
   const needsRefresh = uncertain?.scope === scope;
@@ -54,6 +55,7 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
   const call = async (method: 'POST' | 'DELETE') => {
     if (!workspaceId || !uid || !canShare || pending.current || needsRefresh) return;
     pending.current = true;
+    latest.current++;
     setBusy(true);
     try {
       const data = await runCommand<{ token?: string; worldId?: string }>({

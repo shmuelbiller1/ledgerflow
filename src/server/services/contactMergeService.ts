@@ -2,7 +2,7 @@ import type { DocumentData, Firestore } from '../db/firestore';
 import { workspaceRole } from '../../lib/periodLock';
 import { cleanContacts, MAX_NOTES, parseTags, type ContactNote, type ContactPerson } from '../../lib/contacts';
 import { writeServerAuditLog } from './auditLogService';
-import { codeFrom, linkRowRef } from './publicLinkCodes';
+import { codeFrom, linkRowRef, portalWorldFrom } from './publicLinkCodes';
 
 /**
  * Merge duplicate contacts (Y-23 BA-01). Everything that points at the duplicate moves to the
@@ -234,8 +234,9 @@ export async function mergeContacts(db: Firestore, input: MergeInput): Promise<{
       const code = codeFrom('customer', dupLink, dup);
       t.delete(linkRowRef(db, 'customer', input.mergeId));
       if (code && !codeFrom('customer', keepLink, keep)) {
-        t.set(linkRowRef(db, 'customer', input.keepId), { workspaceId: input.workspaceId, kind: 'customer', recordId: input.keepId, code, createdAt: now });
-        Object.assign(movedLink, { portalToken: null, portalTokenAt: dup.portalTokenAt || now, portalWorldId: dup.portalWorldId || null });
+        const worldId = portalWorldFrom(dupLink, dup);
+        t.set(linkRowRef(db, 'customer', input.keepId), { workspaceId: input.workspaceId, kind: 'customer', recordId: input.keepId, code, createdAt: now, ...(worldId ? { worldId } : {}) });
+        Object.assign(movedLink, { portalToken: null, portalTokenAt: dup.portalTokenAt || now, portalWorldId: worldId ?? null });
       }
     }
     t.update(keepRef, { ...mergedPartyFields(keep, dup, note), ...movedLink, updatedAt: now });

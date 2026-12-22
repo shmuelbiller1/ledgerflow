@@ -3,7 +3,7 @@ import { workspaceRole } from '../../lib/periodLock';
 import { calculateAmountDue } from '../../lib/documentMath';
 import { holdsSending } from '../../lib/invoiceApproval';
 import { writeServerAuditLog } from './auditLogService';
-import { codeFrom, ensurePayCode, linkCodeOf, linkRowRef, newLinkCode, recordForCode } from './publicLinkCodes';
+import { codeFrom, ensurePayCode, linkCodeOf, linkRowRef, newLinkCode, portalWorldFrom, recordForCode } from './publicLinkCodes';
 
 /**
  * Customer portal (K-27 / M-19): one private link per customer (`/c/<token>`) that shows the
@@ -49,7 +49,7 @@ export async function createPortalLink(db: Firestore, input: Actor): Promise<{ t
     const had = codeFrom('customer', (await t.get(rowRef)).data(), customer);
     const token = newLinkCode('customer');
     const at = new Date().toISOString();
-    t.set(rowRef, { workspaceId: input.workspaceId, kind: 'customer', recordId: input.customerId, code: token, createdAt: at });
+    t.set(rowRef, { workspaceId: input.workspaceId, kind: 'customer', recordId: input.customerId, code: token, createdAt: at, ...(input.worldId ? { worldId: input.worldId } : {}) });
     // the code no longer goes on the customer row, which every member reads
     t.update(ref, { portalToken: null, portalTokenAt: at, portalWorldId: input.worldId || null });
     await writeServerAuditLog({
@@ -79,8 +79,10 @@ export async function revokePortalLink(db: Firestore, input: Actor): Promise<voi
 export async function readPortalLink(db: Firestore, input: Actor): Promise<{ token: string; worldId?: string }> {
   return db.runTransaction(async t => {
     const { customer } = await customerFor(db, t, input);
-    const token = codeFrom('customer', (await t.get(linkRowRef(db, 'customer', input.customerId))).data(), customer);
-    return { token, ...(token && customer.portalWorldId ? { worldId: String(customer.portalWorldId) } : {}) };
+    const row = (await t.get(linkRowRef(db, 'customer', input.customerId))).data();
+    const token = codeFrom('customer', row, customer);
+    const worldId = portalWorldFrom(row, customer);
+    return { token, ...(token && worldId ? { worldId } : {}) };
   });
 }
 
@@ -124,6 +126,7 @@ export async function portalView(db: Firestore, token: string, today: string): P
   if (!customerDoc || !customer?.workspaceId) return null;
   const ws = (await db.collection('workspaces').doc(customer.workspaceId).get()).data();
   if (!ws) return null;
+  const worldId = portalWorldFrom((await linkRowRef(db, 'customer', customerDoc.id).get()).data(), customer);
   const invoices = await db.collection('invoices').where('workspaceId', '==', customer.workspaceId).where('customerId', '==', customerDoc.id).get();
   const rows: PortalInvoice[] = [];
   for (const d of invoices.docs) {
@@ -133,7 +136,7 @@ export async function portalView(db: Firestore, token: string, today: string): P
     if (holdsSending(inv as never, ws.invoiceApproval, String(ws.currency || 'USD'))) continue;
     // A link can be restricted to one Path B world. Check the invoice header and every item/split
     // dimension coordinate; do not show a document that has no explicit matching world value.
-    if (!invoiceMatchesPortalWorld(inv, customer.portalWorldId ? String(customer.portalWorldId) : undefined)) continue;
+    if (!invoiceMatchesPortalWorld(inv, worldId)) continue;
     const dueCents = calculateAmountDue(inv as never);
     const payToken = dueCents > 0
       ? await ensurePayCode(db, d.id, customer.workspaceId)

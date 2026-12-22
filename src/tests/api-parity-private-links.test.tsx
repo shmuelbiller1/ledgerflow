@@ -148,3 +148,23 @@ test('an uncertain portal revoke does not leave the old link presented as usable
   assert.match(screen.getByRole('alert').textContent || '', /Could not confirm the link's current state/);
   assert.equal(screen.queryByRole('button', { name: 'Make a portal link' }), null);
 });
+
+test('a slow re-read cannot bring back a link turned off meanwhile', async t => {
+  const acme = makeCustomer({ id: 'c1', name: 'Acme' });
+  useLedgerStore.setState({ customers: [acme] });
+  let finish!: (response: Response) => void;
+  const slow = new Promise<Response>(resolve => { finish = resolve; });
+  let reads = 0;
+  t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'DELETE') return Response.json({ status: 'success' });
+    return ++reads === 1 ? Response.json({ status: 'success', token: 'cp_old' }) : slow;
+  });
+  const view = render(<CustomerPortalLink customer={acme} />);
+  await screen.findByLabelText('Portal link');
+  view.rerender(<CustomerPortalLink customer={{ ...acme, portalTokenAt: '2026-12-22T00:00:00Z' }} />);
+  await waitFor(() => assert.equal(reads, 2));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Turn off' })); });
+  await makeLink();
+  await act(async () => { finish(Response.json({ status: 'success', token: 'cp_old' })); await slow; });
+  assert.equal(screen.queryByLabelText('Portal link'), null);
+});

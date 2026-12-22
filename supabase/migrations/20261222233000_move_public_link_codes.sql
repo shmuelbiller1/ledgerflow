@@ -17,8 +17,9 @@ on conflict do nothing;
 
 insert into public."publicLinkCodes" (id, data)
 select 'portal_' || c.id,
-       jsonb_build_object('workspaceId', c.workspace_id, 'kind', 'customer', 'recordId', c.id,
-                          'code', c.data->>'portalToken', 'createdAt', now())
+       -- the world a link is narrowed to stays with its code
+       jsonb_strip_nulls(jsonb_build_object('workspaceId', c.workspace_id, 'kind', 'customer', 'recordId', c.id,
+                          'code', c.data->>'portalToken', 'createdAt', now(), 'worldId', nullif(c.data->>'portalWorldId', '')))
   from public.customers c
  where coalesce(c.data->>'portalToken', '') <> '' and c.workspace_id is not null and char_length('portal_' || c.id) <= 200
  order by c.id

@@ -410,11 +410,11 @@ export async function restoreWorkspaceBackup(db: Firestore, workspaceId: string,
     if (Array.isArray(backup.stockMoves)) {
       await t[transactionRunner]().query('create temp table lf_restore_stock_moves_active(ok int) on commit drop');
     }
-    await adoptRestoredCodes(db, t, workspaceId, records.values());
+    const withoutCodes = await adoptRestoredCodes(db, t, workspaceId, records.values());
     for (const docs of existing) docs.forEach(doc => t.delete(doc.ref));
     for (const doc of staleDerivedDocs) t.delete(doc.ref);
     for (const r of records.values()) {
-      t.set(db.collection(r.coll).doc(r.id), r.data);
+      t.set(db.collection(r.coll).doc(r.id), withoutCodes.get(r) ?? r.data);
       counts[r.coll] = (counts[r.coll] || 0) + 1;
     }
     if (isRecord(backupWorkspace)) {

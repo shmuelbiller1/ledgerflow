@@ -148,6 +148,10 @@ describe('Customer portal (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
     await party('dup2', { portalToken: fromField, portalWorldId: 'north' });
     await merge('keep2', 'dup2');
     assert.deepEqual([(await view(fromField)).status, (await rowOf('customers', id('keep2')))?.portalWorldId], [200, 'north']);
+    // an older copy of the customer row restored over it does not widen the link
+    await db.collection('customers').doc(id('keep2')).update({ portalWorldId: null });
+    assert.equal((await rowOf('publicLinkCodes', `portal_${id('keep2')}`))?.worldId, 'north');
+    assert.equal(((await (await link('book-1', 'GET', id('keep2'))).json()) as { worldId?: string }).worldId, 'north');
 
     await party('keep3', { portalToken: own });
     await party('dup3', { portalToken: code(), portalWorldId: 'north' });
@@ -185,8 +189,12 @@ describe('Customer portal (database)', { skip: !url && 'LF_TEST_DATABASE_URL not
       { coll: 'invoices', id: id('restored'), data: { workspaceId: ws, paymentToken: sent } as Record<string, unknown> },
       { coll: 'customers', id: id('gone'), data: { workspaceId: ws, portalToken: off } as Record<string, unknown> },
     ];
-    await db.runTransaction(t => adoptRestoredCodes(db, t, ws, records));
-    assert.deepEqual(records.map(r => r.data), [{ workspaceId: ws }, { workspaceId: ws }]);
+    const before = structuredClone(records);
+    // a serialization retry runs the callback again over the same records, after the first attempt is rolled back
+    await assert.rejects(db.runTransaction(async t => { await adoptRestoredCodes(db, t, ws, records); throw new Error('rolled back'); }), /rolled back/);
+    const written = await db.runTransaction(t => adoptRestoredCodes(db, t, ws, records));
+    assert.deepEqual(records, before, 'the records given are not changed');
+    assert.deepEqual([...written.values()], [{ workspaceId: ws }, { workspaceId: ws }]);
     assert.equal((await rowOf('publicLinkCodes', `pay_${id('restored')}`))?.code, sent);
     assert.equal((await rowOf('publicLinkCodes', `portal_${id('gone')}`))?.code, undefined);
   });

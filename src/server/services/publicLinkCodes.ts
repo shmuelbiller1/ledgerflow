@@ -17,7 +17,11 @@ const KINDS = {
 } as const;
 export type LinkKind = keyof typeof KINDS;
 
-export interface LinkRow { workspaceId: string; kind: LinkKind; recordId: string; code?: string; createdAt?: string; revokedAt?: string }
+export interface LinkRow {
+  workspaceId: string; kind: LinkKind; recordId: string; code?: string; createdAt?: string; revokedAt?: string;
+  /** A portal link narrowed to one world. Kept with its code, so restoring an older customer row cannot widen it. */
+  worldId?: string;
+}
 
 type Data = Record<string, unknown>;
 
@@ -40,6 +44,12 @@ export function codeFrom(kind: LinkKind, row: Data | undefined, record: Data): s
   if (row && row.workspaceId === record.workspaceId) return typeof row.code === 'string' ? row.code : '';
   const old = record[KINDS[kind].field];
   return typeof old === 'string' ? old : '';
+}
+
+/** The world a customer's portal link is narrowed to (undefined: all of them), by the same rule as its code. */
+export function portalWorldFrom(row: Data | undefined, customer: Data): string | undefined {
+  const world = row && row.workspaceId === customer.workspaceId ? row.worldId : customer.portalWorldId;
+  return typeof world === 'string' && world ? world : undefined;
 }
 
 export async function linkCodeOf(db: Firestore, kind: LinkKind, recordId: string, record: Data): Promise<string> {
@@ -79,9 +89,11 @@ async function opensInvoice(db: Firestore, code: string, invoiceId: string): Pro
 /**
  * A restored backup made before the move carries codes on its rows. They come off, and a record with no row of its
  * own gets one, so a link already sent keeps working; a link turned off or replaced since stays that way. Call before
- * the restore's writes: it reads. Changes `data` on the records given.
+ * the restore's writes: it reads. Returns the data to write for the records that carried a code; the records given are
+ * not changed, so a retried restore sees the codes again.
  */
-export async function adoptRestoredCodes(db: Firestore, t: Transaction, workspaceId: string, records: Iterable<{ coll: string; id: string; data: Data }>): Promise<void> {
+export async function adoptRestoredCodes<R extends { coll: string; id: string; data: Data }>(db: Firestore, t: Transaction, workspaceId: string, records: Iterable<R>): Promise<Map<R, Data>> {
+  const cleaned = new Map<R, Data>();
   const taken = new Set<string>();
   const made: LinkRow[] = [];
   for (const record of [...records].sort((a, b) => a.id.localeCompare(b.id))) {
@@ -89,14 +101,16 @@ export async function adoptRestoredCodes(db: Firestore, t: Transaction, workspac
     if (!kind) continue;
     const { [KINDS[kind].field]: code, ...rest } = record.data;
     if (code === undefined) continue;
-    record.data = rest;
+    cleaned.set(record, rest);
     if (typeof code !== 'string' || !code || taken.has(code)) continue;
     if ((await t.get(linkRowRef(db, kind, record.id))).data()?.workspaceId === workspaceId) continue;
     if ((await t.get(db.collection(TABLE).where('code', '==', code).limit(1))).docs[0]) continue;
     taken.add(code);
-    made.push({ workspaceId, kind, recordId: record.id, code, createdAt: new Date().toISOString() });
+    const worldId = kind === 'customer' ? portalWorldFrom(undefined, record.data) : undefined;
+    made.push({ workspaceId, kind, recordId: record.id, code, createdAt: new Date().toISOString(), ...(worldId ? { worldId } : {}) });
   }
   for (const row of made) t.set(linkRowRef(db, row.kind, row.recordId), row);
+  return cleaned;
 }
 
 /** The invoice or customer a public code opens, or null. */
