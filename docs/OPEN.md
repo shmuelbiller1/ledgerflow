@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-22 · Rows scanned: 2871 · Open: 792 (source-stated P0–P2: 110, unrated: 604, backlog P3: 78) · Decided: 29 · Done: 594 · Duplicates merged: 363
+Generated: 2026-12-22 · Rows scanned: 2872 · Open: 773 (source-stated P0–P2: 106, unrated: 589, backlog P3: 78) · Decided: 29 · Done: 614 · Duplicates merged: 363
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-22 · Rows scanned: 2871 · Open: 792 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 383 | listed and unticked in the source file |
-| In progress | 109 | started, not finished ([~]) |
-| Waiting for an owner | 173 | questions/decisions that need the owner first |
+| Still open in its source | 350 | listed and unticked in the source file |
+| In progress | 122 | started, not finished ([~]) |
+| Waiting for an owner | 174 | questions/decisions that need the owner first |
 | Needs re-verification | 89 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **792** | sum of the rows above |
+| **Total open** | **773** | sum of the rows above |
 
-Severity coverage of those 792: **604 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
+Severity coverage of those 773: **589 carry no severity** (no source states a grade — the check pass assigns it), 106 are source-graded P0–P2, 78 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 27 still open in the code, 12 fixed in code (close candidates), 54 unclear; 0 cited rows not yet read. The other 699 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 27 still open in the code, 12 fixed in code (close candidates), 54 unclear; 0 cited rows not yet read. The other 680 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 27 code-verified-still-open rows are, judged from the code: 20 none · 1 P2 · 6 P3.
 
@@ -53,15 +53,15 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | Severity | Open |
 |---|---|
 | P0 | 2 |
-| P1 | 38 |
+| P1 | 34 |
 | P2 | 70 |
 | P3 | 78 |
-| unrated | 604 |
+| unrated | 589 |
 
 | Owner | Open |
 |---|---|
-| unassigned | 235 |
-| Owner | 176 |
+| unassigned | 215 |
+| Owner | 177 |
 | AI #1 | 159 |
 | AI #4 | 116 |
 | AI #3 | 78 |
@@ -72,10 +72,10 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 
 | Status | Open |
 |---|---|
-| in-progress | 109 |
-| needs-owner | 173 |
+| in-progress | 122 |
+| needs-owner | 174 |
 | needs-verification | 89 |
-| open | 383 |
+| open | 350 |
 | parked | 38 |
 
 ## Code check — 93 open rows read against the code (27 still open · 12 fixed · 54 unclear)
@@ -178,7 +178,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-354 | fixed | none | P3 | src/components/sales/salesColumns.tsx:141 | salesColumns:141 and billColumns:158 now call formatCurrency(amountCents, row.original.currency) — foreign invoices/bills show their own currency. |
 | OPEN-356 | fixed | none | P3 | src/components/reporting/CashForecast13WeekView.tsx:21-27 | CashForecast13WeekView centsFromText now reads readAmountCents(value, { currency }) (MU-01 comment: the typed amount is read in the currency own minor units, not a fixed x100). |
 
-## Open — source-stated P0–P2 (110) — work these first
+## Open — source-stated P0–P2 (106) — work these first
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -191,16 +191,12 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-555 | P1 | unassigned | open | RV1 · `journal.reverse` reverses a *draft*: it posts a live `completed` reversal of an entry that never counted, which is a one-sided change to the GL · logic from `98afade4e` (10 Sep), moved by `a1cfc260d` (18 Nov) · fi | GitHub #1322 (RV1) | no code cited | AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:96 refuses only certified/void, never draft, and :162 posts the reversal as completed — a draft (never counted) gets a live opposite entry, a one-sided GL change. |
 | OPEN-556 | P1 | unassigned | open | RV2 · A reverse "replacement", like `journal.create`, keeps a caller-sent `reversalEventId` and document-link `metadata`: the new entry can be born "already reversed" (it can never be reversed) or falsely "owned" by an i | GitHub #1322 (RV2) | no code cited | AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:187-204 builds the replacement from ...replacement and ...(replacement.metadata), so a caller-sent reversalEventId and document-link metadata are kept on the new entry. |
 | OPEN-557 | P1 | unassigned | open | IC1 · Intercompany picks its clearing account by name, not by counterparty: with three companies, A→C is booked to A's "Due From B" · `reverseRoutes.ts:322` at the base, moved by `a1cfc260d` (18 Nov) · fixed in #1413 (28 | GitHub #1322 (IC1) | no code cited | AI #1 code check 15 Dec on main 4da5744: journalIntercompany.ts:73-74 takes the first account whose role is intercompany or whose name contains "intercompany", not one per counterparty; with three companies A→C can post to "Due From B". |
-| OPEN-036 | P1 | unassigned | open | P1.1 (OPEN-036) Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc. | GitHub #1333 (P1.1) | no code cited | GitHub #1333:0 · source ID P1.1 |
-| OPEN-037 | P1 | unassigned | open | P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focu | GitHub #1333 (P1.2) | no code cited | GitHub #1333:0 · source ID P1.2 |
-| OPEN-038 | P1 | unassigned | open | P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn | GitHub #1333 (P1.3) | no code cited | GitHub #1333:0 · source ID P1.3 |
-| OPEN-039 | P1 | unassigned | open | P1.4 (OPEN-039) Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color  | GitHub #1333 (P1.4) | no code cited | GitHub #1333:0 · source ID P1.4 |
+| OPEN-037 | P1 | unassigned | in-progress | P1.2 (OPEN-037) Define approved primary, secondary, destructive, icon, link/quiet, toggle, tab/segmented, dropdown/menu, inline edit and upload variants; consistent size, spacing, label, affordance, disabled/loading/focu | GitHub #1333 (P1.2) | no code cited | GitHub #1333:0 · source ID P1.2 · #1457, #1465 |
+| OPEN-038 | P1 | unassigned | in-progress | P1.3 (OPEN-038) Keep visual cues in resting state: clickable text visibly interactive, menu trigger identifiable, icon-only controls recognizable and accessibly labeled, editable vs read-only distinguishable. Do not turn | GitHub #1333 (P1.3) | no code cited | GitHub #1333:0 · source ID P1.3 · #1457, #1465 |
 | OPEN-040 | P1 | unassigned | in-progress | P1.5 (OPEN-040) Standardize visible focus, keyboard operation, touch targets and loading feedback; keep reduced motion, RTL and screen-reader semantics. Use minimum AA normal text 4.5:1, large text 3:1 and applicable non | GitHub #1333 (P1.5) | no code cited | GitHub #1333:0 · source ID P1.5 · #1333 |
-| OPEN-041 | P1 | unassigned | open | P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX butt | GitHub #1333 (P1.6) | no code cited | GitHub #1333:0 · source ID P1.6 |
-| OPEN-042 | P1 | unassigned | open | P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors,  | GitHub #1333 (P1.7) | no code cited | GitHub #1333:0 · source ID P1.7 |
-| OPEN-043 | P1 | unassigned | open | P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects | GitHub #1333 (P1.8) | no code cited | GitHub #1333:0 · source ID P1.8 |
-| OPEN-044 | P1 | unassigned | open | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 |
-| OPEN-045 | P1 | unassigned | open | P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with  | GitHub #1333 (P1.10) | no code cited | GitHub #1333:0 · source ID P1.10 |
+| OPEN-041 | P1 | unassigned | in-progress | P1.6 (OPEN-041) Audit native file inputs, clickable labels, links, summaries, div/span/row onClick, role=button, dropdown triggers, custom inputs, table sort/action buttons, text edits and icon actions, not just JSX butt | GitHub #1333 (P1.6) | no code cited | GitHub #1333:0 · source ID P1.6 · #1457, #1465 |
+| OPEN-043 | P1 | unassigned | in-progress | P1.8 (OPEN-043) Record starting counts by area and control type: total controls, shared vs custom, native file inputs, unclassified clickable elements, selected controls, approved exceptions, and confirmed visual defects | GitHub #1333 (P1.8) | no code cited | GitHub #1333:0 · source ID P1.8 · #1457, #1465 |
+| OPEN-044 | P1 | unassigned | in-progress | P1.9 (OPEN-044) Migrate mechanically safe repeated controls by area in batches: Sales/Purchases, Banking/Reconciliation, Journal/Accounts, Reports/Settings, Inbox/Documents/Support, Payroll/Inventory/Assets/Projects, oth | GitHub #1333 (P1.9) | no code cited | GitHub #1333:0 · source ID P1.9 · #1457, #1465 |
 | OPEN-046 | P1 | unassigned | open | P1.11 (OPEN-046) Verify shared primitives do not introduce unnecessary bundle growth, duplicate libraries, repeated queries or slower screens. Reuse existing lazy loading and performance budgets; no arbitrary budget incr | GitHub #1333 (P1.11) | no code cited | GitHub #1333:0 · source ID P1.11 |
 | OPEN-3123 | P1 | unassigned | open | H2 · Stripe charges and payouts in a foreign currency are booked 1:1 in the home currency · #1096 — fixed in #1428 (2bf5a52d3) | GitHub #1372 (H2) | no code cited | AI #1 code check 16 Dec on main 70721399: stripeConnectService.ts:339-363 books each Stripe balance transaction in btxn.currency with no exchangeRate or baseAmountCents, so for a currency other than the books' own, lineAmount (txFilters.ts:91-94) reads it at rate 1, i.e. 1:1 in the home currency. :405 and :585 also fall back to 'USD' when a payout has no currency. |
 | OPEN-047 | P1 | AI #4 | open | server-partial-batch-commit src/server/services/maintenanceService.ts:25 — batch.commit | docs/BUG_PATTERNS.md | **still open** (assessed P3) | docs/BUG_PATTERNS.md:171 · src/server/services/maintenanceService.ts:25 |
@@ -293,7 +289,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (604): the source states no severity — assign it in the check pass
+## Open — unrated (589): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -314,10 +310,18 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-509 | unrated | unassigned | open | Make `currency` required in the money helper signatures last, once the counts are near zero. | GitHub #1081 | no code cited | GitHub #1081:0 |
 | OPEN-512 | unrated | unassigned | open | AI #6 handoff: G-17, FLO-11/12 and B-5/6 require reviewed server/data contracts | GitHub #1207 | no code cited | GitHub #1207:0 |
 | OPEN-513 | unrated | unassigned | open | [AI #6] G-8: onboarding email delivery and opt-in contract | GitHub #1223 | no code cited | GitHub #1223:0 |
-| OPEN-3341 | unrated | unassigned | in-progress | Entity profiles are usable. Parent-company/group relation fields claimed in #1430 (closed unmerged 2026-12-18) were not re-verified in this pass. Done in PR #1493: 50-entity group dashboard with per-workspace close statu | GitHub #1319 | no code cited | GitHub #1319:0 · #1430, #1493 · GitHub #1319 closed |
-| OPEN-3350 | unrated | unassigned | in-progress | Industry Vertical Blueprints as onboarding presets. PR #1430 was closed unmerged 2026-12-18; blueprint status not re-verified in this pass. | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 · GitHub #1319 closed |
-| OPEN-3355 | unrated | unassigned | in-progress | Tenant provisioning API. PR #1430 was closed unmerged 2026-12-18; not re-verified in this pass. | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 · GitHub #1319 closed |
-| OPEN-3368 | unrated | unassigned | in-progress | Assistant read scope does not leak sensitive data. #1330 improvements retained; #1029 remains open for member-level vendor rows through RLS and unclassified free text. PR #1430 was closed unmerged 2026-12-18; its assista | GitHub #1319 | no code cited | GitHub #1319:0 · #1330, #1029, #1430 · GitHub #1319 closed |
+| OPEN-3341 | unrated | unassigned | in-progress | Entity profiles are usable. Parent-company/group relation fields claimed in #1430 (closed unmerged 2026-12-18) were not re-verified in this pass. Done in PR #1493: 50-entity group dashboard with per-workspace close statu | GitHub #1319 | no code cited | GitHub #1319:0 · #1430, #1493 |
+| OPEN-3350 | unrated | unassigned | in-progress | Industry Vertical Blueprints as onboarding presets. PR #1430 was closed unmerged 2026-12-18; blueprint status not re-verified in this pass. | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 |
+| OPEN-3352 | unrated | unassigned | open | Customer portal. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 |
+| OPEN-3353 | unrated | unassigned | open | Seller billing / metering — DEFERRED ON PURPOSE (do not build now). Decision (December 2026): a first accounting firm, family office or licensing partner will be invoiced on a flat/tiered contract, not self-serve meterin | GitHub #1319 | no code cited | GitHub #1319:0 · #1493 |
+| OPEN-3354 | unrated | unassigned | open | Onboarding email scheduler. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 |
+| OPEN-3355 | unrated | unassigned | in-progress | Tenant provisioning API. PR #1430 was closed unmerged 2026-12-18; not re-verified in this pass. | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 |
+| OPEN-3356 | unrated | unassigned | open | Extension contract is documented and stable. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 |
+| OPEN-3357 | unrated | unassigned | open | Custom fields on the right document types. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 |
+| OPEN-3359 | unrated | unassigned | open | `enforceOnPost` gate for strict multi-entity buyers. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass. | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 |
+| OPEN-3363 | unrated | unassigned | open | RLS is real and tested / seller security sheet. RLS coverage exists; seller-facing security sheet claimed in #1430 (closed unmerged 2026-12-18), not re-verified in this pass. | GitHub #1319 | no code cited | GitHub #1319:0 · #1430 |
+| OPEN-3368 | unrated | unassigned | in-progress | Assistant read scope does not leak sensitive data. #1330 improvements retained; #1029 remains open for member-level vendor rows through RLS and unclassified free text. PR #1430 was closed unmerged 2026-12-18; its assista | GitHub #1319 | no code cited | GitHub #1319:0 · #1330, #1029, #1430 |
+| OPEN-3370 | unrated | unassigned | open | Count what fraction of the month-end close is actually automated today. Methodology documented in `docs/CLOSE_AUTOMATION_MEASUREMENT.md`; no live benchmark on a representative dataset was run. The real automation rate re | GitHub #1319 | no code cited | GitHub #1319:0 |
 | OPEN-559 | unrated | unassigned | in-progress | A1 Trace all admin screens, settings, routes, commands, scripts, DB columns/JSON fields/RLS, Stripe events, auth claims, user/workspace limits, caches and test-account provisioning. Produce a reader/writer matrix (file,  | GitHub #1335 (A1) | no code cited | GitHub #1335:0 · source ID A1 |
 | OPEN-562 | unrated | Owner | needs-owner | A4 Specify user vs workspace scope explicitly, including whether selected, all currently owned, or future owned workspaces receive a grant. Preserve unrelated membership rights; require explicit scope confirmation. Reche | GitHub #1335 (A4) | no code cited | Checked 15 Dec on main 576aae2c4: scope all_owned_workspaces also covers workspaces the person owns later (platformGrantService.ts:261, coversFutureWorkspaces), and ownership is re-checked in the grant transaction (:390). Whether future-owned workspaces should be covered is the owner's call (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
 | OPEN-564 | unrated | Owner | needs-owner | A6 Inventory all quota/limit gates (seats, companies, storage, transactions where applicable, API, compute, AI credits/cost/rate caps); document exactly which are waived by which grant, retaining safety/security ceilings | GitHub #1335 (A6) | no code cited | Checked 15 Dec on main 576aae2c4: which gates each grant kind waives is a commercial choice the owner has not made yet (docs/FOR_YOU.md 15 Dec, NEEDS-OWNER questions). |
@@ -330,12 +334,9 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-598 | unrated | unassigned | in-progress | E14 Admin dashboard/reporting: clear actionable summaries and filters, drill-down to canonical user/workspace detail, source timestamps, explicit unknowns, no mock metrics or contradictory duplicates. Export only necessa | GitHub #1335 (E14) | no code cited | GitHub #1335:0 · source ID E14 |
 | OPEN-599 | unrated | unassigned | in-progress | E15 Replace misleading "God Mode"/"Restrict" numeric presets with explicit grant/limit/suspension operations and confirmed before/after effective results. Trace whether legacy per-user limits are actually enforced; remov | GitHub #1335 (E15) | no code cited | GitHub #1335:0 · source ID E15 |
 | OPEN-600 | unrated | unassigned | open | E16 Add independent security/privacy review and regression evidence for >100 accounts, pagination and search, incomplete identity records, invite and suspended lifecycle, session revocation and stale credentials, delegat | GitHub #1335 (E16) | no code cited | GitHub #1335:0 · source ID E16 |
-| OPEN-606 | unrated | unassigned | open | Flo drafts become 'review-changed' whenever the ledger health job writes the workspace row | GitHub #1345 | no code cited | GitHub #1345:0 |
 | OPEN-3128 | unrated | unassigned | open | L6 · The server-bundle size gate was raised twice in the window · #1142 (4.0→4.1 MB), #1279/#1277 (4.1→4.2 MB) | GitHub #1372 (L6) | no code cited | GitHub #1372:0 · source ID L6 · #1142, #1279, #1277 |
 | OPEN-3130 | unrated | unassigned | open | S-19 green again (link the run) | GitHub #1373 (S-19) | no code cited | GitHub #1373:0 · source ID S-19 |
 | OPEN-3131 | unrated | unassigned | open | Nightly stability completes (link the run) | GitHub #1373 | no code cited | GitHub #1373:0 |
-| OPEN-3132 | unrated | unassigned | open | Read the failing step's log and fix the cause (the setting, or a PAT/App token for `create-pull-request`) | GitHub #1374 | no code cited | GitHub #1374:0 |
-| OPEN-3133 | unrated | unassigned | open | A refresh PR opens automatically after the next merge | GitHub #1374 | no code cited | GitHub #1374:0 |
 | OPEN-3168 | unrated | unassigned | open | CR-D1 (P1) · Online invoice payments lose money on every card charge. `publicInvoiceRoutes.ts:215-216` makes a Stripe *destination charge* (`transfer_data.destination` + `application_fee_amount`). Under standard US card  | GitHub #1423 (CR-D1) | no code cited | GitHub #1423:0 · source ID CR-D1 |
 | OPEN-3169 | unrated | unassigned | open | CR-D2 · A second active Supabase project ("ledger flow", ca-central-1). It may be billed. Is it needed? | GitHub #1423 (CR-D2) | no code cited | GitHub #1423:0 · source ID CR-D2 |
 | OPEN-3170 | unrated | unassigned | open | CR-D3 · Add-on prices are shown but nothing can buy them. Extra entity $39, client $19, rental unit $1.50 and Owner Advisor $29 appear on the pricing page, but no checkout/renewal was found. Resolve CR-D4 first: do not b | GitHub #1423 (CR-D3) | no code cited | GitHub #1423:0 · source ID CR-D3 |
@@ -343,45 +344,24 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3172 | unrated | unassigned | open | CR9 (P3) · Implement the approved industry-neutral commercial capacity policy (after CR-D4). Inventory every use of rental-unit, firm-client and entity plan fields in pricing, admin/billing, effective entitlement, comman | GitHub #1423 (CR9) | no code cited | GitHub #1423:0 · source ID CR9 |
 | OPEN-3179 | unrated | unassigned | open | CR6 (P2) · Several plan limits are shown but not enforced. `planCapacity.ts` has gates for entities, firm clients, rental units, payment volume and storage, with no production callers found for these resources; storage u | GitHub #1423 (CR6) | no code cited | GitHub #1423:0 · source ID CR6 · #1335 |
 | OPEN-3182 | unrated | unassigned | open | CR11 (P3) · Evidence-based per-plan cost and pricing model (before final price decisions). Use the owner's `LedgerFlow_AI_Testing_Complete_Archive.md` and saved repo evaluation evidence: latest Luna-only 104 questions, 1 | GitHub #1423 (CR11) | no code cited | GitHub #1423:0 · source ID CR11 |
-| OPEN-3195 | unrated | unassigned | in-progress | Record: app version / git commit, prompt version + hash of the static template (never the assembled prompt), tool-schema version, routing version, verifier version, policy version, requested vs resolved model (and provid | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3308 | unrated | unassigned | in-progress | Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes. — b | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3197 | unrated | unassigned | open | Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test. | GitHub #1456 | no code cited | GitHub #1456:0 |
-| OPEN-3199 | unrated | unassigned | in-progress | 👎 / "Report a problem" dialog with accounting categories: incorrect financial info, misunderstood question, wrong customer/document, wrong period, missing info, wrong calculation, inappropriate action, too slow, unhelpf | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3310 | unrated | unassigned | in-progress | Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't. — built in #1466 (265c6 | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3312 | unrated | unassigned | in-progress | Reuse the existing support/feedback system and link each report to its execution ID. Add a developer feedback inbox. — built in #1466 (265c6a1); check the details before ticking | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
+| OPEN-3379 | unrated | unassigned | in-progress | Record retry count + reasons, fallback count + reasons, per-tool duration and status, financial verification results, proposal outcome (accepted unchanged / edited / rejected / expired), and structured failure codes. — p | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
+| OPEN-3380 | unrated | unassigned | in-progress | Audit current logging (error monitoring, background jobs, provider SDK logs) to confirm no question/answer text or amounts leak. Add a test. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the test co | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
+| OPEN-3381 | unrated | unassigned | in-progress | Share checkboxes: technical diagnostics (default on), my question and Flo's answer, previous messages, selected accounting details. A Preview button shows exactly what will be sent and what won't. — partly done in #1466  | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3203 | unrated | unassigned | open | EN/HE, 390px phone, keyboard, light/dark. | GitHub #1456 | no code cited | GitHub #1456:0 |
-| OPEN-3204 | unrated | unassigned | open | Quality-signal framework. Detectors are signals for investigation, not proof: | GitHub #1456 | no code cited | GitHub #1456:0 |
-| OPEN-3313 | unrated | unassigned | in-progress | Group similar events into "improvement opportunities" with counts and severity: Investigate / Create test / Assign issue / Mark resolved. — built in #1466 (265c6a1); check the details before ticking | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3206 | unrated | unassigned | open | Separate verification results (percentage PASS, numerator FAIL…) so one overall score can't hide a wrong figure. | GitHub #1456 | no code cited | GitHub #1456:0 |
-| OPEN-3208 | unrated | unassigned | open | Consistent placeholders within one trace (`[CUSTOMER_1]`, `[AMOUNT_1]`, `[INVOICE_1]`, `[DATE_1]`…) so relationships stay visible, e.g. `[AMOUNT_3] - [AMOUNT_2] = [AMOUNT_1]`. The mapping lives only for that trace and is | GitHub #1456 | no code cited | GitHub #1456:0 |
-| OPEN-3209 | unrated | unassigned | open | Use the books' own records first (customers, vendors, employees, accounts, projects, document numbers), then patterns: email, phone, address, IBAN, bank account, card, tax and government IDs, payment references, file nam | GitHub #1456 | no code cited | GitHub #1456:0 |
-| OPEN-3210 | unrated | unassigned | open | Tests in English, Hebrew and mixed text. On cleaner failure, store metadata only. Cleaned text is still treated as confidential personal data. | GitHub #1456 | no code cited | GitHub #1456:0 |
-| OPEN-3315 | unrated | unassigned | in-progress | Overview: questions, completion %, average latency, provider cost, positive %, fallbacks, warnings, reports, and routing share (deterministic code / Luna / Terra). — built in #1466 (265c6a1); check the details before tic | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3316 | unrated | unassigned | in-progress | Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs. — built in #1466 (265c6a1); check the details before ticking | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
+| OPEN-3383 | unrated | unassigned | in-progress | Quality-signal framework. Detectors are signals for investigation, not proof: — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: all 21 codes exist, but several never get data: OCR corrections, heavily e | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
+| OPEN-3384 | unrated | unassigned | in-progress | Group similar events into "improvement opportunities" with counts and severity: Investigate / Create test / Assign issue / Mark resolved. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: no "Create tes | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
+| OPEN-3209 | unrated | unassigned | in-progress | Use the books' own records first (customers, vendors, employees, accounts, projects, document numbers), then patterns: email, phone, address, IBAN, bank account, card, tax and government IDs, payment references, file nam | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
+| OPEN-3388 | unrated | unassigned | in-progress | Execution trace view (metadata only by default): the timeline of steps, tools, retries, verification and quality signals, with masked org/user IDs. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: the  | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
 | OPEN-3213 | unrated | unassigned | in-progress | Accounting quality metrics: amount-verification failure rate, period and accounting-basis match rate, currency mismatch rate, entity-correction rate, draft acceptance/correction rate, paid-document and locked-period atte | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3317 | unrated | unassigned | in-progress | Prompt/model comparison table across versions (with sample sizes). — built in #1466 (265c6a1); check the details before ticking | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3318 | unrated | unassigned | in-progress | From an opportunity or report: "Create synthetic regression test" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite. — bui | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3216 | unrated | unassigned | open | Run the suite before any change to the prompt, model, routing, tool descriptions, report logic, verifier or proposal validation. Track recurrence of fixed problems. | GitHub #1456 | no code cited | GitHub #1456:0 |
-| OPEN-3319 | unrated | unassigned | in-progress | Seed it with known past failures from `docs/eval/`: the date-subtraction calculator, the 12-call best-month, the consult-share figures off by ×10, and late clarification on move-project. — built in #1466 (265c6a1); check | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
-| OPEN-3223 | unrated | unassigned | open | A01 Record current main, affected branches and owners. Coordinate #1466 and #1467 before touching shared files. | GitHub #1470 (A01) | no code cited | GitHub #1470:0 · source ID A01 · #1466, #1467 |
-| OPEN-3224 | unrated | unassigned | open | A02 Run live-read, sandbox, editing, selection, rejection, replay, rollback and high-risk tests against a disposable database. Record executed and skipped counts. | GitHub #1470 (A02) | no code cited | GitHub #1470:0 · source ID A02 |
-| OPEN-3225 | unrated | unassigned | open | A03 Reconcile #1371 against migration definitions and a working authenticated turn. Check #1345 with a health refresh and a genuine financial change. Avoid blindly replaying migrations. | GitHub #1470 (A03) | no code cited | GitHub #1470:0 · source ID A03 · #1371, #1345 |
-| OPEN-3226 | unrated | unassigned | open | A04 Capture a fictional-data browser baseline and document remaining gaps across desktop, mobile, English, Hebrew RTL and both themes. | GitHub #1470 (A04) | no code cited | GitHub #1470:0 · source ID A04 |
-| OPEN-3227 | unrated | unassigned | open | B01 Extend the current review page and shared safe review contract. Reuse the existing control family. | GitHub #1470 (B01) | no code cited | GitHub #1470:0 · source ID B01 |
-| OPEN-3228 | unrated | unassigned | open | B02 Open the intended draft from Flo, sidebar and notifications. Verify scope after account changes and show pending counts. | GitHub #1470 (B02) | no code cited | GitHub #1470:0 · source ID B02 |
-| OPEN-3229 | unrated | unassigned | open | B03 Show evidence, submitting app, company, date, currency, before and after, paid amount, liabilities and source freshness. | GitHub #1470 (B03) | no code cited | GitHub #1470:0 · source ID B03 |
-| OPEN-3230 | unrated | unassigned | open | B04 Separate ready items, missing information, probable duplicates, separate confirmations and completed items. | GitHub #1470 (B04) | no code cited | GitHub #1470:0 · source ID B04 |
-| OPEN-3231 | unrated | unassigned | open | B05 Add a typed bill proposal editor using the existing sandbox PUT route. Preserve untouched fields, original suggestions and source identity. | GitHub #1470 (B05) | no code cited | GitHub #1470:0 · source ID B05 |
-| OPEN-3232 | unrated | unassigned | open | B06 Support cancel, reload, keyboard editing, error recovery and unsaved input. Disable approval during pending edits. | GitHub #1470 (B06) | no code cited | GitHub #1470:0 · source ID B06 |
-| OPEN-3233 | unrated | unassigned | open | B07 Rebuild the financial preview and affected dependencies on the server after edits. Require a fresh decision when effects change. | GitHub #1470 (B07) | no code cited | GitHub #1470:0 · source ID B07 |
-| OPEN-3234 | unrated | unassigned | open | B08 Wire up reorder with keyboard controls and dependency validation. Preserve existing drag-and-drop behavior. | GitHub #1470 (B08) | no code cited | GitHub #1470:0 · source ID B08 |
-| OPEN-3235 | unrated | unassigned | open | B09 Provide bulk edits of any dimension (location, project, department, vehicle, client job or whatever the workspace defines) and category with one revision and atomic validation. | GitHub #1470 (B09) | no code cited | GitHub #1470:0 · source ID B09 |
-| OPEN-3236 | unrated | unassigned | open | B10 Share one server selection algorithm between displayed counts and acceptance. Show implicit prerequisites and test transitive exclusions. | GitHub #1470 (B10) | no code cited | GitHub #1470:0 · source ID B10 |
-| OPEN-3237 | unrated | unassigned | open | B11 Distinguish all ready in the draft, selected records and all filter matches across pages. Display record counts separately from internal steps. | GitHub #1470 (B11) | no code cited | GitHub #1470:0 · source ID B11 |
-| OPEN-3238 | unrated | unassigned | open | B12 Preserve human-only approval, separate high-risk confirmation, two-step verification, explicit rechecks and existing role restrictions. | GitHub #1470 (B12) | no code cited | GitHub #1470:0 · source ID B12 |
-| OPEN-3239 | unrated | unassigned | open | B13 Provide remove selected, reject remaining, safe undo or correction, and receipts with accepted and skipped reasons. | GitHub #1470 (B13) | no code cited | GitHub #1470:0 · source ID B13 |
-| OPEN-3240 | unrated | unassigned | open | B14 Prove the five-location fixture with a duplicate exclusion and one dimension correction. Accept five bills in one action for $720 payable and $0 paid. | GitHub #1470 (B14) | no code cited | GitHub #1470:0 · source ID B14 |
-| OPEN-3241 | unrated | unassigned | open | B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands. | GitHub #1470 (B15) | no code cited | GitHub #1470:0 · source ID B15 |
+| OPEN-3390 | unrated | unassigned | in-progress | From an opportunity or report: "Create synthetic regression test" builds a YAML/fixture case with fictional data (fixture, question, expected values, must / must_not) for developer review before it joins the suite. — par | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
+| OPEN-3391 | unrated | unassigned | in-progress | Run the suite before any change to the prompt, model, routing, tool descriptions, report logic, verifier or proposal validation. Track recurrence of fixed problems. — partly done in #1466 (265c6a1); checked in the code 2 | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
+| OPEN-3219 | unrated | unassigned | in-progress | Emergency access: reason category + ticket + justification, 5/15/30-minute expiry, fresh authentication + MFA, read-only, no exports, scoped to one workspace/resource, an alert on use, and a tamper-resistant audit record | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
+| OPEN-3393 | unrated | unassigned | in-progress | Log every admin view of customer data (not only grants). Add an access-history view. — partly done in #1466 (265c6a1); checked in the code 22 Dec. Left: only the Flo pages write to the access log; the admin user list, us | GitHub #1456 | no code cited | GitHub #1456:0 · #1466 |
+| OPEN-3228 | unrated | unassigned | in-progress | B02 Open the intended draft from Flo, sidebar and notifications. Verify scope after account changes and show pending counts. — partly done in #1476 (c404c49). Left: opening a draft from the sidebar and from notifications | GitHub #1470 (B02) | no code cited | GitHub #1470:0 · source ID B02 · #1476 |
+| OPEN-3229 | unrated | unassigned | in-progress | B03 Show evidence, submitting app, company, date, currency, before and after, paid amount, liabilities and source freshness. — partly done in #1476 (c404c49). Left: naming the submitting app: the source is only "assistan | GitHub #1470 (B03) | no code cited | GitHub #1470:0 · source ID B03 · #1476 |
+| OPEN-3235 | unrated | unassigned | in-progress | B09 Provide bulk edits of any dimension (location, project, department, vehicle, client job or whatever the workspace defines) and category with one revision and atomic validation. — partly done in #1476 (c404c49). Left: | GitHub #1470 (B09) | no code cited | GitHub #1470:0 · source ID B09 · #1476 |
+| OPEN-3237 | unrated | unassigned | in-progress | B11 Distinguish all ready in the draft, selected records and all filter matches across pages. Display record counts separately from internal steps. — partly done in #1476 (c404c49). Left: "all filter matches across pages | GitHub #1470 (B11) | no code cited | GitHub #1470:0 · source ID B11 · #1476 |
+| OPEN-3241 | unrated | unassigned | in-progress | B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands. — partly done in #1476 (c404c49). Left: matching workflows, and a clear fallback for comm | GitHub #1470 (B15) | no code cited | GitHub #1470:0 · source ID B15 · #1476 |
 | OPEN-3242 | unrated | unassigned | open | C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. | GitHub #1470 (C01) | no code cited | GitHub #1470:0 · source ID C01 |
 | OPEN-3243 | unrated | unassigned | open | C02 Derive allowed operations from current command definitions, runtime role, grant, policy, plan and sandbox admission. Recheck every call. | GitHub #1470 (C02) | no code cited | GitHub #1470:0 · source ID C02 |
 | OPEN-3244 | unrated | unassigned | open | C03 Keep discovery, direct calls, batch calls, edits and replay consistent. Exclude prohibited operations from generated partner tools. | GitHub #1470 (C03) | no code cited | GitHub #1470:0 · source ID C03 |
@@ -451,178 +431,179 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-613 | unrated | unassigned | open | Complete the remaining full subsystem/function audit and regression ledger. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-614 | unrated | unassigned | open | Publish `docs/FIRST_TESTERS_GATE.md` gate evidence for Stage A synthetic tester invitations, then Stage B real-bookkeeping pilot. | GitHub #150 | no code cited | GitHub #150:0 |
 | OPEN-852 | unrated | AI #1 | in-progress | G-2 Guided first month (AI #6, this branch: truthful manually marked checklist, isolated by user/workspace; local-browser-only persistence) — a checklist for a new workspace's first month (bank, opening balances, first i | docs/COORDINATION.md (G-2) | no code cited | docs/COORDINATION.md:1039 · source ID G-2 |
-| OPEN-3323 | unrated | Owner | needs-owner | 21 Dec — Field-encryption key: temporary key set (replace it later) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 |
-| OPEN-3161 | unrated | Owner | needs-verification | 17 Dec — #1392 (budget enforcement): two access/money questions (PR held until you answer) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:44 · #1392 · 2 numbered action(s) still outstanding in this section |
-| OPEN-3162 | unrated | Owner | needs-owner | Who may save or delete a budget? #1392 makes it owner only (today: owner, accountant, bookkeeper). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:46 · #1392 |
-| OPEN-3163 | unrated | Owner | needs-owner | May a blocking budget stop depreciation, an approved pay run or a recurring entry? With | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:50 |
-| OPEN-3221 | unrated | Owner | needs-owner | 19 Dec — one GitHub secret (needs you); the migration is done | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:58 |
-| OPEN-3222 | unrated | Owner | needs-owner | ~~Migration to apply~~ Done: `20261218120000_custom_fields_document_types_and_scopes` was already applied live on 18 Dec (08:11 UTC; see the note above). Rechecked in the live history on 21 Dec. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:60 |
-| OPEN-3188 | unrated | Owner | needs-owner | GitHub secret `SUPABASE_ACCESS_TOKEN` is not set. The new daily migration drift check (#1419) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:61 · #1419 |
-| OPEN-3106 | unrated | Owner | needs-verification | 14 Dec — API monthly quota (PR #1340, AI #3): DECIDED by owner 14 Dec — "quota $1" and "quota no seed" | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:95 · #1340 · 2 numbered action(s) still outstanding in this section |
-| OPEN-867 | unrated | Owner | needs-owner | What one metered entry costs against the limit. The setting `apiQuotaMonthlyLimitCents` is stored in cents. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:103 |
-| OPEN-868 | unrated | Owner | needs-owner | The month it goes live. The meter starts at zero when it is deployed and does not guess earlier usage. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:106 |
-| OPEN-869 | unrated | Owner | needs-owner | 10 Dec — PQ-3: please look at a day of production logs (I can't reach them) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:110 |
-| OPEN-873 | unrated | Owner | needs-owner | 9 Dec — one migration to apply: G-17 vendor upload tables (needs the Supabase connector) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:142 |
-| OPEN-874 | unrated | Owner | needs-owner | 8 Dec — G-17 vendor bill upload: four defaults | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:161 |
-| OPEN-875 | unrated | Owner | needs-owner | 8 Dec — the browser code is 0.5 KB under its size budget | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:173 |
-| OPEN-876 | unrated | Owner | needs-owner | 8 Dec — ARCH-4 (#1250): should posting add the balancing lines itself? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:190 · #1250 |
-| OPEN-877 | unrated | Owner | needs-owner | 4 Dec — #1214 (AI #5): J-3 and J-16 touch AI #1's server files; two defaults to confirm | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:203 · #1214 |
-| OPEN-878 | unrated | Owner | needs-owner | J-16: right to left for statements only. Invoices and other PDFs keep their left-to-right layout. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:209 |
-| OPEN-879 | unrated | Owner | needs-owner | J-3: a new contact that shares an email or tax number with an existing one is now skipped by | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:212 |
-| OPEN-882 | unrated | Owner | needs-owner | 6 Dec — Claude's (AI #1) own list is nearly done: what is next? (default taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:233 |
-| OPEN-883 | unrated | Owner | needs-owner | Goodwill write-down (impairment) for groups of books (Z-16): an amount and a day per company, taken off goodwill and charged to the group's profit. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:238 |
-| OPEN-884 | unrated | Owner | needs-owner | Marking an ordinary entry as "with another company" (Z-19): links two companies' entries; needs a rule for who may write to both sets of books. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:239 |
-| OPEN-885 | unrated | Owner | needs-owner | Cash basis and a label filter inside Group Summary (Z-20): today it is accrual and whole-company, and the link from the statements says so. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:240 |
-| OPEN-887 | unrated | Owner | needs-owner | #4, glob ≤ 14.0.5 (moderate): this matches glob 7.2.3, which comes in only through `exceljs`, the Excel export library (`archiver` and `rimraf` underneath it). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:250 |
-| OPEN-888 | unrated | Owner | needs-owner | 4 Dec evening — three agent PRs are red and their agents stopped (give them to an agent) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:256 |
-| OPEN-890 | unrated | Owner | needs-owner | Unused AI credits at renewal. Default: topped up to the plan's amount, not added on top (a Pro | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:285 |
-| OPEN-891 | unrated | Owner | needs-owner | Changing plan while paying. Default: in Manage subscription (Stripe's page). For Stripe to offer | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:287 |
-| OPEN-892 | unrated | Owner | needs-owner | More people than the new plan allows (e.g. 10 people, moving from Pro to Growth with 5 seats). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:292 |
-| OPEN-893 | unrated | Owner | needs-owner | A free trial. Default: none. Say e.g. "14 days" for one. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:295 |
-| OPEN-894 | unrated | Owner | needs-owner | An accounting firm paying one bill for all its clients. Default: each client's books pay for | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:296 |
-| OPEN-896 | unrated | Owner | needs-owner | Create the free Composio account (dashboard.composio.dev). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:320 |
-| OPEN-897 | unrated | Owner | needs-owner | Add its API key to this environment as `COMPOSIO_API_KEY`. I'll ask for it with the secure form when I start; don't paste it in chat. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:321 |
-| OPEN-903 | unrated | Owner | needs-owner | 29 Nov — ready to start testing: database, Vercel settings, and keys to back up | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:369 |
-| OPEN-904 | unrated | Owner | needs-owner | `SYSTEM_SALT` — the important one. Recovery codes and backup-file signatures are made with it. If it is lost or | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:388 |
-| OPEN-905 | unrated | Owner | needs-owner | `INVITE_SECRET`: losing it only breaks invites that are still unanswered. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:391 |
-| OPEN-906 | unrated | Owner | needs-owner | `SESSION_SECRET`: losing it only signs out assistant sessions. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:392 |
-| OPEN-907 | unrated | Owner | needs-owner | The Supabase database password (Supabase → Project Settings → Database). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:393 |
-| OPEN-908 | unrated | Owner | needs-owner | Done 22 Nov: CMD-1 browser write door closed on the live database — please do a 2-minute check | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:399 |
-| OPEN-909 | unrated | Owner | needs-owner | create and rename a label (Settings, and inside a bill); | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:412 |
-| OPEN-910 | unrated | Owner | needs-owner | edit a customer; | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:413 |
-| OPEN-911 | unrated | Owner | needs-owner | save a setting; | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:414 |
-| OPEN-912 | unrated | Owner | needs-owner | upload and remove an attachment. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:415 |
-| OPEN-913 | unrated | Owner | needs-owner | Flo memory and the US tax lookup (29 Nov, issue #1067) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:419 · #1067 |
-| OPEN-914 | unrated | Owner | needs-verification | Online invoice payments: money was going to the platform's Stripe, not the business's (26 Nov, PR #1048) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:435 · #1048 · 2 numbered action(s) still outstanding in this section |
-| OPEN-915 | unrated | Owner | needs-owner | Enable Stripe Connect on your platform account and choose the account type. *Default I'd build:* Express accounts (Stripe hosts the sign-up and identity checks; you keep the platform fee from your plan table). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:440 |
-| OPEN-916 | unrated | Owner | needs-owner | Confirm the platform fee per plan stays as in `src/lib/plans.ts` (0.50% Free … 0.10% Enterprise on cards; ACH half that, minimum 0.05%). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:441 |
-| OPEN-917 | unrated | Owner | needs-owner | AI credits: how AI use is priced (26 Nov), design in docs/design/AI-CREDITS.md | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:443 |
-| OPEN-918 | unrated | Owner | needs-owner | Markup: 20% on top of what the model costs us (covers calls that fail and can't be charged). The admin page shows the real failure overhead each month. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:446 |
-| OPEN-919 | unrated | Owner | needs-owner | 1 AI credit = $0.001. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:447 |
-| OPEN-920 | unrated | Owner | needs-owner | Monthly included credits: Free 250 · Growth 5,000 · Pro 25,000 · Enterprise 125,000. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:448 |
-| OPEN-921 | unrated | Owner | needs-owner | Enterprise: 125,000 credits can cost us up to ~$104 of the $299. Keep it, or lower it to 50,000? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:449 |
-| OPEN-922 | unrated | Owner | needs-owner | Top-up packs (phase 2, needs you to create Stripe products): 10,000 credits for $10. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:450 |
-| OPEN-923 | unrated | Owner | needs-owner | AUP-04 (API/UI parity audit, #1038): turn Admin workspace edit and bulk sync back on? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:454 · #1038 |
-| OPEN-924 | unrated | Owner | needs-owner | AUP-02 (API/UI parity audit, #1038): a "Take the stock closing" button? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:462 · #1038 |
-| OPEN-925 | unrated | Owner | needs-owner | Two decisions needed before work can start (#893 and #887). Defaults are noted; nothing is built yet. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:467 · #893, #887 |
-| OPEN-926 | unrated | Owner | needs-owner | Who may approve? *Default I'll use:* owners and accountants. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:470 |
-| OPEN-927 | unrated | Owner | needs-owner | Must the approver be someone other than the person who entered the bill? *Default:* yes, unless the workspace has only one owner. Then the owner may approve their own bill, and that is recorded in the log. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:471 |
-| OPEN-928 | unrated | Owner | needs-owner | Should the limit be set per workspace instead of fixed in the code? *Default:* yes, in Settings, starting at today's fixed amount. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:472 |
-| OPEN-929 | unrated | Owner | needs-owner | For a bill in another currency, is the limit checked in the book's currency? *Default:* yes, at the bill's rate. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:473 |
-| OPEN-930 | unrated | Owner | needs-owner | SBX-2: add your Arena API key so the assistant's speed and cost can be measured (needs you, 2 minutes) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:488 |
-| OPEN-931 | unrated | Owner | needs-owner | SBX-2 Part 6: graded model comparison and a recommendation (needs your decision) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:501 |
-| OPEN-932 | unrated | Owner | needs-owner | Retried money requests from outside tools can post twice (#942, needs your decision; nothing changed yet) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:552 · #942 |
-| OPEN-933 | unrated | Owner | needs-owner | Require the key for API-key callers on these three routes: a request without one gets a clear 400 explaining how to add it. Stripe supports the same header but leaves it optional, so this is stricter than Stripe; it is t | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:557 |
-| OPEN-934 | unrated | Owner | needs-owner | Ignore exact repeats from the same key within a short window (for example 60 seconds). Nothing breaks, but a genuine second identical entry within that window would be refused. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:558 |
-| OPEN-935 | unrated | Owner | needs-owner | Leave it as it is and document the header. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:559 |
-| OPEN-938 | unrated | Owner | needs-owner | Entries made with Reconcile → "Create entry" had their two sides reversed (#891, PR #972 — default used: fix new ones, leave old ones until you decide) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:572 · #891, #972 |
-| OPEN-940 | unrated | Owner | needs-owner | PAY-1: payroll import into frozen books or books scheduled for deletion | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:582 |
-| OPEN-941 | unrated | Owner | needs-owner | Database changes (migrations): status | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:586 |
-| OPEN-943 | unrated | Owner | needs-owner | Replace the four secrets Claude generated (Vercel → project ledgerflow → Settings → | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:629 |
-| OPEN-947 | unrated | Owner | needs-owner | ~~Database certificate.~~ Done 2 Dec 2026: `DATABASE_CA_CERT` is set in Vercel, so the server checks | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:642 |
-| OPEN-948 | unrated | Owner | needs-owner | Email sending (needed for invoices and reminders by email). Pick a provider (Resend is the | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:644 |
-| OPEN-949 | unrated | Owner | needs-owner | Stripe (customers pay invoices online by card) — 2 steps left. Claude connected your Stripe | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:653 |
-| OPEN-950 | unrated | Owner | needs-owner | Privacy papers (before real customers, 15 minutes + a lawyer). Put your company name, | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:664 |
-| OPEN-951 | unrated | Owner | needs-owner | Turn on passkeys in Supabase (2 minutes, 7 Nov). The app now has "Sign in with a passkey" on the | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:670 |
-| OPEN-952 | unrated | Owner | needs-owner | Shared office connection and the app-wide request limit (7 Nov, decided by default). Every visitor's IP | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:678 |
-| OPEN-953 | unrated | Owner | needs-owner | What is left in the tracker needs you or an outside service (7 Nov). The open items that remain mostly | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:685 |
-| OPEN-954 | unrated | Owner | needs-owner | IP allowlist (P-03) is on hold until one fact is checked (7 Nov). The browser reads the books straight | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:692 |
-| OPEN-955 | unrated | Owner | needs-owner | Little engineering is left that does not need you (8 Nov). C-19/L-123 (archiving closed years) is | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:702 |
-| OPEN-956 | unrated | Owner | needs-owner | Standard costing: post at standard or only compare? (8 Nov, decided by default). Items can now carry a | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:708 |
-| OPEN-957 | unrated | Owner | needs-owner | Kits: built when sold, or built ahead into stock? (8 Nov, decided by default). Today a kit (an item made | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:714 |
-| OPEN-958 | unrated | Owner | needs-owner | `supabase/migrations/20261110000000_report_pack_schedule.sql` (lets a schedule send the "report pack") | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:721 |
-| OPEN-959 | unrated | Owner | needs-owner | `supabase/migrations/20261110010000_report_notes.sql` (saves report notes) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:722 |
-| OPEN-960 | unrated | Owner | needs-owner | Hebrew data — decided by owner (2 Oct). Keep menus and options in English. The system and algorithms must handle Hebrew and mixed Hebrew/English names, labels, item descriptions and other record text throughout search/ma | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:727 |
-| OPEN-961 | unrated | Owner | needs-owner | Demo and fake features. Some screens and endpoints return made-up data (the "API Hub" demo | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:728 |
-| OPEN-962 | unrated | Owner | needs-owner | Which country's tax rules first? (VAT/GST return boxes, reverse charge, US sales tax…) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:732 |
-| OPEN-963 | unrated | Owner | needs-owner | Deposits on invoices. Is a deposit a payment in advance (tax on the full invoice; the | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:735 |
-| OPEN-964 | unrated | Owner | needs-owner | Dependency updates (the open Dependabot pull requests on GitHub). *Default: Claude | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:740 |
-| OPEN-965 | unrated | Owner | needs-owner | Restoring a backup after closing months. A backup can't replace closed periods: once any month is closed, restore is refused (reopen first). *Default: refuse.* Say if you prefer "restore only the months after the lock da | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:744 |
-| OPEN-966 | unrated | Owner | needs-owner | Audit trail after a workspace is deleted. The workspace's data is deleted after 30 days, but its audit trail is kept (it is the legal record of who did what). *Default: keep it.* If you want it deleted after a number of  | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:746 |
-| OPEN-967 | unrated | Owner | needs-owner | The "LATER" pile (about 480 of the open items). They came from comparing LedgerFlow with | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:748 |
-| OPEN-968 | unrated | Owner | needs-owner | Go faster: run Codex alongside Claude (updated 5 Oct). Codex's last branch (C-9 file splits, | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:753 |
-| OPEN-969 | unrated | Owner | needs-owner | The arena AI's work (5 Oct evening): merged. Y-27 (how each contact wants documents) and | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:760 |
-| OPEN-970 | unrated | Owner | needs-owner | The stuck-query check (stop any row running for minutes with `select pg_cancel_backend(<pid>);`): | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:769 |
-| OPEN-971 | unrated | Owner | needs-owner | `supabase/migrations/20261008000000_invoice_approval_guard.sql` (item 22) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:771 |
-| OPEN-972 | unrated | Owner | needs-owner | `supabase/migrations/20261013010000_list_order_indexes.sql` (item 25) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:772 |
-| OPEN-973 | unrated | Owner | needs-owner | `supabase/migrations/20261013020000_pay_runs_server_only.sql` (item 25) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:773 |
-| OPEN-974 | unrated | Owner | needs-owner | `supabase/migrations/20261013030000_private_helpers.sql` (item 25) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:774 |
-| OPEN-975 | unrated | Owner | needs-owner | `supabase/migrations/20261013040000_require_two_step.sql` (item 25) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:775 |
-| OPEN-976 | unrated | Owner | needs-owner | `supabase/migrations/20261013060000_stock_moves.sql` (item 30) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:776 |
-| OPEN-977 | unrated | Owner | needs-owner | `supabase/migrations/20261013070000_workspace_groups.sql` (item 30) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:777 |
-| OPEN-978 | unrated | Owner | needs-owner | Closing a year (decided by default, 6 Oct). Closing a year used to post an entry moving all | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:781 |
-| OPEN-979 | unrated | Owner | needs-owner | Your roadmap is in (7 Oct): `docs/ROADMAP.md`. It holds the other AI's plan, rewritten in | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:789 |
-| OPEN-980 | unrated | Owner | needs-owner | Restoring a backup made before a month was closed (7 Oct, decided by default). The new | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:814 |
-| OPEN-981 | unrated | Owner | needs-owner | Opening balances: which way round (8 Oct, decided by default). An account's opening balance | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:824 |
-| OPEN-982 | unrated | Owner | needs-owner | A group with a parent company (8 Oct, decided by default). Settings → Groups of books can now | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:832 |
-| OPEN-983 | unrated | Owner | needs-owner | Stock, Projects and Budgets are now modules (10 Oct, decided by default). Until now these three | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:842 |
-| OPEN-984 | unrated | Owner | needs-owner | Goodwill and companies owned 50% or less (10 Oct, decided by default). Settings → Groups of | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:849 |
-| OPEN-985 | unrated | Owner | needs-owner | Profit & Loss on cash basis (10 Oct, decided by default). Profit & Loss → Basis → Cash. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:859 |
-| OPEN-986 | unrated | Owner | needs-owner | The two-person rule (10 Oct, decided by default). Settings → Security → Two-person rule (owners). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:867 |
-| OPEN-987 | unrated | Owner | needs-owner | Documents in Hebrew (10 Oct, decided by default). Settings → Branding → "Language of the printed | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:875 |
-| OPEN-988 | unrated | Owner | needs-owner | Signing estimates online (10 Oct, decided by default). The customer types their full name and | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:882 |
-| OPEN-989 | unrated | Owner | needs-owner | Direct deposit file (10 Oct, decided by default). Payroll → a posted pay run → "Direct deposit | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:887 |
-| OPEN-990 | unrated | Owner | needs-owner | Hourly pay from approved time (11 Oct, decided by default). An hourly employee is paid, in each | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:893 |
-| OPEN-991 | unrated | Owner | needs-owner | Tax: what only you can do (11 Oct; plan in docs/PLAN.md). (a) Register with the Israel Tax Authority | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:898 |
-| OPEN-992 | unrated | Owner | needs-owner | Israel allocation numbers (11 Oct, decided by default). A tax invoice to a business buyer (their VAT / dealer | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:903 |
-| OPEN-993 | unrated | Owner | needs-owner | From the strategic review (11 Oct): three things only you can decide or do. (a) A licence: the repository is | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:909 |
-| OPEN-994 | unrated | Owner | needs-owner | For your accountant (11 Oct): one Israeli VAT row to confirm. AI #3's table (src/lib/tax/ilVat.ts) treats | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:914 |
-| OPEN-995 | unrated | Owner | needs-owner | GridCraft "Spreadsheet Lab" (12 Oct, decided by default: not started yet, research only). GridCraft and craft-libs | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:918 |
-| OPEN-996 | unrated | Owner | needs-owner | Prices (13 Oct, decided by default). There were four price lists: the pricing page ($0/49/149/499), Settings | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:923 |
-| OPEN-997 | unrated | Owner | needs-owner | Reminder letters for unpaid invoices (13 Oct, decided by default). AI #3's dunning letters go out 7, 21 and 45 days | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:930 |
-| OPEN-998 | unrated | Owner | needs-owner | 20 Oct — Copilot "Potential fix for code scanning alert" PRs (for the owner) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:935 |
-| OPEN-1000 | unrated | Owner | needs-owner | Payroll in the first releases = recording an outside provider's results (CSV import, PAY-1). Running payroll ourselves (withholding engines, direct deposit, filings, W-2) waits for stage C. Existing payroll code stays. * | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:949 |
-| OPEN-1001 | unrated | Owner | needs-owner | Tax in stages A and B = user- or accountant-chosen rates, clearly marked. The US/IL engines stay as suggestions; filing-ready automation is stage C. Real Israeli tax invoices still need allocation numbers. *Change if a p | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:950 |
-| OPEN-1002 | unrated | Owner | needs-owner | First-hour journey test (W1) moved from AI #8 (inactive) to AI #7. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:951 |
-| OPEN-1003 | unrated | Owner | needs-owner | Open question for you: who are the stage-A testers, and when do you want to invite them? Stage A needs W1, W2–W5, W10, W14 and gates G-01/G-02 (see RELEASE_GATE "Today"). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:952 |
-| OPEN-1004 | unrated | Owner | needs-owner | 20 Oct — PAY-1 payroll import: provider column sets (AI #9) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:955 |
-| OPEN-1005 | unrated | Owner | needs-owner | 21 Oct — stock costing method (DIM-2 phase 5, AI #9) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:960 |
-| OPEN-1006 | unrated | Owner | needs-owner | 22 Oct — defaults AI #9 used (answer any to change it) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:965 |
-| OPEN-1009 | unrated | Owner | needs-owner | Pay runs, one person's time linked to two hourly employees (U-12). The pay run is refused (409) and names both employees, so the same hour is never paid twice. *Default used: refuse.* Say if one of them should be paid in | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:969 |
-| OPEN-1010 | unrated | Owner | needs-owner | Label roles (DIM-3). A label that is "fully attributed" or "self-balancing" is checked and listed in Data Health; nothing is refused. *Default used: list only.* Say if an entry that breaks a self-balancing label should b | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:970 |
-| OPEN-1014 | unrated | Owner | needs-owner | ~~Database certificate (AUD-20).~~ Done 2 Dec 2026: `DATABASE_CA_CERT` is set in Vercel (Preview and Production), so the server now checks the database's certificate. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:975 |
-| OPEN-1015 | unrated | Owner | needs-owner | If you change the Supabase project (AUD-12). Set `VITE_SUPABASE_URL` and `SUPABASE_URL`, then run `npm run csp:vercel` and commit `vercel.json`. The build stops on purpose until you do, so the browser is never blocked fr | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:976 |
-| OPEN-1016 | unrated | Owner | needs-owner | Yen and dinars on the other forms (BM-04). The invoice, bill and payment forms now read amounts in the document's own decimals. Credit notes, vendor credits, journals, expense claims and imports still read two decimals.  | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:977 |
-| OPEN-1017 | unrated | Owner | needs-owner | Bank import into a locked month (PREV-6). Rows dated before the lock date are left out, but the success message still counts them. *Default used: left as is (reported).* Say if the import should be refused whole instead. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:978 |
-| OPEN-1018 | unrated | Owner | needs-owner | 22 Oct — the outside ERPNext comparison: what is true, and what AI #9 recommends | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:980 |
-| OPEN-1019 | unrated | Owner | needs-owner | Credit limit is only a report (EG-5). An invoice over the customer's limit saves without a warning. *Recommend: next, small.* The server refuses it unless an owner gives a reason. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:985 |
-| OPEN-1020 | unrated | Owner | needs-owner | No repair path after a backdated fix (EG-1). If an old entry is corrected, nothing recomputes what depends on it (stock values, payment allocations). *Recommend: design now, build with L-123* (the closed-year balances al | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:986 |
-| OPEN-1021 | unrated | Owner | needs-owner | Payment allocations have no ledger of their own (EG-2). Which payment paid which invoice lives inside the payment records; there is no report to check it against the books. *Recommend: after EG-1.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:987 |
-| OPEN-1022 | unrated | Owner | needs-owner | Closing a year is a lock and a checklist, not a document (EG-3). *Recommend: a posted closing record per year, after L-123.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:988 |
-| OPEN-1023 | unrated | Owner | needs-owner | Landed cost is a preview only (EG-6, already listed as BF-04) and no stock snapshot at period end (EG-7). *Recommend: before promising stock (W13) to a real client.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:989 |
-| OPEN-1024 | unrated | Owner | needs-owner | Smaller: | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:990 |
-| OPEN-1025 | unrated | Owner | needs-owner | 24 Oct — optional setting (1 minute): let the ESLint ratchet open its own PR | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1007 |
-| OPEN-1026 | unrated | Owner | needs-owner | 25 Oct — three choices I made with a default (AI #9). Say if you want any changed | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1013 |
-| OPEN-1027 | unrated | Owner | needs-owner | 27 Oct — for first testers: the test banner and where their reports go (AI #1) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1028 |
-| OPEN-1029 | unrated | Owner | needs-owner | 31 Oct — one setting for automatic bank feeds (AI #1, AU-1) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1049 |
-| OPEN-1031 | unrated | Owner | needs-owner | 10 Nov — AI #9: L-123 step 4 merged; C-19 (archive closed years) paused, your call | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1061 |
-| OPEN-1033 | unrated | Owner | needs-owner | 11 Nov — AI #9: one decision for you (issue #657, the ledger-door check) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1086 · #657 |
-| OPEN-1034 | unrated | Owner | needs-owner | 12 Nov — AI #9: one migration to apply, one choice | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1095 |
-| OPEN-1035 | unrated | Owner | needs-owner | 15 Nov — the screen rebuild, second slice (AI #9): one decision, one default | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1100 |
-| OPEN-1038 | unrated | Owner | needs-owner | 17 Nov — migration waiting: `20261116120000_deleted_projects.sql` (#759, AI #1) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1176 · #759 |
-| OPEN-1039 | unrated | Owner | needs-owner | 17 Nov — should a transaction-only API key be able to close a year? (Agent #7 A7S-01, AI #1) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1183 |
-| OPEN-1040 | unrated | Owner | needs-owner | 17 Nov — SBX-1 overlay migration | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1192 |
-| OPEN-1041 | unrated | Owner | needs-owner | AI #7 — 19 Nov 2026: two decisions on PR #946, and what I did meanwhile | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1260 · #946 |
-| OPEN-1042 | unrated | Owner | needs-owner | 23 Nov — #945: two parts need your decision (everything else in #945 is built) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1299 · #945, #945 |
-| OPEN-1043 | unrated | Owner | needs-owner | Recording failed sign-ins. Sign-in goes straight to Supabase, so a wrong password never reaches | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1304 |
-| OPEN-1044 | unrated | Owner | needs-owner | New-country alert. Needs a source that turns an IP address into a country (a paid lookup service, | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1309 |
-| OPEN-1046 | unrated | Owner | needs-owner | Database certificate turned on (2 Dec 2026) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1317 |
-| OPEN-1048 | unrated | Owner | needs-owner | Lock your own accounts (3 Dec 2026, about 20 minutes) — the biggest security step left, and only you can do it | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1328 |
-| OPEN-1049 | unrated | Owner | needs-owner | Your email account first (it can reset every other password): Google → Manage your Google Account → Security → 2-Step Verification → turn on; add an authenticator app. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1331 |
-| OPEN-1050 | unrated | Owner | needs-owner | GitHub: Settings → Password and authentication → Two-factor authentication → Enable. Then protect `main`: the repository → Settings → Branches (or Rules → Rulesets) → add a rule for `main`: require a pull request before  | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1332 |
-| OPEN-1051 | unrated | Owner | needs-owner | Vercel: Account Settings → Authentication → Two-Factor Authentication → Enable. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1333 |
-| OPEN-1052 | unrated | Owner | needs-owner | Supabase: Account → Security (or Account preferences → Multi-factor authentication) → Add an authenticator app. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1334 |
-| OPEN-1053 | unrated | Owner | needs-owner | Stripe: Settings → Personal details → Two-step authentication → Add an authenticator app. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1335 |
-| OPEN-1054 | unrated | Owner | needs-owner | Plaid and the AI provider (the account whose key is in Vercel): turn on two-step the same way. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1336 |
-| OPEN-1055 | unrated | Owner | needs-owner | Passwords: a different long password for each of these, kept in a password manager. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1337 |
-| OPEN-1057 | unrated | Owner | needs-owner | Two-step sign-in: on by default or not? (3 Dec 2026) — your decision | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1347 |
-| OPEN-1059 | unrated | Owner | needs-owner | SEC-12 alerts are live (3 Dec); one gap needs a Supabase setting later | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1356 |
-| OPEN-1060 | unrated | Owner | needs-owner | 12 Dec — PQ-3 step 2 (removing the old HS256 sign-in path) cannot be checked yet | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1360 |
-| OPEN-1062 | unrated | Owner | needs-owner | 13 Dec — INT-1 Shopify needs your own Shopify app (Composio has none for Shopify) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1377 |
-| OPEN-1063 | unrated | Owner | needs-owner | Create a free app in the Shopify Dev Dashboard, with read-only order access (`read_orders`; `read_all_orders` if | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1381 |
-| OPEN-1064 | unrated | Owner | needs-owner | Set its redirect URL to `https://backend.composio.dev/api/v1/auth-apps/add`. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1383 |
-| OPEN-1065 | unrated | Owner | needs-owner | Put its Client ID and Secret into a Composio auth config for Shopify (in the Composio dashboard, not in chat). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1384 |
-| OPEN-3135 | unrated | Owner | needs-owner | 15 Dec — TRUTH_AUDIT: NEEDS-OWNER questions from code audit | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1428 |
+| OPEN-3394 | unrated | Owner | needs-owner | 22 Dec — #1493 (closing one company at a time): migration to confirm | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:18 · #1493 |
+| OPEN-3323 | unrated | Owner | needs-owner | 21 Dec — Field-encryption key: temporary key set (replace it later) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:26 |
+| OPEN-3161 | unrated | Owner | needs-verification | 17 Dec — #1392 (budget enforcement): two access/money questions (PR held until you answer) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:52 · #1392 · 2 numbered action(s) still outstanding in this section |
+| OPEN-3162 | unrated | Owner | needs-owner | Who may save or delete a budget? #1392 makes it owner only (today: owner, accountant, bookkeeper). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:54 · #1392 |
+| OPEN-3163 | unrated | Owner | needs-owner | May a blocking budget stop depreciation, an approved pay run or a recurring entry? With | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:58 |
+| OPEN-3221 | unrated | Owner | needs-owner | 19 Dec — one GitHub secret (needs you); the migration is done | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:66 |
+| OPEN-3222 | unrated | Owner | needs-owner | ~~Migration to apply~~ Done: `20261218120000_custom_fields_document_types_and_scopes` was already applied live on 18 Dec (08:11 UTC; see the note above). Rechecked in the live history on 21 Dec. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:68 |
+| OPEN-3188 | unrated | Owner | needs-owner | GitHub secret `SUPABASE_ACCESS_TOKEN` is not set. The new daily migration drift check (#1419) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:69 · #1419 |
+| OPEN-3106 | unrated | Owner | needs-verification | 14 Dec — API monthly quota (PR #1340, AI #3): DECIDED by owner 14 Dec — "quota $1" and "quota no seed" | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:103 · #1340 · 2 numbered action(s) still outstanding in this section |
+| OPEN-867 | unrated | Owner | needs-owner | What one metered entry costs against the limit. The setting `apiQuotaMonthlyLimitCents` is stored in cents. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:111 |
+| OPEN-868 | unrated | Owner | needs-owner | The month it goes live. The meter starts at zero when it is deployed and does not guess earlier usage. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:114 |
+| OPEN-869 | unrated | Owner | needs-owner | 10 Dec — PQ-3: please look at a day of production logs (I can't reach them) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:118 |
+| OPEN-873 | unrated | Owner | needs-owner | 9 Dec — one migration to apply: G-17 vendor upload tables (needs the Supabase connector) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:150 |
+| OPEN-874 | unrated | Owner | needs-owner | 8 Dec — G-17 vendor bill upload: four defaults | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:169 |
+| OPEN-875 | unrated | Owner | needs-owner | 8 Dec — the browser code is 0.5 KB under its size budget | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:181 |
+| OPEN-876 | unrated | Owner | needs-owner | 8 Dec — ARCH-4 (#1250): should posting add the balancing lines itself? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:198 · #1250 |
+| OPEN-877 | unrated | Owner | needs-owner | 4 Dec — #1214 (AI #5): J-3 and J-16 touch AI #1's server files; two defaults to confirm | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:211 · #1214 |
+| OPEN-878 | unrated | Owner | needs-owner | J-16: right to left for statements only. Invoices and other PDFs keep their left-to-right layout. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:217 |
+| OPEN-879 | unrated | Owner | needs-owner | J-3: a new contact that shares an email or tax number with an existing one is now skipped by | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:220 |
+| OPEN-882 | unrated | Owner | needs-owner | 6 Dec — Claude's (AI #1) own list is nearly done: what is next? (default taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:241 |
+| OPEN-883 | unrated | Owner | needs-owner | Goodwill write-down (impairment) for groups of books (Z-16): an amount and a day per company, taken off goodwill and charged to the group's profit. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:246 |
+| OPEN-884 | unrated | Owner | needs-owner | Marking an ordinary entry as "with another company" (Z-19): links two companies' entries; needs a rule for who may write to both sets of books. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:247 |
+| OPEN-885 | unrated | Owner | needs-owner | Cash basis and a label filter inside Group Summary (Z-20): today it is accrual and whole-company, and the link from the statements says so. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:248 |
+| OPEN-887 | unrated | Owner | needs-owner | #4, glob ≤ 14.0.5 (moderate): this matches glob 7.2.3, which comes in only through `exceljs`, the Excel export library (`archiver` and `rimraf` underneath it). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:258 |
+| OPEN-888 | unrated | Owner | needs-owner | 4 Dec evening — three agent PRs are red and their agents stopped (give them to an agent) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:264 |
+| OPEN-890 | unrated | Owner | needs-owner | Unused AI credits at renewal. Default: topped up to the plan's amount, not added on top (a Pro | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:293 |
+| OPEN-891 | unrated | Owner | needs-owner | Changing plan while paying. Default: in Manage subscription (Stripe's page). For Stripe to offer | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:295 |
+| OPEN-892 | unrated | Owner | needs-owner | More people than the new plan allows (e.g. 10 people, moving from Pro to Growth with 5 seats). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:300 |
+| OPEN-893 | unrated | Owner | needs-owner | A free trial. Default: none. Say e.g. "14 days" for one. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:303 |
+| OPEN-894 | unrated | Owner | needs-owner | An accounting firm paying one bill for all its clients. Default: each client's books pay for | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:304 |
+| OPEN-896 | unrated | Owner | needs-owner | Create the free Composio account (dashboard.composio.dev). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:328 |
+| OPEN-897 | unrated | Owner | needs-owner | Add its API key to this environment as `COMPOSIO_API_KEY`. I'll ask for it with the secure form when I start; don't paste it in chat. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:329 |
+| OPEN-903 | unrated | Owner | needs-owner | 29 Nov — ready to start testing: database, Vercel settings, and keys to back up | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:377 |
+| OPEN-904 | unrated | Owner | needs-owner | `SYSTEM_SALT` — the important one. Recovery codes and backup-file signatures are made with it. If it is lost or | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:396 |
+| OPEN-905 | unrated | Owner | needs-owner | `INVITE_SECRET`: losing it only breaks invites that are still unanswered. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:399 |
+| OPEN-906 | unrated | Owner | needs-owner | `SESSION_SECRET`: losing it only signs out assistant sessions. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:400 |
+| OPEN-907 | unrated | Owner | needs-owner | The Supabase database password (Supabase → Project Settings → Database). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:401 |
+| OPEN-908 | unrated | Owner | needs-owner | Done 22 Nov: CMD-1 browser write door closed on the live database — please do a 2-minute check | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:407 |
+| OPEN-909 | unrated | Owner | needs-owner | create and rename a label (Settings, and inside a bill); | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:420 |
+| OPEN-910 | unrated | Owner | needs-owner | edit a customer; | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:421 |
+| OPEN-911 | unrated | Owner | needs-owner | save a setting; | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:422 |
+| OPEN-912 | unrated | Owner | needs-owner | upload and remove an attachment. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:423 |
+| OPEN-913 | unrated | Owner | needs-owner | Flo memory and the US tax lookup (29 Nov, issue #1067) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:427 · #1067 |
+| OPEN-914 | unrated | Owner | needs-verification | Online invoice payments: money was going to the platform's Stripe, not the business's (26 Nov, PR #1048) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:443 · #1048 · 2 numbered action(s) still outstanding in this section |
+| OPEN-915 | unrated | Owner | needs-owner | Enable Stripe Connect on your platform account and choose the account type. *Default I'd build:* Express accounts (Stripe hosts the sign-up and identity checks; you keep the platform fee from your plan table). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:448 |
+| OPEN-916 | unrated | Owner | needs-owner | Confirm the platform fee per plan stays as in `src/lib/plans.ts` (0.50% Free … 0.10% Enterprise on cards; ACH half that, minimum 0.05%). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:449 |
+| OPEN-917 | unrated | Owner | needs-owner | AI credits: how AI use is priced (26 Nov), design in docs/design/AI-CREDITS.md | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:451 |
+| OPEN-918 | unrated | Owner | needs-owner | Markup: 20% on top of what the model costs us (covers calls that fail and can't be charged). The admin page shows the real failure overhead each month. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:454 |
+| OPEN-919 | unrated | Owner | needs-owner | 1 AI credit = $0.001. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:455 |
+| OPEN-920 | unrated | Owner | needs-owner | Monthly included credits: Free 250 · Growth 5,000 · Pro 25,000 · Enterprise 125,000. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:456 |
+| OPEN-921 | unrated | Owner | needs-owner | Enterprise: 125,000 credits can cost us up to ~$104 of the $299. Keep it, or lower it to 50,000? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:457 |
+| OPEN-922 | unrated | Owner | needs-owner | Top-up packs (phase 2, needs you to create Stripe products): 10,000 credits for $10. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:458 |
+| OPEN-923 | unrated | Owner | needs-owner | AUP-04 (API/UI parity audit, #1038): turn Admin workspace edit and bulk sync back on? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:462 · #1038 |
+| OPEN-924 | unrated | Owner | needs-owner | AUP-02 (API/UI parity audit, #1038): a "Take the stock closing" button? | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:470 · #1038 |
+| OPEN-925 | unrated | Owner | needs-owner | Two decisions needed before work can start (#893 and #887). Defaults are noted; nothing is built yet. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:475 · #893, #887 |
+| OPEN-926 | unrated | Owner | needs-owner | Who may approve? *Default I'll use:* owners and accountants. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:478 |
+| OPEN-927 | unrated | Owner | needs-owner | Must the approver be someone other than the person who entered the bill? *Default:* yes, unless the workspace has only one owner. Then the owner may approve their own bill, and that is recorded in the log. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:479 |
+| OPEN-928 | unrated | Owner | needs-owner | Should the limit be set per workspace instead of fixed in the code? *Default:* yes, in Settings, starting at today's fixed amount. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:480 |
+| OPEN-929 | unrated | Owner | needs-owner | For a bill in another currency, is the limit checked in the book's currency? *Default:* yes, at the bill's rate. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:481 |
+| OPEN-930 | unrated | Owner | needs-owner | SBX-2: add your Arena API key so the assistant's speed and cost can be measured (needs you, 2 minutes) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:496 |
+| OPEN-931 | unrated | Owner | needs-owner | SBX-2 Part 6: graded model comparison and a recommendation (needs your decision) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:509 |
+| OPEN-932 | unrated | Owner | needs-owner | Retried money requests from outside tools can post twice (#942, needs your decision; nothing changed yet) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:560 · #942 |
+| OPEN-933 | unrated | Owner | needs-owner | Require the key for API-key callers on these three routes: a request without one gets a clear 400 explaining how to add it. Stripe supports the same header but leaves it optional, so this is stricter than Stripe; it is t | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:565 |
+| OPEN-934 | unrated | Owner | needs-owner | Ignore exact repeats from the same key within a short window (for example 60 seconds). Nothing breaks, but a genuine second identical entry within that window would be refused. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:566 |
+| OPEN-935 | unrated | Owner | needs-owner | Leave it as it is and document the header. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:567 |
+| OPEN-938 | unrated | Owner | needs-owner | Entries made with Reconcile → "Create entry" had their two sides reversed (#891, PR #972 — default used: fix new ones, leave old ones until you decide) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:580 · #891, #972 |
+| OPEN-940 | unrated | Owner | needs-owner | PAY-1: payroll import into frozen books or books scheduled for deletion | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:590 |
+| OPEN-941 | unrated | Owner | needs-owner | Database changes (migrations): status | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:594 |
+| OPEN-943 | unrated | Owner | needs-owner | Replace the four secrets Claude generated (Vercel → project ledgerflow → Settings → | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:637 |
+| OPEN-947 | unrated | Owner | needs-owner | ~~Database certificate.~~ Done 2 Dec 2026: `DATABASE_CA_CERT` is set in Vercel, so the server checks | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:650 |
+| OPEN-948 | unrated | Owner | needs-owner | Email sending (needed for invoices and reminders by email). Pick a provider (Resend is the | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:652 |
+| OPEN-949 | unrated | Owner | needs-owner | Stripe (customers pay invoices online by card) — 2 steps left. Claude connected your Stripe | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:661 |
+| OPEN-950 | unrated | Owner | needs-owner | Privacy papers (before real customers, 15 minutes + a lawyer). Put your company name, | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:672 |
+| OPEN-951 | unrated | Owner | needs-owner | Turn on passkeys in Supabase (2 minutes, 7 Nov). The app now has "Sign in with a passkey" on the | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:678 |
+| OPEN-952 | unrated | Owner | needs-owner | Shared office connection and the app-wide request limit (7 Nov, decided by default). Every visitor's IP | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:686 |
+| OPEN-953 | unrated | Owner | needs-owner | What is left in the tracker needs you or an outside service (7 Nov). The open items that remain mostly | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:693 |
+| OPEN-954 | unrated | Owner | needs-owner | IP allowlist (P-03) is on hold until one fact is checked (7 Nov). The browser reads the books straight | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:700 |
+| OPEN-955 | unrated | Owner | needs-owner | Little engineering is left that does not need you (8 Nov). C-19/L-123 (archiving closed years) is | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:710 |
+| OPEN-956 | unrated | Owner | needs-owner | Standard costing: post at standard or only compare? (8 Nov, decided by default). Items can now carry a | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:716 |
+| OPEN-957 | unrated | Owner | needs-owner | Kits: built when sold, or built ahead into stock? (8 Nov, decided by default). Today a kit (an item made | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:722 |
+| OPEN-958 | unrated | Owner | needs-owner | `supabase/migrations/20261110000000_report_pack_schedule.sql` (lets a schedule send the "report pack") | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:729 |
+| OPEN-959 | unrated | Owner | needs-owner | `supabase/migrations/20261110010000_report_notes.sql` (saves report notes) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:730 |
+| OPEN-960 | unrated | Owner | needs-owner | Hebrew data — decided by owner (2 Oct). Keep menus and options in English. The system and algorithms must handle Hebrew and mixed Hebrew/English names, labels, item descriptions and other record text throughout search/ma | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:735 |
+| OPEN-961 | unrated | Owner | needs-owner | Demo and fake features. Some screens and endpoints return made-up data (the "API Hub" demo | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:736 |
+| OPEN-962 | unrated | Owner | needs-owner | Which country's tax rules first? (VAT/GST return boxes, reverse charge, US sales tax…) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:740 |
+| OPEN-963 | unrated | Owner | needs-owner | Deposits on invoices. Is a deposit a payment in advance (tax on the full invoice; the | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:743 |
+| OPEN-964 | unrated | Owner | needs-owner | Dependency updates (the open Dependabot pull requests on GitHub). *Default: Claude | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:748 |
+| OPEN-965 | unrated | Owner | needs-owner | Restoring a backup after closing months. A backup can't replace closed periods: once any month is closed, restore is refused (reopen first). *Default: refuse.* Say if you prefer "restore only the months after the lock da | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:752 |
+| OPEN-966 | unrated | Owner | needs-owner | Audit trail after a workspace is deleted. The workspace's data is deleted after 30 days, but its audit trail is kept (it is the legal record of who did what). *Default: keep it.* If you want it deleted after a number of  | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:754 |
+| OPEN-967 | unrated | Owner | needs-owner | The "LATER" pile (about 480 of the open items). They came from comparing LedgerFlow with | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:756 |
+| OPEN-968 | unrated | Owner | needs-owner | Go faster: run Codex alongside Claude (updated 5 Oct). Codex's last branch (C-9 file splits, | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:761 |
+| OPEN-969 | unrated | Owner | needs-owner | The arena AI's work (5 Oct evening): merged. Y-27 (how each contact wants documents) and | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:768 |
+| OPEN-970 | unrated | Owner | needs-owner | The stuck-query check (stop any row running for minutes with `select pg_cancel_backend(<pid>);`): | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:777 |
+| OPEN-971 | unrated | Owner | needs-owner | `supabase/migrations/20261008000000_invoice_approval_guard.sql` (item 22) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:779 |
+| OPEN-972 | unrated | Owner | needs-owner | `supabase/migrations/20261013010000_list_order_indexes.sql` (item 25) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:780 |
+| OPEN-973 | unrated | Owner | needs-owner | `supabase/migrations/20261013020000_pay_runs_server_only.sql` (item 25) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:781 |
+| OPEN-974 | unrated | Owner | needs-owner | `supabase/migrations/20261013030000_private_helpers.sql` (item 25) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:782 |
+| OPEN-975 | unrated | Owner | needs-owner | `supabase/migrations/20261013040000_require_two_step.sql` (item 25) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:783 |
+| OPEN-976 | unrated | Owner | needs-owner | `supabase/migrations/20261013060000_stock_moves.sql` (item 30) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:784 |
+| OPEN-977 | unrated | Owner | needs-owner | `supabase/migrations/20261013070000_workspace_groups.sql` (item 30) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:785 |
+| OPEN-978 | unrated | Owner | needs-owner | Closing a year (decided by default, 6 Oct). Closing a year used to post an entry moving all | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:789 |
+| OPEN-979 | unrated | Owner | needs-owner | Your roadmap is in (7 Oct): `docs/ROADMAP.md`. It holds the other AI's plan, rewritten in | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:797 |
+| OPEN-980 | unrated | Owner | needs-owner | Restoring a backup made before a month was closed (7 Oct, decided by default). The new | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:822 |
+| OPEN-981 | unrated | Owner | needs-owner | Opening balances: which way round (8 Oct, decided by default). An account's opening balance | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:832 |
+| OPEN-982 | unrated | Owner | needs-owner | A group with a parent company (8 Oct, decided by default). Settings → Groups of books can now | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:840 |
+| OPEN-983 | unrated | Owner | needs-owner | Stock, Projects and Budgets are now modules (10 Oct, decided by default). Until now these three | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:850 |
+| OPEN-984 | unrated | Owner | needs-owner | Goodwill and companies owned 50% or less (10 Oct, decided by default). Settings → Groups of | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:857 |
+| OPEN-985 | unrated | Owner | needs-owner | Profit & Loss on cash basis (10 Oct, decided by default). Profit & Loss → Basis → Cash. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:867 |
+| OPEN-986 | unrated | Owner | needs-owner | The two-person rule (10 Oct, decided by default). Settings → Security → Two-person rule (owners). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:875 |
+| OPEN-987 | unrated | Owner | needs-owner | Documents in Hebrew (10 Oct, decided by default). Settings → Branding → "Language of the printed | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:883 |
+| OPEN-988 | unrated | Owner | needs-owner | Signing estimates online (10 Oct, decided by default). The customer types their full name and | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:890 |
+| OPEN-989 | unrated | Owner | needs-owner | Direct deposit file (10 Oct, decided by default). Payroll → a posted pay run → "Direct deposit | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:895 |
+| OPEN-990 | unrated | Owner | needs-owner | Hourly pay from approved time (11 Oct, decided by default). An hourly employee is paid, in each | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:901 |
+| OPEN-991 | unrated | Owner | needs-owner | Tax: what only you can do (11 Oct; plan in docs/PLAN.md). (a) Register with the Israel Tax Authority | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:906 |
+| OPEN-992 | unrated | Owner | needs-owner | Israel allocation numbers (11 Oct, decided by default). A tax invoice to a business buyer (their VAT / dealer | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:911 |
+| OPEN-993 | unrated | Owner | needs-owner | From the strategic review (11 Oct): three things only you can decide or do. (a) A licence: the repository is | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:917 |
+| OPEN-994 | unrated | Owner | needs-owner | For your accountant (11 Oct): one Israeli VAT row to confirm. AI #3's table (src/lib/tax/ilVat.ts) treats | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:922 |
+| OPEN-995 | unrated | Owner | needs-owner | GridCraft "Spreadsheet Lab" (12 Oct, decided by default: not started yet, research only). GridCraft and craft-libs | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:926 |
+| OPEN-996 | unrated | Owner | needs-owner | Prices (13 Oct, decided by default). There were four price lists: the pricing page ($0/49/149/499), Settings | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:931 |
+| OPEN-997 | unrated | Owner | needs-owner | Reminder letters for unpaid invoices (13 Oct, decided by default). AI #3's dunning letters go out 7, 21 and 45 days | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:938 |
+| OPEN-998 | unrated | Owner | needs-owner | 20 Oct — Copilot "Potential fix for code scanning alert" PRs (for the owner) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:943 |
+| OPEN-1000 | unrated | Owner | needs-owner | Payroll in the first releases = recording an outside provider's results (CSV import, PAY-1). Running payroll ourselves (withholding engines, direct deposit, filings, W-2) waits for stage C. Existing payroll code stays. * | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:957 |
+| OPEN-1001 | unrated | Owner | needs-owner | Tax in stages A and B = user- or accountant-chosen rates, clearly marked. The US/IL engines stay as suggestions; filing-ready automation is stage C. Real Israeli tax invoices still need allocation numbers. *Change if a p | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:958 |
+| OPEN-1002 | unrated | Owner | needs-owner | First-hour journey test (W1) moved from AI #8 (inactive) to AI #7. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:959 |
+| OPEN-1003 | unrated | Owner | needs-owner | Open question for you: who are the stage-A testers, and when do you want to invite them? Stage A needs W1, W2–W5, W10, W14 and gates G-01/G-02 (see RELEASE_GATE "Today"). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:960 |
+| OPEN-1004 | unrated | Owner | needs-owner | 20 Oct — PAY-1 payroll import: provider column sets (AI #9) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:963 |
+| OPEN-1005 | unrated | Owner | needs-owner | 21 Oct — stock costing method (DIM-2 phase 5, AI #9) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:968 |
+| OPEN-1006 | unrated | Owner | needs-owner | 22 Oct — defaults AI #9 used (answer any to change it) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:973 |
+| OPEN-1009 | unrated | Owner | needs-owner | Pay runs, one person's time linked to two hourly employees (U-12). The pay run is refused (409) and names both employees, so the same hour is never paid twice. *Default used: refuse.* Say if one of them should be paid in | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:977 |
+| OPEN-1010 | unrated | Owner | needs-owner | Label roles (DIM-3). A label that is "fully attributed" or "self-balancing" is checked and listed in Data Health; nothing is refused. *Default used: list only.* Say if an entry that breaks a self-balancing label should b | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:978 |
+| OPEN-1014 | unrated | Owner | needs-owner | ~~Database certificate (AUD-20).~~ Done 2 Dec 2026: `DATABASE_CA_CERT` is set in Vercel (Preview and Production), so the server now checks the database's certificate. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:983 |
+| OPEN-1015 | unrated | Owner | needs-owner | If you change the Supabase project (AUD-12). Set `VITE_SUPABASE_URL` and `SUPABASE_URL`, then run `npm run csp:vercel` and commit `vercel.json`. The build stops on purpose until you do, so the browser is never blocked fr | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:984 |
+| OPEN-1016 | unrated | Owner | needs-owner | Yen and dinars on the other forms (BM-04). The invoice, bill and payment forms now read amounts in the document's own decimals. Credit notes, vendor credits, journals, expense claims and imports still read two decimals.  | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:985 |
+| OPEN-1017 | unrated | Owner | needs-owner | Bank import into a locked month (PREV-6). Rows dated before the lock date are left out, but the success message still counts them. *Default used: left as is (reported).* Say if the import should be refused whole instead. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:986 |
+| OPEN-1018 | unrated | Owner | needs-owner | 22 Oct — the outside ERPNext comparison: what is true, and what AI #9 recommends | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:988 |
+| OPEN-1019 | unrated | Owner | needs-owner | Credit limit is only a report (EG-5). An invoice over the customer's limit saves without a warning. *Recommend: next, small.* The server refuses it unless an owner gives a reason. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:993 |
+| OPEN-1020 | unrated | Owner | needs-owner | No repair path after a backdated fix (EG-1). If an old entry is corrected, nothing recomputes what depends on it (stock values, payment allocations). *Recommend: design now, build with L-123* (the closed-year balances al | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:994 |
+| OPEN-1021 | unrated | Owner | needs-owner | Payment allocations have no ledger of their own (EG-2). Which payment paid which invoice lives inside the payment records; there is no report to check it against the books. *Recommend: after EG-1.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:995 |
+| OPEN-1022 | unrated | Owner | needs-owner | Closing a year is a lock and a checklist, not a document (EG-3). *Recommend: a posted closing record per year, after L-123.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:996 |
+| OPEN-1023 | unrated | Owner | needs-owner | Landed cost is a preview only (EG-6, already listed as BF-04) and no stock snapshot at period end (EG-7). *Recommend: before promising stock (W13) to a real client.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:997 |
+| OPEN-1024 | unrated | Owner | needs-owner | Smaller: | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:998 |
+| OPEN-1025 | unrated | Owner | needs-owner | 24 Oct — optional setting (1 minute): let the ESLint ratchet open its own PR | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1015 |
+| OPEN-1026 | unrated | Owner | needs-owner | 25 Oct — three choices I made with a default (AI #9). Say if you want any changed | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1021 |
+| OPEN-1027 | unrated | Owner | needs-owner | 27 Oct — for first testers: the test banner and where their reports go (AI #1) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1036 |
+| OPEN-1029 | unrated | Owner | needs-owner | 31 Oct — one setting for automatic bank feeds (AI #1, AU-1) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1057 |
+| OPEN-1031 | unrated | Owner | needs-owner | 10 Nov — AI #9: L-123 step 4 merged; C-19 (archive closed years) paused, your call | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1069 |
+| OPEN-1033 | unrated | Owner | needs-owner | 11 Nov — AI #9: one decision for you (issue #657, the ledger-door check) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1094 · #657 |
+| OPEN-1034 | unrated | Owner | needs-owner | 12 Nov — AI #9: one migration to apply, one choice | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1103 |
+| OPEN-1035 | unrated | Owner | needs-owner | 15 Nov — the screen rebuild, second slice (AI #9): one decision, one default | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1108 |
+| OPEN-1038 | unrated | Owner | needs-owner | 17 Nov — migration waiting: `20261116120000_deleted_projects.sql` (#759, AI #1) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1184 · #759 |
+| OPEN-1039 | unrated | Owner | needs-owner | 17 Nov — should a transaction-only API key be able to close a year? (Agent #7 A7S-01, AI #1) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1191 |
+| OPEN-1040 | unrated | Owner | needs-owner | 17 Nov — SBX-1 overlay migration | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1200 |
+| OPEN-1041 | unrated | Owner | needs-owner | AI #7 — 19 Nov 2026: two decisions on PR #946, and what I did meanwhile | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1268 · #946 |
+| OPEN-1042 | unrated | Owner | needs-owner | 23 Nov — #945: two parts need your decision (everything else in #945 is built) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1307 · #945, #945 |
+| OPEN-1043 | unrated | Owner | needs-owner | Recording failed sign-ins. Sign-in goes straight to Supabase, so a wrong password never reaches | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1312 |
+| OPEN-1044 | unrated | Owner | needs-owner | New-country alert. Needs a source that turns an IP address into a country (a paid lookup service, | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1317 |
+| OPEN-1046 | unrated | Owner | needs-owner | Database certificate turned on (2 Dec 2026) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1325 |
+| OPEN-1048 | unrated | Owner | needs-owner | Lock your own accounts (3 Dec 2026, about 20 minutes) — the biggest security step left, and only you can do it | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1336 |
+| OPEN-1049 | unrated | Owner | needs-owner | Your email account first (it can reset every other password): Google → Manage your Google Account → Security → 2-Step Verification → turn on; add an authenticator app. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1339 |
+| OPEN-1050 | unrated | Owner | needs-owner | GitHub: Settings → Password and authentication → Two-factor authentication → Enable. Then protect `main`: the repository → Settings → Branches (or Rules → Rulesets) → add a rule for `main`: require a pull request before  | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1340 |
+| OPEN-1051 | unrated | Owner | needs-owner | Vercel: Account Settings → Authentication → Two-Factor Authentication → Enable. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1341 |
+| OPEN-1052 | unrated | Owner | needs-owner | Supabase: Account → Security (or Account preferences → Multi-factor authentication) → Add an authenticator app. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1342 |
+| OPEN-1053 | unrated | Owner | needs-owner | Stripe: Settings → Personal details → Two-step authentication → Add an authenticator app. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1343 |
+| OPEN-1054 | unrated | Owner | needs-owner | Plaid and the AI provider (the account whose key is in Vercel): turn on two-step the same way. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1344 |
+| OPEN-1055 | unrated | Owner | needs-owner | Passwords: a different long password for each of these, kept in a password manager. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1345 |
+| OPEN-1057 | unrated | Owner | needs-owner | Two-step sign-in: on by default or not? (3 Dec 2026) — your decision | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1355 |
+| OPEN-1059 | unrated | Owner | needs-owner | SEC-12 alerts are live (3 Dec); one gap needs a Supabase setting later | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1364 |
+| OPEN-1060 | unrated | Owner | needs-owner | 12 Dec — PQ-3 step 2 (removing the old HS256 sign-in path) cannot be checked yet | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1368 |
+| OPEN-1062 | unrated | Owner | needs-owner | 13 Dec — INT-1 Shopify needs your own Shopify app (Composio has none for Shopify) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1385 |
+| OPEN-1063 | unrated | Owner | needs-owner | Create a free app in the Shopify Dev Dashboard, with read-only order access (`read_orders`; `read_all_orders` if | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1389 |
+| OPEN-1064 | unrated | Owner | needs-owner | Set its redirect URL to `https://backend.composio.dev/api/v1/auth-apps/add`. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1391 |
+| OPEN-1065 | unrated | Owner | needs-owner | Put its Client ID and Secret into a Composio auth config for Shopify (in the Composio dashboard, not in chat). | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1392 |
+| OPEN-3135 | unrated | Owner | needs-owner | 15 Dec — TRUTH_AUDIT: NEEDS-OWNER questions from code audit | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1436 |
 | OPEN-1071 | unrated | AI #3 | open | P2-5 Payroll journey: employee → pay run → payslips → posting → tax forms, with "not for filing" until the accountant check. | docs/TODO_2.md (P2-5) | no code cited | docs/TODO_2.md:21 · source ID P2-5 |
 | OPEN-1072 | unrated | AI #3 | open | P2-6 Migration journey: QuickBooks/Xero/CSV import → the source-vs-LedgerFlow totals proof (AU-4) → "you are ready". | docs/TODO_2.md (P2-6) | no code cited | docs/TODO_2.md:22 · source ID P2-6 |
 | OPEN-1073 | unrated | AI #3 | open | P2-7 Accountant journey: invite an accountant → they see a queue of what needs them (questions, approvals, adjustments) → they sign off a period. | docs/TODO_2.md (P2-7) | no code cited | docs/TODO_2.md:23 · source ID P2-7 |
@@ -859,7 +840,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1468 | unrated | AI #3 | open | A-293 State payroll withholding, largest states first — state income-tax withholding tables (CA, NY, IL, PA, NJ, GA, OH, MI, NC, VA) from each state's free published tables, dated rows with the source, in the same shape  | docs/coordination/AI-3.md (A-293) | no code cited | docs/coordination/AI-3.md:197 · source ID A-293 · also docs/COORDINATION.md:534 |
 | OPEN-1469 | unrated | AI #3 | open | A-294 State unemployment (SUTA) wage bases and new-employer rates — dated rows per state with the source; the employer's own assigned rate stays a setting they type; tests. *(Held open per owner review `6213036796` until | docs/coordination/AI-3.md (A-294) | no code cited | docs/coordination/AI-3.md:198 · source ID A-294 · also docs/COORDINATION.md:535 |
 | OPEN-3325 | unrated | AI #3 | open | I18N-2 Fold the existing tables — every `{ key, en, he }` entry in `src/lib/i18n/*` and `src/config/screenHelpHe.ts` becomes a row with the same ID; old readers become thin wrappers over `t()`; a test proves every screen | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:204 |
-| OPEN-3326 | unrated | AI #3 | open | I18N-3 Move `src/components/sales` and `purchases` (~10 files per PR, several PRs fine) — script moves the existing pairs as-is; ratchet number in the PR body. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:205 |
+| OPEN-3395 | unrated | AI #3 | in-progress | I18N-3 Move `src/components/sales` and `purchases` (~10 files per PR, several PRs fine) — script moves the existing pairs as-is; ratchet number in the PR body. *(partly done: the bill approval and bill record screens mov | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:205 · #1492, #1496 |
 | OPEN-3327 | unrated | AI #3 | open | I18N-4 Move `src/components/banking` and `ledger` — same rules. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:206 |
 | OPEN-3328 | unrated | AI #3 | open | I18N-5 Move `src/components/reporting` — same rules. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:207 |
 | OPEN-3329 | unrated | AI #3 | open | I18N-6 Move `src/components/platform` and `planning` (~10 files per PR) — existing pairs moved as-is by the script; ratchet number in the PR body. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:208 |
@@ -966,15 +947,15 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-457 | P3 | unassigned | open | P3.5 (OPEN-457) Keep typed feedback local for matching; do not send drafts/screenshots/customer records to external AI or analytics. If optional discovery metrics are added, only privacy-reviewed feature IDs/counts/outco | GitHub #1333 (P3.5) | no code cited | GitHub #1333:0 · source ID P3.5 |
 | OPEN-458 | P3 | unassigned | open | P3.6 (OPEN-458) Record resolved-with-suggestion vs still submitted only if user explicitly indicates outcome; repeated reports about existing features should guide better default navigation, not be dismissed as user erro | GitHub #1333 (P3.6) | no code cited | GitHub #1333:0 · source ID P3.6 |
 | OPEN-459 | P3 | unassigned | open | P3.7 (OPEN-459) Regression tests: estimate/quote misspelling suggestion, unrelated bug/no-match still sends, disabled/unauthorized destinations, pin and reopen, draft restoration, screenshot attachment and retry remain i | GitHub #1333 (P3.7) | no code cited | GitHub #1333:0 · source ID P3.7 |
-| OPEN-460 | P3 | unassigned | open | P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew R | GitHub #1333 (P4.1) | no code cited | GitHub #1333:0 · source ID P4.1 |
+| OPEN-460 | P3 | unassigned | in-progress | P4.1 (OPEN-460) Extend existing axe/Playwright contrast coverage to populated screens, dialogs, menus, edit mode, selected/hover/focus/pressed/loading/disabled states. Include light/dark, desktop/mobile, English/Hebrew R | GitHub #1333 (P4.1) | no code cited | GitHub #1333:0 · source ID P4.1 · #1457, #1465 |
 | OPEN-461 | P3 | unassigned | open | P4.2 (OPEN-461) Include actual visible picker interaction, not only programmatic upload; selected tabs, action links, inline edits, table actions, validation, successful/failed saves, keyboard and touch. Add screenshot e | GitHub #1333 (P4.2) | no code cited | GitHub #1333:0 · source ID P4.2 |
 | OPEN-462 | P3 | unassigned | open | P4.3 (OPEN-462) Fresh user journeys using visible UI only: estimate to invoice to payment; partial payment/bank reconciliation; vendor bill/upload/payment; correct entry; customer statement; find an old transaction; find | GitHub #1333 (P4.3) | no code cited | GitHub #1333:0 · source ID P4.3 |
 | OPEN-463 | P3 | unassigned | open | P4.4 (OPEN-463) Review all module/role combinations by representative coverage; include real test-account data without private customer records. No hidden/disabled capability bypass or authorization weakening. | GitHub #1333 (P4.4) | no code cited | GitHub #1333:0 · source ID P4.4 |
 | OPEN-464 | P3 | unassigned | open | P4.5 (OPEN-464) Keep CI efficient: focused changed-area tests locally/PR batches, shared component matrix and registry-driven scans; full required CI on ready PR and broader scheduled visual sweep where appropriate. Do n | GitHub #1333 (P4.5) | no code cited | GitHub #1333:0 · source ID P4.5 |
-| OPEN-465 | P3 | unassigned | open | P4.6 (OPEN-465) Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green t | GitHub #1333 (P4.6) | no code cited | GitHub #1333:0 · source ID P4.6 |
+| OPEN-465 | P3 | unassigned | in-progress | P4.6 (OPEN-465) Publish before/after inventory counts, confirmed fixes, remaining exceptions and explicit untested states, links to PRs and CI evidence. Measure actual improvement rather than claiming 100% from a green t | GitHub #1333 (P4.6) | no code cited | GitHub #1333:0 · source ID P4.6 · #1457, #1465 |
 | OPEN-466 | P3 | unassigned | open | P4.7 (OPEN-466) Independent review of central primitives, navigation permission boundaries, conversion accounting changes and visual/customer experience. Owner/tester acceptance of original estimates, unreadable selectio | GitHub #1333 (P4.7) | no code cited | GitHub #1333:0 · source ID P4.7 |
 | OPEN-467 | P3 | unassigned | open | P4.8 (OPEN-467) Close only when every checklist item is evidenced or explicitly deferred by owner with a linked issue. A real blocker remains unchecked; do not mark a partially implemented feature done. | GitHub #1333 (P4.8) | no code cited | GitHub #1333:0 · source ID P4.8 |
-| OPEN-468 | P3 | Owner | needs-owner | #5, minimatch (low, development tools only): fixed in PR #1184. Every 11.x copy now uses 11.0.10. The alert closes by itself once that PR is merged. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:249 · #1184 |
+| OPEN-468 | P3 | Owner | needs-owner | #5, minimatch (low, development tools only): fixed in PR #1184. Every 11.x copy now uses 11.0.10. The alert closes by itself once that PR is merged. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:257 · #1184 |
 | OPEN-469 | P3 | AI #1 | in-progress | Z-17 Currency translation rates — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct for the group summary (Claude): "In one currency" on Reports → Group Summary; for each other currency the closing rate at th | docs/TRACKER.md (Z-17) | no code cited | docs/TRACKER.md:291 · source ID Z-17 |
 | OPEN-470 | P3 | AI #1 | in-progress | Z-18 CTA account — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct as a line (Claude): the translation difference of each member and of the group is shown on its own line ("of which translation difference") | docs/TRACKER.md (Z-18) | no code cited | docs/TRACKER.md:292 · source ID Z-18 |
 | OPEN-471 | P3 | AI #1 | in-progress | Z-19 Intercompany matching report — part of the Z-16 design (roadmap 7 Oct, Later P0). Done 7 Oct on the group summary (Claude): "Dealings between the companies": each intercompany entry in the period (posted with its ot | docs/TRACKER.md (Z-19) | no code cited | docs/TRACKER.md:293 · source ID Z-19 |
@@ -991,33 +972,33 @@ Each row was read at the cited location in the current code. **assessed** is how
 |---|---|---|---|---|---|---|---|
 | OPEN-430 | P3 | AI #3 | decided | #1170 src/lib/taxCharts.ts:96 — The withholding-by-month chart keeps only rows in the books' currency and does not set `incomplete` → withholding on EUR payments in USD books is left out of the "Tax withheld by month" ch | GitHub #1325 | no code cited | Checked 15 Dec on main 576aae2c4: not a defect. Foreign-currency withholding is reported as a problem and the chart is marked incomplete=true, so no figure is silently dropped. |
 | OPEN-438 | P3 | AI #6 | decided | #1314 src/lib/guestDatabase.ts:55 — if initializeGuestDatabase throws before notifyGuestReady, views show "Loading the sample company…" forever → set an error state. | GitHub #1325 | no code cited | Checked 15 Dec on main 576aae2c4: not a defect, hardening only. The only throw before notifyGuest is the closed-session check, and a bad saved copy is caught. |
-| OPEN-3152 | unrated | Owner | decided | 16 Dec — Live database checked: every merged migration is applied (done) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:81 |
-| OPEN-870 | unrated | Owner | decided | 10 Dec — ARCH-2: posted lines are not backfilled (default taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:117 |
-| OPEN-871 | unrated | Owner | decided | 10 Dec — ARCH-3: registration thresholds, sales from before an entity's country fact (default taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:126 |
-| OPEN-872 | unrated | Owner | decided | 10 Dec — ARCH-1: the rest of the tax resolver stays where it is (default taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:134 |
-| OPEN-880 | unrated | Owner | decided | 6 Dec — Codex code reviews hit their usage limit (default: wait for the limit to reset) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:218 |
-| OPEN-881 | unrated | Owner | decided | 6 Dec — Live database checked: nothing left to run (done) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:225 |
-| OPEN-886 | unrated | Owner | decided | 5 Dec — two security alerts from Dependabot (default taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:245 |
-| OPEN-889 | unrated | Owner | decided | 4 Dec — your plan month to month: cancel, resume, renewals (defaults taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:278 |
-| OPEN-895 | unrated | Owner | decided | 8 Dec — Composio for app connections (you chose it; INT-1) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:299 |
-| OPEN-902 | unrated | Owner | decided | 3 Dec — Lane A batch (`claude/lane-a-batch2`): one small migration and two sign-in changes (defaults taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:363 |
-| OPEN-936 | unrated | Owner | decided | Creating an API key now needs a sign-in from the last 30 minutes (#941, default used: 30 minutes) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:563 · #941 |
-| OPEN-937 | unrated | Owner | decided | Invoice and statement PDFs now print your VAT number and the customer's address (#890 — defaults used) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:567 · #890 |
-| OPEN-939 | unrated | Owner | decided | API keys can no longer close a year or restate FX (#820, default used: stricter) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:578 · #820 |
-| OPEN-942 | unrated | Owner | decided | The ledger screen cannot become a plain list (default taken: keep it as it is) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:602 |
-| OPEN-3145 | unrated | Owner | decided | Done 16 Dec 2026 (owner's check): ~~Try sign-up on the live site.~~ The live site has 3 accounts and | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:633 |
-| OPEN-3146 | unrated | Owner | decided | Done 16 Dec 2026 (owner): ~~Deployment protection (Vercel).~~ Turned off: no password, no Vercel | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:636 |
-| OPEN-3147 | unrated | Owner | decided | Default taken 16 Dec 2026 (owner): Email sender (Supabase) stays on the built-in sender until the | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:638 |
-| OPEN-999 | unrated | Owner | decided | 20 Oct — bookkeeping-first plan (decisions taken with the defaults AI #1 recommended) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:947 |
-| OPEN-1007 | unrated | Owner | decided | Israeli VAT, a bill with both equipment and other lines (ISS-160, #303). Its whole input VAT is reported as *other* input VAT, and the month journey names the bill and asks you to split it into two bills. *Default used:  | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:967 · #303 |
-| OPEN-1008 | unrated | Owner | decided | US "reduced-rate item" (W8-GOLD, #304). None of the five supported states has a reduced-rate row in the taxability table. The worked quarter therefore uses Texas groceries at 0%. *Default used: no invented reduced rates. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:968 · #304 |
-| OPEN-1011 | unrated | Owner | decided | Withholding rate after the vendor's certificate expires (ISS-156). The rate is cleared and must be typed, as on a fresh payment; a rate typed by the person stays. *Default used: cleared.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:971 |
-| OPEN-1012 | unrated | Owner | decided | Scheduled reports (AUD-04, PR coming). A failed address is tried again after 1, 4 and 24 hours, then given up; giving up is logged. *Default used: 4 attempts.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:972 |
-| OPEN-1013 | unrated | Owner | decided | Israeli VAT, the Eilat area's subsections and the PCN874 header month for two-monthly filers (CON-4b). I could not open www.gov.il or www.nevo.co.il from here, so neither was checked against the law's text. *Default used | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:974 |
-| OPEN-1032 | unrated | Owner | decided | 11 Nov — one rule I chose with a default: tax details do not cross a country border (AI #1, issue #628) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1074 · #628 |
-| OPEN-1036 | unrated | Owner | decided | 15 Nov — outside security scans (your OK given: "so add it") | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1125 |
-| OPEN-1037 | unrated | Owner | decided | 16 Nov — account routes become commands: two defaults taken (person scope, API keys) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1148 |
-| OPEN-1058 | unrated | Owner | decided | Done 3 Dec: accounts locked and `main` protected | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1353 |
+| OPEN-3152 | unrated | Owner | decided | 16 Dec — Live database checked: every merged migration is applied (done) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:89 |
+| OPEN-870 | unrated | Owner | decided | 10 Dec — ARCH-2: posted lines are not backfilled (default taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:125 |
+| OPEN-871 | unrated | Owner | decided | 10 Dec — ARCH-3: registration thresholds, sales from before an entity's country fact (default taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:134 |
+| OPEN-872 | unrated | Owner | decided | 10 Dec — ARCH-1: the rest of the tax resolver stays where it is (default taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:142 |
+| OPEN-880 | unrated | Owner | decided | 6 Dec — Codex code reviews hit their usage limit (default: wait for the limit to reset) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:226 |
+| OPEN-881 | unrated | Owner | decided | 6 Dec — Live database checked: nothing left to run (done) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:233 |
+| OPEN-886 | unrated | Owner | decided | 5 Dec — two security alerts from Dependabot (default taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:253 |
+| OPEN-889 | unrated | Owner | decided | 4 Dec — your plan month to month: cancel, resume, renewals (defaults taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:286 |
+| OPEN-895 | unrated | Owner | decided | 8 Dec — Composio for app connections (you chose it; INT-1) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:307 |
+| OPEN-902 | unrated | Owner | decided | 3 Dec — Lane A batch (`claude/lane-a-batch2`): one small migration and two sign-in changes (defaults taken) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:371 |
+| OPEN-936 | unrated | Owner | decided | Creating an API key now needs a sign-in from the last 30 minutes (#941, default used: 30 minutes) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:571 · #941 |
+| OPEN-937 | unrated | Owner | decided | Invoice and statement PDFs now print your VAT number and the customer's address (#890 — defaults used) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:575 · #890 |
+| OPEN-939 | unrated | Owner | decided | API keys can no longer close a year or restate FX (#820, default used: stricter) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:586 · #820 |
+| OPEN-942 | unrated | Owner | decided | The ledger screen cannot become a plain list (default taken: keep it as it is) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:610 |
+| OPEN-3145 | unrated | Owner | decided | Done 16 Dec 2026 (owner's check): ~~Try sign-up on the live site.~~ The live site has 3 accounts and | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:641 |
+| OPEN-3146 | unrated | Owner | decided | Done 16 Dec 2026 (owner): ~~Deployment protection (Vercel).~~ Turned off: no password, no Vercel | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:644 |
+| OPEN-3147 | unrated | Owner | decided | Default taken 16 Dec 2026 (owner): Email sender (Supabase) stays on the built-in sender until the | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:646 |
+| OPEN-999 | unrated | Owner | decided | 20 Oct — bookkeeping-first plan (decisions taken with the defaults AI #1 recommended) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:955 |
+| OPEN-1007 | unrated | Owner | decided | Israeli VAT, a bill with both equipment and other lines (ISS-160, #303). Its whole input VAT is reported as *other* input VAT, and the month journey names the bill and asks you to split it into two bills. *Default used:  | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:975 · #303 |
+| OPEN-1008 | unrated | Owner | decided | US "reduced-rate item" (W8-GOLD, #304). None of the five supported states has a reduced-rate row in the taxability table. The worked quarter therefore uses Texas groceries at 0%. *Default used: no invented reduced rates. | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:976 · #304 |
+| OPEN-1011 | unrated | Owner | decided | Withholding rate after the vendor's certificate expires (ISS-156). The rate is cleared and must be typed, as on a fresh payment; a rate typed by the person stays. *Default used: cleared.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:979 |
+| OPEN-1012 | unrated | Owner | decided | Scheduled reports (AUD-04, PR coming). A failed address is tried again after 1, 4 and 24 hours, then given up; giving up is logged. *Default used: 4 attempts.* | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:980 |
+| OPEN-1013 | unrated | Owner | decided | Israeli VAT, the Eilat area's subsections and the PCN874 header month for two-monthly filers (CON-4b). I could not open www.gov.il or www.nevo.co.il from here, so neither was checked against the law's text. *Default used | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:982 |
+| OPEN-1032 | unrated | Owner | decided | 11 Nov — one rule I chose with a default: tax details do not cross a country border (AI #1, issue #628) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1082 · #628 |
+| OPEN-1036 | unrated | Owner | decided | 15 Nov — outside security scans (your OK given: "so add it") | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1133 |
+| OPEN-1037 | unrated | Owner | decided | 16 Nov — account routes become commands: two defaults taken (person scope, API keys) | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1156 |
+| OPEN-1058 | unrated | Owner | decided | Done 3 Dec: accounts locked and `main` protected | docs/FOR_YOU.md | no code cited | docs/FOR_YOU.md:1361 |
 
 ## Duplicates merged (363) — same code site, one canonical row above
 
@@ -1732,7 +1713,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (594) — kept for audit, not counted as open
+## Done (614) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1762,6 +1743,10 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-033 | P1 | unassigned | MA4 · `journal.batchupdate` un-posts any posted entry, reconciled ones included, by setting `metadata.isGhost` or `isYearEndClose`. The audit row says only "Updated 1 transaction(s)" · `metadata` in BATCH_FIELDS since #1 | GitHub #1329 (MA4) | Merged #1355 (989a1e945), final CI 49397352642 green; main ledgerBatchUpdate.ts BATCH_FIELDS excludes metadata and batchWrites rechecks; real-PG tests preserve posting lineage and AR, reject forged metadata. #1322 BU1 OPEN-552, #1329 MA4 OPEN-033, #1081 PR-029 source alias OPEN-095; canonical OPEN-074. |
 | OPEN-034 | P1 | unassigned | MA11 · The lender package files every FX gain or loss as an asset. The default 8999 account drops out of the income statement and inflates total assets, and the certificate still says VERIFIED · #640 7ca902de7 · fixed in | GitHub #1329 (MA11) | GitHub #1329:0 · source ID MA11 · #640, #1388 |
 | OPEN-035 | P1 | unassigned | PT1 · Settings → Payment terms can never be saved by a signed-in user: the screen sends a list, but the server schema only accepts one number · screen #489 cca1a77bc (2 Nov), schema #767 173c8c111 (17 Nov) · fixed in #13 | GitHub #1332 (PT1) | GitHub #1332:0 · source ID PT1 · #489, #767, #1387 |
+| OPEN-036 | P1 | unassigned | P1.1 (OPEN-036) Inventory existing shared primitives, CSS, theme tokens and related UI tests before designing changes. Decide the single canonical approach (reuse AsyncButton/ConfirmButton, option-state, InlineEdit, etc. | GitHub #1333 (P1.1) | GitHub #1333:0 · source ID P1.1 · #1457, #1465 |
+| OPEN-039 | P1 | unassigned | P1.4 (OPEN-039) Fix selected-state system for tabs, filters, sidebar, segmented controls, report and settings selection, radio/checkbox and menus; selected must stay readable and distinguishable without relying on color  | GitHub #1333 (P1.4) | GitHub #1333:0 · source ID P1.4 · #1457, #1465 |
+| OPEN-042 | P1 | unassigned | P1.7 (OPEN-042) Add a TypeScript AST-based frontend inventory tool (reuse Code Atlas infrastructure where practical), output JSON + readable report of file/line, control type, shared primitive/variant, hardcoded colors,  | GitHub #1333 (P1.7) | GitHub #1333:0 · source ID P1.7 · #1457, #1465 |
+| OPEN-045 | P1 | unassigned | P1.10 (OPEN-045) Add architectural CI guard/ratchet for newly introduced unapproved custom control styling, missing accessible names/state semantics, theme bypasses and unsafe variants; documented narrow exceptions with  | GitHub #1333 (P1.10) | GitHub #1333:0 · source ID P1.10 · #1457, #1465 |
 | OPEN-051 | P1 | AI #4 | server-unkeyed-payment-path src/server/commands/payments.ts:105 — createPaymentInTransaction (#114) | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:175 · #114 · src/server/commands/payments.ts:105 |
 | OPEN-052 | P1 | AI #4 | server-unkeyed-payment-path src/server/commands/payments.ts:161 — createPaymentInTransaction (#114) | docs/BUG_PATTERNS.md | docs/BUG_PATTERNS.md:177 · #114 · src/server/commands/payments.ts:161 |
 | OPEN-3149 | P1 | AI #6 | #1327-a [P1] `src/components/intelligence/assistantText.ts:233`: live and sandbox `TURN_UNCERTAIN` both map to · fixed in #1388 (6582c8d6d) | docs/coordination/AI-6.md | docs/coordination/AI-6.md:105 · #1327, #1388 |
@@ -1932,11 +1917,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-373 | P3 | unassigned | [PR-008](https://github.com/shmuelbiller1/ledgerflow/blob/a0cbc8087fc7b7567d0430a75eb30f19bf080b75/audit/production-review/FINDINGS.md?plain=1#L154) · Validation · `src/lib/tax/vatNumberFormat.ts:64` · UK 12-digit branch | GitHub #1081 (PR-008) | GitHub #1081:0 · source ID PR-008 · #1094 |
 | OPEN-398 | P3 | unassigned | N1 · The vendor inbox downloads a file under the vendor's raw file name, not the sanitized one; neither name strips bidi controls · #1281, #1305 — fixed in #1358 (verified on main 10c6fe6 by AI #1) | GitHub #1317 (N1) | GitHub #1317:0 · source ID N1 · #1281, #1305, #1358 |
 | OPEN-399 | P3 | unassigned | N2 · Two server paths still format with an empty currency, which `formatMoney` turns into USD · #1287 — still open after #1358 (rechecked on main 2efca72c2): `notificationService.ts:97` still passes `String(payment.curre | GitHub #1317 (N2) | GitHub #1317:0 · source ID N2 · #1287, #1358, #1358 |
-| OPEN-400 | P3 | unassigned | W9 · Bill receipt chain: an unpaid or written-off bill shows bank "unmatched", and deposits are not counted · #1225 · _Repro, latent_ — fixed in #1358 (verified on main 10c6fe6 by AI #1) | GitHub #1321 (W9) | GitHub #1321:0 · source ID W9 · #1225, #1358 |
-| OPEN-402 | P3 | unassigned | W11 · The per-person daily limit on address lookups is read-then-set, not atomic · #1069 · _Read_ | GitHub #1321 (W11) | GitHub #1321:0 · source ID W11 · #1069 |
-| OPEN-403 | P3 | unassigned | W12 · The re-encryption report counts a failed commit as both "failed" and "concurrent" · #1127 (SEC-7) · _Read_ | GitHub #1321 (W12) | GitHub #1321:0 · source ID W12 · #1127 |
-| OPEN-404 | P3 | unassigned | W13 · Lease schedule: the setting is a percent (5.5), the calculator takes a fraction (0.055) · #1089 (EXT-1) · _Read, latent_ · fixed in #1389 (7d5f13090) | GitHub #1321 (W13) | GitHub #1321:0 · source ID W13 · #1089, #1389 |
-| … | | | 394 more done rows (see `--json`) | | |
+| … | | | 414 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -3044,16 +3025,17 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 
 | Source file | Open rows |
 |---|---|
-| docs/FOR_YOU.md | 173 |
+| docs/FOR_YOU.md | 174 |
 | docs/TRACKER.md | 158 |
-| GitHub #1470 | 75 |
+| GitHub #1470 | 61 |
 | FINDINGS.md | 60 |
 | docs/coordination/AI-3.md | 45 |
 | docs/BUG_PATTERNS.md | 44 |
-| GitHub #1333 | 38 |
+| GitHub #1333 | 34 |
 | docs/TODO_2.md | 33 |
-| GitHub #1456 | 20 |
+| GitHub #1456 | 13 |
 | docs/coordination/AI-4.md | 12 |
+| GitHub #1319 | 12 |
 | GitHub #1335 | 12 |
 | GitHub #1325 | 10 |
 | GitHub #1067 | 10 |
@@ -3067,7 +3049,6 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | GitHub #1322 | 5 |
 | GitHub #1081 | 4 |
 | GitHub #1324 | 4 |
-| GitHub #1319 | 4 |
 | GitHub #150 | 4 |
 | docs/coordination/AI-9.md | 4 |
 | GitHub #1372 | 3 |
@@ -3075,11 +3056,9 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-5.md | 3 |
 | GitHub #1321 | 2 |
 | GitHub #1373 | 2 |
-| GitHub #1374 | 2 |
 | GitHub #1029 | 1 |
 | GitHub #1207 | 1 |
 | GitHub #1223 | 1 |
-| GitHub #1345 | 1 |
 | docs/COORDINATION.md | 1 |
 | docs/coordination/AI-14.md | 1 |
 | docs/coordination/AI-18.md | 1 |
@@ -3087,4 +3066,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-8.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T01:21:19.019Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T04:12:01.922Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
