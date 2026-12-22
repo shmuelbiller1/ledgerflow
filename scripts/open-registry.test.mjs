@@ -177,6 +177,21 @@ test('findings merge only on exact file:line or explicit source ID', () => {
   }
 });
 
+test('a FINDINGS heading that ends "fixed in #N" is a tick; a partial fix is not', () => {
+  const byId = new Map(scanSources().filter(i => i.kind === 'findings').map(i => [i.sourceId, i]));
+  assert.equal(byId.get('PR-001').check, 'x');
+  assert.deepEqual(byId.get('PR-001').prRefs, ['1094']);
+  assert.equal(byId.get('PR-017').check, ' ', '"counting fixed in" is partial');
+  assert.equal(byId.get('PR-019').check, ' ');
+});
+
+test('a missing code file reopens nothing that is ticked, but still flags an open row', () => {
+  const gone = { filePath: 'src/no/such/file.ts:10' };
+  assert.equal(verifyItem({ ...gone, check: 'x' }).status, 'done');
+  assert.match(verifyItem({ ...gone, check: 'x' }).codeDrift, /not found/);
+  assert.equal(verifyItem({ ...gone, check: ' ' }).status, 'needs-verification');
+});
+
 test('parked [P] boxes stay in the backlog instead of vanishing', () => {
   const { items } = buildRegistry();
   const parked = items.filter(i => i.status === 'parked');
