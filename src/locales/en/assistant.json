@@ -324,6 +324,7 @@
   "Only entries with the chosen labels": "Only entries with the chosen labels",
   "Some figures count only entries with the chosen labels": "Some figures count only entries with the chosen labels",
   "Some drafted changes could not be applied and are not counted": "Some drafted changes could not be applied and are not counted",
+  "Save or cancel your changes first. The other draft opens after that.": "Save or cancel your changes first. The other draft opens after that.",
   "The draft you asked for is closed or has expired.": "The draft you asked for is closed or has expired.",
   "Sent by the connected app": "Sent by the connected app"
 }

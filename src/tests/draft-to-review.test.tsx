@@ -6,7 +6,7 @@ import './helpers/dom';
 import test, { afterEach, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import DraftsToReview from '../components/layout/DraftsToReview';
 import NotificationDrawer from '../components/layout/NotificationDrawer';
 import Sidebar from '../components/layout/Sidebar';
@@ -105,6 +105,35 @@ test('a notice opens the draft it is about, even when the review page is already
   fireEvent.click(screen.getByRole('button', { name: /Harbor Mail prepared a bill/ }));
   assert.ok(await screen.findByText('Draft B step'));
   assert.equal(useUIStore.getState().activeTab, 'sandbox-review');
+});
+
+const bill = (id: string, title: string) => ({ ...step(id, title), command: 'bill.create',
+  input: { bill: { vendorId: 'v1', vendorName: 'Juniper Print', number: 'J-1', date: '2026-12-01', dueDate: '2026-12-31', status: 'draft', currency: 'USD', amountCents: 5000, taxAmountCents: 0,
+    splits: [{ accountId: 'a1', amountCents: 5000, description: 'Paper' }] } } });
+
+test('a request while a step is open for editing: the other draft can be worked on at once', async () => {
+  steps = { [A]: [bill('s-a', 'Draft A bill')], [B]: [bill('s-b', 'Draft B bill')] };
+  render(<SandboxReviewView />);
+  fireEvent.click(await screen.findByLabelText('Edit Draft A bill'));
+  await screen.findByRole('form', { name: 'Edit Draft A bill' });
+  act(() => { requestDraft(WS, ME, B); });
+  const edit = await screen.findByLabelText('Edit Draft B bill') as HTMLButtonElement;
+  assert.equal(edit.disabled, false, 'nothing of draft A holds draft B back');
+  assert.equal(screen.queryByText('Unsaved changes — save or cancel before approving.'), null);
+});
+
+test('a request while there are unsaved edits waits for them, then opens', async () => {
+  steps = { [A]: [bill('s-a', 'Draft A bill')], [B]: [bill('s-b', 'Draft B bill')] };
+  render(<SandboxReviewView />);
+  fireEvent.click(await screen.findByLabelText('Edit Draft A bill'));
+  const form = await screen.findByRole('form', { name: 'Edit Draft A bill' });
+  const number = within(form).getByDisplayValue('J-1') as HTMLInputElement;
+  fireEvent.change(number, { target: { value: 'J-2' } });
+  act(() => { requestDraft(WS, ME, B); });
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+  assert.equal((within(screen.getByRole('form', { name: 'Edit Draft A bill' })).getByDisplayValue('J-2') as HTMLInputElement).value, 'J-2', 'the edit is still there');
+  fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }));
+  assert.ok(await screen.findByLabelText('Edit Draft B bill'));
 });
 
 test('a requested draft that is closed or expired is said to be gone', async () => {

@@ -156,6 +156,15 @@ function DraftReview() {
   const [editorDirty, setEditorDirty] = useState(false);
   const [bulkProjectId, setBulkProjectId] = useState('');
   const [bulkAccountId, setBulkAccountId] = useState('');
+  // Everything chosen or opened belongs to one draft: another draft, however it came up, starts clean.
+  const [choicesFor, setChoicesFor] = useState(sandboxId);
+  if (choicesFor !== sandboxId) {
+    setChoicesFor(sandboxId); setSelected(new Set()); setEditing(null); setEditorDirty(false);
+    setBulkProjectId(''); setBulkAccountId(''); setPreviewing(null); setConfirming(null);
+  }
+  /** Edits not saved yet: a requested draft waits for them instead of throwing them away. */
+  const unsaved = useRef(false);
+  useEffect(() => { unsaved.current = editorDirty; }, [editorDirty]);
   const returnFocus = useRef<HTMLElement | null>(null);
   const rememberFocus = () => { returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; };
   const closeDialog = useCallback(() => {
@@ -175,7 +184,10 @@ function DraftReview() {
   const [reviewTick, setReviewTick] = useState(0);
   const refreshList = useCallback(() => setListTick(t => t + 1), []);
   const refresh = useCallback(() => { setListTick(t => t + 1); setReviewTick(t => t + 1); }, []);
-  useEffect(() => onDraftRequested(refreshList), [refreshList]);
+  useEffect(() => onDraftRequested(() => {
+    if (unsaved.current) toast.warning(assistantTextIn(uiLanguageNow())('Save or cancel your changes first. The other draft opens after that.'));
+    else refreshList();
+  }), [refreshList]);
   useEffect(() => {
     if (!workspaceId || !uid) return;
     let on = true;
@@ -186,7 +198,7 @@ function DraftReview() {
         shareOpenDrafts(workspaceId, uid, body.sandboxes);
         let requested = '';
         try {
-          requested = takeRequestedDraft(workspaceId, uid);
+          requested = unsaved.current ? '' : takeRequestedDraft(workspaceId, uid);
           // Section E review link: /?sandboxId=…&workspaceId=… #sandbox-review opens that draft.
           // Used once: a later refresh keeps the draft the person has since picked.
           if (!requested && !linkUsed.current) {
@@ -440,7 +452,7 @@ function DraftReview() {
           {open && open.length > 1 && (
             <>
               <label className="sr-only" htmlFor="sandbox-pick">{t('Sandbox')}</label>
-              <select id="sandbox-pick" className="input-field px-2 py-1.5 text-sm" value={sandboxId} onChange={e => { setSandboxId(e.target.value); setSelected(new Set()); setEditing(null); }}>
+              <select id="sandbox-pick" className="input-field px-2 py-1.5 text-sm" value={sandboxId} onChange={e => setSandboxId(e.target.value)}>
                 {open.map(s => <option key={s.id} value={s.id}>{t('{opened} · {count} pending · {id}', { opened: when(s.createdAt), count: s.pendingSteps, id: s.id })}</option>)}
               </select>
             </>
@@ -560,7 +572,7 @@ function DraftReview() {
                   busy={busy}
                   onDirtyChange={setEditorDirty}
                   onSave={input => saveEdit(editingStep.id, input)}
-                  onCancel={() => { setEditing(null); setEditorDirty(false); }}
+                  onCancel={() => { setEditing(null); setEditorDirty(false); refreshList(); }}
                 />
               </div>
             )}

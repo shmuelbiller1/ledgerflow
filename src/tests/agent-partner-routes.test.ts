@@ -427,6 +427,13 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(liveBills.docs.length, 0);
     assert.equal(liveEntries.docs.length, 0);
 
+    // A notice lost the first time (a database failure) is sent when the app asks again while the step still waits.
+    const noticeOfStep = async () => (await db.collection('notifications').where('workspaceId', '==', ws).get()).docs.filter(doc => doc.data()!.eventKey === `draft:${stepId}`);
+    await db.collection('notifications').doc((await noticeOfStep())[0].id).delete();
+    const askAgain = (key: string) => api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId, accountId: `${ws}_exp` }, { 'Idempotency-Key': key });
+    assert.equal((await askAgain('proposal-key-again-1')).status, 200);
+    assert.equal((await noticeOfStep()).length, 1);
+
     // Acceptance with the partner credential is impossible: the person accept route refuses lfp_ entirely.
     const partnerAccept = await api(base, 'POST', `/api/v1/workspaces/${ws}/sandboxes/${sandboxId}/accept`, partnerToken, {
       revision: reviewBody.revision, stepIds: [stepId],
@@ -458,6 +465,9 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(proposalAfterReject.status, 200, proposalAfterReject.text);
     assert.equal((proposalAfterReject.json as { proposalStatus: string }).proposalStatus, 'rejected');
     assert.equal((proposalAfterReject.json as { created: boolean }).created, false);
+    await db.collection('notifications').doc((await noticeOfStep())[0].id).delete();
+    assert.equal((await askAgain('proposal-key-again-2')).status, 200);
+    assert.equal((await noticeOfStep()).length, 0, 'a step already decided is not announced');
   });
 
   test('authorized status uses opaque pagination bound to the grant and returns review links', async () => {
@@ -720,6 +730,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
   });
 
   test('old refresh tokens cannot outlive a new consent', async () => {
+    await restartServer();
     const first = await consent('reconsent-race-app');
     assert.equal(first.res.status, 201, first.res.text);
     const firstBody = first.res.json as { grant: { id: string }; authorizationCode: string };
@@ -771,6 +782,16 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     const taken = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', token, claim, { 'Idempotency-Key': 'proposal-claim-key-2' });
     assert.equal(taken.status, 201, taken.text);
     assert.equal((taken.json as { created?: boolean }).created, true);
+
+    // #1470 B03: after the person accepts it, the finished step still names the app that sent it.
+    const { sandboxId: takenSandbox, stepId: takenStep } = taken.json as { sandboxId: string; stepId: string };
+    const address = `/api/v1/workspaces/${ws}/sandboxes/${takenSandbox}`;
+    const waiting = (await api(base, 'GET', address, ownerToken)).json as { revision: string };
+    const accepted = await api(base, 'POST', `${address}/accept`, ownerToken, { revision: waiting.revision, stepIds: [takenStep] });
+    assert.equal(accepted.status, 200, accepted.text);
+    const finished = (accepted.json as { steps: Array<{ id: string; state: string; preview: { submittedApp?: string } }> }).steps.find(row => row.id === takenStep)!;
+    assert.equal(finished.state, 'accepted', accepted.text);
+    assert.equal(finished.preview.submittedApp, (await db.collection('agentGrants').doc(body.grant.id).get()).data()?.clientName);
   });
 
   test('eight concurrent proposals on different evidence records fit a five-connection pool', async () => {

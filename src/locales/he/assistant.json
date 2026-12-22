@@ -324,6 +324,7 @@
   "Only entries with the chosen labels": "רק תנועות עם התוויות שנבחרו",
   "Some figures count only entries with the chosen labels": "חלק מהסכומים כוללים רק תנועות עם התוויות שנבחרו",
   "Some drafted changes could not be applied and are not counted": "חלק מהשינויים בטיוטה לא הוחלו ואינם נכללים",
+  "Save or cancel your changes first. The other draft opens after that.": "שמרו או בטלו קודם את השינויים. הטיוטה השנייה תיפתח אחר כך.",
   "The draft you asked for is closed or has expired.": "הטיוטה שביקשתם נסגרה או שפג תוקפה.",
   "Sent by the connected app": "נשלח מהאפליקציה המחוברת"
 }

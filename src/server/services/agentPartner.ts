@@ -368,14 +368,20 @@ async function recordProposal(db: Firestore, context: AgentGrantContext, evidenc
   const reviewUrl = `/?sandboxId=${encodeURIComponent(sandboxId)}&workspaceId=${encodeURIComponent(context.workspaceId)}#sandbox-review`;
   const saved: AgentEvidenceRecord = { ...evidence, status: 'proposed', proposal: { proposalId: stepId, sandboxId, stepId, reviewUrl, createdAt: at }, proposalClaim: null, updatedAt: at };
   await db.collection(AGENT_EVIDENCE_COLLECTION).doc(evidence.id).set(saved);
-  // #1470 B02: the person is told, once per step even after a retry, and the notice opens this draft. The amount
-  // and the supplier stay inside the app: a notice may also go out by email. `notify` never fails the proposal.
+  await tellPerson(db, context, sandboxId, stepId);
+  return saved;
+}
+
+/**
+ * #1470 B02: the person is told, once per step however often this runs, and the notice opens this draft. The amount
+ * and the supplier stay inside the app: a notice may also go out by email. `notify` never fails the proposal.
+ */
+async function tellPerson(db: Firestore, context: AgentGrantContext, sandboxId: string, stepId: string): Promise<void> {
   await notify(db, {
     workspaceId: context.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [context.personId],
     title: `${context.grant.clientName} prepared a bill for you to check`, message: 'Nothing is recorded until you accept it.',
     eventKey: `draft:${stepId}`, recordId: sandboxId,
   });
-  return saved;
 }
 
 async function proposalAnswer(db: Firestore, evidence: AgentEvidenceRecord, created = false): Promise<PartnerProposalResult> {
@@ -531,6 +537,9 @@ export async function proposePartnerBill(
   const claim = await claimEvidenceProposal(db, context, input.evidenceId, now);
   if ('existing' in claim) {
     // One proposal per evidence: a retry with a new key returns the same draft, never a second bill.
+    // A notice that was lost the first time is sent now, while the step still waits.
+    const { sandboxId, stepId } = claim.existing.proposal!;
+    if ((await stepsOf(db.pool, sandboxId)).some(step => step.id === stepId && step.state === 'pending')) await tellPerson(db, context, sandboxId, stepId);
     return proposalAnswer(db, claim.existing);
   }
   const { claimId, evidence } = claim;

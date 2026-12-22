@@ -301,7 +301,8 @@ async function applySelection(batch: SandboxBatch, actor: ReviewActor, all: Stor
         }
         return replay;
       });
-      await saveStep(batch.runner, id, { ...step, ...value, preview: { ...value.preview, allocatedIds: step.preview.allocatedIds }, state: 'accepted' });
+      await saveStep(batch.runner, id, { ...step, ...value, state: 'accepted',
+        preview: { ...value.preview, allocatedIds: step.preview.allocatedIds, ...(step.preview.submittedApp ? { submittedApp: step.preview.submittedApp } : {}) } });
     } catch (err) {
       throw stepFailure(err, step);
     }
