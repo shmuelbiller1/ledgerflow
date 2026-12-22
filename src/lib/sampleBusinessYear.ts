@@ -21,6 +21,11 @@ export interface SampleBusinessYearOptions {
   /** The twelve months end with this day's month and nothing is posted after it; without it, `year` January to December. */
   today?: string;
   workspaceId?: string;
+  /**
+   * A training fixture: leaves a few tax numbers, addresses, a cost and a price empty, to show what the data checks
+   * find. The demonstration company never asks for it.
+   */
+  gaps?: boolean;
   scale?: number;
 }
 
@@ -107,6 +112,7 @@ function createPrng(seed: number) {
 
 export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {}): SampleBusinessYearFixture {
   const today = options.today;
+  const gaps = options.gaps === true;
   const year = options.year ?? (today ? Number(today.slice(0, 4)) : 2026);
   // the window's first month: January of `year`, or eleven months before today's
   const first = today ? Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)) - 12 : year * 12;
@@ -216,12 +222,14 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
   const customers: Customer[] = Array.from({ length: 36 }, (_, idx) => {
     const isIl = idx % 5 === 4;
     const state = US_STATES[idx % US_STATES.length];
-    const taxNum = isIl ? `51500${padN(idx + 100, 4)}` : `74-200${padN(idx + 100, 4)}`;
+    const missingTax = gaps && (idx === 4 || idx === 11);
+    const missingAddress = gaps && (idx === 11 || idx === 19);
+    const taxNum = missingTax ? '' : isIl ? `51500${padN(idx + 100, 4)}` : `74-200${padN(idx + 100, 4)}`;
     return {
       id: `cust-${padN(idx + 1, 3)}`, workspaceId: wsId,
       name: isIl ? `Carmel Hospitality ${idx + 1} Ltd` : `Beacon Market Group ${idx + 1}`,
       email: `ap${idx + 1}@client${idx + 1}.example.com`, phone: `+1-555-01${pad2(idx + 10)}`,
-      address: isIl ? `${10 + idx} HaNamal St, Tel Aviv` : `${100 + idx * 7} Congress Ave, ${state} 78701`,
+      address: missingAddress ? '' : isIl ? `${10 + idx} HaNamal St, Tel Aviv` : `${100 + idx * 7} Congress Ave, ${state} 78701`,
       currency: 'USD', creditLimitCents: 2_500_000 + (idx % 6) * 750_000, taxId: taxNum,
       metadata: {
         territory: TERRITORIES[idx % TERRITORIES.length],
@@ -234,12 +242,14 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
   const vendors: Vendor[] = Array.from({ length: 24 }, (_, idx) => {
     const isIl = idx % 6 === 5;
     const is1099 = idx % 4 === 1;
-    const taxNum = isIl ? `51620${padN(idx + 200, 4)}` : `75-880${padN(idx + 200, 4)}`;
+    const missingTax = gaps && (idx === 1 || idx === 11);
+    const missingAddress = gaps && (idx === 5 || idx === 11);
+    const taxNum = missingTax ? '' : isIl ? `51620${padN(idx + 200, 4)}` : `75-880${padN(idx + 200, 4)}`;
     return {
       id: `vend-${padN(idx + 1, 3)}`, workspaceId: wsId,
       name: isIl ? `Galilee Precision Parts ${idx + 1}` : `Atlas Industrial Supply ${idx + 1}`,
       email: `billing${idx + 1}@vendor${idx + 1}.example.com`, phone: `+1-555-02${pad2(idx + 10)}`,
-      address: isIl ? `${20 + idx} Histadrut Blvd, Haifa` : `${400 + idx * 11} Industrial Pkwy, TX 75201`,
+      address: missingAddress ? '' : isIl ? `${20 + idx} Histadrut Blvd, Haifa` : `${400 + idx * 11} Industrial Pkwy, TX 75201`,
       currency: 'USD', is1099Vendor: is1099, taxId: taxNum,
       metadata: {
         is1099, taxPlace: isIl ? { country: 'IL' } : { country: 'US', state: 'TX' }, vatNumber: taxNum,
@@ -251,8 +261,10 @@ export function buildSampleBusinessYear(options: SampleBusinessYearOptions = {})
   const inventory: InventoryItem[] = [];
   for (let i = 0; i < 42; i++) {
     const isService = i >= 36;
-    const unitCostCents = isService ? 0 : 1_800 + (i % 12) * 650;
-    const unitPriceCents = isService ? 12_500 + (i - 36) * 3_500 : Math.round((1_800 + (i % 12) * 650) * 1.65);
+    const unitCostCents = isService ? 0 : gaps && i === 34 ? 0 : 1_800 + (i % 12) * 650;
+    const unitPriceCents = gaps && (i === 35 || i === 41)
+      ? 0
+      : isService ? 12_500 + (i - 36) * 3_500 : Math.round((1_800 + (i % 12) * 650) * 1.65);
     inventory.push({
       id: `item-${padN(i + 1, 3)}`, workspaceId: wsId,
       sku: isService ? `SRV-${padN(i - 35, 3)}` : `SKU-${padN(i + 1, 3)}`,

@@ -47,6 +47,14 @@ for (const today of ['2026-12-22', '2027-01-03', '2027-06-15']) {
   });
 }
 
+test('the planted gaps are a training fixture, asked for by name', () => {
+  const s = buildSampleBusinessYear({ year: 2026, gaps: true });
+  const found = runDataChecks(context(s, '2026-12-31')).map(f => f.checkId);
+  assert.equal(found.filter(id => id === 'item-missing-pricing').length, 3);
+  assert.equal(found.filter(id => id === 'filing-party-details').length, 6);
+  assert.deepEqual(found.filter(id => id !== 'item-missing-pricing' && id !== 'filing-party-details'), []);
+});
+
 test('only money owed to suppliers is Accounts Payable', () => {
   const role = (name: string, extra: Partial<ChartAccount> = {}) => resolveAccountRole({ id: 'a', name, type: 'liability', ...extra } as ChartAccount);
   for (const name of ['Accounts Payable', 'Payables', 'Supplier Payable', 'Trade Payables']) assert.equal(role(name), 'ap', name);
