@@ -63,11 +63,16 @@
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:299 — fetchTelemetry
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:318 — fetchUsersData
 - [ ] `stale-async` src/components/platform/SystemCommandCenter.tsx:336 — fetchGlobalConfig
-- [ ] `success-after-call` src/components/inventory/Inventory.tsx:218 — recordOpeningStock
-- [ ] `success-after-call` src/components/platform/settings/BlueprintSettings.tsx:130 — handleCloseMonth
-- [ ] `success-after-call` src/components/platform/settings/SecuritySettings.tsx:223 — handleCloseMonth
-- [ ] `success-after-call` src/hooks/transactionActions/entryActions.ts:607 — recordAudit
-- [ ] `success-after-call` src/hooks/transactionActions/entryActions.ts:694 — recordAudit
+- [x] `success-after-call` src/components/inventory/Inventory.tsx:218 — recordOpeningStock
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: a failed opening stock says "added with no stock"
+- [x] `success-after-call` src/components/platform/settings/BlueprintSettings.tsx:130 — handleCloseMonth
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the shared close-month action shows the error itself
+- [x] `success-after-call` src/components/platform/settings/SecuritySettings.tsx:223 — handleCloseMonth
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the shared close-month action shows the error itself
+- [x] `success-after-call` src/hooks/transactionActions/entryActions.ts:607 — recordAudit
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: a failed audit write is caught inside `recordAudit`, so the message still shows
+- [x] `success-after-call` src/hooks/transactionActions/entryActions.ts:694 — recordAudit
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: a failed audit write is caught inside `recordAudit`, so the message still shows
 - [ ] `success-after-call` src/hooks/transactionActions/integrityActions.ts:51 — handleBulkRepair
 - [x] `swallowing-action` src/components/assets/ConstructionActions.tsx:34 — addCost
 - [x] `swallowing-action` src/components/auth/AcceptInviteView.tsx:63 — handleAcceptInvite
@@ -168,25 +173,43 @@
 
 ## Server and database integrity review (not confirmed incidents)
 
-- [ ] `server-partial-batch-commit` src/server/services/maintenanceService.ts:25 — batch.commit
-- [ ] `server-partial-batch-commit` src/server/services/notificationService.ts:164 — batch.commit
-- [ ] `server-partial-batch-commit` src/server/services/retentionService.ts:94 — batch.commit
-- [ ] `server-partial-batch-commit` src/server/services/workspacePurgeService.ts:82 — batch.commit
+- [x] `server-partial-batch-commit` src/server/services/maintenanceService.ts:25 — batch.commit
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: each group of deletions saves as a whole, and the next run continues from what is left
+- [x] `server-partial-batch-commit` src/server/services/notificationService.ts:164 — batch.commit
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: each group of deletions saves as a whole, and the next run continues from what is left
+- [x] `server-partial-batch-commit` src/server/services/retentionService.ts:94 — batch.commit
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: each group of deletions saves as a whole, and the next run continues from what is left
+- [x] `server-partial-batch-commit` src/server/services/workspacePurgeService.ts:82 — batch.commit
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: each group of deletions saves as a whole, and the next run continues from what is left
 - [x] `server-unkeyed-payment-path` src/server/commands/payments.ts:105 — createPaymentInTransaction (#114)
   - checked 18 Dec on main 690ee73a5 (review agent, AI #1 spot-check): already handled in the code — the call runs inside a keyed or preview path
 - [x] `server-unkeyed-payment-path` src/server/commands/payments.ts:161 — createPaymentInTransaction (#114)
   - checked 18 Dec on main 690ee73a5 (review agent, AI #1 spot-check): already handled in the code — the call runs inside a keyed or preview path
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20260924190000_init.sql:198 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20260924190000_init.sql:279 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20260924210000_server_ids.sql:29 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20260925000000_workspace_fields.sql:32 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20261008000000_invoice_approval_guard.sql:11 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20261020120000_inventory_cost_server_only.sql:11 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20261021010000_inventory_cost_editable_at_zero.sql:13 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20261022000000_rma_server_only.sql:13 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:54 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:133 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:40 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:180 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20261115000000_document_commands_server_only.sql:34 — lf_guard
-- [ ] `sql-trusted-server-exemption` supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:24 — lf_guard
+- [x] `sql-trusted-server-exemption` supabase/migrations/20260924190000_init.sql:198 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20260924190000_init.sql:279 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20260924210000_server_ids.sql:29 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20260925000000_workspace_fields.sql:32 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20261008000000_invoice_approval_guard.sql:11 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20261020120000_inventory_cost_server_only.sql:11 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20261021010000_inventory_cost_editable_at_zero.sql:13 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20261022000000_rma_server_only.sql:13 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:54 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20261111000000_ledger_integrity_and_rls_hardening.sql:133 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20261111120000_ledger_server_only_and_balance_check.sql:40 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20261112100000_close_ledger_and_settlement_trigger_gaps.sql:180 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20261115000000_document_commands_server_only.sql:34 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused
+- [x] `sql-trusted-server-exemption` supabase/migrations/20261202010000_reapply_1094_rule_fixes.sql:24 — lf_guard
+  - checked 22 Dec on main 7d67986 (AI #1): not a bug: the exemption passes only server connections (`lf_is_client()` is false), and `npm run test:rules` proves signed-in browser users are still refused

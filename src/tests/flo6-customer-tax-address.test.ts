@@ -88,7 +88,9 @@ test('FLO-6: a typed address still works; a customer and a typed address togethe
 
 test('FLO-6: the tool door uses the books the sandbox is bound to and the tool is offered with customerId', () => {
   const routes = readFileSync(new URL('../server/routes/sandboxRoutes.ts', import.meta.url), 'utf8');
-  assert.match(routes, /case 'lookup_us_sales_tax': \{[\s\S]*?lookupUsSalesTaxForTool\(books, workspaceId, parse\(lookupUsSalesTaxInput, input\), q => lookupUsSalesTaxFor\(q, user\.uid\)\)/);
+  const operations = readFileSync(new URL('../server/services/agentOperations.ts', import.meta.url), 'utf8');
+  assert.match(routes, /executeAgentRead\(caller, \{ live, books, workspaceId, sandboxId \}, tool, input/);
+  assert.match(operations, /case 'lookup_us_sales_tax': \{[\s\S]*?lookupUsSalesTaxForTool\(books, workspaceId, parse\(lookupUsSalesTaxInput, input\), q => lookupUsSalesTaxFor\(q, user\.uid\)\)/);
   const tools = JSON.parse(readFileSync(new URL('../../assistant/tools.json', import.meta.url), 'utf8')) as { functionDeclarations: Array<{ name: string; description: string; parametersJsonSchema: { properties: Record<string, unknown>; required?: string[] } }> };
   const tax = tools.functionDeclarations.find(t => t.name === 'lookup_us_sales_tax')!;
   assert.ok(tax.parametersJsonSchema.properties.customerId);

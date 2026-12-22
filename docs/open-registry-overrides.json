@@ -59,21 +59,6 @@
       "status": "in-progress",
       "evidence": "Merged #1352 candidate review: 8 denied, 2 read-tool conversions, 11 preparation candidates; no new admissions. OPEN-1523 remains partial; per-command independent review/admission work is outstanding."
     },
-    "GitHub #1322:RV1": {
-      "severity": "P1",
-      "status": "open",
-      "evidence": "AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:96 refuses only certified/void, never draft, and :162 posts the reversal as completed — a draft (never counted) gets a live opposite entry, a one-sided GL change."
-    },
-    "GitHub #1322:RV2": {
-      "severity": "P1",
-      "status": "open",
-      "evidence": "AI #1 code check 15 Dec on main 4da5744: journalReverse.ts:187-204 builds the replacement from ...replacement and ...(replacement.metadata), so a caller-sent reversalEventId and document-link metadata are kept on the new entry."
-    },
-    "GitHub #1322:IC1": {
-      "severity": "P1",
-      "status": "open",
-      "evidence": "AI #1 code check 15 Dec on main 4da5744: journalIntercompany.ts:73-74 takes the first account whose role is intercompany or whose name contains \"intercompany\", not one per counterparty; with three companies A→C can post to \"Due From B\"."
-    },
     "GitHub #1335:A4": {
       "status": "needs-owner",
       "owner": "Owner",
@@ -104,19 +89,10 @@
       "owner": "AI #6",
       "evidence": "Checked 15 Dec on main 576aae2c4: not a defect, hardening only. The only throw before notifyGuest is the closed-session check, and a bad saved copy is caught."
     },
-    "GitHub #1372:H2": {
-      "severity": "P1",
-      "status": "open",
-      "evidence": "AI #1 code check 16 Dec on main 70721399: stripeConnectService.ts:339-363 books each Stripe balance transaction in btxn.currency with no exchangeRate or baseAmountCents, so for a currency other than the books' own, lineAmount (txFilters.ts:91-94) reads it at rate 1, i.e. 1:1 in the home currency. :405 and :585 also fall back to 'USD' when a payout has no currency."
-    },
-    "GitHub #1372:M1": {
-      "severity": "P2",
-      "status": "open",
-      "evidence": "AI #1 code check 16 Dec on main 70721399: stripeConnectService.ts:337 skips every balance transaction except charge/payment, so refunds, disputes and adjustments are never imported and the Stripe clearing balance cannot match the payouts."
-    },
     "GitHub #1081:CUR-1": {
-      "severity": "P2",
-      "evidence": "AI #1 code check 16 Dec on main 70721399: txFilters.ts:104-110 toHomeMinor still uses DOCUMENT_HOME_CURRENCY when no home currency is passed; lineAmount (:91) takes homeCurrency as optional, so callers that omit it convert JPY/KWD-home books with USD minor units."
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-13",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-13, which is the row to work from."
     },
     "docs/BUG_PATTERNS.md:silent-catch src/components/assets/MaintenanceLog.tsx:60 — save": {
       "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. flagged catch only parses the message; the real error shows \"Not saved\", MaintenanceLog.tsx:56-61"
@@ -450,6 +426,352 @@
     },
     "docs/BUG_PATTERNS.md:write-in-loop src/components/migration/QBOMigrationWizard.tsx:501 — addEntity": {
       "evidence": "Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug or already handled. QBOMigrationWizard.tsx:~503 PREV-0 guard stops the import before any entry if an account fails"
+    },
+    "GitHub #1513:LB-01": {
+      "severity": "P1"
+    },
+    "GitHub #1325:#1094 src/server/routes/paymentRoutes.ts:359 — payout run books the payment before stripe.transfers.create; on transfer failure the booking stays → insufficient Stripe balance: bills show paid, vendor unpaid; paying by b": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-01",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-01, which is the row to work from."
+    },
+    "GitHub #1513:LB-02": {
+      "severity": "P1"
+    },
+    "GitHub #1329:MA8": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-02",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-02, which is the row to work from."
+    },
+    "GitHub #1513:LB-03": {
+      "severity": "P3"
+    },
+    "GitHub #1325:#1171 src/server/routes/paymentRoutes.ts:201 — New `DEFAULT_PAYOUT_CURRENCY = env || 'USD'` is a USD fallback the money rule forbids → a workspace with no currency gets real Stripe transfers sent in USD → refuse the payo": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-03",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-03, which is the row to work from."
+    },
+    "GitHub #1513:LB-04": {
+      "severity": "P1"
+    },
+    "GitHub #1321:W1": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-04",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-04, which is the row to work from."
+    },
+    "GitHub #1513:LB-05": {
+      "severity": "P2"
+    },
+    "GitHub #1325:#1168 src/server/routes/stripeWebhookRoutes.ts:75 — The \"no second subscription\" guard (billingRoutes 409) only works after a webhook has stored `stripeSubscriptionId`. Checkout's idempotency key includes the plan, so tw": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-05",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-05, which is the row to work from."
+    },
+    "GitHub #1513:LB-06": {
+      "severity": "P3"
+    },
+    "GitHub #1325:#1168 src/server/services/subscriptionLifecycleService.ts:53 — `p.monthlyUsd * 100 === price.unit_amount` uses a fixed `* 100` (against the repo's money rule) and never checks `price.currency` → a non-USD Stripe price wh": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-06",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-06, which is the row to work from."
+    },
+    "GitHub #1513:LB-07": {
+      "severity": "P3"
+    },
+    "GitHub #1081:PR-021": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-07",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-07, which is the row to work from."
+    },
+    "FINDINGS.md:PR-021": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-07",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-07, which is the row to work from."
+    },
+    "GitHub #1513:LB-08": {
+      "severity": "P3"
+    },
+    "GitHub #1329:UB1": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-08",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-08, which is the row to work from."
+    },
+    "GitHub #1513:LB-09": {
+      "severity": "P3"
+    },
+    "GitHub #1324:PL1": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-09",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-09, which is the row to work from."
+    },
+    "GitHub #1513:LB-10": {
+      "severity": "P3"
+    },
+    "GitHub #1332:PL1": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-10",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-10, which is the row to work from."
+    },
+    "GitHub #1513:LB-11": {
+      "severity": "P3"
+    },
+    "GitHub #1332:PL2": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-11",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-11, which is the row to work from."
+    },
+    "GitHub #1513:LB-12": {
+      "severity": "P3"
+    },
+    "GitHub #1322:MT1": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-12",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-12, which is the row to work from."
+    },
+    "GitHub #1513:LB-13": {
+      "severity": "P2"
+    },
+    "GitHub #1513:LB-14": {
+      "severity": "P2"
+    },
+    "GitHub #1081:Fix screen by screen, lowering the baseline in each PR, until every count is 0. — in progress, and the — ➡️ still open, moved 22 Dec to #1513 (LB-14).": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-14",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-14, which is the row to work from."
+    },
+    "GitHub #1513:LB-15": {
+      "severity": "P3"
+    },
+    "GitHub #1081:Make `currency` required in the money helper signatures last, once the counts are near zero. — ➡️ still open, moved 22 Dec to #1513 (LB-15).": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-15",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-15, which is the row to work from."
+    },
+    "GitHub #1513:LB-16": {
+      "severity": "P2"
+    },
+    "GitHub #1081:PR-053": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-16",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-16, which is the row to work from."
+    },
+    "FINDINGS.md:PR-053": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-16",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-16, which is the row to work from."
+    },
+    "GitHub #1513:LB-17": {
+      "severity": "P2"
+    },
+    "GitHub #1081:PR-048": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-17",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-17, which is the row to work from."
+    },
+    "FINDINGS.md:PR-048": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-17",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-17, which is the row to work from."
+    },
+    "GitHub #1513:LB-18": {
+      "severity": "P3"
+    },
+    "GitHub #1081:PR-059": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-18",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-18, which is the row to work from."
+    },
+    "FINDINGS.md:PR-059": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-18",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-18, which is the row to work from."
+    },
+    "GitHub #1513:LB-19": {
+      "severity": "P1"
+    },
+    "GitHub #1324:PY1": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-19",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-19, which is the row to work from."
+    },
+    "GitHub #1513:LB-20": {
+      "severity": "P3"
+    },
+    "GitHub #1329:MA3": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-20",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-20, which is the row to work from."
+    },
+    "GitHub #1513:LB-21": {
+      "severity": "P2"
+    },
+    "GitHub #1322:IT1": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-21",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-21, which is the row to work from."
+    },
+    "GitHub #1513:LB-22": {
+      "severity": "P3"
+    },
+    "GitHub #1325:#1096 src/server/services/recordImportService.ts:232 — a row is skipped as \"already linked\" when an externalEntityLinks doc exists, but normal deletes never remove links → delete an imported customer, re-import: it never": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-22",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-22, which is the row to work from."
+    },
+    "GitHub #1513:LB-23": {
+      "severity": "P2"
+    },
+    "GitHub #1081:PR-023": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-23",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-23, which is the row to work from."
+    },
+    "FINDINGS.md:PR-023": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-23",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-23, which is the row to work from."
+    },
+    "GitHub #1513:LB-24": {
+      "severity": "P2"
+    },
+    "GitHub #1081:PR-049": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-24",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-24, which is the row to work from."
+    },
+    "FINDINGS.md:PR-049": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-24",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-24, which is the row to work from."
+    },
+    "GitHub #1513:LB-25": {
+      "severity": "P3"
+    },
+    "GitHub #1081:PR-011": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-25",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-25, which is the row to work from."
+    },
+    "FINDINGS.md:PR-011": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-25",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-25, which is the row to work from."
+    },
+    "GitHub #1513:LB-26": {
+      "severity": "P3"
+    },
+    "GitHub #1329:MA7": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-26",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-26, which is the row to work from."
+    },
+    "GitHub #1513:LB-27": {
+      "severity": "P2"
+    },
+    "GitHub #1081:PR-031": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-27",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-27, which is the row to work from."
+    },
+    "FINDINGS.md:PR-031": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-27",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-27, which is the row to work from."
+    },
+    "GitHub #1513:LB-28": {
+      "severity": "P2"
+    },
+    "GitHub #1081:PR-020": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-28",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-28, which is the row to work from."
+    },
+    "FINDINGS.md:PR-020": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-28",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-28, which is the row to work from."
+    },
+    "GitHub #1513:LB-29": {
+      "severity": "P2"
+    },
+    "GitHub #1081:PR-037": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-29",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-29, which is the row to work from."
+    },
+    "FINDINGS.md:PR-037": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-29",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-29, which is the row to work from."
+    },
+    "GitHub #1513:LB-30": {
+      "severity": "P3"
+    },
+    "GitHub #1081:PR-019": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-30",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-30, which is the row to work from."
+    },
+    "FINDINGS.md:PR-019": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-30",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-30, which is the row to work from."
+    },
+    "GitHub #1513:LB-31": {
+      "severity": "P3"
+    },
+    "GitHub #1321:W10": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-31",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-31, which is the row to work from."
+    },
+    "GitHub #1513:LB-32": {
+      "severity": "P3"
+    },
+    "GitHub #1324:CSP1": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-32",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-32, which is the row to work from."
+    },
+    "GitHub #1513:LB-33": {
+      "severity": "P3"
+    },
+    "GitHub #1324:RL1": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-33",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-33, which is the row to work from."
+    },
+    "GitHub #1513:LB-34": {
+      "severity": "P3"
+    },
+    "GitHub #1332:FL1": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-34",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-34, which is the row to work from."
+    },
+    "GitHub #1513:LB-35": {
+      "severity": "P3"
+    },
+    "GitHub #1325:#1314 docs/security/authz-reviewed-coverage.json:~8990 — SEC-13(k) pin for initializeGuestDatabase says \"Independent review of this change requested\"; AI #1's post-merge audit (this issue) is that review → cite it in the": {
+      "status": "duplicate",
+      "duplicateOf": "GitHub #1513 LB-35",
+      "evidence": "Read again in the code 22 Dec on main 7d67986: still open, moved to GitHub #1513 LB-35, which is the row to work from."
+    },
+    "FINDINGS.md:PR-015": {
+      "status": "done",
+      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-015)."
+    },
+    "FINDINGS.md:PR-052": {
+      "status": "done",
+      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-052)."
+    },
+    "FINDINGS.md:PR-047": {
+      "status": "done",
+      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-047)."
+    },
+    "FINDINGS.md:PR-065": {
+      "status": "done",
+      "evidence": "AI #1 code check 22 Dec on main 7d67986: fixed; ticked with evidence in GitHub #1081 (PR-065)."
     }
   },
   "mergeIds": {

@@ -54,8 +54,30 @@ export function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-export interface CacheScope { workspaceId: string; sandboxId: string; /** Captured assistant world boundary; absent for unscoped reads. */ worldScope?: string }
-interface Entry { workspaceId: string; sandboxId: string; worldScope?: string; value: unknown; expiry: number }
+export interface CacheScope {
+  workspaceId: string;
+  sandboxId: string;
+  /** Partition fields: every external caller is kept apart, including effective permissions. */
+  client?: string;
+  principalId?: string;
+  effectivePolicy?: string;
+  sourceScope?: string;
+  /** Captured assistant world boundary; absent for unscoped reads. */
+  worldScope?: string;
+}
+interface Entry {
+  workspaceId: string; sandboxId: string; client: string; principalId: string; effectivePolicy: string; sourceScope: string;
+  worldScope?: string; value: unknown; expiry: number;
+}
+
+const nonEmpty = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
+
+/** A cache entry is usable only when every partition value is established (fail closed otherwise). */
+export function completeScope(scope: CacheScope): (CacheScope & Required<Pick<CacheScope, 'client' | 'principalId' | 'effectivePolicy' | 'sourceScope'>>) | null {
+  if (!nonEmpty(scope.workspaceId) || typeof scope.sandboxId !== 'string'
+    || !nonEmpty(scope.client) || !nonEmpty(scope.principalId) || !nonEmpty(scope.effectivePolicy) || !nonEmpty(scope.sourceScope)) return null;
+  return scope as CacheScope & Required<Pick<CacheScope, 'client' | 'principalId' | 'effectivePolicy' | 'sourceScope'>>;
+}
 
 /**
  * A bounded in-memory map. When full, expired entries go first, then the oldest (Map keeps insertion
@@ -66,27 +88,37 @@ export class ReadCache {
   constructor(private readonly limit = 500, private readonly ttlMs = 10 * 60_000) {}
 
   static key(scope: CacheScope, version: string, tool: string, args: Record<string, unknown>, today: string): string {
-    return crypto.createHash('sha256').update(canonicalJson({ w: scope.workspaceId, s: scope.sandboxId, wc: scope.worldScope ?? null, v: version, t: tool, a: args, d: today })).digest('hex');
+    return crypto.createHash('sha256').update(canonicalJson({
+      cl: scope.client ?? null, w: scope.workspaceId, s: scope.sandboxId, pr: scope.principalId ?? null,
+      pol: scope.effectivePolicy ?? null, ss: scope.sourceScope ?? null, wc: scope.worldScope ?? null,
+      v: version, t: tool, q: args, d: today,
+    })).digest('hex');
   }
 
   get(key: string, scope: CacheScope, now = Date.now()): { value: unknown } | undefined {
+    const complete = completeScope(scope);
+    if (!complete) return undefined;
     const entry = this.entries.get(key);
     if (!entry) return undefined;
     if (entry.expiry <= now) {
       this.entries.delete(key);
       return undefined;
     }
-    if (entry.workspaceId !== scope.workspaceId || entry.sandboxId !== scope.sandboxId
-      || (entry.worldScope ?? undefined) !== (scope.worldScope ?? undefined)) return undefined;
+    if (entry.workspaceId !== complete.workspaceId || entry.sandboxId !== complete.sandboxId
+      || entry.client !== complete.client || entry.principalId !== complete.principalId
+      || entry.effectivePolicy !== complete.effectivePolicy || entry.sourceScope !== complete.sourceScope
+      || (entry.worldScope ?? undefined) !== (complete.worldScope ?? undefined)) return undefined;
     return { value: structuredClone(entry.value) };
   }
 
   set(key: string, scope: CacheScope, value: unknown, now = Date.now()): void {
+    const complete = completeScope(scope);
+    if (!complete) return;
     if (this.entries.size >= this.limit && !this.entries.has(key)) {
       for (const [k, v] of this.entries) if (v.expiry <= now) this.entries.delete(k);
       while (this.entries.size >= this.limit) this.entries.delete(this.entries.keys().next().value as string);
     }
-    this.entries.set(key, { ...scope, value: structuredClone(value), expiry: now + this.ttlMs });
+    this.entries.set(key, { ...complete, value: structuredClone(value), expiry: now + this.ttlMs });
   }
 
   /** Forget everything held for one workspace (e.g. when it is purged). */
@@ -134,18 +166,31 @@ export function tablesRead(tool: string, args: Record<string, unknown>): readonl
  * turn keeps the tool's result, and one must never be served to the other.
  */
 export function sandboxToolCache(pool: Pool, scope: { workspaceId: string; sandboxId: string }, namespace: 'http' | 'turn' | 'turn-private-v1',
-  options: { cache?: ReadCache; today?: () => string; timeZone?: unknown; worldScope?: string } = {}): ToolCache {
+  options: {
+    cache?: ReadCache; today?: () => string; timeZone?: unknown; worldScope?: string;
+    client?: string; principalId?: string; effectivePolicy?: string; sourceScope?: string;
+    authorize?: () => Promise<void | boolean> | void | boolean;
+  } = {}): ToolCache {
   const cache = options.cache ?? assistantReadCache;
   const today = options.today ?? (() => cacheDay(new Date(), options.timeZone));
-  // Every key and entry carries the captured world boundary as well as the workspace and sandbox, so
-  // a result produced under one boundary can never answer a turn that runs under another.
-  const scoped: CacheScope = { ...scope, ...(options.worldScope ? { worldScope: options.worldScope } : {}) };
+  // Every key and entry carries the client, workspace, principal, effective policy, source scope and
+  // world boundary, so a result produced under another partition can never answer this caller.
+  const scoped: CacheScope = {
+    ...scope, client: options.client ?? namespace, principalId: options.principalId,
+    effectivePolicy: options.effectivePolicy, sourceScope: options.sourceScope,
+    ...(options.worldScope ? { worldScope: options.worldScope } : {}),
+  };
   return {
     async read(tool, args, run) {
       if (!CACHEABLE_TOOLS.has(tool)) return { value: (await run()).value, hit: false };
+      if (!completeScope(scoped)) return { value: (await run()).value, hit: false };
       const key = ReadCache.key(scoped, await booksVersion(pool, scope.workspaceId, scope.sandboxId, tablesRead(tool, args)), `${namespace}:${tool}`, args, today());
       const stored = cache.get(key, scoped);
-      if (stored) return { value: stored.value, hit: true };
+      if (stored) {
+        // Reauthorize on every cache hit; a permission that was removed refuses the cached result too.
+        if (options.authorize && await options.authorize() === false) throw new Error('FORBIDDEN: cached result is no longer authorized');
+        return { value: stored.value, hit: true };
+      }
       const fresh = await run();
       if (fresh.cache !== false) cache.set(key, scoped, fresh.value);
       return { value: fresh.value, hit: false };
@@ -154,13 +199,18 @@ export function sandboxToolCache(pool: Pool, scope: { workspaceId: string; sandb
 }
 
 /** A cache with a fixed version, for the replay's test books (they never change during a run). */
-export function memoryToolCache(scope: CacheScope, cache = new ReadCache(), version = 'fixture'): ToolCache {
+export function memoryToolCache(scope: CacheScope, cache = new ReadCache(), version = 'fixture',
+  authorize?: () => Promise<void | boolean> | void | boolean): ToolCache {
   return {
     async read(tool, args, run) {
       if (!CACHEABLE_TOOLS.has(tool)) return { value: (await run()).value, hit: false };
+      if (!completeScope(scope)) return { value: (await run()).value, hit: false };
       const key = ReadCache.key(scope, version, tool, args, 'fixture');
       const stored = cache.get(key, scope);
-      if (stored) return { value: stored.value, hit: true };
+      if (stored) {
+        if (authorize && await authorize() === false) throw new Error('FORBIDDEN: cached result is no longer authorized');
+        return { value: stored.value, hit: true };
+      }
       const fresh = await run();
       if (fresh.cache !== false) cache.set(key, scope, fresh.value);
       return { value: fresh.value, hit: false };
