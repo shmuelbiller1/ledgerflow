@@ -651,3 +651,17 @@ else if (args[0] === 'purge') {
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('every query read through queryJson asks Postgres for JSON (psql prints plain values otherwise)', async () => {
+  // The first live run failed because the read-only role check sent `select pg_has_role(...)`,
+  // which psql prints as `t`, not JSON. Loopback tests skip that check, so scan the sources.
+  const { readFile: read } = await import('node:fs/promises');
+  for (const file of ['scripts/drive-backup.ts', 'scripts/drive-restore.ts']) {
+    const source = await read(file, 'utf8');
+    const calls = [...source.matchAll(/queryJson\(\s*([`'"])([\s\S]*?)\1/g)].map(match => match[2].trim());
+    assert.ok(calls.length > 0, `${file} has queryJson calls`);
+    for (const sql of calls) {
+      assert.match(sql, /^select (coalesce\(json_agg|json_agg|json_build_array)\(/, `${file}: not a JSON query: ${sql.slice(0, 80)}`);
+    }
+  }
+});

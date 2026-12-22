@@ -379,7 +379,7 @@ export async function captureDatabaseEvidence(inventory: CatalogInventory, env: 
   const recordCounts: Record<string, string> = {};
   for (const key of REQUIRED_TABLES) {
     const [schema, table] = key.split('.');
-    const rows = await queryJson(`select count(*)::text as count from ${quoteIdentifier(schema)}.${quoteIdentifier(table)}`, env, snapshot) as Array<{ count: string }>;
+    const rows = await queryJson(`select json_build_array(json_build_object('count', count(*)::text)) from ${quoteIdentifier(schema)}.${quoteIdentifier(table)}`, env, snapshot) as Array<{ count: string }>;
     if (!rows[0]) throw new Error(`Could not count required table ${key}.`);
     recordCounts[key] = rows[0].count;
   }
@@ -404,27 +404,27 @@ export async function captureDatabaseEvidence(inventory: CatalogInventory, env: 
   return { recordCounts, financial, workspaceCounts };
 }
 
-async function validateBackupRole(env: NodeJS.ProcessEnv, allowTestSuperuser: boolean): Promise<void> {
+export async function validateBackupRole(env: NodeJS.ProcessEnv, allowTestSuperuser: boolean): Promise<void> {
   // The override exists only for an explicitly loopback test fixture. It can
   // never be enabled by the protected production workflow.
   const testOverride = allowTestSuperuser && env.NODE_ENV === 'test' && loopbackHostname(env.PGHOST || '');
   if (testOverride) return;
-  const role = await queryJson(`select rolname as name, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls
-    from pg_roles where rolname = current_user`, env) as Array<Record<string, unknown>>;
+  const role = await queryJson(`select coalesce(json_agg(to_jsonb(r)), '[]'::json) from (select rolname as name, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls
+    from pg_roles where rolname = current_user) r`, env) as Array<Record<string, unknown>>;
   const current = role[0];
   if (!current || current.rolsuper === true || current.rolcreatedb === true || current.rolcreaterole === true || current.rolbypassrls !== true) {
     throw new Error('Backup login must be a non-superuser with BYPASSRLS and no CREATEDB/CREATEROLE; run scripts/setup-backup-role.sql first.');
   }
-  const membership = await queryJson("select pg_has_role(current_user, 'pg_read_all_data', 'member') as allowed", env) as Array<{ allowed: boolean }>;
+  const membership = await queryJson("select json_agg(json_build_object('allowed', pg_has_role(current_user, 'pg_read_all_data', 'member')))", env) as Array<{ allowed: boolean }>;
   if (membership[0]?.allowed !== true) throw new Error('Backup login lacks pg_read_all_data; run scripts/setup-backup-role.sql first.');
-  const writeMembership = await queryJson("select pg_has_role(current_user, 'pg_write_all_data', 'member') as allowed", env) as Array<{ allowed: boolean }>;
+  const writeMembership = await queryJson("select json_agg(json_build_object('allowed', pg_has_role(current_user, 'pg_write_all_data', 'member')))", env) as Array<{ allowed: boolean }>;
   if (writeMembership[0]?.allowed === true) throw new Error('Backup login must not have pg_write_all_data; refusing a writable backup role.');
   const writes = await queryJson(`select coalesce(json_agg(format('%I.%I', n.nspname, c.relname)), '[]'::json)
     from pg_class c join pg_namespace n on n.oid = c.relnamespace
     where c.relkind in ('r','p','v','m','f','S') and n.nspname !~ '^pg_' and n.nspname <> 'information_schema'
       and ((c.relkind in ('r','p','v','m','f') and (has_table_privilege(current_user, c.oid, 'INSERT') or has_table_privilege(current_user, c.oid, 'UPDATE')
         or has_table_privilege(current_user, c.oid, 'DELETE') or has_table_privilege(current_user, c.oid, 'TRUNCATE')))
-        or (c.relkind = 'S' and (has_sequence_privilege(current_user, c.oid, 'USAGE') or has_sequence_privilege(current_user, c.oid, 'UPDATE')))))`, env) as string[];
+        or (c.relkind = 'S' and (has_sequence_privilege(current_user, c.oid, 'USAGE') or has_sequence_privilege(current_user, c.oid, 'UPDATE'))))`, env) as string[];
   if (writes.length) throw new Error(`Backup login has write privilege on ${writes.length} table/sequence(s); refusing a non-least-privilege backup.`);
   const createPrivileges = await queryJson(`select coalesce(json_agg(object_name), '[]'::json) from (
     select format('schema %I', n.nspname) as object_name
