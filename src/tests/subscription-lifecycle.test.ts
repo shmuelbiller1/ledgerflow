@@ -78,7 +78,7 @@ test('an older cancel delivered after the resume does not bring the end date bac
 });
 
 test('the plan is the price being paid: a switch in the billing portal is taken even when the checkout label is old', { skip }, async () => {
-  const price = (usd: number) => ({ items: { data: [{ price: { unit_amount: usd * 100, recurring: { interval: 'month' } } }] } });
+  const price = (usd: number) => ({ items: { data: [{ price: { unit_amount: usd * 100, currency: 'usd', recurring: { interval: 'month' } } }] } });
   await update({ ...price(299), metadata: { plan: 'pro' } });
   assert.equal((await workspace()).plan, 'enterprise');
   await update({ ...price(29), metadata: { plan: 'pro' } });
@@ -92,7 +92,7 @@ test('the plan is the price being paid: a switch in the billing portal is taken 
 test('without a price on the subscription, a known paid plan name is taken; an unknown or free one is not', { skip }, async () => {
   assert.equal(subscribedPlan({ id: 's', metadata: { plan: 'free' } }), null);
   assert.equal(subscribedPlan({ id: 's', metadata: { plan: 'platinum' } }), null);
-  assert.equal(subscribedPlan({ id: 's', items: { data: [{ price: { unit_amount: 9900, recurring: { interval: 'year' } } }] } }), null);
+  assert.equal(subscribedPlan({ id: 's', items: { data: [{ price: { unit_amount: 9900, currency: 'usd', recurring: { interval: 'year' } } }] } }), null);
   await update({ metadata: { plan: 'enterprise' } });
   assert.equal((await workspace()).plan, 'enterprise');
   await update({ metadata: { plan: 'pro' } });
@@ -128,7 +128,7 @@ test('two events for one invoice grant its renewal once, even after credits were
 
 test('a plan change that takes effect at renewal is granted at the new amount, even before the subscription update arrives', { skip }, async () => {
   await h.db.collection('workspaces').doc(ws).set({ plan: 'pro', computeCreditBalance: 0 }, { merge: true });
-  stripeNow.set(sub, { id: sub, customer, status: 'active', items: { data: [{ price: { unit_amount: 29_900, recurring: { interval: 'month' } } }] } });
+  stripeNow.set(sub, { id: sub, customer, status: 'active', items: { data: [{ price: { unit_amount: 29_900, currency: 'usd', recurring: { interval: 'month' } } }] } });
   await renewal();
   assert.equal(await credits(), planCredits('enterprise'));
   assert.equal((await workspace()).plan, 'enterprise');

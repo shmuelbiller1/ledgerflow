@@ -453,8 +453,6 @@
  "usd-fallback|src/server/routes/fxRoutes.ts|(module)": 2,
  "usd-fallback|src/server/routes/operationalReportRoutes.ts|createOperationalReportRouter": 3,
  "usd-fallback|src/server/routes/paymentRoutes.ts|(module)": 1,
- "usd-fallback|src/server/routes/plaidRoutes.ts|(module)": 2,
- "usd-fallback|src/server/routes/plaidWebhookRoutes.ts|handlePlaidWebhook": 1,
  "usd-fallback|src/server/routes/publicInvoiceRoutes.ts|(module)": 1,
  "usd-fallback|src/server/routes/reportRoutes.ts|createReportRouter": 1,
  "usd-fallback|src/server/services/approvalNotifications.ts|notifyApproval": 1,

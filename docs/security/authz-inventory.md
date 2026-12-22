@@ -212,3 +212,8 @@ policy/source fingerprints and manual reviewed-coverage were not changed.
 `executeAgentRead` applies the read limits again to the fresh row. Both are in `agentOperations.ts`, so the
 whole-file fingerprint of its entries changed. The reviewed proposal-tool entries were re-pinned: the edit touches
 only the read path, not any tool declaration or draft admission.
+
+2026-12-22 (#1513 currency fixes): payroll command entries and two Plaid routes were re-pinned. `payroll.ts` gained
+one documented refusal; `plaidRoutes.ts` now takes the book currency without a dollar fallback. Roles, scopes and
+membership checks did not change.
+

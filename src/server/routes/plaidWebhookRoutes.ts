@@ -1,4 +1,5 @@
 import { guardEffect } from '../services/sandboxEffects';
+import { bookCurrencyFrom } from '../../lib/bookCurrency';
 import express from "express";
 import crypto from "crypto";
 import { decodeProtectedHeader, importJWK, jwtVerify, type JWK } from "jose";
@@ -89,9 +90,12 @@ export async function handlePlaidWebhook(req: express.Request, res: express.Resp
     const workspaceId = typeof bank.workspaceId === 'string' ? bank.workspaceId : '';
     if (!workspaceId) continue;
     const ws = (await db.collection('workspaces').doc(workspaceId).get()).data();
+    // no currency, no sync: asking Plaid to retry cannot help, and the cursor stays for the next sync
+    const workspaceCurrency = bookCurrencyFrom(ws);
+    if (!workspaceCurrency) { console.warn('[Plaid webhook] skipped: the books have no currency', workspaceId); continue; }
     const r = await syncOneBank(db, doc, {
       workspaceId, uid: 'plaid-webhook',
-      workspaceCurrency: String(ws?.currency || 'USD'),
+      workspaceCurrency,
       workspaceTimezone: typeof ws?.timezone === 'string' ? ws.timezone : undefined,
     });
     if (r.kind === 'ok') synced += 1;

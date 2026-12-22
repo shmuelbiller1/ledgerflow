@@ -5,6 +5,9 @@ import { parseMT940Statement } from '../lib/mt940Parser';
 import { explainNetProfit } from '../lib/algorithms/number-explainer';
 import { StrategicEngine } from '../services/strategicEngine';
 import { preparePayrollJournals } from '../server/services/payrollImportService';
+import { plaidRowsAsBankLines } from '../server/services/plaidIngest';
+import { subscribedPlan } from '../server/services/subscriptionLifecycleService';
+import { PLANS } from '../lib/plans';
 import type { ChartAccount, Transaction } from '../types';
 
 const accounts = [
@@ -48,4 +51,19 @@ test('LB-17: the cash-flow forecast reads yen as whole units', () => {
   assert.ok(forecast);
   // 5,000 held and 1,000 a month coming in: divided by 100 this would stay near 5,000 + 60
   assert.ok(forecast.projections[5].balance > 8000, String(forecast.projections[5].balance));
+});
+
+test('LB-10: a bank row with no currency is not read as dollars in books without one', () => {
+  const row = { transaction_id: 't1', date: '2026-09-15', amount: 5, account_id: 'a', name: 'Fee' };
+  assert.throws(() => plaidRowsAsBankLines([row], { id: 'b' }, 'w'), /workspace currency/);
+  assert.equal(plaidRowsAsBankLines([row], { id: 'b', workspaceCurrency: 'JPY' }, 'w')[0].amountCents, -5);
+  assert.equal(plaidRowsAsBankLines([{ ...row, iso_currency_code: 'EUR' }], { id: 'b' }, 'w')[0].amountCents, -500);
+});
+
+test('LB-06: a subscription price is a plan only in US dollars', () => {
+  const plan = PLANS.find(p => p.monthlyUsd > 0)!;
+  const sub = (currency?: string) => ({ id: 's', items: { data: [{ price: { unit_amount: plan.monthlyUsd * 100, currency, recurring: { interval: 'month' } } }] } });
+  assert.equal(subscribedPlan(sub('usd')), plan.id);
+  assert.equal(subscribedPlan(sub('jpy')), null);
+  assert.equal(subscribedPlan(sub(undefined)), null);
 });
