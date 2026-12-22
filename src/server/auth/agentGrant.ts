@@ -1,0 +1,645 @@
+/**
+ * Section E (#1470): external-assistant ("partner") grant credential.
+ *
+ * This module owns the partner grant lifecycle and its deliberately limited request context:
+ * owner consent creates a scoped grant and one-time authorization code; the token endpoint turns
+ * it into a short-lived `lfp_` bearer token (with PKCE when the client sent a challenge) and a
+ * rotating refresh token. Every request re-reads the live grant, workspace membership and client
+ * record, so revocation, re-consent, expiry, removed membership or a disabled client refuses the
+ * request immediately. The grant is never a sandbox or assistant token, and no grant operation can
+ * accept, approve, post or move money.
+ *
+ * The credential schemes stay apart by construction: `assistantToken.ts` accepts only `lfa_`,
+ * `apiAuthenticate.ts` only `lf_`/Supabase, `authenticate` only Supabase, and this module only
+ * `lfp_`. Each rejects the others before any lookup.
+ */
+import crypto from 'node:crypto';
+import type express from 'express';
+import { z } from 'zod';
+import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '../db/firestore';
+import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
+import { writeServerAuditLog } from '../services/auditLogService';
+import type { RequestUser } from './requestUser';
+import {
+  PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
+  PARTNER_DEFAULT_BUDGET, PARTNER_GRANT_DEFAULT_DAYS, PARTNER_GRANT_MAX_DAYS, PARTNER_ISSUER, PARTNER_OPERATION_NAMES,
+  PARTNER_POLICY_VERSION, PARTNER_REFRESH_TTL_SECONDS, PARTNER_REPORT_FIELDS, PARTNER_SOURCE_PATTERN,
+  PARTNER_SOURCES_DEFAULT, PARTNER_TOKEN_PREFIX, PARTNER_TOKEN_TTL_SECONDS, type PartnerBudget, type PartnerGrantPublic,
+  type PartnerOperation, type PartnerReportField, type PartnerTokenResponse,
+} from '../../lib/agentPartnerContract';
+
+export const AGENT_GRANTS_COLLECTION = 'agentGrants';
+export const AGENT_CLIENTS_COLLECTION = 'agentClients';
+export const AGENT_EVIDENCE_COLLECTION = 'agentEvidence';
+
+export class AgentGrantRefused extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details?: unknown;
+  readonly retryable: boolean;
+  readonly retryAfter?: number;
+  constructor(message: string, status: number, code: string, details?: unknown, options: { retryable?: boolean; retryAfter?: number } = {}) {
+    super(message);
+    this.name = 'AgentGrantRefused';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+    this.retryable = options.retryable ?? false;
+    this.retryAfter = options.retryAfter;
+  }
+}
+
+export interface AgentClientRecord {
+  id: string;
+  workspaceId: string;
+  clientId: string;
+  name: string;
+  version?: string;
+  redirectUri?: string;
+  status: 'active' | 'disabled';
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgentGrantUsage { day: string; requests: number; evidence: number; proposals: number }
+
+export interface AgentGrantRecord {
+  id: string;
+  workspaceId: string;
+  clientId: string;
+  clientName: string;
+  clientVersion?: string;
+  redirectUri?: string;
+  personId: string;
+  personEmail?: string;
+  operations: PartnerOperation[];
+  fields: PartnerReportField[];
+  sources: string[];
+  purpose: string;
+  budget: PartnerBudget;
+  status: 'active' | 'revoked' | 'expired';
+  policyVersion: string;
+  oauthFlow: 'authorization_code_pkce' | 'authorization_code';
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
+  revokedAt: string | null;
+  revokedBy?: string | null;
+  tokenVersion: number;
+  codeHash: string | null;
+  codeChallenge: string | null;
+  codeChallengeMethod: 'S256' | null;
+  codeExpiresAt: string | null;
+  codeUsedAt: string | null;
+  refreshHash: string | null;
+  refreshExpiresAt: string | null;
+  openSandboxId?: string | null;
+  openSandboxClaim?: { id: string; at: string } | null;
+  usage: AgentGrantUsage;
+  lastAccessAt: string | null;
+  lastError?: { code: string; message: string; at: string } | null;
+  schedules: [];
+  createdAtBy?: string;
+}
+
+export interface AgentAccessClaims {
+  grantId: string;
+  clientId: string;
+  personId: string;
+  workspaceId: string;
+  tokenVersion: number;
+  scope: PartnerOperation[];
+  aud: string;
+  iss: string;
+  iat: number;
+  exp: number;
+}
+
+export interface AgentGrantContext {
+  grant: AgentGrantRecord;
+  client: AgentClientRecord;
+  workspace: Record<string, unknown>;
+  workspaceId: string;
+  personId: string;
+  role: string;
+  operations: PartnerOperation[];
+  fields: PartnerReportField[];
+  sources: string[];
+  purpose: string;
+  budget: PartnerBudget;
+  claims: AgentAccessClaims;
+}
+
+// ── Signing and token helpers ────────────────────────────────────────────────────────────────
+
+export function agentGrantKey(label: string): Buffer {
+  const value = process.env.AGENT_GRANT_SECRET || process.env.SESSION_SECRET;
+  if (!value || value.length < 16) throw new Error('SESSION_SECRET (or AGENT_GRANT_SECRET) is required to sign agent grant material');
+  return crypto.createHmac('sha256', value).update(`ledgerflow:agent-grant:v1:${label}`).digest();
+}
+
+const sign = (payload: string) => crypto.createHmac('sha256', agentGrantKey('token')).update(payload).digest('base64url');
+const digest = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
+const hashPasswordValue = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
+
+function constantTimeEqualHex(a: string, b: string): boolean {
+  const left = Buffer.from(a, 'utf8');
+  const right = Buffer.from(b, 'utf8');
+  return left.length === right.length && left.length > 0 && crypto.timingSafeEqual(left, right);
+}
+
+export function isAgentToken(token: string | undefined): boolean {
+  return typeof token === 'string' && token.startsWith(PARTNER_TOKEN_PREFIX);
+}
+
+export function issueAgentAccessToken(claims: Omit<AgentAccessClaims, 'iat' | 'exp' | 'aud' | 'iss'>, now = Date.now()): { token: string; expiresIn: number } {
+  const iat = Math.floor(now / 1000);
+  const exp = iat + PARTNER_TOKEN_TTL_SECONDS;
+  const full: AgentAccessClaims = { ...claims, aud: PARTNER_AUDIENCE, iss: PARTNER_ISSUER, iat, exp };
+  const payload = Buffer.from(JSON.stringify(full), 'utf8').toString('base64url');
+  return { token: `${PARTNER_TOKEN_PREFIX}${payload}.${sign(payload)}`, expiresIn: PARTNER_TOKEN_TTL_SECONDS };
+}
+
+/** Verify the signature, issuer, audience, required claims and short lifetime. Never throws on bad input. */
+export function verifyAgentAccessToken(token: string, now = Date.now()): AgentAccessClaims | null {
+  if (!isAgentToken(token)) return null;
+  const [payload, signature, ...rest] = token.slice(PARTNER_TOKEN_PREFIX.length).split('.');
+  if (!payload || !signature || rest.length) return null;
+  const expected = Buffer.from(sign(payload));
+  const given = Buffer.from(signature);
+  if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); } catch { return null; }
+  if (!parsed || typeof parsed !== 'object') return null;
+  const c = parsed as Record<string, unknown>;
+  const nowSeconds = Math.floor(now / 1000);
+  if (typeof c.grantId !== 'string' || typeof c.clientId !== 'string' || typeof c.personId !== 'string'
+    || typeof c.workspaceId !== 'string' || typeof c.tokenVersion !== 'number' || !Number.isInteger(c.tokenVersion)
+    || !Array.isArray(c.scope) || !c.scope.every(scope => typeof scope === 'string' && (PARTNER_OPERATION_NAMES as string[]).includes(scope))
+    || c.aud !== PARTNER_AUDIENCE || c.iss !== PARTNER_ISSUER || typeof c.iat !== 'number' || typeof c.exp !== 'number'
+    || c.exp <= nowSeconds || c.exp - nowSeconds > PARTNER_TOKEN_TTL_SECONDS || c.iat > nowSeconds + 60) return null;
+  return {
+    grantId: c.grantId, clientId: c.clientId, personId: c.personId, workspaceId: c.workspaceId,
+    tokenVersion: c.tokenVersion, scope: c.scope as PartnerOperation[], aud: c.aud as string, iss: c.iss as string,
+    iat: c.iat, exp: c.exp,
+  };
+}
+
+export function bearerCredential(req: express.Request): string | undefined {
+  const header = req.headers.authorization;
+  if (typeof header !== 'string' || !header.startsWith('Bearer ')) return undefined;
+  const token = header.slice('Bearer '.length).trim();
+  return token || undefined;
+}
+
+export function verifyPkceS256(verifier: string, challenge: string): boolean {
+  if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) return false;
+  const computed = crypto.createHash('sha256').update(verifier).digest('base64url');
+  const left = Buffer.from(computed);
+  const right = Buffer.from(challenge);
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+}
+
+const randomToken = (bytes = 32) => crypto.randomBytes(bytes).toString('base64url');
+const codeHash = (code: string) => hashPasswordValue(code);
+
+// ── Consent input and public views ────────────────────────────────────────────────────────────
+
+const operationSchema = z.enum(PARTNER_OPERATION_NAMES as [PartnerOperation, ...PartnerOperation[]]);
+const fieldSchema = z.enum(PARTNER_REPORT_FIELDS as unknown as [PartnerReportField, ...PartnerReportField[]]);
+
+export const agentConsentSchema = z.object({
+  clientId: z.string().trim().min(3).max(64).regex(/^[a-z0-9][a-z0-9._-]{2,63}$/),
+  clientName: z.string().trim().min(1).max(80),
+  clientVersion: z.string().trim().min(1).max(40).optional(),
+  redirectUri: z.string().trim().url().max(500).optional(),
+  purpose: z.string().trim().min(3).max(200),
+  operations: z.array(operationSchema).max(10).optional(),
+  fields: z.array(fieldSchema).max(10).optional(),
+  sources: z.array(z.string().regex(PARTNER_SOURCE_PATTERN)).min(1).max(10).optional(),
+  budget: z.object({
+    requestsPerDay: z.number().int().min(PARTNER_BUDGET.requestsPerDay.min).max(PARTNER_BUDGET.requestsPerDay.max).optional(),
+    evidencePerDay: z.number().int().min(PARTNER_BUDGET.evidencePerDay.min).max(PARTNER_BUDGET.evidencePerDay.max).optional(),
+    proposalsPerDay: z.number().int().min(PARTNER_BUDGET.proposalsPerDay.min).max(PARTNER_BUDGET.proposalsPerDay.max).optional(),
+  }).strict().optional(),
+  expiresInDays: z.number().int().min(1).max(PARTNER_GRANT_MAX_DAYS).optional(),
+  codeChallenge: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/, 'Use a base64url S256 PKCE challenge').optional(),
+  codeChallengeMethod: z.literal('S256').optional(),
+}).strict().superRefine((value, ctx) => {
+  const operations = value.operations ?? PARTNER_DEFAULT_OPERATIONS;
+  if (new Set(operations).size !== operations.length) ctx.addIssue({ code: 'custom', path: ['operations'], message: 'List each operation once' });
+  if (operations.includes('bills.propose') && !operations.includes('evidence.submit')) {
+    ctx.addIssue({ code: 'custom', path: ['operations'], message: 'bills.propose requires evidence.submit' });
+  }
+  const fields = value.fields ?? PARTNER_DEFAULT_FIELDS;
+  if (new Set(fields).size !== fields.length) ctx.addIssue({ code: 'custom', path: ['fields'], message: 'List each field once' });
+  const sources = value.sources ?? PARTNER_SOURCES_DEFAULT;
+  if (new Set(sources).size !== sources.length) ctx.addIssue({ code: 'custom', path: ['sources'], message: 'List each source once' });
+  if (value.codeChallenge && value.codeChallengeMethod !== 'S256') {
+    ctx.addIssue({ code: 'custom', path: ['codeChallengeMethod'], message: 'A PKCE challenge must use S256' });
+  }
+});
+export type AgentConsentInput = z.infer<typeof agentConsentSchema>;
+
+const emptyUsage = (now: Date): AgentGrantUsage => ({ day: now.toISOString().slice(0, 10), requests: 0, evidence: 0, proposals: 0 });
+
+export function grantEffectiveStatus(grant: AgentGrantRecord, now = Date.now()): 'active' | 'revoked' | 'expired' {
+  if (grant.revokedAt || grant.status === 'revoked') return 'revoked';
+  if (grant.status === 'expired' || Date.parse(grant.expiresAt) <= now) return 'expired';
+  return 'active';
+}
+
+export function publicGrantView(grant: AgentGrantRecord, now = Date.now()): PartnerGrantPublic {
+  return {
+    id: grant.id, clientId: grant.clientId, clientName: grant.clientName, clientVersion: grant.clientVersion,
+    personId: grant.personId, workspaceId: grant.workspaceId, operations: grant.operations, fields: grant.fields,
+    sources: grant.sources, purpose: grant.purpose, budget: grant.budget, status: grantEffectiveStatus(grant, now),
+    policyVersion: grant.policyVersion, oauthFlow: grant.oauthFlow, expiresAt: grant.expiresAt,
+    createdAt: grant.createdAt, updatedAt: grant.updatedAt, revokedAt: grant.revokedAt ?? null,
+    lastAccessAt: grant.lastAccessAt ?? null, lastError: grant.lastError ?? null,
+    usage: grant.usage ?? emptyUsage(new Date(now)), schedules: [], tokenVersion: grant.tokenVersion,
+  };
+}
+
+export const agentGrantIdFor = (workspaceId: string, clientId: string) =>
+  `grant_${digest(`${workspaceId}\u001f${clientId}`).slice(0, 32)}`;
+export const agentClientIdFor = (workspaceId: string, clientId: string) =>
+  `client_${digest(`${workspaceId}\u001f${clientId}`).slice(0, 32)}`;
+
+async function requireWorkspaceOwner(db: Firestore, workspaceId: string, actorUid: string): Promise<Record<string, unknown>> {
+  const workspace = (await db.collection('workspaces').doc(workspaceId).get()).data() as Record<string, unknown> | undefined;
+  if (!workspace || !isWorkspaceMemberData(workspace, { uid: actorUid }, workspaceId)) {
+    throw new AgentGrantRefused('Workspace not found', 404, 'NOT_FOUND');
+  }
+  if (roleInWorkspace(workspace, actorUid) !== 'owner') {
+    throw new AgentGrantRefused('Only a workspace owner can manage an external assistant', 403, 'ROLE_REQUIRED');
+  }
+  return workspace;
+}
+
+/** Owner registers (or updates) a client and gives explicit, expiring consent for it. */
+export async function consentAgentGrant(
+  db: Firestore,
+  workspaceId: string,
+  actor: { uid: string; email?: string },
+  input: AgentConsentInput,
+  now = Date.now(),
+): Promise<{ grant: PartnerGrantPublic; authorizationCode: string; codeExpiresAt: string; codeChallengeRequired: boolean; tokenEndpoint: string; mcpEndpoint: string }> {
+  await requireWorkspaceOwner(db, workspaceId, actor.uid);
+  const at = new Date(now).toISOString();
+  const clientId = agentClientIdFor(workspaceId, input.clientId);
+  const grantId = agentGrantIdFor(workspaceId, input.clientId);
+  const clientRef = db.collection(AGENT_CLIENTS_COLLECTION).doc(clientId);
+  const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
+  const code = randomToken(24);
+  const expiresAt = new Date(now + (input.expiresInDays ?? PARTNER_GRANT_DEFAULT_DAYS) * 24 * 60 * 60 * 1000).toISOString();
+  const codeExpiresAt = new Date(now + PARTNER_CODE_TTL_SECONDS * 1000).toISOString();
+  const operations = [...new Set<PartnerOperation>([
+    ...(input.operations ?? PARTNER_DEFAULT_OPERATIONS), 'capabilities.read', 'status.read',
+  ])].sort((a, b) => PARTNER_OPERATION_NAMES.indexOf(a) - PARTNER_OPERATION_NAMES.indexOf(b));
+  const budget: PartnerBudget = {
+    requestsPerDay: input.budget?.requestsPerDay ?? PARTNER_DEFAULT_BUDGET.requestsPerDay,
+    evidencePerDay: input.budget?.evidencePerDay ?? PARTNER_DEFAULT_BUDGET.evidencePerDay,
+    proposalsPerDay: input.budget?.proposalsPerDay ?? PARTNER_DEFAULT_BUDGET.proposalsPerDay,
+  };
+  let grant: AgentGrantRecord | undefined;
+  await db.runTransaction(async tx => {
+    const previous = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
+    const reconsent = Boolean(previous);
+    const client: AgentClientRecord = {
+      id: clientId, workspaceId, clientId: input.clientId, name: input.clientName,
+      ...(input.clientVersion ? { version: input.clientVersion } : {}),
+      ...(input.redirectUri ? { redirectUri: input.redirectUri } : {}),
+      status: 'active', createdBy: actor.uid,
+      createdAt: at, updatedAt: at,
+    };
+    tx.set(clientRef, client, { merge: true });
+    const tokenVersion = (previous?.tokenVersion ?? 0) + 1;
+    const nextGrant: AgentGrantRecord = {
+      id: grantId, workspaceId, clientId: input.clientId, clientName: input.clientName,
+      ...(input.clientVersion ? { clientVersion: input.clientVersion } : {}),
+      ...(input.redirectUri ? { redirectUri: input.redirectUri } : {}),
+      personId: actor.uid, ...(actor.email ? { personEmail: actor.email } : {}),
+      operations, fields: [...new Set(input.fields ?? PARTNER_DEFAULT_FIELDS)], sources: [...new Set(input.sources ?? PARTNER_SOURCES_DEFAULT)],
+      purpose: input.purpose, budget, status: 'active', policyVersion: PARTNER_POLICY_VERSION,
+      oauthFlow: input.codeChallenge ? 'authorization_code_pkce' : 'authorization_code',
+      expiresAt, createdAt: previous?.createdAt ?? at, updatedAt: at, revokedAt: null, revokedBy: null,
+      tokenVersion, codeHash: codeHash(code), codeChallenge: input.codeChallenge ?? null,
+      codeChallengeMethod: input.codeChallenge ? 'S256' : null, codeExpiresAt, codeUsedAt: null,
+      refreshHash: null, refreshExpiresAt: null, openSandboxId: previous?.openSandboxId ?? null,
+      usage: emptyUsage(new Date(now)), lastAccessAt: previous?.lastAccessAt ?? null, lastError: null, schedules: [],
+      createdAtBy: previous?.createdAtBy ?? actor.uid,
+    };
+    grant = nextGrant;
+    tx.set(grantRef, nextGrant, { merge: false });
+    await writeServerAuditLog({
+      workspaceId, uid: actor.uid, ...(actor.email ? { email: actor.email } : {}),
+      action: reconsent ? 'AGENT_GRANT_RECONSENTED' : 'AGENT_GRANT_CONSENTED',
+      entityType: 'agentGrant', entityId: grantId,
+      details: {
+        description: `${reconsent ? 'Re-consented' : 'Consented'} external assistant "${input.clientName}" (${input.clientId})`,
+        clientId: input.clientId, clientName: input.clientName, operations: nextGrant.operations,
+        fields: nextGrant.fields, sources: nextGrant.sources, expiresAt: nextGrant.expiresAt,
+        tokenVersion: nextGrant.tokenVersion, reconsent,
+      },
+    }, { db, tx });
+  });
+  return {
+    grant: publicGrantView(grant!, now), authorizationCode: code, codeExpiresAt,
+    codeChallengeRequired: Boolean(input.codeChallenge), tokenEndpoint: '/api/v1/agent/v1/oauth/token',
+    mcpEndpoint: '/api/v1/agent/v1/mcp',
+  };
+}
+
+export async function listAgentGrants(db: Firestore, workspaceId: string, now = Date.now()): Promise<PartnerGrantPublic[]> {
+  const snap = await db.collection(AGENT_GRANTS_COLLECTION).where('workspaceId', '==', workspaceId).get();
+  return snap.docs.map(doc => publicGrantView(doc.data() as AgentGrantRecord, now))
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.clientId.localeCompare(b.clientId)));
+}
+
+export async function revokeAgentGrant(
+  db: Firestore,
+  workspaceId: string,
+  grantId: string,
+  actor: { uid: string; email?: string },
+  now = Date.now(),
+): Promise<PartnerGrantPublic> {
+  await requireWorkspaceOwner(db, workspaceId, actor.uid);
+  const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
+  const at = new Date(now).toISOString();
+  let revoked: AgentGrantRecord | undefined;
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(grantRef);
+    const grant = snap.data() as AgentGrantRecord | undefined;
+    if (!grant || grant.workspaceId !== workspaceId) throw new AgentGrantRefused('Connected app not found', 404, 'NOT_FOUND');
+    if (grant.revokedAt) { revoked = grant; return; }
+    const nextRevoked: AgentGrantRecord = {
+      ...grant, status: 'revoked', revokedAt: at, revokedBy: actor.uid, updatedAt: at,
+      tokenVersion: grant.tokenVersion + 1, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
+      codeExpiresAt: null, codeUsedAt: grant.codeUsedAt ?? null, refreshHash: null, refreshExpiresAt: null,
+    };
+    revoked = nextRevoked;
+    tx.set(grantRef, nextRevoked, { merge: false });
+    await writeServerAuditLog({
+      workspaceId, uid: actor.uid, ...(actor.email ? { email: actor.email } : {}),
+      action: 'AGENT_GRANT_REVOKED', entityType: 'agentGrant', entityId: grantId,
+      details: {
+        description: `Revoked external assistant "${grant.clientName}" (${grant.clientId})`,
+        clientId: grant.clientId, clientName: grant.clientName, operations: grant.operations,
+        fields: grant.fields, sources: grant.sources, tokenVersion: nextRevoked.tokenVersion, revokedAt: at,
+      },
+    }, { db, tx });
+  });
+  return publicGrantView(revoked!, now);
+}
+
+interface TokenExchangeInput { grantId: string; clientId: string; code?: string; refreshToken?: string; codeVerifier?: string }
+type TokenGrantRecord = AgentGrantRecord;
+
+async function issueTokensForGrant(db: Firestore, grantRef: DocumentReference,
+  grant: AgentGrantRecord, now: number, scope: PartnerOperation[],
+  expected: { refreshHash?: string | null; requireRefresh?: boolean } = {}): Promise<PartnerTokenResponse> {
+  const refreshToken = randomToken(32);
+  const refreshExpiresAt = new Date(now + PARTNER_REFRESH_TTL_SECONDS * 1000).toISOString();
+  const updatedAt = new Date(now).toISOString();
+  await db.runTransaction(async tx => {
+    const fresh = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
+    if (!fresh || grantEffectiveStatus(fresh, now) !== 'active') {
+      throw new AgentGrantRefused('This grant is no longer active', 401, 'AGENT_GRANT_REVOKED');
+    }
+    // Bind issuance to the same consent version and (for refresh) the same refresh credential that
+    // was validated before the transaction. Re-consent or another rotation must not be overwritten.
+    if (fresh.tokenVersion !== grant.tokenVersion) {
+      throw new AgentGrantRefused('This grant changed; obtain a new consent code', 401, 'INVALID_GRANT');
+    }
+    if (expected.requireRefresh && fresh.refreshHash !== expected.refreshHash) {
+      throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
+    }
+    tx.set(grantRef, { ...fresh, refreshHash: hashPasswordValue(refreshToken), refreshExpiresAt, updatedAt }, { merge: false });
+  });
+  const access = issueAgentAccessToken({
+    grantId: grant.id, clientId: grant.clientId, personId: grant.personId, workspaceId: grant.workspaceId,
+    tokenVersion: grant.tokenVersion, scope,
+  }, now);
+  return {
+    token_type: 'Bearer', access_token: access.token, expires_in: access.expiresIn, refresh_token: refreshToken,
+    scope, grant_id: grant.id, workspace_id: grant.workspaceId, contract_version: '1.0',
+  };
+}
+
+/** Exchange a one-time consent code (and PKCE verifier when the grant requires one) for tokens. */
+export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchangeInput, now = Date.now()): Promise<PartnerTokenResponse> {
+  const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(input.grantId);
+  const pre = (await grantRef.get()).data() as TokenGrantRecord | undefined;
+  if (!pre || pre.clientId !== input.clientId) throw new AgentGrantRefused('Unknown grant or client', 401, 'INVALID_GRANT');
+  const status = grantEffectiveStatus(pre, now);
+  if (status === 'revoked') throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
+  if (status === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
+  if (!input.code || !pre.codeHash || pre.codeUsedAt || !pre.codeExpiresAt || Date.parse(pre.codeExpiresAt) <= now) {
+    throw new AgentGrantRefused('The authorization code is invalid, expired or already used', 400, 'INVALID_GRANT');
+  }
+  if (!constantTimeEqualHex(codeHash(input.code), pre.codeHash)) {
+    throw new AgentGrantRefused('The authorization code is invalid', 400, 'INVALID_GRANT');
+  }
+  if (pre.oauthFlow === 'authorization_code_pkce') {
+    if (!pre.codeChallenge || !input.codeVerifier || !verifyPkceS256(input.codeVerifier, pre.codeChallenge)) {
+      throw new AgentGrantRefused('The PKCE verifier does not match the authorization challenge', 400, 'INVALID_CODE_VERIFIER');
+    }
+  }
+  const refreshToken = randomToken(32);
+  const refreshExpiresAt = new Date(now + PARTNER_REFRESH_TTL_SECONDS * 1000).toISOString();
+  const updatedAt = new Date(now).toISOString();
+  let issuedFrom: AgentGrantRecord | undefined;
+  await db.runTransaction(async tx => {
+    const fresh = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
+    if (!fresh || fresh.clientId !== input.clientId) throw new AgentGrantRefused('Unknown grant or client', 401, 'INVALID_GRANT');
+    const freshStatus = grantEffectiveStatus(fresh, now);
+    if (freshStatus === 'revoked') throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
+    if (freshStatus === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
+    if (!input.code || !fresh.codeHash || fresh.codeUsedAt || !fresh.codeExpiresAt || Date.parse(fresh.codeExpiresAt) <= now) {
+      throw new AgentGrantRefused('The authorization code is invalid, expired or already used', 400, 'INVALID_GRANT');
+    }
+    if (!constantTimeEqualHex(codeHash(input.code), fresh.codeHash)) {
+      throw new AgentGrantRefused('The authorization code is invalid', 400, 'INVALID_GRANT');
+    }
+    if (fresh.oauthFlow === 'authorization_code_pkce') {
+      if (!fresh.codeChallenge || !input.codeVerifier || !verifyPkceS256(input.codeVerifier, fresh.codeChallenge)) {
+        throw new AgentGrantRefused('The PKCE verifier does not match the authorization challenge', 400, 'INVALID_CODE_VERIFIER');
+      }
+    }
+    // Mark the code used and install the new refresh hash in one transaction, from the same row
+    // that is read here. A re-consent either replaces the code before this runs (refused) or after
+    // it commits (this token version is already obsolete).
+    issuedFrom = fresh;
+    tx.set(grantRef, {
+      ...fresh, codeUsedAt: updatedAt, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
+      refreshHash: hashPasswordValue(refreshToken), refreshExpiresAt, updatedAt,
+    }, { merge: false });
+  });
+  const grant = issuedFrom!;
+  const access = issueAgentAccessToken({
+    grantId: grant.id, clientId: grant.clientId, personId: grant.personId, workspaceId: grant.workspaceId,
+    tokenVersion: grant.tokenVersion, scope: grant.operations,
+  }, now);
+  return {
+    token_type: 'Bearer', access_token: access.token, expires_in: access.expiresIn, refresh_token: refreshToken,
+    scope: grant.operations, grant_id: grant.id, workspace_id: grant.workspaceId, contract_version: '1.0',
+  };
+}
+
+export async function refreshAgentGrantToken(db: Firestore, input: { grantId: string; clientId: string; refreshToken: string }, now = Date.now()): Promise<PartnerTokenResponse> {
+  const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(input.grantId);
+  const grant = (await grantRef.get()).data() as AgentGrantRecord | undefined;
+  if (!grant || grant.clientId !== input.clientId) throw new AgentGrantRefused('Unknown grant or client', 401, 'INVALID_GRANT');
+  const status = grantEffectiveStatus(grant, now);
+  if (status === 'revoked') throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
+  if (status === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
+  if (!grant.refreshHash || !grant.refreshExpiresAt || Date.parse(grant.refreshExpiresAt) <= now
+    || !input.refreshToken || !constantTimeEqualHex(hashPasswordValue(input.refreshToken), grant.refreshHash)) {
+    throw new AgentGrantRefused('The refresh token is invalid or expired', 400, 'INVALID_GRANT');
+  }
+  return issueTokensForGrant(db, grantRef, grant, now, grant.operations, { requireRefresh: true, refreshHash: grant.refreshHash });
+}
+
+// ── Live resolution and authorization used by every request, cache hit and job ─────────────────
+
+export async function assertAgentGrantUsable(
+  db: Firestore,
+  input: { grantId: string; workspaceId: string; personId: string; tokenVersion: number; now?: number },
+): Promise<AgentGrantRecord> {
+  const now = input.now ?? Date.now();
+  const grant = (await db.collection(AGENT_GRANTS_COLLECTION).doc(input.grantId).get()).data() as AgentGrantRecord | undefined;
+  if (!grant) throw new AgentGrantRefused('This grant no longer exists', 401, 'AGENT_GRANT_NOT_FOUND');
+  if (grant.workspaceId !== input.workspaceId || grant.personId !== input.personId) {
+    throw new AgentGrantRefused('This grant belongs to another workspace or person', 401, 'AGENT_GRANT_MISMATCH');
+  }
+  if (grant.revokedAt || grant.status === 'revoked' || grant.tokenVersion !== input.tokenVersion) {
+    throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
+  }
+  if (grantEffectiveStatus(grant, now) !== 'active') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
+  return grant;
+}
+
+/** Resolve a verified bearer token into the live, limited context. Re-checks everything on every call. */
+export async function resolveAgentGrantContext(db: Firestore, claims: AgentAccessClaims, now = Date.now()): Promise<AgentGrantContext> {
+  const grant = await assertAgentGrantUsable(db, {
+    grantId: claims.grantId, workspaceId: claims.workspaceId, personId: claims.personId, tokenVersion: claims.tokenVersion, now,
+  });
+  if (grant.clientId !== claims.clientId) throw new AgentGrantRefused('This grant belongs to another client', 401, 'AGENT_GRANT_MISMATCH');
+  const client = (await db.collection(AGENT_CLIENTS_COLLECTION).doc(agentClientIdFor(grant.workspaceId, grant.clientId)).get()).data() as AgentClientRecord | undefined;
+  if (!client || client.workspaceId !== grant.workspaceId || client.clientId !== grant.clientId || client.status !== 'active') {
+    throw new AgentGrantRefused('The connected client is disabled', 401, 'AGENT_GRANT_REVOKED');
+  }
+  const workspace = (await db.collection('workspaces').doc(grant.workspaceId).get()).data() as Record<string, unknown> | undefined;
+  if (!workspace || !isWorkspaceMemberData(workspace, { uid: grant.personId }, grant.workspaceId)) {
+    throw new AgentGrantRefused('The consenting person is no longer a member of this workspace', 403, 'FORBIDDEN');
+  }
+  const role = roleInWorkspace(workspace, grant.personId);
+  const operations = grant.operations.filter(operation => claims.scope.includes(operation));
+  return {
+    grant, client, workspace, workspaceId: grant.workspaceId, personId: grant.personId, role, operations,
+    fields: grant.fields, sources: grant.sources, purpose: grant.purpose, budget: grant.budget, claims,
+  };
+}
+
+export function agentRequestUser(context: AgentGrantContext): RequestUser {
+  return {
+    uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}),
+    admin: false, agentGrantId: context.grant.id, agentGrantVersion: context.grant.tokenVersion,
+  };
+}
+
+export function requireAgentOperation(context: AgentGrantContext, operation: PartnerOperation): void {
+  if (!context.operations.includes(operation)) {
+    throw new AgentGrantRefused(`This grant does not include ${operation}`, 403, 'OPERATION_NOT_GRANTED', { required: operation });
+  }
+}
+
+/** Enforce daily request/operation budgets and record last access in one serial transaction. */
+export async function consumeAgentGrantBudget(
+  db: Firestore,
+  input: { grantId: string; workspaceId: string; kind: 'request' | 'evidence' | 'proposal'; now?: number },
+): Promise<AgentGrantUsage> {
+  const now = input.now ?? Date.now();
+  const day = new Date(now).toISOString().slice(0, 10);
+  const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(input.grantId);
+  let usage: AgentGrantUsage | undefined;
+  await db.runTransaction(async tx => {
+    const grant = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
+    if (!grant || grant.workspaceId !== input.workspaceId) throw new AgentGrantRefused('This grant no longer exists', 401, 'AGENT_GRANT_NOT_FOUND');
+    const status = grantEffectiveStatus(grant, now);
+    if (status === 'revoked') throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
+    if (status === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
+    const current = !grant.usage || grant.usage.day !== day ? { day, requests: 0, evidence: 0, proposals: 0 } : { ...grant.usage };
+    if (current.requests + 1 > grant.budget.requestsPerDay) {
+      throw new AgentGrantRefused('This grant reached its daily request budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.requestsPerDay, kind: 'requestsPerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+    }
+    if (input.kind === 'evidence' && current.evidence + 1 > grant.budget.evidencePerDay) {
+      throw new AgentGrantRefused('This grant reached its daily evidence budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.evidencePerDay, kind: 'evidencePerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+    }
+    if (input.kind === 'proposal' && current.proposals + 1 > grant.budget.proposalsPerDay) {
+      throw new AgentGrantRefused('This grant reached its daily proposal budget', 429, 'GRANT_BUDGET_EXCEEDED', { limit: grant.budget.proposalsPerDay, kind: 'proposalsPerDay' }, { retryable: true, retryAfter: secondsUntilUtcMidnight(now) });
+    }
+    current.requests += 1;
+    if (input.kind === 'evidence') current.evidence += 1;
+    if (input.kind === 'proposal') current.proposals += 1;
+    usage = current;
+    tx.set(grantRef, { ...grant, usage: current, lastAccessAt: new Date(now).toISOString(), updatedAt: new Date(now).toISOString() }, { merge: false });
+  });
+  return usage!;
+}
+
+function secondsUntilUtcMidnight(now: number): number {
+  // Epoch-day arithmetic avoids UTC getters (A-231) and still lands on the next UTC midnight.
+  const next = (Math.floor(now / 86_400_000) + 1) * 86_400_000;
+  return Math.max(1, Math.ceil((next - now) / 1000));
+}
+
+export async function recordAgentGrantError(db: Firestore, grantId: string, workspaceId: string, code: string, message: string, now = Date.now()): Promise<void> {
+  try {
+    const ref = db.collection(AGENT_GRANTS_COLLECTION).doc(grantId);
+    const grant = (await ref.get()).data() as AgentGrantRecord | undefined;
+    if (!grant || grant.workspaceId !== workspaceId) return;
+    await ref.update({ lastError: { code, message: message.slice(0, 200), at: new Date(now).toISOString() } });
+  } catch { /* error reporting must never hide the original refusal */ }
+}
+
+export function canDraftProposal(context: AgentGrantContext): boolean {
+  return LEDGER_WRITER_ROLES.includes(context.role) && context.workspace.requireTwoStep !== true;
+}
+
+// ── Middleware and request attachment ────────────────────────────────────────────────────────
+
+export type AgentRequest = express.Request & { agentGrant?: AgentGrantContext; correlationId?: string; user: RequestUser };
+
+export function agentGrantContext(req: express.Request): AgentGrantContext {
+  const context = (req as AgentRequest).agentGrant;
+  if (!context) throw new AgentGrantRefused('Agent grant credential required', 401, 'AGENT_CREDENTIAL_REQUIRED');
+  return context;
+}
+
+/**
+ * Accept only an `lfp_` partner token. A sandbox assistant token (`lfa_`), API key (`lf_`) or
+ * person sign-in JWT is refused before any lookup; this middleware is mounted on the partner
+ * surface and nowhere else.
+ */
+export function createAgentAuthenticate(getDb: () => Firestore): express.RequestHandler {
+  return async (req, _res, next) => {
+    try {
+      const token = bearerCredential(req);
+      if (!isAgentToken(token)) {
+        throw new AgentGrantRefused('This address takes an agent grant token (lfp_)', 401, 'AGENT_CREDENTIAL_REQUIRED');
+      }
+      const claims = verifyAgentAccessToken(token!);
+      if (!claims) throw new AgentGrantRefused('The agent grant token is invalid or has expired', 401, 'AGENT_TOKEN_INVALID');
+      const context = await resolveAgentGrantContext(getDb(), claims);
+      (req as AgentRequest).agentGrant = context;
+      (req as AgentRequest).user = agentRequestUser(context);
+      next();
+    } catch (error) { next(error); }
+  };
+}
+
+/** Signing key digest helper shared by the status cursor in the partner service. */
+export const agentDigest = digest;

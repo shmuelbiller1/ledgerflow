@@ -14,6 +14,7 @@ import { nonempty, id200, unknownDict, trimmedNonempty, trimmedText, integer, z 
 import { requireBookCurrency } from '../../lib/bookCurrency';
 import { toGeminiDeclaration, type AssistantToolSpec } from '../../../assistant/gemini';
 import type { RequestUser } from '../auth/requestUser';
+import { AgentGrantRefused, assertAgentGrantUsable } from '../auth/agentGrant';
 import type { Firestore } from '../db/firestore';
 import { isWorkspaceMemberData } from '../db/firestore';
 import { commandRegistry } from '../commands/defaultRegistry';
@@ -322,7 +323,11 @@ export function findAssistantCommands(commands: readonly AnyCommandDefinition[],
 
 // ── Access policy: one place for read/draft permission checks ─────────────────────────────────
 
-export type AgentPolicy = 'sandbox' | 'live-assistant';
+export type AgentPolicy = 'sandbox' | 'live-assistant' | 'partner';
+
+/** The one report a partner grant may read: profit-and-loss, with only period and basis parameters. */
+export const PARTNER_REPORT_NAMES: ReadonlySet<string> = new Set(['profit-and-loss']);
+export const PARTNER_REPORT_PARAMS: ReadonlySet<string> = new Set(['startDate', 'endDate', 'basis']);
 
 export interface AgentCaller {
   /** The authenticated person or assistant-token principal. */
@@ -379,6 +384,27 @@ export function readOperationRefusal(caller: AgentCaller, tool: string, args: Re
   if (worldScope && !WORLD_SCOPED_READ_TOOLS.has(tool)) {
     return new CommandRefusal('This assistant is limited to one world; this read tool cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
+  if (caller.policy === 'partner') {
+    if (tool !== 'run_report') return new CommandRefusal('This read is not available to an external assistant', 403, 'PARTNER_READ_UNAVAILABLE');
+    const source = args.source ?? 'reports';
+    if (source !== 'reports' || typeof args.report !== 'string' || !PARTNER_REPORT_NAMES.has(args.report)) {
+      return new CommandRefusal('Only the profit-and-loss report is granted to this external assistant', 403, 'REPORT_NOT_GRANTED', { reports: [...PARTNER_REPORT_NAMES] });
+    }
+    const params = args.params ?? {};
+    if (!params || typeof params !== 'object' || Array.isArray(params)) return new CommandRefusal('Invalid report parameters', 400, 'INVALID_INPUT');
+    const raw = params as Record<string, unknown>;
+    for (const [key, value] of Object.entries(raw)) {
+      if (!PARTNER_REPORT_PARAMS.has(key) || typeof value !== 'string' || !value.trim()) {
+        return new CommandRefusal('Only startDate, endDate and basis are allowed for this report', 400, 'INVALID_INPUT');
+      }
+    }
+    if ((raw.startDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.startDate)))
+      || (raw.endDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.endDate)))
+      || (raw.basis !== undefined && raw.basis !== 'accrual' && raw.basis !== 'cash')) {
+      return new CommandRefusal('Invalid report period or basis', 400, 'INVALID_INPUT');
+    }
+    return undefined;
+  }
   if (caller.policy === 'live-assistant' && !worldScope && !liveReadAllowed(tool, args)) {
     return new CommandRefusal('This read is not available to the assistant on live books.', 403, 'ASSISTANT_READ_UNAVAILABLE');
   }
@@ -400,6 +426,20 @@ export async function reauthorizeAgentCaller(live: Firestore, caller: AgentCalle
   }
   if (caller.user.assistantSandboxId && caller.user.assistantSandboxId !== handle.sandboxId) {
     throw new CommandRefusal('This assistant token belongs to another sandbox', 403, 'ASSISTANT_SANDBOX_MISMATCH');
+  }
+  if (caller.user.agentGrantId) {
+    if (typeof caller.user.agentGrantVersion !== 'number') {
+      throw new CommandRefusal('This external-assistant grant is no longer active', 401, 'AGENT_GRANT_REVOKED');
+    }
+    try {
+      await assertAgentGrantUsable(live, {
+        grantId: caller.user.agentGrantId, workspaceId: handle.workspaceId, personId: caller.user.uid,
+        tokenVersion: caller.user.agentGrantVersion,
+      });
+    } catch (error) {
+      if (error instanceof AgentGrantRefused) throw new CommandRefusal(error.message, error.status, error.code, error.details);
+      throw error;
+    }
   }
   return fresh;
 }
@@ -467,7 +507,7 @@ async function callBoundRouter(live: Firestore, books: Firestore, source: 'repor
 
 export interface AgentReadOptions {
   cache?: ToolCache;
-  namespace?: 'http' | 'turn' | 'turn-private-v1';
+  namespace?: 'http' | 'turn' | 'turn-private-v1' | 'partner';
   client?: string;
   timeZone?: unknown;
 }
@@ -491,11 +531,14 @@ export async function executeAgentRead(caller: AgentCaller, handle: AgentBookHan
   const binding = { id: sandboxId, workspaceId, personId: user.uid };
   const ok = (body: unknown) => ({ status: 200, body });
 
+  // Partner callers only reach the run_report case above; for the other record tools use the most
+  // restrictive live policy so a future mistake cannot widen partner visibility into raw records.
+  const recordReadPolicy = caller.policy === 'partner' ? 'live-assistant' : caller.policy;
   const compute = async (): Promise<{ status: number; body: unknown }> => {
     switch (tool) {
-      case 'list_records': return ok(await listRecords(books, workspaceId, input, caller.policy, worldScope));
-      case 'get_record': return ok(await getRecord(books, workspaceId, input, caller.policy, worldScope));
-      case 'search_records': return ok(await searchRecords(books, workspaceId, input, caller.policy, worldScope));
+      case 'list_records': return ok(await listRecords(books, workspaceId, input, recordReadPolicy, worldScope));
+      case 'get_record': return ok(await getRecord(books, workspaceId, input, recordReadPolicy, worldScope));
+      case 'search_records': return ok(await searchRecords(books, workspaceId, input, recordReadPolicy, worldScope));
       case 'calculate': return ok(calculate(input));
       case 'list_proposals': {
         parse(listProposalsInput, input);

@@ -29,6 +29,12 @@ id = "generic-api-key"
   paths = ['''^src/lib/i18n/reportTranslationsMore6\.ts$''']
   regexTarget = "secret"
   regexes = ['''^r\.ye-[a-z0-9-]+$''']
+  [[rules.allowlists]]
+  description = "Partner contract compatibility fixtures use literal example idempotency-key labels beside the Idempotency-Key header; these are not credentials."
+  condition = "AND"
+  paths = ['''^sdk/partner-contract-fixtures\.generated\.json$''', '''^scripts/generate-commands\.ts$''']
+  regexTarget = "secret"
+  regexes = ['''^fixture-(?:evidence|proposal)-[0-9]+$''']
 
 [allowlist]
 description = "Public Supabase anon config, the migration checksum manifest and deterministic test fixtures"

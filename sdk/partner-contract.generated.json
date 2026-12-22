@@ -1,0 +1,230 @@
+{
+  "name": "ledgerflow-partner-agent",
+  "contractVersion": "1.0",
+  "supportedContractVersions": [
+    "1.0"
+  ],
+  "policyVersion": "partner-policy-v1",
+  "apiBase": "/api/v1/agent/v1",
+  "mcpEndpoint": "/api/v1/agent/v1/mcp",
+  "authentication": {
+    "scheme": "Bearer",
+    "tokenPrefix": "lfp_",
+    "tokenTtlSeconds": 900,
+    "refreshTtlSeconds": 2592000,
+    "audience": "ledgerflow-agent-api",
+    "issuer": "ledgerflow",
+    "oauth": {
+      "authorization": "owner_consent",
+      "tokenEndpoint": "/api/v1/agent/v1/oauth/token",
+      "flows": [
+        "authorization_code_pkce",
+        "authorization_code",
+        "refresh_token"
+      ],
+      "pkce": "S256",
+      "codeTtlSeconds": 600,
+      "refreshRotation": true
+    }
+  },
+  "operations": [
+    {
+      "name": "capabilities.read",
+      "version": 1,
+      "method": "GET",
+      "path": "/capabilities",
+      "write": false,
+      "description": "Read the allowed operations, fields, limits and supported report."
+    },
+    {
+      "name": "reports.read",
+      "version": 1,
+      "method": "GET",
+      "path": "/reports/profit-and-loss",
+      "write": false,
+      "description": "Read the permitted profit-and-loss figures for a period."
+    },
+    {
+      "name": "evidence.submit",
+      "version": 1,
+      "method": "POST",
+      "path": "/evidence",
+      "write": true,
+      "description": "Submit one structured piece of evidence under the grant’s allowed source."
+    },
+    {
+      "name": "bills.propose",
+      "version": 1,
+      "method": "POST",
+      "path": "/proposals/bill",
+      "write": true,
+      "description": "Draft one draft bill proposal in the person’s review sandbox. Never accepts or posts it."
+    },
+    {
+      "name": "status.read",
+      "version": 1,
+      "method": "GET",
+      "path": "/status",
+      "write": false,
+      "description": "Read the status of the grant’s own evidence and proposal links."
+    }
+  ],
+  "defaultOperations": [
+    "capabilities.read",
+    "reports.read",
+    "status.read"
+  ],
+  "explicitOperations": [
+    "evidence.submit",
+    "bills.propose"
+  ],
+  "prohibitedOperations": [
+    "accept",
+    "approve",
+    "reject",
+    "post",
+    "publish",
+    "send",
+    "pay",
+    "delete",
+    "void",
+    "close-period",
+    "invite-member",
+    "change-role",
+    "change-bank",
+    "accept-sandbox",
+    "apply-proposal"
+  ],
+  "reports": [
+    {
+      "name": "profit-and-loss",
+      "version": 1,
+      "parameters": [
+        "startDate",
+        "endDate",
+        "basis"
+      ],
+      "fields": [
+        "totals",
+        "income",
+        "expense",
+        "cogs",
+        "netIncome"
+      ],
+      "amountUnit": "minor-units-of-workspace-currency"
+    }
+  ],
+  "reportFields": {
+    "allowed": [
+      "totals",
+      "income",
+      "expense",
+      "cogs",
+      "netIncome"
+    ],
+    "default": [
+      "totals"
+    ]
+  },
+  "sources": {
+    "default": [
+      "partner-upload"
+    ],
+    "pattern": "^[a-z][a-z0-9-]{1,39}$"
+  },
+  "consent": {
+    "defaultDays": 30,
+    "maxDays": 90,
+    "budget": {
+      "requestsPerDay": {
+        "default": 500,
+        "min": 1,
+        "max": 10000
+      },
+      "evidencePerDay": {
+        "default": 50,
+        "min": 0,
+        "max": 500
+      },
+      "proposalsPerDay": {
+        "default": 20,
+        "min": 0,
+        "max": 200
+      }
+    },
+    "defaultBudget": {
+      "requestsPerDay": 500,
+      "evidencePerDay": 50,
+      "proposalsPerDay": 20
+    }
+  },
+  "limits": {
+    "pageSizeDefault": 20,
+    "pageSizeMax": 50,
+    "maxRequestBytes": 1000000,
+    "evidenceRetentionDays": 90
+  },
+  "headers": {
+    "contractVersion": "X-Agent-Contract-Version",
+    "correlation": "X-Correlation-Id",
+    "idempotency": "Idempotency-Key"
+  },
+  "errors": {
+    "codes": [
+      "AGENT_CREDENTIAL_REQUIRED",
+      "AGENT_TOKEN_INVALID",
+      "AGENT_GRANT_NOT_FOUND",
+      "AGENT_GRANT_REVOKED",
+      "AGENT_GRANT_EXPIRED",
+      "AGENT_GRANT_MISMATCH",
+      "INVALID_GRANT",
+      "INVALID_CODE_VERIFIER",
+      "UNSUPPORTED_VERSION",
+      "OPERATION_NOT_GRANTED",
+      "REPORT_NOT_GRANTED",
+      "INVALID_INPUT",
+      "INVALID_CURSOR",
+      "IDEMPOTENCY_CONFLICT",
+      "EVIDENCE_CONFLICT",
+      "GRANT_BUDGET_EXCEEDED",
+      "RATE_LIMITED",
+      "ROLE_REQUIRED",
+      "TWO_STEP_REQUIRED",
+      "ACCOUNT_NOT_FOUND",
+      "EVIDENCE_NOT_FOUND",
+      "EVIDENCE_INCOMPLETE",
+      "EVIDENCE_ALREADY_PROPOSED",
+      "PROPOSAL_IN_PROGRESS",
+      "PERSON_ONLY",
+      "ASSISTANT_WORLD_SCOPE",
+      "FORBIDDEN",
+      "NOT_FOUND",
+      "INTERNAL_ERROR",
+      "METHOD_NOT_ALLOWED",
+      "MCP_UNSUPPORTED_VERSION",
+      "MCP_METHOD_NOT_FOUND"
+    ],
+    "envelope": {
+      "shape": "{ \"status\": \"error\", \"code\": string, \"message\": string, \"retryable\": boolean, \"correlationId\": string, \"details\"?: unknown }",
+      "headers": {
+        "correlation": "X-Correlation-Id",
+        "version": "X-Agent-Contract-Version"
+      },
+      "retry": "Honor Retry-After on 429. Retry 5xx and network failures with the same Idempotency-Key. Never retry a 4xx refusal without changing the request.",
+      "pagination": "Opaque nextCursor from GET /status; pass it as ?cursor=. It is bound to the grant and stops working on revocation.",
+      "idempotency": "Send Idempotency-Key on evidence and bill proposal requests. The same key and same input returns the first result; the same key with different input returns 409 IDEMPOTENCY_CONFLICT; the same source id with different content returns 409 EVIDENCE_CONFLICT."
+    }
+  },
+  "mcp": {
+    "endpoint": "/api/v1/agent/v1/mcp",
+    "transport": "streamable-http",
+    "toolNames": [
+      "ledgerflow_capabilities",
+      "ledgerflow_report_profit_and_loss",
+      "ledgerflow_submit_evidence",
+      "ledgerflow_propose_bill",
+      "ledgerflow_list_status",
+      "ledgerflow_get_status"
+    ]
+  }
+}

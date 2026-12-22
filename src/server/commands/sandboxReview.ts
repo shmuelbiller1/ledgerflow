@@ -76,11 +76,39 @@ function userLabel(user: RequestUser): string {
   return user.email || user.displayName || user.uid;
 }
 
-function person(req: Request): RequestUser {
+function person(req: Request, options: { allowAgentGrant?: boolean } = {}): RequestUser {
   const user = requestUser(req);
   if (!user?.uid) throw new CommandRefusal('Sign in required', 401, 'UNAUTHENTICATED');
-  if (user.usedApiKeyId || user.developerWorkspaceId) throw new CommandRefusal('Only a signed-in person can manage a sandbox', 403, 'PERSON_ONLY');
+  if (user.usedApiKeyId || user.developerWorkspaceId || (user.agentGrantId && !options.allowAgentGrant)) {
+    throw new CommandRefusal('Only a signed-in person can manage a sandbox', 403, 'PERSON_ONLY');
+  }
   return { ...user, admin: false };
+}
+
+/**
+ * Section E: a partner grant may only draft one bill proposal into the person's sandbox. It can
+ * never accept, edit, reorder, reject or undo, even in its own sandbox. The live grant is checked
+ * again here so a revoked grant cannot finish a draft started just before revocation.
+ */
+async function assertPartnerMayDo(user: RequestUser, sandboxId: string, intent: SandboxReviewIntent, db: Firestore, workspaceId: string): Promise<void> {
+  if (!user.agentGrantId) return;
+  if (intent.kind !== 'add' || intent.command !== 'bill.create') {
+    throw new CommandRefusal('A partner grant can only propose a draft bill for the person to review', 403, 'PARTNER_CANNOT_COMMIT');
+  }
+  if (typeof user.agentGrantVersion !== 'number') {
+    throw new CommandRefusal('This partner grant is no longer active', 401, 'AGENT_GRANT_REVOKED');
+  }
+  try {
+    const { assertAgentGrantUsable } = await import('../auth/agentGrant');
+    await assertAgentGrantUsable(db, { grantId: user.agentGrantId, workspaceId, personId: user.uid, tokenVersion: user.agentGrantVersion });
+  } catch (error) {
+    const refusal = error as { message?: string; status?: number; code?: string; details?: unknown };
+    if (refusal?.code && typeof refusal.status === 'number') {
+      throw new CommandRefusal(refusal.message || 'This partner grant is no longer active', refusal.status, refusal.code, refusal.details);
+    }
+    throw error;
+  }
+  void sandboxId;
 }
 
 /** The intents an assistant token may send: drafting only. Nothing here reaches the real books. */
@@ -392,11 +420,12 @@ async function editDraft(batch: SandboxBatch, db: Firestore, actor: ReviewActor,
 /** One serializable transaction owns the selection, all accepted ledger writes, and the remaining
  * overlay. A failed selection queues no delivery. Only the winning attempt can run callbacks. */
 export async function reviewSandbox(req: Request, scope: Scope, intent: SandboxReviewIntent, db: Firestore = getDb(), execution?: TurnExecution): Promise<SandboxReview> {
-  const user = person(req);
+  const user = person(req, { allowAgentGrant: true });
   let id: string;
   try { id = validateSandboxId(scope.sandboxId); }
   catch { throw new CommandRefusal('Expected a sandbox id', 400, 'INVALID_SANDBOX_ID'); }
   assertAssistantMayDo(user, id, intent);
+  await assertPartnerMayDo(user, id, intent, db, scope.workspaceId);
   const binding = { id, workspaceId: scope.workspaceId, personId: user.uid };
   const addId = randomUUID();
   const ids = new Map<string, string>();
