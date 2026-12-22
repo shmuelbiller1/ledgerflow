@@ -121,6 +121,7 @@ test('Section F F07: utility bills workflow is read-only, opt-in, delivers once 
   assert.match(String(notice.message), /Nothing was posted, paid, filed or emailed/);
   assert.ok(!('to' in notice) && !('email' in notice), 'no email is sent');
 
+  store.bills = [...store.bills].reverse();
   const second = await runDailyUtilityBillsWorkflow(f.db, { today: '2026-12-23' });
   assert.equal(second.notified, 0, 'the same items are not delivered again on a later day');
   assert.equal(f.notificationRows.size, 1);

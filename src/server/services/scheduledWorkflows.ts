@@ -59,7 +59,7 @@ async function deliver(db: Firestore, workspace: WorkspaceRow, key: WorkflowKey,
   const title = `${label}: ${proposals.length} to review`.slice(0, 140);
   const capNote = truncated ? ` Only the first ${CAP} open items were checked; more may exist.` : '';
   const message = `${label} found ${proposals.length}: ${titles}${proposals.length > 5 ? '; …' : ''}. Nothing was posted, paid, filed or emailed.${capNote}`.slice(0, 400);
-  const digest = createHash('sha256').update(`${key}\n${proposals.map(row => row.recordId).sort().join('\n')}`).digest('hex').slice(0, 16);
+  const digest = createHash('sha256').update(`${key}\n${proposals.map(row => row.recordId).sort((a, b) => a.localeCompare(b)).join('\n')}`).digest('hex').slice(0, 16);
   const eventKey = `${key}:${digest}`;
   let sent = 0;
   for (const uid of notificationRecipients(workspace, kind, prefs)) {
