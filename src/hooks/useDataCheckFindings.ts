@@ -30,9 +30,12 @@ export function useDataCheckFindings(): { findings: CheckFinding[]; loading: boo
   const creditNotes = useLedgerStore(s => s.creditNotes);
   const vendorCredits = useLedgerStore(s => s.vendorCredits);
   const truncatedCollections = useLedgerStore(s => s.truncatedCollections);
-  const { loading } = useLedgerCollections(...READS);
+  // named here as well as in READS: ledger-collections-guard reads the names from this call
+  const { loading } = useLedgerCollections('transactions', 'accounts', 'bankLines', 'bills', 'creditNotes', 'customers', 'inventory', 'invoices', 'payments', 'recurring', 'vendorCredits', 'vendors');
   const failed = useDataNeedsStore(s => READS.some(key => s.failed[key]));
   const workspace = useAuthStore(s => s.getCurrentWorkspace());
+  // the books' currency: the workspace's own, else the open books' (the store already resolved an old workspace's)
+  const openBooksCurrency = useLedgerStore(s => s.baseCurrency);
 
   const truncated = useMemo(() => truncatedInputs(truncatedCollections), [truncatedCollections]);
   const findings = useMemo(() => (!workspace ? [] : runDataChecks({
@@ -40,9 +43,9 @@ export function useDataCheckFindings(): { findings: CheckFinding[]; loading: boo
     recurring: recurring || [], inventory: inventory || [], bankLines: bankLines || [], payments: payments || [],
     customers: customers || [], vendors: vendors || [], creditNotes: creditNotes || [], vendorCredits: vendorCredits || [],
     workspaceCountry: workspace.taxProfiles?.books?.place?.country,
-    today: getLocalDateISO(), baseCurrency: workspace.currency || 'USD', dimensions: workspace.dimensions,
+    today: getLocalDateISO(), baseCurrency: workspace.currency || openBooksCurrency, dimensions: workspace.dimensions,
     // EG-10: the browser reads the newest records only; totals over a cut collection are not compared
     truncated,
-  })), [workspace, truncated, transactions, accounts, invoices, bills, recurring, inventory, bankLines, payments, customers, vendors, creditNotes, vendorCredits]);
+  })), [workspace, openBooksCurrency, truncated, transactions, accounts, invoices, bills, recurring, inventory, bankLines, payments, customers, vendors, creditNotes, vendorCredits]);
   return { findings, loading, failed, partial: truncated.some(key => (READS as readonly string[]).includes(key)) };
 }

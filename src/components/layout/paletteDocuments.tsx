@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { FileText } from 'lucide-react';
 import { useLedgerStore } from '../../stores/useLedgerStore';
 import { useCollection } from '../../hooks/useCollection';
+import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { formatCurrency } from '../../lib/utils';
 import type { RecordRef, RecordType } from '../../lib/recordLinks';
 
@@ -21,6 +22,8 @@ const asRecords = (rows: readonly Numbered[] | undefined, type: RecordType, kind
 export function useNumberedRecords(): NumberedRecord[] {
   // orders are not one of the shared collections: read once, not watched
   const { data: purchaseOrders } = useCollection<Numbered>('purchaseOrders', { live: false, limit: 500, orderByField: 'createdAt', orderDirection: 'desc' });
+  // the palette is mounted only while it is open, so these are read the first time someone searches
+  useLedgerCollections('invoices', 'bills', 'estimates', 'payments', 'creditNotes', 'vendorCredits');
   const invoices = useLedgerStore(s => s.invoices);
   const bills = useLedgerStore(s => s.bills);
   const estimates = useLedgerStore(s => s.estimates);

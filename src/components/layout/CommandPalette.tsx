@@ -61,8 +61,6 @@ export default function CommandPalette({ isOpen, onClose, onAction }: CommandPal
     bankLines: state.bankLines,
   })));
   useLedgerCollections('bills', 'customers', 'invoices', 'vendors', 'recurring', 'inventory', 'bankLines');
-  // the other numbered records are read once the palette is opened, so a typed number can find them
-  useLedgerCollections(...(isOpen ? ['estimates', 'payments', 'creditNotes', 'vendorCredits'] as const : []));
   const numbered = useNumberedRecords();
   const exactMatches = useMemo(() => exactDocumentMatches(numbered, query), [numbered, query]);
   const recentRecords = useRecentRecordsStore(state => state.records);
