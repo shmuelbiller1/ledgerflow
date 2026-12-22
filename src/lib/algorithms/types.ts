@@ -1,4 +1,4 @@
-import { Transaction, ChartAccount, Invoice, Bill, Vendor, Employee, Budget, Customer } from '../../types';
+import { Transaction, ChartAccount, Invoice, Bill, Vendor, Employee, Budget, Customer, Payment } from '../../types';
 import { isPostable, isTransactionInDateRange } from '../txFilters';
 import { resolveAccountRole } from '../accountUtils';
 
@@ -56,6 +56,7 @@ export interface AlgorithmContext {
   readonly entities?: {
     invoices?: AlgorithmInvoice[];
     bills?: (Bill & { paidDate?: string })[];
+    payments?: Payment[];
     vendors?: Vendor[];
     employees?: Employee[];
     budgets?: Budget[];

@@ -20464,7 +20464,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users'#1",
-      "fingerprint": "75b01597e6d2135fabca6a496e4378e100e3a772e952efab8aa28c09ef8d9853",
+      "fingerprint": "7a1f7f1014bfbbb797d3c5992cf89de34869fefe0442b61b9362969c1091169d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -20485,7 +20485,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/audit-logs\"#1",
-      "fingerprint": "8eb17cfdefb4afa82fad235e9d54944fb4951c4bfc6b35c9c7db27872d9ff5bb",
+      "fingerprint": "dbe739696b70ae6d855c0c122dd6d24646bad432ac3efb5c760a56fb59c7fe4c",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -20506,7 +20506,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
-      "fingerprint": "746a99efc60de69c211ba54dd67c7ef54dff65f5de2f95f0048f93dbf1f43ad0",
+      "fingerprint": "fcac549a371477fb0ad03c026a3560d53e422e9d875c27f33519709321c62894",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -29779,6 +29779,23 @@
       "assertions": "SEC-13(l)/CR2, #1513: the fixed Stripe SDK transfer uses server credentials, the stored payment's own amount, currency and destination, and the operation idempotency key; a voided payment sends nothing, the vendor receives the full amount with no collected platform fee, and legacy pending retries keep their original metadata.",
       "reviewedAtRevision": "2480ac567d5e4902ffab7ffa72d1d3b89310a88a",
       "reviewedFingerprint": "3b6d2845b4e9fc811b1d18a9def1d602877837ec41f998e7b45b2dc7b3da3182",
+      "reviewedPolicy": "outbound-unreviewed"
+    },
+    {
+      "id": "outbound-call-candidate:src/server/services/payoutTransferService.ts:stripe.accounts.retrieve#1",
+      "fingerprint": "8016e29264c152bdd61e96c38218ba556bc49bfc93a75608bce393ce7e0c4b75",
+      "policy": "outbound-unreviewed",
+      "details": {
+        "targetExpression": "transfer.destination",
+        "note": "Includes SDK constructors/local helpers and may be a false positive; not proof of network I/O or SSRF."
+      },
+      "tests": [
+        "src/tests/payout-transfer-outcome.test.ts",
+        "src/tests/payout-transfer-postgres.test.ts"
+      ],
+      "assertions": "#1513 LB-36: the fixed Stripe SDK read asks whether this processor account can still see the stored destination account before an unanswered payout is undone; it sends nothing, and a failed read leaves the payment unchanged.",
+      "reviewedAtRevision": "2480ac567d5e4902ffab7ffa72d1d3b89310a88a",
+      "reviewedFingerprint": "8016e29264c152bdd61e96c38218ba556bc49bfc93a75608bce393ce7e0c4b75",
       "reviewedPolicy": "outbound-unreviewed"
     },
     {

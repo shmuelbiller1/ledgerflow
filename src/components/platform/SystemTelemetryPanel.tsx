@@ -57,7 +57,7 @@ export function SystemTelemetryPanel({ model }: { model: SystemCommandCenterMode
                   <h2 className="text-xs font-black text-[var(--muted)] uppercase tracking-widest">API incidents (500+)</h2>
                 </div>
                 <p className="text-2xl md:text-4xl font-black font-mono text-[var(--neg)] tracking-tight">{totalErrors}</p>
-                <p className="text-xs font-bold text-[var(--neg)] uppercase tracking-wider mt-2">Local 5xx logs, including simulated events</p>
+                <p className="text-xs font-bold text-[var(--neg)] uppercase tracking-wider mt-2">Server errors in the live log</p>
               </div>
             </div>
 

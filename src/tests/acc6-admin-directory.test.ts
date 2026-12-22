@@ -20,6 +20,8 @@ import { callApi, closeServer, listenOnRandomPort, signTestJwt, useLiveApiEnv } 
 // the route module under test — imported so the authz inventory ties every directory endpoint to
 // this suite (authz-untested-ratchet), and so the mounting contract is checked here too
 import { GrantCreateBody, GrantExtendBody, GrantRevokeBody, registerAdminDirectoryRoutes } from '../server/routes/adminDirectoryRoutes';
+import type { AccessLogEntry } from '../lib/floQuality/access';
+import { forgetRecentAdminViews } from '../server/services/adminViewLog';
 
 const hasDb = Boolean(process.env.LF_TEST_DATABASE_URL);
 
@@ -818,6 +820,45 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     } finally {
       await db.collection('users').doc(targetUid).set({ role: 'client' }, { merge: true });
       await db.collection('admins').doc(targetUid).delete();
+    }
+  });
+
+  it('#1456: looking at the list, an account or a workspace writes the access history, also when two views arrive together', async () => {
+    forgetRecentAdminViews();
+    const before = new Date().toISOString();
+    const views = await Promise.all([
+      api('GET', '/api/v1/admin/users?limit=1', adminToken),
+      api('GET', `/api/v1/admin/users/${targetUid}`, adminToken),
+      api('GET', `/api/v1/admin/users/${targetUid}/identity`, adminToken),
+    ]);
+    assert.deepEqual(views.map(v => v.status), [200, 200, 200]);
+    const rows = await db.pool.query<{ data: AccessLogEntry }>(
+      `select data from public."floAccessLog" where data->>'actorUid' = $1 and data->>'at' >= $2 order by data->>'at'`, [adminUid, before]);
+    const entries = rows.rows.map(r => r.data);
+    assert.ok(entries.every(e => e.action === 'view_customer_records' && e.workspaceId === 'system'));
+    const seen = entries.map(e => e.resource);
+    assert.ok(seen.includes('account list (limit=1)') && seen.includes(`account ${targetUid}`), seen.join());
+    // the screen refreshing itself adds no more lines
+    const count = async () => (await db.pool.query(`select 1 from public."floAccessLog" where data->>'actorUid' = $1`, [adminUid])).rowCount;
+    const lines = await count();
+    assert.equal((await api('GET', '/api/v1/admin/users?limit=1', adminToken)).status, 200);
+    assert.equal(await count(), lines);
+    // a typed search is never written, and two searches are two lines
+    for (const search of [targetEmail, 'nobody-here@example.test']) {
+      assert.equal((await api('GET', `/api/v1/admin/users?limit=1&search=${encodeURIComponent(search)}`, adminToken)).status, 200);
+    }
+    assert.equal(await count(), (lines ?? 0) + 2);
+    const written = await db.pool.query<{ resource: string }>(`select data->>'resource' as resource from public."floAccessLog" where data->>'actorUid' = $1`, [adminUid]);
+    assert.ok(written.rows.every(r => !r.resource.includes('@')), written.rows.map(r => r.resource).join());
+    assert.ok(written.rows.some(r => r.resource === 'account list (limit=1&search=…)'));
+    // Views that ran together must not fork the history: each line follows one earlier line, and no
+    // other line follows that same one. (Other test files write to this log too.)
+    for (const entry of entries) {
+      const same = await db.pool.query(`select 1 from public."floAccessLog" where data->>'prevHash' = $1`, [entry.prevHash]);
+      assert.equal(same.rowCount, 1);
+      if (entry.prevHash === 'GENESIS') continue;
+      const prior = await db.pool.query<{ at: string }>(`select data->>'at' as at from public."floAccessLog" where data->>'entryHash' = $1`, [entry.prevHash]);
+      assert.ok(prior.rows[0].at < entry.at, `${prior.rows[0].at} < ${entry.at}`);
     }
   });
 });
