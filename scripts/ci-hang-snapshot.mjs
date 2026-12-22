@@ -23,7 +23,7 @@ import path from 'node:path';
 export function summariseReport(report) {
   const header = report?.header ?? {};
   const command = Array.isArray(header.commandLine) ? header.commandLine.join(' ') : '(unknown command)';
-  const testFile = command.match(/\S+\.test\.(?:tsx|ts|mjs|js)\b/)?.[0] ?? null;
+  const testFile = testFileIn(command);
   const stack = report?.javascriptStack ?? {};
   const frames = Array.isArray(stack.stack) ? stack.stack.map(line => String(line).trim()) : [];
   return {
@@ -58,6 +58,13 @@ export function isNodeProcess(pid, threadName, procDir = '/proc') {
     // not readable (or ended): use the thread name
   }
   return threadName === 'node' || threadName === 'MainThread';
+}
+
+const TEST_SUFFIXES = ['.test.tsx', '.test.ts', '.test.mjs', '.test.js'];
+
+/** The first test file named on a command line (split on whitespace: no backtracking regex). */
+export function testFileIn(command) {
+  return String(command ?? '').split(/\s/).find(word => TEST_SUFFIXES.some(suffix => word.endsWith(suffix))) ?? null;
 }
 
 export function descendantNodePids(rootPid, procDir = '/proc') {
@@ -148,7 +155,7 @@ export function waitingOn(report) {
 
 /** The annotation for a process that wrote no report: it never gave the event loop a turn. */
 export function busyAnnotation(pid, command) {
-  const testFile = command.match(/\S+\.test\.(?:tsx|ts|mjs|js)\b/)?.[0] ?? null;
+  const testFile = testFileIn(command);
   const where = testFile ? `file=${testFile},` : '';
   return `::error ${where}title=Unit shard hang snapshot (H-31)::process ${pid} wrote no report: it is running synchronous code that never yields (a busy loop)`;
 }
