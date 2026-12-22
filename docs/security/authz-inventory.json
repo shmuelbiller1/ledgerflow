@@ -11662,7 +11662,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:addDoc#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 256,
+      "line": 260,
       "operation": "addDoc",
       "fingerprint": "d44586d2525bb7471317683b9f33355b6febeb48d24a2ad92df9706381a37c81",
       "policy": "browser-rls",
@@ -12035,6 +12035,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -12064,7 +12065,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:deleteDoc#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 262,
+      "line": 266,
       "operation": "deleteDoc",
       "fingerprint": "96f5f0ac54412889d47c56f6658025c63d5bd52597162daf46d2fbd001712938",
       "policy": "browser-rls",
@@ -12437,6 +12438,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -12466,7 +12468,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:getActiveSnapshotListenerCounts#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 563,
+      "line": 568,
       "operation": "getActiveSnapshotListenerCounts",
       "fingerprint": "0d3a9c9de6a87568a18cab25698bcaa597f1470e72ac89f08021193f1cd8b24a",
       "policy": "browser-rls",
@@ -12839,6 +12841,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -12868,9 +12871,9 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:getDoc#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 205,
+      "line": 209,
       "operation": "getDoc",
-      "fingerprint": "831b4c960e732f4c4011b804cd636d29f601b42bfc0edbb35770d254c0292a7d",
+      "fingerprint": "003377f6d086062ccfc5f1166639237b7a6db349c86aaa90e9a3ceb48a5f113c",
       "policy": "browser-rls",
       "details": {},
       "relatedTests": [
@@ -13241,6 +13244,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -13270,7 +13274,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:getDocs#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 218,
+      "line": 222,
       "operation": "getDocs",
       "fingerprint": "287ce92e0e6611b9fddc4dac8979059f21fb40313e1019458f3ba30dbd6b96ca",
       "policy": "browser-rls",
@@ -13643,6 +13647,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -13672,7 +13677,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:onSnapshot#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 397,
+      "line": 402,
       "operation": "onSnapshot",
       "fingerprint": "f564b3b7b4cc99c957fb1460a8ee048d56ceff04c2a03857f563aa94bf469419",
       "policy": "browser-rls",
@@ -14045,6 +14050,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -14074,7 +14080,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:runTransaction#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 328,
+      "line": 332,
       "operation": "runTransaction",
       "fingerprint": "062c80bfe285dd61671cf01ba17ad402d271f3502f7af48c56b8fee8555660c0",
       "policy": "browser-rls",
@@ -14447,6 +14453,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -14476,7 +14483,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:setDoc#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 231,
+      "line": 235,
       "operation": "setDoc",
       "fingerprint": "39ce73899b01468b1fea1634e7bc1d0459b85cca7261252d3ee296d1779d18f9",
       "policy": "browser-rls",
@@ -14849,6 +14856,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -14878,7 +14886,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:updateDoc#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 247,
+      "line": 251,
       "operation": "updateDoc",
       "fingerprint": "d61f3f3d6725798a8a39c851ef9a1cd33d1b49a9f8feda10e9ed79f071858c80",
       "policy": "browser-rls",
@@ -15251,6 +15259,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -15280,7 +15289,7 @@
       "id": "browser-db-function:src/lib/db/firestore.ts:writeBatch#1",
       "kind": "browser-db-function",
       "source": "src/lib/db/firestore.ts",
-      "line": 311,
+      "line": 315,
       "operation": "writeBatch",
       "fingerprint": "f2c3ffa93ee8c621d355bf53b6de70cfd912934af1e0d2c6b72b46e8596c158d",
       "policy": "browser-rls",
@@ -15653,6 +15662,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -16603,10 +16613,38 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "browser-db-function:src/lib/db/viewOnlyReads.ts:readForRole#1",
+      "kind": "browser-db-function",
+      "source": "src/lib/db/viewOnlyReads.ts",
+      "line": 15,
+      "operation": "readForRole",
+      "fingerprint": "ac81da1ea7ed0b9978e5f9d26010e717326e79e81d496665a8236a809f3c1312",
+      "policy": "browser-rls",
+      "details": {},
+      "relatedTests": [
+        "src/tests/vendor-bank-view-only.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "browser-db-function:src/lib/db/viewOnlyReads.ts:registerViewOnly#1",
+      "kind": "browser-db-function",
+      "source": "src/lib/db/viewOnlyReads.ts",
+      "line": 10,
+      "operation": "registerViewOnly",
+      "fingerprint": "5d6026feb994f1735ad06faef665bf3fc5e165b1fe27b5a6300bbbd7feb1ea76",
+      "policy": "browser-rls",
+      "details": {},
+      "relatedTests": [
+        "src/tests/vendor-bank-view-only.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "browser-rpc-call:src/lib/db/firestore.ts:db.client().rpc(fn, args)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 90,
+      "line": 92,
       "operation": "db.client().rpc(fn, args)",
       "fingerprint": "26a72575bd5fc43a3dee22689a2d519a548b61b3038c90cb8bccec247dc5794b",
       "policy": "browser-rls",
@@ -16979,6 +17017,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -17008,7 +17047,7 @@
       "id": "browser-rpc-call:src/lib/db/firestore.ts:rpc(ref.firestore, 'lf_batch', { p_ops: [ { op: 'set', table: ref.collectionId, id: ref.id, data: enc.data, merge }, { op: 'update', table: ref.collectionId, id: ref.id, data: {}, unset: enc.unset }, ], }, ref.path, ref.guest)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 235,
+      "line": 239,
       "operation": "rpc(ref.firestore, 'lf_batch', { p_ops: [ { op: 'set', table: ref.collectionId, id: ref.id, data: enc.data, merge }, { op: 'update', table: ref.collectionId, id: ref.id, data: {}, unset: enc.unset }, ], }, ref.path, ref.guest)",
       "fingerprint": "3f36dc64337e4088187b8e8756ecfa689726e4f1b565b9b910906c3992af65b2",
       "policy": "browser-rls",
@@ -17381,6 +17420,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -17410,7 +17450,7 @@
       "id": "browser-rpc-call:src/lib/db/firestore.ts:rpc(ref.firestore, 'lf_delete', { p_table: ref.collectionId, p_id: ref.id }, ref.path, ref.guest)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 263,
+      "line": 267,
       "operation": "rpc(ref.firestore, 'lf_delete', { p_table: ref.collectionId, p_id: ref.id }, ref.path, ref.guest)",
       "fingerprint": "fb65d5702e5a91b41e7e01d8a7f5b99efc8b3078101e75625888d93fa101301b",
       "policy": "browser-rls",
@@ -17783,6 +17823,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -17812,7 +17853,7 @@
       "id": "browser-rpc-call:src/lib/db/firestore.ts:rpc(ref.firestore, 'lf_set', { p_table: ref.collectionId, p_id: ref.id, p_data: enc.data, p_merge: merge }, ref.path, ref.guest)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 242,
+      "line": 246,
       "operation": "rpc(ref.firestore, 'lf_set', { p_table: ref.collectionId, p_id: ref.id, p_data: enc.data, p_merge: merge }, ref.path, ref.guest)",
       "fingerprint": "e9104f07ab7de488e306f8dc3707a120da8c1a409de5283cfc3aa711d6984eef",
       "policy": "browser-rls",
@@ -18185,6 +18226,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -18214,7 +18256,7 @@
       "id": "browser-rpc-call:src/lib/db/firestore.ts:rpc(ref.firestore, 'lf_update', { p_table: ref.collectionId, p_id: ref.id, p_set: enc.set, p_unset: enc.unset, p_inc: enc.inc, p_union: enc.union, p_remove: enc.remove, }, ref.path, ref.guest)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 249,
+      "line": 253,
       "operation": "rpc(ref.firestore, 'lf_update', { p_table: ref.collectionId, p_id: ref.id, p_set: enc.set, p_unset: enc.unset, p_inc: enc.inc, p_union: enc.union, p_remove: enc.remove, }, ref.path, ref.guest)",
       "fingerprint": "21caa4cc03f7a81d4d3849adc325beedeca6641b3259a15ad6184bbaf18c9a96",
       "policy": "browser-rls",
@@ -18587,6 +18629,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -18616,7 +18659,7 @@
       "id": "browser-rpc-call:src/lib/db/firestore.ts:rpc(this.db, 'lf_batch', { p_ops: this.ops }, 'batch', this.guest)#1",
       "kind": "browser-rpc-call",
       "source": "src/lib/db/firestore.ts",
-      "line": 305,
+      "line": 309,
       "operation": "rpc(this.db, 'lf_batch', { p_ops: this.ops }, 'batch', this.guest)",
       "fingerprint": "a04906fe9c55e4070545d2450687e62cdbf1586dae1ec384270e5b221c6bf9c8",
       "policy": "browser-rls",
@@ -18989,6 +19032,7 @@
         "src/tests/two-person-rule.test.tsx",
         "src/tests/u12-shared-time.test.ts",
         "src/tests/us-sales-tax-filing-dollars.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts",
         "src/tests/vendor-returns.test.ts",
         "src/tests/vertical-accounting-idempotency.test.ts",
         "src/tests/w1-gold.test.ts",
@@ -28429,7 +28473,8 @@
         "src/tests/commands.test.ts",
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo11-party-direct-lookup.test.tsx",
-        "src/tests/ledger-integrity-slice3.test.ts"
+        "src/tests/ledger-integrity-slice3.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -28466,7 +28511,8 @@
         "src/tests/commands.test.ts",
         "src/tests/flo11-party-direct-lookup.test.tsx",
         "src/tests/ledger-integrity-slice3.test.ts",
-        "src/tests/sandbox-step-admission.test.ts"
+        "src/tests/sandbox-step-admission.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -32975,7 +33021,7 @@
       "id": "express-mount:src/server/routes/balanceRoutes.ts:balanceRouter.use (pathless middleware)#1",
       "kind": "express-mount",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 31,
+      "line": 37,
       "operation": "balanceRouter.use (pathless middleware)",
       "fingerprint": "3c3dde8afe7d8d6585db6a012eb2c2d5f059f85afe08dfe11d536ff5a6c8e98c",
       "policy": "route-unreviewed",
@@ -32996,7 +33042,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -33004,7 +33051,7 @@
       "id": "express-mount:src/server/routes/balanceRoutes.ts:balanceRouter.use (pathless middleware)#2",
       "kind": "express-mount",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 32,
+      "line": 38,
       "operation": "balanceRouter.use (pathless middleware)",
       "fingerprint": "402eb031684cd4b7cde243528932dff30d119e65f167afa2b15076c63a132693",
       "policy": "route-unreviewed",
@@ -33023,7 +33070,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40664,9 +40712,9 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 49,
+      "line": 55,
       "operation": "balanceRouter.get '/'",
-      "fingerprint": "1c3822990cea3afcd3a890edbcace2d9be369544a27ed4f891ebfdc650d694b4",
+      "fingerprint": "bd40c57c30063f836c38728349a079c450bc89d0414a6c1fb521fb36ba7ebdb7",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40685,7 +40733,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40693,9 +40742,9 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/activity'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 162,
+      "line": 167,
       "operation": "balanceRouter.get '/activity'",
-      "fingerprint": "30e75ef20bd9625fd11ec69492072fe793a057c4ce89e10d863da35d942744a3",
+      "fingerprint": "9bc92de0331f0e5198c00bc0e73c061505a8132a1e41946c8d2963ef8b4bb3e9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40714,7 +40763,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40722,9 +40772,9 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/asset-register'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 215,
+      "line": 219,
       "operation": "balanceRouter.get '/asset-register'",
-      "fingerprint": "15b25a2c1dfe4e0c9a57df72974867afe0ed16690eceea8a2f90beae3bc2ef3c",
+      "fingerprint": "1eb9b30b50345fa72c2531a0cb185d9cdd4fec7316c4f05d0e8af6dbd9e810b9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40743,7 +40793,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40751,9 +40802,9 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/closed-through'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 110,
+      "line": 117,
       "operation": "balanceRouter.get '/closed-through'",
-      "fingerprint": "f8988e6923022bed1bea81b389f5a76e6528af54790ec0c81b82fea6b0a609c0",
+      "fingerprint": "9a8a49732b748c6c13d084971123af00640cb3a2d5dfe7775847398dca9e7dec",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40772,7 +40823,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40780,7 +40832,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/customer-lifetime-value'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 395,
+      "line": 398,
       "operation": "balanceRouter.get '/customer-lifetime-value'",
       "fingerprint": "a4aeca7dc5706e5964766697c18348c496cbd4fdc45967987cf97ece6738802f",
       "policy": "route-unreviewed",
@@ -40801,7 +40853,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40809,9 +40862,9 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/dashboard-snapshot'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 81,
+      "line": 86,
       "operation": "balanceRouter.get '/dashboard-snapshot'",
-      "fingerprint": "3e9d3c8b94f142aa63c936438ff0b710b207846cd6df030ad559def9aaf5e940",
+      "fingerprint": "0bc7bc1b0230c3d02b25123ec5c9ecd4a65c7ed5496711bf183bd245206bc2af",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -40830,7 +40883,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40838,7 +40892,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/depreciation-ledger'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 280,
+      "line": 283,
       "operation": "balanceRouter.get '/depreciation-ledger'",
       "fingerprint": "842ca0f3aa063fefb7fe2bded065395e024fe51f064a9d6abcc60c6c23161692",
       "policy": "route-unreviewed",
@@ -40859,7 +40913,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40867,7 +40922,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/entry-query'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 429,
+      "line": 432,
       "operation": "balanceRouter.get '/entry-query'",
       "fingerprint": "595d058873b9427fd3e2b6c7cf7973187a4bc942aacb47ab7345a6d978842388",
       "policy": "route-unreviewed",
@@ -40888,7 +40943,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40896,7 +40952,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/entry-years'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 442,
+      "line": 445,
       "operation": "balanceRouter.get '/entry-years'",
       "fingerprint": "1c1bc52bd379fb2c91178559b218b7134e0c59c94a6584e3bfccf2e63bba05f9",
       "policy": "route-unreviewed",
@@ -40917,7 +40973,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40925,7 +40982,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/profitability'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 296,
+      "line": 299,
       "operation": "balanceRouter.get '/profitability'",
       "fingerprint": "0863d34ce17b5a6fb2a840581651611f8bb60d8e7e9c6a439a7b6f734d4c0373",
       "policy": "route-unreviewed",
@@ -40946,7 +41003,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40954,7 +41012,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/registration-threshold'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 352,
+      "line": 355,
       "operation": "balanceRouter.get '/registration-threshold'",
       "fingerprint": "150741d6995bf90c311a90e406971f2281fc3e74e5cf71e9466e4000b883616f",
       "policy": "route-unreviewed",
@@ -40975,7 +41033,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -40983,7 +41042,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/sales-by-item'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 200,
+      "line": 204,
       "operation": "balanceRouter.get '/sales-by-item'",
       "fingerprint": "abfd8e3f155059b1bc9d9942b710a1958b297f43515b69d41bc02f1206990f62",
       "policy": "route-unreviewed",
@@ -41004,7 +41063,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -41012,7 +41072,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/sales-trends'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 328,
+      "line": 331,
       "operation": "balanceRouter.get '/sales-trends'",
       "fingerprint": "3117863ff3d03e46b24c58a21d98c4e88e7aa0018277cd3c2bd7d270b5d14c01",
       "policy": "route-unreviewed",
@@ -41033,7 +41093,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -41041,7 +41102,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/spread-waterfall'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 369,
+      "line": 372,
       "operation": "balanceRouter.get '/spread-waterfall'",
       "fingerprint": "4a5ff1895aae3c2dfe73f8fdfeebfa8ed7c536e76151cb8947823d01b03feba2",
       "policy": "route-unreviewed",
@@ -41062,7 +41123,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -41070,7 +41132,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/top-lines'#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 185,
+      "line": 189,
       "operation": "balanceRouter.get '/top-lines'",
       "fingerprint": "1a5d07e393f6e85d4139459b7d5b3a0c866531bc09630aa7a14ce1274818c014",
       "policy": "route-unreviewed",
@@ -41091,7 +41153,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -41099,7 +41162,7 @@
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get path#1",
       "kind": "express-route",
       "source": "src/server/routes/balanceRoutes.ts",
-      "line": 232,
+      "line": 235,
       "operation": "balanceRouter.get path",
       "fingerprint": "efb392e2ebe1dbb8d2970686ef169bc9555118ee951abaeecc870a42f6512c53",
       "policy": "route-unreviewed",
@@ -41120,7 +41183,8 @@
         "src/tests/rcc1-report-consumer-contract.test.tsx",
         "src/tests/report-contract-coverage.test.ts",
         "src/tests/security-sec13i-reports-analytics-and-devapi-routes.test.ts",
-        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts"
+        "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
+        "src/tests/vendor-bank-view-only.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
     },
@@ -56698,6 +56762,21 @@
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261222210000_vendor_bank_details_view_only.sql:private.lf_vendor_directory_data#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261222210000_vendor_bank_details_view_only.sql",
+      "line": 6,
+      "operation": "private.lf_vendor_directory_data",
+      "fingerprint": "bca43817453baea9e5ffd9daa4c685ceeff0979ec8cee571c66a225cce19d2de",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": false,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "relatedTests": [],

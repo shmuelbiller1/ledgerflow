@@ -8788,7 +8788,7 @@
     },
     {
       "id": "browser-db-function:src/lib/db/firestore.ts:getDoc#1",
-      "fingerprint": "831b4c960e732f4c4011b804cd636d29f601b42bfc0edbb35770d254c0292a7d",
+      "fingerprint": "003377f6d086062ccfc5f1166639237b7a6db349c86aaa90e9a3ceb48a5f113c",
       "policy": "browser-rls",
       "details": {},
       "tests": [
@@ -8796,8 +8796,8 @@
         "src/tests/security-browser-client.test.ts"
       ],
       "assertions": "SEC-13(k): browser PostgREST/RPC adapter getDoc (src/lib/db/firestore.ts) rejects malformed table/column identifiers, never imports service-role keys, routes guest sessions to local memory, and executes authenticated queries/RPCs under PostgreSQL RLS.",
-      "reviewedAtRevision": "fca76f0488d42ef0ff750d878e047dc6a06f1611",
-      "reviewedFingerprint": "831b4c960e732f4c4011b804cd636d29f601b42bfc0edbb35770d254c0292a7d",
+      "reviewedAtRevision": "f118a7ee98cc38ffcc8554457fa4aba46b0de483",
+      "reviewedFingerprint": "003377f6d086062ccfc5f1166639237b7a6db349c86aaa90e9a3ceb48a5f113c",
       "reviewedPolicy": "browser-rls"
     },
     {
@@ -21299,7 +21299,7 @@
     },
     {
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/'#1",
-      "fingerprint": "1c3822990cea3afcd3a890edbcace2d9be369544a27ed4f891ebfdc650d694b4",
+      "fingerprint": "bd40c57c30063f836c38728349a079c450bc89d0414a6c1fb521fb36ba7ebdb7",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21316,13 +21316,13 @@
         "src/tests/l123-step3-balances.test.tsx"
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "1c3822990cea3afcd3a890edbcace2d9be369544a27ed4f891ebfdc650d694b4",
+      "reviewedAtRevision": "f118a7ee98cc38ffcc8554457fa4aba46b0de483",
+      "reviewedFingerprint": "bd40c57c30063f836c38728349a079c450bc89d0414a6c1fb521fb36ba7ebdb7",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/activity'#1",
-      "fingerprint": "30e75ef20bd9625fd11ec69492072fe793a057c4ce89e10d863da35d942744a3",
+      "fingerprint": "9bc92de0331f0e5198c00bc0e73c061505a8132a1e41946c8d2963ef8b4bb3e9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21339,13 +21339,13 @@
         "src/tests/l123-step3-balances.test.tsx"
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "30e75ef20bd9625fd11ec69492072fe793a057c4ce89e10d863da35d942744a3",
+      "reviewedAtRevision": "f118a7ee98cc38ffcc8554457fa4aba46b0de483",
+      "reviewedFingerprint": "9bc92de0331f0e5198c00bc0e73c061505a8132a1e41946c8d2963ef8b4bb3e9",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/asset-register'#1",
-      "fingerprint": "15b25a2c1dfe4e0c9a57df72974867afe0ed16690eceea8a2f90beae3bc2ef3c",
+      "fingerprint": "1eb9b30b50345fa72c2531a0cb185d9cdd4fec7316c4f05d0e8af6dbd9e810b9",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21362,13 +21362,13 @@
         "src/tests/l123-step3-balances.test.tsx"
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "15b25a2c1dfe4e0c9a57df72974867afe0ed16690eceea8a2f90beae3bc2ef3c",
+      "reviewedAtRevision": "f118a7ee98cc38ffcc8554457fa4aba46b0de483",
+      "reviewedFingerprint": "1eb9b30b50345fa72c2531a0cb185d9cdd4fec7316c4f05d0e8af6dbd9e810b9",
       "reviewedPolicy": "route-unreviewed"
     },
     {
       "id": "express-route:src/server/routes/balanceRoutes.ts:balanceRouter.get '/closed-through'#1",
-      "fingerprint": "f8988e6923022bed1bea81b389f5a76e6528af54790ec0c81b82fea6b0a609c0",
+      "fingerprint": "9a8a49732b748c6c13d084971123af00640cb3a2d5dfe7775847398dca9e7dec",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -21385,8 +21385,8 @@
         "src/tests/l123-step3-balances.test.tsx"
       ],
       "assertions": "SEC-13(i): reporting/balance/math/developer-API/metrics/tax-data route refuses signed-out and forged-JWT callers with 401, enforces cross-workspace 403/404 and writer role gates on mutations, and permits authorized member reads.",
-      "reviewedAtRevision": "6d8986246e5236d4c8368c12c333b3e8d212c3eb",
-      "reviewedFingerprint": "f8988e6923022bed1bea81b389f5a76e6528af54790ec0c81b82fea6b0a609c0",
+      "reviewedAtRevision": "f118a7ee98cc38ffcc8554457fa4aba46b0de483",
+      "reviewedFingerprint": "9a8a49732b748c6c13d084971123af00640cb3a2d5dfe7775847398dca9e7dec",
       "reviewedPolicy": "route-unreviewed"
     },
     {
