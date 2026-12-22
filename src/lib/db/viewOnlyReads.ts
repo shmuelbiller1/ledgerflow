@@ -6,7 +6,7 @@
 const VIEW_ONLY_TABLE: Readonly<Record<string, string>> = { vendors: 'vendorDirectory' };
 
 let viewOnly: () => boolean = () => false;
-/** Set by src/hooks/useLedgerData.ts: whether the signed-in person can only view the open workspace. */
+/** Set by src/stores/useAuthStore.ts: whether the signed-in person can only view the open workspace. */
 export function registerViewOnly(check: () => boolean): void { viewOnly = check; }
 
 interface Answer { data: unknown; error: { code?: string; message?: string } | null }

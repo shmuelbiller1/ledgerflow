@@ -13,7 +13,6 @@ import { asPgBrowser } from './helpers/pgWriteBoundary';
 import { getDoc, getDocs, collection, doc, getFirestore, query, where } from '../lib/db/firestore';
 import { readForRole, registerViewOnly } from '../lib/db/viewOnlyReads';
 import { isViewOnlyMember } from '../lib/guestActor';
-import '../hooks/useLedgerData';
 import { useAuthStore } from '../stores/useAuthStore';
 import { vendorUpdateInput } from '../server/commands/vendors';
 import { Firestore } from '../server/db/pgFirestore';
