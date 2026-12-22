@@ -102,6 +102,8 @@ export async function saveRunGuarded(db: Firestore, run: AgentRunRecord): Promis
     if (existing && existing.workspaceId !== run.workspaceId) throw new Error('Agent run belongs to another workspace');
     if (existing?.status === 'cancelled' && run.status !== 'cancelled') return existing;
     if (existing && ['succeeded', 'failed'].includes(existing.status) && run.status !== existing.status) return existing;
+    // paused while a failed try was being written down: the pause stands
+    if (existing?.pausedAt && !['succeeded', 'failed', 'cancelled'].includes(run.status)) return existing;
     tx.set(ref, run);
     return run;
   });
@@ -331,4 +333,15 @@ export async function cleanupCancelledDraft(
   const freshRun = runSnap.data() as AgentRunRecord | undefined;
   if (freshRun?.status !== 'cancelled' && freshJob?.status !== 'cancelled') return;
   await commandOrRefuse(db, actorUid, job.workspaceId, 'bill.delete', stepOperationId(job, 'cleanup', billId), { id: billId }).catch(() => undefined);
+}
+
+/** A stopped run whose worker was gone (paused, or it crashed) may have saved a draft it never wrote down. */
+export async function cleanupUnrecordedDrafts(db: Firestore, run: AgentRunRecord): Promise<void> {
+  const job = await getBackgroundJob(db, run.jobId);
+  if (!job) return;
+  const recorded = new Set(run.steps.map(step => step.billId).filter(Boolean));
+  const bills = await db.collection('bills').where('workspaceId', '==', run.workspaceId).where('metadata.evidenceRunId', '==', run.id).get();
+  for (const bill of bills.docs) {
+    if (!recorded.has(bill.id) && bill.data()?.status === 'draft') await cleanupCancelledDraft(db, job, run.id, run.actorUid, bill.id);
+  }
 }
