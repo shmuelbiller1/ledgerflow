@@ -3,6 +3,7 @@ import { CheckCircle2, Clock, FileText, PauseCircle, XCircle } from 'lucide-reac
 import { toast } from 'sonner';
 import { percentWidthStyle } from '../../lib/percentBar';
 import { useAuthStore } from '../../stores/useAuthStore';
+import { useUIStore } from '../../stores/useUIStore';
 import type { CloudDocument } from '../../types';
 import {
   changeEvidenceIntakeRun,
@@ -172,7 +173,9 @@ export default function EvidenceIntakePanel({ documents }: { documents: CloudDoc
               {run.steps.map(step => (
                 <li key={step.documentId} className="flex flex-wrap items-center justify-between gap-x-2">
                   <span className="truncate">{step.name}</span>
-                  <span className="text-[var(--muted)]">{step.billId ? `Draft ${step.billId.slice(0, 14)}…` : step.status.replace('_', ' ')}</span>
+                  {step.billId
+                    ? <button type="button" onClick={() => useUIStore.getState().openRecord({ type: 'bill', id: step.billId! })} aria-label={`Open the draft bill for ${step.name}`} className="h-10 px-1 font-bold underline">Open draft</button>
+                    : <span className="text-[var(--muted)]">{step.status.replace('_', ' ')}</span>}
                   {(step.error || step.note) && <span className={`w-full ${step.error ? 'text-[var(--warn)]' : 'text-[var(--muted)]'}`}>{step.error || step.note}</span>}
                 </li>
               ))}

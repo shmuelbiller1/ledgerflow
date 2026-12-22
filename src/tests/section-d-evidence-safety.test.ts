@@ -102,6 +102,20 @@ describe('Section D: prepared bills next to work done by hand (PostgreSQL)', { s
     assert.equal((await billsNumbered('LA-1')).length, 2, 'nothing is merged or removed');
   });
 
+  it('a like bill on another label is called a separate bill, and the label the file names is pointed out, never set', async () => {
+    await db.doc(`workspaces/${ws}`).update({ dimensions: [{ id: 'site', name: 'Site' }] });
+    for (const [id, description] of [['HBR', 'Harbour Shop'], ['MRK', 'Market Stall']]) await db.doc(`dimensionNodes/${ws}_${id}`).create({ id, workspaceId: ws, dimensionId: 'site', description });
+    const typed = (name: string, number: string, site: string) => addBill(name, { vendorName: 'Labels Co', number, amountCents: 8_100, currency: 'USD', date: '2026-12-10', splits: [{ accountId: `${ws}_exp`, amountCents: 8_100, dimensions: { site } }] });
+    await typed('lab1', 'LB-1', 'MRK');
+    const file = (number: string) => addFile(number, `Vendor: Labels Co\nInvoice #${number}\nDate: 2026-12-10\nService at Harbour Shop\nTotal: $81.00`);
+    const run = await start([await file('LB-2'), await file('LB-1')]);
+    await work();
+    const [apart, sameNumber] = await steps(run);
+    assert.equal(apart.note, 'Same amount as bill LB-1 (Site: Market Stall), but this file names another label, so it is probably a separate bill. The file names Site: Harbour Shop. No label is set on the draft yet.');
+    assert.match(sameNumber.note!, /^Looks like bill .*\bLB-1\b.*, already in the books/, 'one supplier number is one bill, whatever its label');
+    assert.equal(JSON.stringify((await db.doc(`bills/${apart.billId}`).get()).data()).includes('HBR'), false);
+  });
+
   describe('files people put in the Vault themselves', () => {
     const upload = { tags: ['General'], source: 'vault' };
     const text = (number: string, amount = '$30.00') => `Vendor: Upload Co\nInvoice #${number}\nDate: 2026-12-10\nTotal: ${amount}`;

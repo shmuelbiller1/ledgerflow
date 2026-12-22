@@ -38,6 +38,17 @@ test('a run can be paused, continued and stopped from the Vault, and the screen 
   assert.deepEqual(asked, ['pause', 'resume', 'cancel']);
 });
 
+test('a prepared draft opens from the run list', async () => {
+  setComponentWorkspace();
+  const run = { id: 'run_2', status: 'running', phase: 'prepare', progress: { phase: 'prepare', total: 2, processed: 1, prepared: 1, skippedDuplicates: 0, failed: 0, percent: 50 }, error: null, createdAt: '', updatedAt: '', startedAt: '', completedAt: null, pausedAt: null,
+    steps: [{ documentId: 'd1', name: 'one.pdf', status: 'prepared', billId: 'bill_1' }, { documentId: 'd2', name: 'two.pdf', status: 'needs_reading' }] };
+  globalThis.fetch = (async (input: RequestInfo | URL) => new Response(JSON.stringify(new URL(String(input), 'http://localhost').pathname.endsWith('/agent-runs') ? { status: 'success', runs: [run] } : { status: 'success', run }), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch;
+  render(<EvidenceIntakePanel documents={[]} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Open the draft bill for one.pdf' }));
+  assert.match(window.location.hash, /purchases\/bill\/bill_1$/);
+  assert.equal(screen.queryByRole('button', { name: /two\.pdf/ }), null);
+});
+
 test('only scanned files can be picked, linked ones come last, and a file from a supplier is not listed', async () => {
   setComponentWorkspace();
   let sent: unknown;

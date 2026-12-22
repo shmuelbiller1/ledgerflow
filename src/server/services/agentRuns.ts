@@ -31,7 +31,7 @@ import {
   saveRunFenced,
   saveRunGuarded,
   settleReservation,
-  similarBillsNote,
+  preparedBillNote,
   stepOperationId,
   stepProgress,
   updateRunFenced,
@@ -525,7 +525,7 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
-      const note = await similarBillsNote(db, current.workspaceId, proposal);
+      const note = await preparedBillNote(db, current.workspaceId, proposal, String(sourceDoc.metadata?.ocrText ?? ''));
       const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', stepOperationId(job, 'bill', normalized.contentHash), {
         bill: {
           id: billId,
