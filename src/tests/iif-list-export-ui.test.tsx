@@ -94,7 +94,7 @@ test('E-53 the downloaded file holds the verified lists, and what was left out i
   await waitFor(() => assert.ok(blob.current, 'the IIF blob was produced'));
 
   const text = await blob.current!.text();
-  assert.match(text, /^!HDR\tPROD\tVER\tREL\tIIF\tEDITION\n/);
+  assert.match(text, /^!HDR\tPROD\tVER\tREL\tIIFVER\tDATE\tTIME\tACCTNT\tACCNTNT\tSPLITTIME\n/);
   assert.ok(!text.includes('!TRNS'), 'no transaction sections');
   assert.ok(!text.includes('100000'), 'no account balance');
   assert.ok(!text.includes('999'), 'no stock quantity');

@@ -44,12 +44,13 @@ test('E-53 the file is exact QuickBooks Desktop IIF: header, four sections, tab-
       item({ name: 'Consulting hour', sku: 'CONS-1', itemType: 'service', unitPriceCents: 150_00, unitCostCents: 0, description: 'Hourly consulting' }),
       item({ name: 'Paper box', sku: 'PAP-1', unitPriceCents: 40_00, unitCostCents: 25_00, quantityAtHand: 999 }),
     ],
-  });
+  }, new Date('2026-12-22T17:23:45'));
 
   assert.deepEqual(counts, { accounts: 2, customers: 1, vendors: 1, items: 2 });
   assert.deepEqual(skipped, []);
   assert.equal(text, [
-    '!HDR\tPROD\tVER\tREL\tIIF\tEDITION',
+    '!HDR\tPROD\tVER\tREL\tIIFVER\tDATE\tTIME\tACCTNT\tACCNTNT\tSPLITTIME',
+    'HDR\tLedgerFlow\tVersion 1.0\tRelease 1\t1\t12/22/2026\t17:23:45\tN\t\t',
     '!ACCNT\tNAME\tACCNTTYPE\tDESC\tACCNUM',
     'ACCNT\tChecking\tBANK\tMain operating account\t1010',
     'ACCNT\tConsulting Income\tINCOME\t\t4000',
