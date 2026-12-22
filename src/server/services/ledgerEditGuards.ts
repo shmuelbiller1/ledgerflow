@@ -156,6 +156,15 @@ export function isDocumentPosting(tx: Pick<Transaction, 'metadata'> | null | und
   return type === '' || DOCUMENT_POSTING_TYPES.has(type);
 }
 
+export const isBankDeposit = (entry: Pick<Transaction, 'metadata'> | null | undefined): boolean =>
+  (entry?.metadata as { type?: unknown } | undefined)?.type === 'bank-deposit';
+
+/** A deposit's entry is not rewritten: its payments would stay marked while the books said something else. */
+export function depositEditRefusal(tx: Pick<Transaction, 'metadata'> | null | undefined, admin = false, changedKeys?: string[]): string | null {
+  if (admin || !isBankDeposit(tx) || (changedKeys && !touchesFinancialField(changedKeys))) return null;
+  return 'This entry is a bank deposit. Reverse it and make the deposit again instead of editing it.';
+}
+
 /**
  * The refusal for an entry that is a document's own posting, or null when it may be changed here.
  *

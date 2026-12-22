@@ -112,10 +112,16 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     const payment = async () => (await db.collection('payments').doc(paymentIds[0]).get()).data()!;
     const first = String((await payment()).depositTransactionId);
     assert.ok(first && first !== 'undefined');
-    const res = await fetch(`${base}/api/v1/transactions/${first}/reverse`, {
+    const reverse = (extra: Record<string, unknown>) => fetch(`${base}/api/v1/transactions/${first}/reverse`, {
       method: 'POST', headers: { 'content-type': 'application/json', 'x-test-uid': 'owner-1' },
-      body: JSON.stringify({ workspaceId: ws, reversalDate: '2026-06-16', reason: 'Wrong bank account' }),
+      body: JSON.stringify({ workspaceId: ws, reversalDate: '2026-06-16', reason: 'Wrong bank account', ...extra }),
     });
+    // a corrected copy would move the money again while the payments were released: refused, nothing changes
+    const lines = (await db.collection('transactions').doc(first).get()).data()!.lines;
+    assert.equal((await reverse({ replacement: { description: 'Deposit, fixed wording', lines } })).status, 409);
+    assert.equal((await reverse({ reversalDate: '2026-06-01' })).status, 400, 'not before the deposit');
+    assert.equal(String((await payment()).depositTransactionId), first);
+    const res = await reverse({});
     assert.equal(res.status, 200, await res.clone().text());
     assert.equal((await payment()).depositTransactionId ?? null, null);
     const again = await deposit('owner-1', { paymentIds: paymentIds.slice(0, 2) });

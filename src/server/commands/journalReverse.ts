@@ -24,7 +24,7 @@ import { HttpError } from '../auth/requestUser';
 import { formatTzDate } from '../utils/formatTzDate';
 import { refusedLabels, refusedLabelsMessage } from '../../lib/requiredLabels';
 import { revaluationEntryLock } from '../services/stockRevaluationService';
-import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isPostedConsolidationEntry, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
+import { CONSOLIDATION_ONLY_METADATA_KEY, DOCUMENT_LINK_KEYS, documentEntryRefusal, hasConsolidationOnlyMarker, isBankDeposit, isPostedConsolidationEntry, SERVER_OWNED_ENTRY_FIELDS } from '../services/ledgerEditGuards';
 import type { CommandDefinition } from './types';
 
 export const journalReverseInput = z.object({
@@ -36,14 +36,10 @@ export const journalReverseInput = z.object({
 }).strict();
 type ReverseResult = { originalId: string; reversal: Transaction; replacement: Transaction | null };
 
-const isBankDeposit = (entry: Pick<Transaction, 'metadata'>) => (entry.metadata as { type?: unknown } | undefined)?.type === 'bank-deposit';
-
-/** The payments this deposit entry holds. Read before any write. */
+/** The payments that point at this entry as their deposit (not what its metadata lists, which can be edited). Read before any write. */
 async function depositedPayments(db: Firestore, t: DbTransaction, entryId: string, entry: Transaction): Promise<DocumentReference[]> {
-  const ids = isBankDeposit(entry) ? (entry.metadata as { paymentIds?: unknown }).paymentIds : undefined;
-  if (!Array.isArray(ids) || ids.length === 0) return [];
-  const snaps = await t.getAll(...ids.map(paymentId => db.collection('payments').doc(String(paymentId))));
-  return snaps.filter(s => s.data()?.depositTransactionId === entryId && s.data()?.workspaceId === entry.workspaceId).map(s => s.ref);
+  const found = await t.get(db.collection('payments').where('workspaceId', '==', entry.workspaceId).where('depositTransactionId', '==', entryId));
+  return found.docs.map(d => d.ref);
 }
 
 /** Reverse and optionally correct a journal entry in the runner's own transaction. */
@@ -104,6 +100,12 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
     // the document and the books cannot disagree. The browser already refuses this; the route did not.
     const documentRefusal = documentEntryRefusal(origData as { metadata?: Record<string, unknown> }, Boolean(user.admin));
     if (documentRefusal) throw new HttpError(documentRefusal, 409);
+
+    if (isBankDeposit(origData)) {
+      // a corrected copy would move the money again while the payments are released to be deposited a second time
+      if (replacement) throw new HttpError('A bank deposit is corrected by reversing it and making the deposit again, not by rewriting it', 409);
+      if (reversalDate && reversalDate < String(origData.date).slice(0, 10)) throw new HttpError('A deposit cannot be reversed before the day it was made', 400);
+    }
 
     // Status lock check on original
     if ((origData.status === 'certified' || origData.status === 'void') && !user.admin) {
@@ -202,8 +204,6 @@ export const journalReverseCommand: CommandDefinition<typeof journalReverseInput
       const replacementMetadata = { ...(replacement.metadata || {}) } as Record<string, unknown>;
       // RV2: a replacement is hand-made, so it never keeps a document link (it would be taken for that document's posting)
       for (const key of ['reversalEventId', 'reversedBy', 'reversalOf', ...DOCUMENT_LINK_KEYS, CONSOLIDATION_ONLY_METADATA_KEY]) delete replacementMetadata[key];
-      // nor is a corrected entry the deposit of the payments the reversed one released
-      if (isBankDeposit(origData)) for (const key of ['type', 'paymentIds']) delete replacementMetadata[key];
       // preserve the consolidation layer only when the replaced entry is itself an elimination journal
       if (hasConsolidationOnlyMarker(origData)) replacementMetadata[CONSOLIDATION_ONLY_METADATA_KEY] = true;
       const replPayload: Record<string, unknown> = {
