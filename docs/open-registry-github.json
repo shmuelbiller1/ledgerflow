@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T11:36:17.328Z",
+  "generatedAt": "2026-12-22T12:08:52.922Z",
   "issues": [
     {
       "number": 150,
@@ -2898,9 +2898,8 @@
         },
         {
           "id": "C03",
-          "checked": false,
-          "partial": true,
-          "text": "C03 Keep discovery, direct calls, batch calls, edits and replay consistent. Exclude prohibited operations from generated partner tools. — partly done in #1500 (6e9c530): discovery, direct calls, batches, edits and replay agree (`agent-operations-boundary.test.ts`). Left: partner tools, which do not exist yet (section E)."
+          "checked": true,
+          "text": "C03 Keep discovery, direct calls, batch calls, edits and replay consistent. Exclude prohibited operations from generated partner tools. — partly done in #1500 (6e9c530): discovery, direct calls, batches, edits and replay agree (`agent-operations-boundary.test.ts`). The partner tools came in #1523 (33213c5d1); they leave out every prohibited operation."
         },
         {
           "id": "C04",
@@ -3008,48 +3007,52 @@
         },
         {
           "id": "E01",
-          "checked": false,
-          "text": "E01 Implement client registration and explicit, expiring per-workspace consent with source, field, purpose, operation and budget limits."
+          "checked": true,
+          "text": "E01 Implement client registration and explicit, expiring per-workspace consent with source, field, purpose, operation and budget limits. — done in #1523 (33213c5d1): consent per set of books, with source, field, purpose, operation and daily limits, and an end date. The migration `20261222190000_agent_grants.sql` still has to be applied (docs/FOR_YOU.md)."
         },
         {
           "id": "E02",
-          "checked": false,
-          "text": "E02 Validate OAuth identity, audience, scope, current membership and grant lifecycle. Keep developer, human and sandbox credentials separate."
+          "checked": true,
+          "text": "E02 Validate OAuth identity, audience, scope, current membership and grant lifecycle. Keep developer, human and sandbox credentials separate. — done in #1523 (33213c5d1): identity, audience, scope, membership and grant version are checked on every call; the other three kinds of credential are refused."
         },
         {
           "id": "E03",
           "checked": false,
-          "text": "E03 Expose versioned HTTP capabilities, scoped reports, evidence submission, work requests, drafting, review links and status."
+          "partial": true,
+          "text": "E03 Expose versioned HTTP capabilities, scoped reports, evidence submission, work requests, drafting, review links and status. — partly done in #1523 (33213c5d1): capabilities, one report (profit and loss), evidence, one draft bill, review links and status. Left: work requests, and more reports."
         },
         {
           "id": "E04",
-          "checked": false,
-          "text": "E04 Verify a partner can submit evidence using its own authorized sources without sharing mailbox credentials or reconnecting the source."
+          "checked": true,
+          "text": "E04 Verify a partner can submit evidence using its own authorized sources without sharing mailbox credentials or reconnecting the source. — done in #1523 (33213c5d1): an app sends evidence from its own source; no mailbox is shared or reconnected."
         },
         {
           "id": "E05",
-          "checked": false,
-          "text": "E05 Provide a thin remote MCP adapter over the same services, with runtime discovery and version negotiation."
+          "checked": true,
+          "text": "E05 Provide a thin remote MCP adapter over the same services, with runtime discovery and version negotiation. — done in #1523 (33213c5d1): a remote MCP address over the same services, with discovery and version negotiation."
         },
         {
           "id": "E06",
-          "checked": false,
-          "text": "E06 Publish filtered schemas, sample client, error contracts, retry behavior, pagination and compatibility fixtures."
+          "checked": true,
+          "text": "E06 Publish filtered schemas, sample client, error contracts, retry behavior, pagination and compatibility fixtures. — done in #1523 (33213c5d1): filtered contract, fixtures and sample client in `sdk/`."
         },
         {
           "id": "E07",
           "checked": false,
-          "text": "E07 Add connected-app settings with last access, usage, schedules, errors and immediate revocation. Block further access through caches and workers."
+          "partial": true,
+          "text": "E07 Add connected-app settings with last access, usage, schedules, errors and immediate revocation. Block further access through caches and workers. — partly done in #1523 (33213c5d1): last access, usage, errors and immediate revocation, which also stops saved answers and review links. Left: schedules (the list is always empty)."
         },
         {
           "id": "E08",
           "checked": false,
-          "text": "E08 Prove a real partner can submit and track work while approval, live posting and payment remain unavailable to its credentials."
+          "partial": true,
+          "text": "E08 Prove a real partner can submit and track work while approval, live posting and payment remain unavailable to its credentials. — partly done in #1523 (33213c5d1): the sample client and the MCP test client can send and follow work, and cannot approve, post or pay. Left: the same proof with a real outside app."
         },
         {
           "id": "E09",
           "checked": false,
-          "text": "E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable."
+          "partial": true,
+          "text": "E09 Maintain a tested compatibility matrix for additional clients and connectors. Offer file import where integration is unavailable. — partly done in #1523 (33213c5d1): the matrix is in `docs/AGENT_PROVIDER_MATRIX.md`, with file import as the fallback. Left: no real app (Claude, ChatGPT, Cursor) has been tested."
         },
         {
           "id": "E10",
@@ -3591,6 +3594,10 @@
       "state": "merged"
     },
     "1511": {
+      "type": "pr",
+      "state": "merged"
+    },
+    "1523": {
       "type": "pr",
       "state": "merged"
     }
