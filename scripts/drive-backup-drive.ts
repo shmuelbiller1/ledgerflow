@@ -96,6 +96,30 @@ function safeDriveFolder(value: string | undefined): string {
   return folder;
 }
 
+/**
+ * Google's token endpoint (and the OAuth Playground) answers with `expires_in`, but rclone reads only
+ * `expiry`. Without it rclone treats the one-hour access token as never expiring and the nightly upload
+ * fails after an hour, so a token without `expiry` is marked as already expired: rclone then renews it from
+ * the refresh token on first use. Anything that is not JSON is passed on for `validateDriveSection` to refuse.
+ */
+export function rcloneToken(raw: string): string {
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return raw; }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return raw;
+  const token = { ...(parsed as Record<string, unknown>) };
+  if (typeof token.expiry !== 'string' || !token.expiry) token.expiry = '1970-01-01T00:00:00Z';
+  if (typeof token.token_type !== 'string' || !token.token_type) token.token_type = 'Bearer';
+  delete token.expires_in;
+  return JSON.stringify(token);
+}
+
+function renderRcloneSection(name: string, values: Map<string, string>): string {
+  for (const [key, value] of values) {
+    if (/[\r\n]/.test(value)) throw new Error(`Drive setting ${key} must be a single line.`);
+  }
+  return [`[${name}]`, ...[...values].map(([key, value]) => `${key} = ${value}`)].join('\n');
+}
+
 export async function rcloneEnvironment(env: NodeJS.ProcessEnv, configPath: string): Promise<{ env: NodeJS.ProcessEnv; remote: string }> {
   const folder = safeDriveFolder(env.BACKUP_FOLDER);
   let section: RcloneSection | undefined;
@@ -110,14 +134,12 @@ export async function rcloneEnvironment(env: NodeJS.ProcessEnv, configPath: stri
     const clientId = env.RCLONE_DRIVE_CLIENT_ID || '';
     const clientSecret = env.RCLONE_DRIVE_CLIENT_SECRET || '';
     if (!token || !clientId || !clientSecret) throw new Error('Set RCLONE_DRIVE_CONFIG, or the dedicated client id, client secret, and refresh-token JSON.');
-    section = {
-      name: 'gdrive',
-      text: '',
-      values: new Map([
-        ['type', 'drive'], ['client_id', clientId], ['client_secret', clientSecret],
-        ['scope', 'drive.file'], ['token', token], ['use_trash', 'false'],
-      ]),
-    };
+    const values = new Map([
+      ['type', 'drive'], ['client_id', clientId], ['client_secret', clientSecret],
+      ['scope', 'drive.file'], ['token', rcloneToken(token)], ['use_trash', 'false'],
+    ]);
+    // The config file is written from `text`: render the remote, or rclone finds no [gdrive] at all.
+    section = { name: 'gdrive', text: renderRcloneSection('gdrive', values), values };
   }
   if (!section) throw new Error('Drive rclone configuration is missing.');
   validateDriveSection(section);

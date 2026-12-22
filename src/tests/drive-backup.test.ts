@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { canonicalDataFingerprint, compareStorageLists, createDatabaseDump, postgresEnvironment, queryJson, rcloneEnvironment, safeStoragePath, storageSize, validateAgeRecipient, verifyDumpList, writeDatabaseDataSql } from '../../scripts/drive-backup';
 import { startSnapshot } from '../../scripts/drive-backup-snapshot';
 import { validateRestoreAdminUrl, validateTargetStorageUrl } from '../../scripts/drive-restore';
-import { pruneRetention } from '../../scripts/drive-backup-drive';
+import { pruneRetention, rcloneToken } from '../../scripts/drive-backup-drive';
 import { resolveExecutable, runCommand, withSafeToolPath } from '../../scripts/drive-backup-utils';
 import { backupPeriod, completeName, computeReceipt, createBackupId, payloadName, sha256Hex } from '../../scripts/drive-backup-format';
 
@@ -428,6 +428,24 @@ process.stdin.on('end', () => {
   }
 });
 
+test('catalog JSON that psql prints across several lines (json_agg) is parsed whole', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ledgerflow-query-json-multiline-'));
+  const executable = join(directory, 'psql');
+  // The real json_agg output shape: one item per line, joined by ", " and a line break.
+  await writeFile(executable, `#!/usr/bin/env node
+process.stdin.resume();
+process.stdin.on('end', () => {
+  process.stdout.write('[{"schema_name" : "auth", "note" : "a, b"}, \\n {"schema_name" : "public", "note" : "[x]"}]\\n');
+});
+`, { mode: 0o755 });
+  try {
+    const result = await queryJson('select 1 as value', fixtureToolEnv(directory), 'snapshot-id', directory);
+    assert.deepEqual(result, [{ schema_name: 'auth', note: 'a, b' }, { schema_name: 'public', note: '[x]' }]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('subprocess lookup ignores inherited PATH and requires an explicit fixture directory', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'ledgerflow-tool-path-'));
   const command = 'ledgerflow-fixture-tool';
@@ -508,6 +526,40 @@ test('recipient and Drive configuration checks fail closed without forwarding se
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test('Drive secrets given as client id, secret and OAuth Playground token become a usable [gdrive] remote', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ledgerflow-rclone-secrets-'));
+  try {
+    // the shape Google's OAuth Playground answers with: expires_in, no expiry
+    const playground = JSON.stringify({
+      access_token: 'test-access', scope: 'https://www.googleapis.com/auth/drive.file',
+      token_type: 'Bearer', expires_in: 3599, refresh_token: 'test-refresh',
+    }, null, 2);
+    const configPath = join(directory, 'generated.conf');
+    const result = await rcloneEnvironment({
+      PATH: process.env.PATH,
+      RCLONE_DRIVE_CLIENT_ID: 'test-client',
+      RCLONE_DRIVE_CLIENT_SECRET: 'test-secret',
+      RCLONE_DRIVE_TOKEN: playground,
+    }, configPath);
+    assert.equal(result.remote, 'gdrive:LedgerFlow backups');
+    const config = await readFile(configPath, 'utf8');
+    assert.match(config, /^\[gdrive\]\ntype = drive\nclient_id = test-client\nclient_secret = test-secret\nscope = drive.file\ntoken = \{.*\}\nuse_trash = false\n$/);
+    const token = JSON.parse(/^token = (.*)$/m.exec(config)![1]) as Record<string, unknown>;
+    assert.equal(token.refresh_token, 'test-refresh');
+    assert.equal(token.expiry, '1970-01-01T00:00:00Z', 'an already-expired access token makes rclone renew it from the refresh token');
+    assert.equal(token.expires_in, undefined);
+    assert.equal(result.env.RCLONE_DRIVE_TOKEN, undefined);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('a token that already has an expiry keeps it; text that is not JSON is left for validation to refuse', () => {
+  const kept = JSON.parse(rcloneToken(JSON.stringify({ refresh_token: 'r', scope: 'drive.file', expiry: '2030-01-01T00:00:00Z' }))) as Record<string, unknown>;
+  assert.equal(kept.expiry, '2030-01-01T00:00:00Z');
+  assert.equal(rcloneToken('not json'), 'not json');
 });
 
 test('Storage paths reject traversal and unsafe bucket or object names', () => {
@@ -597,5 +649,19 @@ else if (args[0] === 'purge') {
     assert.match(await readFile(purgeLog, 'utf8'), new RegExp(`${backupPeriod(ids[0], true)}/${ids[0]}`));
   } finally {
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('every query read through queryJson asks Postgres for JSON (psql prints plain values otherwise)', async () => {
+  // The first live run failed because the read-only role check sent `select pg_has_role(...)`,
+  // which psql prints as `t`, not JSON. Loopback tests skip that check, so scan the sources.
+  const { readFile: read } = await import('node:fs/promises');
+  for (const file of ['scripts/drive-backup.ts', 'scripts/drive-restore.ts']) {
+    const source = await read(file, 'utf8');
+    const calls = [...source.matchAll(/queryJson\(\s*([`'"])([\s\S]*?)\1/g)].map(match => match[2].trim());
+    assert.ok(calls.length > 0, `${file} has queryJson calls`);
+    for (const sql of calls) {
+      assert.match(sql, /^select (coalesce\(json_agg|json_agg|json_build_array)\(/, `${file}: not a JSON query: ${sql.slice(0, 80)}`);
+    }
   }
 });

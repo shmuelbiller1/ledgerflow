@@ -14,6 +14,8 @@ export interface StepPreview extends CommandPreview {
   effectiveDate?: string;
   provisionalNumber?: string;
   allocatedIds: Record<string, string>;
+  /** The input first proposed by the assistant, kept after a person edits the step. */
+  originalInput?: unknown;
 }
 export interface StoredStep {
   id: string;

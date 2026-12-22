@@ -4,10 +4,11 @@
 -- Never put the password in this file, a workflow, a log, or a chat message.
 \set ON_ERROR_STOP on
 
-select 'create role ledgerflow_backup login nosuperuser nocreatedb nocreaterole bypassrls'
+select 'create role ledgerflow_backup login bypassrls'
 where not exists (select from pg_roles where rolname = 'ledgerflow_backup') \gexec
 
-alter role ledgerflow_backup with login nosuperuser nocreatedb nocreaterole bypassrls password :'backup_password';
+-- Supabase Postgres 17 lets only a superuser write SUPERUSER/NOSUPERUSER; the defaults are already off.
+alter role ledgerflow_backup with login bypassrls password :'backup_password';
 
 -- pg_read_all_data supplies SELECT on tables/views/sequences and USAGE on
 -- schemas across current and future objects. BYPASSRLS is required because a normal workspace RLS policy must not

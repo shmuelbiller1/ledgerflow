@@ -444,7 +444,9 @@ function describeStep(command: string, input: unknown, result: unknown, beforeQu
   ] : [];
 
   const payLines = payroll ? payrollLines(command, saved, payroll) : [];
-  const transactions = Array.isArray(saved?.transactions) ? saved.transactions : [saved?.ledgerTransaction];
+  const transactions = Array.isArray(saved?.transactions) && saved.transactions.length > 0 ? saved.transactions
+    : saved?.ledgerTransaction ? [saved.ledgerTransaction]
+      : saved?.transaction ? [saved.transaction] : [];
   const ledger = transactions.map(object).filter(row => row !== undefined).map(row => ({
     id: row.id, date: row.date, currency: row.currency, exchangeRate: row.exchangeRate,
     // Keep all money fields (including home-currency and tax) without fingerprinting generated timestamps.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, describe, test, type TestContext } from 'node:test';
 import type { RequestUser, UserRequest } from '../server/auth/requestUser';
-import { openSandbox, reviewSandbox, type SandboxReviewIntent } from '../server/commands/sandboxReview';
+import { openSandbox, previewSandboxSelection, reviewSandbox, type SandboxReviewIntent } from '../server/commands/sandboxReview';
 import { Firestore } from '../server/db/firestore';
 import { sandboxBatch, type SandboxBatch } from '../server/db/pg/sandboxBatch';
 import { MAX_PENDING_STEPS } from '../server/db/pg/sandboxReviewStore';
@@ -13,6 +13,7 @@ import { runRegisteredCommand } from '../server/utils/commandExecutor';
 import { moduleRecords } from '../server/services/moduleService';
 import { setMailTransportForTests } from '../server/services/mailer';
 import { MAX_OPEN_TASKS } from '../lib/tasks';
+import { billFieldsOf, withBillFields } from '../lib/sandboxReviewContract';
 import { startBooksReadApi } from './helpers/sandboxReadApi';
 
 const url = process.env.LF_TEST_DATABASE_URL;
@@ -41,12 +42,14 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
       if (otherWorkspace) await live.doc(`workspaces/${other}`).delete();
     });
     await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Sandbox test', members: [owner.uid, editor.uid, viewer.uid],
-      roles: { [editor.uid]: 'bookkeeper', [viewer.uid]: 'viewer' }, currency: 'USD', timezone: 'UTC', reminderSettings: { thankYou: true } });
+      roles: { [editor.uid]: 'bookkeeper', [viewer.uid]: 'viewer' }, currency: 'USD', timezone: 'UTC', reminderSettings: { thankYou: true },
+      defaultAccountMappings: { ap: id('ap'), expense: id('exp') } });
     if (otherWorkspace) await live.doc(`workspaces/${other}`).create({ uid: editor.uid, currency: 'USD' });
     await live.doc(`users/${editor.uid}`).create({ uid: editor.uid, email: 'teammate@example.test', notificationEmail: 'immediate' });
     for (const [key, name, type, category] of [
       ['bank', 'Bank', 'asset', 'Cash'], ['ar', 'Receivables', 'asset', 'Receivables'], ['sales', 'Sales', 'revenue', 'Revenue'],
       ['inventory', 'Inventory', 'asset', 'Inventory'], ['cogs', 'Cost of Goods Sold', 'expense', 'COGS'],
+      ['ap', 'Accounts Payable', 'liability', 'Payables'], ['exp', 'Office Expense', 'expense', 'Operating'],
     ]) {
       await live.doc(`chartAccounts/${id(key)}`).create({ id: id(key), workspaceId, name, type, category });
     }
@@ -133,6 +136,7 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     t.after(() => cold.terminate());
     const accepted = await reviewSandbox(request(f.owner), f.scope, acceptReceipt, cold);
     assert.deepEqual(accepted.accepted, [customer.id, invoice.id, receipt.id]);
+    assert.equal(accepted.receipt?.delivery, 'pending', 'the receipt names the queued external delivery');
     assert.deepEqual(accepted.steps.map(step => step.state), ['accepted', 'accepted', 'accepted', 'pending']);
     assert.equal((await live.doc(`invoices/${invoiceId}`).get()).data()?.amountPaidCents, 3000);
     assert.equal((await live.doc(`payments/${paymentId}`).get()).data()?.number, 'PAY-0019');
@@ -151,6 +155,7 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     assert.equal(await f.count('auditLogs'), 3);
     const acceptedTask = await f.change({ kind: 'accept', revision: accepted.revision });
     assert.deepEqual(acceptedTask.accepted, [task.id]);
+    assert.equal(acceptedTask.receipt?.delivery, 'pending', 'the task receipt also names its queued notification');
     assert.deepEqual(acceptedTask.steps.at(-1)?.inverse, { command: 'tasks.remove', input: { taskId } });
     assert.deepEqual(sends.slice(sentAfterReceipt), [{ to: 'teammate@example.test', tasks: 1, audits: 4 }]);
     assert.equal(await f.count('auditLogs'), 4);
@@ -209,6 +214,50 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     const fresh = await f.change({ kind: 'review' });
     assert.equal(fresh.steps[0].state, 'needs-recheck');
     assert.deepEqual((await f.change({ kind: 'accept', revision: fresh.revision, stepIds: [step.id], confirmRechecked: [step.id] })).accepted, [step.id]);
+  });
+
+  test('an effect-changing edit to a failed bill needs recheck even when the rebuild succeeds', async t => {
+    const f = await setup(t);
+    await seedLocations(f);
+    const added = await f.add('bill.create', billStep(f, 'E-401', 1, 12_000, 'E-401').input);
+    const step = added.steps[0];
+    const workspacePath = `workspaces/${f.scope.workspaceId}`;
+    await live.doc(workspacePath).update({ lockDate: '2026-12-31' });
+    const failed = await f.change({ kind: 'accept', revision: added.revision, stepIds: [step.id], confirmRechecked: [step.id] });
+    assert.equal(failed.outcome, 'review-changed');
+    assert.equal(failed.steps[0].state, 'failed');
+    assert.match(failed.steps[0].failureReason || '', /lock|closed/i);
+    await live.doc(workspacePath).update({ lockDate: null });
+    const edited = await f.change({ kind: 'edit', revision: failed.revision, stepId: step.id,
+      input: billStep(f, 'E-401', 1, 15_000, 'E-401').input });
+    assert.equal(edited.steps[0].state, 'needs-recheck', 'an amount edit to a failed bill is not ready without a fresh decision');
+    assert.equal(edited.steps[0].failureReason, null);
+    assert.equal(edited.plan?.readyStepCount, 0);
+    assert.equal(await f.count('bills'), 0);
+  });
+
+  test('a location-only bill edit keeps unnamed split lines unchanged and stays ready', async t => {
+    const f = await setup(t);
+    await seedLocations(f);
+    const base = billStep(f, 'E-402', 1, 12_000, 'E-402').input;
+    const sourceBill = base.bill as Record<string, unknown>;
+    const unnamed = { bill: { ...sourceBill,
+      splits: (sourceBill.splits as Array<Record<string, unknown>>).map(row => {
+        const copy = { ...row };
+        delete copy.description;
+        return copy;
+      }) } };
+    const added = await f.add('bill.create', unnamed);
+    const previous = added.steps[0].input;
+    const fields = billFieldsOf(previous);
+    assert.ok(fields);
+    const edited = await f.change({ kind: 'edit', revision: added.revision, stepId: added.steps[0].id,
+      input: withBillFields(previous, { ...fields, projectId: f.id('location-2') }) });
+    assert.equal(edited.steps[0].state, 'pending', 'an untouched split without a description does not force a recheck');
+    const saved = (edited.steps[0].input as { bill: { projectId: string; splits: Array<Record<string, unknown>> } }).bill;
+    assert.equal(saved.projectId, f.id('location-2'));
+    assert.deepEqual(saved.splits, unnamed.bill.splits);
+    assert.equal('description' in saved.splits[0], false);
   });
 
   test('a live refusal on the second step rolls back the first, its audit and its delivery', async t => {
@@ -495,5 +544,296 @@ describe('SBX-1 durable review and atomic acceptance (PostgreSQL)', { skip: !url
     } finally { release.resolve(); await staged; }
     assert.equal((await live.doc(`customers/${target}`).get()).data()?.name, 'Live save');
     assert.equal((await f.draft.doc(`customers/${target}`).get()).data()?.name, 'Draft');
+  });
+
+  const billStep = (f: Awaited<ReturnType<typeof setup>>, number: string, location: number | null, amountCents: number, sourceRef: string) => ({
+    command: 'bill.create',
+    input: { bill: {
+      vendorId: f.id('vendor'), vendorName: 'Northwind Supplies', number, date: '2026-12-01', dueDate: '2026-12-31',
+      status: 'pending', currency: 'USD', amountCents, taxAmountCents: 0,
+      ...(location === null ? {} : { projectId: f.id(`location-${location}`) }),
+      splits: [{ accountId: f.id('exp'), amountCents, description: 'Materials' }],
+      metadata: { sourceRef },
+    } },
+  });
+  const seedLocations = async (f: Awaited<ReturnType<typeof setup>>) => {
+    for (let n = 1; n <= 5; n += 1) {
+      await live.doc(`projects/${f.id(`location-${n}`)}`).create({ id: f.id(`location-${n}`), workspaceId: f.scope.workspaceId, name: `Location ${n}` });
+    }
+  };
+  /** Configure the workspace's Location dimension as required on expense lines from 1 Dec 2026. */
+  const requireLocation = async (f: Awaited<ReturnType<typeof setup>>) => {
+    await live.doc(`workspaces/${f.scope.workspaceId}`).update({ dimensions: [
+      { id: 'project', name: 'Location', requiredOn: { accountIds: [f.id('exp')], since: '2026-12-01' } },
+    ] });
+  };
+
+  test('five-location proof: duplicate stays excluded, fixing one location makes 5 ready, accepting all records $720 payable and $0 paid with a receipt', { timeout: 20_000 }, async t => {
+    const f = await setup(t);
+    await seedLocations(f);
+    await requireLocation(f);
+    const baseline = await f.fingerprint();
+    const added = await f.change({ kind: 'add-batch', steps: [
+      billStep(f, 'E-101', 1, 11_200, 'E-101'),
+      billStep(f, 'E-102', 2, 14_600, 'E-102'),
+      billStep(f, 'E-102', 2, 14_600, 'E-102'),
+      billStep(f, 'E-103', 3, 12_800, 'E-103'),
+      billStep(f, 'E-104', 4, 15_400, 'E-104'),
+      billStep(f, 'E-105', null, 18_000, 'E-105'),
+    ] });
+    const [h1, h2, dup, h3, h4, h5] = added.steps;
+    assert.equal(added.plan?.readyStepCount, 4);
+    assert.deepEqual(added.plan?.categories.needsInput, [h5.id]);
+    assert.deepEqual(added.plan?.categories.duplicates, [dup.id]);
+    assert.deepEqual(added.plan?.amounts, [{
+      currency: 'USD', acceptedCents: 54_000, payableCents: 54_000, paidCents: 0, cashCents: 0,
+      calculatedFields: ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'], unestablishedFields: [], unestablishedStepIds: [],
+    }]);
+    assert.ok(added.plan?.skipped.find(row => row.stepId === h5.id && row.reason === 'dimension-required'));
+    assert.ok(added.plan?.skipped.find(row => row.stepId === dup.id && row.reason === 'duplicate'));
+    assert.equal(added.context?.submittedBy, f.owner.email);
+    assert.equal(added.context?.currency, 'USD');
+    assert.ok(added.steps.every(step => step.state === 'pending'));
+    assert.deepEqual(await f.fingerprint(), baseline, 'drafting six bills writes nothing to the live books');
+    assert.equal(await f.count('bills'), 0);
+    assert.equal(await f.count('payments'), 0);
+    assert.equal(await f.count('transactions'), 0);
+
+    // Correct the missing location of E-105 through the single typed edit route.
+    const h5Input = billStep(f, 'E-105', 5, 18_000, 'E-105').input;
+    const corrected = await f.change({ kind: 'edit', revision: added.revision, stepId: h5.id, input: h5Input });
+    assert.equal(corrected.steps.find(step => step.id === h5.id)?.state, 'pending');
+    assert.deepEqual(corrected.steps.find(step => step.id === h5.id)?.preview.originalInput, billStep(f, 'E-105', null, 18_000, 'E-105').input);
+    assert.equal(corrected.plan?.readyStepCount, 5);
+    assert.deepEqual(corrected.plan?.categories.ready, [h1.id, h2.id, h3.id, h4.id, h5.id]);
+    assert.deepEqual(corrected.plan?.categories.duplicates, [dup.id]);
+    assert.deepEqual(corrected.plan?.amounts, [{
+      currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0,
+      calculatedFields: ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'], unestablishedFields: [], unestablishedStepIds: [],
+    }]);
+    assert.deepEqual(await f.fingerprint(), baseline, 'editing the draft writes nothing to the live books');
+
+    const accepted = await f.change({ kind: 'accept', revision: corrected.revision });
+    assert.equal(accepted.outcome, 'accepted');
+    assert.deepEqual(accepted.accepted, [h1.id, h2.id, h3.id, h4.id, h5.id]);
+    assert.deepEqual(accepted.receipt?.accepted, [h1.id, h2.id, h3.id, h4.id, h5.id]);
+    assert.deepEqual(accepted.receipt?.amounts, [{
+      currency: 'USD', acceptedCents: 72_000, payableCents: 72_000, paidCents: 0, cashCents: 0,
+      calculatedFields: ['acceptedCents', 'payableCents', 'paidCents', 'cashCents'], unestablishedFields: [], unestablishedStepIds: [],
+    }]);
+    assert.equal(accepted.receipt?.acceptedRecords, 5);
+    assert.equal(accepted.receipt?.acceptedSteps, 5);
+    assert.equal(accepted.receipt?.outcomes.length, 5);
+    assert.equal(accepted.receipt?.empty, false);
+    assert.equal(accepted.receipt?.decidedBy, f.owner.uid);
+    assert.equal(accepted.receipt?.delivery, 'none', 'accepting bills queues no external delivery');
+    assert.equal(accepted.receipt?.skipped.find(row => row.stepId === dup.id)?.reason, 'duplicate');
+    assert.equal(accepted.steps.find(step => step.id === dup.id)?.state, 'pending', 'the duplicate stays in the draft, never accepted');
+    assert.equal(await f.count('bills'), 5);
+    assert.equal(await f.count('transactions'), 5);
+    assert.equal(await f.count('payments'), 0);
+    assert.equal(await f.count('auditLogs'), 5);
+    const liveBills = await live.collection('bills').where('workspaceId', '==', f.scope.workspaceId).get();
+    assert.equal(liveBills.docs.reduce((sum, doc) => sum + Number(doc.data().amountCents), 0), 72_000);
+    const liveTxs = await live.collection('transactions').where('workspaceId', '==', f.scope.workspaceId).get();
+    const apCents = liveTxs.docs.flatMap(doc => (doc.data().lines as Array<{ accountId: string; amountCents: number }>) ?? [])
+      .filter(line => line.accountId === f.id('ap')).reduce((sum, line) => sum + line.amountCents, 0);
+    const cashCents = liveTxs.docs.flatMap(doc => (doc.data().lines as Array<{ accountId: string; amountCents: number }>) ?? [])
+      .filter(line => line.accountId === f.id('bank')).reduce((sum, line) => sum + line.amountCents, 0);
+    assert.equal(apCents, -72_000, 'Accounts Payable is credited $720');
+    assert.equal(cashCents, 0, 'no payment is made by accepting the bills');
+
+    // Interrupted response: the commit happened but the caller did not see the receipt. A retry with
+    // the old revision is refused without recording anything twice; a reload still shows the truth.
+    const retried = await f.change({ kind: 'accept', revision: corrected.revision });
+    assert.equal(retried.outcome, 'review-changed');
+    assert.equal(retried.receipt, undefined);
+    assert.equal(await f.count('bills'), 5);
+    assert.equal(await f.count('transactions'), 5);
+    assert.equal(await f.count('auditLogs'), 5);
+    const reloaded = await f.change({ kind: 'review' });
+    assert.deepEqual(reloaded.steps.filter(step => step.state === 'accepted').map(step => step.id), [h1.id, h2.id, h3.id, h4.id, h5.id]);
+    assert.equal(reloaded.steps.find(step => step.id === dup.id)?.state, 'pending');
+  });
+
+  test('projectless bills: optional accepted both ways, required-missing refused in preview and apply, corrected accepted', { timeout: 30_000 }, async t => {
+    // A workspace with no configured required dimension accepts a projectless $180 bill both ways.
+    const optional = await setup(t);
+    const first = await optional.add('bill.create', billStep(optional, 'E-110', null, 18_000, 'E-110').input);
+    const firstStep = first.steps[0];
+    assert.deepEqual(first.plan?.readyStepIds, [firstStep.id]);
+    const preview = await previewSandboxSelection(request(optional.owner), optional.scope, { stepIds: [firstStep.id], revision: first.revision }, live);
+    assert.deepEqual(preview.plan?.selected?.stepIds, [firstStep.id]);
+    const explicit = await optional.change({ kind: 'accept', revision: first.revision, stepIds: [firstStep.id] });
+    assert.equal(explicit.outcome, 'accepted');
+    assert.deepEqual(explicit.accepted, [firstStep.id]);
+    assert.equal(explicit.receipt?.amounts[0].payableCents, 18_000);
+    const second = await optional.add('bill.create', billStep(optional, 'E-111', null, 18_000, 'E-111').input);
+    const secondStep = second.steps[1];
+    assert.deepEqual(second.plan?.readyStepIds, [secondStep.id]);
+    const all = await optional.change({ kind: 'accept', revision: second.revision });
+    assert.equal(all.outcome, 'accepted');
+    assert.deepEqual(all.accepted, [secondStep.id]);
+    assert.equal(await optional.count('bills'), 2, 'accept all also accepts a projectless bill when no dimension is required');
+
+    // A workspace that configures the Location dimension as required refuses the missing value in preview and apply.
+    const required = await setup(t);
+    await seedLocations(required);
+    await requireLocation(required);
+    const added = await required.add('bill.create', billStep(required, 'E-105', null, 18_000, 'E-105').input);
+    const step = added.steps[0];
+    assert.deepEqual(added.plan?.categories.needsInput, [step.id]);
+    assert.equal(added.plan?.skipped.find(row => row.stepId === step.id)?.reason, 'dimension-required');
+    assert.match(added.plan?.skipped.find(row => row.stepId === step.id)?.message ?? '', /Choose Location/);
+    await assert.rejects(previewSandboxSelection(request(required.owner), required.scope, { stepIds: [step.id], revision: added.revision }, live), { code: 'SANDBOX_INPUT_REQUIRED' });
+    await assert.rejects(required.change({ kind: 'accept', revision: added.revision, stepIds: [step.id] }), { code: 'SANDBOX_INPUT_REQUIRED' });
+    const skippedAll = await required.change({ kind: 'accept', revision: added.revision });
+    assert.equal(skippedAll.outcome, 'review');
+    assert.deepEqual(skippedAll.accepted, []);
+    assert.equal(skippedAll.receipt?.empty, true);
+    assert.equal(await required.count('bills'), 0, 'a missing required dimension cannot be accepted while preview says it needs input');
+
+    // Corrected value: preview and apply both accept it.
+    const corrected = await required.change({ kind: 'edit', revision: skippedAll.revision, stepId: step.id, input: billStep(required, 'E-105', 5, 18_000, 'E-105').input });
+    assert.deepEqual(corrected.plan?.readyStepIds, [step.id]);
+    const fixedPreview = await previewSandboxSelection(request(required.owner), required.scope, { stepIds: [step.id], revision: corrected.revision }, live);
+    assert.deepEqual(fixedPreview.plan?.selected?.stepIds, [step.id]);
+    const accepted = await required.change({ kind: 'accept', revision: corrected.revision, stepIds: [step.id] });
+    assert.equal(accepted.outcome, 'accepted');
+    assert.equal(accepted.receipt?.amounts[0].payableCents, 18_000);
+    assert.equal(await required.count('bills'), 1);
+  });
+
+  test('cash, non-cash and mixed journal previews and receipts match the actual cash-account delta', { timeout: 30_000 }, async t => {
+    const cashDelta = async (f: Awaited<ReturnType<typeof setup>>) => (await live.collection('transactions').where('workspaceId', '==', f.scope.workspaceId).get()).docs
+      .flatMap(doc => (doc.data().lines as Array<{ accountId: string; amountCents: number }>) ?? [])
+      .filter(line => line.accountId === f.id('bank')).reduce((sum, line) => sum + line.amountCents, 0);
+    const journal = (f: Awaited<ReturnType<typeof setup>>, description: string, lines: Array<{ accountId: string; amountCents: number }>) =>
+      ({ transaction: { workspaceId: f.scope.workspaceId, date: '2026-12-02', description, lines } });
+
+    // A cash journal: $180 expense debit and $180 cash credit.
+    const cash = await setup(t);
+    const cashAdded = await cash.add('journal.create', journal(cash, 'Credit cash', [
+      { accountId: cash.id('exp'), amountCents: 18_000 }, { accountId: cash.id('bank'), amountCents: -18_000 }]));
+    const cashPreview = cashAdded.plan?.amounts.find(row => row.currency === 'USD');
+    assert.ok(cashPreview);
+    assert.equal(cashPreview.acceptedCents, 18_000);
+    assert.equal(cashPreview.cashCents, -18_000, 'the preview reports the cash-account delta, not a false zero');
+    assert.deepEqual(cashPreview.calculatedFields, ['acceptedCents', 'payableCents', 'paidCents', 'cashCents']);
+    assert.deepEqual(cashPreview.unestablishedFields, []);
+    const cashAccepted = await cash.change({ kind: 'accept', revision: cashAdded.revision });
+    const cashReceipt = cashAccepted.receipt?.amounts.find(row => row.currency === 'USD');
+    assert.ok(cashReceipt);
+    assert.equal(cashReceipt.cashCents, -18_000);
+    assert.equal(cashPreview.cashCents, await cashDelta(cash));
+    assert.equal(cashReceipt.cashCents, await cashDelta(cash));
+
+    // A truly non-cash journal: expense debit and Accounts Payable credit.
+    const nonCash = await setup(t);
+    const nonCashAdded = await nonCash.add('journal.create', journal(nonCash, 'Accrue expense', [
+      { accountId: nonCash.id('exp'), amountCents: 5_000 }, { accountId: nonCash.id('ap'), amountCents: -5_000 }]));
+    const nonCashPreview = nonCashAdded.plan?.amounts.find(row => row.currency === 'USD');
+    assert.ok(nonCashPreview);
+    assert.equal(nonCashPreview.cashCents, 0, 'a truly non-cash journal is a calculated zero');
+    assert.deepEqual(nonCashPreview.calculatedFields, ['acceptedCents', 'payableCents', 'paidCents', 'cashCents']);
+    assert.deepEqual(nonCashPreview.unestablishedFields, []);
+    const nonCashAccepted = await nonCash.change({ kind: 'accept', revision: nonCashAdded.revision });
+    const nonCashReceipt = nonCashAccepted.receipt?.amounts.find(row => row.currency === 'USD');
+    assert.ok(nonCashReceipt);
+    assert.equal(nonCashReceipt.cashCents, 0);
+    assert.equal(nonCashPreview.cashCents, await cashDelta(nonCash));
+    assert.equal(nonCashReceipt.cashCents, await cashDelta(nonCash));
+
+    // A mixed batch: five bills, the cash journal and the non-cash journal.
+    const mixed = await setup(t);
+    await seedLocations(mixed);
+    const batch = await mixed.change({ kind: 'add-batch', steps: [
+      billStep(mixed, 'E-101', 1, 11_200, 'E-101'),
+      billStep(mixed, 'E-102', 2, 14_600, 'E-102'),
+      billStep(mixed, 'E-103', 3, 12_800, 'E-103'),
+      billStep(mixed, 'E-104', 4, 15_400, 'E-104'),
+      billStep(mixed, 'E-105', 5, 18_000, 'E-105'),
+      { command: 'journal.create', input: journal(mixed, 'Credit cash', [
+        { accountId: mixed.id('exp'), amountCents: 18_000 }, { accountId: mixed.id('bank'), amountCents: -18_000 }]) },
+      { command: 'journal.create', input: journal(mixed, 'Accrue expense', [
+        { accountId: mixed.id('exp'), amountCents: 5_000 }, { accountId: mixed.id('ap'), amountCents: -5_000 }]) },
+    ] });
+    const batchPreview = batch.plan?.amounts.find(row => row.currency === 'USD');
+    assert.ok(batchPreview);
+    assert.equal(batchPreview.payableCents, 72_000, 'the five bills stay calculated');
+    assert.equal(batchPreview.acceptedCents, 72_000 + 18_000 + 5_000);
+    assert.equal(batchPreview.paidCents, 0);
+    assert.equal(batchPreview.cashCents, -18_000);
+    assert.deepEqual(batchPreview.calculatedFields, ['acceptedCents', 'payableCents', 'paidCents', 'cashCents']);
+    assert.deepEqual(batchPreview.unestablishedFields, []);
+    const selection = await previewSandboxSelection(request(mixed.owner), mixed.scope, { stepIds: [batch.steps[5].id], revision: batch.revision }, live);
+    assert.equal(selection.plan?.selected?.amounts[0].cashCents, -18_000, 'selection preview reports the same cash delta');
+    const batchAccepted = await mixed.change({ kind: 'accept', revision: batch.revision });
+    assert.equal(batchAccepted.outcome, 'accepted');
+    const batchReceipt = batchAccepted.receipt?.amounts.find(row => row.currency === 'USD');
+    assert.ok(batchReceipt);
+    assert.equal(batchReceipt.payableCents, 72_000);
+    assert.equal(batchReceipt.acceptedCents, 95_000);
+    assert.equal(batchReceipt.cashCents, -18_000);
+    assert.deepEqual(batchReceipt.unestablishedFields, []);
+    assert.equal(batchPreview.cashCents, await cashDelta(mixed));
+    assert.equal(batchReceipt.cashCents, await cashDelta(mixed));
+    assert.equal(await mixed.count('transactions'), 7, 'five bills and two journals were posted');
+  });
+
+  test('bulk location edit is atomic, location-only edits become ready, and protected fields refuse without changing the draft', { timeout: 15_000 }, async t => {
+    const f = await setup(t);
+    await seedLocations(f);
+    await requireLocation(f);
+    const added = await f.change({ kind: 'add-batch', steps: [
+      billStep(f, 'B-201', null, 5_000, 'E-201'),
+      billStep(f, 'B-202', null, 7_000, 'E-202'),
+    ] });
+    const [first, second] = added.steps;
+    assert.deepEqual(added.plan?.categories.needsInput, [first.id, second.id], 'configured required Location keeps projectless bills out of ready');
+    const task = (await f.add('tasks.create', f.task())).steps[2];
+    const draftBefore = await f.change({ kind: 'review' });
+    await assert.rejects(f.change({ kind: 'edit-many', revision: draftBefore.revision, stepIds: [first.id, task.id], patch: { projectId: f.id('location-1') } }), { code: 'SANDBOX_EDIT_UNSUPPORTED' });
+    await assert.rejects(f.change({ kind: 'edit-many', revision: draftBefore.revision, stepIds: [first.id, second.id], patch: { projectId: f.id('missing-location') } }), { code: 'SANDBOX_LINK_NOT_FOUND' });
+    await assert.rejects(f.change({ kind: 'edit-many', revision: draftBefore.revision, stepIds: [first.id, second.id], patch: {} }), { code: 'SANDBOX_EDIT_FIELDS' });
+    const unchanged = await f.change({ kind: 'review' });
+    assert.deepEqual(unchanged.steps.map(step => step.input), draftBefore.steps.map(step => step.input), 'refused bulk edits leave both bills untouched');
+
+    const patched = await f.change({ kind: 'edit-many', revision: draftBefore.revision, stepIds: [first.id, second.id], patch: { projectId: f.id('location-2') } });
+    assert.equal(patched.steps.find(step => step.id === first.id)?.state, 'pending');
+    assert.equal(patched.steps.find(step => step.id === second.id)?.state, 'pending');
+    assert.deepEqual(patched.steps.slice(0, 2).map(step => (step.input as { bill: { projectId: string } }).bill.projectId), [f.id('location-2'), f.id('location-2')]);
+    assert.equal(patched.plan?.readyStepCount, 3, 'both bills and the task are ready; no task was changed by the bulk edit');
+
+    // A failed single edit rolls back; source identity and record ids cannot be edited.
+    await assert.rejects(f.change({ kind: 'edit', revision: patched.revision, stepId: first.id, input: { bill: { ...(billStep(f, 'B-201', 2, 5_000, 'E-201').input.bill), amountCents: -1 } } }));
+    await assert.rejects(f.change({ kind: 'edit', revision: patched.revision, stepId: first.id, input: billStep(f, 'B-201', 2, 5_000, 'CHANGED-SOURCE').input }), { code: 'SANDBOX_PROTECTED_FIELD' });
+    const afterFailures = await f.change({ kind: 'review' });
+    assert.deepEqual(afterFailures.steps.map(step => step.input), patched.steps.map(step => step.input));
+    assert.equal(await f.count('bills'), 0);
+
+    const baseInput = billStep(f, 'B-201', 2, 5_000, 'E-201').input;
+    const recategorized = await f.change({ kind: 'edit', revision: afterFailures.revision, stepId: first.id,
+      input: { bill: { ...baseInput.bill, splits: [{ ...baseInput.bill.splits[0], accountId: f.id('cogs') }] } } });
+    assert.equal(recategorized.steps.find(step => step.id === first.id)?.state, 'needs-recheck',
+      'a category edit is compared with the input it replaces, not with its own replay');
+  });
+
+  test('#1345: ledger-health refresh keeps a pending bill review valid; a genuine workspace currency change invalidates it', { timeout: 10_000 }, async t => {
+    const f = await setup(t);
+    await seedLocations(f);
+    const added = await f.add('bill.create', billStep(f, 'E-301', 1, 12_000, 'E-301').input);
+    assert.equal(added.steps[0].state, 'pending');
+    const workspacePath = `workspaces/${f.scope.workspaceId}`;
+    await live.doc(workspacePath).update({ ledgerHealth: { checkedAt: new Date().toISOString(), findings: 3, status: 'healthy' } });
+    const afterHealth = await f.change({ kind: 'review' });
+    assert.equal(afterHealth.revision, added.revision, 'a background ledger-health row write does not invalidate the pending bill review');
+    assert.equal(afterHealth.steps[0].state, 'pending');
+    assert.equal(await f.count('bills'), 0);
+    await live.doc(workspacePath).update({ currency: 'EUR' });
+    const afterCurrency = await f.change({ kind: 'review' });
+    assert.notEqual(afterCurrency.revision, added.revision, 'a real workspace setting change invalidates the review');
+    assert.notEqual(afterCurrency.steps[0].state, 'pending');
+    assert.equal(await f.count('bills'), 0);
   });
 });

@@ -2,7 +2,7 @@ import express from 'express';
 import { id200, z } from '../../lib/validation';
 import { assistantAuthenticate, assistantClaims, issueAssistantToken } from '../auth/assistantToken';
 import { requestUser } from '../auth/requestUser';
-import { openSandbox, reviewSandbox, undoSandboxStep } from '../commands/sandboxReview';
+import { openSandbox, previewSandboxSelection, reviewSandbox, undoSandboxStep } from '../commands/sandboxReview';
 import { getDb, isWorkspaceMemberData, type Firestore } from '../db/firestore';
 import { validateSandboxId } from '../db/pg/sandbox';
 import { listOpenSandboxes, ownsOpenSandbox } from '../db/pg/sandboxReviewStore';
@@ -50,6 +50,8 @@ const batchBody = z.object({
   steps: z.array(z.object({ command: z.string().min(3).max(120), input: z.unknown() }).strict()).min(1).max(50),
 }).strict();
 const editBody = z.object({ input: z.unknown(), revision }).strict();
+const editManyBody = z.object({ stepIds, patch: z.object({ projectId: z.string().max(200).optional(), accountId: z.string().max(200).optional() }).strict(), revision }).strict();
+const planBody = z.object({ stepIds: stepIds.optional(), confirmRechecked: z.array(z.string().uuid()).max(200).optional(), revision: revision.optional() }).strict();
 const orderBody = z.object({ stepIds, revision }).strict();
 const rejectBody = z.object({ stepIds: stepIds.optional(), revision }).strict();
 const removeBody = z.object({ revision }).strict();
@@ -356,6 +358,14 @@ export function createSandboxPersonRouter(live: Firestore = getDb(), options: Sa
     }, options)));
   draftRoutes(router, live);
   toolRoutes(router, live);
+  router.post('/:sandboxId/plan', guarded(async (req, res) => {
+    const body = parse(planBody, req.body ?? {});
+    res.json(await previewSandboxSelection(req, sandboxScope(req), body, live));
+  }));
+  router.post('/:sandboxId/steps/edit-many', guarded(async (req, res) => {
+    const body = parse(editManyBody, req.body);
+    res.json(await reviewSandbox(req, sandboxScope(req), { kind: 'edit-many', stepIds: body.stepIds, patch: body.patch, revision: body.revision }, live));
+  }));
   router.post('/:sandboxId/accept', guarded(async (req, res) => {
     const body = parse(acceptBody, req.body);
     const { workspaceId } = sandboxScope(req);
