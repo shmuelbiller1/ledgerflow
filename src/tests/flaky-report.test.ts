@@ -1,7 +1,7 @@
 /** F-32 — a flaky-test detector reports; it never hides a failure. */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compareRuns, flakyReportText, fromPlaywrightJson, type RunResult } from '../lib/flakyReport';
+import { compareRuns, flakyReportText, fromPlaywrightJson, runsFromShards, type RunResult } from '../lib/flakyReport';
 
 const run = (...results: Array<[string, RunResult['status']]>): RunResult[] =>
   results.map(([title, status]) => ({ title, status }));
@@ -77,5 +77,18 @@ describe('F-32 flaky test detector', () => {
     assert.match(text, /Flaky \(differed between runs\):/);
     assert.match(text, /- a \[passed \/ failed\]/);
     assert.equal(flakyReportText(compareRuns([run(['a', 'passed']), run(['a', 'passed'])])).includes('Nothing flaky or broken'), true);
+  });
+});
+
+describe('#1373 nightly shard reports', () => {
+  const report = (title: string, status: string) => ({ suites: [{ title, specs: [{ title: 'works', tests: [{ results: [{ status }] }] }] }] });
+  const files = [1, 2].flatMap(r => [1, 2].map(s => ({ name: `run-${r}-shard-${s}.json`, report: report(`spec ${s}`, r === 2 && s === 2 ? 'failed' : 'passed') })));
+  test('the shards of a run are compared as one run', () => {
+    const compared = compareRuns(runsFromShards(files, 2, 2));
+    assert.deepEqual(compared.flaky.map(f => f.outcomes), [['passed', 'failed']]);
+    assert.equal(compared.consistent, 1);
+  });
+  test('a shard that wrote no report stops the comparison', () => {
+    assert.throws(() => runsFromShards(files.slice(1), 2, 2), /run-1-shard-1\.json is missing/);
   });
 });
