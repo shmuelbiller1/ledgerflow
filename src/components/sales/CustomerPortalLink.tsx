@@ -23,8 +23,6 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
   const dimensionNodes = useLedgerStore(s => s.dimensionNodes);
   const worldNodes = React.useMemo(() => dimensionNodes.filter(node => node.dimensionId === 'world'), [dimensionNodes]);
   const [worldSelection, setWorldSelection] = useState<{ customerId: string; value: string } | null>(null);
-  const storedWorldId = String((customer as Customer & { portalWorldId?: string }).portalWorldId || '');
-  const worldId = worldSelection?.customerId === customer.id ? worldSelection.value : storedWorldId;
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState<{ scope: string; message: string } | null>(null);
   const pending = useRef(false);
@@ -37,6 +35,11 @@ export default function CustomerPortalLink({ customer }: { customer: Customer })
   const [read, setRead] = useState<{ scope: string; token: string; worldId?: string } | { scope: string; error: string } | null>(null);
   const current = read?.scope === scope ? read : null;
   const token = current && 'token' in current ? current.token : '';
+  // a live link's scope is the server's answer: the customer row can be older than the link (a restored backup)
+  const storedWorldId = current && 'token' in current && current.token
+    ? current.worldId || ''
+    : String((customer as Customer & { portalWorldId?: string }).portalWorldId || '');
+  const worldId = worldSelection?.customerId === customer.id ? worldSelection.value : storedWorldId;
   const readError = current && 'error' in current ? current.error : '';
   // each read and each change takes a number: an answer is kept only if nothing was started after it
   const latest = useRef(0);

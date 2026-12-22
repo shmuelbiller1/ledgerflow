@@ -168,3 +168,19 @@ test('a slow re-read cannot bring back a link turned off meanwhile', async t => 
   await act(async () => { finish(Response.json({ status: 'success', token: 'cp_old' })); await slow; });
   assert.equal(screen.queryByLabelText('Portal link'), null);
 });
+
+test('a live link shows the scope the server holds, not an older one on the customer row', async t => {
+  useLedgerStore.setState({ dimensionNodes: [{ id: 'north', dimensionId: 'world', description: 'North' }] as never });
+  t.after(() => useLedgerStore.setState({ dimensionNodes: [] }));
+  const bodies: unknown[] = [];
+  t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.method === 'POST') bodies.push(JSON.parse(String(init.body)));
+    return Response.json({ status: 'success', token: 'cp_scoped', worldId: 'north' });
+  });
+  t.mock.method(window, 'confirm', () => true);
+  render(<CustomerPortalLink customer={makeCustomer({ id: 'c1', name: 'Acme' })} />);
+  await screen.findByLabelText('Portal link');
+  assert.equal((screen.getByRole('combobox') as HTMLSelectElement).value, 'north');
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'New link' })); });
+  await waitFor(() => assert.deepEqual(bodies, [{ worldId: 'north' }]));
+});
