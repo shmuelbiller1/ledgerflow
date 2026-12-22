@@ -1,3 +1,5 @@
+import { getCurrencyDivisor } from '../../lib/moneyFormat';
+import { useBookCurrency } from '../../hooks/useBookCurrency';
 import { useDialog } from '../../hooks/useDialog';
 import { useState, useMemo, useRef } from 'react';
 import { useDropzone } from 'react-dropzone';
@@ -62,6 +64,8 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
   const [isProcessing, setIsProcessing] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [parsedRows, setParsedRows] = useState<ParsedRow[]>([]);
+  // the file is read in the books' own decimals: yen has none, dinars three
+  const bookCurrency = useBookCurrency();
   const [accountMappings, setAccountMappings] = useState<AccountMapping[]>([]);
   // J-11 (#903): a read is tied to the file it started for. `readSeq` numbers every picked file, so a
   // slow read of a replaced file can never land its rows on the screen; the active reader is aborted
@@ -216,7 +220,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
         let creditCents = 0;
 
         const parseMoney = (val: unknown): number => {
-          if (typeof val === 'number') return Math.round(val * 100);
+          if (typeof val === 'number') return Math.round(val * getCurrencyDivisor(bookCurrency));
           if (!val) return 0;
           const str = String(val).trim();
           const isParenNegative = /^\(.*\)$/.test(str);
@@ -225,7 +229,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
           const cleaned = str.replace(/[^0-9.-]/g, '');
           const numVal = Number.parseFloat(cleaned);
           if (Number.isNaN(numVal)) return 0;
-          let cents = Math.round(numVal * 100);
+          let cents = Math.round(numVal * getCurrencyDivisor(bookCurrency));
           if (isParenNegative || isCr) {
             cents = -Math.abs(cents);
           } else if (isDr) {
@@ -600,7 +604,8 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
             description: row.memo || 'QuickBooks Import',
             payee: row.payee,
             totalAmountCents: totalAmount,
-            currency: 'USD',
+            // the amounts above were read in the books' decimals, so they are the books' currency
+            currency: bookCurrency,
             status: 'completed',
             type: 'actual',
             lines,
@@ -662,7 +667,7 @@ function useQBOMigrationWizardModel({ isOpen, onClose, labelsIo }: {
 
   if (!isOpen) return null;
 
-  return { onClose, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext };
+  return { bookCurrency, onClose, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext };
 }
 
 export type QBOMigrationWizardModel = NonNullable<ReturnType<typeof useQBOMigrationWizardModel>>;

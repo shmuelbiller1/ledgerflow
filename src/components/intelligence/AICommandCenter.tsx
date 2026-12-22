@@ -1,3 +1,4 @@
+import { amountFilterValueFromMinorUnits } from '../../lib/TransactionQueryEngine';
 import { useDialog } from '../../hooks/useDialog';
 import type { FilterCriteria } from '../../types';
 import React, { useState, useRef, useEffect } from 'react';
@@ -64,8 +65,8 @@ export default function AICommandCenter({ isOpen, onClose, onFilter, businessCon
       const filter: FilterCriteria & { isAuditQuery?: boolean } = {};
       if (criteria.category) filter.category = criteria.category;
       if (criteria.project) filter.project = criteria.project;
-      if (criteria.minAmountCents !== undefined) filter.minAmount = criteria.minAmountCents / 100;
-      if (criteria.maxAmountCents !== undefined) filter.maxAmount = criteria.maxAmountCents / 100;
+      if (criteria.minAmountCents !== undefined) filter.minAmount = amountFilterValueFromMinorUnits(criteria.minAmountCents);
+      if (criteria.maxAmountCents !== undefined) filter.maxAmount = amountFilterValueFromMinorUnits(criteria.maxAmountCents);
       if (criteria.startDate) filter.startDate = criteria.startDate;
       if (criteria.endDate) filter.endDate = criteria.endDate;
       

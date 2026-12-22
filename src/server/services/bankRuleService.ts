@@ -38,6 +38,8 @@ export async function loadBankRuleInputs(db: Firestore, reader: Reader | null, w
   const customersSnap = await read('customers');
   const vendorsSnap = await read('vendors');
   const nodesSnap = await read('dimensionNodes');
+  const ref = db.collection('workspaces').doc(workspaceId);
+  const workspace = (reader ? await reader.get(ref) : await ref.get()).data() as { currency?: string; dimensionNodes?: DimensionNode[] } | undefined;
   const rules = rulesSnap.docs.map(d => ({ ...(d.data() as AutoRule), id: d.id })).filter(r => r.workspaceId === workspaceId);
   const accounts = accountsSnap.docs.map(d => ({ ...(d.data() as ChartAccount), id: d.id }));
   const contacts = [
@@ -51,12 +53,10 @@ export async function loadBankRuleInputs(db: Firestore, reader: Reader | null, w
   });
   if (nodes.length === 0) {
     // older workspaces keep their labels on the workspace record (as the browser and balanceService fall back to)
-    const ref = db.collection('workspaces').doc(workspaceId);
-    const wsSnap = reader ? await reader.get(ref) : await ref.get();
-    const legacy = (wsSnap.data() as { dimensionNodes?: DimensionNode[] } | undefined)?.dimensionNodes;
+    const legacy = workspace?.dimensionNodes;
     if (Array.isArray(legacy)) nodes = legacy;
   }
-  return { rules, context: { accounts, contacts, nodes } };
+  return { rules, context: { accounts, contacts, nodes, currency: workspace?.currency } };
 }
 
 interface LineLike { status?: string; matchedTransactionId?: string | null; description?: string; payee?: string; amountCents: number; date: string; ruleIdsApplied?: string[] }

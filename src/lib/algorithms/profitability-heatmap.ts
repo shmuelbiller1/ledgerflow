@@ -1,3 +1,4 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { lineAmount } from '../txFilters';
 
@@ -67,7 +68,7 @@ export const PROFITABILITY_HEATMAP_ALGO: AlgorithmDefinition = {
           chartData.push({
              Project: proj,
              MarginPct: Number.parseFloat((margin * 100).toFixed(1)),
-             NetProfit: net / 100
+             NetProfit: minorToMajor(net, ctx.reportingCurrency)
           });
        }
     });

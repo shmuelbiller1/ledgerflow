@@ -102,6 +102,23 @@ export function fromPlaywrightJson(report: unknown): RunResult[] {
   return results;
 }
 
+/**
+ * Put the shard reports of one workflow back into runs (`run-<r>-shard-<s>.json`). A missing shard is
+ * an error: its tests would read as interrupted in that run, or vanish if missing from all of them.
+ */
+export function runsFromShards(files: Array<{ name: string; report: unknown }>, runs: number, shards: number): RunResult[][] {
+  return Array.from({ length: runs }, (_, run) => Array.from({ length: shards }, (_, shard) => {
+    const name = `run-${run + 1}-shard-${shard + 1}.json`;
+    const file = files.find(f => f.name === name);
+    if (!file) throw new Error(`${name} is missing: run ${run + 1} wrote no report for shard ${shard + 1}`);
+    // a web server that never started writes a report with errors and no tests: that is not a pass
+    const errors = (file.report as { errors?: unknown[] } | null)?.errors;
+    const results = fromPlaywrightJson(file.report);
+    if (errors?.length || !results.length) throw new Error(`${name} ran no tests or reported an error: run ${run + 1}, shard ${shard + 1}`);
+    return results;
+  }).flat());
+}
+
 /** The report a person reads. */
 export function flakyReportText(report: FlakyReport): string {
   const lines: string[] = [];

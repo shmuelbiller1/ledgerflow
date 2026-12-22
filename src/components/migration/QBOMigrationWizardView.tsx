@@ -1,3 +1,4 @@
+import { csvMoneyIn } from '../../lib/csvExport';
 import { RowTable } from '../ui/RowTable';
 import { motion, AnimatePresence } from 'motion/react';
 import { FileUp, CheckCircle2, Download, Activity, RefreshCw, Loader2, Sparkles } from 'lucide-react';
@@ -5,7 +6,7 @@ import { formatCurrency } from '../../lib/utils';
 import type { QBOMigrationWizardModel } from './QBOMigrationWizard';
 
 import { BRAND_NAME } from '../../config/brand';
-export function QBOMigrationWizardView({ onClose, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext }: QBOMigrationWizardModel) {
+export function QBOMigrationWizardView({ bookCurrency, onClose, withOccurrenceKeys, overlayDialogProps, overlayTitleId, step, setStep, isProcessing, file, readError, isReading, parsedRows, accountMappings, setAccountMappings, accounts, getRootProps, getInputProps, isDragActive, handleLoadSampleQBO, metrics, handleNext }: QBOMigrationWizardModel) {
   return (
     <div {...overlayDialogProps} className="fixed inset-0 z-[600] flex items-center justify-center p-4">
       <motion.div 
@@ -141,8 +142,8 @@ columns={[
 { header: "Payee/Memo", headClassName: "p-2 font-semibold", className: "p-2 truncate max-w-[200px]", cell: ({ item: r }) => (r.payee || r.memo) },
 { header: "Source Account", headClassName: "p-2 font-semibold", className: "p-2 font-medium", cell: ({ item: r }) => (r.account) },
 { header: "Split", headClassName: "p-2 font-semibold", className: "p-2 text-[var(--muted)]", cell: ({ item: r }) => (r.split || '—') },
-{ header: "Debit ($)", headClassName: "p-2 font-semibold text-right", className: "p-2 text-right font-mono", cell: ({ item: r }) => (r.debitCents > 0 ? (r.debitCents / 100).toFixed(2) : '—') },
-{ header: "Credit ($)", headClassName: "p-2 font-semibold text-right", className: "p-2 text-right font-mono", cell: ({ item: r }) => (r.creditCents > 0 ? (r.creditCents / 100).toFixed(2) : '—') }
+{ header: "Debit", headClassName: "p-2 font-semibold text-right", className: "p-2 text-right font-mono", cell: ({ item: r }) => (r.debitCents > 0 ? csvMoneyIn(bookCurrency)(r.debitCents) : '—') },
+{ header: "Credit", headClassName: "p-2 font-semibold text-right", className: "p-2 text-right font-mono", cell: ({ item: r }) => (r.creditCents > 0 ? csvMoneyIn(bookCurrency)(r.creditCents) : '—') }
 ]}
 />
                     </div>
@@ -230,19 +231,19 @@ columns={[
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
                     <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Total Debits</div>
                     <div className="text-lg font-mono font-bold text-[var(--text)] tabular-nums">
-                      {formatCurrency(metrics.totalDebitCents)}
+                      {formatCurrency(metrics.totalDebitCents, bookCurrency)}
                     </div>
                   </div>
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
                     <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Total Credits</div>
                     <div className="text-lg font-mono font-bold text-[var(--text)] tabular-nums">
-                      {formatCurrency(metrics.totalCreditCents)}
+                      {formatCurrency(metrics.totalCreditCents, bookCurrency)}
                     </div>
                   </div>
                   <div className="p-4 bg-[var(--panel)] rounded-xl border border-[var(--line)]">
                     <div className="text-xs text-[var(--muted)] font-bold uppercase tracking-wider mb-1">Trial Balance Net</div>
                     <div className={`text-lg font-mono font-bold ${metrics.isBalanced ? 'text-[var(--pos)]' : 'text-[var(--warn)]'} tabular-nums`}>
-                      {formatCurrency(metrics.netCents)}
+                      {formatCurrency(metrics.netCents, bookCurrency)}
                     </div>
                   </div>
                 </div>

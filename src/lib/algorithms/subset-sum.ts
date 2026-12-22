@@ -1,3 +1,5 @@
+import { formatCurrency } from '../moneyFormat';
+import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition } from './types';
 import { isPostable, lineAmount } from '../txFilters';
 import { seedPRNG } from '../algorithms';
@@ -103,14 +105,14 @@ export const SUBSET_SUM_RECONCILIATION: AlgorithmDefinition = {
       metrics: [
         { label: 'Execution Time', value: `${ms.toFixed(2)} ms` },
         { label: 'Candidates Checked', value: candidates.length },
-        { label: 'Target Deposit', value: `${(demoTarget/100).toFixed(2)}` },
+        { label: 'Target Deposit', value: formatCurrency(demoTarget, ctx.reportingCurrency) },
         { label: 'Match Found', value: result ? 'Yes' : 'No', color: result ? 'text-emerald-400' : 'text-red-400' }
       ],
       charts: [
          {
              data: candidates.map(c => ({
                  name: c.id, 
-                 amount: c.amountCents / 100, 
+                 amount: minorToMajor(c.amountCents, ctx.reportingCurrency), 
                  isMatch: result?.some(r => r.id === c.id) ? 1 : 0 
              })),
              config: {
@@ -120,8 +122,8 @@ export const SUBSET_SUM_RECONCILIATION: AlgorithmDefinition = {
          }
       ],
       insights: [
-        result ? `Successfully found ${result.length} invoices summing to ${(foundSubsetSum/100).toFixed(2)}.` : 'No valid subset found.',
-        result ? `Inferred processor fee: ${(inferredFee/100).toFixed(2)}.` : 'NP-hard problem pruned efficiently.',
+        result ? `Successfully found ${result.length} invoices summing to ${formatCurrency(foundSubsetSum, ctx.reportingCurrency)}.` : 'No valid subset found.',
+        result ? `Inferred processor fee: ${formatCurrency(inferredFee, ctx.reportingCurrency)}.` : 'NP-hard problem pruned efficiently.',
         isSynthetic 
           ? 'Notice: Synthesized candidate set using deterministic seeded PRNG (not enough postable transactions to reconcile).'
           : 'Reconciliation candidates derived directly from live postable transactions.',

@@ -1,3 +1,4 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import type { AlgoResultRow } from './types';
 import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
 import { AlgorithmDefinition, AlgoResult } from './types';
@@ -12,7 +13,7 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
   tags: ['Valuation', 'NPV', 'IRR', 'WACC', 'Payback'],
   description: 'Computes Weighted Average Cost of Capital (WACC) and evaluates project viability using NPV, IRR, Profitability Index, and Discounted Payback Period.',
   inputs: [
-    { key: 'initialInvestment', label: 'Initial Outlay ($)', min: 0, max: 10000000, step: 5000, defaultValue: 0 },
+    { key: 'initialInvestment', label: 'Initial Outlay', min: 0, max: 10000000, step: 5000, defaultValue: 0 },
     { key: 'costOfEquityPct', label: 'Cost of Equity (%)', min: 1, max: 30, step: 0.5, defaultValue: 10 },
     { key: 'costOfDebtPct', label: 'Cost of Debt (%)', min: 1, max: 20, step: 0.5, defaultValue: 5 },
     { key: 'taxRatePct', label: 'Corporate Tax Rate (%)', min: 0, max: 50, step: 1, defaultValue: 21 },
@@ -63,7 +64,7 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
         });
       }
 
-      yearlyFlows[year] += (netImpact / 100);
+      yearlyFlows[year] += minorToMajor(netImpact, ctx.reportingCurrency);
     });
     
     const sortedYears = Object.keys(yearlyFlows).sort(byCodeUnit);
@@ -81,7 +82,7 @@ export const CAPITAL_BUDGETING_ALGO: AlgorithmDefinition = {
         metrics: [
           { label: 'WACC (Hurdle Rate)', value: `${waccPct}%`, color: 'blue' },
           { label: 'Internal Rate of Return (IRR)', value: 'N/A', color: 'gray' },
-          { label: 'Net Present Value', value: '$0', color: 'gray' },
+          { label: 'Net Present Value', value: formatCurrency(0, ctx.reportingCurrency), color: 'gray' },
           { label: 'Profitability Index', value: '0.00', color: 'gray' },
           { label: 'Discounted Payback', value: 'N/A', color: 'gray' }
         ],

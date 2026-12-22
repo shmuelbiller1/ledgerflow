@@ -30,6 +30,7 @@ export interface UsNexusRow {
 }
 
 const CHECKED = '2026-10-11';
+// currency-fixed: USD (US state sales-tax thresholds)
 const usd = (dollars: number) => dollars * 100;
 const dor = (host: string) => `https://${host}/`;
 /** A row for a state that uses the common $100,000 test with no transaction count. */

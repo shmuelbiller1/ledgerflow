@@ -1,3 +1,4 @@
+import { amountFilterValueFromMinorUnits } from '../lib/TransactionQueryEngine';
 import type { FilterCriteria } from '../types';
 import { useState } from 'react';
 import { useAuthStore } from '../stores/useAuthStore';
@@ -101,8 +102,8 @@ export function useAIActions() {
       if (result?.project) filter.project = result.project;
       
       // Handle Amount (Algorithmic or Rule)
-      if (result?.minAmountCents !== undefined) filter.minAmount = result.minAmountCents / 100;
-      if (result?.maxAmountCents !== undefined) filter.maxAmount = result.maxAmountCents / 100;
+      if (result?.minAmountCents !== undefined) filter.minAmount = amountFilterValueFromMinorUnits(result.minAmountCents);
+      if (result?.maxAmountCents !== undefined) filter.maxAmount = amountFilterValueFromMinorUnits(result.maxAmountCents);
       
       // Handle Temporal
       if (result?.startDate) filter.startDate = result.startDate;

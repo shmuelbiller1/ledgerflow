@@ -31,6 +31,7 @@ export const US_W2_REVIEW_YEARS = [
 export function exactW2Cents(input: string | undefined): number | undefined {
   if (input === undefined || !/^(0|[1-9]\d{0,11})(\.\d{1,2})?$/.test(input.trim())) return undefined;
   const [whole, fractional = ''] = input.trim().split('.');
+  // currency-fixed: USD (IRS form W-2)
   const cents = Number(whole) * 100 + Number(fractional.padEnd(2, '0'));
   return Number.isSafeInteger(cents) ? cents : undefined;
 }

@@ -27,6 +27,7 @@
  * listed in docs/XERO_DOCUMENTS_IMPORT.md, or entered by hand. It is not a claim that every Xero CSV
  * variant is supported.
  */
+import { csvMoneyIn } from './csvExport';
 import { parseCsv } from './csv';
 import { bankStatementDate } from './bankStatementDate';
 import { currencyDigits } from './currencyMinorUnits';
@@ -400,7 +401,7 @@ export function readXeroDocumentsCsv(content: string, options: XeroDocumentImpor
     if (distinct.size === 1) {
       // Every row repeats one figure: that is the document total, including a one-row document.
       if (cents[0] !== doc.totalCents) {
-        problem = `the export's total is ${(cents[0] / 100).toFixed(2)} but its lines add up to ${(doc.totalCents / 100).toFixed(2)}`;
+        problem = `the export's total is ${csvMoneyIn(workspaceCurrency)(cents[0])} but its lines add up to ${csvMoneyIn(workspaceCurrency)(doc.totalCents)}`;
       }
     } else if (distinct.size === cents.length) {
       const expected = doc.lines.map(line => line.netCents + line.taxAmountCents);

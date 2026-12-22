@@ -4,15 +4,15 @@
     "screens": 202
   },
   "no-currency": {
-    "owner": 4,
-    "screens": 278
+    "owner": 3,
+    "screens": 257
   },
   "fixed-hundred": {
-    "owner": 83,
-    "screens": 64
+    "owner": 27,
+    "screens": 36
   },
   "to-fixed-2": {
-    "owner": 43,
-    "screens": 17
+    "owner": 11,
+    "screens": 6
   }
 }

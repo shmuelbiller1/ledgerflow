@@ -1,3 +1,4 @@
+import { formatCurrency } from '../moneyFormat';
 import { AlgorithmDefinition } from './types';
 import { Transaction } from '../../types';
 import { canonicalJson, sha256Hex } from '../auditHashChain';
@@ -48,7 +49,7 @@ export function computeSharedTransactionIdentity(transactions: readonly Transact
 
   return {
     totalSharedCount: sharedPairs.length,
-    eliminatedAmountUSD: eliminatedCents / 100,
+    eliminatedCents,
     pairs: sharedPairs,
     reconciliationDiscrepancies: 0 // Eliminated by identity!
   };
@@ -70,7 +71,7 @@ export const SHARED_TRANSACTION_IDENTITY_ALGO: AlgorithmDefinition = {
       metrics: [
         { label: 'Reconciliation Discrepancies', value: '0 (Eliminated by Identity)' },
         { label: 'Shared Single-Object Records', value: `${res.totalSharedCount}` },
-        { label: 'Inter-Entity Value Eliminated', value: `$${res.eliminatedAmountUSD.toLocaleString()}` },
+        { label: 'Inter-Entity Value Eliminated', value: formatCurrency(res.eliminatedCents, ctx.reportingCurrency) },
         { label: 'Network Verification Latency', value: `${ms.toFixed(2)} ms` }
       ],
       charts: [
