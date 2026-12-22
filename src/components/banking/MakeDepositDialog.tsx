@@ -8,16 +8,18 @@ import { useAuthStore } from '../../stores/useAuthStore';
 import { getIdToken } from '../../firebase';
 import { isUndepositedFundsAccount, resolveAccountRole } from '../../lib/accountUtils';
 import { formatCurrency, getLocalDateISO } from '../../lib/utils';
+import { convertMinorUnits, openBooksCurrency } from '../../lib/currencyMinorUnits';
 import { useLedgerCollections } from '../../hooks/useLedgerCollections';
 import { useDialog, useGuardedClose } from '../../hooks/useDialog';
 
-type WaitingPayment = { id: string; number?: string; contactName?: string; date?: string; amountCents: number; holdingId: string };
+type WaitingPayment = { id: string; number?: string; contactName?: string; date?: string; amountCents: number; currency: string; inBooks: number; holdingId: string };
 
 /** Take payments waiting in Undeposited Funds to the bank as one deposit (matches the bank's single line). */
 export default function MakeDepositDialog({ onClose }: { onClose: () => void }) {
   const workspaceId = useAuthStore(s => s.currentWorkspaceId);
   const payments = useLedgerStore(s => s.payments);
   const accounts = useLedgerStore(s => s.accounts);
+  const bookCurrency = useLedgerStore(s => s.baseCurrency) || openBooksCurrency();
   useLedgerCollections('payments');
   const [initialDate] = useState(getLocalDateISO);
   const [bankAccountId, setBankAccountId] = useState('');
@@ -36,9 +38,13 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
     const raw = p as typeof p & { depositTransactionId?: string; cashAccountId?: string; entityName?: string };
     const holdingId = raw.depositAccountId || raw.cashAccountId || '';
     if (!holdingIds.has(holdingId) || raw.depositTransactionId || p.status === 'void' || p.direction === 'made') return [];
-    return [{ id: p.id, number: p.number, contactName: p.contactName || raw.entityName, date: p.date, amountCents: p.amountCents, holdingId } as WaitingPayment];
-  }), [payments, holdingIds]);
-  const total = waiting.filter(p => chosen.has(p.id)).reduce((sum, p) => sum + p.amountCents, 0);
+    // a foreign receipt is shown in its own currency; the total is in the books' currency, at the day's rate it came in at
+    const currency = p.currency || bookCurrency;
+    const rate = (p as { paymentExchangeRate?: number }).paymentExchangeRate || p.exchangeRate || 1;
+    const inBooks = currency === bookCurrency ? p.amountCents : convertMinorUnits(p.amountCents, rate, currency, bookCurrency);
+    return [{ id: p.id, number: p.number, contactName: p.contactName || raw.entityName, date: p.date, amountCents: p.amountCents, currency, inBooks, holdingId } as WaitingPayment];
+  }), [payments, holdingIds, bookCurrency]);
+  const total = waiting.filter(p => chosen.has(p.id)).reduce((sum, p) => sum + p.inBooks, 0);
 
   const toggle = (id: string) => setChosen(prev => {
     const next = new Set(prev);
@@ -53,13 +59,14 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
     setBusy(true);
     try {
       const token = await getIdToken().catch(() => null);
-      await runCommand({
+      const answer = await runCommand<{ data?: { totalCents?: number } } | null>({
         path: '/api/v1/payments/deposits',
         method: 'POST',
         token,
         body: { workspaceId, bankAccountId, date, paymentIds: [...chosen] },
       });
-      toast.success(`Deposit of ${formatCurrency(total)} recorded`);
+      // the server's figure: it moves exactly what each payment put into the holding account
+      toast.success(`Deposit of ${formatCurrency(answer?.data?.totalCents ?? total, bookCurrency)} recorded`);
       onClose();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : String(err));
@@ -86,7 +93,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
                 <div key={p.id} className="flex items-center gap-2 text-sm">
                   <input id={`dep-${p.id}`} type="checkbox" checked={chosen.has(p.id)} onChange={() => toggle(p.id)} />
                   <label htmlFor={`dep-${p.id}`} className="flex-1 truncate">{p.date} · {p.contactName || p.number || p.id}</label>
-                  <span className="font-mono">{formatCurrency(p.amountCents)}</span>
+                  <span className="font-mono">{formatCurrency(p.amountCents, p.currency)}</span>
                 </div>
               ))}
             </fieldset>
@@ -103,7 +110,7 @@ export default function MakeDepositDialog({ onClose }: { onClose: () => void }) 
                 <input id="deposit-date" type="date" value={date} onChange={e => setDate(e.target.value)} className="input-field w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 text-sm" />
               </div>
             </div>
-            <p className="text-sm font-bold">{bankText('deposit.total', 'Deposit total:')} <span className="font-mono">{formatCurrency(total)}</span></p>
+            <p className="text-sm font-bold">{bankText('deposit.total', 'Deposit total:')} <span className="font-mono">{formatCurrency(total, bookCurrency)}</span></p>
           </>
         )}
         <div className="flex justify-end gap-2">
