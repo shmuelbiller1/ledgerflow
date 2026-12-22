@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-22 · Rows scanned: 2728 · Open: 501 (source-stated P0–P2: 56, unrated: 389, backlog P3: 56) · Decided: 1 · Done: 731 · Duplicates merged: 402
+Generated: 2026-12-22 · Rows scanned: 2728 · Open: 500 (source-stated P0–P2: 56, unrated: 388, backlog P3: 56) · Decided: 1 · Done: 732 · Duplicates merged: 402
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-22 · Rows scanned: 2728 · Open: 501 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 236 | listed and unticked in the source file |
+| Still open in its source | 235 | listed and unticked in the source file |
 | In progress | 133 | started, not finished ([~]) |
 | Waiting for an owner | 19 | questions/decisions that need the owner first |
 | Needs re-verification | 44 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 69 | parked on purpose ([P]) |
-| **Total open** | **501** | sum of the rows above |
+| **Total open** | **500** | sum of the rows above |
 
-Severity coverage of those 501: **389 carry no severity** (no source states a grade — the check pass assigns it), 56 are source-graded P0–P2, 56 are P3 backlog.
+Severity coverage of those 500: **388 carry no severity** (no source states a grade — the check pass assigns it), 56 are source-graded P0–P2, 56 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 37 of 37 open rows that cite code have been read (on 2026-12-14): 9 still open in the code, 5 fixed in code (close candidates), 23 unclear; 0 cited rows not yet read. The other 464 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 37 of 37 open rows that cite code have been read (on 2026-12-14): 9 still open in the code, 5 fixed in code (close candidates), 23 unclear; 0 cited rows not yet read. The other 463 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 9 code-verified-still-open rows are, judged from the code: 5 none · 4 P3.
 
@@ -56,11 +56,11 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 8 |
 | P2 | 46 |
 | P3 | 56 |
-| unrated | 389 |
+| unrated | 388 |
 
 | Owner | Open |
 |---|---|
-| unassigned | 174 |
+| unassigned | 173 |
 | AI #1 | 145 |
 | AI #3 | 78 |
 | AI #4 | 58 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 133 |
 | needs-owner | 19 |
 | needs-verification | 44 |
-| open | 236 |
+| open | 235 |
 | parked | 69 |
 
 ## Code check — 37 open rows read against the code (9 still open · 5 fixed · 23 unclear)
@@ -183,7 +183,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (389): the source states no severity — assign it in the check pass
+## Open — unrated (388): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -244,7 +244,6 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-3241 | unrated | unassigned | in-progress | B15 Extend verified editors to invoice, expense, journal and matching workflows. Provide a safe fallback for unsupported commands. — partly done in #1476 (c404c49). Left: matching workflows, and a clear fallback for comm | GitHub #1470 (B15) | no code cited | GitHub #1470:0 · source ID B15 · #1476 |
 | OPEN-3242 | unrated | unassigned | in-progress | C01 Extract typed readers from Express dispatch with amount, evidence, refusal and policy parity. — partly done in #1500 (6e9c530): one service runs all 15 read tools with the same limits. Left: reports and balances stil | GitHub #1470 (C01) | no code cited | GitHub #1470:0 · source ID C01 · #1500 |
 | OPEN-3243 | unrated | unassigned | in-progress | C02 Derive allowed operations from current command definitions, runtime role, grant, policy, plan and sandbox admission. Recheck every call. — partly done in #1500 (6e9c530): operations come from the command definitions, | GitHub #1470 (C02) | no code cited | GitHub #1470:0 · source ID C02 · #1500 |
-| OPEN-3246 | unrated | unassigned | open | C05 Complete the #1029 field review across results, previews, documents, free text, filters, errors, links and caches using synthetic fixtures. | GitHub #1470 (C05) | no code cited | GitHub #1470:0 · source ID C05 · #1029 |
 | OPEN-3249 | unrated | unassigned | open | D01 Distinguish Vault evidence, sandbox proposals, live draft records, posted bills, payments and delivery effects. | GitHub #1470 (D01) | no code cited | GitHub #1470:0 · source ID D01 |
 | OPEN-3250 | unrated | unassigned | in-progress | D02 Introduce versioned source identity and provenance across Gmail, direct uploads and outside assistants. Support multiple documents per bill and multiple bills per document. — partly done in #1504 (5301a6e07): Gmail V | GitHub #1470 (D02) | no code cited | GitHub #1470:0 · source ID D02 · #1504 |
 | OPEN-3251 | unrated | unassigned | in-progress | D03 Detect exact duplicates, probable matches, corrected documents and existing records. Keep similar bills on different dimension values distinct. — partly done in #1504 (5301a6e07): the same file, a changed file and an | GitHub #1470 (D03) | no code cited | GitHub #1470:0 · source ID D03 · #1504 |
@@ -1396,7 +1395,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (731) — kept for audit, not counted as open
+## Done (732) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1600,7 +1599,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-255 | P2 | AI #4 | swallowing-action src/components/ledger/StatementImporter.tsx:320 — saveColumnLayout | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). StatementImporter.tsx:~338 is a best-effort preference; no money effect |
 | OPEN-256 | P2 | AI #4 | swallowing-action src/components/ledger/StatementImporter.tsx:340 — handleParse | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). StatementImporter.tsx shows "The statement could not be read" toast |
 | OPEN-257 | P2 | AI #4 | swallowing-action src/components/ledger/useReconciliationModel.ts:247 — handleAutoReconcile | docs/BUG_PATTERNS.md | Ticked 16 Dec after AI #1 code check on main 07a54e6f6: not a bug (scanner false alarm). useReconciliationModel.ts shows "Could not finish automatic matching" toast · code check FAILED: src/components/ledger/useReconciliationModel.ts:247 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) |
-| … | | | 531 more done rows (see `--json`) | | |
+| … | | | 532 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -2709,7 +2708,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | Source file | Open rows |
 |---|---|
 | docs/TRACKER.md | 144 |
-| GitHub #1470 | 50 |
+| GitHub #1470 | 49 |
 | docs/coordination/AI-3.md | 45 |
 | GitHub #1333 | 41 |
 | docs/TODO_2.md | 33 |
@@ -2742,4 +2741,4 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/coordination/AI-9.md | 1 |
 
 Frozen audit history: every `.md` under `audit/` (recursively) — checkbox rows and status tables — is its own section at the bottom. It is pinned to old code, never counted as live open, and each row keeps the audit's own wording in its evidence.
-GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T13:54:26.779Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
+GitHub audit issues are cached in `docs/open-registry-github.json` - cache generated: 2026-12-22T14:42:16.017Z ; refresh: `node scripts/open-registry.mjs --refresh-gh`).
