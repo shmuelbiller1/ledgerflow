@@ -13,7 +13,7 @@ import { areaMap } from './fromJson';
  * copy belongs there rather than in the table the sign-in screen needs in the first download. The
  * English column is the only copy of these sentences: the screens no longer repeat them.
  */
-const SCREEN_STRINGS = areaMap(overview, enOverview, heOverview) as const;
+const SCREEN_STRINGS = areaMap(overview, enOverview, heOverview);
 
 export type OverviewStringKey = keyof typeof SCREEN_STRINGS;
 

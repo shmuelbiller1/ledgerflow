@@ -14,7 +14,7 @@ import { areaMap } from './fromJson';
  * shared table put it in the first download for every visitor and took the entry bundle past its
  * size budget.
  */
-const SETUP_STRINGS = areaMap(setup, enSetup, heSetup) as const;
+const SETUP_STRINGS = areaMap(setup, enSetup, heSetup);
 
 export type SetupStringKey = keyof typeof SETUP_STRINGS;
 

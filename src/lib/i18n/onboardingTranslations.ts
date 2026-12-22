@@ -23,7 +23,7 @@ import { areaMap } from './fromJson';
 export type OnboardingStringEntry = StringEntry;
 export { EXAMPLE_EMAIL, fillOnboarding, translationGaps };
 
-const STRINGS = areaMap(onboarding, enOnboarding, heOnboarding) as const;
+const STRINGS = areaMap(onboarding, enOnboarding, heOnboarding);
 
 export type OnboardingStringKey = keyof typeof STRINGS;
 
