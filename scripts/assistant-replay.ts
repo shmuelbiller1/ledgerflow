@@ -143,7 +143,8 @@ export const CURRENT: ReplayMode = { label: 'after Parts 4–6', areaTools: true
 export async function replay(mode: ReplayMode, opts: { client: ModelClient; model: string; systemPrompt: string }) {
   const commands = ownerCommands();
   const fixed = offeredTools();
-  const cache = mode.cache ? memoryToolCache({ workspaceId: 'replay-test-books', sandboxId: 'replay' }) : undefined;
+  const cache = mode.cache ? memoryToolCache({ workspaceId: 'replay-test-books', sandboxId: 'replay',
+    client: 'assistant-replay', principalId: 'replay-owner', effectivePolicy: 'owner', sourceScope: 'books', worldScope: 'replay' }) : undefined;
   const models = assistantModels();
   const rows: Array<{ kind: string; pass: number; metric: AssistantTurnMetric; offeredBytes: number; tier?: string; reason?: string }> = [];
   for (let pass = 1; pass <= mode.passes; pass++) {
