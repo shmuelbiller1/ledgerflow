@@ -21,7 +21,7 @@ Last updated: 2026-12-22 (every section compared with the code, the merged PRs a
 session, so it is **not applied**. It adds one new private table, changes no existing data and is safe to run twice.
 Until then, freezing and approving a large run does not work. Everything else is unaffected.
 
-- [ ] Apply it to the live database (`review_manifests`).
+- [x] Applied to the live database on 22 Dec (`review_manifests`).
 
 ## 22 Dec — four bugs from #1513: you chose the suggestions
 
