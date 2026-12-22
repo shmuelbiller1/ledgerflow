@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { canonicalDataFingerprint, compareStorageLists, createDatabaseDump, postgresEnvironment, queryJson, rcloneEnvironment, safeStoragePath, storageSize, validateAgeRecipient, verifyDumpList, writeDatabaseDataSql } from '../../scripts/drive-backup';
 import { startSnapshot } from '../../scripts/drive-backup-snapshot';
 import { validateRestoreAdminUrl, validateTargetStorageUrl } from '../../scripts/drive-restore';
-import { pruneRetention } from '../../scripts/drive-backup-drive';
+import { pruneRetention, rcloneToken } from '../../scripts/drive-backup-drive';
 import { resolveExecutable, runCommand, withSafeToolPath } from '../../scripts/drive-backup-utils';
 import { backupPeriod, completeName, computeReceipt, createBackupId, payloadName, sha256Hex } from '../../scripts/drive-backup-format';
 
@@ -508,6 +508,40 @@ test('recipient and Drive configuration checks fail closed without forwarding se
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test('Drive secrets given as client id, secret and OAuth Playground token become a usable [gdrive] remote', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'ledgerflow-rclone-secrets-'));
+  try {
+    // the shape Google's OAuth Playground answers with: expires_in, no expiry
+    const playground = JSON.stringify({
+      access_token: 'test-access', scope: 'https://www.googleapis.com/auth/drive.file',
+      token_type: 'Bearer', expires_in: 3599, refresh_token: 'test-refresh',
+    }, null, 2);
+    const configPath = join(directory, 'generated.conf');
+    const result = await rcloneEnvironment({
+      PATH: process.env.PATH,
+      RCLONE_DRIVE_CLIENT_ID: 'test-client',
+      RCLONE_DRIVE_CLIENT_SECRET: 'test-secret',
+      RCLONE_DRIVE_TOKEN: playground,
+    }, configPath);
+    assert.equal(result.remote, 'gdrive:LedgerFlow backups');
+    const config = await readFile(configPath, 'utf8');
+    assert.match(config, /^\[gdrive\]\ntype = drive\nclient_id = test-client\nclient_secret = test-secret\nscope = drive.file\ntoken = \{.*\}\nuse_trash = false\n$/);
+    const token = JSON.parse(/^token = (.*)$/m.exec(config)![1]) as Record<string, unknown>;
+    assert.equal(token.refresh_token, 'test-refresh');
+    assert.equal(token.expiry, '1970-01-01T00:00:00Z', 'an already-expired access token makes rclone renew it from the refresh token');
+    assert.equal(token.expires_in, undefined);
+    assert.equal(result.env.RCLONE_DRIVE_TOKEN, undefined);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('a token that already has an expiry keeps it; text that is not JSON is left for validation to refuse', () => {
+  const kept = JSON.parse(rcloneToken(JSON.stringify({ refresh_token: 'r', scope: 'drive.file', expiry: '2030-01-01T00:00:00Z' }))) as Record<string, unknown>;
+  assert.equal(kept.expiry, '2030-01-01T00:00:00Z');
+  assert.equal(rcloneToken('not json'), 'not json');
 });
 
 test('Storage paths reject traversal and unsafe bucket or object names', () => {
