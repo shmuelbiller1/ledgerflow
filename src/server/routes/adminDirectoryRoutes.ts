@@ -323,7 +323,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       if (!preview.ok) {
         return sendError(res, preview.blockingReason || 'This grant would change nothing; the preview refused it.', 400);
       }
-      if (!grantPreviewTokenMatches(previewInput, true, body.previewId, previewNow.toISOString().slice(0, 7))) {
+      if (!grantPreviewTokenMatches(previewInput, true, body.previewId, previewNow.toISOString().slice(0, 7), preview)) {
         return sendError(res, 'The grant preview does not match this request. Preview the grant effect again before creating it.', 409);
       }
 

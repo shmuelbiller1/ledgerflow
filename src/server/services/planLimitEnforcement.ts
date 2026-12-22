@@ -7,6 +7,7 @@
  * Refusals are HTTP 402 with a stable code and a plain-language reason the caller can act on.
  * No new limit, price or charge is invented here.
  */
+import { createHash } from 'node:crypto';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
 import { resolveEffectiveEntitlement } from '../../lib/entitlements';
 import { planFor, type PlanLimits } from '../../lib/plans';
@@ -212,12 +213,59 @@ function isOnlinePayment(data: WsData): boolean {
   return typeof metadata?.stripeSessionId === 'string' && metadata.stripeSessionId.length > 0;
 }
 
-/** This UTC month's online invoice and vendor payout volume. */
-export async function monthlyPaymentVolumeCents(db: Firestore, workspaceId: string, now = new Date()): Promise<number> {
-  const month = now.toISOString().slice(0, 7);
-  const snap = await db.collection('payments').where('workspaceId', '==', workspaceId).get();
+/** Durable holds on the shared monthly payment-volume allowance (checkout and vendor payouts). */
+export const PAYMENT_VOLUME_RESERVATION_COLLECTION = 'paymentVolumeReservations';
+
+/** A checkout or payout reservation held before the payment row exists. */
+export interface PaymentVolumeReservation {
+  id: string;
+  workspaceId: string;
+  month: string;
+  key: string;
+  kind: 'checkout' | 'payout';
+  amountCents: number;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface PaymentVolumeReservationItem {
+  key: string;
+  amountCents: number;
+}
+
+export interface ReservePaymentVolumeOptions {
+  now?: Date;
+  /** Accounting month (YYYY-MM) the payment will be recorded in; defaults to the UTC month of now. */
+  month?: string;
+  kind?: 'checkout' | 'payout';
+  /** How long the hold stays active if the operation never settles. */
+  ttlMs?: number;
+}
+
+/** Deterministic reservation document id for one workspace operation key. */
+export function paymentVolumeReservationId(workspaceId: string, key: string): string {
+  const hash = createHash('sha256').update(`${workspaceId}\u0000${key}`).digest('hex').slice(0, 32);
+  return `pvr_${hash}`;
+}
+
+type VolumeSnapshot = { docs: Array<{ id: string; data: () => Record<string, unknown> | undefined }> };
+type VolumeReader = (query: unknown) => Promise<VolumeSnapshot>;
+
+/** Monthly online volume = counted payments plus active reservations not yet represented by a payment. */
+async function readMonthlyPaymentVolume(
+  db: Firestore,
+  workspaceId: string,
+  now: Date,
+  month: string,
+  read: VolumeReader,
+): Promise<number> {
+  const [paymentSnap, reservationSnap] = await Promise.all([
+    read(db.collection('payments').where('workspaceId', '==', workspaceId)),
+    read(db.collection(PAYMENT_VOLUME_RESERVATION_COLLECTION).where('workspaceId', '==', workspaceId)),
+  ]);
   let total = 0;
-  for (const doc of snap.docs) {
+  const countedReservationIds = new Set<string>();
+  for (const doc of paymentSnap.docs) {
     const data = doc.data() as WsData;
     const status = String(data.status ?? 'completed');
     if (status === 'void' || status === 'failed') continue;
@@ -226,14 +274,48 @@ export async function monthlyPaymentVolumeCents(db: Firestore, workspaceId: stri
     if (!isOnlinePayment(data)) continue;
     const amount = Number(data.amountCents);
     if (Number.isFinite(amount)) total += amount;
+    if (typeof data.volumeReservationId === 'string' && data.volumeReservationId) {
+      countedReservationIds.add(data.volumeReservationId);
+    }
+  }
+  const nowMs = now.getTime();
+  for (const doc of reservationSnap.docs) {
+    const data = doc.data() as WsData;
+    if (String(data.month ?? '') !== month) continue;
+    const expires = typeof data.expiresAt === 'string' ? Date.parse(data.expiresAt) : Number.NaN;
+    if (!Number.isFinite(expires) || expires <= nowMs) continue;
+    const id = String(data.id || doc.id);
+    if (countedReservationIds.has(id)) continue;
+    const amount = Number(data.amountCents);
+    if (Number.isFinite(amount) && amount > 0) total += amount;
   }
   return total;
+}
+
+/** This accounting month's online invoice and vendor payout volume, including active reservations. */
+export async function monthlyPaymentVolumeCents(
+  db: Firestore,
+  workspaceId: string,
+  now = new Date(),
+  month = now.toISOString().slice(0, 7),
+): Promise<number> {
+  return readMonthlyPaymentVolume(db, workspaceId, now, month, async query => (query as { get(): Promise<VolumeSnapshot> }).get());
 }
 
 function moneyText(cents: number, currency: unknown): string {
   const code = typeof currency === 'string' && /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : '';
   if (!code) return `${cents} minor units`;
   return `${minorToMajor(cents, code).toFixed(currencyDigits(code))} ${code}`;
+}
+
+function paymentVolumeLimitError(projected: number, cap: number, wsData: WsData, current: number): PlanLimitError {
+  return new PlanLimitError(
+    'PAYMENT_VOLUME_CAPACITY_EXCEEDED',
+    `Payment Required: Monthly payment volume limit reached (${moneyText(projected, wsData.currency)} would exceed the ${moneyText(cap, wsData.currency)} plan allowance). Upgrade the workspace plan in Settings → Billing & Plan to process more this month.`,
+    cap,
+    current,
+    'minorUnits',
+  );
 }
 
 /** Online invoice checkout and vendor payouts share this monthly plan-allowance gate. */
@@ -243,19 +325,131 @@ export async function assertPaymentVolumeCapacity(
   wsData: WsData,
   additionalCents: number,
   now = new Date(),
+  month = now.toISOString().slice(0, 7),
 ): Promise<void> {
   const resolved = await effectivePlanLimits(db, workspaceId, wsData, now);
   if (resolved.bypassed) return;
   const cap = Number(wsData.maxMonthlyPaymentVolumeCents) || resolved.limits.paymentVolumeCents;
-  const used = await monthlyPaymentVolumeCents(db, workspaceId, now);
+  const used = await monthlyPaymentVolumeCents(db, workspaceId, now, month);
   const projected = used + Math.max(0, additionalCents);
   if (projected > cap) {
-    throw new PlanLimitError(
-      'PAYMENT_VOLUME_CAPACITY_EXCEEDED',
-      `Payment Required: Monthly payment volume limit reached (${moneyText(projected, wsData.currency)} would exceed the ${moneyText(cap, wsData.currency)} plan allowance). Upgrade the workspace plan in Settings → Billing & Plan to process more this month.`,
-      cap,
-      used,
-      'minorUnits',
-    );
+    throw paymentVolumeLimitError(projected, cap, wsData, used);
+  }
+}
+
+/**
+ * Atomically reserve monthly payment-volume headroom for one or more operations. The read of the
+ * month's payments and active holds and the insert of the new holds run in one serializable
+ * transaction, so two checkouts, or a checkout and a payout, cannot both spend the last headroom.
+ * A repeated key with the same active amount is an idempotent replay and is not counted twice.
+ */
+export async function reservePaymentVolumeCapacity(
+  db: Firestore,
+  workspaceId: string,
+  wsData: WsData,
+  items: PaymentVolumeReservationItem[],
+  options: ReservePaymentVolumeOptions = {},
+): Promise<PaymentVolumeReservation[]> {
+  const now = options.now ?? new Date();
+  const month = options.month ?? now.toISOString().slice(0, 7);
+  const kind = options.kind ?? 'payout';
+  const ttlMs = options.ttlMs ?? (kind === 'checkout' ? 24 * 60 * 60 * 1000 : 30 * 60 * 1000);
+  const merged = new Map<string, number>();
+  for (const item of items) {
+    if (!item.key || !Number.isFinite(item.amountCents) || item.amountCents <= 0) continue;
+    merged.set(item.key, (merged.get(item.key) || 0) + item.amountCents);
+  }
+  if (merged.size === 0) return [];
+
+  return db.runTransaction(async tx => {
+    const resolved = await effectivePlanLimits(db, workspaceId, wsData, now, tx);
+    if (resolved.bypassed) return [];
+    const cap = Number(wsData.maxMonthlyPaymentVolumeCents) || resolved.limits.paymentVolumeCents;
+    const read: VolumeReader = query => tx.get(query as never) as unknown as Promise<VolumeSnapshot>;
+    const [paymentSnap, reservationSnap] = await Promise.all([
+      read(db.collection('payments').where('workspaceId', '==', workspaceId)),
+      read(db.collection(PAYMENT_VOLUME_RESERVATION_COLLECTION).where('workspaceId', '==', workspaceId)),
+    ]);
+    let used = 0;
+    const countedReservationIds = new Set<string>();
+    for (const doc of paymentSnap.docs) {
+      const data = doc.data() as WsData;
+      const status = String(data.status ?? 'completed');
+      if (status === 'void' || status === 'failed') continue;
+      const date = String(data.paymentDate ?? data.date ?? '');
+      if (date.slice(0, 7) !== month) continue;
+      if (!isOnlinePayment(data)) continue;
+      const amount = Number(data.amountCents);
+      if (Number.isFinite(amount)) used += amount;
+      if (typeof data.volumeReservationId === 'string' && data.volumeReservationId) {
+        countedReservationIds.add(data.volumeReservationId);
+      }
+    }
+    const nowMs = now.getTime();
+    const activeById = new Map<string, PaymentVolumeReservation>();
+    for (const doc of reservationSnap.docs) {
+      const data = doc.data() as WsData;
+      if (String(data.month ?? '') !== month) continue;
+      const expires = typeof data.expiresAt === 'string' ? Date.parse(data.expiresAt) : Number.NaN;
+      if (!Number.isFinite(expires) || expires <= nowMs) continue;
+      const id = String(data.id || doc.id);
+      if (countedReservationIds.has(id)) continue;
+      const amount = Number(data.amountCents);
+      if (!Number.isFinite(amount) || amount <= 0) continue;
+      used += amount;
+      activeById.set(String(data.key || ''), {
+        id,
+        workspaceId,
+        month,
+        key: String(data.key || ''),
+        kind: data.kind === 'checkout' ? 'checkout' : 'payout',
+        amountCents: amount,
+        expiresAt: String(data.expiresAt),
+        createdAt: String(data.createdAt || ''),
+      });
+    }
+
+    let projected = used;
+    const expiresAt = new Date(nowMs + ttlMs).toISOString();
+    const toWrite: PaymentVolumeReservation[] = [];
+    const result: PaymentVolumeReservation[] = [];
+    for (const [key, amountCents] of merged) {
+      const existing = activeById.get(key);
+      if (existing && existing.amountCents === amountCents) {
+        result.push(existing);
+        continue;
+      }
+      if (existing) projected -= existing.amountCents;
+      projected += amountCents;
+      const reservation: PaymentVolumeReservation = {
+        id: paymentVolumeReservationId(workspaceId, key),
+        workspaceId,
+        month,
+        key,
+        kind,
+        amountCents,
+        expiresAt,
+        createdAt: now.toISOString(),
+      };
+      toWrite.push(reservation);
+      result.push(reservation);
+    }
+    if (projected > cap) {
+      throw paymentVolumeLimitError(projected, cap, wsData, used);
+    }
+    for (const reservation of toWrite) {
+      tx.set(db.collection(PAYMENT_VOLUME_RESERVATION_COLLECTION).doc(reservation.id), { ...reservation });
+    }
+    return result;
+  });
+}
+
+/** Release a reservation (best effort; an unreleased hold still expires on its own). */
+export async function releasePaymentVolumeReservation(db: Firestore, reservationId: string | undefined): Promise<void> {
+  if (!reservationId || !/^pvr_[0-9a-f]{32}$/.test(reservationId)) return;
+  try {
+    await db.collection(PAYMENT_VOLUME_RESERVATION_COLLECTION).doc(reservationId).delete();
+  } catch {
+    // the hold expires on its own; a cleanup failure must not fail the payment answer
   }
 }

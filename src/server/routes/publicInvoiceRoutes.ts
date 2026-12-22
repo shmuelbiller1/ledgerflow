@@ -8,7 +8,13 @@ import { checkoutIdempotencyKey, checkoutParamsFingerprint, getStripe, isIdempot
 import { publicPortalRouter } from './customerPortalRoutes';
 import { publicEstimateRouter } from './estimateSignRoutes';
 import { recordInvoiceView } from '../services/invoiceViewService';
-import { assertPaymentVolumeCapacity, PlanLimitError } from '../services/planLimitEnforcement';
+import { formatTzDate } from '../../lib/calendarDate';
+import {
+  paymentVolumeReservationId,
+  PlanLimitError,
+  releasePaymentVolumeReservation,
+  reservePaymentVolumeCapacity,
+} from '../services/planLimitEnforcement';
 
 export const publicInvoiceRouter = express.Router();
 
@@ -171,20 +177,6 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
         code: 'ONLINE_PAYMENTS_NOT_SET_UP',
       });
     }
-    // CR6: the workspace plan's monthly payment-volume allowance is checked before a checkout is opened.
-    try {
-      await assertPaymentVolumeCapacity(db, invoice.workspaceId, wsData || {}, remainingBalance);
-    } catch (err) {
-      if (err instanceof PlanLimitError) {
-        // An invoice token scopes access to one invoice, not to workspace financial aggregates:
-        // keep usage amounts, projections and the cap on authenticated billing surfaces only.
-        return res.status(402).json({
-          error: 'Online payment is not available for this invoice right now.',
-          code: err.code,
-        });
-      }
-      throw err;
-    }
     const stripe = getStripe();
 
     // A Checkout session must offer exactly the rail used for its application-fee quote.
@@ -198,6 +190,28 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     }
     const paymentMethodTypes = [feeRail];
     const feeQuote = computePlatformFeeQuote(remainingBalance, String(wsData?.plan || 'free'), feeRail);
+
+    // CR6: reserve this checkout's amount against the shared monthly payment-volume allowance
+    // before opening it. The hold is keyed to the same idempotent checkout attempt, settles when
+    // the webhook records the payment, and expires if the session is never paid.
+    const reservationKey = `checkout:${doc.id}:${remainingBalance}:${feeRail}:${token.slice(-16)}`;
+    const reservationId = paymentVolumeReservationId(invoice.workspaceId, reservationKey);
+    const accountingMonth = formatTzDate(new Date(), typeof wsData?.timezone === 'string' ? wsData.timezone : 'UTC').slice(0, 7);
+    try {
+      await reservePaymentVolumeCapacity(db, invoice.workspaceId, wsData || {}, [
+        { key: reservationKey, amountCents: remainingBalance },
+      ], { month: accountingMonth, kind: 'checkout' });
+    } catch (err) {
+      if (err instanceof PlanLimitError) {
+        // An invoice token scopes access to one invoice, not to workspace financial aggregates:
+        // keep usage amounts, projections and the cap on authenticated billing surfaces only.
+        return res.status(402).json({
+          error: 'Online payment is not available for this invoice right now.',
+          code: err.code,
+        });
+      }
+      throw err;
+    }
 
     // INT-6: one key per invoice and amount still due — a double click gets the same session, not a second one
     const params = {
@@ -227,6 +241,7 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
         platformFeeBps: String(feeQuote.platformFeeBps),
         rail: feeRail,
         railSelectionVersion: '1',
+        volumeReservationId: reservationId,
       },
       // the money goes to the business's own Stripe account; the platform keeps only its fee
       payment_intent_data: {
@@ -236,7 +251,14 @@ publicInvoiceRouter.post('/:token/pay', async (req, res) => {
     } satisfies Parameters<typeof stripe.checkout.sessions.create>[0];
     // the same parameters get the same key; changed ones (another amount, a renamed invoice) a new one
     const idempotencyKey = checkoutIdempotencyKey(doc.id, remainingBalance, token.slice(-16), checkoutParamsFingerprint(params));
-    const session = await stripe.checkout.sessions.create(params, { idempotencyKey });
+    let session: { url?: string | null };
+    try {
+      session = await stripe.checkout.sessions.create(params, { idempotencyKey });
+    } catch (err) {
+      // Another request with the same key is already opening this session and holds the same hold.
+      if (!isIdempotencyInFlight(err)) await releasePaymentVolumeReservation(db, reservationId);
+      throw err;
+    }
 
     res.json({ url: session.url, feeQuote });
 

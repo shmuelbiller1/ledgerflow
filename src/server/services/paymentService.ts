@@ -84,6 +84,8 @@ interface PaymentAuthorization {
   writeAudit?: boolean;
   /** Server-only version of Stripe payout metadata, committed with the payment for safe retries. */
   payoutTransferMetadataVersion?: 1;
+  /** Server-only payment-volume hold to exclude from usage once this payment is counted. */
+  volumeReservationId?: string;
 }
 
 export async function createPaymentAtomic(rawDb: unknown, payload: CreatePaymentPayload, authorization?: PaymentAuthorization) {
@@ -377,6 +379,7 @@ export async function createPaymentInTransaction(rawDb: unknown, rawTx: unknown,
       ...(estimateId ? { estimateId } : {}),
       ...(paymentType ? { paymentType: { id: paymentType.id, name: paymentType.name } } : {}),
       ...(authorization?.payoutTransferMetadataVersion === 1 ? { payoutTransferMetadataVersion: 1 } : {}),
+      ...(authorization?.volumeReservationId ? { volumeReservationId: authorization.volumeReservationId } : {}),
       currency: paymentCurrency || baseCurrency,
       exchangeRate: paymentRate,
       status: 'posted',

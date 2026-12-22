@@ -65,8 +65,38 @@ export interface PreviewGrantResult {
   aiCredits: { grant: number; month: string; appliesTo: string };
 }
 
-/** Stable token over the canonical preview input, its outcome and UTC credit month, keyed by the server secret. */
-export function grantPreviewToken(input: PreviewGrantInput, ok: boolean, month = new Date().toISOString().slice(0, 7)): string {
+/** The displayed before/after effects an administrator confirms in the preview. */
+export type GrantPreviewEffects = Pick<
+  PreviewGrantResult,
+  'blockingReason' | 'coversFutureWorkspaces' | 'rejectedWorkspaceIds' | 'stillBilled' | 'workspaces' | 'aiCredits'
+>;
+
+function previewEffectsCanonical(effects: GrantPreviewEffects) {
+  return {
+    blockingReason: effects.blockingReason,
+    coversFutureWorkspaces: effects.coversFutureWorkspaces,
+    rejectedWorkspaceIds: [...effects.rejectedWorkspaceIds].map(String).sort((a, b) => a.localeCompare(b)),
+    stillBilled: [...effects.stillBilled].map(String).sort((a, b) => a.localeCompare(b)),
+    workspaces: effects.workspaces
+      .map(w => ({
+        id: w.id,
+        name: w.name,
+        before: w.before,
+        after: w.after,
+        stillBilled: w.stillBilled,
+      }))
+      .sort((a, b) => a.id.localeCompare(b.id)),
+    aiCredits: { grant: effects.aiCredits.grant, month: effects.aiCredits.month },
+  };
+}
+
+/** Stable token over the canonical preview input, its displayed effects, outcome and UTC credit month. */
+export function grantPreviewToken(
+  input: PreviewGrantInput,
+  ok: boolean,
+  month = new Date().toISOString().slice(0, 7),
+  effects: GrantPreviewEffects | null = null,
+): string {
   const canonical = {
     uid: input.uid,
     kind: input.kind,
@@ -80,14 +110,21 @@ export function grantPreviewToken(input: PreviewGrantInput, ok: boolean, month =
     aiCredits: input.aiCredits ?? null,
     creditMonth: month,
     ok,
+    effects: effects ? previewEffectsCanonical(effects) : null,
   };
   const secret = process.env.SYSTEM_SALT || 'ledgerflow-grant-preview';
   return createHmac('sha256', secret).update(JSON.stringify(canonical), 'utf8').digest('hex');
 }
 
 /** Constant-time comparison of a caller-supplied previewId with the expected token. */
-export function grantPreviewTokenMatches(input: PreviewGrantInput, ok: boolean, previewId: string, month = new Date().toISOString().slice(0, 7)): boolean {
-  const expected = grantPreviewToken(input, ok, month);
+export function grantPreviewTokenMatches(
+  input: PreviewGrantInput,
+  ok: boolean,
+  previewId: string,
+  month = new Date().toISOString().slice(0, 7),
+  effects: GrantPreviewEffects | null = null,
+): boolean {
+  const expected = grantPreviewToken(input, ok, month, effects);
   const a = Buffer.from(previewId, 'utf8');
   const b = Buffer.from(expected, 'utf8');
   return a.length === b.length && timingSafeEqual(a, b);
@@ -166,19 +203,28 @@ export async function previewPlatformGrant(
   }
   const ok = blockingReason === null;
   const month = now.toISOString().slice(0, 7);
-  return {
-    ok,
-    previewId: grantPreviewToken(input, ok, month),
+  const aiCreditsSummary: PreviewGrantResult['aiCredits'] = {
+    grant: aiCredits ?? 0,
+    month,
+    appliesTo: 'each covered workspace in the grant month; not rolled over',
+  };
+  const effects: GrantPreviewEffects = {
     blockingReason,
     coversFutureWorkspaces: scope === 'all_owned_workspaces',
     rejectedWorkspaceIds: rejected,
     stillBilled,
     workspaces,
+    aiCredits: aiCreditsSummary,
+  };
+  return {
+    ok,
+    previewId: grantPreviewToken(input, ok, month, effects),
+    blockingReason,
+    coversFutureWorkspaces: effects.coversFutureWorkspaces,
+    rejectedWorkspaceIds: rejected,
+    stillBilled,
+    workspaces,
     expiresAt: computedExpiry,
-    aiCredits: {
-      grant: aiCredits ?? 0,
-      month: now.toISOString().slice(0, 7),
-      appliesTo: 'each covered workspace in the grant month; not rolled over',
-    },
+    aiCredits: aiCreditsSummary,
   };
 }

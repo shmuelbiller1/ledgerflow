@@ -15,7 +15,7 @@ import { writeServerAuditLog } from '../services/auditLogService';
 import { VENDOR_PAYOUT_FEE_CENTS, summarizePaymentVolume } from '../../lib/paymentVolumeFee';
 import { planFor } from '../../lib/plans';
 import { getStripe, type Stripe } from '../services/stripeService';
-import { assertPaymentVolumeCapacity, PlanLimitError } from '../services/planLimitEnforcement';
+import { releasePaymentVolumeReservation, reservePaymentVolumeCapacity, PlanLimitError } from '../services/planLimitEnforcement';
 import { deriveScopedOperationKey } from '../utils/idempotency';
 import { executeCommand } from '../utils/commandExecutor';
 import {
@@ -242,41 +242,39 @@ export async function handlePayoutRun(
     if (!parsed.success) return res.status(400).json({ status: 'error', message: 'Invalid payout run payload', details: parsed.error.issues });
     const { workspaceId, cashAccountId, paymentDate, payouts } = parsed.data;
 
-    // CR6: vendor payouts use the same monthly plan payment-volume allowance as online checkout.
-    // A retry of an already committed payout operation is not new volume: resolve operation identity
-    // before admission so replays (including recovery after a transfer failure) are not refused.
+    const wsTimezone = typeof wsData?.timezone === 'string' ? wsData.timezone : undefined;
+    const effectiveDate = paymentDate || getDateInTimezoneISO(new Date(), wsTimezone);
+    // CR6: vendor payouts use the same monthly plan payment-volume allowance as online checkout,
+    // in the month the payment will be recorded. A committed payout operation already has its
+    // payment row: retrying it recovers/reconciles that recorded payout and is never refused as
+    // new volume, even when the plan no longer admits new payouts. New operations reserve their
+    // amount atomically with the shared allowance before any processor call.
+    const reservationsByOperation = new Map<string, string>();
     try {
       const operationKeys = payouts.map(item => deriveScopedOperationKey(workspaceId, 'PAYMENT_CREATE', item.operationId));
       const keySnaps = await db.getAll(...operationKeys.map(key => db.collection('idempotencyKeys').doc(key)));
-      const committed = payouts.flatMap((item, index) => {
-        const snap = keySnaps[index];
-        if (!snap?.exists) return [];
+      const committedOps = new Set<string>();
+      keySnaps.forEach((snap, index) => {
+        if (!snap?.exists) return;
         const old = (snap.data() || {}) as Record<string, unknown>;
-        if (old.status !== 'success' || !old.result || typeof old.result !== 'object') return [];
+        if (old.status !== 'success' || !old.result || typeof old.result !== 'object') return;
         const result = old.result as Record<string, unknown>;
-        const paymentId = String(result.paymentId || result.id || '');
-        return paymentId ? [{ operationId: item.operationId, paymentId }] : [];
+        if (String(result.paymentId || result.id || '')) committedOps.add(payouts[index].operationId);
       });
-      // Committed operations already counted are an issued reference or a pending/unknown/issued
-      // transfer status (the processor may have accepted a transfer whose response or reference write
-      // failed). A retry after a confirmed failure is counted as new volume and must fit the allowance.
-      const countedOps = new Set<string>();
-      if (committed.length > 0) {
-        const paymentSnaps = await db.getAll(...committed.map(entry => db.collection('payments').doc(entry.paymentId)));
-        paymentSnaps.forEach((snap, index) => {
-          const data = (snap.exists ? snap.data() : undefined) as Record<string, unknown> | undefined;
-          const ref = data?.reference || data?.referenceNumber;
-          const transferStatus = typeof data?.payoutTransferStatus === 'string' ? data.payoutTransferStatus : '';
-          if ((typeof ref === 'string' && ref.length > 0) || ['pending', 'unknown', 'issued'].includes(transferStatus)) {
-            countedOps.add(committed[index].operationId);
-          }
-        });
-      }
-      const payoutTotalCents = payouts
-        .filter(item => !countedOps.has(item.operationId))
-        .reduce((sum, item) => sum + item.amountCents, 0);
-      if (payoutTotalCents > 0) {
-        await assertPaymentVolumeCapacity(db, workspaceId, wsData || {}, payoutTotalCents);
+      const newPayouts = payouts.filter(item => !committedOps.has(item.operationId));
+      if (newPayouts.length > 0) {
+        const opByKey = new Map(newPayouts.map(item => [`payout:${item.operationId}`, item.operationId]));
+        const reserved = await reservePaymentVolumeCapacity(
+          db,
+          workspaceId,
+          wsData || {},
+          newPayouts.map(item => ({ key: `payout:${item.operationId}`, amountCents: item.amountCents })),
+          { month: effectiveDate.slice(0, 7), kind: 'payout' },
+        );
+        for (const reservation of reserved) {
+          const operationId = opByKey.get(reservation.key);
+          if (operationId) reservationsByOperation.set(operationId, reservation.id);
+        }
       }
     } catch (err) {
       if (err instanceof PlanLimitError) {
@@ -296,8 +294,6 @@ export async function handlePayoutRun(
       });
     }
 
-    const wsTimezone = typeof wsData?.timezone === 'string' ? wsData.timezone : undefined;
-    const effectiveDate = paymentDate || getDateInTimezoneISO(new Date(), wsTimezone);
     const payoutBatchId = `pob_${effectiveDate.replace(/-/g, '')}_${payouts[0].operationId.slice(-8)}`;
     const plan = String(wsData?.plan || 'free');
     const wsCurrency = typeof wsData?.currency === 'string' && wsData.currency.trim() ? wsData.currency : DEFAULT_PAYOUT_CURRENCY;
@@ -324,6 +320,7 @@ export async function handlePayoutRun(
     const totalPlatformFeeCents = 0;
 
     for (const item of payouts) {
+      const reservationId = reservationsByOperation.get(item.operationId);
       try {
         // A marker-free pending transfer was sent with this historical quote in its metadata.
         // It was not collected, but retrying Stripe with a different value would conflict.
@@ -439,7 +436,7 @@ export async function handlePayoutRun(
           },
           item.operationId,
           fp,
-          { payoutTransferMetadataVersion: 1 },
+          { payoutTransferMetadataVersion: 1, ...(reservationId ? { volumeReservationId: reservationId } : {}) },
         ) as { paymentId?: string; id?: string; payment?: { currency?: string; payoutTransferMetadataVersion?: number }; ledgerTransaction?: { totalAmountCents?: number } };
         const pid = String(created.paymentId || created.id || item.operationId);
         const cur = String(created.payment?.currency || wsCurrency).toLowerCase();
@@ -451,6 +448,9 @@ export async function handlePayoutRun(
           vendorName: item.vendorName,
           message: itemErr instanceof Error ? itemErr.message : String(itemErr),
         });
+      } finally {
+        // The payment row (or confirmed failure) is now durable; release only the hold.
+        if (reservationId) await releasePaymentVolumeReservation(db, reservationId);
       }
     }
 

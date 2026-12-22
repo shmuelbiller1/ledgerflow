@@ -92,6 +92,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'floExecutions', 'floFeedback', 'floOpportunities', 'floAccessLog',
   'floEmergencyAccess', 'floProposalOutcomes', 'floPreferences',
   'sellerBillingRuns', // #1319 seller metering snapshots: server-written, go with the seller workspace they meter
+  'paymentVolumeReservations', // CR6 monthly payment-volume holds: server-written, go with the workspace they meter
 ] as const;
 
 /** Everything a workspace purge deletes, in order (the job resumes by position in this list). */

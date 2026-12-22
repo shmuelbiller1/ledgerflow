@@ -94,32 +94,36 @@ export async function createDataRightsRequest(
     method: verificationMethod as IdentityMethod,
     reference: verificationReference,
   };
-  const profile = await db.collection('users').doc(subjectUid).get();
-  if (!profile.exists) throw httpError(404, 'No account uses this user id');
-  const subjectEmail = String(profile.data()?.email || '').toLowerCase();
-  const duplicate = await db.collection('dataRightsRequests').where('subjectUid', '==', subjectUid).where('type', '==', input.type).limit(10).get();
-  if (duplicate.docs.some(d => ['open', 'in_review'].includes(String((d.data() as DataRightsRequest).status)))) {
-    throw httpError(409, 'There is already an open request of this type for this person');
-  }
   const now = new Date().toISOString();
   const id = `dr_${crypto.randomUUID()}`;
-  const record: DataRightsRequest = {
-    id, subjectUid, subjectEmail, type: input.type as RequestType, status: 'open',
-    reason, note, identityVerification, createdBy: { uid: actor.uid, email: actor.email },
-    createdAt: now, updatedAt: now, completedAt: null,
-    history: [{ at: now, by: { uid: actor.uid, email: actor.email }, status: 'open', note: `${reason} [identity verified: ${identityVerification.method}]` }],
-  };
-  await db.collection('dataRightsRequests').doc(id).set(record);
-  await writeServerAuditLog({
-    workspaceId: 'system', uid: actor.uid, email: actor.email,
-    action: 'DATA_RIGHTS_REQUEST_CREATED', entityType: 'dataRightsRequests', entityId: id,
-    details: {
-      description: `Opened a ${record.type} data-rights request for ${subjectUid}: ${reason}`,
-      requestId: id, subjectUid, type: record.type,
-      identityVerificationMethod: identityVerification.method, identityVerificationReference: identityVerification.reference,
-    },
-  }, { db });
-  return record;
+  // The verification record and its audit entry commit together: a failed audit write must not
+  // leave an actionable request (with the operator's identity verification) without a trail.
+  return db.runTransaction(async tx => {
+    const profile = await tx.get(db.collection('users').doc(subjectUid));
+    if (!profile.exists) throw httpError(404, 'No account uses this user id');
+    const subjectEmail = String(profile.data()?.email || '').toLowerCase();
+    const duplicate = await tx.get(db.collection('dataRightsRequests').where('subjectUid', '==', subjectUid).where('type', '==', input.type).limit(10));
+    if (duplicate.docs.some(d => ['open', 'in_review'].includes(String((d.data() as DataRightsRequest).status)))) {
+      throw httpError(409, 'There is already an open request of this type for this person');
+    }
+    const record: DataRightsRequest = {
+      id, subjectUid, subjectEmail, type: input.type as RequestType, status: 'open',
+      reason, note, identityVerification, createdBy: { uid: actor.uid, email: actor.email },
+      createdAt: now, updatedAt: now, completedAt: null,
+      history: [{ at: now, by: { uid: actor.uid, email: actor.email }, status: 'open', note: `${reason} [identity verified: ${identityVerification.method}]` }],
+    };
+    tx.set(db.collection('dataRightsRequests').doc(id), record);
+    await writeServerAuditLog({
+      workspaceId: 'system', uid: actor.uid, email: actor.email,
+      action: 'DATA_RIGHTS_REQUEST_CREATED', entityType: 'dataRightsRequests', entityId: id,
+      details: {
+        description: `Opened a ${record.type} data-rights request for ${subjectUid}: ${reason}`,
+        requestId: id, subjectUid, type: record.type,
+        identityVerificationMethod: identityVerification.method, identityVerificationReference: identityVerification.reference,
+      },
+    }, { db, tx });
+    return record;
+  });
 }
 
 export async function updateDataRightsRequest(
