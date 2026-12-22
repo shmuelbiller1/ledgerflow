@@ -42,7 +42,7 @@ describe('CR9: dimension values are not commercial billing units', { skip: !url 
     assert.ok(afterUsage);
     assert.deepEqual(afterUsage.entities, beforeUsage.entities);
     assert.deepEqual(afterUsage.firmClients, beforeUsage.firmClients);
-    assert.deepEqual(afterUsage.rentalUnits, beforeUsage.rentalUnits);
+    assert.ok(!('rentalUnits' in afterUsage), 'no kind of business has a meter of its own');
   });
 
   test('different world-axis names and 30 values do not change book or rental usage, including Flo acceptance', async t => {
@@ -95,8 +95,7 @@ describe('CR9: dimension values are not commercial billing units', { skip: !url 
       assert.ok(afterUsage);
       assert.deepEqual(afterUsage.entities, beforeUsage.entities);
       assert.deepEqual(afterUsage.firmClients, beforeUsage.firmClients);
-      assert.deepEqual(afterUsage.rentalUnits, beforeUsage.rentalUnits);
-      assert.equal(afterUsage.rentalUnits.limit, null);
+      assert.ok(!('rentalUnits' in afterUsage), 'no kind of business has a meter of its own');
       assert.equal(afterUsage.entities.used, 1, 'world values are not separate workspaces');
     }
   });

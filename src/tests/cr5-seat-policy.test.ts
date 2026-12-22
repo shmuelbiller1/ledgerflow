@@ -38,8 +38,8 @@ describe('CR5: one seat policy across entry points', () => {
     assert.equal(seatLimitFor('free', 2), 2);
     assert.deepEqual(
       [seatLimitFor('growth'), seatLimitFor('pro'), seatLimitFor('enterprise')],
-      [5, 25, 1000],
-      'paid plans keep their current seat numbers',
+      [5, 25, 100],
+      'the owner\'s final table (22 Dec)',
     );
     assert.equal(seatLimitFor('growth'), planFor('growth').limits.seats);
     assert.equal(seatLimitFor('pro'), planFor('pro').limits.seats);
@@ -85,7 +85,7 @@ describe('CR5: one seat policy across entry points', () => {
     const ws = { plan: 'enterprise', planBeforeGrant: 'free', uid: 'owner', members: ['owner', 'm1'] };
     const policy = await resolveWorkspaceSeatPolicy(db, 'ws1', ws, new Date('2026-12-21T00:00:00.000Z'));
     assert.equal(policy.effectivePlan, 'free', 'the expired grant is inert');
-    assert.equal(policy.maxSeats, 1, 'the Free limit applies, not the mirrored enterprise 1,000 seats');
+    assert.equal(policy.maxSeats, 1, 'the Free limit applies, not the mirrored enterprise 100 seats');
     assert.equal(policy.bypassed, false);
     // one occupied seat reaches the Free cap; the invitation/status surface reports the same 1
     const freeOwner = await resolveWorkspaceSeatPolicy(db, 'ws1', { ...ws, members: ['owner'] }, new Date('2026-12-21T00:00:00.000Z'));

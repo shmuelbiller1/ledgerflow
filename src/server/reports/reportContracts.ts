@@ -128,7 +128,7 @@ export function contractProblem(contract: RouteContract, params: Record<string, 
   }
   return {
     code: 'UNSUPPORTED_PARAMETER',
-    message: `${contract.path} does not take ${unknown.join(', ')}; it takes ${contract.params.join(', ')}.${labelAsk.length ? ' For a label filter use labels=label=value (e.g. labels=property=P1|P2;department!=SALES).' : ''}`,
+    message: `${contract.path} does not take ${unknown.join(', ')}; it takes ${contract.params.join(', ')}.${labelAsk.length ? ' For a label filter use labels=label=value (e.g. labels=region=NORTH|SOUTH;department!=SALES).' : ''}`,
     unsupported: unknown,
   };
 }
@@ -157,7 +157,7 @@ export function runReportParamsDescription(): string {
   return [
     'The report\'s query parameters; workspaceId is supplied.',
     'A label filter goes in labels: label=value clauses joined by ";" that must all hold, values joined by "|" (either), "!=" to leave values out,',
-    'a trailing "*" for a value and the values beneath it (e.g. property=P1|P2;department!=SALES).',
+    'a trailing "*" for a value and the values beneath it (e.g. region=NORTH|SOUTH;department!=SALES).',
     `Reports that take labels: ${routes.join(', ')}, ${REGISTRY_LABEL_REPORT_IDS.map(id => `registry/${id}`).join(', ')}.`,
     'Any parameter a report does not take is refused (400), never ignored: then ask the person, do not drop the filter.',
     'A labelled balance (labelScope.completeness "labelled-history") leaves out the accounts\' own opening balances; say so.',

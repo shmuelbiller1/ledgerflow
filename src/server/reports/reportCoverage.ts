@@ -40,7 +40,7 @@ export function renderReportFilterCoverage(): string {
     '',
     'Every report a screen, Flo, an export, the SDK or a script can read, with the filters it takes. A parameter a report does not list is **refused with a 400** (never ignored), a label filter on a report that cannot honour one is refused with `LABEL_UNSUPPORTED`, and a label filter the workspace cannot resolve is refused with `LABEL_UNKNOWN` / `LABEL_AMBIGUOUS` / `LABEL_SYNTAX`.',
     '',
-    'Label filter text form (`labels=`): `property=P1|P2;project=ROOF;department!=SALES;region=NORTH*` — clauses joined by `;` must all hold, `|` is either value, `!=` leaves values out, a trailing `*` takes the values beneath. Two include clauses on one label are refused (a line carries one value per label). Complementary filters add back to the whole.',
+    'Label filter text form (`labels=`): `vehicle=V1|V2;project=LAUNCH;department!=SALES;region=NORTH*` — clauses joined by `;` must all hold, `|` is either value, `!=` leaves values out, a trailing `*` takes the values beneath. Two include clauses on one label are refused (a line carries one value per label). Complementary filters add back to the whole.',
     '',
     `Never a filter: \`workspaceId\` (every route) and ${NEUTRAL_PARAMS.map(p => `\`${p}\``).join(', ')} (cache bypass, on every GET; a POST body is never cached, so it is refused there).`,
     '',

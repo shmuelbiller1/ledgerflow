@@ -608,8 +608,8 @@ export const brandingProfilesSaveCommand: CommandDefinition<typeof brandingProfi
   inverse() { return null; },
   risk: 'normal',
   describe: {
-    sentence: 'Save the branding a label (for example one property or one shop) prints on its documents instead of the books\' branding; it changes what documents look like, never what they say.',
-    example: { profiles: { labels: { 'property:A': { color: '#0E7C66', footer: 'Building A' } } } },
+    sentence: 'Save the branding a label (for example one branch or one brand) prints on its documents instead of the books\' branding; it changes what documents look like, never what they say.',
+    example: { profiles: { labels: { 'brand:A': { color: '#0E7C66', footer: 'Brand A' } } } },
     refusals: [
       { code: 'INVALID_INPUT', when: 'A label key is not "dimension:node", or a label\'s branding fails the branding rules.', next: 'Fix the label or field the answer names.' },
       bookkeeperForbidden,

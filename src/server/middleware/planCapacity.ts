@@ -14,7 +14,6 @@ import { pendingInviteSeats, resolveWorkspaceSeatPolicy } from '../services/work
 export type MeteredResource =
   | 'entities'
   | 'firmClients'
-  | 'rentalUnits'
   | 'paymentVolume'
   | 'seats'
   | 'storage'
@@ -114,9 +113,6 @@ export function requirePlanCapacity(resource: MeteredResource, dbOverride?: unkn
             current: currentClients,
           });
         }
-      } else if (resource === 'rentalUnits') {
-        // CR-D4: legacy workspace caps and add-ons do not limit dimension values.
-        return next();
       } else if (resource === 'paymentVolume') {
         // Payment volume scales via platform revenue-share bps; never hard-block collecting cash unless explicitly capped.
         if (wsData.maxMonthlyPaymentVolumeCents && Number(wsData.currentMonthPaymentVolumeCents || 0) >= Number(wsData.maxMonthlyPaymentVolumeCents)) {
@@ -183,7 +179,6 @@ export interface WorkspaceUsage {
   entries: { used: number; limit: number | null };
   entities: { used: number; limit: number };
   firmClients: { used: number; limit: number };
-  rentalUnits: { used: number; limit: null };
   paymentVolumeCents: { used: number; limit: number; platformFeeBps: number; reliable: false };
   seats: { used: number; limit: number };
   storageMb: { used: number; limit: number };
@@ -328,7 +323,7 @@ export function assistantLimitRefusal(usage: AssistantUsage): { code: 'ASSISTANT
 
 /**
  * Strategy 7 + L-15: what a workspace uses against its value-aligned plan meters:
- * companies/entities, accounting-firm clients, uncapped rental units, monthly payment volume,
+ * companies/entities, accounting-firm clients, monthly payment volume,
  * people with access, and document storage — while entries are counted for visibility without a cap.
  */
 export async function workspaceUsage(db: Firestore, workspaceId: string): Promise<WorkspaceUsage | null> {
@@ -348,7 +343,7 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
   const ownerUid = String(ws.uid || '');
   const currentMonth = new Date().toISOString().slice(0, 7);
 
-  const [txRes, groupRes, clientRes, unitRes, payRes] = await Promise.all([
+  const [txRes, groupRes, clientRes, payRes] = await Promise.all([
     // QT1: the same immutable counter the quota takes from, so the screen cannot show a workspace "over" a
     // limit while its next journal is accepted (or the other way round)
     db.pool.query(
@@ -376,15 +371,6 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
         )
       : Promise.resolve({ rows: [{ n: 1 }] }),
     db.pool.query(
-      `select count(*)::int as n
-         from ${db.tableSource('projects')}
-        where workspace_id = $1
-          and (coalesce(data->>'unitType', '') = 'rental_unit' or
-            case when length(data->>'monthlyRentCents') <= 128 and data->>'monthlyRentCents' ~ '^[+-]?[0-9]+([.][0-9]+)?$'
-              then (data->>'monthlyRentCents')::numeric > 0 else false end)`,
-      [workspaceId],
-    ),
-    db.pool.query(
       `select coalesce(sum((data->>'amountCents')::bigint), 0)::bigint as vol
          from ${db.tableSource('payments')}
         where workspace_id = $1
@@ -394,7 +380,6 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
     ),
   ]);
 
-  const rentalUnitsFromWs = Array.isArray(ws.rentalUnits) ? ws.rentalUnits.length : 0;
   const assistant = (await assistantUsage(db, workspaceId, ws))!;
   const pendingInvites = await pendingInviteSeats(db, workspaceId, query => query.get());
   const memberSet = new Set<string>([
@@ -421,10 +406,6 @@ export async function workspaceUsage(db: Firestore, workspaceId: string): Promis
     firmClients: {
       used: Math.max(1, Number(clientRes.rows[0]?.n || 1)),
       limit: Number(ws.maxFirmClients || 0) || (limits.firmClients + Number(ws.extraFirmClients || 0)),
-    },
-    rentalUnits: {
-      used: Math.max(rentalUnitsFromWs, Number(unitRes.rows[0]?.n || 0)),
-      limit: null,
     },
     paymentVolumeCents: {
       used: Number(payRes.rows[0]?.vol || 0),
