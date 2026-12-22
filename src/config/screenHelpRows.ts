@@ -1,5 +1,8 @@
-import en from '../locales/en/screen-help.json';
-import he from '../locales/he/screen-help.json';
+// `with { type: 'json' }`: the browser bundle does not need it (Vite reads JSON), but Playwright loads
+// a spec's whole import graph as Node ESM (`playwright test --list`), and Node refuses a JSON module
+// without the attribute — which took browser shard 1 down before a single test ran.
+import en from '../locales/en/screen-help.json' with { type: 'json' };
+import he from '../locales/he/screen-help.json' with { type: 'json' };
 import { screenHelp } from '../locales/areas/screen-help';
 import { areaRows } from '../lib/i18n/fromJson';
 

@@ -1,5 +1,5 @@
 import { defineArea } from '../area';
-import en from '../en/screen-help.json';
+import en from '../en/screen-help.json' with { type: 'json' };
 
 /**
  * I18N-2: the sentences a screen's `? Help` dialog shows — English in `src/config/screenHelp.ts` and

@@ -1,5 +1,5 @@
 import { defineArea } from '../area';
-import en from '../en/onboarding.json';
+import en from '../en/onboarding.json' with { type: 'json' };
 
 /**
  * I18N-2: the onboarding rows (71 of them), moved out of the TypeScript file that used to hold them

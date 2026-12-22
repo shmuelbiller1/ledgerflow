@@ -1,7 +1,7 @@
 import type { UiLanguage } from './uiLanguage';
 import { EXAMPLE_EMAIL, fillOnboarding, indexTable, tableRows, tableText, translationGaps, type StringEntry, type TranslationGap } from './stringTable';
-import enOnboarding from '../../locales/en/onboarding.json';
-import heOnboarding from '../../locales/he/onboarding.json';
+import enOnboarding from '../../locales/en/onboarding.json' with { type: 'json' };
+import heOnboarding from '../../locales/he/onboarding.json' with { type: 'json' };
 import { onboarding } from '../../locales/areas/onboarding';
 import { areaMap } from './fromJson';
 
