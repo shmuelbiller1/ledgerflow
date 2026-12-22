@@ -263,9 +263,11 @@ export async function handleInboundProviderWebhook(input: HandleInboundWebhookIn
   const providerRaw = input.provider.trim().toLowerCase();
   const connectionId = input.connectionId.trim();
   if (!isSupportedWebhookProvider(providerRaw)) return INVALID_CONN;
-  // Configured Connect endpoints use only the signed account, never a caller-selected connection.
-  // Existing per-connection endpoints require both a connection ID and its own valid signature.
+  // Stripe has one Connect endpoint, chosen by the signed account and never by a caller-selected connection. Its
+  // older per-connection addresses are removed (#1513 LB-04, owner's decision 22 Dec): no customer had connected one.
+  // Other providers require both a connection ID and that connection's own valid signature.
   const platformSecret = providerRaw === 'stripe' ? process.env.STRIPE_CONNECT_WEBHOOK_SECRET?.trim() : undefined;
+  if (providerRaw === 'stripe' && !platformSecret) return { httpStatus: 503, body: { error: 'Stripe notices are not configured; safe to retry' } };
   if (!platformSecret && !connectionId) return INVALID_CONN;
 
   const nowFn = input.now ?? (() => new Date());

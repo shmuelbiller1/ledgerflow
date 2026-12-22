@@ -15,17 +15,18 @@ removed from this list.
 Last updated: 2026-12-22 (every section compared with the code, the merged PRs and your later decisions).
 
 
-## 22 Dec — four bugs from #1513 that need your choice
+## 22 Dec — four bugs from #1513: you chose the suggestions
 
-Until you answer, nothing changes for any of them.
+- [x] **Two checkout tabs (LB-05).** The second subscription is cancelled and refunded. Done in #1548.
+- [x] **View-only members and shared AI credits (LB-07).** They cannot spend them. Done in #1548.
+- [x] **Older Stripe notice addresses (LB-04).** Removed in #1548.
+- [ ] **Link codes (LB-28).** Kept where only the server reads them; sent links keep working. In two steps: #1551, then
+  the move. Each needs a database change applied after its merge.
 
-- [ ] **Two checkout tabs can start two subscriptions (LB-05).** The second replaces the first and adds credits twice.
-  **Suggested:** cancel the second one and refund it automatically.
-- [ ] **A viewer can use up the workspace's shared AI credits (LB-07).** **Suggested:** viewers cannot spend them.
-- [ ] **Older Stripe notice addresses stop working once the shared secret is set (LB-04).** **Suggested:** drop the
-  old addresses, since no customer has connected one yet. Say if that is wrong.
-- [ ] **Every member can read the payment and customer-portal link codes (LB-28).** The fix needs a database change.
-  **Suggested:** move the codes where only the server reads them, and keep links already sent working.
+**Two settings only you can change (after #1548):**
+- [ ] In Vercel, add `STRIPE_CONNECT_WEBHOOK_SECRET` (the signing secret of the Stripe **Connect** endpoint). Until
+  then Stripe's payout and disconnect notices are refused.
+- [ ] In Stripe, add the `refund.failed` event to the **main** webhook, so a refund that fails is reported.
 
 ## 22 Dec — #1493 (closing one company at a time): migration to confirm
 
