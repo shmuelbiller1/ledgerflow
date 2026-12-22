@@ -2,7 +2,7 @@ import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { ledgerCreate, ledgerMark } from './ledgerDoor';
 import { FieldValue } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
-import { lockMessage, postingLock, workspaceRole } from '../../lib/periodLock';
+import { lockMessage, postingLock, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { formatMoney as formatCurrency } from '../../lib/moneyFormat';
 import { formatTzDate } from '../../lib/calendarDate';
 import type { ChartAccount, FixedAsset } from '../../types';
@@ -109,13 +109,13 @@ export async function undoPlaceInService(db: Firestore, input: Actor, outerTx?: 
     if ((asset.accumulatedDepreciationCents || 0) > 0 || asset.depreciatedThrough || (asset.partialDisposals || []).length || (asset.transfers || []).some(m => m.date >= placed.date)) {
       throw new InServiceError(409, `${asset.name} has been depreciated, sold in part or moved since; undo those first`);
     }
-    const lock = postingLock(placed.date, workspace as never, input.uid);
-    if (lock) throw new InServiceError(409, lockMessage(placed.date, lock));
     const entryRef = db.collection('transactions').doc(placed.transactionId);
     const entry = (await t.get(entryRef)).data();
     if (entry && entry.workspaceId !== input.workspaceId) {
       throw new InServiceError(403, 'Placed-in-service transaction does not belong to this workspace');
     }
+    const lock = postingLock(placed.date, workspace as never, input.uid, worldValuesOfEntry(entry as never, workspace as never));
+    if (lock) throw new InServiceError(409, lockMessage(placed.date, lock));
     const now = new Date().toISOString();
     if (entry && entry.status !== 'void') ledgerMark(t, entryRef, { status: 'void', voidedReason: 'Placing in service undone', voidedAt: now, updatedAt: now });
     t.update(assetRef, { status: 'in_progress', purchaseDate: placed.startedOn, assetAccountId: placed.cipAccountId, placedInService: FieldValue.delete(), updatedAt: now });

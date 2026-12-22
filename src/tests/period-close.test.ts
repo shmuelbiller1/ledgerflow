@@ -29,23 +29,23 @@ const ws = { uid: 'owner-1', roles: { 'acct-1': 'accountant', 'book-1': 'bookkee
 
 describe('Closed periods', () => {
   test('hard close stops everyone; soft close stops bookkeepers only', () => {
-    assert.deepEqual(postingLock('2026-01-15', ws, 'owner-1'), { kind: 'hard', through: '2026-01-31' });
-    assert.equal(postingLock('2026-02-15', ws, 'owner-1'), null);
-    assert.equal(postingLock('2026-02-15', ws, 'acct-1'), null);
-    assert.deepEqual(postingLock('2026-02-15', ws, 'book-1'), { kind: 'soft', through: '2026-03-31' });
-    assert.deepEqual(postingLock('2026-03-31', ws, 'stranger'), { kind: 'soft', through: '2026-03-31' });
-    assert.equal(postingLock('2026-04-01', ws, 'book-1'), null);
-    assert.ok(postingLock(undefined, ws, 'owner-1'), 'no date while closed: refused');
+    assert.deepEqual(postingLock('2026-01-15', ws, 'owner-1', []), { kind: 'hard', through: '2026-01-31' });
+    assert.equal(postingLock('2026-02-15', ws, 'owner-1', []), null);
+    assert.equal(postingLock('2026-02-15', ws, 'acct-1', []), null);
+    assert.deepEqual(postingLock('2026-02-15', ws, 'book-1', []), { kind: 'soft', through: '2026-03-31' });
+    assert.deepEqual(postingLock('2026-03-31', ws, 'stranger', []), { kind: 'soft', through: '2026-03-31' });
+    assert.equal(postingLock('2026-04-01', ws, 'book-1', []), null);
+    assert.ok(postingLock(undefined, ws, 'owner-1', []), 'no date while closed: refused');
     assert.equal(effectiveLockDate(ws, 'acct-1'), '2026-01-31');
     assert.equal(effectiveLockDate(ws, 'book-1'), '2026-03-31');
   });
 
   test('a partial unlock opens its dates, for the hard and the soft close', () => {
     const unlocked = { ...ws, lockException: { fromDate: '2026-01-20', toDate: '2026-02-10' } };
-    assert.equal(postingLock('2026-01-25', unlocked, 'book-1'), null);
-    assert.equal(postingLock('2026-02-10', unlocked, 'book-1'), null);
-    assert.ok(postingLock('2026-01-19', unlocked, 'owner-1'));
-    assert.ok(postingLock('2026-02-11', unlocked, 'book-1'));
+    assert.equal(postingLock('2026-01-25', unlocked, 'book-1', []), null);
+    assert.equal(postingLock('2026-02-10', unlocked, 'book-1', []), null);
+    assert.ok(postingLock('2026-01-19', unlocked, 'owner-1', []));
+    assert.ok(postingLock('2026-02-11', unlocked, 'book-1', []));
     assert.equal(isLockedDate('2026-01-25T10:00:00Z', '2026-01-31', unlocked.lockException), false);
   });
 

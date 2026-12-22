@@ -17,7 +17,7 @@ import { deriveScopedOperationKey, extractCanonicalOperationId } from '../../uti
 import { requirePlanCapacity } from '../../middleware/planCapacity';
 import { requireOpenPeriod } from '../../middleware/periodLock';
 import { writeServerAuditLog } from '../../services/auditLogService';
-import { lockMessage, postingLock } from '../../../lib/periodLock';
+import { lockMessage, postingLock, worldValuesOfEntry } from '../../../lib/periodLock';
 import { errorMessage, HttpError, requestUser } from '../../auth/requestUser';
 import { enforceDoubleEntrySafety, ifMatchVersion } from './helpers';
 import { FieldsError, parseFields, pickFields } from '../../http/sparseFields';
@@ -41,10 +41,11 @@ function journalEditError(outcome: Exclude<CommandExecutionOutcome, { ok: true }
  * Audit F3: what a journal save checks inside its own transaction, against the workspace as it is now: the actor is
  * still a member, and every date the save touches is open for them (hard close, or the soft close for their role).
  */
-function assertStillOpen(ws: DocumentData | undefined, user: { uid: string; admin?: boolean }, dates: Array<string | null | undefined>): void {
+function assertStillOpen(ws: DocumentData | undefined, user: { uid: string; admin?: boolean }, dates: Array<string | null | undefined>, entries: Array<Parameters<typeof worldValuesOfEntry>[0]> = []): void {
   if (!isWorkspaceMemberData(ws, user)) throw new HttpError('Not a member', 403);
+  const worlds = entries.flatMap(entry => worldValuesOfEntry(entry, ws));
   for (const date of dates) {
-    const lock = date ? postingLock(date, ws, user.uid) : null;
+    const lock = date ? postingLock(date, ws, user.uid, worlds) : null;
     if (lock) throw new HttpError(lockMessage(date, lock), 400);
   }
 }
@@ -186,7 +187,7 @@ export function registerTransactionCrudRoutes(transactionRouter: express.Router)
       const wsNow = (await t.get(db.collection('workspaces').doc(validatedTx.workspaceId))).data();
       // audit F3 (5 Nov): membership and the closed period as the workspace has them now, inside the save; the
       // entry was prepared against an earlier read, and the month may have been closed in between
-      assertStillOpen(wsNow, user, [validatedTx.date]);
+      assertStillOpen(wsNow, user, [validatedTx.date], [validatedTx]);
       const freshWarnings = await budgetWarningsFor(db, validatedTx.workspaceId, wsNow, [validatedTx], t);
       try { budgetWarnings = enforceBudgetControl(wsNow, freshWarnings); } catch (err) {
         if (err instanceof BudgetBlocked) throw new HttpError(err.message, 409);

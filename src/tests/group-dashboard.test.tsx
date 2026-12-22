@@ -1,8 +1,9 @@
 /**
- * #1319: 15-entity group dashboard.
+ * #1319: 15+ entity group dashboard (Path A).
  * The pure mapping takes the existing group summary (same access, translations, eliminations) and
- * adds entity identity and warnings. The bound is 15 visible/stored entities; 16 is refused.
- * The component renders all 15 entities and the read-only warning.
+ * adds entity identity, warnings and each workspace's close status for the month.
+ * The bound is 50 entities, so a 20-entity proof passes and 51 is refused.
+ * The component renders all 20 entities, close status, the total and the read-only notice.
  */
 import './helpers/dom';
 import test, { afterEach, describe, it } from 'node:test';
@@ -55,15 +56,17 @@ function summaryOf(count: number): GroupSummary {
   };
 }
 
-test('dashboard bound is 15 entities; 16 is refused with a clear message', () => {
+test('dashboard bound is 50 entities (covers 15+); 51 is refused with a clear message', () => {
   assert.equal(groupDashboardProblem(1), null);
   assert.equal(groupDashboardProblem(15), null);
-  assert.equal(groupDashboardProblem(16), GROUP_DASHBOARD_LIMIT_MESSAGE);
+  assert.equal(groupDashboardProblem(20), null);
+  assert.equal(groupDashboardProblem(50), null);
+  assert.equal(groupDashboardProblem(51), GROUP_DASHBOARD_LIMIT_MESSAGE);
   assert.match(String(groupDashboardProblem(0)), /at least one/);
 });
 
-test('mapping 15 entities keeps each member and total, profile and warnings without a second report engine', () => {
-  const summary = summaryOf(15);
+test('mapping 20 entities keeps each member, total, profile, warnings and per-workspace close status without a second report engine', () => {
+  const summary = summaryOf(20);
   summary.notIncluded = 1;
   summary.intercompany.unmatched.push({
     workspaceId: 'ws_2', transactionId: 'ic-1', date: '2026-03-01', description: 'Loan', amountCents: 500,
@@ -71,11 +74,20 @@ test('mapping 15 entities keeps each member and total, profile and warnings with
   });
   const dashboard = buildGroupDashboard(summary, {
     ws_1: { legalName: 'Entity One Ltd', taxIds: [{ country: 'IL', kind: 'vat', value: '123' }], jurisdiction: 'IL', parentCompanyWorkspaceId: 'ws_1' },
-  }, 'USD');
-  assert.equal(dashboard.group.entityCount, 15);
-  assert.equal(dashboard.members.length, 15);
+  }, 'USD', {
+    ws_1: { lockDate: '2026-12-31', softLockDate: '2026-12-31' },
+    ws_2: { lockDate: '2026-11-30', softLockDate: '2026-12-31' },
+    ws_3: {},
+    ws_20: { lockDate: '2026-09-30', softLockDate: '2026-09-30', worldPeriodLocks: { east: { lockDate: '2026-12-31', softLockDate: '2026-12-31', updatedAt: '2026-12-31' } } },
+  }, '2026-12');
+  assert.equal(dashboard.group.entityCount, 20);
+  assert.equal(dashboard.members.length, 20);
   assert.equal(dashboard.members[0].profile?.legalName, 'Entity One Ltd');
-  assert.equal(dashboard.members[14].name, 'Entity 15');
+  assert.equal(dashboard.members[19].name, 'Entity 20');
+  assert.deepEqual(dashboard.members[0].closeStatus, { month: '2026-12', state: 'hard', closedThrough: '2026-12-31' });
+  assert.deepEqual(dashboard.members[1].closeStatus, { month: '2026-12', state: 'soft', closedThrough: '2026-12-31' });
+  assert.deepEqual(dashboard.members[2].closeStatus, { month: '2026-12', state: 'open', closedThrough: '' });
+  assert.deepEqual(dashboard.members[19].closeStatus, { month: '2026-12', state: 'worlds-closed', closedThrough: '2026-12-31' }, 'a per-world lock shows as some worlds closed, not a whole-workspace close');
   assert.equal(dashboard.total?.income, summary.total!.income);
   assert.deepEqual(dashboard.total?.eliminated, summary.total!.eliminated);
   assert.equal(dashboard.intercompany.unmatchedCount, 1);
@@ -98,14 +110,17 @@ describe('GroupDashboardView', () => {
   const originalFetch = globalThis.fetch;
   afterEach(() => { globalThis.fetch = originalFetch; });
 
-  it('renders the 15-entity table, total, eliminations and read-only notice', async () => {
+  it('renders the 20-entity table, close status, total, eliminations and read-only notice', async () => {
     setComponentWorkspace('owner');
     useAuthStore.setState({ workspaces: [{ id: 'ws_1', uid: 'test-user', name: 'Entity 1', businessType: 'custom', createdAt: '2026-01-01', currency: 'USD' }] });
-    const dashboard = buildGroupDashboard(summaryOf(15), {}, 'USD');
+    const dashboard = buildGroupDashboard(summaryOf(20), {}, 'USD', {
+      ws_1: { lockDate: '2026-12-31', softLockDate: '2026-12-31' },
+      ws_2: { softLockDate: '2026-12-31' },
+    }, '2026-12');
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes('/api/v1/account/groups')) {
-        return new Response(JSON.stringify({ status: 'success', groups: [{ id: 'grp_family', name: 'Family group', workspaceIds: Array.from({ length: 15 }, (_, i) => `ws_${i + 1}`) }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        return new Response(JSON.stringify({ status: 'success', groups: [{ id: 'grp_family', name: 'Family group', workspaceIds: Array.from({ length: 20 }, (_, i) => `ws_${i + 1}`) }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
       }
       if (url.includes('/api/v1/reports/group-dashboard')) {
         assert.match(url, /groupId=grp_family/);
@@ -114,13 +129,15 @@ describe('GroupDashboardView', () => {
       return new Response(JSON.stringify({ status: 'error' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
     render(<GroupDashboardView />);
-    await waitFor(() => assert.ok(screen.getByRole('option', { name: 'Family group (15)' })));
+    await waitFor(() => assert.ok(screen.getByRole('option', { name: 'Family group (20)' })));
     const { fireEvent } = await import('@testing-library/react');
     fireEvent.click(screen.getByRole('button', { name: /Show dashboard/i }));
-    await waitFor(() => assert.ok(screen.getByText(/Entity 15/)));
-    assert.ok(screen.getByText(/15 of 15 entities/));
-    assert.ok(screen.getByText(/Up to 15 entities side by side/));
+    await waitFor(() => assert.ok(screen.getByText(/Entity 20/)));
+    assert.ok(screen.getByText(/20 of 50 entities/));
+    assert.ok(screen.getByText(/Up to 50 entities side by side/));
     assert.ok(screen.getByText(/Group total \(USD\)/));
     assert.ok(screen.getByText(/2 matched · 0 unmatched/));
+    assert.ok(screen.getAllByText('Closed').length >= 1, 'close status column shows closed workspaces');
+    assert.ok(screen.getAllByText('Soft-closed').length >= 1, 'close status column shows soft-closed workspaces');
   });
 });

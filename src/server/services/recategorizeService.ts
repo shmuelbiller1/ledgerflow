@@ -1,6 +1,6 @@
 import type { Firestore, Transaction as DbTransaction } from '../db/firestore';
 import { FieldValue } from '../db/firestore';
-import { assertPostingOpen, workspaceRole } from '../../lib/periodLock';
+import { assertPostingOpen, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { isCashAccount } from '../../lib/txFilters';
 import type { ChartAccount, Transaction } from '../../types';
 import { writeServerAuditLog } from './auditLogService';
@@ -87,7 +87,7 @@ export async function recategorize(db: Firestore, input: { workspaceId: string; 
         throw new RecategorizeError(409, `Entry ${change.id} is not a balanced pair of integer minor amounts.`, change.id);
       }
       if (isUpdatedAtMismatch(change.expectedUpdatedAt, entry.updatedAt)) throw new RecategorizeError(409, `Entry ${change.id} was changed by someone else; reload and try again`, change.id);
-      try { assertPostingOpen(entry.date, ws as never, uid); } catch (err) { throw new RecategorizeError(409, `Entry ${change.id}: ${err instanceof Error ? err.message : String(err)}`, change.id); }
+      try { assertPostingOpen(entry.date, ws as never, uid, worldValuesOfEntry(entry as never, ws as never)); } catch (err) { throw new RecategorizeError(409, `Entry ${change.id}: ${err instanceof Error ? err.message : String(err)}`, change.id); }
 
       const bank = accounts.get(change.bankAccountId);
       if (!bank || !isCashAccount(bank)) throw new RecategorizeError(400, `Entry ${change.id}: the bank account named is not a bank or cash account of this workspace`, change.id);

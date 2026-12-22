@@ -1974,7 +1974,7 @@
       "path": "/api/workspaces/:workspaceId/export"
     }
   ],
-  "sourceRevision": "9a4ddce907c53c9921c7cb01de98114447f75946",
+  "sourceRevision": "1ba93d3f6522b649282392b8985dc2ccf9951586",
   "entries": [
     {
       "id": "api-key-scope:src/lib/apiScopes.ts:brain:analyze#1",
@@ -4685,6 +4685,82 @@
         "scope": "workspace",
         "risk": "normal",
         "apiKeyScope": "write:transactions",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_groups_closeperiod#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_groups_closeperiod",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "0f3f78da05a963c7e50dccf0982f5ee5c7d1bd384681cfcd045dd66e81452e9a",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "groups.closeperiod",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "person",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/assistant-speed-sbx2.test.ts",
+        "src/tests/commands-generated.test.ts",
+        "src/tests/flo6-customer-tax-address.test.ts",
+        "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
+        "src/tests/security-sec13m-scheduled-jobs-and-read-tools.test.ts",
+        "src/tests/us-tax-service.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "assistant-proposal-tool:src/server/services/assistantToolDefinitions.ts:propose_groups_closestatus#1",
+      "kind": "assistant-proposal-tool",
+      "operation": "propose_groups_closestatus",
+      "source": "src/server/services/assistantToolDefinitions.ts",
+      "line": 1,
+      "fingerprint": "0f3f78da05a963c7e50dccf0982f5ee5c7d1bd384681cfcd045dd66e81452e9a",
+      "policy": "assistant-proposal",
+      "details": {
+        "command": "groups.closestatus",
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "person",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
         "peopleOnly": false,
         "apiKeyAllowed": false,
         "denyWorkspaceApiKey": false,
@@ -13110,6 +13186,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -13501,6 +13578,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -13892,6 +13970,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -14283,6 +14362,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -14674,6 +14754,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -15065,6 +15146,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -15456,6 +15538,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -15847,6 +15930,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -16238,6 +16322,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -16629,6 +16714,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -17944,6 +18030,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -18335,6 +18422,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -18726,6 +18814,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -19117,6 +19206,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -19508,6 +19598,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -19899,6 +19990,7 @@
         "src/tests/mentions.test.ts",
         "src/tests/modules.test.tsx",
         "src/tests/money-display-setting.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/notification-email.test.tsx",
         "src/tests/notification-read-route.test.ts",
         "src/tests/notifications.test.ts",
@@ -21486,7 +21578,7 @@
       "operation": "consolidation.posteliminations",
       "source": "src/server/commands/consolidation.ts",
       "line": 1,
-      "fingerprint": "c8942edcb6e3068378277ef74775104f2ca051ea6ac1e19f8e8d5eb796298a37",
+      "fingerprint": "1863d36044f85b8bd2eca5614ddfcfc1f77b40f33b1e7012a28ea9d9ebba7d60",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -21522,7 +21614,7 @@
       "operation": "consolidation.verify",
       "source": "src/server/commands/consolidation.ts",
       "line": 1,
-      "fingerprint": "c8942edcb6e3068378277ef74775104f2ca051ea6ac1e19f8e8d5eb796298a37",
+      "fingerprint": "1863d36044f85b8bd2eca5614ddfcfc1f77b40f33b1e7012a28ea9d9ebba7d60",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -24310,12 +24402,102 @@
       "evidence": "SOURCE_PATTERN"
     },
     {
+      "id": "command:src/server/commands/groups.ts:groups.closeperiod#1",
+      "kind": "command",
+      "operation": "groups.closeperiod",
+      "source": "src/server/commands/groups.ts",
+      "line": 1,
+      "fingerprint": "f51d2f23a8a0968698c929d652c9d8cae7c5dbf4057deb4e3d4014e66b2c00df",
+      "policy": "command-person",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "person",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/account-commands.test.ts",
+        "src/tests/audit-gc02-goodwill-label.test.tsx",
+        "src/tests/audit-gc03-intercompany-elimination-followups.test.ts",
+        "src/tests/audit-gc03-intragroup-inventory-profit.test.ts",
+        "src/tests/group-close-status.test.tsx",
+        "src/tests/group-dashboard.test.tsx",
+        "src/tests/group-summary.test.tsx",
+        "src/tests/main-path-group.test.ts",
+        "src/tests/person-commands-api-key.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
+        "src/tests/w12-gold.test.ts",
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "command:src/server/commands/groups.ts:groups.closestatus#1",
+      "kind": "command",
+      "operation": "groups.closestatus",
+      "source": "src/server/commands/groups.ts",
+      "line": 1,
+      "fingerprint": "f51d2f23a8a0968698c929d652c9d8cae7c5dbf4057deb4e3d4014e66b2c00df",
+      "policy": "command-person",
+      "details": {
+        "roles": [
+          "owner",
+          "accountant",
+          "bookkeeper",
+          "viewer"
+        ],
+        "scope": "person",
+        "risk": "normal",
+        "apiKeyScope": "write:workspaces",
+        "peopleOnly": false,
+        "apiKeyAllowed": false,
+        "denyWorkspaceApiKey": false,
+        "allowPlatformAdmin": false,
+        "recentSignInSec": null,
+        "authorizeInput": false,
+        "dated": null,
+        "capacity": null
+      },
+      "relatedTests": [
+        "src/tests/account-commands.test.ts",
+        "src/tests/audit-gc02-goodwill-label.test.tsx",
+        "src/tests/audit-gc03-intercompany-elimination-followups.test.ts",
+        "src/tests/audit-gc03-intragroup-inventory-profit.test.ts",
+        "src/tests/group-close-status.test.tsx",
+        "src/tests/group-dashboard.test.tsx",
+        "src/tests/group-summary.test.tsx",
+        "src/tests/main-path-group.test.ts",
+        "src/tests/person-commands-api-key.test.ts",
+        "src/tests/security-sec13f-public-auth-and-account-routes.test.ts",
+        "src/tests/seller-billing-panel.test.tsx",
+        "src/tests/w12-gold.test.ts",
+        "src/tests/workspace-groups.test.tsx",
+        "src/tests/z20-group-from-statement.test.tsx"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
       "id": "command:src/server/commands/groups.ts:groups.create#1",
       "kind": "command",
       "operation": "groups.create",
       "source": "src/server/commands/groups.ts",
       "line": 1,
-      "fingerprint": "e7b062aa0f813846290196fdea83485be135d655e65d0d42268266fa5cb870b4",
+      "fingerprint": "f51d2f23a8a0968698c929d652c9d8cae7c5dbf4057deb4e3d4014e66b2c00df",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -24362,7 +24544,7 @@
       "operation": "groups.delete",
       "source": "src/server/commands/groups.ts",
       "line": 1,
-      "fingerprint": "e7b062aa0f813846290196fdea83485be135d655e65d0d42268266fa5cb870b4",
+      "fingerprint": "f51d2f23a8a0968698c929d652c9d8cae7c5dbf4057deb4e3d4014e66b2c00df",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -24409,7 +24591,7 @@
       "operation": "groups.keeprates",
       "source": "src/server/commands/groups.ts",
       "line": 1,
-      "fingerprint": "e7b062aa0f813846290196fdea83485be135d655e65d0d42268266fa5cb870b4",
+      "fingerprint": "f51d2f23a8a0968698c929d652c9d8cae7c5dbf4057deb4e3d4014e66b2c00df",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -24454,7 +24636,7 @@
       "operation": "groups.setlinemerges",
       "source": "src/server/commands/groups.ts",
       "line": 1,
-      "fingerprint": "e7b062aa0f813846290196fdea83485be135d655e65d0d42268266fa5cb870b4",
+      "fingerprint": "f51d2f23a8a0968698c929d652c9d8cae7c5dbf4057deb4e3d4014e66b2c00df",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -24499,7 +24681,7 @@
       "operation": "groups.share",
       "source": "src/server/commands/groups.ts",
       "line": 1,
-      "fingerprint": "e7b062aa0f813846290196fdea83485be135d655e65d0d42268266fa5cb870b4",
+      "fingerprint": "f51d2f23a8a0968698c929d652c9d8cae7c5dbf4057deb4e3d4014e66b2c00df",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -24547,7 +24729,7 @@
       "operation": "groups.unshare",
       "source": "src/server/commands/groups.ts",
       "line": 1,
-      "fingerprint": "e7b062aa0f813846290196fdea83485be135d655e65d0d42268266fa5cb870b4",
+      "fingerprint": "f51d2f23a8a0968698c929d652c9d8cae7c5dbf4057deb4e3d4014e66b2c00df",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -24592,7 +24774,7 @@
       "operation": "groups.update",
       "source": "src/server/commands/groups.ts",
       "line": 1,
-      "fingerprint": "e7b062aa0f813846290196fdea83485be135d655e65d0d42268266fa5cb870b4",
+      "fingerprint": "f51d2f23a8a0968698c929d652c9d8cae7c5dbf4057deb4e3d4014e66b2c00df",
       "policy": "command-person",
       "details": {
         "roles": [
@@ -25522,7 +25704,7 @@
       "operation": "journal.delete",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "9c2310ce352d4893b06d4aec0bfeccbdce1d16c90500f69820de8ba7cccc4c18",
+      "fingerprint": "cf94e99f48ed86afe66b9462c78c5270b5dfa5f2723dc68fcff02f3658847427",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25557,7 +25739,7 @@
       "operation": "journal.edit",
       "source": "src/server/commands/journalEdit.ts",
       "line": 1,
-      "fingerprint": "9c2310ce352d4893b06d4aec0bfeccbdce1d16c90500f69820de8ba7cccc4c18",
+      "fingerprint": "cf94e99f48ed86afe66b9462c78c5270b5dfa5f2723dc68fcff02f3658847427",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25594,7 +25776,7 @@
       "operation": "journal.intercompany",
       "source": "src/server/commands/journalIntercompany.ts",
       "line": 1,
-      "fingerprint": "0a8a9cf1322385204f90f6d865aad789c015a9bd1fc2301c4c65af62c45ae31d",
+      "fingerprint": "4750a87e36ffa56d3cca6376768c2ecbe2ea94cca38f8cfff248088c47807fc6",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -25631,7 +25813,7 @@
       "operation": "journal.reverse",
       "source": "src/server/commands/journalReverse.ts",
       "line": 1,
-      "fingerprint": "75dd49ed857e2721d4cbb4e5b208d35b14d55a06f372ac56a96f928e3cd220ee",
+      "fingerprint": "910a9f405e6e1a0436f2e59f65f13f00a2b53dfd87b59c782ed3668a249bd759",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26621,7 +26803,7 @@
       "operation": "period.balancesrebuild",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26645,6 +26827,7 @@
         "src/tests/close-steps-ui.test.tsx",
         "src/tests/commands.test.ts",
         "src/tests/flo15-period-steps.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/outbox-and-webhooks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26655,7 +26838,7 @@
       "operation": "period.close",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26682,6 +26865,7 @@
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
         "src/tests/ext1-db1-ui3-batch4.test.ts",
         "src/tests/flo15-period-steps.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/sandbox-review-flo15.test.tsx",
         "src/tests/sandbox-review-plan.test.ts",
@@ -26697,7 +26881,7 @@
       "operation": "period.closesteps",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26722,6 +26906,7 @@
         "src/tests/close-steps-ui.test.tsx",
         "src/tests/commands.test.ts",
         "src/tests/flo15-period-steps.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/outbox-and-webhooks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26732,7 +26917,7 @@
       "operation": "period.depreciation",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26760,6 +26945,7 @@
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/flo15-period-steps.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/outbox-and-webhooks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26770,7 +26956,7 @@
       "operation": "period.fxrevaluation",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26797,6 +26983,7 @@
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
         "src/tests/evt1-int1-audit-regressions.test.tsx",
         "src/tests/flo15-period-steps.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/outbox-and-webhooks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26807,7 +26994,7 @@
       "operation": "period.fxrevaluationundo",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26832,6 +27019,7 @@
         "src/tests/close-steps-ui.test.tsx",
         "src/tests/commands.test.ts",
         "src/tests/flo15-period-steps.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/outbox-and-webhooks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26842,7 +27030,7 @@
       "operation": "period.relock",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26870,6 +27058,7 @@
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
         "src/tests/flo15-policy-layout-steps.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/sandbox-step-admission.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts"
@@ -26882,7 +27071,7 @@
       "operation": "period.reopen",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26908,6 +27097,7 @@
         "src/tests/commands.test.ts",
         "src/tests/evt1-commands-and-int1-foundation.test.tsx",
         "src/tests/flo15-period-steps.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/security-sec2d-cache-periodlocks.test.ts",
         "src/tests/security-sec3-stored-records-presets-tasks.test.ts"
@@ -26920,7 +27110,7 @@
       "operation": "period.signoff",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26946,6 +27136,7 @@
         "src/tests/close-steps-ui.test.tsx",
         "src/tests/commands.test.ts",
         "src/tests/flo15-period-steps.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/outbox-and-webhooks.test.ts"
       ],
       "evidence": "SOURCE_PATTERN"
@@ -26956,7 +27147,7 @@
       "operation": "period.unlock",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -26983,6 +27174,7 @@
         "src/tests/flo-tool-boundary.test.ts",
         "src/tests/flo15-area-steps.test.ts",
         "src/tests/flo15-period-steps.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/sandbox-review-flo15.test.tsx",
         "src/tests/sandbox-step-admission.test.ts",
@@ -26996,7 +27188,7 @@
       "operation": "period.yearclose",
       "source": "src/server/commands/periods.ts",
       "line": 1,
-      "fingerprint": "36084e5484fe81c72c10bee9f38e5fa42af2ec42a5a578e350086515e1585851",
+      "fingerprint": "23f3291321272f4619a212732140f389e8d24d62140512c23242a8410f4e9102",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -27020,6 +27212,7 @@
         "src/tests/close-steps-ui.test.tsx",
         "src/tests/commands.test.ts",
         "src/tests/flo15-period-steps.test.ts",
+        "src/tests/multi-entity-close-lock.test.ts",
         "src/tests/outbox-and-webhooks.test.ts",
         "src/tests/security-s8-s38-s39-isolation.test.ts"
       ],
@@ -30867,7 +31060,7 @@
       "operation": "consolidation.postworldeliminations",
       "source": "src/server/commands/worldEliminations.ts",
       "line": 1,
-      "fingerprint": "07c159f72e4849f26fcb0f0083efdc5f4cf2fa8a7e912aa1c4ed5871ae6e9756",
+      "fingerprint": "8c8d4ba6fd8e3ff4b9229a2ff16f4d8aa8d7867181b18e56110948e7ca37c748",
       "policy": "command-workspace",
       "details": {
         "roles": [
@@ -45224,7 +45417,7 @@
       "id": "express-route:src/server/routes/periodRoutes.ts:periodRouter.get '/:month/balance-check'#1",
       "kind": "express-route",
       "source": "src/server/routes/periodRoutes.ts",
-      "line": 160,
+      "line": 163,
       "operation": "periodRouter.get '/:month/balance-check'",
       "fingerprint": "d8b3397b290aea3af0ead24ab8fe98003a4e0f3f99f614b90449a41d5e9fd8d4",
       "policy": "route-unreviewed",
@@ -45248,7 +45441,7 @@
       "id": "express-route:src/server/routes/periodRoutes.ts:periodRouter.post '/:month/close'#1",
       "kind": "express-route",
       "source": "src/server/routes/periodRoutes.ts",
-      "line": 143,
+      "line": 146,
       "operation": "periodRouter.post '/:month/close'",
       "fingerprint": "ac4a17a9f0f5d697a6539d5b4189aa3a85af7789af79458f227459266c944343",
       "policy": "route-unreviewed",
@@ -45270,7 +45463,7 @@
       "id": "express-route:src/server/routes/periodRoutes.ts:periodRouter.post '/:month/depreciation'#1",
       "kind": "express-route",
       "source": "src/server/routes/periodRoutes.ts",
-      "line": 171,
+      "line": 174,
       "operation": "periodRouter.post '/:month/depreciation'",
       "fingerprint": "ba223fd380fbf4087986865a77d9b5c06be062f9e13f9ff6e2a792d73c413d17",
       "policy": "route-unreviewed",
@@ -45292,7 +45485,7 @@
       "id": "express-route:src/server/routes/periodRoutes.ts:periodRouter.post '/:month/reopen'#1",
       "kind": "express-route",
       "source": "src/server/routes/periodRoutes.ts",
-      "line": 151,
+      "line": 154,
       "operation": "periodRouter.post '/:month/reopen'",
       "fingerprint": "cb443b53f3eebb51a37cc24562027da1010057198351b2b8c489c28a8ad19944",
       "policy": "route-unreviewed",
@@ -45314,7 +45507,7 @@
       "id": "express-route:src/server/routes/periodRoutes.ts:periodRouter.post '/:month/sign-off'#1",
       "kind": "express-route",
       "source": "src/server/routes/periodRoutes.ts",
-      "line": 162,
+      "line": 165,
       "operation": "periodRouter.post '/:month/sign-off'",
       "fingerprint": "9788cff843df797acc69f25dc50e455cfdd96b6cdf3930270821a683bf8036db",
       "policy": "route-unreviewed",
@@ -45336,9 +45529,9 @@
       "id": "express-route:src/server/routes/periodRoutes.ts:periodRouter.post '/relock'#1",
       "kind": "express-route",
       "source": "src/server/routes/periodRoutes.ts",
-      "line": 139,
+      "line": 140,
       "operation": "periodRouter.post '/relock'",
-      "fingerprint": "abf4bd3abfb985d2c45e8a710e7fc9bd1f80c0185126e5aa8e5f2d190e5d1917",
+      "fingerprint": "9ba84159a6856b8bcfb701c0cba3d8954c0aef47b543fae431808ad5e1f0ae3d",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -45358,7 +45551,7 @@
       "id": "express-route:src/server/routes/periodRoutes.ts:periodRouter.post '/unlock'#1",
       "kind": "express-route",
       "source": "src/server/routes/periodRoutes.ts",
-      "line": 126,
+      "line": 127,
       "operation": "periodRouter.post '/unlock'",
       "fingerprint": "d9802862693876e867819d38e4640b5568ed6a1bd997d8ebe1c187dfab915fc1",
       "policy": "route-unreviewed",
@@ -45380,7 +45573,7 @@
       "id": "express-route:src/server/routes/periodRoutes.ts:periodRouter.put '/close-steps'#1",
       "kind": "express-route",
       "source": "src/server/routes/periodRoutes.ts",
-      "line": 133,
+      "line": 134,
       "operation": "periodRouter.put '/close-steps'",
       "fingerprint": "bed3f7f29ed00610ef79f3a333c5984708c0ee2282ba21795cf177480ce1f263",
       "policy": "route-unreviewed",
@@ -49268,7 +49461,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.delete '/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 312,
+      "line": 313,
       "operation": "transactionRouter.delete '/:id'",
       "fingerprint": "ed7663a17270024ede8a28dea3ce7b22cc2b26a2a96d2c70c28703f7934b15db",
       "policy": "route-unreviewed",
@@ -49294,7 +49487,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.get '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 54,
+      "line": 55,
       "operation": "transactionRouter.get '/'",
       "fingerprint": "d6510d7eb1f21f4167fc52beba8423b66c8b059c2796a3672015f0eddc3275cc",
       "policy": "route-unreviewed",
@@ -49319,9 +49512,9 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 135,
+      "line": 136,
       "operation": "transactionRouter.post '/'",
-      "fingerprint": "e88e585cf86467b14d4a7015145899c719808d9affd0c951898970744eeaa184",
+      "fingerprint": "ebd1a5b8ab4b76e85d2a81f5a6240c926fe59d2380a517520b41c6bd1ba1d238",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
@@ -49352,7 +49545,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.post '/batch-create'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 234,
+      "line": 235,
       "operation": "transactionRouter.post '/batch-create'",
       "fingerprint": "a2afb014262e565f6cb6e57a2dbc384af56cb3d250d3ebf2dc4882b6f8795198",
       "policy": "route-unreviewed",
@@ -49381,7 +49574,7 @@
       "id": "express-route:src/server/routes/transactions/crudRoutes.ts:transactionRouter.put '/:id'#1",
       "kind": "express-route",
       "source": "src/server/routes/transactions/crudRoutes.ts",
-      "line": 288,
+      "line": 289,
       "operation": "transactionRouter.put '/:id'",
       "fingerprint": "39c5d250dc0126d3dedafb9986225cfb0b7086e600d2b6a59fb11111e510bc8e",
       "policy": "route-unreviewed",
@@ -56757,6 +56950,66 @@
       "policy": "sql-unreviewed",
       "details": {
         "securityDefiner": false,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261221130000_per_world_period_locks.sql:private.lf_period_open_row#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261221130000_per_world_period_locks.sql",
+      "line": 80,
+      "operation": "private.lf_period_open_row",
+      "fingerprint": "1e432d859f3c375b7401cb8fc93f22d82fd9c251ea722ffcc8bc2101a884fc66",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261221130000_per_world_period_locks.sql:private.lf_row_world_values#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261221130000_per_world_period_locks.sql",
+      "line": 11,
+      "operation": "private.lf_row_world_values",
+      "fingerprint": "f84af2cccb67ab636e632d9d4cfdc9f79aed6a40994405af5d035db8cf465f9c",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261221130000_per_world_period_locks.sql:private.lf_world_period_open#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261221130000_per_world_period_locks.sql",
+      "line": 57,
+      "operation": "private.lf_world_period_open",
+      "fingerprint": "447c2fccc0f6761e90d8a2a24d8238a6d684562f9843d0d5a0fd5545430d38c6",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
+        "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
+      },
+      "relatedTests": [],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "sql-function-definition:supabase/migrations/20261221130000_per_world_period_locks.sql:public.lf_guard#1",
+      "kind": "sql-function-definition",
+      "source": "supabase/migrations/20261221130000_per_world_period_locks.sql",
+      "line": 95,
+      "operation": "public.lf_guard",
+      "fingerprint": "e4dfd1ad94e1a4ab114f02632bb418c2bcf78add34e0d8f2c54034e4a17eb0ab",
+      "policy": "sql-unreviewed",
+      "details": {
+        "securityDefiner": true,
         "note": "Migration history only; later replacements, grants, RLS and applied deployment state need verification."
       },
       "relatedTests": [],

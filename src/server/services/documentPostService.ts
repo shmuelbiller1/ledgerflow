@@ -18,7 +18,7 @@ import {
   validateConsignmentSettlement,
 } from '../../lib/consignmentStock';
 import { agreedPostingDay, DOCUMENT_ENTRY_KEY, loadPostingContext, todayIn } from './postingContextLoader';
-import { assertPostingOpen, workspaceRole } from '../../lib/periodLock';
+import { assertPostingOpen, workspaceRole, worldValuesOfEntry } from '../../lib/periodLock';
 import { claimOf, decisionProblem } from '../../lib/expenseClaims';
 import { BulkRefusal, commitLedgerBulk, readLegacyBulkReplay, type BeforeWrite, type LedgerBulkPreflight } from './ledgerBulkCommit';
 import { requestPayloadHash } from '../utils/idempotency';
@@ -392,8 +392,13 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     if (targetDate) dateSet.add(targetDate);
   }
   const datesToCheck = Array.from(dateSet);
+  const precheckWorlds = [
+    ...(context.transactions || []).filter(tx => tx.metadata?.[key] === docId),
+    ...(existing ? [existing] : []),
+    ...(document ? [document] : []),
+  ].flatMap(source => worldValuesOfEntry(source as never, workspace as never));
   try {
-    for (const date of datesToCheck) assertPostingOpen(date, workspace as never, user.uid);
+    for (const date of datesToCheck) assertPostingOpen(date, workspace as never, user.uid, precheckWorlds);
   } catch (err) {
     throw new BulkRefusal(409, { error: err instanceof Error ? err.message : String(err) });
   }
@@ -551,9 +556,13 @@ export async function prepareDocumentPost(db: Firestore, user: RequestUser, inpu
     }
 
     try {
-      for (const date of datesToCheck) assertPostingOpen(date, state.workspace as never, user.uid);
+      const beforeWorlds = [
+        ...(state.existingEntity ? [state.existingEntity] : []),
+        ...(document ? [document] : []),
+      ].flatMap(source => worldValuesOfEntry(source as never, state.workspace as never));
+      for (const date of datesToCheck) assertPostingOpen(date, state.workspace as never, user.uid, beforeWorlds);
       if (guardAction !== 'create' && state.existingEntity && !UNPOSTED_DOCUMENT_STATUSES.has(String(state.existingEntity.status || '')) && typeof state.existingEntity.date === 'string' && state.existingEntity.date) {
-        assertPostingOpen(state.existingEntity.date, state.workspace as never, user.uid);
+        assertPostingOpen(state.existingEntity.date, state.workspace as never, user.uid, beforeWorlds);
       }
     } catch (err) {
       throw new BulkRefusal(409, { error: err instanceof Error ? err.message : String(err) });

@@ -73,6 +73,8 @@ export const REGISTERED_COMMAND_NAMES: readonly string[] = [
   'estimate.save',
   'estimate.signlink',
   'estimate.status',
+  'groups.closeperiod',
+  'groups.closestatus',
   'groups.create',
   'groups.delete',
   'groups.keeprates',

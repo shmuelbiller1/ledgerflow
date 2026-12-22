@@ -11,7 +11,7 @@ import { InvoiceSchema, BillSchema, OrderSchema, ProjectSchema, BankLineImportSc
 import type { ChartAccount, DimensionDefinition, Transaction } from '../../types';
 import { LedgerPostingError, prepareStockMoves } from './cogsStockService';
 import { z } from '../../lib/validation';
-import { assertPostingOpen } from '../../lib/periodLock';
+import { assertPostingOpen, worldValuesOfEntry } from '../../lib/periodLock';
 import { isPostable } from '../../lib/txFilters';
 import { settlesUnpostedRefusal } from './reconciliationAudit';
 import { stripServerOwnedEntryFields } from './ledgerEditGuards';
@@ -262,7 +262,7 @@ export async function prepareLedgerBulkCommit(db: Firestore, user: RequestUser, 
     for (const tx of validatedTransactions) {
       const date = (tx as { date?: string }).date;
       if (date) {
-        try { assertPostingOpen(date, wsNow as never, user.uid); } catch (err) { throw new LedgerPostingError(409, errorMessage(err)); }
+        try { assertPostingOpen(date, wsNow as never, user.uid, worldValuesOfEntry(tx, wsNow as never)); } catch (err) { throw new LedgerPostingError(409, errorMessage(err)); }
       }
     }
     const entityRef = entityMutation ? db.collection(entityMutation.collection).doc(entityMutation.docId) : null;

@@ -29,3 +29,4 @@ audit/agent11/*.patch
 
 # yen/KWD test run report (npm run test:currency)
 currency-run.jsonl
+hang-reports/

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T20:23:39.795Z",
+  "generatedAt": "2026-12-21T22:17:08.352Z",
   "issues": [
     {
       "number": 150,
@@ -717,198 +717,206 @@
         {
           "id": null,
           "checked": true,
-          "text": "Bank import screen sends `dateOrder` — `src/components/ledger/BankFeedImport.tsx` has zero references to `dateOrder`; the server route `src/server/routes/logsUploadRoutes.ts:105-115` already accepts and implements `us`/`day`/`auto` (including the `auto` scan that refuses ambiguous files with 422). Add a date-order selector to the UI and send it with the upload request. Fixes M2 in #1316. This is the one place where a `d/m/yyyy` file is silently misread (03/04/2026 → 4 March instead of 3 April). "
+          "text": "Bank import screen sends `dateOrder` — fixed in #1328 (merged 2026-12-10)."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Stray encryption env var does not break writes — verify the `FIELD_ENCRYPTION_KEY_V<N>…` handling in `src/server/services/securityService.ts` + `fieldReencryption.ts` so a mismatched/extra key does not refuse every encrypted write (L4). Operational hardening, not architecture. ✅ Fixed in #1328 (with tests; awaiting review)."
+          "text": "Stray encryption env var does not break writes — fixed in #1328 (merged 2026-12-10)."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Inbound webhook dedupe key is signed/verified — `src/server/integrations/inboundWebhookGateway.ts` uses headers for dedupe; confirm the dedupe key cannot be forged by an unauthenticated caller (L2). ✅ Fixed in #1328 (with tests; awaiting review)."
+          "text": "Inbound webhook dedupe key is signed/verified — fixed in #1328 (merged 2026-12-10)."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Gmail connect `callbackUrl` origin check — confirm `http://localhost` is rejected in production and only allowed in dev (L5). ✅ Fixed in #1328 (with tests; awaiting review)."
+          "text": "Gmail connect `callbackUrl` origin check — fixed in #1328 (merged 2026-12-10)."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Post elimination entries, not just verify them. `consolidation.verify` (`src/server/commands/consolidation.ts`) checks and audits but does not post. `buildSelfProvingEliminations` already computes `eliminationLines` with correct currency, translation, and memo. Write a `consolidation.postEliminations` command that takes the verified report (or re-runs it) and posts those lines as journal entries through `ledgerDoor` / `journalDocumentService`. The building blocks are all present; this is one com"
+          "text": "Post elimination entries, not just verify them. Verified on main 2026-12-21: `consolidation.posteliminations` exists in `src/server/commands/consolidation.ts` (deterministic journals, snapshot recheck, locks/access, idempotency, consolidation-only scope). Note: PR #1430 was closed unmerged 2026-12-18; do not cite #1430 as the merge."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Wire FX rates into consolidation. `buildSelfProvingEliminations` requires you to pass `exchangeRates` explicitly. `src/services/freeFxRates.ts` exists. Add a rate-fetch step to the consolidation command (with a fallback/quarantine path when a rate is missing) so the buyer does not hand-supply rates for every elimination. — implemented in #1430 (open PR, pending merge): consolidation resolves rates through the free FX service, honors supplied rates, rejects invalid dates, and quarantines unresolv"
+          "text": "Wire FX rates into consolidation. Verified on main 2026-12-21: `consolidation.ts` imports `lookupFreeFxRate` from `../services/freeFxRates`; explicit rates take precedence and unresolved currencies are quarantined."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Cross-currency intercompany: confirm the arriving amount flow. `journalIntercompany.ts` already refuses when the two books have different currencies and no `targetAmountCents` is given (400 with a clear message). That is correct. Document it in the seller's guide as the supported pattern — do not change it. ✅ #1330: confirmed and documented in `docs/MULTI_ENTITY_INTERCOMPANY.md` (409 when a book has no currency, 400 naming both currencies, no guessed rate, both amounts in their own minor units, "
+          "text": "Cross-currency intercompany: confirm arriving amount flow. Fixed/documented in #1330 (`docs/MULTI_ENTITY_INTERCOMPANY.md`; guard test pins claims)."
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Entity profiles are usable. Migration `20261209120000_workspace_entity_profiles.sql` added entity metadata. Verify the UI/commands surface it (parent company, tax ID, jurisdiction) so a 15-entity group is manageable, not just 15 isolated workspaces. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no parent-company / group relation field; 15-entity manageability not shown — updated in #1430 (open PR): parent-company/group relationship fields and UI plus cycle/self-parent rejection w"
+          "text": "Entity profiles are usable. Parent-company/group relation fields claimed in #1430 (closed unmerged 2026-12-18) were not re-verified in this pass. Done in PR #1493: 50-entity group dashboard with per-workspace close status and bulk `groups.closestatus` / `groups.closeperiod` (`src/tests/group-dashboard.test.tsx` 20-entity proof; `src/tests/multi-entity-close-lock.test.ts` 18-workspace group proof)."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Make the world axis first-class in the seller's story. The `world` axis with `isWorld: true` already exists in defaults. Confirm: (a) the UI lets an owner create world values (entities) and tag transactions with them — `JournalEntryModal.tsx:79` already filters `activeDimensions` and shows them; (b) each world value can carry a tax profile and facts — stored on the workspace, composed at resolve time; (c) self-balancing is settable per axis via `dimensionAxesInput` role — confirm the UI exposes "
+          "text": "15+ entity group dashboard and bulk cross-workspace operations (Path A). Implemented and tested in PR #1493: dashboard bound 15 → 50 with close status (`GroupDashboardView.tsx`, `groupDashboardService.ts`); person-scoped `groups.closestatus` (read close states and what the caller may close) and `groups.closeperiod` (batch soft/hard close over selected group members; each workspace checked/authorized/audited separately, refusals isolated per workspace) in `groupBulkService.ts` + `commands/groups."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Per-world statements + elimination work end-to-end in UI. `IntercompanyEliminationEngine.generateConsolidatedSummary` produces per-world revenue/expense/net + eliminated transfer cents. Confirm there is a report view (or add one) that shows each world's statement and the eliminated total — the data is computed; the screen is the gap. — ✅ verified DONE on main 93dc279c7 (reconciliation 15 Dec): Consolidation screen (registry 'consolidation') lists each company's statement (summary.worldStatements"
+          "text": "Make the world axis first-class in the seller's story. Previously verified on main (label roles #297, tax profiles #78; confirmed on main 576aae2c4)."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Per-world statements + elimination work end-to-end in UI. Previously verified on main (Consolidation screen; confirmed on main 576aae2c4)."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "World values can be given tax identities without a separate workspace. Flow previously verified; the step-by-step flow is now documented in `docs/MULTI_ENTITY_CUSTOMIZATION.md` (PR #1493)."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Facts on world values drive taxability. Previously verified on main (`composeFacts` + `productTaxabilityPack`; confirmed on main 576aae2c4)."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Per-registration tax returns for Path B. Fixed in #1121 (verified on main 93dc279c7)."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "In-workspace elimination entries (Path B equivalent of `consolidation.postEliminations`). Verified existing implementation on main: `consolidation.postworldeliminations` (`worldEliminationService.ts`, `commands/worldEliminations.ts`) posts formal balanced world elimination journals in each world's currency with deterministic ids, `consolidationOnly: true`, `consolidationScope: 'world'`, `isPathBElimination: true`, idempotent replay, source-fingerprint recheck, lock/access checks and quarantine o"
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Per-world close and period lock for Path B. Implemented and tested in PR #1493: optional `world` on close/reopen/unlock/relock and all posting paths (validator, journal commit/edit/reverse, bulk commit, intercompany, eliminations); whole-workspace close still available; per-world lock refuses postings to that world while another open world accepts postings; draft tagged to another world does not block, untagged draft blocks; missing world axis refused; Month-End Close selector and per-world clos"
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "World values can be given tax identities without a separate workspace. Confirm the flow: create a world value → attach a `TaxProfile` (place + registrations) → tag a transaction with that world → `resolveLineTax` resolves the seller from the label and returns the right tax. This is the selling point: one workspace, 3 entities in 3 states, each with its own sales-tax permit, each returning its own sales-tax report from its own lines. Verify it works; document the steps. — [~] PARTIAL (reconciliat"
+          "text": "Industry Vertical Blueprints as onboarding presets. PR #1430 was closed unmerged 2026-12-18; blueprint status not re-verified in this pass."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Facts on world values drive taxability. Confirm: a world value (or a property/class value) can carry `activity`, `productCategory`, `legalForm`, `taxTreatment` facts; `composeFacts` composes them across all dimensions; rule packs condition on them (e.g. `productTaxabilityPack` conditions on `productCategory`). The customization story: add a fact to a value, add a rule conditioning on it — no core change. — ✅ verified DONE on main 93dc279c7 (reconciliation 15 Dec): composeFacts composes facts fro"
+          "text": "Per-workspace branding. Fixed in #1041 (verified on main 93dc279c7)."
         },
         {
           "id": null,
-          "checked": true,
-          "text": "Per-registration tax returns for Path B. `returnsByRegistration.ts` (379 lines, used by `src/server/services/taxReturnService.ts`) builds one return per tax registration in force for the period — Israeli VAT via `israelVatReturnWithBoxes`, US sales tax via `usSalesTaxReturn`/`usSalesTaxReturnBoxes`. Each world value's registration is a separate registration key. Confirm: when a buyer runs 3 entities (3 world values) in one workspace, each with its own sales-tax permit, the system computes 3 sepa"
+          "checked": false,
+          "text": "Customer portal. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Seller billing / metering — DEFERRED ON PURPOSE (do not build now). Decision (December 2026): a first accounting firm, family office or licensing partner will be invoiced on a flat/tiered contract, not self-serve metering. Leave seller-side per-seat/per-world metering unbuilt; earlier metering library/snapshots/commands/schedule remain an optional, unused foundation with no prices/charges enabled. PR #1493 adds no seller metering; recorded in `docs/SELLER_BILLING_METERING.md` and `docs/MULTI_ENT"
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Onboarding email scheduler. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass."
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "In-workspace elimination entries (Path B equivalent of `consolidation.postEliminations`). `generateConsolidatedSummary` computes the eliminated transfer cents and per-world statements, but does it post/export formal elimination journal entries the way `buildSelfProvingEliminations` computes `eliminationLines` for Path A? Confirm whether Path B needs its own \"post world eliminations\" command (posting the elimination lines per world, in each world's currency) or whether the existing `balanceDimens"
+          "text": "Tenant provisioning API. PR #1430 was closed unmerged 2026-12-18; not re-verified in this pass."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Extension contract is documented and stable. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "Custom fields on the right document types. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Custom dimensions = custom reporting axes (Path B's main lever). Documented as the first reseller customization with a worked example in `docs/MULTI_ENTITY_CUSTOMIZATION.md` (PR #1493)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "`enforceOnPost` gate for strict multi-entity buyers. Claimed in #1430 (closed unmerged 2026-12-18); not re-verified in this pass."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Tax jurisdiction addability. Fixed in #1330 (`docs/EXTENDING_TAX_BANKS_INTEGRATIONS.md` §1; docs guard test)."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Bank format addability. Fixed in #1330 (same guide §2)."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Integration addability. Fixed in #1330 (same guide §3)."
+        },
+        {
+          "id": null,
+          "checked": false,
+          "text": "RLS is real and tested / seller security sheet. RLS coverage exists; seller-facing security sheet claimed in #1430 (closed unmerged 2026-12-18), not re-verified in this pass."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Audit trail is hash-chained and shown as tamper evidence. Done in #1346 (merged 2026-12-14): evidence pack, lender certificate and audit rows state what is hashed and what still passes; no externally kept head hash; `audit-log.csv` has no hash columns (lender package does)."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Period locking is enforced, including Path B per-world close/lock. Done in #1346 for Path A/whole book; Path B per-world close/lock implemented and tested in PR #1493 (`src/tests/multi-entity-close-lock.test.ts`; docs give Path A and Path B steps)."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Idempotency is real, fix the UX wording. Fixed in #1328 (merged 2026-12-10)."
+        },
+        {
+          "id": null,
+          "checked": true,
+          "text": "Surface the tax rule engine's evidence & `because` trail in the UI. Done in #1353 (merged 2026-12-14); Reports → Rule outcomes and “Why this tax?” links."
         },
         {
           "id": null,
           "checked": false,
           "partial": true,
-          "text": "Industry Vertical Blueprints as onboarding presets (Path B's onboarding story). Instead of just `workspace.create`, define turnkey presets using your existing commands: `dimensionAxesInput` (create the axes), `dimensionNodeInput` (create the world/property/location values), tax profiles + facts attached to each node (stored on the workspace, composed at resolve time), `autoRules` (seed categorization rules), `extensionSettings` (turn on lease accounting, etc.). Example — a Real Estate Blueprint "
+          "text": "Assistant read scope does not leak sensitive data. #1330 improvements retained; #1029 remains open for member-level vendor rows through RLS and unclassified free text. PR #1430 was closed unmerged 2026-12-18; its assistant-scope claim was not re-verified in this pass."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Per-workspace branding. `brandingRoutes.ts` + `src/lib/brandingService.ts` exist (logo, colors, invoice footer). Make sure the seller can set branding per workspace or per customer — confirmed present, verify it covers invoice PDFs, email templates, and the customer portal. — ✅ verified DONE on main 93dc279c7 (reconciliation 15 Dec): branding per workspace and per label/entity (BrandingProfilesSettings) reaches invoice PDFs (pdfService labelBranding), document emails (documentEmailService:25,166"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Customer portal. `src/server/routes/customerPortalRoutes.ts` + `src/components/banking/CustomerPortal.tsx` — confirm it lets each entity's customers see their own invoices/payments without seeing sibling entities. For Path B (single workspace, world axis) this is the key test: a customer of world A should not see world B's invoices. Verify world-filtered customer portal. — implemented in #1430 (open PR, pending merge): customer portal invoices are filtered to explicitly matching single-world inv"
+          "text": "Encrypted storage is operational-safe. Fixed in #1328 (merged 2026-12-10)."
         },
         {
           "id": null,
           "checked": false,
-          "text": "Seller billing / metering (the gap). There is no per-seat or per-workspace usage metering for the *seller* to bill their customers. The platform's own billing (`billingRoutes.ts`) is the platform's subscription, not the reseller's. Decide: flat-rate per workspace? per seat? tiered by entity count? For Path B, the unit is \"one workspace with N world values\" — decide how to meter that. Build the metering + invoice layer for the reseller — the workspace/role model is ready, the billing fabric is no"
+          "text": "Count what fraction of the month-end close is actually automated today. Methodology documented in `docs/CLOSE_AUTOMATION_MEASUREMENT.md`; no live benchmark on a representative dataset was run. The real automation rate remains unmeasured and must not be quoted as a measured percentage."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Onboarding email scheduler. Templates exist in `src/lib/onboardingEmails.ts` (Day 1/3/7, EN+HE) and `FirstMonthOnboardingHub`. The server scheduler is not wired — issue #1223 (G-8). For a sellable product, new entity owners get the 3-email ramp automatically. — implemented in #1430 (open PR, pending merge): server-side Day 1/3/7 scheduling with idempotency and tests"
-        },
-        {
-          "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Tenant provisioning API. `workspace.create` command exists. For Path A, confirm it is callable by a seller's integration (scoped API key) so they can provision a new entity workspace programmatically. For Path B, confirm the seller can create a world value + attach its tax profile programmatically (dimension commands + workspace tax-profiles write) — the \"add an entity\" flow for the single-workspace path. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: workspace-tax-profile write b"
+          "text": "Confirm the hosted Supabase project has the last two 9-Dec migrations applied. Done 10 Dec 2026 on project `<hosted-supabase-project-ref>` (raw ref scrubbed from docs/public text; functional config unchanged). 16-point read-only check passed."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Extension contract is documented and stable. `src/extensions/contract.ts` (manifest) + `src/extensions/runtime.ts` (scoped store, owned collections, extension posting port). Working example: `src/extensions/verticalAccounting/` (ASC 842 leases, ASC 606 deferred revenue, custom fields, custom reports). Publish the contract as the plugin API — what a partner can and cannot touch (scoped to one workspace, ledger posting goes through the port, no raw DB access). — documented in #1430 (open PR, pendi"
+          "text": "Confirm the AI #7 PR (#1288) does not touch any of the 13 findings in #1316. Checked 10 Dec 2026; owner should confirm the L6 measurement count."
         },
         {
           "id": null,
           "checked": true,
-          "text": "Custom fields on the right document types. The extension manifest's `customFields` can add fields to transactions, invoices, etc. Verify the UI renders custom fields on the documents a reseller would want (invoices, bills, journal entries, customers, vendors). The vertical-accounting extension already does `leaseContractRef` on transactions and `performanceObligationCode` on invoices — use it as the reference. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no invoice, bill, journa"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Custom dimensions = custom reporting axes (Path B's main lever). `src/server/commands/dimensions.ts` lets a workspace define any number of axes (class, location, department, project, property, vehicle, contract, and custom ones) with roles `informational`/`attributed`/`self-balancing`. Self-balancing axes auto-generate clearing entries so every combination nets to zero. This is the primary customization path for multi-department, multi-project, multi-entity reporting *within* a workspace — and c"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "`enforceOnPost` gate for strict multi-entity buyers (optional, Phase 3/4). Today `labelRoleFindings` and `requiredOn` log findings in Data Health and never refuse a save (`src/lib/labelRoles.ts` — \"The findings are listed (Data Health) and never refuse a save\"). For strict multi-entity, fund, or real-estate buyers who want hard enforcement, add an optional workspace/axis flag (`enforceOnPost: true`) so missing required labels or unresolvable self-balancing entries are hard-blocked at post time i"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Tax jurisdiction addability. `src/lib/tax/` has Israel VAT (`ilVat.ts` 147 lines + `ilOsekPaturThresholds.ts` 175 lines + 14 more files), UK VAT, US sales tax (10+ files), Canadian sales tax, EU VAT. Adding a new jurisdiction means a new file following the existing pattern + a rule pack. Document the integration points (`resolveLineTax`, `ruleRateTable`, `evaluateRules`, the document tax fields in `TransactionLineSchema`/`InvoiceSchema`/`BillSchema`, `composeFacts`/`resolveSellerProfile` for ent"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Bank format addability. CSV parser is in `src/server/routes/logsUploadRoutes.ts` (column auto-detection, amount parsing via `TruthEngine.parseAmountToCents`, date parsing with `dateOrder`). New bank formats = new parser in `src/lib/bankCsvRows.ts` / `src/lib/bai2Parser.ts` and a route wiring. Document it. ✅ #1330: same guide §2 (structured / preset / mapped formats → `ParsedBankLine`, shared refuse-don't-guess helpers, e56 corpus). — fixed in #1330."
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Integration addability. `src/server/integrations/` pattern: `syncEngine.ts` (register `IntegrationSyncAdapter`), `connectionVault.ts` (credentials), `inboundWebhookGateway.ts` (webhook processors), `commandIngestion.ts` (bridge external records into commands). Stripe (`stripeConnectService.ts` 638 lines) and Plaid (`plaidRoutes.ts` 402 lines + `plaidIngest.ts`) are worked examples. Document it for Xero/QuickBooks/custom ERP connectors. ✅ #1330: same guide §3 (`INTEGRATION_PROVIDERS` → `Integrati"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "RLS is real and tested. `supabase/tests/rls.test.sql` is 1,598 lines verifying: outsiders see nothing, viewers read but cannot write, bookkeepers cannot post or set lock dates, invite tokens are owner-only, browser direct DML is refused on invoices/bills/creditNotes/vendorCredits/transactions/workspaces. This is the #1 thing finance leaders and auditors ask for. Make sure it is in the seller's security sheet. — [~] PARTIAL (reconciliation 15 Dec, main 576aae2c4) — left: no seller-facing security"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Audit trail is hash-chained and immutable. `src/lib/auditHashChain.ts` + `src/server/services/auditLogService.ts` — every command posts an audit record with SHA-256 chain. Verify the chain is exposed in a way an auditor can read (the audit log viewer exists — confirm it covers the close/audit trail they need). ✅ Done in #1346 (merged). The chain is shown to auditors as tamper evidence, not immutability: the evidence pack panel (browser check scoped, full server check over every record, head hash"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Period locking is enforced. `src/lib/periodLock.ts` + `src/server/commands/periodRoutes.ts`. Closing the books is a first-class, guarded operation. Confirm the close workflow UI (`MonthEndCloseView.tsx`, `PeriodClosingPanel.tsx`) shows the lock status per entity in a multi-entity close (per world value for Path B, per workspace for Path A). ✅ Done in #1346 (merged). Month-End Close shows each company's state for the month being closed. Path A: each workspace in the groups of books this one belon"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Idempotency is real, fix the UX wording. `src/lib/runCommand.ts:123` + `src/hooks/useCommand.ts:130-135` carry `Idempotency-Key`. The key mechanics work; the screen text around timeouts is misleading (H3 in #1316 — the wording says \"Nothing will be duplicated\" but a timeout replay sends a new key). Fix the text to match the behavior. ✅ Fixed in #1328 (merged)."
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Surface the tax rule engine's evidence & `because` trail in the UI. `evaluateRules` (`src/lib/rules/rules.ts`) already outputs `applied` (with `because` — the condition explanations like \"country in US\", \"state in TX\"), `blocked` (conditions held but verified facts missing — e.g. a buyer's exemption certificate not yet evidenced), `displaced` (replaced/switched off by another rule), `undecided` (conflicts or override cycles), and each rule carries `source: { authority, url, retrieved? }`. This i"
-        },
-        {
-          "id": null,
-          "checked": false,
-          "partial": true,
-          "text": "Assistant read scope does not leak sensitive data. Issue #1029: the assistant's read tools use a key-name denylist that misses employee pay/direct-deposit and vendor banking/tax identifiers. Fix the denylist (or switch to an allowlist) before selling the AI assistant as a compliance feature. Also confirm the sandbox overlay (`20261117210000_assistant_sandbox_overlay.sql`) actually scopes the assistant to one workspace's data — and for Path B, confirm it scopes to one world value's data where pos"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Encrypted storage is operational-safe. Confirm `SecurityService` key rotation works without breaking existing encrypted fields (the L4 defect above). Finance buyers will ask."
-        },
-        {
-          "id": null,
-          "checked": false,
-          "text": "Count what fraction of the month-end close is actually automated today. Anomaly detection, duplicate detection, bank rules, AI categorization, reconciliation — all present. Measure the real percentage of lines that auto-match/auto-categorize in a typical workspace. The market claim is \"80–90%\"; verify or lower the claim. — updated in #1430 (open PR): metric methodology is documented, but no representative customer/workspace dataset was available to calculate a real percentage"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Confirm the hosted Supabase project has the last two 9-Dec migrations applied (`20261209120000_workspace_entity_profiles.sql`, `20261209180000_vendor_portal_links_and_uploads.sql`). `AGENTS.md` says AI #1 reviews/merges/applies migrations; there is no `supabase db push` wiring in repo or CI. Run `supabase migration list` against the project or apply them manually. Until they are on the hosted project, new workspaces do not have entity profiles or vendor portal links. ✅ Done 10 Dec 2026 on projec"
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Confirm the AI #7 PR (#1288) does not touch any of the 13 findings in #1316. It does not — but verify before merging so the audit map stays accurate. ✅ Checked 10 Dec 2026: #1288 touches no #1316 finding except the L6 measurement — `server-bundle-boundary.test.ts` now builds with esbuild `target: 'node24'` + `minifySyntax`, ceiling unchanged at 4.2 MB. Owner should confirm that counts as a cut."
-        },
-        {
-          "id": null,
-          "checked": true,
-          "text": "Close stale issue #887 with a pointer to #1279 (the migration that shipped G-17 vendor PDF intake + unposted staging inbox). It is already done; the issue is not. ✅ #887 closed 10 Dec 2026 with a pointer to #1279/#1281/#1282/#1304/#1305."
+          "text": "Close stale issue #887. Closed 10 Dec 2026 with pointers to #1279/#1281/#1282/#1304/#1305."
         }
       ]
     },
@@ -2285,14 +2293,14 @@
     },
     {
       "number": 1371,
-      "title": "Hosted DB (sbxxbbscuwmlkvcvkbxi) is missing the 4 assistant.turnExecutions migrations from #1327 — Flo turns fail there",
+      "title": "Hosted DB (<hosted-supabase-project-ref>) is missing the 4 assistant.turnExecutions migrations from #1327 — Flo turns fail there",
       "state": "open",
       "owner": "unassigned",
       "checkboxes": [
         {
           "id": null,
           "checked": true,
-          "text": "Apply `20261210100000` → `20261210130000` in order on `sbxxbbscuwmlkvcvkbxi`, then re-run: `select to_regclass('assistant.\"turnExecutions\"')` and check that the `scope` and `abandoned_at` columns exist. — done (verified live 16 Dec by AI #1: table exists with both columns; Flo answers again)"
+          "text": "Apply `20261210100000` → `20261210130000` in order on `<hosted-supabase-project-ref>`, then re-run: `select to_regclass('assistant.\"turnExecutions\"')` and check that the `scope` and `abandoned_at` columns exist. — done (verified live 16 Dec by AI #1: table exists with both columns; Flo answers again)"
         },
         {
           "id": null,

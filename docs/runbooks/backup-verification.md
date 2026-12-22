@@ -22,7 +22,7 @@ How LedgerFlow verifies daily that Supabase database backups (or Point-in-Time R
 ## Manual run from a terminal
 
 ```bash
-SUPABASE_ACCESS_TOKEN="sbp_..." SUPABASE_PROJECT_REF="sbxxbbscuwmlkvcvkbxi" npx tsx scripts/verify-backups.ts
+SUPABASE_ACCESS_TOKEN="sbp_..." SUPABASE_PROJECT_REF="<hosted-supabase-project-ref>" npx tsx scripts/verify-backups.ts
 ```
 
 ## If the check fails
@@ -34,3 +34,13 @@ SUPABASE_ACCESS_TOKEN="sbp_..." SUPABASE_PROJECT_REF="sbxxbbscuwmlkvcvkbxi" npx 
    LF_TEST_DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/lf_test" node scripts/restore-drill.mjs
    ```
 4. If the outage persists, open a Supabase support ticket and follow [database-down.md](database-down.md) / [incident.md](incident.md).
+
+## Encrypted Drive mode (draft)
+
+The same verifier accepts `BACKUP_MODE=drive` or `google-drive` for the encrypted Drive format. Use `REQUIRE_PITR=false`: Drive ciphertext is not Supabase PITR. Unknown modes, invalid `REQUIRE_PITR` values, and invalid/non-positive `MAX_BACKUP_AGE_HOURS` values fail closed rather than selecting a different provider or freshness window.
+
+```bash
+BACKUP_MODE=google-drive REQUIRE_PITR=false MAX_BACKUP_AGE_HOURS=26 npx tsx scripts/verify-backups.ts
+```
+
+Remote verification checks structure and SHA-256 ciphertext only. It does not decrypt or restore. The CI `validate` job runs the credential-free Drive/Storage/restore regression fixtures; they do not contact Drive or Storage. The owner setup, restore drill, and the fact that no Drive schedule is active are documented in [drive-backup.md](drive-backup.md). The scheduled workflow above still queries Supabase's Management API unless the owner separately approves a Drive workflow.
