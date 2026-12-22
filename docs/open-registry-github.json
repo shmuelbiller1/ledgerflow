@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T13:54:26.779Z",
+  "generatedAt": "2026-12-22T14:42:16.017Z",
   "issues": [
     {
       "number": 150,
@@ -2908,8 +2908,8 @@
         },
         {
           "id": "C05",
-          "checked": false,
-          "text": "C05 Complete the #1029 field review across results, previews, documents, free text, filters, errors, links and caches using synthetic fixtures."
+          "checked": true,
+          "text": "C05 Complete the #1029 field review across results, previews, documents, free text, filters, errors, links and caches using synthetic fixtures. — fixed in #1530 (10ef1fece). Reviewed and left as it is: text people type is sent as data. #1029 keeps the wider points."
         },
         {
           "id": "C06",
