@@ -222,6 +222,28 @@ describe('i18n:convert — what it refuses to guess', () => {
     });
   });
 
+  test('a file that already reads another table is left alone, and the table it reads is named', () => {
+    const source = `import { useArea } from '../../locales/useArea';
+import { purchases } from '../../locales/areas/purchases';
+
+export function Panel() {
+  const t = useArea(purchases);
+  const language = useUIStore(s => s.language);
+  return <p>{t('reason')} {language === 'he' ? 'שלום' : 'Hello'}</p>;
+}
+`;
+    withTree({ 'src/components/demo/Panel.tsx': source, 'src/locales/en/purchases.json': '{"reason":"Reason"}' }, dir => {
+      const report = convertFolder({ rootDir: dir, folder: 'src/components/demo', area: 'demo' });
+      assert.equal(report.rows.length, 0, 'no row in `demo` that `purchases` would answer with its own');
+      assert.equal(report.rewritten.length, 0);
+      assert.equal(read(dir, 'src/components/demo/Panel.tsx'), source, 'not one byte of the screen changes');
+      const reasons = report.unsure.map(entry => entry.reason).join(' ');
+      assert.match(reasons, /already reads the `purchases` table/);
+      assert.match(reasons, /--area purchases/);
+      assert.equal(fs.existsSync(path.join(dir, 'src/locales/en/demo.json')), false, 'nothing was written at all');
+    });
+  });
+
   test('a file that already uses the name t for something else is left alone', () => {
     const source = `import { t as legacy } from '../../locales/i18n';
 

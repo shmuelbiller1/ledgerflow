@@ -307,18 +307,49 @@ function scanFile(rootDir: string, file: string): FileScan {
  * (`hasT` — the name must not be taken twice), and a `t` that is this table's
  * (`useArea(...)` or `<area>.t`, `hasTableT`).
  */
-function existingTranslation(parsed: ts.SourceFile): { hasAreaImport: boolean; hasT: boolean; hasTableT: boolean } {
+function existingTranslation(parsed: ts.SourceFile): {
+  hasAreaImport: boolean;
+  hasT: boolean;
+  hasTableT: boolean;
+  /** The area whose table the file's `t` reads, when the file says so (`useArea(purchases)`, `demo.t`). */
+  tArea?: string;
+} {
   let hasAreaImport = false;
   let hasT = false;
   let hasTableT = false;
+  const areaOfImport = new Map<string, string>();
+  const tAreas = new Set<string>();
+  let tUnknown = false;
+  const areaOfModule = (specifier: string): string | undefined =>
+    /\/locales\/areas\//.test(specifier) ? specifier.slice(specifier.lastIndexOf('/') + 1) : undefined;
+  const areaOfVariable = (name: string): string | undefined => areaOfImport.get(name);
+
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      if (/\/locales\/areas\//.test(node.moduleSpecifier.text)) hasAreaImport = true;
+      const areaName = areaOfModule(node.moduleSpecifier.text);
+      if (areaName) {
+        hasAreaImport = true;
+        const bindings = node.importClause?.namedBindings;
+        if (bindings && ts.isNamedImports(bindings)) {
+          for (const specifier of bindings.elements) areaOfImport.set(specifier.name.text, areaName);
+        }
+      }
     }
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 't') {
       hasT = true;
       const init = node.initializer;
-      if (init && (ts.isCallExpression(init) || ts.isPropertyAccessExpression(init))) hasTableT = true;
+      if (init && (ts.isCallExpression(init) || ts.isPropertyAccessExpression(init))) {
+        hasTableT = true;
+        const argument = ts.isCallExpression(init) ? init.arguments[0] : undefined;
+        const source =
+          argument && ts.isIdentifier(argument)
+            ? areaOfVariable(argument.text)
+            : ts.isPropertyAccessExpression(init) && ts.isIdentifier(init.expression)
+              ? areaOfVariable(init.expression.text)
+              : undefined;
+        if (source) tAreas.add(source);
+        else tUnknown = true;
+      }
     }
     // a parameter, a function name or an import called `t` is somebody else's `t`
     if (ts.isParameter(node) && ts.isIdentifier(node.name) && node.name.text === 't') hasT = true;
@@ -327,7 +358,9 @@ function existingTranslation(parsed: ts.SourceFile): { hasAreaImport: boolean; h
     ts.forEachChild(node, visit);
   };
   visit(parsed);
-  return { hasAreaImport, hasT, hasTableT };
+  // one area, and nothing it could not follow — otherwise which table `t` reads is a guess
+  const tArea = !tUnknown && tAreas.size === 1 ? [...tAreas][0] : undefined;
+  return { hasAreaImport, hasT, hasTableT, tArea };
 }
 
 /**
@@ -464,6 +497,21 @@ export function convertFolder(options: ConvertOptions): ConvertReport {
   for (const scan of scans) {
     const parsed = ts.createSourceFile(scan.file, scan.source, ts.ScriptTarget.Latest, true, scan.file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
     const wiring = existingTranslation(parsed);
+    if (wiring.hasTableT && wiring.tArea !== area) {
+      // The rows would be written to this conversion's area while the screen reads another table's row
+      // with the same ID — a duplicate that type-checks and shows unrelated words.
+      const reads = wiring.tArea ? `the \`${wiring.tArea}\` table` : 'a table it imports, but not this one';
+      report.unsure.push({
+        file: scan.file,
+        line: 1,
+        reason: `the file already reads ${reads}, and these rows would go to \`${area}\` — nothing was changed; ${
+          wiring.tArea
+            ? `run \`npm run i18n:convert ${folder} --area ${wiring.tArea}\` so they land in the table it reads`
+            : 'wire it by hand'
+        }`,
+      });
+      continue;
+    }
     if (wiring.hasT && !wiring.hasTableT) {
       const first = scan.pairs[0];
       report.unsure.push({
@@ -491,7 +539,7 @@ export function convertFolder(options: ConvertOptions): ConvertReport {
         report.changes.push({ file: scan.file, line, id, en: pair.en, he: pair.he, action: 'table' });
         continue;
       }
-      const alreadyWired = wiring.hasTableT && wiring.hasAreaImport;
+      const alreadyWired = wiring.hasTableT && wiring.tArea === area;
       const component = alreadyWired ? undefined : enclosingComponent(pair.node);
       replacements.push({ start: pair.node.getStart(parsed), end: pair.node.getEnd(), text: `t('${id}')` });
       report.changes.push({ file: scan.file, line, id, en: pair.en, he: pair.he, action: 'rewrite' });
