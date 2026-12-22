@@ -115,6 +115,7 @@ test('removes plain bank and routing numbers named as such, and keeps account co
     ['my account number is 12345678', '12345678'], ['bank account number is 12345678', '12345678'], ['account_number=12345678', '12345678'],
     ['accountNumber: 12345678', '12345678'], ['Account Number - 12345678', '12345678'], ['account #: 12345678', '12345678'],
     ['להעביר לחשבון 12345678', '12345678'], ['Account:\n12345678', '12345678'],
+    ['"account_number": "12345678"', '12345678'], ["חשבון מס' 12345678", '12345678'], ['account number was 12345678', '12345678'],
   ]) {
     const text = clean(question);
     assert.ok(!text.includes(number), `${question} -> ${text}`);

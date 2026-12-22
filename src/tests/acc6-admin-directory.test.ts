@@ -837,7 +837,7 @@ describe('ACC-6: the one admin directory', { skip: !hasDb && 'needs LF_TEST_DATA
     const entries = rows.rows.map(r => r.data);
     assert.ok(entries.every(e => e.action === 'view_customer_records' && e.workspaceId === 'system'));
     const seen = entries.map(e => e.resource);
-    assert.ok(seen.includes('account list') && seen.includes(`account ${targetUid}`), seen.join());
+    assert.ok(seen.includes('account list (limit=1)') && seen.includes(`account ${targetUid}`), seen.join());
     // the screen refreshing itself adds no more lines
     const count = async () => (await db.pool.query(`select 1 from public."floAccessLog" where data->>'actorUid' = $1`, [adminUid])).rowCount;
     const lines = await count();

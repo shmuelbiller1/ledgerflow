@@ -129,6 +129,11 @@ test('LB-24: one payment is counted once, and only money that was paid', () => {
   assert.equal(total([bill({ status: 'open', amountPaidCents: 0 })], [], [entry('t3', {}, 'ap')]), undefined);
   // settled by a vendor credit: no money paid
   assert.equal(total([bill({ settledByRecordsCents: 300_000 })], []), undefined);
+  // a vendor credit's own entry is not a payment
+  assert.equal(total([], [], [entry('t4', { vendorCreditId: 'vc1' }, 'ap')]), undefined);
+  assert.equal(total([], [], [{ ...entry('t5', { vendorCreditId: 'vc1' }, 'exp'), lines: [{ accountId: 'ap', amountCents: 300_000 }, { accountId: 'exp', amountCents: -300_000 }] }]), undefined);
+  // an older row whose settled figure misses one of two payments is not counted again
+  assert.equal(total([bill({ settledByRecordsCents: 100_000 })], [payment()]), once);
   // part by a payment record, the rest marked paid without one
   assert.equal(total([bill({ settledByRecordsCents: 100_000 })], [payment({ amountCents: 100_000, allocations: [{ documentId: 'b1', documentType: 'bill', amountCents: 100_000 }] })]), once);
   // a payment saved without a vendor belongs to the bill's vendor

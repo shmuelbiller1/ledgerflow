@@ -210,7 +210,7 @@ const IBAN = /\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/g;
 // for account, number and bank are character codes: they are matched, not shown. Six digits or more: a
 // chart-of-accounts code ("account 4000") is shorter and stays.
 // Each repeat of the filler takes one punctuation mark or one whole word, so the scan stays linear.
-const BANK_ACCOUNT = /(?<![\p{L}\p{N}])(?:account|acct|a\/c|routing|sort[\s_]*code|bsb|aba|[\u05d1\u05dc\u05de\u05d4\u05d5\u05db\u05e9]{0,3}\u05d7\u05e9\u05d1\u05d5\u05df)(?:[\s:#=_.–-]|(?:number|num|no|is|\u05de\u05e1\u05e4\u05e8|\u05d1\u05e0\u05e7)(?!\p{L})){0,12}(\d(?:[ -]?\d){5,29})(?![\p{L}\p{N}]|[.,]\d)/giu;
+const BANK_ACCOUNT = /(?<![\p{L}\p{N}])(?:account|acct|a\/c|routing|sort[\s_]*code|bsb|aba|[\u05d1\u05dc\u05de\u05d4\u05d5\u05db\u05e9]{0,3}\u05d7\u05e9\u05d1\u05d5\u05df)(?:[\s:#=_.–"'`\u05f3-]|(?:number|num|no|is|was|\u05de\u05e1|\u05de\u05e1\u05e4\u05e8|\u05d1\u05e0\u05e7)(?!\p{L})){0,12}(\d(?:[ -]?\d){5,29})(?![\p{L}\p{N}]|[.,]\d)/giu;
 /** Digits that are a date, or an account code followed by a year or a sub-code, not a bank number. */
 const NOT_A_BANK_NUMBER = /^(?:\d{4}-\d{2}-\d{2}|\d{2}[ -]\d{2}[ -](?:19|20)\d{2}|\d{3,5} (?:19|20)\d{2}|\d{4}-\d{1,3})$/;
 // Every repetition consumes at least one digit and needs a separator, so the groups cannot trade

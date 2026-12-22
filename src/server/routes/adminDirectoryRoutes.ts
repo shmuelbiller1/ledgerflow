@@ -26,7 +26,7 @@ import {
   reconcileAdminIdentity,
   suspendPlatformUser,
 } from '../services/adminIdentityService';
-import { logAdminView } from '../services/adminViewLog';
+import { asked, logAdminView } from '../services/adminViewLog';
 
 /**
  * The rest of the one admin directory (#1335 B1–B4, C1, E1–E3, E5, E7, E8): the read side
@@ -128,7 +128,7 @@ export function registerAdminDirectoryRoutes(app: express.Express): void {
       });
       const countRow = await db.pool.query<{ profiles: string }>(
         `select count(*)::text as profiles from ${db.tableSource('users')}`);
-      await logAdminView(db, req, 'account list');
+      await logAdminView(db, req, `account list${asked(req)}`);
       res.json({
         status: 'success',
         users: page.users,

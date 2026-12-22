@@ -109,7 +109,7 @@ export function registerAdminOperationsRoutes(app: express.Express): void {
     const limit = Number(req.query.limit ?? 100);
     const before = typeof req.query.before === 'string' && req.query.before ? req.query.before : undefined;
     const result = await buildSupportTimeline(getDb(), { userId, workspaceId }, { limit, before });
-    await logAdminView(getDb(), req, `support timeline of ${userId ?? workspaceId}`);
+    await logAdminView(getDb(), req, `support timeline of ${[userId, workspaceId].filter(Boolean).join(' and ')}`);
     res.json({ status: 'success', data: result });
   }));
 

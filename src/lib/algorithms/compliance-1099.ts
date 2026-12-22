@@ -126,7 +126,8 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
         const recordedDate = bill.paidAt || bill.paymentDate || bill.paidDate;
         if (!(recordedDate || bill.date || '').startsWith(year)) return;
         const paid = bill.amountPaidCents ?? (bill.status === 'paid' ? bill.amountCents : 0) ?? 0;
-        const unrecorded = paid - (typeof bill.settledByRecordsCents === 'number' ? bill.settledByRecordsCents : allocatedTo.get(bill.id) || 0);
+        // older rows: the field can cover fewer payments than the records on file, so the larger of the two
+        const unrecorded = paid - Math.max(bill.settledByRecordsCents || 0, allocatedTo.get(bill.id) || 0);
         if (unrecorded <= 0) return;
         if (!recordedDate) undatedBills++;
         paidCents += convertMinorUnits(unrecorded, bill.exchangeRate && bill.exchangeRate > 0 ? bill.exchangeRate : 1, bill.currency, baseCurrency);
@@ -146,8 +147,9 @@ export const COMPLIANCE_1099_ALGO: AlgorithmDefinition = {
 
           if (isCashOut && hasExpense) {
             // Avoid double counting: a bill's own entry, and a payment's (with its exchange difference), are counted above
-            const meta = (tx as { metadata?: { billId?: string; paymentId?: string } }).metadata;
-            const isBillTx = meta?.billId || meta?.paymentId || (tx as typeof tx & { billId?: string }).billId || (tx as typeof tx & { source?: string }).source === 'bill';
+            const meta = (tx as { metadata?: { billId?: string; paymentId?: string; vendorCreditId?: string } }).metadata;
+            // a vendor credit's entry moves no money at all
+            const isBillTx = meta?.billId || meta?.paymentId || meta?.vendorCreditId || (tx as typeof tx & { billId?: string }).billId || (tx as typeof tx & { source?: string }).source === 'bill';
             if (!isBillTx) {
               const expCents = tx.lines
                 .filter(l => (l.amountCents || 0) > 0)

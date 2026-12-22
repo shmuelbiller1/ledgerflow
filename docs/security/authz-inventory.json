@@ -38475,7 +38475,7 @@
       "source": "src/server/routes/adminDirectoryRoutes.ts",
       "line": 102,
       "operation": "app.get '/api/v1/admin/users'",
-      "fingerprint": "17dc431b7ac562dc071709de38ce809e3e9882d6d4d5553ed4aa46f48a5a88d2",
+      "fingerprint": "7a1f7f1014bfbbb797d3c5992cf89de34869fefe0442b61b9362969c1091169d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -38984,14 +38984,14 @@
       "source": "src/server/routes/adminOperationsRoutes.ts",
       "line": 105,
       "operation": "router.get '/timeline'",
-      "fingerprint": "666fc1373b8fda427b49cd93498d1a111dbbae1a2f3a9ae14302d2199fe27307",
+      "fingerprint": "f52f0f71d3176c31c1f716ef600f559fb2d7c45840730d9bc9c1e2e3d032f50f",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
         "pathExpression": "'/timeline'",
         "middleware": [
           "requireSupportCapability('operations.view')",
-          "route(async (req, res) => { const userId = typeof req.query.userId === 'string' && req.query.userId.trim() ? req.query.userId.trim() : undefined; const workspaceId = typeof req.query.workspaceId === 'string' && req.query.workspaceId.trim() ? req.query.workspaceId.trim() : undefined; if (!userId && !workspaceId) return sendError(res, 'Provide a userId or a workspaceId', 400); const limit = Number(req.query.limit ?? 100); const before = typeof req.query.before === 'string' && req.query.before ? req.query.before : undefined; const result = await buildSupportTimeline(getDb(), { userId, workspaceId }, { limit, before }); await logAdminView(getDb(), req, `support timeline of ${userId ?? workspaceId}`); res.json({ status: 'success', data: result }); })"
+          "route(async (req, res) => { const userId = typeof req.query.userId === 'string' && req.query.userId.trim() ? req.query.userId.trim() : undefined; const workspaceId = typeof req.query.workspaceId === 'string' && req.query.workspaceId.trim() ? req.query.workspaceId.trim() : undefined; if (!userId && !workspaceId) return sendError(res, 'Provide a userId or a workspaceId', 400); const limit = Number(req.query.limit ?? 100); const before = typeof req.query.before === 'string' && req.query.before ? req.query.before : undefined; const result = await buildSupportTimeline(getDb(), { userId, workspaceId }, { limit, before }); await logAdminView(getDb(), req, `support timeline of ${[userId, workspaceId].filter(Boolean).join(' and ')}`); res.json({ status: 'success', data: result }); })"
         ],
         "guardCallCandidates": [],
         "pathResolution": "literal-local-path",
@@ -39334,7 +39334,7 @@
       "source": "src/server/routes/adminRoutes.ts",
       "line": 326,
       "operation": "app.get \"/api/v1/admin/audit-logs\"",
-      "fingerprint": "723a69d6d7e522e3e3922e6f0d45c145815e3aa4e8990249822c6ea799a535de",
+      "fingerprint": "dbe739696b70ae6d855c0c122dd6d24646bad432ac3efb5c760a56fb59c7fe4c",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -39359,7 +39359,7 @@
       "source": "src/server/routes/adminRoutes.ts",
       "line": 351,
       "operation": "app.get \"/api/v1/admin/error-logs\"",
-      "fingerprint": "ee8126efe990c15a7ac06baa817d80aafdd6ef89dc782f5a46857e24fe559d99",
+      "fingerprint": "fcac549a371477fb0ad03c026a3560d53e422e9d875c27f33519709321c62894",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

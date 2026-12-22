@@ -20464,7 +20464,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminDirectoryRoutes.ts:app.get '/api/v1/admin/users'#1",
-      "fingerprint": "17dc431b7ac562dc071709de38ce809e3e9882d6d4d5553ed4aa46f48a5a88d2",
+      "fingerprint": "7a1f7f1014bfbbb797d3c5992cf89de34869fefe0442b61b9362969c1091169d",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -20485,7 +20485,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/audit-logs\"#1",
-      "fingerprint": "723a69d6d7e522e3e3922e6f0d45c145815e3aa4e8990249822c6ea799a535de",
+      "fingerprint": "dbe739696b70ae6d855c0c122dd6d24646bad432ac3efb5c760a56fb59c7fe4c",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",
@@ -20506,7 +20506,7 @@
     },
     {
       "id": "express-route:src/server/routes/adminRoutes.ts:app.get \"/api/v1/admin/error-logs\"#1",
-      "fingerprint": "ee8126efe990c15a7ac06baa817d80aafdd6ef89dc782f5a46857e24fe559d99",
+      "fingerprint": "fcac549a371477fb0ad03c026a3560d53e422e9d875c27f33519709321c62894",
       "policy": "route-unreviewed",
       "details": {
         "method": "GET",

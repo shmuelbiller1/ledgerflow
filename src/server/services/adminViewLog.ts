@@ -7,6 +7,11 @@ import { logFloAccess } from './floQualityService';
 const SAME_VIEW_MS = 10 * 60_000;
 const recent = new Map<string, number>();
 export const forgetRecentAdminViews = (): void => recent.clear();
+/** What a list screen was asked for (its search, filters and page), so two different questions are two lines. */
+export const asked = (req: express.Request): string => {
+  const query = (req.originalUrl || '').split('?')[1];
+  return query ? ` (${query.slice(0, 200)})` : '';
+};
 
 /**
  * Write a line to the access history before an administrator or support person is shown customers' records.
