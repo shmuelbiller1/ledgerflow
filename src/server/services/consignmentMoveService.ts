@@ -6,6 +6,7 @@
  */
 import type { Firestore, Transaction } from '../db/firestore';
 import { assertPeriodOpen } from '../db/firestore';
+import { WORLDS_UNKNOWN } from '../../lib/periodLock';
 import type { DimensionNode } from '../../types';
 import type { StockMove } from '../../lib/stockMoves';
 import {
@@ -32,7 +33,7 @@ export interface ConsignmentMoveInput {
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
 
 export async function prepareConsignmentMove(db: Firestore, input: ConsignmentMoveInput): Promise<void> {
-  await assertPeriodOpen(db, input.workspaceId, input.date, input.uid);
+  await assertPeriodOpen(db, input.workspaceId, input.date, input.uid, WORLDS_UNKNOWN);
   if (!(await stockMovesReady(db))) {
     throw new StockAdjustmentError(503, 'Consignment stock movements require the stock-moves database table.');
   }

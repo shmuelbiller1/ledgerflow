@@ -4,7 +4,7 @@ import { workspaceMissing } from './sharedRefusals';
 
 import { calculateNetIncome, transactionDate } from '../../lib/txFilters';
 import { currencyDigits, minorToMajor } from '../../lib/currencyMinorUnits';
-import { lockMessage, monthCloseState, monthEnd, postingLock, type PeriodLockSettings } from '../../lib/periodLock';
+import { lockMessage, monthCloseState, monthEnd, postingLock, WORLDS_UNKNOWN, type PeriodLockSettings } from '../../lib/periodLock';
 import { closeStepsProblem } from '../../lib/closeSteps';
 import { addDaysYMD, daysInMonth, formatTzDate } from '../../lib/calendarDate';
 import { periodBalancesReady, readSnapshotInputs, rebuildSnapshots, rebuildSnapshotsInTransaction, snapshotRebuildPlan, snapshotFromEntries, writeSnapshot } from '../services/balanceService';
@@ -315,7 +315,10 @@ export const periodFxRevaluationUndoCommand: CommandDefinition<typeof periodFxRe
 };
 
 /** Body-only schemas are shared with the legacy routes so their request contract cannot drift. */
-export const periodCloseBodySchema = z.object({ mode: z.enum(['soft', 'hard']) }).strict();
+const worldValue = z.string().trim().min(1).max(120).optional();
+
+/** `world` closes or reopens one world value inside a Path B workspace; omit it for the whole workspace. */
+export const periodCloseBodySchema = z.object({ mode: z.enum(['soft', 'hard']), world: worldValue }).strict();
 export const periodCloseInput = periodCloseBodySchema.extend({ month: monthInput }).strict();
 type PeriodCloseInput = z.output<typeof periodCloseInput>;
 type PeriodCloseResult = Awaited<ReturnType<typeof closePeriod>>;
@@ -333,8 +336,11 @@ export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, Peri
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     if (end > today) throw new PeriodCloseError(400, `${input.month} hasn't ended yet (today is ${today})`);
     return {
-      title: `${input.mode === 'hard' ? 'Hard-close' : 'Soft-close'} ${input.month}`,
+      title: `${input.mode === 'hard' ? 'Hard-close' : 'Soft-close'} ${input.month}${input.world ? ` for world ${input.world}` : ''}`,
       lines: [
+        input.world
+          ? `Only entries tagged with world ${input.world} are locked; other worlds in this workspace stay open.`
+          : `The close covers the whole workspace ledger through ${end}.`,
         `The close covers the ledger through ${end}.`,
         `Current period state: ${monthCloseState(input.month, workspace)}.`,
         `Current hard lock: ${workspace.lockDate || 'none'}; soft lock: ${workspace.softLockDate || 'none'}.`,
@@ -362,7 +368,7 @@ export const periodCloseCommand: CommandDefinition<typeof periodCloseInput, Peri
   },
 };
 
-export const periodReopenBodySchema = z.object({ reason: z.string().min(5).max(500) }).strict();
+export const periodReopenBodySchema = z.object({ reason: z.string().min(5).max(500), world: worldValue }).strict();
 export const periodReopenInput = periodReopenBodySchema.extend({ month: monthInput }).strict();
 type PeriodReopenInput = z.output<typeof periodReopenInput>;
 type PeriodReopenResult = Awaited<ReturnType<typeof reopenPeriod>>;
@@ -378,7 +384,7 @@ export const periodReopenCommand: CommandDefinition<typeof periodReopenInput, Pe
     checkedMonthEnd(input.month);
     const state = monthCloseState(input.month, ctx.workspace as PeriodLockSettings);
     return {
-      title: `Reopen ${input.month}`,
+      title: `Reopen ${input.month}${input.world ? ` for world ${input.world}` : ''}`,
       lines: [`Current period state: ${state}.`, `Reason: ${input.reason.trim()}`],
     };
   },
@@ -396,7 +402,7 @@ export const periodReopenCommand: CommandDefinition<typeof periodReopenInput, Pe
   },
 };
 
-export const periodUnlockBodySchema = z.object({ fromDate: z.string(), toDate: z.string(), reason: z.string().min(5).max(500) }).strict();
+export const periodUnlockBodySchema = z.object({ fromDate: z.string(), toDate: z.string(), reason: z.string().min(5).max(500), world: worldValue }).strict();
 export const periodUnlockInput = periodUnlockBodySchema;
 type PeriodUnlockInput = z.output<typeof periodUnlockInput>;
 type PeriodUnlockResult = Awaited<ReturnType<typeof partialUnlock>>;
@@ -410,12 +416,12 @@ export const periodUnlockCommand: CommandDefinition<typeof periodUnlockInput, Pe
   },
   async preview(_ctx, input) {
     return {
-      title: `Unlock ${input.fromDate} through ${input.toDate}`,
+      title: `Unlock ${input.fromDate} through ${input.toDate}${input.world ? ` for world ${input.world}` : ''}`,
       lines: [`Reason: ${input.reason.trim()}`, 'The unlocked dates remain open until they are explicitly re-locked.'],
     };
   },
   audit() { return null; },
-  inverse() { return { command: 'period.relock', input: {} }; },
+  inverse(input) { return { command: 'period.relock', input: input.world ? { world: input.world } : {} }; },
   risk: 'normal',
   describe: {
     sentence: 'Temporarily unlock up to three months inside a closed period with a reason; do not use this to reopen the entire period.',
@@ -428,26 +434,30 @@ export const periodUnlockCommand: CommandDefinition<typeof periodUnlockInput, Pe
   },
 };
 
-export const periodRelockInput = z.object({}).strict();
+export const periodRelockInput = z.object({ world: worldValue }).strict();
+type PeriodRelockInput = z.output<typeof periodRelockInput>;
 type PeriodRelockResult = Awaited<ReturnType<typeof relock>>;
 
 export const periodRelockCommand: CommandDefinition<typeof periodRelockInput, PeriodRelockResult> = {
   name: 'period.relock', apiKeyScope: 'write:workspaces',
   input: periodRelockInput,
   roles: ACCOUNTANTS,
-  async handler(ctx, tx) {
-    const result = await relock(ctx.db, actor(ctx), tx);
-    ctx.afterCommit(async () => {
-      await rebuildSnapshots(ctx.db, ctx.workspaceId, ctx.actor).catch(err => {
-        console.warn('[balances] rebuilding after the relock failed:', err instanceof Error ? err.message : err);
+  async handler(ctx, tx, input: PeriodRelockInput) {
+    const result = await relock(ctx.db, { ...actor(ctx), ...(input.world ? { world: input.world } : {}) }, tx);
+    if (!input.world) {
+      ctx.afterCommit(async () => {
+        await rebuildSnapshots(ctx.db, ctx.workspaceId, ctx.actor).catch(err => {
+          console.warn('[balances] rebuilding after the relock failed:', err instanceof Error ? err.message : err);
+        });
       });
-    });
+    }
     return result;
   },
-  async preview(ctx) {
-    const exception = (ctx.workspace as PeriodLockSettings).lockException;
+  async preview(ctx, input: PeriodRelockInput) {
+    const lockSettings = ctx.workspace as PeriodLockSettings;
+    const exception = input.world ? lockSettings.worldPeriodLocks?.[input.world]?.lockException : lockSettings.lockException;
     return {
-      title: 'Re-lock the temporarily unlocked dates',
+    title: 'Re-lock the temporarily unlocked dates',
       lines: exception
         ? [`Close ${exception.fromDate} through ${exception.toDate} again.`, `Original reason: ${exception.reason || 'not recorded'}.`]
         : ['No dates are currently unlocked.'],
@@ -579,7 +589,7 @@ export const periodDepreciationCommand: CommandDefinition<typeof periodDepreciat
     const workspace = ctx.workspace as PeriodLockSettings & { timezone?: unknown };
     const today = formatTzDate(new Date(), typeof workspace.timezone === 'string' ? workspace.timezone : 'UTC');
     if (date > today) throw new DepreciationError(400, `${input.month} hasn't ended yet`);
-    const lock = postingLock(date, workspace, ctx.actor);
+    const lock = postingLock(date, workspace, ctx.actor, WORLDS_UNKNOWN);
     if (lock) throw new DepreciationError(409, lockMessage(date, lock));
     return {
       title: `Run depreciation for ${input.month}`,

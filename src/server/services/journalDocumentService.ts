@@ -22,7 +22,7 @@ import { assertPeriodOpen, FieldValue, isWorkspaceMemberData, validateWorkspaceM
 import type { Firestore, Transaction } from '../db/firestore';
 import { TransactionValidator } from '../../kernel/validation/TransactionValidator';
 import { getDateInTimezoneISO } from '../../lib/calendarDate';
-import { lockMessage, postingLock } from '../../lib/periodLock';
+import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { mayPostEntries } from '../http/ledgerWriter';
 import { ledgerCreate } from './ledgerDoor';
 import { writeServerAuditLog } from './auditLogService';
@@ -98,8 +98,6 @@ export async function prepareJournalDocument<Schema extends ZodType>(
   const txDate = sentDate && /^\d{4}-\d{2}-\d{2}$/.test(sentDate) ? sentDate : getDateInTimezoneISO(new Date(), wsTimezone);
 
   // 2. Validate period lock
-  await assertPeriodOpen(db, workspaceId, txDate, caller.uid);
-
   const wsCurrency = typeof wsData?.currency === 'string' && wsData.currency ? wsData.currency : 'USD';
   const totalAmountCents = spec.totalAmountCents(input);
   const tx = {
@@ -116,6 +114,7 @@ export async function prepareJournalDocument<Schema extends ZodType>(
     createdAt: new Date().toISOString(),
     lines: spec.lines(input).map((line, i) => ({ id: `line-${i + 1}`, ...line })),
   };
+  await assertPeriodOpen(db, workspaceId, txDate, caller.uid, worldValuesOfEntry(tx as never, wsData as never));
 
   // 3. Validate through canonical validator (#102-R)
   const validatedTx = await TransactionValidator.validateAndPrepare(tx, {
@@ -147,7 +146,7 @@ export async function postJournalDocumentInTransaction<Schema extends ZodType>(
   if (!isWorkspaceMemberData(wsNow, caller, workspaceId) || !mayPostEntries(wsNow, caller)) {
     throw Object.assign(new Error(POST_REFUSAL), { status: 403 });
   }
-  const lock = postingLock(prepared.txDate, wsNow as never, caller.uid);
+  const lock = postingLock(prepared.txDate, wsNow as never, caller.uid, worldValuesOfEntry(prepared.transaction as never, wsNow as never));
   if (lock) throw Object.assign(new Error(lockMessage(prepared.txDate, lock)), { status: 409 });
   const txRef = db.collection('transactions').doc(prepared.result.transactionId);
   ledgerCreate(t as never, txRef, { ...prepared.transaction, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });

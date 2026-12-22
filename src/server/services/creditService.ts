@@ -9,7 +9,7 @@ import { TransactionValidator } from '../../kernel/validation/TransactionValidat
 import type { ChartAccount, Transaction } from '../../types';
 import { isPostable } from '../../lib/txFilters';
 import { convertMinorUnits } from '../../lib/currencyMinorUnits';
-import { lockMessage, postingLock } from '../../lib/periodLock';
+import { lockMessage, postingLock, worldValuesOfEntry } from '../../lib/periodLock';
 import { formatTzDate } from '../../lib/calendarDate';
 import { createHash } from 'crypto';
 import { deriveScopedOperationKey } from '../utils/idempotency';
@@ -243,7 +243,9 @@ export async function applyCredit(db: Firestore, input: ApplyCreditInput, outerT
     if (amountCents > due) throw new CreditError(400, `Only ${due} cents are due on this ${side.documentLabel}`);
     const date = input.date || todayIn(workspace);
     // the application is dated: a closed period refuses it as it refuses a posting (soft close: owners/accountants only)
-    const lock = postingLock(date, workspace, input.uid || '');
+    const lock = postingLock(date, workspace, input.uid || '', [
+      ...worldValuesOfEntry(credit as never, workspace), ...worldValuesOfEntry(document as never, workspace),
+    ]);
     if (lock) throw new CreditError(409, lockMessage(date, lock));
     if (ledgerReady) {
       try {
@@ -354,7 +356,7 @@ export async function autoApplyCredits(db: Firestore, input: { workspaceId: stri
     // EG-2: dated today; an application dated before its credit or document is left for later (not refused:
     // the rest of the plan still applies)
     const date = todayIn(workspace);
-    const lock = postingLock(date, workspace, input.uid || '');
+    const lock = postingLock(date, workspace, input.uid || '', [...credits, ...documents].flatMap(row => worldValuesOfEntry(row as never, workspace)));
     if (lock) throw new CreditError(409, lockMessage(date, lock));
     // a bill without `date` is dated by `issueDate`, as on the manual path
     const datable = (r: Row) => { const d = r.date || r.issueDate; return !d || String(d).slice(0, 10) <= date; };
@@ -447,7 +449,7 @@ export async function refundCredit(db: Firestore, input: RefundCreditInput, oute
       throw new CreditError(400, 'Choose a cash or bank account of this workspace');
     }
     const refundDate = input.date || todayIn(workspace);
-    const lock = postingLock(refundDate, workspace, input.uid);
+    const lock = postingLock(refundDate, workspace, input.uid, worldValuesOfEntry(credit as never, workspace));
     if (lock) throw new CreditError(400, lockMessage(refundDate, lock));
     // CR-02 (audit #1002): a refund of a credit cannot come before the credit exists — the same rule the
     // credit-application path enforces (assertApplicationDate)

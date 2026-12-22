@@ -67,6 +67,8 @@ export const COMMAND_INPUT_SCHEMA_NAMES = {
   "estimate.save": "CommandInput_estimate_save",
   "estimate.signlink": "CommandInput_estimate_signlink",
   "estimate.status": "CommandInput_estimate_status",
+  "groups.closeperiod": "CommandInput_groups_closeperiod",
+  "groups.closestatus": "CommandInput_groups_closestatus",
   "groups.create": "CommandInput_groups_create",
   "groups.delete": "CommandInput_groups_delete",
   "groups.keeprates": "CommandInput_groups_keeprates",

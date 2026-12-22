@@ -52,7 +52,7 @@ test('the intercompany guide matches the command: a cross-currency transfer need
   assert.match(command, /targetAmountCents: integer\.optional\(\)/, 'targetAmountCents is optional in the input');
   assert.match(command, /say how much arrives in \$\{targetCurrency\} \(targetAmountCents\)\.`, 400\)/, 'the 400 names the field');
   assert.match(command, /has no currency set[^`]*`, 409\)/, 'a book without a currency is refused with 409');
-  assert.match(command, /postingLock\(entry\.date, workspace, ctx\.actor\)/, 'both sides are checked against their own lock');
+  assert.match(command, /postingLock\(entry\.date, workspace, ctx\.actor, worldValuesOfEntry\(entry, workspace as never\)\)/, 'both sides are checked against their own and their world locks');
   // review on #1330: the transfer legs default to a cash account (not the clearing account), and pairing is by entry id
   assert.match(command, /sourceAccountId \|\| sourceAccounts\.find\(a => a\.role === 'cash' \|\| a\.subtype === 'cash'\)/, 'the sender leg defaults to cash');
   assert.match(command, /targetAccountId \|\| targetAccounts\.find\(a => a\.role === 'cash' \|\| a\.subtype === 'cash'\)/, 'the receiver leg defaults to cash');

@@ -16,6 +16,7 @@ The workspace document carries the lock dates (`src/lib/periodLock.ts`):
 | `lockDate` | **hard close** — nobody posts on or before it |
 | `softLockDate` | **soft close** — owners and accountants may still post adjusting entries; bookkeepers may not |
 | `lockException` | a **partial unlock** — a date range inside the closed period that is open again, with a reason, until it is closed again |
+| `worldPeriodLocks` | **per-world locks** — one lock record per world value (on the workspace's world dimension), with its own `lockDate`, `softLockDate` and `lockException`; the whole-book lock still applies on top |
 
 - `effectiveLockDate(ws, uid)` gives the date that applies *to this person*, and it is what the
   posting context uses (`postingContextLoader.ts`, `assertPostingOpen`).
@@ -28,6 +29,14 @@ The workspace document carries the lock dates (`src/lib/periodLock.ts`):
 - The database enforces the same rule for browser writes: `lf_period_open(ws, date)` in
   `supabase/migrations/20260924190000_init.sql` runs from the `lf_guard` trigger. The two must stay
   in step — `periodLock.ts` says so at the top.
+- Per-world locks are enforced in the trigger by `supabase/migrations/20261221130000_per_world_period_locks.sql`:
+  `lf_guard` first checks the whole-book rule and then each world value the row names on its header
+  `dimensions` or on `lines`, `items` or `splits`. The real-Postgres test
+  `src/tests/multi-entity-world-trigger-db.test.ts` proves a closed world is refused while an open
+  world posts.
+- Every server posting path passes the entry's world values to `postingLock`/`assertPostingOpen`
+  (or `WORLDS_UNKNOWN` when it cannot know the world, which refuses the posting while the workspace
+  has per-world locks). `src/tests/period-lock-callers-inventory.test.ts` checks the caller inventory.
 
 ## Consequences
 - A lock is not a suggestion: the API refuses the posting and the database refuses the write.

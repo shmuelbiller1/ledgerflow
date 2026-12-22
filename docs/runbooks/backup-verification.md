@@ -22,7 +22,7 @@ How LedgerFlow verifies daily that Supabase database backups (or Point-in-Time R
 ## Manual run from a terminal
 
 ```bash
-SUPABASE_ACCESS_TOKEN="sbp_..." SUPABASE_PROJECT_REF="sbxxbbscuwmlkvcvkbxi" npx tsx scripts/verify-backups.ts
+SUPABASE_ACCESS_TOKEN="sbp_..." SUPABASE_PROJECT_REF="<hosted-supabase-project-ref>" npx tsx scripts/verify-backups.ts
 ```
 
 ## If the check fails

@@ -35,13 +35,13 @@ export function createImportActions(ctx: ActionContext, posting: PostingHelpers,
     // default), and rows already in the book are never re-sent — the success message counts both as left
     // out instead of claiming every row of the file was imported
     const duplicateRows = newTransactions.filter(alreadyInBook).length;
-    const lockedRows = newTransactions.filter(tx => !alreadyInBook(tx) && isPeriodLocked(tx.date)).length;
+    const lockedRows = newTransactions.filter(tx => !alreadyInBook(tx) && isPeriodLocked(tx.date, tx)).length;
 
     setIsSyncing(true);
     const loader = toast.loading(`Synchronizing ${newTransactions.length} transactions...`);
 
     try {
-      const txsToMatch = newTransactions.filter(tx => !alreadyInBook(tx) && !isPeriodLocked(tx.date));
+      const txsToMatch = newTransactions.filter(tx => !alreadyInBook(tx) && !isPeriodLocked(tx.date, tx));
 
       const accountsByName = new Map<string, ChartAccount>();
       const accountsById = new Map<string, ChartAccount>();

@@ -9,7 +9,7 @@ No money calculation changed. No ratchet or baseline was raised. No check was lo
 
 ## Phase 5: the hosted Supabase project now has every repo migration (#1319 lines 101–103, ticked)
 
-Project `sbxxbbscuwmlkvcvkbxi`, the one in the repo config. Hosted migration versions are apply timestamps, not repo
+Project `<hosted-supabase-project-ref>`, the one in the repo config. Hosted migration versions are apply timestamps, not repo
 file names, so the check compared **schema objects**, not names.
 
 **Deep check before applying (all read-only):**
@@ -185,7 +185,7 @@ Each comment was checked against the code before changing the guide.
     verify. No trusted external head hash is kept.
   - `i1319-addability-docs.test.ts` pins both the wording and that verifier behaviour.
 - **Migration caveat for the role-based privacy review (#1029 / AI #1).** In
-  `20261209180000_vendor_portal_links_and_uploads` (applied to `sbxxbbscuwmlkvcvkbxi`, rated good by the owner), any
+  `20261209180000_vendor_portal_links_and_uploads` (applied to `<hosted-supabase-project-ref>`, rated good by the owner), any
   authenticated workspace member can read the vendor portal link and vendor upload tables.
   - This matches the other workspace tables today, and token hashes are stored rather than raw tokens.
   - It should be narrowed together with the member-level vendor RLS rows when role-based read scopes land.
