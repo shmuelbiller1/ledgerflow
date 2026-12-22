@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T21:52:54.797Z",
+  "generatedAt": "2026-12-22T22:07:32.902Z",
   "issues": [
     {
       "number": 150,
@@ -3240,7 +3240,7 @@
     },
     {
       "number": 1513,
-      "title": "Bugs left from the code audits, by topic (35 open)",
+      "title": "Bugs left from the code audits, by topic (7 open)",
       "state": "open",
       "owner": "unassigned",
       "checkboxes": [
@@ -3262,7 +3262,7 @@
         {
           "id": "LB-04",
           "checked": false,
-          "text": "LB-04 [P1] Stripe notices about payouts and disconnects: the shared secret works, but older per-connection addresses stop working once it is set, and `payout.paid` still needs its setting. Where: `inboundWebhookGateway.ts:268`. How it moved: found 10 Dec, partly fixed in #1358 (#1321 W1) → checked 22 Dec, still open. Old addresses removed in #1548; `payout.paid` still needs its setting."
+          "text": "LB-04 [P1] Stripe notices about payouts and disconnects: the shared secret works, but older per-connection addresses stop working once it is set, and `payout.paid` still needs its setting. Where: `inboundWebhookGateway.ts:268`. How it moved: found 10 Dec, partly fixed in #1358 (#1321 W1) → checked 22 Dec, still open. Old addresses removed in #1548 (7c21f6f99). Left: no screen lets you choose the bank account Stripe pays out to (`payoutBankAccountId`, `src/server/commands/integrations.ts:288`), s"
         },
         {
           "id": "LB-36",
@@ -3397,7 +3397,8 @@
         {
           "id": "LB-28",
           "checked": false,
-          "text": "LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-020) → checked 22 Dec, still open."
+          "partial": true,
+          "text": "LB-28 [P2] Payment and portal link codes can still be read by every member. The estimate-signing code is fixed (migration of 16 Dec). Where: `invoices.paymentToken`, `portalToken`. How it moved: found 29 Nov, partly fixed in #1094 (#1081 PR-020) → checked 22 Dec, still open. Step 1 merged in #1551 (ceab268f3): the table only the server reads. Left: apply its migration, then move the codes."
         },
         {
           "id": "LB-29",
