@@ -1,7 +1,7 @@
 import { runNamedCommand } from './commandByName';
 import { useAuthStore } from '../stores/useAuthStore';
 import type { SupportTicket, SupportMessage } from '../types';
-import appPackage from '../../package.json';
+import { APP_VERSION } from './appVersion';
 import { attachmentProblem, MAX_ATTACHMENT_BYTES, formatBytes } from './attachments';
 import { maskCardNumbers } from './cardNumberMask';
 
@@ -12,7 +12,7 @@ export function feedbackScreenshotProblem(file: Pick<File, 'name' | 'size' | 'ty
   return attachmentProblem(file);
 }
 
-export const FEEDBACK_APP_VERSION = appPackage.version;
+export const FEEDBACK_APP_VERSION = APP_VERSION;
 /** The short reference a tester quotes for a report: the first 8 characters of the ticket's id, upper case. */
 export function feedbackReference(ticketId: string): string {
   return ticketId.replace(/^feedback-/, '').slice(0, 8).toUpperCase();

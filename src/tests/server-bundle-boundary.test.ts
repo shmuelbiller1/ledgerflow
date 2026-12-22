@@ -66,6 +66,10 @@ describe('Server and serverless bundle boundary isolation', () => {
       'Standalone server bundle must retain serveApp.ts for `npm start`',
     );
 
+    // A default import of package.json packs the whole file into the server; read it through lib/appVersion.ts.
+    const manifestBytes = Object.values(result.metafile.outputs)[0]?.inputs['package.json']?.bytesInOutput ?? 0;
+    assert.ok(manifestBytes < 500, `Server bundle holds ${manifestBytes} B of package.json; import only the named field`);
+
     const leakedFiles = inputs.filter((file) =>
       FORBIDDEN_CLIENT_PATH_PREFIXES.some((prefix) =>
         prefix.endsWith('.ts') ? file === prefix : file.startsWith(prefix),
