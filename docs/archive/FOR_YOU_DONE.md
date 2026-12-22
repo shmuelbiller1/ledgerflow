@@ -1983,3 +1983,10 @@ You proposed one table on 17 Dec (in [#1423](https://github.com/shmuelbiller1/le
 | AI credits a month, Enterprise | 75,000 | 125,000 |
 
 **Default: nothing changes, and #1473 (which starts enforcing the limits) waits,** because it would enforce the older numbers. Say "plan table yes" to use yours. The credit packs ($10 to $100, Pro and Enterprise only) are already decided.
+
+<!-- done item -->
+**Done (owner, 22 Dec: "Budget setting yes"; built in #1511, 3077de510).** 17 Dec — Budgets (#1392): who may edit budgets
+
+An owner now chooses on the Budgets screen: only owners (the default), or accountants and bookkeepers too. Viewers never
+edit. People who may not edit no longer see the add and edit buttons. The question about "block" is still in
+[`FOR_YOU.md`](../FOR_YOU.md).
