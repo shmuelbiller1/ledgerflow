@@ -12,6 +12,7 @@ import { loadNotificationPrefs, markNotificationsRead, saveNotificationPrefs } f
 import { NOTIFICATION_TYPES, typesForRole, wantsNotification } from '../../lib/notifications';
 import { EMAIL_MODE_LABEL, EMAIL_MODES, type NotificationEmailMode } from '../../lib/notificationEmail';
 import type { NotificationPrefs } from '../../lib/notifications';
+import { requestDraft } from '../../lib/draftToReview';
 import { recordFromNotice } from '../../lib/watches';
 import { groupNotificationsByType } from '../../lib/feedbackTriage';
 import type { AppNotification } from '../../types';
@@ -163,6 +164,7 @@ export default function NotificationDrawer() {
       useUIStore.getState().openRecord(record);
       setDrawerOpen(false);
     } else if (n.linkTab) {
+      if (n.kind === 'draft.ready' && n.recordId) requestDraft(n.workspaceId, n.uid, n.recordId);
       setActiveTab(n.linkTab);
       setDrawerOpen(false);
     }

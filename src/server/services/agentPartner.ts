@@ -9,16 +9,18 @@
 import crypto from 'node:crypto';
 import { z } from 'zod';
 import type { DocumentReference, Firestore } from '../db/firestore';
+import { isUnresolved } from '../commands/sandboxReviewPlan';
 import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
 import type express from 'express';
 import {
-  AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentGrantContext, agentGrantKey,
+  AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentGrantContext, agentGrantKey, agentRequestUser,
   assertAgentGrantUsable, consumeAgentGrantBudget, recordAgentGrantError, requireAgentOperation,
   type AgentGrantContext, type AgentGrantRecord,
 } from '../auth/agentGrant';
 import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { executeAgentRead } from './agentOperations';
+import { notify } from './notificationService';
 import { figureScopeOf } from '../../lib/figureScope';
 import { CommandRefusal } from '../utils/commandExecutor';
 import {
@@ -362,6 +364,34 @@ function findOpenSandboxId(grant: { openSandboxId?: string | null }): string | n
   return typeof grant.openSandboxId === 'string' && grant.openSandboxId ? grant.openSandboxId : null;
 }
 
+/** Save where the draft is and answer with it: the same link and shape whether the step is new or was found again. */
+async function recordProposal(db: Firestore, context: AgentGrantContext, evidence: AgentEvidenceRecord, sandboxId: string, step: StoredStep, at: string): Promise<AgentEvidenceRecord> {
+  const stepId = step.id;
+  const reviewUrl = `/?sandboxId=${encodeURIComponent(sandboxId)}&workspaceId=${encodeURIComponent(context.workspaceId)}#sandbox-review`;
+  const saved: AgentEvidenceRecord = { ...evidence, status: 'proposed', proposal: { proposalId: stepId, sandboxId, stepId, reviewUrl, createdAt: at }, proposalClaim: null, updatedAt: at };
+  await db.collection(AGENT_EVIDENCE_COLLECTION).doc(evidence.id).set(saved);
+  await tellPerson(db, context, sandboxId, step);
+  return saved;
+}
+
+/**
+ * #1470 B02: the person is told, once per step however often this runs, and only while it waits for them; the
+ * notice opens this draft. The amount and the supplier stay inside the app: a notice may also go out by email.
+ * `notify` never fails the proposal.
+ */
+async function tellPerson(db: Firestore, context: AgentGrantContext, sandboxId: string, step: StoredStep | undefined): Promise<void> {
+  if (step && isUnresolved(step)) await notify(db, {
+    workspaceId: context.workspaceId, workspace: context.workspace, kind: 'draft.ready', onlyUids: [context.personId],
+    title: `${context.grant.clientName} prepared a bill for you to check`, message: 'Nothing is recorded until you accept it.',
+    eventKey: `draft:${step.id}`, recordId: sandboxId,
+  });
+}
+
+async function proposalAnswer(db: Firestore, evidence: AgentEvidenceRecord, created = false): Promise<PartnerProposalResult> {
+  const { proposalId, sandboxId, stepId, reviewUrl } = evidence.proposal!;
+  return { proposalId, sandboxId, stepId, reviewUrl, proposalStatus: await proposalReviewStatus(db, evidence.proposal!), evidenceId: evidence.id, created };
+}
+
 function isBillStepForEvidence(step: StoredStep, evidenceId: string): boolean {
   return step.command === 'bill.create'
     && (step.input as { bill?: { metadata?: { evidenceId?: string } } })?.bill?.metadata?.evidenceId === evidenceId;
@@ -510,14 +540,12 @@ export async function proposePartnerBill(
   const claim = await claimEvidenceProposal(db, context, input.evidenceId, now);
   if ('existing' in claim) {
     // One proposal per evidence: a retry with a new key returns the same draft, never a second bill.
-    const existing = claim.existing.proposal!;
-    return {
-      proposalId: existing.proposalId, sandboxId: existing.sandboxId, stepId: existing.stepId,
-      reviewUrl: existing.reviewUrl, proposalStatus: await proposalReviewStatus(db, existing), evidenceId: claim.existing.id, created: false,
-    };
+    // A notice that was lost the first time is sent now, while the step still waits.
+    const { sandboxId, stepId } = claim.existing.proposal!;
+    await tellPerson(db, context, sandboxId, (await stepsOf(db.pool, sandboxId)).find(step => step.id === stepId));
+    return proposalAnswer(db, claim.existing);
   }
   const { claimId, evidence } = claim;
-  const evidenceRef = db.collection(AGENT_EVIDENCE_COLLECTION).doc(input.evidenceId);
   try {
     if (!evidence.dueDate) throw new AgentGrantRefused('Evidence needs a dueDate before a bill can be proposed', 422, 'EVIDENCE_INCOMPLETE', { missing: ['dueDate'] });
     if (evidence.accountId && evidence.accountId !== input.accountId) {
@@ -543,12 +571,9 @@ export async function proposePartnerBill(
     for (const candidateSandboxId of candidateIds) {
       const existingStep = (await stepsOf(db.pool, candidateSandboxId)).find(step => isBillStepForEvidence(step, evidence.id));
       if (!existingStep) continue;
-      const reviewUrl = `/?sandboxId=${encodeURIComponent(candidateSandboxId)}&workspaceId=${encodeURIComponent(context.workspaceId)}#sandbox-review`;
-      const proposal = { proposalId: existingStep.id, sandboxId: candidateSandboxId, stepId: existingStep.id, reviewUrl, createdAt: at };
-      await evidenceRef.set({ ...evidence, status: 'proposed', proposal, proposalClaim: null, updatedAt: at });
-      const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id);
-      await grantRef.update({ openSandboxId: candidateSandboxId, updatedAt: at });
-      return { proposalId: proposal.proposalId, sandboxId: proposal.sandboxId, stepId: proposal.stepId, reviewUrl, proposalStatus: await proposalReviewStatus(db, proposal), evidenceId: evidence.id, created: false };
+      const found = await recordProposal(db, context, evidence, candidateSandboxId, existingStep, at);
+      await db.collection(AGENT_GRANTS_COLLECTION).doc(context.grant.id).update({ openSandboxId: candidateSandboxId, updatedAt: at });
+      return proposalAnswer(db, found);
     }
 
     const personReq = {
@@ -556,13 +581,7 @@ export async function proposePartnerBill(
       headers: {},
     } as unknown as express.Request;
     const sandboxId = await chooseProposalSandbox(db, context, liveGrant, personReq, at);
-    const partnerReq = {
-      user: {
-        uid: context.personId, ...(context.grant.personEmail ? { email: context.grant.personEmail } : {}),
-        admin: false, agentGrantId: context.grant.id, agentGrantVersion: context.grant.tokenVersion,
-      },
-      headers: {},
-    } as unknown as express.Request;
+    const partnerReq = { user: agentRequestUser(context), headers: {} } as unknown as express.Request;
     const sourceRef = `${context.grant.clientId}:${evidence.source}:${evidence.sourceRef.externalId}:${evidence.sourceRef.version ?? 'v1'}`;
     const billInput = {
       bill: {
@@ -581,10 +600,8 @@ export async function proposePartnerBill(
     const review = await reviewSandbox(partnerReq, { workspaceId: context.workspaceId, sandboxId }, { kind: 'add', command: 'bill.create', input: billInput }, db);
     const step = review.steps.find(candidate => isBillStepForEvidence(candidate, evidence.id));
     if (!step) throw new Error('The bill proposal step was not drafted');
-    const reviewUrl = `/?sandboxId=${encodeURIComponent(sandboxId)}&workspaceId=${encodeURIComponent(context.workspaceId)}#sandbox-review`;
-    const proposal = { proposalId: step.id, sandboxId, stepId: step.id, reviewUrl, createdAt: at };
-    await evidenceRef.set({ ...evidence, status: 'proposed', proposal, proposalClaim: null, updatedAt: at });
-    return { proposalId: proposal.proposalId, sandboxId: proposal.sandboxId, stepId: proposal.stepId, reviewUrl, proposalStatus: await proposalReviewStatus(db, proposal), evidenceId: evidence.id, created: true };
+    const saved = await recordProposal(db, context, evidence, sandboxId, step, at);
+    return proposalAnswer(db, saved, true);
   } finally {
     await releaseEvidenceProposalClaim(db, input.evidenceId, claimId).catch(() => { /* the claim expires on its own */ });
   }

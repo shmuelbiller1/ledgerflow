@@ -1990,3 +1990,8 @@ You proposed one table on 17 Dec (in [#1423](https://github.com/shmuelbiller1/le
 An owner now chooses on the Budgets screen: only owners (the default), or accountants and bookkeepers too. Viewers never
 edit. People who may not edit no longer see the add and edit buttons. The question about "block" is still in
 [`FOR_YOU.md`](../FOR_YOU.md).
+
+## 22 Dec — the server size limit (answered: yes, owner, 22 Dec)
+
+Raise the limit for the server code from 5,000,000 to 5,500,000 bytes. The limit is an alarm for screen code slipping
+into the server; two other checks in the same test catch that directly and stay as they were.

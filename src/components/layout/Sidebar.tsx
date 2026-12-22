@@ -11,6 +11,8 @@ import { APP_TABS, isTabVisible } from '../../config/registry';
 import { DAILY_TOOL_IDS, DAILY_TOOL_LABELS } from '../../config/businessNavigation';
 import AllToolsMenu from './AllToolsMenu';
 import BookmarksGroup from './BookmarksGroup';
+import DraftsToReview from './DraftsToReview';
+import { isViewOnlyMember } from '../../lib/guestActor';
 import WorkspaceSwitcher from './WorkspaceSwitcher';
 import ButtonOrderNote from '../ui/ButtonOrderNote';
 import { useButtonOrder } from '../../hooks/useButtonOrder';
@@ -63,6 +65,7 @@ const Sidebar = React.memo(({
   const isGuest = useAuthStore(s => s.isGuest);
   useAuthStore(s => s.userProfile);
   const isAdmin = useAuthStore(s => s.isAdmin);
+  const viewOnly = useAuthStore(isViewOnlyMember);
   const realProjects = useLedgerStore(s => s.projects);
   const rawAccounts = useLedgerStore(s => s.accounts);
   const computedAccounts = useLedgerStore(s => s.computedAccounts);
@@ -197,6 +200,8 @@ const Sidebar = React.memo(({
              </button>;
            })}
          </nav>
+         {currentWorkspaceId && user && !isGuest && !user.isAnonymous && !viewOnly && <DraftsToReview key={`${user.uid}:${currentWorkspaceId}`} workspaceId={currentWorkspaceId} uid={user.uid}
+           label={toolLabel('sandbox-review')} expanded={uiStore.isSidebarOpen} active={activeTab === 'sandbox-review'} onOpen={() => setActiveTab('sandbox-review')} />}
          <ButtonOrderNote listName="daily tools" isCustom={dailyOrder.isCustom} onReset={dailyOrder.reset} status={dailyReorder.status} storageError={dailyOrder.storageError} compact={!uiStore.isSidebarOpen} />
          {uiStore.isSidebarOpen && <>
            <label className="flex items-center gap-2 min-h-11 px-2 text-xs"><input type="checkbox" checked={uiStore.isProMode} onChange={event => uiStore.setProMode(event.target.checked)} />Pro mode</label>
