@@ -11,7 +11,6 @@
  */
 import type { Budget, ChartAccount, Transaction } from '../../types';
 import { isPostable, isTransactionInDateRange, lineAmount } from '../../lib/txFilters';
-import { lineLabelShares, UNLABELLED } from '../../lib/labelShares';
 import { monthBoundsISO } from '../../lib/calendarDate';
 
 export interface BudgetActualSourceLine {
@@ -107,67 +106,26 @@ export function computeBudgetActual(input: BudgetActualInput): BudgetActualResul
         if (line.accountId !== target && (!account || line.accountId !== account.id)) continue;
         const whole = Math.max(0, lineAmount(line, tx, input.bookCurrency));
         if (!whole) continue;
-        if (!input.dimension) {
-          lines.push({
-            key: `${tx.id}:${lineIndex}`, transactionId: tx.id, lineIndex, date: String(tx.date || '').slice(0, 10),
-            description: line.description || tx.description || '', accountId: accountId || line.accountId,
-            accountName, amountCents: whole, document: txDocument,
-          });
-          continue;
-        }
-        const hasSplit = Array.isArray(line.splitAllocations)
-          && line.splitAllocations.some(allocation => allocation?.dimensions?.[input.dimension!.dimensionId]);
-        const shares = lineLabelShares(line, tx, input.dimension.dimensionId, input.bookCurrency);
-        for (const [shareIndex, share] of shares.entries()) {
-          const part = Math.max(0, lineAmount(share.line, tx, input.bookCurrency));
-          if (!part) continue;
-          lines.push({
-            key: hasSplit ? `${tx.id}:${lineIndex}:${shareIndex}` : `${tx.id}:${lineIndex}`, transactionId: tx.id,
-            lineIndex, date: String(tx.date || '').slice(0, 10), description: share.line.description || tx.description || '',
-            accountId: accountId || share.line.accountId, accountName, amountCents: part, document: txDocument,
-            dimensionValue: share.value, ...(hasSplit ? { splitAllocation: true } : {}),
-          });
-        }
+        lines.push({
+          key: `${tx.id}:${lineIndex}`, transactionId: tx.id, lineIndex, date: String(tx.date || '').slice(0, 10),
+          description: line.description || tx.description || '', accountId: accountId || line.accountId,
+          accountName, amountCents: whole, document: txDocument,
+        });
       }
     }
     const actual = lines.reduce((sum, line) => sum + line.amountCents, 0);
-    const row: BudgetActualRow = {
+    return {
       accountId, accountCode: account?.code || null, accountName,
       budget: budget.amountCents, actual, variance: budget.amountCents - actual,
-      percent: budget.amountCents > 0 ? (actual / budget.amountCents) * 100 : 0,
+      percent: budget.amountCents > 0 ? (actual / budget.amountCents) * 100 : 0, // currency-fixed: ratio (percentage of budget, not money)
       lines,
     };
-    if (input.dimension) {
-      const byValue = new Map<string, BudgetDimensionShare>();
-      for (const line of lines) {
-        const value = line.dimensionValue || UNLABELLED;
-        const share = byValue.get(value) || { value, actualCents: 0, lines: [] };
-        share.actualCents += line.amountCents;
-        share.lines.push(line);
-        byValue.set(value, share);
-      }
-      row.dimensions = [...byValue.values()].sort((a, b) => a.value === UNLABELLED ? 1 : b.value === UNLABELLED ? -1 : a.value.localeCompare(b.value));
-      row.unassignedCents = byValue.get(UNLABELLED)?.actualCents || 0;
-    }
-    return row;
   });
   const totalBudget = rows.reduce((sum, row) => sum + row.budget, 0);
   const totalActual = rows.reduce((sum, row) => sum + row.actual, 0);
-  let dimensionScope: BudgetActualResult['dimensionScope'];
-  if (input.dimension?.value) {
-    const lines = rows.flatMap(row => row.lines).filter(line => (line.dimensionValue || UNLABELLED) === input.dimension!.value);
-    dimensionScope = {
-      dimensionId: input.dimension.dimensionId,
-      value: input.dimension.value,
-      actualCents: lines.reduce((sum, line) => sum + line.amountCents, 0),
-      lines,
-      note: 'The budget is for the account, not for this dimension value. This is the value\'s share of actual costs only.',
-    };
-  }
   return {
     month: input.month, startDate, endDate, basis: 'accrual', currency: input.bookCurrency,
     rows, totalBudget, totalActual, totalVariance: totalBudget - totalActual,
-    ...(dimensionScope ? { dimensionScope } : {}),
   };
 }
 

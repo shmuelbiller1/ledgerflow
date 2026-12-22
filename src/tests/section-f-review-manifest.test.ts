@@ -121,6 +121,45 @@ test('Section F F01/F03: frozen amount counts each step once and dependency over
   assert.equal(diff.stale, false);
 });
 
+test('Section F F03: frozen amounts use the shared step summary once, with two posting sides and draft bills', () => {
+  const now = new Date('2026-12-22T10:00:00Z');
+  const posted = step(1, 2, {
+    input: { bill: { vendorName: 'Utility vendor', amountCents: 10000, currency: 'USD', date: '2026-12-01', status: 'posted' }, marker: 1 },
+    preview: { title: 'Posted bill', lines: ['Utility'], effects: [], accounts: [{ accountId: 'expense', amountCents: 10000 }, { accountId: 'payable', amountCents: -10000 }] },
+    recordIds: [{ collectionId: 'bills', id: 'b1' }, { collectionId: 'transactions', id: 't1' }],
+  } as Partial<ReviewStep>);
+  const postedManifest = frozen([posted], now);
+  assert.equal(postedManifest.items.length, 2);
+  assert.ok(postedManifest.items.every(item => item.amountCents === 10000), 'both record copies carry the one step amount, not the two-sided preview sum');
+  assert.equal(frozenSummary(postedManifest, postedManifest.groups[0]).amountCents, 10000);
+
+  const draft = step(2, 1, {
+    input: { bill: { vendorName: 'Draft vendor', amountCents: 5000, currency: 'USD', date: '2026-12-02', status: 'draft' }, marker: 2 },
+    preview: { title: 'Draft bill', lines: ['Draft'], effects: [], accounts: [] },
+    recordIds: [{ collectionId: 'bills', id: 'b2' }],
+  } as Partial<ReviewStep>);
+  const draftManifest = frozen([draft], now);
+  assert.equal(draftManifest.items[0].amountCents, 5000, 'a draft bill amount is its own document amount, not zero');
+});
+
+test('Section F F01/F03: freeze includes the prerequisite of a selected step and refuses an excluded one', () => {
+  const now = new Date('2026-12-22T10:00:00Z');
+  const parent = step(1, 1, {
+    recordIds: [{ collectionId: 'bills', id: 'parent_bill' }],
+    dependencies: [{ collectionId: 'bills', id: 'parent_bill', written: true }],
+  } as Partial<ReviewStep>);
+  const child = step(2, 1, {
+    recordIds: [{ collectionId: 'payments', id: 'child_payment' }],
+    dependencies: [{ collectionId: 'bills', id: 'parent_bill', written: false, read: true }],
+  } as Partial<ReviewStep>);
+  const manifest = frozen([parent, child], now, 900, [child.id]);
+  assert.deepEqual(manifest.groups[0].stepIds, [parent.id, child.id], 'the frozen selection includes the prerequisite, so its version and amount are checked');
+  assert.ok(manifest.frozenSteps[parent.id]);
+  assert.equal(manifest.items.filter(item => item.stepId === parent.id).length, 1);
+  const excludedParent = { ...parent, command: 'bill.pay' };
+  assert.throws(() => frozen([excludedParent, child], now, 900, [child.id]), /outside generic bulk approval/);
+});
+
 test('Section F F05/F08: revalidation is scoped to the group, so an already accepted group does not stale the next', () => {
   const now = new Date('2026-12-22T10:00:00Z');
   const steps = Array.from({ length: 55 }, (_, i) => step(i + 1, 1, {

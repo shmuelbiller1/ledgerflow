@@ -66,5 +66,51 @@ describe('Section F frozen manifest groups on PostgreSQL', { skip: !url && 'LF_T
     assert.ok(Object.values(saved?.groupStates || {}).every(state => state === 'accepted'));
     const final = await reviewSandbox(req, scope, { kind: 'review' }, live);
     assert.equal(final.steps.filter(step => step.state === 'accepted').length, 120);
+    // A stored accepted receipt is returned only to a caller who may still approve this group.
+    const stranger = asRequest({ uid: `${workspaceId}-stranger`, email: 'stranger@example.test' } as RequestUser);
+    await assert.rejects(
+      () => approveManifestGroup(stranger, { manifestId: manifest.id, groupId: manifest.groups[0].groupId, now }, live),
+      (error: { status?: number }) => error.status === 403,
+    );
+    const apiKey = asRequest({ uid: owner.uid, email: owner.email, developerWorkspaceId: workspaceId, usedApiKeyId: 'key-1' } as RequestUser);
+    await assert.rejects(
+      () => approveManifestGroup(apiKey, { manifestId: manifest.id, groupId: manifest.groups[0].groupId, now }, live),
+      (error: { status?: number }) => error.status === 403,
+    );
+  });
+
+  test('two expired group decisions are both kept when approved at the same time', { timeout: 60_000 }, async t => {
+    const workspaceId = `secf-manifest-expired-${randomUUID()}`;
+    const owner = { uid: `${workspaceId}-owner`, email: 'owner@example.test' };
+    t.after(async () => {
+      await live.pool.query('delete from sandbox.sandboxes where workspace_id = $1', [workspaceId]);
+      await live.pool.query('delete from public."reviewManifests" where workspace_id = $1', [workspaceId]);
+      for (const table of tables) await live.pool.query(`delete from public.${quoteIdent(table)} where workspace_id = $1`, [workspaceId]);
+      await live.doc(`workspaces/${workspaceId}`).delete();
+    });
+    await live.doc(`workspaces/${workspaceId}`).create({ uid: owner.uid, name: 'Manifest expiry test', members: [owner.uid], roles: { [owner.uid]: 'owner' }, currency: 'USD', timezone: 'UTC' });
+    const req = asRequest(owner as RequestUser);
+    const sandbox = await openSandbox(req, workspaceId, live);
+    const scope = { workspaceId, sandboxId: sandbox.id };
+    const tasks = Array.from({ length: 51 }, (_, i) => ({ command: 'tasks.create', input: { task: { title: `Expiry check ${i + 1}`, assignee: owner.uid } } }));
+    await reviewSandbox(req, scope, { kind: 'add-batch', steps: tasks.slice(0, 50) }, live);
+    await reviewSandbox(req, scope, { kind: 'add-batch', steps: tasks.slice(50) }, live);
+    const review = await reviewSandbox(req, scope, { kind: 'review' }, live);
+    const createdAt = new Date('2026-01-01T00:00:00Z');
+    const manifest = await freezeReviewManifest(req, {
+      workspaceId, sandboxId: sandbox.id, stepIds: review.plan!.readyStepIds, reviewerUid: owner.uid,
+      now: createdAt, ttlSeconds: 60, policyVersion: 'test-v1', ruleVersion: 'test-v1',
+    }, live);
+    assert.equal(manifest.groups.length, 2);
+    const expiredAt = new Date(createdAt.getTime() + 120_000);
+    const [first, second] = await Promise.all(manifest.groups.map(group =>
+      approveManifestGroup(req, { manifestId: manifest.id, groupId: group.groupId, now: expiredAt }, live)));
+    assert.equal(first.status, 'paused');
+    assert.equal(first.reason, 'expired');
+    assert.equal(second.status, 'paused');
+    assert.equal(second.reason, 'expired');
+    const saved = await loadReviewManifest(live, manifest.id);
+    assert.equal(saved?.receipts.length, 2, 'both group receipts survive concurrent writes');
+    assert.ok(Object.values(saved?.groupStates || {}).every(state => state === 'paused'));
   });
 });

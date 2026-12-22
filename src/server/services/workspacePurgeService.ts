@@ -114,8 +114,6 @@ export async function purgePendingWorkspaces(db: Firestore, only?: string[]): Pr
         // SBX-2 remembered decisions live outside the collections (assistant schema, no foreign key)
         const pool = (db as { pool?: { query: (sql: string, params: unknown[]) => Promise<unknown> } }).pool;
         if (pool) await pool.query('delete from assistant."rememberedDecisions" where workspace_id = $1', [workspaceId]);
-        // Section F frozen review manifests live in the workspace schema, not the collection list.
-        if (pool) await pool.query('delete from public."reviewManifests" where workspace_id = $1', [workspaceId]);
         if (pool) {
           // Turn execution claims and the older delivery buffer have no foreign key to the workspace,
           // so a purged workspace's live-read claims would otherwise survive. Erase them here.

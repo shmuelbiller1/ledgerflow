@@ -97,6 +97,7 @@ export const WORKSPACE_PURGE_EXTRA = [
   'agentClients', // Section E private external-assistant client registrations: go with the workspace
   'agentGrants', // Section E private external-assistant grants: go with the workspace they consent to
   'agentEvidence', // Section E private partner-submitted evidence and review links: go with the workspace
+  'reviewManifests', // Section F frozen review manifests and receipts: server-only, go with the workspace
 ] as const;
 
 /** Everything a workspace purge deletes, in order (the job resumes by position in this list). */

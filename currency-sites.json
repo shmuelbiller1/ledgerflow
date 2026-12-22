@@ -42,7 +42,6 @@
  "fixed-hundred|src/lib/tax/expenseRateTables.ts|perDiemRateFor": 1,
  "fixed-hundred|src/lib/tax/expenseRateTables.ts|rateSuggestionText": 1,
  "fixed-hundred|src/lib/tax/stateLocalRateImporters.ts|parseRateFraction": 1,
- "fixed-hundred|src/server/routes/reportRoutes.ts|createReportRouter": 1,
  "fixed-hundred|src/server/services/sandboxTools.ts|calculateOne": 1,
  "fixed-hundred|src/services/strategicEngine.ts|analyze": 3,
  "no-currency|src/components/assets/FixedAssetsView.tsx|cell": 5,
