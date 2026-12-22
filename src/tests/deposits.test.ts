@@ -183,6 +183,9 @@ describe('Make deposit', { skip: !url && 'LF_TEST_DATABASE_URL not set' }, () =>
     await db.pool.query(`update public."transactions" set data = data || '{"reversalEventId":"rev-by-admin"}'::jsonb where workspace_id = $1 and data->'metadata'->>'paymentId' = $2`, [ws, pay.paymentId]);
     const res = await deposit('owner-1', { paymentIds: [pay.paymentId] });
     assert.equal(res.status, 409, JSON.stringify(res.body));
+    // voided in place instead (an admin's override): not an imported payment to be converted and deposited
+    await db.pool.query(`update public."transactions" set data = (data - 'reversalEventId') || '{"status":"void"}'::jsonb where workspace_id = $1 and data->'metadata'->>'paymentId' = $2`, [ws, pay.paymentId]);
+    assert.equal((await deposit('owner-1', { paymentIds: [pay.paymentId] })).status, 409);
   });
 
   test('a payment can be deposited only once', async () => {
