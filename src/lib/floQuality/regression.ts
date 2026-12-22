@@ -94,6 +94,7 @@ export function assertFictionalCase(value: unknown, path = 'case'): void {
 export function fictionalFixture(overrides: Partial<RegressionFixture> = {}): RegressionFixture {
   return {
     name: overrides.name ?? 'Flo regression books (fictional)',
+    // currency-fixed: the fictional fixture is a US-dollar sample book; no conversion or formatting happens.
     currency: overrides.currency ?? 'USD',
     today: overrides.today ?? '2026-11-22',
     accounts: overrides.accounts ?? FICTIONAL_ACCOUNTS.map((name, index) => ({

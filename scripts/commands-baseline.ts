@@ -80,7 +80,12 @@ function containsCommandRunnerCall(node: ts.Node): boolean {
   // `runRegisteredCommand` with the starter's identity and live authorization. The queue needs its own
   // commit-time key and lease fencing, not a book-command transaction. Their routes are covered by
   // src/tests/section-d-evidence-intake-worker.test.ts.
+  // `freezeReviewManifest` and `approveManifestGroup` are the Section F manifest door (commands/reviewManifest.ts):
+  // freezing writes only the private reviewManifests row, and approval replays each frozen group through
+  // `reviewSandbox`, the same proposal door as above. The manifest routes are covered by
+  // src/tests/section-f-manifest-postgres.test.ts.
   const commandRunners = new Set(['executeCommand', 'previewCommand', 'runLegacyCommand', 'handleCreatePayment', 'openSandbox', 'reviewSandbox', 'undoSandboxStep',
+    'freezeReviewManifest', 'approveManifestGroup',
     'recordFloFeedback', 'writeContentSharingPolicy', 'writeDiagnosticsPreference', 'recordProposalOutcome',
     'startEvidenceIntakeRun', 'cancelAgentRun']);
   const visit = (child: ts.Node) => {

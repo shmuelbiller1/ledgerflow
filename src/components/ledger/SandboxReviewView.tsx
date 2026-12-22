@@ -63,6 +63,11 @@ function parseManifest(raw: unknown): ReviewManifestView {
   return body;
 }
 
+function parseManifestApprove(raw: unknown) {
+  const body = raw as { receipt: ReviewManifestView['receipts'][number]; manifest: unknown };
+  return { receipt: body.receipt, manifest: parseManifest(body.manifest) };
+}
+
 function parseTrialBalance(raw: unknown): TrialBalance {
   const body = raw as TrialBalance;
   if (!body || !Array.isArray(body.accounts)) throw new ServerCommandError(200, assistantTextIn(uiLanguageNow())('The trial balance could not be calculated'));
@@ -298,15 +303,12 @@ export default function SandboxReviewView() {
     finally { setBusy(false); }
   };
 
-  const approveManifestGroup = async (groupId: string, confirmRechecked?: string[]) => {
+  const runManifestApproval = async (groupId: string, confirmRechecked?: string[]) => {
     if (!manifest || !base) return;
     setBusy(true);
     try {
-      const body = await runCommand<{ receipt: ReviewManifestView['receipts'][number]; manifest: ReviewManifestView }>({
-        path: `${base}/manifests/${encodeURIComponent(manifest.id)}/groups/${encodeURIComponent(groupId)}/approve`, method: 'POST',
-        body: confirmRechecked?.length ? { confirmRechecked } : {}, parse: raw => raw as { receipt: ReviewManifestView['receipts'][number]; manifest: ReviewManifestView },
-      });
-      const next = parseManifest(body.manifest);
+      const body = await runCommand({ path: `${base}/manifests/${encodeURIComponent(manifest.id)}/groups/${encodeURIComponent(groupId)}/approve`, method: 'POST', body: confirmRechecked?.length ? { confirmRechecked } : {}, parse: parseManifestApprove });
+      const next = body.manifest;
       setManifest(next); setManifests(list => list.map(row => row.id === next.id ? next : row));
       if (body.receipt.status === 'accepted') toast.success(t('Group accepted'));
       else if (body.receipt.status === 'uncertain') toast.error(body.receipt.note);
@@ -502,7 +504,7 @@ export default function SandboxReviewView() {
           canFreeze={readyCount > 0}
           onSelect={id => setManifest(manifests.find(row => row.id === id) ?? null)}
           onFreeze={() => void freezeManifest()}
-          onApprove={(groupId, confirmRechecked) => void approveManifestGroup(groupId, confirmRechecked)}
+          onApprove={(groupId, confirmRechecked) => void runManifestApproval(groupId, confirmRechecked)}
         />
       )}
       {shownReview && (
