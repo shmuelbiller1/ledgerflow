@@ -1,8 +1,8 @@
 /**
- * SEC-13 Slice (l) — Outbound Call Candidates (100 surfaces) & SQL Function Definitions (92 surfaces)
+ * SEC-13 Slice (l) — Outbound Call Candidates (102 surfaces) & SQL Function Definitions (92 surfaces)
  *
  * Covers the remaining two non-route/non-mount trust-boundary kinds in `docs/security/authz-inventory.json`:
- *   1. `outbound-call-candidate` (100 surfaces across 41 files):
+ *   1. `outbound-call-candidate` (102 surfaces across 42 files):
  *      - Pinned per-file counts across browser (`fetchWithTimeout`, `runCommand`, `errorTracker`,
  *        `documentDownloads`, `auth.ts`, `client.ts`, UI components) and server (`safeFetch` callers,
  *        Stripe/Plaid/Gemini/JOSE SDK sites).
@@ -69,6 +69,7 @@ const EXPECTED_OUTBOUND_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/lib/runCommand.ts': 1,
   'src/server/auth/supabaseAuth.ts': 4,
   'src/server/integrations/inboundWebhookGateway.ts': 1,
+  'src/server/integrations/mcpAdapter.ts': 2,
   'src/server/integrations/stripeConnectService.ts': 4,
   'src/server/routes/authRoutes.ts': 1,
   'src/server/routes/billingRoutes.ts': 3,
@@ -100,13 +101,16 @@ const NON_NETWORK_LOCAL_AST_CANDIDATES = new Set([
   'outbound-call-candidate:src/hooks/useEntityOperations.ts:transport.execute#1',
   'outbound-call-candidate:src/server/auth/supabaseAuth.ts:decodeProtectedHeader#1',
   'outbound-call-candidate:src/server/integrations/inboundWebhookGateway.ts:stripe.split#1',
+  // #1470 E04: stateless in-process MCP transport methods; handleRequest parses the current req/res and close tears down the local transport, never an outbound request.
+  'outbound-call-candidate:src/server/integrations/mcpAdapter.ts:transport.close#1',
+  'outbound-call-candidate:src/server/integrations/mcpAdapter.ts:transport.handleRequest#1',
   'outbound-call-candidate:src/server/routes/incomingEventRoutes.ts:stripe.docs.map#1',
   'outbound-call-candidate:src/server/routes/plaidWebhookRoutes.ts:decodeProtectedHeader#1',
   'outbound-call-candidate:src/server/routes/plaidWebhookRoutes.ts:importJWK#1',
   'outbound-call-candidate:src/server/routes/stripeWebhookRoutes.ts:stripe.webhooks.constructEvent#1',
 ]);
 
-describe('SEC-13(l) Part 1 — All 100 outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
+describe('SEC-13(l) Part 1 — All 102 outbound-call-candidate surfaces & SSRF/egress boundaries', () => {
   let upstreamServer: Server | undefined;
   let upstreamPort = 0;
 
@@ -152,9 +156,9 @@ describe('SEC-13(l) Part 1 — All 100 outbound-call-candidate surfaces & SSRF/e
     }
   });
 
-  test('all 100 outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
+  test('all 102 outbound-call-candidate surfaces match pinned counts, ban raw server fetch(), and ban direct network I/O in commands', () => {
     const outbound = ALL_SURFACES.filter((entry) => entry.kind === 'outbound-call-candidate');
-    assert.equal(outbound.length, 100, `Expected 100 outbound-call-candidate surfaces, got ${outbound.length}`);
+    assert.equal(outbound.length, 102, `Expected 102 outbound-call-candidate surfaces, got ${outbound.length}`);
 
     const actualBySource: Record<string, number> = {};
     for (const entry of outbound) {
