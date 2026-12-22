@@ -109,6 +109,25 @@ describe('SBX-1 assistant token, read tools and routes (PostgreSQL)', { skip: !u
     assert.equal(verifyAssistantToken('eyJhbGciOiJIUzI1NiJ9.e30.sig'), null, 'a JWT is not an assistant token');
   });
 
+  test('C05: a draft the person typed reaches the assistant without pay, bank or tax identity; the person still sees all of it', async t => {
+    const f = await setup(t);
+    const added = await f.person('POST', '/steps', { command: 'employee.create', input: { id: f.id('emp'), name: 'Dana Ruiz', salaryCents: 7_212_345, payFrequency: 'monthly', filingStatus: 'Single', workerType: 'employee' } });
+    assert.equal(added.status, 201, JSON.stringify(added.json));
+    const stepId = (added.json.steps as Array<{ id: string }>)[0].id;
+    assert.match(JSON.stringify((await f.person('GET', '')).json), /7212345/);
+    const refused = await f.assistant('PUT', `/steps/${stepId}`, { revision: added.json.revision, input: { id: f.id('emp') } });
+    for (const seen of [await f.assistant('GET', ''), await f.assistant('GET', '/'), refused,
+      await f.assistant('POST', '/STEPS', { command: 'customer.create', input: { customer: { name: 'Acme Design' } } }),
+      await f.assistant('POST', '/Steps/batch/', { steps: [{ command: 'customer.create', input: { customer: { name: 'Paper Co' } } }] })]) {
+      const text = JSON.stringify(seen.json);
+      assert.ok(seen === refused || seen.json.steps, text);
+      assert.ok(!/7212345|salaryCents|filingStatus/.test(text), text);
+    }
+    const review = (await f.assistant('GET', '')).json;
+    assert.deepEqual((review.steps as Array<{ command: string }>).map(step => step.command), ['employee.create', 'customer.create', 'customer.create']);
+    assert.ok(review.revision, 'the assistant can still act on the draft it sees');
+  });
+
   test('the assistant drafts dependent steps and reads them back through every tool; the real books and a second sandbox never see them', { timeout: 30_000 }, async t => {
     const f = await setup(t);
     const sends: string[] = [];

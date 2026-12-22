@@ -9,7 +9,9 @@
  * checker, nested and inherited ones included) has an explicit decision.
  *
  * Other read collections (invoices, bills, transactions, …) hold book data and stay on the sensitive-key denylist
- * in `sandboxTools.ts`. Text a person typed (notes, descriptions) is returned as data and is not classified.
+ * in `sandboxTools.ts`, except their open-ended `metadata`: imports and scans put anything there (a scanned
+ * document's whole text, a tax number), so it is read only through `RECORD_METADATA`. Text a person typed (notes,
+ * descriptions) is returned as data and is not classified.
  */
 
 import { figureScopeOf } from '../../lib/figureScope';
@@ -55,6 +57,14 @@ export const PERSON_PARTY_POLICIES = {
     portalToken: 'hide', portalTokenAt: 'hide', portalWorldId: 'hide', metadata: 'hide',
   },
 } as const satisfies Record<string, FieldPolicy>;
+
+/** The reviewed keys of `metadata` on a book record: what the entry is, what it belongs to, and a bill's own lines. */
+export const RECORD_METADATA: FieldPolicy = {
+  type: 'read', memo: 'read', dueDate: 'read', vendorId: 'read', invoiceId: 'read', creditNoteId: 'read', poId: 'read', orderId: 'read',
+  locationId: 'read', quantity: 'read', taxState: 'read', cogsPending: 'read', amountPaidCents: 'read', isReversal: 'read',
+  reversesTxId: 'read', isIntercompany: 'read', suggestedAccountId: 'read', editedByHuman: 'read',
+  lines: { read: { description: 'read', quantity: 'read', rateCents: 'read', amountCents: 'read' } },
+};
 
 export type PolicedCollection = keyof typeof PERSON_PARTY_POLICIES;
 
@@ -102,6 +112,8 @@ export function isReadablePath(path: string, policy: FieldPolicy): boolean {
   return rest.length > 0 && isReadablePath(rest.join('.'), rule.read);
 }
 
+const BUDGET_ROW: FieldPolicy = { accountId: 'read', accountCode: 'read', accountName: 'read', budget: 'read', actual: 'read', variance: 'read', percent: 'read' };
+
 /**
  * External response shaping for model-visible tool results. Only the reviewed aggregate fields of
  * reports/explanations reach a model; line text can contain secrets and never enters this shape.
@@ -113,7 +125,8 @@ export function shapeAgentToolResult(name: string, body: unknown): unknown {
   const scope = figureScopeOf(data);
   const figureScope = scope ? { figureScope: scope } : {};
   if (name === 'run_report') {
-    if (Array.isArray(data.reportRows)) return { reportRows: data.reportRows, ...figureScope };
+    // budget against actual: the account and its figures, nothing else a row may carry later
+    if (Array.isArray(data.reportRows)) return { reportRows: nestedValue(data.reportRows, BUDGET_ROW), ...figureScope };
     const figures = Object.fromEntries(['current', '1-30', '31-60', '61-90', '90+', 'total']
       .filter(key => typeof data[key] === 'number').map(key => [key, data[key]]));
     return Object.keys(figures).length ? { ...figures, ...figureScope } : figures;

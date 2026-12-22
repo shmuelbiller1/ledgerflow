@@ -565,6 +565,24 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
     await revokePlatformGrant(db, actor, grant.id, 'cleanup');
   });
 
+  /** The sweep covers every due grant in the database, and other test files run beside this one: show it only ours. */
+  const sweepOnly = (ids: string[]): Db => {
+    const own = Object.create(db) as Db;
+    (own as unknown as { collection: unknown }).collection = (name: string) => {
+      const rows = db.collection(name);
+      if (name !== 'platformGrants') return rows;
+      return {
+        doc: (id: string) => rows.doc(id),
+        where: (...args: Parameters<typeof rows.where>) => {
+          const query = rows.where(...args); // a longer query built on this one stays the real one
+          const due = query.get.bind(query);
+          return Object.assign(query, { get: async () => ({ docs: (await due()).docs.filter(row => ids.includes(row.id)) }) });
+        },
+      };
+    };
+    return own;
+  };
+
   it('P1 sweep: an extension landed after the snapshot wins — the sweep skips, never expires it', async () => {
     const uid = `race_${tag}`;
     const wsId = `ws_acc7_sweep_${tag}`;
@@ -579,7 +597,7 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
     });
     while (Date.parse(soon) > Date.now()) await sleep(25);
 
-    const racing = Object.create(db) as Db;
+    const racing = sweepOnly([grant.id]);
     let extended = false;
     (racing as unknown as { runTransaction: unknown }).runTransaction = async (fn: unknown) => {
       if (!extended) {
@@ -614,7 +632,7 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
     while (Date.parse(soon) > Date.now()) await sleep(25);
 
     // Race the FIRST transaction: A gets revoked by another operator just before its sweep write.
-    const racing = Object.create(db) as Db;
+    const racing = sweepOnly([a.grant.id, b.grant.id]);
     let first = true;
     (racing as unknown as { runTransaction: unknown }).runTransaction = async (fn: unknown) => {
       if (first) {
@@ -640,7 +658,7 @@ describe('ACC-7: platform grant lifecycle under races', { skip: !hasDb && 'needs
       uid, email: `sweep.${tag}@example.test`, kind: 'tester', reason: 'due grant D', expiresAt: soon2,
     });
     while (Date.parse(soon2) > Date.now()) await sleep(25);
-    const failing = Object.create(db) as Db;
+    const failing = sweepOnly([c.grant.id, d.grant.id]);
     let boom = true;
     (failing as unknown as { runTransaction: unknown }).runTransaction = async (fn: unknown) => {
       if (boom) {

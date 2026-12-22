@@ -7,7 +7,7 @@ import { FieldPath, type Firestore, type Query } from '../db/firestore';
 import { parseFields, pickFields } from '../http/sparseFields';
 import { CommandRefusal } from '../utils/commandExecutor';
 import { runReportParamsDescription } from '../reports/reportContracts';
-import { applyFieldPolicy, fieldPolicyFor, isReadablePath } from './assistantFieldPolicy';
+import { applyFieldPolicy, fieldPolicyFor, isReadablePath, RECORD_METADATA } from './assistantFieldPolicy';
 
 /**
  * The assistant's read tools (CMD-1 "Tools for the assistant", built here on the sandbox handle as
@@ -62,6 +62,8 @@ const LIVE_SENSITIVE_KEY = new RegExp('^(?:' + [
   'salarycents', 'hourlyratecents', 'pretaxdeductionscents', 'deductions', 'filingstatus', 'allowances', 'localtaxcode',
   'ssn', 'socialsecuritynumber', 'sin', 'nationalid', 'nationalidnumber', 'idnumber', 'passport', 'passportnumber',
   'dateofbirth', 'birthdate', 'dob',
+  // C05: a stored file itself (or a link that opens it), the text read from a scan, and free-form close papers
+  'fileurls?', 'receipturl', 'ocrtext', 'workpapers',
 ].join('|') + ')$', 'i');
 // Both patterns are tested on the key with case and separators (`_`, `-`, `.`, spaces, …) removed, so `api_key`,
 // `access-code` and `PASS_CODE` are hidden like `apiKey`, `accessCode` and `passcode`. Removing characters never
@@ -73,8 +75,13 @@ const isLiveSensitive = (key: string) => {
 };
 /** True when a read tool never returns this key (credentials and links, or the sensitive keys above). */
 export const isSensitiveKey = isLiveSensitive;
+const isMetadata = (key: string) => normalizedKey(key).toLowerCase() === 'metadata';
 /** A dotted field path is unreadable when any of its segments is: filters and sort orders on it would leak it. */
-const isSensitivePath = (path: string) => path.split('.').some(isLiveSensitive);
+const isSensitivePath = (path: string) => {
+  const keys = path.split('.');
+  const at = keys.findIndex(isMetadata);
+  return keys.some(isLiveSensitive) || (at >= 0 && !isReadablePath(keys.slice(at + 1).join('.'), RECORD_METADATA));
+};
 
 /** Extra best-effort protection for report responses; arbitrary user-authored text is not classified. */
 export function redactLiveReport(value: unknown): unknown {
@@ -188,7 +195,8 @@ export function redact<T>(value: T): T {
       // PR-004: the sandbox door must strip the same sensitive keys the live assistant does (bank
       // routing/account, salary, tax ids), not only the credential/link patterns.
       if (isLiveSensitive(key)) continue;
-      out[key] = redact(inner);
+      if (!isMetadata(key)) out[key] = redact(inner);
+      else if (inner && typeof inner === 'object' && !Array.isArray(inner)) out[key] = applyFieldPolicy(inner as Record<string, unknown>, RECORD_METADATA);
     }
     return out as T;
   }
