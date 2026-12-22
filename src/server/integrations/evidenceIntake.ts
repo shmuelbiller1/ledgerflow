@@ -10,6 +10,13 @@ import {
 } from './externalLinks';
 import { quarantineSyncException } from './syncQuarantine';
 import { assertStorableFile, assertStorableName, StoredFileRefused } from '../services/storedFileCheck';
+import { printedAmountToMinor } from '../services/receiptOcr';
+import {
+  FOUR_DECIMAL_CURRENCIES,
+  THREE_DECIMAL_CURRENCIES,
+  WORLD_CURRENCIES,
+  ZERO_DECIMAL_CURRENCIES,
+} from '../../lib/currencyMinorUnits';
 
 /**
  * Section D evidence intake: normalize what was selected, give each file a stable identity and source
@@ -55,6 +62,8 @@ export interface EvidenceProposal {
   amountCents: number;
   currency: string;
   confidence: number;
+  /** Fields a person must read from the file before a draft bill can be made. */
+  needsReview: string[];
 }
 
 export interface EvidenceMatchResult {
@@ -327,48 +336,57 @@ function isoDate(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
-function moneyToCents(token: string): number | null {
-  const lastComma = token.lastIndexOf(',');
-  const lastDot = token.lastIndexOf('.');
-  let normalized = token;
-  if (lastComma >= 0 && lastDot >= 0) {
-    // The later mark is the decimal separator; the other one groups thousands.
-    normalized = lastComma > lastDot ? token.replace(/\./g, '').replace(',', '.') : token.replace(/,/g, '');
-  } else if (lastComma >= 0) {
-    // A comma before two digits is a decimal comma; before three digits it groups thousands.
-    normalized = token.length - lastComma - 1 === 3 ? token.replace(/,/g, '') : token.replace(',', '.');
-  }
-  const raw = Number(normalized);
-  if (!Number.isFinite(raw) || raw < 0 || raw > 1_000_000_000) return null;
-  return Math.round(raw * 100);
+const SYMBOL_CURRENCY: Record<string, string> = { '$': 'USD', '€': 'EUR', '£': 'GBP', '₪': 'ILS' };
+const KNOWN_CURRENCIES = new Set<string>([
+  ...WORLD_CURRENCIES,
+  ...THREE_DECIMAL_CURRENCIES,
+  ...FOUR_DECIMAL_CURRENCIES,
+  ...ZERO_DECIMAL_CURRENCIES,
+]);
+const AMOUNT_TOKEN = '\\d{1,3}(?:[., \\u00a0]\\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?';
+const AMOUNT_SUFFIX = new RegExp(`^[ \\t]*(?:[:=][ \\t]*|-[ \\t]+)?(?:([A-Za-z]{3}|[$€£₪])[ \\t]*)?((?:${AMOUNT_TOKEN}))(?![0-9])(?:[ \\t]*([A-Za-z]{3}|[$€£₪]))?`);
+const SYMBOL_AMOUNT = new RegExp(`(?<![\\w-])([$€£₪])[ \\t]*((?:${AMOUNT_TOKEN}))(?![0-9])`, 'g');
+
+function normalizeCurrencyToken(token: string | undefined): string {
+  if (!token) return '';
+  if (SYMBOL_CURRENCY[token]) return SYMBOL_CURRENCY[token];
+  const code = token.toUpperCase();
+  return KNOWN_CURRENCIES.has(code) ? code : '';
 }
 
-/** Match a complete field name, not a suffix such as "Subtotal", and skip date-like values. */
-function parseAmountCents(text: string): number | null {
-  const labelPattern = /\b(grand\s+total|total\s+due|total|amount\s+due|amount|balance\s+due|due)\b[ \t]*[:=-]?[ \t]*(?:USD|EUR|GBP|ILS|[$€£₪])?[ \t]*(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?)/gi;
+/** Read one amount and the currency next to it. A date or an unclear value is left for review. */
+function parseAmountValue(text: string): { cents: number; currency: string; needsReview: string[] } {
+  const labelPattern = /\b(grand\s+total|total\s+due|total|amount\s+due|amount|balance\s+due|due)\b/gi;
   const priority: Record<string, number> = { 'grand total': 4, 'total due': 4, total: 3, 'amount due': 2, amount: 2, 'balance due': 2, due: 1 };
-  let best: { cents: number; priority: number } | null = null;
-  for (const match of text.matchAll(labelPattern)) {
-    const after = text.slice((match.index ?? 0) + match[0].length);
-    if (/^-\d{2}-\d{2}/.test(after)) continue;
-    const cents = moneyToCents(match[2]);
-    if (cents === null) continue;
-    const rank = priority[match[1].toLowerCase().replace(/\s+/g, ' ')] ?? 0;
-    if (!best || rank >= best.priority) best = { cents, priority: rank };
+  let best: { token: string; currency: string; rank: number } | null = null;
+  let sawLabel = false;
+  for (const label of text.matchAll(labelPattern)) {
+    sawLabel = true;
+    const rest = text.slice((label.index ?? 0) + label[0].length);
+    const match = AMOUNT_SUFFIX.exec(rest);
+    if (!match) continue;
+    const tail = rest.slice(match[0].length);
+    if (/^[./-]\d/.test(tail)) continue;
+    const currency = normalizeCurrencyToken(match[1]) || normalizeCurrencyToken(match[3]);
+    const rank = priority[label[1].toLowerCase().replace(/\s+/g, ' ')] ?? 0;
+    if (!best || rank >= best.rank) best = { token: match[2], currency, rank };
   }
-  if (best) return best.cents;
-  const symbol = /([$€£₪])[ \t]*(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?)/.exec(text);
-  if (symbol) return moneyToCents(symbol[2]);
-  const plain = /\b(\d{1,12}\.\d{2})\b/.exec(text);
-  return plain ? moneyToCents(plain[1]) : null;
-}
-
-function detectCurrency(text: string): string {
-  if (/\bILS\b|₪/.test(text)) return 'ILS';
-  if (/\bEUR\b|€/.test(text)) return 'EUR';
-  if (/\bGBP\b|£/.test(text)) return 'GBP';
-  if (/\bUSD\b|\$/.test(text)) return 'USD';
-  return 'USD';
+  if (!best) {
+    for (const match of text.matchAll(SYMBOL_AMOUNT)) {
+      const tail = text.slice((match.index ?? 0) + match[0].length);
+      if (/^[./-]\d/.test(tail)) continue;
+      const currency = normalizeCurrencyToken(match[1]);
+      best = { token: match[2], currency, rank: 0 };
+      break;
+    }
+  }
+  if (best) {
+    const cents = printedAmountToMinor(best.token, best.currency);
+    if (cents !== null && cents >= 0) {
+      return { cents, currency: best.currency, needsReview: best.currency ? [] : ['currency'] };
+    }
+  }
+  return { cents: 0, currency: '', needsReview: sawLabel || best ? ['amount'] : [] };
 }
 
 /**
@@ -396,11 +414,11 @@ export function proposeEvidenceBill(
   const date = labelledDate && /^\d{4}-\d{2}-\d{2}$/.test(labelledDate) ? labelledDate : isoDate(today);
   const dueMatch = /\b(?:due\s+date|due)\b[ \t]*[:=-]?[ \t]*(\d{4}-\d{2}-\d{2})/i.exec(haystack)?.[1];
   const dueDate = dueMatch && /^\d{4}-\d{2}-\d{2}$/.test(dueMatch) ? dueMatch : date;
-  const currency = detectCurrency(haystack);
-  const amountCents = parseAmountCents(haystack) ?? 0;
+  const parsed = parseAmountValue(haystack);
+  const { currency, cents: amountCents, needsReview } = parsed;
   const fallbackVendor = normalized.name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || 'Unmatched vendor';
   const vendorName = (labelledVendor || fallbackVendor).slice(0, 120);
-  const confidence = (labelledVendor ? 0.4 : 0.1) + (number ? 0.25 : 0) + (amountCents > 0 ? 0.25 : 0) + (labelledDate ? 0.1 : 0);
+  const confidence = (labelledVendor ? 0.4 : 0.1) + (number ? 0.25 : 0) + (amountCents > 0 ? 0.25 : 0) + (labelledDate ? 0.1 : 0) - (needsReview.length ? 0.3 : 0);
   return {
     vendorName,
     number: (number || `EVID-${normalized.contentHash.slice(0, 8).toUpperCase()}`).slice(0, 60),
@@ -408,7 +426,8 @@ export function proposeEvidenceBill(
     dueDate,
     amountCents,
     currency,
-    confidence: Math.min(1, Math.round(confidence * 100) / 100),
+    confidence: Math.max(0, Math.min(1, Math.round(confidence * 100) / 100)),
+    needsReview,
   };
 }
 

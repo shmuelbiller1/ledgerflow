@@ -61,6 +61,53 @@ describe('Section D: evidence proposal parsing', () => {
     assert.equal(proposal.date, '2026-11-08');
     assert.equal(proposal.number, '5334');
   });
+
+  it('reads complete amounts with thousands separators and no separator at all', () => {
+    assert.equal(propose('Total 1250.00 USD').amountCents, 125000);
+    assert.equal(propose('Total: $12500').amountCents, 1250000);
+  });
+
+  it('reads space, dot and comma thousands groups with the currency next to the amount', () => {
+    const spaced = propose('Total 1 250,00 EUR');
+    assert.equal(spaced.currency, 'EUR');
+    assert.equal(spaced.amountCents, 125000);
+    const dotted = propose('Total 1.250 EUR');
+    assert.equal(dotted.currency, 'EUR');
+    assert.equal(dotted.amountCents, 125000);
+    const kwd = propose('Total 12.345 KWD');
+    assert.equal(kwd.currency, 'KWD');
+    assert.equal(kwd.amountCents, 12345);
+  });
+
+  it('keeps CAD and CHF next to the amount instead of using USD', () => {
+    const cad = propose('Total 120.00 CAD');
+    assert.equal(cad.currency, 'CAD');
+    assert.equal(cad.amountCents, 12000);
+    const chf = propose('Total CHF 99.50');
+    assert.equal(chf.currency, 'CHF');
+    assert.equal(chf.amountCents, 9950);
+  });
+
+  it('uses the currency next to the total and not an earlier currency word', () => {
+    const proposal = propose('Price in ILS or USD, then Total USD 80.00');
+    assert.equal(proposal.currency, 'USD');
+    assert.equal(proposal.amountCents, 8000);
+  });
+
+  it('marks a negative, date-like or unknown-currency amount for review instead of guessing', () => {
+    const negative = propose('Total -50.00');
+    assert.equal(negative.amountCents, 0);
+    assert.ok(negative.needsReview.includes('amount'));
+    const slashDate = propose('Total 01/12/2026');
+    assert.equal(slashDate.amountCents, 0);
+    assert.ok(slashDate.needsReview.includes('amount'));
+    const isoDate = propose('Amount 2026-11-08');
+    assert.equal(isoDate.amountCents, 0);
+    assert.ok(isoDate.needsReview.includes('amount'));
+    const unknown = propose('Total 100.00 XYZ');
+    assert.equal(unknown.currency, '');
+    assert.ok(unknown.needsReview.includes('currency'));
+  });
 });
 
 describe('Section D: trusted file identity', () => {
@@ -575,6 +622,28 @@ describe('Section D: evidence intake and recoverable worker', { skip: !hasDb && 
     const bills = (await db.collection('bills').where('workspaceId', '==', ws).get()).docs
       .map(doc => doc.data()).filter(bill => bill.metadata?.evidenceContentHash === file.hash);
     assert.equal(bills.length, 0, 'no 0.00 draft bill was written');
+  });
+
+  it('an unclear amount is marked needs reading and creates no bill', async () => {
+    const base = `http://127.0.0.1:${(server!.address() as { port: number }).port}`;
+    const file = pdfDataUrl('negative total');
+    const docId = `docAmbig_${tag}`;
+    await addGmailDoc(docId, 'negative.pdf', file.fileUrl, file.bytes.length, {
+      ocrText: 'Vendor: Ambig Co\nInvoice #AMB-1\nDate: 2026-12-04\nTotal -50.00',
+    });
+    const started = await startRun(base, [docId], `ambiguous-${tag}`);
+    assert.ok(started.status === 202 || started.status === 200, started.text);
+    const runId = (started.json as { run: { id: string } }).run.id;
+    await drainBackgroundJobs(db, { workerId: 'worker-ambiguous', now: () => new Date(Date.now() + 115_000) });
+    const result = await readRun(base, runId);
+    assert.equal(result.run.status, 'succeeded');
+    assert.equal(result.run.steps[0].status, 'needs_reading');
+    assert.equal(result.run.steps[0].billId, undefined);
+    assert.match(result.run.steps[0].note || '', /read/i);
+    assert.equal(result.run.progress.prepared, 0);
+    const bills = (await db.collection('bills').where('workspaceId', '==', ws).get()).docs
+      .map(doc => doc.data()).filter(bill => bill.metadata?.evidenceContentHash === file.hash);
+    assert.equal(bills.length, 0, 'no guessed draft bill was written');
   });
 
   it('finding 4: one missing file fails only its own step and the rest finishes', async () => {

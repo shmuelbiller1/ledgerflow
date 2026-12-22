@@ -568,6 +568,22 @@ async function processEvidenceIntakeJob(db: Firestore, job: BackgroundJobRecord,
         continue;
       }
 
+      // Unclear amount, currency or date: keep the file out of the prepared list for a person to read.
+      if (proposal.needsReview.length > 0) {
+        step = {
+          ...step,
+          status: 'needs_reading',
+          canonicalDocumentId: match.canonicalDocumentId,
+          proposal: undefined,
+          note: `Some bill details could not be read clearly (${proposal.needsReview.join(', ')}). Read the file and add the bill details.`,
+        };
+        current = { ...current, steps: current.steps.map(entry => entry.documentId === docId ? step! : entry), updatedAt: new Date().toISOString() };
+        current.progress = progressOf(current, 'prepare');
+        if (!await updateRunFenced(db, job, current, 'prepare')) return;
+        handledThisPass++;
+        continue;
+      }
+
       const billOp = `evrun_${sha256(`${job.id}\u001fbill\u001f${normalized.contentHash}`).slice(0, 40)}`;
       const billData = await commandOrRefuse(db, current.actorUid, current.workspaceId, 'bill.create', billOp, {
         bill: {
