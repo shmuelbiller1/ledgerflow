@@ -1,3 +1,4 @@
+import { getCurrencyDivisor } from '../../../lib/moneyFormat';
 import express from 'express';
 import { getDb, isWorkspaceMemberData } from '../../db/firestore';
 import type { Firestore } from '../../db/firestore';
@@ -218,7 +219,7 @@ export function registerReconcileRoutes(transactionRouter: express.Router): void
         .filter(tx => !tx.isCleared && isPostable(tx));
 
       const suggestions = externalBankLines.map((bankLine: ExternalBankLine) => {
-        const lineAmt = Math.abs(bankLine.amountCents || Math.round((bankLine.amount || 0) * 100));
+        const lineAmt = Math.abs(bankLine.amountCents || Math.round((bankLine.amount || 0) * getCurrencyDivisor(String(wsDoc.data()?.currency || ''))));
         const lineDesc = bankLine.description || bankLine.merchant || '';
         let lineTime: number | null = null;
         if (bankLine.date) {

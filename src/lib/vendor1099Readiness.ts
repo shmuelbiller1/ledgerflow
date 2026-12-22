@@ -163,6 +163,7 @@ export const VENDOR_1099_CSV_HEADERS = [
 export function vendor1099CsvRows(report: VendorReadinessReport): Array<Array<string>> {
   return report.rows.map(row => [
     String(report.taxYear), row.vendor, row.vendorId, row.country,
+    // currency-fixed: USD (IRS form 1099)
     (row.paidCents / 100).toFixed(2), (row.thresholdCents / 100).toFixed(2), row.overThreshold ? 'Yes' : 'No',
     row.taxId.masked || 'Not recorded', row.addressRecorded ? 'Yes' : 'No', 'No',
     row.state, row.missing.join(' '),

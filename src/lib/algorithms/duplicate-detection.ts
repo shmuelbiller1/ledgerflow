@@ -1,3 +1,4 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
 import { Transaction } from '../../types';
@@ -105,7 +106,7 @@ export const DUPLICATE_DETECTION_ALGO: AlgorithmDefinition = {
     };
     
     [...exactDuplicates, ...suspectedDuplicates].forEach(([t1]) => {
-      const amt = Math.abs(t1.totalAmountCents) / 100;
+      const amt = Math.abs(minorToMajor(t1.totalAmountCents, t1.currency || ctx.reportingCurrency));
       if (amt < 50) riskRanges['Micro (<$50)']++;
       else if (amt < 500) riskRanges['Small ($50-$500)']++;
       else if (amt < 5000) riskRanges['Medium ($500-$5k)']++;

@@ -14,6 +14,7 @@
  *
  * Pure: no storage, no fetching, no clock.
  */
+import { csvMoneyIn } from './csvExport';
 import type { ClaimLine } from './expenseClaims';
 
 export interface ExpensePolicyRow {
@@ -140,8 +141,6 @@ export interface ClaimLineWithReceipts {
   receipts?: number;
 }
 
-const money = (cents: number) => (cents / 100).toFixed(2);
-
 /**
  * Check a claim against the policy in force on its date. Every breach names the rule, the line, the
  * amount and the ask; a line whose amount is equal to the maximum is not a breach (the limit is
@@ -150,7 +149,10 @@ const money = (cents: number) => (cents / 100).toFixed(2);
 export function checkExpenseClaim(policy: ExpensePolicy, input: {
   date: string;
   lines: ClaimLineWithReceipts[];
+  /** the currency the claim's amounts are kept in, for the wording of a breach */
+  currency?: string;
 }): ExpenseClaimCheck {
+  const money = csvMoneyIn(input.currency);
   const rules = policyRowsOn(policy, input.date);
   const breaches: ExpenseBreach[] = [];
   const notices: ExpenseNotice[] = [];

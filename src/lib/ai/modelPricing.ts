@@ -61,5 +61,6 @@ export function callCostCents(model: string, date: string, inputTokens: number, 
   if (!price) return undefined;
   const cached = price.cachedInputUsdPerMillion === undefined ? 0 : Math.min(Math.max(cachedInputTokens, 0), inputTokens);
   const fresh = inputTokens - cached;
+  // currency-fixed: USD (model providers price in US dollars)
   return (fresh * price.inputUsdPerMillion + cached * (price.cachedInputUsdPerMillion ?? 0) + outputTokens * price.outputUsdPerMillion) * 100 / 1_000_000;
 }

@@ -416,7 +416,7 @@ export default function Purchases() {
         header: purchasesText('col.outstanding', 'Outstanding balance'),
         cell: ({ row }) => (
           <span className="block text-right font-mono font-bold text-[var(--text)] tabular-nums">
-            {formatCurrency(row.original.balanceCents || 0)}
+            {formatCurrency(row.original.balanceCents || 0, homeCurrency)}
           </span>
         ),
       },
@@ -432,7 +432,7 @@ export default function Purchases() {
       ),
     };
     return canEditContacts ? [...base, actionsCol] : base;
-  }, [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity]);
+  }, [purchasesText, canEditContacts, detailOpenerId, vendorCategories, updateEntity, homeCurrency]);
 
   const modals = (
     <>
@@ -750,7 +750,7 @@ export default function Purchases() {
                       <p className="text-xs text-[var(--muted)] truncate">{v.email || v.phone || v.category || purchasesText('fallback.standard', 'Standard')}</p>
                     </div>
                     <span className="font-mono font-bold text-sm tabular-nums text-[var(--text)] shrink-0">
-                      {formatCurrency(v.balanceCents || 0)}
+                      {formatCurrency(v.balanceCents || 0, homeCurrency)}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--line)]">

@@ -1,3 +1,4 @@
+import { formatCurrency } from './moneyFormat';
 import { PurchaseOrder, GoodsReceipt, Bill, ThreeWayMatchResult } from '../types';
 
 export interface ThreeWayMatchSummary {
@@ -92,7 +93,8 @@ export function performThreeWayMatch(
       const priceDiff = billAmount - poAmount;
       if (Math.abs(priceDiff) > toleranceCents) {
         status = 'price_variance';
-        discrepancies.push(`Price variance: PO was $${(poAmount / 100).toFixed(2)}, Bill is $${(billAmount / 100).toFixed(2)} (Diff: $${(priceDiff / 100).toFixed(2)})`);
+        const money = (cents: number) => formatCurrency(cents, matchingBill.currency || po.currency);
+        discrepancies.push(`Price variance: PO was ${money(poAmount)}, Bill is ${money(billAmount)} (Diff: ${money(priceDiff)})`);
         varianceCount++;
         totalVarianceCents += Math.abs(priceDiff);
       }

@@ -44,6 +44,8 @@ export interface BankRuleContext {
   contacts?: BankRuleContact[];
   /** the workspace's label nodes: a rule's project, class or location is suggested as its node id when one matches */
   nodes?: readonly DimensionNode[];
+  /** the books' currency: a rule's amount limits are typed in its units */
+  currency?: string;
 }
 
 const usable = (account: ChartAccount | undefined): account is ChartAccount =>
@@ -76,7 +78,7 @@ export function suggestFromRules(rules: AutoRule[], line: BankRuleLine, context:
   const contacts = new Map((context.contacts || []).map(c => [c.id, c]));
   const out: BankRuleSuggestion = { tags: [], dimensions: {}, ruleIds: [] };
   for (const rule of orderBankRules(rules)) {
-    if (!rule?.id || paused.has(ruleGroupName(rule)) || !evaluateRuleCondition(rule, asEntry)) continue;
+    if (!rule?.id || paused.has(ruleGroupName(rule)) || !evaluateRuleCondition(rule, asEntry, context.currency)) continue;
     out.ruleIds.push(rule.id);
     const accountId = ruleAccountId(rule, context.accounts);
     if (!out.accountId && accountId) {

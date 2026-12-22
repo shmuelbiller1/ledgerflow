@@ -1,3 +1,4 @@
+import { minorToMajor, currencyDigits } from '../../lib/currencyMinorUnits';
 import { ACCOUNTANTS } from './types';
 import { optionalNonempty, nonempty, integer, trimmedText, isoDayShape, optionalTrimmedText200, optionalText200, nonnegativeInteger, z } from '../../lib/validation';
 
@@ -68,8 +69,8 @@ export const inventoryCogsCommand: CommandDefinition<typeof inventoryCogsInput, 
     return {
       title: `Recognize cost of goods sold: ${input.quantitySold} × ${prepared.itemName}`,
       lines: [
-        `${prepared.cogsAcc.name} (cost of goods sold): ${money(prepared.totalCogsCents)}`,
-        `${prepared.inventoryAcc.name} (inventory): −${money(prepared.totalCogsCents)}`,
+        `${prepared.cogsAcc.name} (cost of goods sold): ${money(prepared.totalCogsCents, ctx.workspace.currency)}`,
+        `${prepared.inventoryAcc.name} (inventory): −${money(prepared.totalCogsCents, ctx.workspace.currency)}`,
         `Units on hand: ${onHand} → ${onHand - input.quantitySold}`,
         ...(input.quantitySold > onHand ? [`More than is on hand (${onHand}): this will be refused`] : []),
       ],
@@ -176,7 +177,9 @@ function stockCommand<Input extends InventoryAdjustInput | InventoryCountInput>(
     async handler(ctx, tx, input) {
       const result = await adjustStockInTransaction(ctx.db, tx, stockChange(ctx, input), ctx.prepared as StockAdjustmentAccounts);
       // the legacy route answered the new quantity when one item changed
-      return result.items.length === 1 ? { ...result, newQuantity: result.items[0].after } : result;
+      // the audit line below is worded in the books' currency
+      const currency = String(ctx.workspace.currency || '');
+      return result.items.length === 1 ? { ...result, currency, newQuantity: result.items[0].after } : { ...result, currency };
     },
     async preview(ctx, input) {
       const prepared = await prepareAdjustStock(ctx.db, stockChange(ctx, input));
@@ -197,7 +200,7 @@ function stockCommand<Input extends InventoryAdjustInput | InventoryCountInput>(
         action: kind === 'count' ? 'STOCK_COUNTED' : 'STOCK_ADJUSTED',
         entityType: 'inventory',
         entityId: result.items[0]?.itemId || '',
-        description: `${kind === 'count' ? 'Counted' : 'Changed'} ${result.items.length} item(s): ${money(result.valueCents)}`,
+        description: `${kind === 'count' ? 'Counted' : 'Changed'} ${result.items.length} item(s): ${money(result.valueCents, (result as { currency?: string }).currency)}`,
         details: { valueCents: result.valueCents, transactionId: result.transactionId, items: result.items.map(i => ({ itemId: i.itemId, before: i.before, after: i.after })) },
       };
     },
@@ -270,7 +273,8 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
     return prepareRevalueStock(ctx.db, revalueFor(ctx, input));
   },
   async handler(ctx, tx, input: InventoryRevalueInput) {
-    return revalueStockInTransaction(ctx.db, tx, revalueFor(ctx, input), ctx.prepared as StockRevaluationSetup);
+    const result = await revalueStockInTransaction(ctx.db, tx, revalueFor(ctx, input), ctx.prepared as StockRevaluationSetup);
+    return { ...result, currency: String(ctx.workspace.currency || '') };
   },
   async preview(ctx, input: InventoryRevalueInput) {
     await prepareRevalueStock(ctx.db, revalueFor(ctx, input));
@@ -285,18 +289,19 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
     return {
       title: `Revalue ${String(item.name || input.itemId)}`,
       lines: [
-        `Unit cost: ${money(oldCost)} → ${money(input.newUnitCostCents)}`,
-        `${quantity} unit(s) on hand: the value moves by ${money(Math.round((input.newUnitCostCents - oldCost) * quantity))}`,
+        `Unit cost: ${money(oldCost, ctx.workspace.currency)} → ${money(input.newUnitCostCents, ctx.workspace.currency)}`,
+        `${quantity} unit(s) on hand: the value moves by ${money(Math.round((input.newUnitCostCents - oldCost) * quantity), ctx.workspace.currency)}`,
         'No units move; the difference goes to the chosen gain or loss account',
       ],
     };
   },
   audit(_input, result) {
+    const currency = (result as { currency?: string }).currency;
     return {
       action: 'STOCK_REVALUED',
       entityType: 'inventory',
       entityId: result.itemId,
-      description: `Revalued ${result.name}: ${money(result.oldUnitCostCents)} → ${money(result.newUnitCostCents)} a unit (${money(result.valueCents)})`,
+      description: `Revalued ${result.name}: ${money(result.oldUnitCostCents, currency)} → ${money(result.newUnitCostCents, currency)} a unit (${money(result.valueCents, currency)})`,
       details: { quantity: result.quantity, valueCents: result.valueCents, transactionId: result.transactionId },
     };
   },
@@ -320,7 +325,9 @@ export const inventoryRevalueCommand: CommandDefinition<typeof inventoryRevalueI
   },
 };
 
-/** Whole cents as money, the way the screens show it. */
-export function money(cents: number): string {
-  return (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Minor units as money, the way the screens show it, in the books' own decimals. */
+export function money(cents: number, currency: unknown): string {
+  const code = typeof currency === 'string' ? currency : '';
+  const digits = currencyDigits(code);
+  return minorToMajor(cents, code).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }

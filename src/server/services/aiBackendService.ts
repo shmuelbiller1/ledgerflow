@@ -1,3 +1,4 @@
+import { minorToMajor } from '../../lib/currencyMinorUnits';
 import { GoogleGenAI, Type } from "@google/genai";
 import { SecurityService } from "../../services/securityService";
 import { AutoRuleSchema } from "../../schemas";
@@ -71,7 +72,7 @@ export class AIBackendService {
       }
 
       case 'generate-forecast': {
-        const txs = (payload.transactions as Array<{ date?: string; totalAmountCents?: number }>) || [];
+        const txs = (payload.transactions as Array<{ date?: string; totalAmountCents?: number; currency?: string }>) || [];
         const horizon = (payload.horizon as number) || 3;
         if (!ai || txs.length === 0) {
           // PR-042: do not present the historical totals as a forecast with a fake confidence, and do not
@@ -86,7 +87,7 @@ export class AIBackendService {
           };
         }
         try {
-          const prompt = `Forecast cash flows for next ${horizon} months based on these historical points: ${JSON.stringify(txs.map((t) => ({ date: t.date, amount: (t.totalAmountCents || 0) / 100 })))}. Detect potential anomalies.`;
+          const prompt = `Forecast cash flows for next ${horizon} months based on these historical points: ${JSON.stringify(txs.map((t) => ({ date: t.date, amount: minorToMajor(t.totalAmountCents || 0, t.currency) })))}. Detect potential anomalies.`;
           const response = await ai.models.generateContent({
             model: 'gemini-3.8-flash',
             contents: prompt,
@@ -117,7 +118,7 @@ export class AIBackendService {
         } catch (err: unknown) {
           console.warn("Gemini generate-forecast failed, falling back", err);
           return {
-            points: txs.map((t) => ({ date: t.date, value: (t.totalAmountCents || 0) / 100 })),
+            points: txs.map((t) => ({ date: t.date, value: minorToMajor(t.totalAmountCents || 0, t.currency) })),
             confidence: null,
             degraded: true,
             source: 'failed',

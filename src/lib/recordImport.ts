@@ -1,3 +1,4 @@
+import { currencyDigits } from './currencyMinorUnits';
 import { normalizeSearchText } from './textNormalization';
 import { unguardCsvCell } from './csv';
 import { isEmailShape } from './textShape';
@@ -122,7 +123,7 @@ const normalizeHeader = (h: string) => normalizeSearchText(h).replace(/[^\p{L}\p
 
 /** Money text → integer cents, or null when it isn't a number. "1,234.50", "$12", "(5.00)",
  *  "1.234,50" and "12,5" are read the usual way; "1,250" is one thousand two hundred fifty. */
-export function parseMoneyCents(raw: string): number | null {
+export function parseMoneyCents(raw: string, currency?: string): number | null {
   let s = raw.trim().replace(/\s/g, '');
   if (!s) return null;
   let negative = false;
@@ -148,9 +149,10 @@ export function parseMoneyCents(raw: string): number | null {
   }
   const m = s.match(/^(\d+)(?:\.(\d+))?$/);
   if (!m) return null;
-  const fraction = (m[2] || '').padEnd(3, '0');
-  let cents = Number(m[1]) * 100 + Number(fraction.slice(0, 2));
-  if (Number(fraction[2]) >= 5) cents += 1;
+  const digits = currencyDigits(currency);
+  const fraction = (m[2] || '').padEnd(digits + 1, '0');
+  let cents = Number(m[1]) * 10 ** digits + Number(fraction.slice(0, digits) || 0);
+  if (Number(fraction[digits]) >= 5) cents += 1;
   if (!Number.isSafeInteger(cents) || cents > 1e13) return null;
   return negative ? -cents : cents;
 }
@@ -288,7 +290,7 @@ export function contactMatchKeys(data: Record<string, unknown>): Array<{ field: 
   return out;
 }
 
-function readValue(field: ImportField, raw: string): { value?: ImportValue; error?: string; extra?: Record<string, string> } {
+function readValue(field: ImportField, raw: string, currency?: string): { value?: ImportValue; error?: string; extra?: Record<string, string> } {
   const text = raw.trim();
   switch (field.type) {
     case 'text': return { value: clean(text, 200) };
@@ -298,7 +300,7 @@ function readValue(field: ImportField, raw: string): { value?: ImportValue; erro
       // explicit user choice; this shared reader must not lowercase/trim email behind the preview.
       return isEmailShape(text) && raw.length <= 200 ? { value: raw } : { error: `"${text}" is not an email address` };
     case 'money': {
-      const cents = parseMoneyCents(text);
+      const cents = parseMoneyCents(text, currency);
       if (cents === null) return { error: `"${text}" is not an amount` };
       if (cents < 0) return { error: 'must not be negative' };
       return { value: cents };
@@ -348,7 +350,7 @@ const DEFAULTS: Record<ImportKind, Record<string, ImportValue>> = {
  * Checks and converts every row. Rows with problems are listed in `errors` (all of them, so the
  * whole file can be fixed at once); two rows that are the same record are an error too.
  */
-export function prepareImport(kind: ImportKind, rows: ImportRow[], firstRowNumber = 2): PreparedImport {
+export function prepareImport(kind: ImportKind, rows: ImportRow[], firstRowNumber = 2, currency?: string): PreparedImport {
   const definition = IMPORT_DEFINITIONS[kind];
   const records: PreparedRecord[] = [];
   const errors: ImportIssue[] = [];
@@ -368,7 +370,7 @@ export function prepareImport(kind: ImportKind, rows: ImportRow[], firstRowNumbe
         }
         continue;
       }
-      const { value, error, extra } = readValue(field, text);
+      const { value, error, extra } = readValue(field, text, currency);
       if (error !== undefined) {
         errors.push({ row, field: field.key, message: `${field.label}: ${error}` });
         rowOk = false;

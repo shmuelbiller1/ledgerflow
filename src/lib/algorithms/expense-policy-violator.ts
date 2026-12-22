@@ -1,5 +1,6 @@
+import { minorToMajor } from '../currencyMinorUnits';
 import { AlgorithmDefinition, AlgoResult } from './types';
-import { formatCurrency } from '../../lib/moneyFormat';
+import { formatCurrency, getCurrencyDivisor } from '../../lib/moneyFormat';
 import { parseLocalDate } from '../../lib/utils';
 import { isOutflow } from '../txFilters';
 
@@ -12,7 +13,7 @@ export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
   inputs: [
     {
       key: 'minRoundAmount',
-      label: 'Min Round Amount ($)',
+      label: 'Min Round Amount',
       min: 10,
       max: 1000,
       step: 10,
@@ -21,7 +22,9 @@ export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
   ],
   compute: (ctx, inputs: { "minRoundAmount": number; [key: string]: unknown }): AlgoResult => {
     const { transactions, accounts } = ctx;
-    const minRoundAmount = (inputs['minRoundAmount'] ?? 100) * 100; // in cents
+    // whole units of the books' currency, held in its minor units (100 yen is 100, 100 dinars is 100,000)
+    const unit = getCurrencyDivisor(ctx.reportingCurrency);
+    const minRoundAmount = (inputs['minRoundAmount'] ?? 100) * unit;
     
     let weekendCount = 0;
     let roundNumberCount = 0;
@@ -37,7 +40,7 @@ export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
       if (!isOutflow(tx, accounts as unknown as import("../../types").ChartAccount[] | Map<string, import("../../types").ChartAccount> | undefined)) return;
       
       const absAmount = Math.abs(tx.totalAmountCents);
-      if (absAmount < 500) return; // Skip tiny transactions
+      if (absAmount < 5 * unit) return; // Skip tiny transactions
       
       let isRisk = false;
       const dateObj = parseLocalDate(tx.date);
@@ -50,14 +53,14 @@ export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
       }
       
       // Check Round Number (e.g., $100.00, $500.00)
-      if (absAmount >= minRoundAmount && absAmount % 10000 === 0) { // Divisible by $100.00
+      if (absAmount >= minRoundAmount && absAmount % (100 * unit) === 0) { // a whole hundred
         roundNumberCount++;
         isRisk = true;
       }
       
       if (isRisk) {
         totalRiskAmount += absAmount;
-        riskByDay[dayName] += (absAmount / 100);
+        riskByDay[dayName] += minorToMajor(absAmount, ctx.reportingCurrency);
       }
     });
     
@@ -86,7 +89,7 @@ export const EXPENSE_POLICY_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'Day',
             yKeys: [
-              { key: 'Risk Volume', name: 'Anomalous Volume ($)', color: '#f59e0b', type: 'bar' }
+              { key: 'Risk Volume', name: 'Anomalous Volume', color: '#f59e0b', type: 'bar' }
             ]
           },
           data: chartData

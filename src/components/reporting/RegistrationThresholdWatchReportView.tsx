@@ -1,3 +1,4 @@
+import { csvMoneyIn } from '../../lib/csvExport';
 import React, { useMemo, useState } from 'react';
 import ExpandableSection from '../ui/ExpandableSection';
 import { useLedgerStore } from '../../stores/useLedgerStore';
@@ -64,7 +65,7 @@ export default function RegistrationThresholdWatchReportView({ endDate = '' }: {
     activity: selected.activity === entity ? '' : selected.activity,
   });
   const setActivityDimension = (activity: string) => setDimensionSelection({ key: selectionKey, entity: entityDimensionId, activity });
-  const money = (cents: number, code?: string) => code ? formatCurrency(cents, code) : `${(cents / 100).toFixed(2)} (base currency unknown)`;
+  const money = (cents: number, code?: string) => code ? formatCurrency(cents, code) : `${csvMoneyIn(undefined)(cents)} (base currency unknown)`;
 
   return <section aria-label={reportText('r.registration-threshold-watch', 'Registration threshold watch')} className="p-4 space-y-4 min-w-0">
     <h2 className="text-lg font-semibold">{reportText('r.registration-threshold-watch', 'Registration threshold watch')}</h2>

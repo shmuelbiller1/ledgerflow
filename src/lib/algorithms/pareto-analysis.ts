@@ -1,6 +1,6 @@
 import { AlgorithmDefinition, AlgoResult } from './types';
 import { formatCurrency } from '../../lib/moneyFormat';
-import { convertMinorUnits } from '../currencyMinorUnits';
+import { convertMinorUnits, minorToMajor } from '../currencyMinorUnits';
 import { isPostable, lineAmount } from '../../lib/txFilters';
 
 export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
@@ -106,7 +106,7 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
       if (i < 20 || cumulativePct < 90) {
         chartData.push({
           Entity: entity.substring(0, 15),
-          'Volume ($)': Number.parseFloat((volume / 100).toFixed(2)),
+          Volume: minorToMajor(volume, ctx.reportingCurrency),
           'Cumulative (%)': Number.parseFloat(cumulativePct.toFixed(1))
         });
       }
@@ -137,7 +137,7 @@ export const PARETO_ANALYSIS_ALGO: AlgorithmDefinition = {
           config: {
             xKey: 'Entity',
             yKeys: [
-              { key: 'Volume ($)', name: 'Volume ($)', color: '#94a3b8', type: 'bar' },
+              { key: 'Volume', name: 'Volume', color: '#94a3b8', type: 'bar' },
               { key: 'Cumulative (%)', name: 'Cumulative (%)', color: '#6366f1', type: 'line' }
             ]
           },
