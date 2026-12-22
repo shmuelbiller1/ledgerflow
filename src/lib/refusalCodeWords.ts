@@ -3,6 +3,25 @@
  * bundle does not carry them: refusalCodes.ts loads this file in the background as soon as it is first used.
  */
 import type { RefusalEntry } from './refusalCodes';
+import { refusals } from '../locales/areas/refusals';
+import refusalsHebrew from '../locales/he/refusals.json';
+import { registerAreaText } from '../locales/table';
+
+registerAreaText('he', refusals.name, refusalsHebrew);
+
+function paymentVolumeCapacityRefusal(): RefusalEntry {
+  return {
+    keepsServerWords: true,
+    en: {
+      title: refusals.t('paymentVolumeCapacityExceeded.title', undefined, 'en'),
+      remedy: refusals.t('paymentVolumeCapacityExceeded.remedy', undefined, 'en'),
+    },
+    he: {
+      title: refusals.t('paymentVolumeCapacityExceeded.title', undefined, 'he'),
+      remedy: refusals.t('paymentVolumeCapacityExceeded.remedy', undefined, 'he'),
+    },
+  };
+}
 
 export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   LEGACY_AI_UNAVAILABLE: {
@@ -101,10 +120,7 @@ export const REFUSAL_CODES: Readonly<Record<string, RefusalEntry>> = {
   PLAN_CAPACITY_EXCEEDED: {
     en: { title: 'This plan’s limit is reached', remedy: 'An owner can choose a larger plan in Settings → Billing.' },
     he: { title: 'הגעתם למגבלת המנוי', remedy: 'בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב.' } },
-  PAYMENT_VOLUME_CAPACITY_EXCEEDED: {
-    keepsServerWords: true,
-    en: { title: 'This plan’s monthly payment limit is reached', remedy: 'An owner can choose a larger plan in Settings → Billing. If this payment fits within the monthly allowance, try again next month.' },
-    he: { title: 'הגעתם למגבלת התשלומים החודשית במנוי', remedy: 'בעל העסק יכול לבחור מנוי גדול יותר בהגדרות ← חיוב. אם התשלום הזה נכנס למגבלה החודשית, אפשר לנסות שוב בחודש הבא.' } },
+  PAYMENT_VOLUME_CAPACITY_EXCEEDED: paymentVolumeCapacityRefusal(),
   CONNECTION_IDENTITY_MISMATCH: {
     en: { title: 'This connection belongs to another account', remedy: 'Reconnect it from the account that set it up.' },
     he: { title: 'החיבור שייך לחשבון אחר', remedy: 'יש לחבר אותו מחדש מהחשבון שהגדיר אותו.' } },
