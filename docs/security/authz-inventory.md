@@ -225,5 +225,5 @@ signing error answers and the payout transfer changed. Re-pinned with the same r
 now alerts owners and records masked before/after bank details.
 
 2026-12-22 (#1516): one pathless mount added in `securityMiddleware.ts` (`withoutServerFaultDetails`), so the two
-reviewed records after it moved down one position, unchanged. The mount inventory is 112.
+reviewed records after it moved down one position, unchanged. The mount inventory is 112 (113 once #1504's workspace mount is merged in).
 
