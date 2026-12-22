@@ -64,6 +64,7 @@ describe('Connected external assistants settings', () => {
     render(<DeveloperSettings />);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Give consent' })); });
     await waitFor(() => assert.ok(screen.getByText('one-time-code-abc')));
+    assert.ok(screen.getAllByText('grant-old').length >= 1, 'the grant ID needed by the token exchange is shown');
     assert.ok(screen.getByText('Old workspace app'));
 
     await act(async () => { useAuthStore.setState({ currentWorkspaceId: 'second-workspace' }); });

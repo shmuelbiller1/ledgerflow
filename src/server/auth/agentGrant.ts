@@ -18,6 +18,7 @@ import type express from 'express';
 import { z } from 'zod';
 import { isWorkspaceMemberData, type DocumentReference, type Firestore } from '../db/firestore';
 import { LEDGER_WRITER_ROLES, roleInWorkspace } from '../middleware/requireLedgerWriter';
+import { writeServerAuditLog } from '../services/auditLogService';
 import type { RequestUser } from './requestUser';
 import {
   PARTNER_AUDIENCE, PARTNER_BUDGET, PARTNER_CODE_TTL_SECONDS, PARTNER_DEFAULT_OPERATIONS, PARTNER_DEFAULT_FIELDS,
@@ -304,6 +305,7 @@ export async function consentAgentGrant(
   let grant: AgentGrantRecord | undefined;
   await db.runTransaction(async tx => {
     const previous = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
+    const reconsent = Boolean(previous);
     const client: AgentClientRecord = {
       id: clientId, workspaceId, clientId: input.clientId, name: input.clientName,
       ...(input.clientVersion ? { version: input.clientVersion } : {}),
@@ -313,7 +315,7 @@ export async function consentAgentGrant(
     };
     tx.set(clientRef, client, { merge: true });
     const tokenVersion = (previous?.tokenVersion ?? 0) + 1;
-    grant = {
+    const nextGrant: AgentGrantRecord = {
       id: grantId, workspaceId, clientId: input.clientId, clientName: input.clientName,
       ...(input.clientVersion ? { clientVersion: input.clientVersion } : {}),
       ...(input.redirectUri ? { redirectUri: input.redirectUri } : {}),
@@ -328,7 +330,19 @@ export async function consentAgentGrant(
       usage: emptyUsage(new Date(now)), lastAccessAt: previous?.lastAccessAt ?? null, lastError: null, schedules: [],
       createdAtBy: previous?.createdAtBy ?? actor.uid,
     };
-    tx.set(grantRef, grant, { merge: false });
+    grant = nextGrant;
+    tx.set(grantRef, nextGrant, { merge: false });
+    await writeServerAuditLog({
+      workspaceId, uid: actor.uid, ...(actor.email ? { email: actor.email } : {}),
+      action: reconsent ? 'AGENT_GRANT_RECONSENTED' : 'AGENT_GRANT_CONSENTED',
+      entityType: 'agentGrant', entityId: grantId,
+      details: {
+        description: `${reconsent ? 'Re-consented' : 'Consented'} external assistant "${input.clientName}" (${input.clientId})`,
+        clientId: input.clientId, clientName: input.clientName, operations: nextGrant.operations,
+        fields: nextGrant.fields, sources: nextGrant.sources, expiresAt: nextGrant.expiresAt,
+        tokenVersion: nextGrant.tokenVersion, reconsent,
+      },
+    }, { db, tx });
   });
   return {
     grant: publicGrantView(grant!, now), authorizationCode: code, codeExpiresAt,
@@ -347,7 +361,7 @@ export async function revokeAgentGrant(
   db: Firestore,
   workspaceId: string,
   grantId: string,
-  actor: { uid: string },
+  actor: { uid: string; email?: string },
   now = Date.now(),
 ): Promise<PartnerGrantPublic> {
   await requireWorkspaceOwner(db, workspaceId, actor.uid);
@@ -359,12 +373,22 @@ export async function revokeAgentGrant(
     const grant = snap.data() as AgentGrantRecord | undefined;
     if (!grant || grant.workspaceId !== workspaceId) throw new AgentGrantRefused('Connected app not found', 404, 'NOT_FOUND');
     if (grant.revokedAt) { revoked = grant; return; }
-    revoked = {
+    const nextRevoked: AgentGrantRecord = {
       ...grant, status: 'revoked', revokedAt: at, revokedBy: actor.uid, updatedAt: at,
       tokenVersion: grant.tokenVersion + 1, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
       codeExpiresAt: null, codeUsedAt: grant.codeUsedAt ?? null, refreshHash: null, refreshExpiresAt: null,
     };
-    tx.set(grantRef, revoked, { merge: false });
+    revoked = nextRevoked;
+    tx.set(grantRef, nextRevoked, { merge: false });
+    await writeServerAuditLog({
+      workspaceId, uid: actor.uid, ...(actor.email ? { email: actor.email } : {}),
+      action: 'AGENT_GRANT_REVOKED', entityType: 'agentGrant', entityId: grantId,
+      details: {
+        description: `Revoked external assistant "${grant.clientName}" (${grant.clientId})`,
+        clientId: grant.clientId, clientName: grant.clientName, operations: grant.operations,
+        fields: grant.fields, sources: grant.sources, tokenVersion: nextRevoked.tokenVersion, revokedAt: at,
+      },
+    }, { db, tx });
   });
   return publicGrantView(revoked!, now);
 }
@@ -406,34 +430,61 @@ async function issueTokensForGrant(db: Firestore, grantRef: DocumentReference,
 /** Exchange a one-time consent code (and PKCE verifier when the grant requires one) for tokens. */
 export async function exchangeAgentGrantCode(db: Firestore, input: TokenExchangeInput, now = Date.now()): Promise<PartnerTokenResponse> {
   const grantRef = db.collection(AGENT_GRANTS_COLLECTION).doc(input.grantId);
-  const grant = (await grantRef.get()).data() as TokenGrantRecord | undefined;
-  if (!grant || grant.clientId !== input.clientId) throw new AgentGrantRefused('Unknown grant or client', 401, 'INVALID_GRANT');
-  const status = grantEffectiveStatus(grant, now);
+  const pre = (await grantRef.get()).data() as TokenGrantRecord | undefined;
+  if (!pre || pre.clientId !== input.clientId) throw new AgentGrantRefused('Unknown grant or client', 401, 'INVALID_GRANT');
+  const status = grantEffectiveStatus(pre, now);
   if (status === 'revoked') throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
   if (status === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
-  if (!input.code || !grant.codeHash || grant.codeUsedAt || !grant.codeExpiresAt || Date.parse(grant.codeExpiresAt) <= now) {
+  if (!input.code || !pre.codeHash || pre.codeUsedAt || !pre.codeExpiresAt || Date.parse(pre.codeExpiresAt) <= now) {
     throw new AgentGrantRefused('The authorization code is invalid, expired or already used', 400, 'INVALID_GRANT');
   }
-  if (!constantTimeEqualHex(codeHash(input.code), grant.codeHash)) {
+  if (!constantTimeEqualHex(codeHash(input.code), pre.codeHash)) {
     throw new AgentGrantRefused('The authorization code is invalid', 400, 'INVALID_GRANT');
   }
-  if (grant.oauthFlow === 'authorization_code_pkce') {
-    if (!grant.codeChallenge || !input.codeVerifier || !verifyPkceS256(input.codeVerifier, grant.codeChallenge)) {
+  if (pre.oauthFlow === 'authorization_code_pkce') {
+    if (!pre.codeChallenge || !input.codeVerifier || !verifyPkceS256(input.codeVerifier, pre.codeChallenge)) {
       throw new AgentGrantRefused('The PKCE verifier does not match the authorization challenge', 400, 'INVALID_CODE_VERIFIER');
     }
   }
+  const refreshToken = randomToken(32);
+  const refreshExpiresAt = new Date(now + PARTNER_REFRESH_TTL_SECONDS * 1000).toISOString();
   const updatedAt = new Date(now).toISOString();
+  let issuedFrom: AgentGrantRecord | undefined;
   await db.runTransaction(async tx => {
     const fresh = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
-    if (!fresh || fresh.tokenVersion !== grant.tokenVersion || grantEffectiveStatus(fresh, now) !== 'active') {
-      throw new AgentGrantRefused('This grant is no longer active', 401, 'AGENT_GRANT_REVOKED');
+    if (!fresh || fresh.clientId !== input.clientId) throw new AgentGrantRefused('Unknown grant or client', 401, 'INVALID_GRANT');
+    const freshStatus = grantEffectiveStatus(fresh, now);
+    if (freshStatus === 'revoked') throw new AgentGrantRefused('This grant was revoked', 401, 'AGENT_GRANT_REVOKED');
+    if (freshStatus === 'expired') throw new AgentGrantRefused('This grant has expired', 401, 'AGENT_GRANT_EXPIRED');
+    if (!input.code || !fresh.codeHash || fresh.codeUsedAt || !fresh.codeExpiresAt || Date.parse(fresh.codeExpiresAt) <= now) {
+      throw new AgentGrantRefused('The authorization code is invalid, expired or already used', 400, 'INVALID_GRANT');
     }
-    if (fresh.codeUsedAt || fresh.codeHash !== grant.codeHash) {
-      throw new AgentGrantRefused('The authorization code was already used', 400, 'INVALID_GRANT');
+    if (!constantTimeEqualHex(codeHash(input.code), fresh.codeHash)) {
+      throw new AgentGrantRefused('The authorization code is invalid', 400, 'INVALID_GRANT');
     }
-    tx.set(grantRef, { ...fresh, codeUsedAt: updatedAt, codeHash: null, codeChallenge: null, codeChallengeMethod: null, updatedAt }, { merge: false });
+    if (fresh.oauthFlow === 'authorization_code_pkce') {
+      if (!fresh.codeChallenge || !input.codeVerifier || !verifyPkceS256(input.codeVerifier, fresh.codeChallenge)) {
+        throw new AgentGrantRefused('The PKCE verifier does not match the authorization challenge', 400, 'INVALID_CODE_VERIFIER');
+      }
+    }
+    // Mark the code used and install the new refresh hash in one transaction, from the same row
+    // that is read here. A re-consent either replaces the code before this runs (refused) or after
+    // it commits (this token version is already obsolete).
+    issuedFrom = fresh;
+    tx.set(grantRef, {
+      ...fresh, codeUsedAt: updatedAt, codeHash: null, codeChallenge: null, codeChallengeMethod: null,
+      refreshHash: hashPasswordValue(refreshToken), refreshExpiresAt, updatedAt,
+    }, { merge: false });
   });
-  return issueTokensForGrant(db, grantRef, grant, now, grant.operations);
+  const grant = issuedFrom!;
+  const access = issueAgentAccessToken({
+    grantId: grant.id, clientId: grant.clientId, personId: grant.personId, workspaceId: grant.workspaceId,
+    tokenVersion: grant.tokenVersion, scope: grant.operations,
+  }, now);
+  return {
+    token_type: 'Bearer', access_token: access.token, expires_in: access.expiresIn, refresh_token: refreshToken,
+    scope: grant.operations, grant_id: grant.id, workspace_id: grant.workspaceId, contract_version: '1.0',
+  };
 }
 
 export async function refreshAgentGrantToken(db: Firestore, input: { grantId: string; clientId: string; refreshToken: string }, now = Date.now()): Promise<PartnerTokenResponse> {

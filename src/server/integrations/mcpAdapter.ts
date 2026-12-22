@@ -176,6 +176,12 @@ export function createMcpHandler(getDb: () => Firestore): express.RequestHandler
     try {
       const context = agentGrantContext(req);
       const correlationId = (req as AgentRequest).correlationId || '';
+      if (req.method !== 'POST') {
+        res.setHeader('Allow', 'POST');
+        const error = errorEnvelope({ status: 405, code: 'METHOD_NOT_ALLOWED', message: 'The stateless MCP endpoint accepts POST only', retryable: false }, correlationId);
+        res.status(405).json({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Method not allowed', data: error } });
+        return;
+      }
       const headerVersion = req.headers['mcp-protocol-version'];
       if (typeof headerVersion === 'string' && headerVersion && !MCP_PROTOCOL_VERSIONS.includes(headerVersion)) {
         const error = errorEnvelope({ status: 400, code: 'MCP_UNSUPPORTED_VERSION', message: 'Unsupported MCP protocol version', retryable: false, details: { supported: MCP_PROTOCOL_VERSIONS } }, correlationId);

@@ -380,6 +380,10 @@ export function readOperationRefusal(caller: AgentCaller, tool: string, args: Re
   if (!(ASSISTANT_READ_TOOL_NAMES as readonly string[]).includes(tool)) {
     return new CommandRefusal(`Unknown tool: ${tool}`, 404, 'TOOL_NOT_FOUND', { tools: ASSISTANT_READ_TOOL_NAMES });
   }
+  const worldScope = configuredAssistantWorldScope(caller.workspace);
+  if (worldScope && !WORLD_SCOPED_READ_TOOLS.has(tool)) {
+    return new CommandRefusal('This assistant is limited to one world; this read tool cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE');
+  }
   if (caller.policy === 'partner') {
     if (tool !== 'run_report') return new CommandRefusal('This read is not available to an external assistant', 403, 'PARTNER_READ_UNAVAILABLE');
     const source = args.source ?? 'reports';
@@ -400,10 +404,6 @@ export function readOperationRefusal(caller: AgentCaller, tool: string, args: Re
       return new CommandRefusal('Invalid report period or basis', 400, 'INVALID_INPUT');
     }
     return undefined;
-  }
-  const worldScope = configuredAssistantWorldScope(caller.workspace);
-  if (worldScope && !WORLD_SCOPED_READ_TOOLS.has(tool)) {
-    return new CommandRefusal('This assistant is limited to one world; this read tool cannot guarantee a world-only result.', 403, 'ASSISTANT_WORLD_SCOPE');
   }
   if (caller.policy === 'live-assistant' && !worldScope && !liveReadAllowed(tool, args)) {
     return new CommandRefusal('This read is not available to the assistant on live books.', 403, 'ASSISTANT_READ_UNAVAILABLE');

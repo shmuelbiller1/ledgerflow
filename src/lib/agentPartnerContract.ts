@@ -81,9 +81,9 @@ export const AGENT_PARTNER_VERSION_HEADER = 'X-Agent-Contract-Version';
 export const PARTNER_ERROR_CODES = [
   'AGENT_CREDENTIAL_REQUIRED', 'AGENT_TOKEN_INVALID', 'AGENT_GRANT_NOT_FOUND', 'AGENT_GRANT_REVOKED',
   'AGENT_GRANT_EXPIRED', 'AGENT_GRANT_MISMATCH', 'INVALID_GRANT', 'INVALID_CODE_VERIFIER', 'UNSUPPORTED_VERSION', 'OPERATION_NOT_GRANTED',
-  'REPORT_NOT_GRANTED', 'INVALID_INPUT', 'INVALID_CURSOR', 'IDEMPOTENCY_CONFLICT', 'GRANT_BUDGET_EXCEEDED',
+  'REPORT_NOT_GRANTED', 'INVALID_INPUT', 'INVALID_CURSOR', 'IDEMPOTENCY_CONFLICT', 'EVIDENCE_CONFLICT', 'GRANT_BUDGET_EXCEEDED',
   'RATE_LIMITED', 'ROLE_REQUIRED', 'TWO_STEP_REQUIRED', 'ACCOUNT_NOT_FOUND', 'EVIDENCE_NOT_FOUND',
-  'EVIDENCE_INCOMPLETE', 'EVIDENCE_ALREADY_PROPOSED', 'PERSON_ONLY', 'FORBIDDEN', 'NOT_FOUND',
+  'EVIDENCE_INCOMPLETE', 'EVIDENCE_ALREADY_PROPOSED', 'PERSON_ONLY', 'ASSISTANT_WORLD_SCOPE', 'FORBIDDEN', 'NOT_FOUND',
   'INTERNAL_ERROR', 'METHOD_NOT_ALLOWED', 'MCP_UNSUPPORTED_VERSION', 'MCP_METHOD_NOT_FOUND',
 ] as const;
 
@@ -92,7 +92,7 @@ export const PARTNER_ERROR_ENVELOPE = {
   headers: { correlation: AGENT_PARTNER_ERROR_HEADER, version: AGENT_PARTNER_VERSION_HEADER },
   retry: 'Honor Retry-After on 429. Retry 5xx and network failures with the same Idempotency-Key. Never retry a 4xx refusal without changing the request.',
   pagination: 'Opaque nextCursor from GET /status; pass it as ?cursor=. It is bound to the grant and stops working on revocation.',
-  idempotency: 'Send Idempotency-Key on evidence and bill proposal requests. The same key and same input returns the first result; the same key with different input returns 409 IDEMPOTENCY_CONFLICT.',
+  idempotency: 'Send Idempotency-Key on evidence and bill proposal requests. The same key and same input returns the first result; the same key with different input returns 409 IDEMPOTENCY_CONFLICT; the same source id with different content returns 409 EVIDENCE_CONFLICT.',
 } as const;
 
 export interface PartnerGrantPublic {

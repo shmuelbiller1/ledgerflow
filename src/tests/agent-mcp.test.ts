@@ -151,6 +151,16 @@ describe('Section E: MCP translation layer', { skip: !hasDb && 'needs LF_TEST_DA
     assert.equal(rpcError.error?.data?.code, 'MCP_UNSUPPORTED_VERSION');
     assert.ok(rpcError.error?.data?.correlationId);
     assert.ok(Array.isArray(rpcError.error?.data?.supported));
+
+    const getMcp = await fetch(`${base}${PARTNER_API_BASE}/mcp`, { headers: { Authorization: `Bearer ${token}` } });
+    assert.equal(getMcp.status, 405, 'stateless MCP refuses GET');
+    assert.equal(getMcp.headers.get('allow'), 'POST');
+    assert.equal(((await getMcp.json()) as { error?: { data?: { code?: string } } }).error?.data?.code, 'METHOD_NOT_ALLOWED');
+    const deleteMcp = await fetch(`${base}${PARTNER_API_BASE}/mcp`, {
+      method: 'DELETE', headers: { Authorization: `Bearer ${token}`, 'X-LedgerFlow-Request': '1' },
+    });
+    assert.equal(deleteMcp.status, 405, 'stateless MCP refuses DELETE');
+    assert.equal(deleteMcp.headers.get('allow'), 'POST');
   });
 
   test('MCP tools/list reflects the grant scope and wrong credentials are refused', async () => {

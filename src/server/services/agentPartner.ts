@@ -14,9 +14,10 @@ import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
 import type express from 'express';
 import {
   AGENT_EVIDENCE_COLLECTION, AGENT_GRANTS_COLLECTION, AgentGrantRefused, agentGrantContext, agentGrantKey,
-  assertAgentGrantUsable, canDraftProposal, consumeAgentGrantBudget, recordAgentGrantError, requireAgentOperation,
+  assertAgentGrantUsable, consumeAgentGrantBudget, recordAgentGrantError, requireAgentOperation,
   type AgentGrantContext,
 } from '../auth/agentGrant';
+import { LEDGER_WRITER_ROLES } from '../middleware/requireLedgerWriter';
 import { executeAgentRead } from './agentOperations';
 import { CommandRefusal } from '../utils/commandExecutor';
 import {
@@ -267,6 +268,7 @@ export async function submitPartnerEvidence(
   now = Date.now(),
 ): Promise<{ evidence: AgentEvidenceRecord; created: boolean; duplicateStatus: 'new' | 'duplicate'; statusUrl: string }> {
   requireAgentOperation(context, 'evidence.submit');
+  requirePartnerWriter(context, 'This person’s role cannot submit evidence for this grant');
   const parsed = partnerEvidenceSchema.safeParse(rawInput);
   if (!parsed.success) throw new AgentGrantRefused('Invalid evidence input', 400, 'INVALID_INPUT', parsed.error.issues);
   const input: PartnerEvidenceInput = parsed.data;
@@ -303,9 +305,13 @@ export async function submitPartnerEvidence(
     const records = all.docs.map(doc => doc.data() as AgentEvidenceRecord);
     const duplicate = records.find(record => record.id !== recordId
       && (record.canonicalSourceId === canonicalSourceId
-        || (input.sourceRef.contentHash !== undefined && record.contentHash === contentHash)
-        || (record.contentHash === contentHash && record.canonicalSourceId === canonicalSourceId)));
+        || (input.sourceRef.contentHash !== undefined && record.contentHash === contentHash)));
     if (duplicate) {
+      if (duplicate.contentHash !== contentHash) {
+        throw new AgentGrantRefused('This source id was already submitted with different content', 409, 'EVIDENCE_CONFLICT', {
+          existingEvidenceId: duplicate.id, statusUrl: `${PARTNER_API_BASE}/status/${duplicate.id}`,
+        });
+      }
       const evidence: AgentEvidenceRecord = {
         ...duplicate, duplicateStatus: 'duplicate', duplicateOfId: duplicate.id,
       };
@@ -339,6 +345,15 @@ export interface PartnerProposalResult {
   proposalStatus: string;
   evidenceId: string;
   created: boolean;
+}
+
+function requirePartnerWriter(context: AgentGrantContext, roleMessage: string): void {
+  if (!LEDGER_WRITER_ROLES.includes(context.role)) {
+    throw new AgentGrantRefused(roleMessage, 403, 'ROLE_REQUIRED');
+  }
+  if (context.workspace.requireTwoStep === true) {
+    throw new AgentGrantRefused('This workspace requires fresh two-step sign-in for drafts; a partner cannot provide it', 403, 'TWO_STEP_REQUIRED');
+  }
 }
 
 function findOpenSandboxId(grant: { openSandboxId?: string | null }): string | null {
@@ -387,12 +402,7 @@ export async function proposePartnerBill(
   if (!parsed.success) throw new AgentGrantRefused('Invalid bill proposal input', 400, 'INVALID_INPUT', parsed.error.issues);
   const input = parsed.data;
   parseIdempotencyKey(idempotencyKeyHeader);
-  if (!canDraftProposal(context)) {
-    if ((['owner', 'accountant', 'bookkeeper'] as string[]).includes(context.role) && context.workspace.requireTwoStep === true) {
-      throw new AgentGrantRefused('This workspace requires fresh two-step sign-in for drafts; a partner cannot provide it', 403, 'TWO_STEP_REQUIRED');
-    }
-    throw new AgentGrantRefused('This person’s role cannot draft a bill proposal', 403, 'ROLE_REQUIRED');
-  }
+  requirePartnerWriter(context, 'This person’s role cannot draft a bill proposal');
   return withEvidenceProposalLock(db, `partner-proposal:${context.grant.id}:${input.evidenceId}`, async () => {
     const evidenceRef = db.collection(AGENT_EVIDENCE_COLLECTION).doc(input.evidenceId);
     const evidence = (await evidenceRef.get()).data() as AgentEvidenceRecord | undefined;

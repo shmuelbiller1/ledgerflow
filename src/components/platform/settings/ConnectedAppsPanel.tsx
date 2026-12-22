@@ -157,6 +157,7 @@ export default function ConnectedAppsPanel() {
       {consent && consent.workspaceId === workspaceId && consent.userId === userId && (
         <div role="status" className="p-4 rounded-xl border border-[var(--brass-line)] bg-[var(--brass)]/10 space-y-2">
           <p className="text-xs font-bold text-[var(--text)]">One-time consent code for {consent.grant.clientName} ({consent.grant.clientId}). It expires at {new Date(consent.codeExpiresAt).toLocaleTimeString()}.</p>
+          <p className="text-xs text-[var(--muted)]">Grant ID <code className="font-mono text-[var(--text)]">{consent.grant.id}</code> · Client ID <code className="font-mono text-[var(--text)]">{consent.grant.clientId}</code></p>
           <div className="flex flex-wrap items-center gap-2">
             <code className="text-xs font-mono break-all bg-[var(--surface)] border border-[var(--line)] rounded px-2 py-1">{consent.authorizationCode}</code>
             <button type="button" className="btn-tonal text-xs min-h-8 px-2 flex items-center gap-1"
@@ -221,6 +222,7 @@ export default function ConnectedAppsPanel() {
               <div className="space-y-1">
                 <p className="text-sm font-bold text-[var(--text)]">{grant.clientName} <span className="font-mono text-xs text-[var(--muted)]">({grant.clientId})</span></p>
                 <p className="text-xs text-[var(--muted)]">Purpose: {grant.purpose}</p>
+                <p className="text-xs text-[var(--muted)]">Grant ID: <code className="font-mono text-[var(--text)]">{grant.id}</code> · Client ID: <code className="font-mono text-[var(--text)]">{grant.clientId}</code></p>
                 <p className="text-xs text-[var(--muted)]">Status: <span className="font-bold uppercase">{grant.status}</span> · Expires {new Date(grant.expiresAt).toLocaleString()} · Sources: {grant.sources.join(', ')}</p>
                 <p className="text-xs text-[var(--muted)]">Operations: {grant.operations.join(', ')} · Fields: {grant.fields.join(', ')}</p>
                 <p className="text-xs text-[var(--muted)]">Last access: {grant.lastAccessAt ? new Date(grant.lastAccessAt).toLocaleString() : 'never'} · Today: {grant.usage?.requests ?? 0}/{grant.budget.requestsPerDay} requests, {grant.usage?.evidence ?? 0}/{grant.budget.evidencePerDay} evidence, {grant.usage?.proposals ?? 0}/{grant.budget.proposalsPerDay} proposals</p>

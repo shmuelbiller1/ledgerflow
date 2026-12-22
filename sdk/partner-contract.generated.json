@@ -185,6 +185,7 @@
       "INVALID_INPUT",
       "INVALID_CURSOR",
       "IDEMPOTENCY_CONFLICT",
+      "EVIDENCE_CONFLICT",
       "GRANT_BUDGET_EXCEEDED",
       "RATE_LIMITED",
       "ROLE_REQUIRED",
@@ -194,6 +195,7 @@
       "EVIDENCE_INCOMPLETE",
       "EVIDENCE_ALREADY_PROPOSED",
       "PERSON_ONLY",
+      "ASSISTANT_WORLD_SCOPE",
       "FORBIDDEN",
       "NOT_FOUND",
       "INTERNAL_ERROR",
@@ -209,7 +211,7 @@
       },
       "retry": "Honor Retry-After on 429. Retry 5xx and network failures with the same Idempotency-Key. Never retry a 4xx refusal without changing the request.",
       "pagination": "Opaque nextCursor from GET /status; pass it as ?cursor=. It is bound to the grant and stops working on revocation.",
-      "idempotency": "Send Idempotency-Key on evidence and bill proposal requests. The same key and same input returns the first result; the same key with different input returns 409 IDEMPOTENCY_CONFLICT."
+      "idempotency": "Send Idempotency-Key on evidence and bill proposal requests. The same key and same input returns the first result; the same key with different input returns 409 IDEMPOTENCY_CONFLICT; the same source id with different content returns 409 EVIDENCE_CONFLICT."
     }
   },
   "mcp": {

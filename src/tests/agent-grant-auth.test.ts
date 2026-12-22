@@ -7,9 +7,6 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
-import express from 'express';
-import type { AddressInfo } from 'node:net';
-import type { Server } from 'node:http';
 import {
   AgentGrantRefused, agentGrantKey, createAgentAuthenticate, grantEffectiveStatus, issueAgentAccessToken, publicGrantView,
   refreshAgentGrantToken, verifyAgentAccessToken, verifyPkceS256, type AgentAccessClaims, type AgentGrantRecord,
@@ -137,40 +134,37 @@ describe('agentGrant token and context boundary', () => {
   });
 
   test('partner middleware refuses missing, API key, assistant and person-JWT credentials before any lookup', async () => {
-    const app = express();
     let dbTouched = false;
     const authenticate = createAgentAuthenticate(() => { dbTouched = true; throw new Error('database must not be touched for a wrong credential type'); });
-    app.get('/probe', authenticate, (_req, res) => { res.json({ ok: true }); });
-    app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-      const refusal = error as { status?: number; code?: string; message?: string };
-      res.status(refusal.status || 500).json({ code: refusal.code, message: refusal.message });
-    });
-    const server = await new Promise<Server>(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
-    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    const probe = async (authorization?: string) => {
-      const response = await fetch(`${base}/probe`, { headers: authorization ? { authorization } : {} });
-      return { status: response.status, body: await response.json() as { code?: string } };
+    type Request = Parameters<typeof authenticate>[0];
+    type Response = Parameters<typeof authenticate>[1];
+    const probe = async (authorization?: string): Promise<{ status: number; code?: string }> => {
+      let failure: { status: number; code?: string } | undefined;
+      const req = { headers: authorization ? { authorization } : {} } as unknown as Request;
+      const next = (error?: unknown) => {
+        if (!error) return;
+        const refusal = error as { status?: number; code?: string };
+        failure = { status: refusal.status || 500, ...(refusal.code ? { code: refusal.code } : {}) };
+      };
+      await authenticate(req, {} as unknown as Response, next);
+      return failure ?? { status: 200 };
     };
-    try {
-      const assistant = issueAssistantToken({ sandboxId: 'sbx-1', personId: 'p', workspaceId: 'ws_1', role: 'owner' }).token;
-      const cases: Array<[string | undefined, string]> = [
-        [undefined, 'AGENT_CREDENTIAL_REQUIRED'],
-        ['Bearer lf_id_ws_key.secret', 'AGENT_CREDENTIAL_REQUIRED'],
-        [`Bearer ${assistant}`, 'AGENT_CREDENTIAL_REQUIRED'],
-        ['Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwIn0.signature', 'AGENT_CREDENTIAL_REQUIRED'],
-        ['Bearer lfp_not-a-valid-token', 'AGENT_TOKEN_INVALID'],
-        ['Bearer lfp_.', 'AGENT_TOKEN_INVALID'],
-      ];
-      for (const [authorization, code] of cases) {
-        const result = await probe(authorization);
-        assert.equal(result.status, 401, authorization ?? 'no header');
-        assert.equal(result.body.code, code, authorization ?? 'no header');
-      }
-      assert.equal(dbTouched, false, 'wrong credential types and malformed lfp tokens never reach the grant store');
-      assert.ok(agentGrantKey('cursor').length === 32);
-    } finally {
-      await new Promise<void>(resolve => server.close(() => resolve()));
+    const assistant = issueAssistantToken({ sandboxId: 'sbx-1', personId: 'p', workspaceId: 'ws_1', role: 'owner' }).token;
+    const cases: Array<[string | undefined, string]> = [
+      [undefined, 'AGENT_CREDENTIAL_REQUIRED'],
+      ['Bearer lf_id_ws_key.secret', 'AGENT_CREDENTIAL_REQUIRED'],
+      [`Bearer ${assistant}`, 'AGENT_CREDENTIAL_REQUIRED'],
+      ['Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwIn0.signature', 'AGENT_CREDENTIAL_REQUIRED'],
+      ['Bearer lfp_not-a-valid-token', 'AGENT_TOKEN_INVALID'],
+      ['Bearer lfp_.', 'AGENT_TOKEN_INVALID'],
+    ];
+    for (const [authorization, code] of cases) {
+      const result = await probe(authorization);
+      assert.equal(result.status, 401, authorization ?? 'no header');
+      assert.equal(result.code, code, authorization ?? 'no header');
     }
+    assert.equal(dbTouched, false, 'wrong credential types and malformed lfp tokens never reach the grant store');
+    assert.ok(agentGrantKey('cursor').length === 32);
   });
 });
 

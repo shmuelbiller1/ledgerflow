@@ -114,7 +114,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
     restoreEnv(savedEnv);
     if (!db) return;
-    for (const table of ['agentEvidence', 'agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'workspaces']) {
+    for (const table of ['agentEvidence', 'agentGrants', 'agentClients', 'chartAccounts', 'transactions', 'auditLogs', 'workspaces']) {
       await db.pool.query(`delete from public."${table}" where workspace_id = $1 or id = $1`, [ws]).catch(() => {});
     }
     await db.terminate().catch(() => {});
@@ -133,10 +133,19 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     return { res, verifier };
   }
 
-  async function exchange(grant: string, code: string, verifier: string, clientId = 'partner-sample') {
-    return api(base, 'POST', '/api/v1/agent/v1/oauth/token', undefined, {
-      grant_type: 'authorization_code', grant_id: grant, client_id: clientId, code, code_verifier: verifier,
+  // External apps call the token endpoint without a browser CSRF header or cookie.
+  async function tokenRequest(payload: unknown): Promise<ApiResult> {
+    const response = await fetch(`${base}/api/v1/agent/v1/oauth/token`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
     });
+    const text = await response.text();
+    let json: unknown = {};
+    try { json = text ? JSON.parse(text) : {}; } catch { /* keep the refusal */ }
+    return { status: response.status, headers: response.headers, text, json: (json && typeof json === 'object' ? json : {}) as Record<string, unknown> };
+  }
+
+  async function exchange(grant: string, code: string, verifier: string, clientId = 'partner-sample') {
+    return tokenRequest({ grant_type: 'authorization_code', grant_id: grant, client_id: clientId, code, code_verifier: verifier });
   }
 
   test('owner consent creates an explicit grant and PKCE exchange issues a short-lived partner token', async () => {
@@ -176,7 +185,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(errorCode(replay), 'INVALID_GRANT');
 
     // Refresh rotates and keeps working before revocation.
-    const refreshed = await api(base, 'POST', '/api/v1/agent/v1/oauth/token', undefined, {
+    const refreshed = await tokenRequest({
       grant_type: 'refresh_token', grant_id: grantId, client_id: 'partner-sample', refresh_token: refreshToken,
     });
     assert.equal(refreshed.status, 200, refreshed.text);
@@ -305,6 +314,12 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal((duplicate.json as { evidenceId: string }).evidenceId, evidenceId);
     assert.equal((duplicate.json as { duplicateOfId: string }).duplicateOfId, evidenceId);
     assert.equal((duplicate.json as { created: boolean }).created, false);
+
+    // The same source id with a corrected amount is a conflict, not a silent duplicate.
+    const changed = await api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, { ...evidenceBody, amountCents: 99900 }, { 'Idempotency-Key': 'evidence-key-0007' });
+    assert.equal(changed.status, 409, changed.text);
+    assert.equal(errorCode(changed), 'EVIDENCE_CONFLICT');
+    assert.equal((changed.json as { details?: { existingEvidenceId?: string } }).details?.existingEvidenceId, evidenceId);
 
     const badSource = await api(base, 'POST', '/api/v1/agent/v1/evidence', partnerToken, { ...evidenceBody, source: 'gmail' }, { 'Idempotency-Key': 'evidence-key-0003' });
     assert.equal(badSource.status, 403, badSource.text);
@@ -491,6 +506,19 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(review.status, 200, review.text);
     const steps = (review.json as { steps: Array<{ command: string; input: { bill: { metadata: { evidenceId: string } } } }> }).steps;
     assert.equal(steps.filter(step => step.command === 'bill.create' && step.input.bill.metadata.evidenceId === raceEvidenceId).length, 1, 'only one draft bill step exists for the evidence');
+
+    // A lost lineage write after the sandbox commit recovers the existing step instead of drafting twice.
+    await db.collection('agentEvidence').doc(raceEvidenceId).update({ proposal: null, status: 'submitted' });
+    await db.collection('agentGrants').doc(grantId).update({ openSandboxId: null });
+    const recovered = await api(base, 'POST', '/api/v1/agent/v1/proposals/bill', partnerToken, { evidenceId: raceEvidenceId, accountId: `${ws}_exp` }, { 'Idempotency-Key': 'proposal-race-key-3' });
+    assert.equal(recovered.status, 200, recovered.text);
+    assert.equal((recovered.json as { created: boolean }).created, false, 'recovery does not create a new proposal');
+    assert.equal((recovered.json as { stepId: string }).stepId, [...proposalIds][0], 'recovery returns the committed step');
+    assert.equal((recovered.json as { sandboxId: string }).sandboxId, raceSandboxId);
+    const reviewAfter = await api(base, 'GET', `/api/v1/workspaces/${ws}/sandboxes/${raceSandboxId}`, ownerToken);
+    assert.equal(reviewAfter.status, 200, reviewAfter.text);
+    const stepsAfter = (reviewAfter.json as { steps: Array<{ command: string; input: { bill: { metadata: { evidenceId: string } } } }> }).steps;
+    assert.equal(stepsAfter.filter(step => step.command === 'bill.create' && step.input.bill.metadata.evidenceId === raceEvidenceId).length, 1, 'recovery never drafts a second step');
   });
 
   test('settings show usage, last access and errors; revocation stops tokens, cached responses, jobs and status links', async () => {
@@ -509,9 +537,20 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.deepEqual(main.schedules, []);
     assert.ok(main.lastError !== undefined);
 
+    const auditRows = async () => (await db.collection('auditLogs').where('workspaceId', '==', ws).get()).docs.map(doc => doc.data() as { action?: string; uid?: string; entityId?: string; details?: Record<string, unknown> });
+    const consentedAudit = (await auditRows()).find(row => row.action === 'AGENT_GRANT_CONSENTED' && row.entityId === grantId);
+    assert.ok(consentedAudit, 'consent writes an audit entry');
+    assert.equal(consentedAudit!.uid, owner);
+    assert.equal(consentedAudit!.details?.clientId, 'partner-sample');
+    assert.deepEqual(consentedAudit!.details?.operations, ALL_OPERATIONS);
+
     const revoked = await api(base, 'DELETE', `/api/v1/workspaces/${ws}/connected-apps/${grantId}`, ownerToken);
     assert.equal(revoked.status, 200, revoked.text);
     assert.equal((revoked.json as { grant: { status: string } }).grant.status, 'revoked');
+    const revokedAudit = (await auditRows()).find(row => row.action === 'AGENT_GRANT_REVOKED' && row.entityId === grantId);
+    assert.ok(revokedAudit, 'revocation writes an audit entry');
+    assert.equal(revokedAudit!.uid, owner);
+    assert.equal(revokedAudit!.details?.clientId, 'partner-sample');
 
     // Existing access token, cached report, status link and every write stop immediately.
     const caps = await api(base, 'GET', '/api/v1/agent/v1/capabilities', partnerToken);
@@ -531,7 +570,7 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     assert.equal(proposal.status, 401, proposal.text);
 
     // Refresh token is dead too.
-    const refresh = await api(base, 'POST', '/api/v1/agent/v1/oauth/token', undefined, {
+    const refresh = await tokenRequest({
       grant_type: 'refresh_token', grant_id: grantId, client_id: 'partner-sample', refresh_token: refreshToken,
     });
     assert.equal(refresh.status, 401, refresh.text);
@@ -618,6 +657,86 @@ describe('Section E: one external assistant', { skip: !hasDb && 'needs LF_TEST_D
     } finally {
       process.env.LF_AGENT_RATE_LIMIT_PER_MIN = '1000';
       if (limited) await new Promise<void>(resolve => limited!.close(() => resolve()));
+    }
+  });
+
+  test('one refresh token can rotate only once under concurrent requests', async () => {
+    const { res, verifier } = await consent('refresh-race-app');
+    assert.equal(res.status, 201, res.text);
+    const body = res.json as { grant: { id: string }; authorizationCode: string };
+    const exchanged = await exchange(body.grant.id, body.authorizationCode, verifier, 'refresh-race-app');
+    assert.equal(exchanged.status, 200, exchanged.text);
+    const initial = exchanged.json as { refresh_token: string };
+    const results = await Promise.all(Array.from({ length: 6 }, () => tokenRequest({
+      grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-race-app', refresh_token: initial.refresh_token,
+    })));
+    assert.deepEqual(results.map(result => result.status).sort((a, b) => a - b), [200, 400, 400, 400, 400, 400], results.map(result => result.text).join(' | '));
+    const winner = results.find(result => result.status === 200)!;
+    const winnerBody = winner.json as { access_token: string; refresh_token: string };
+    const caps = await api(base, 'GET', '/api/v1/agent/v1/capabilities', winnerBody.access_token);
+    assert.equal(caps.status, 200, caps.text);
+    const rotated = await tokenRequest({ grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-race-app', refresh_token: winnerBody.refresh_token });
+    assert.equal(rotated.status, 200, rotated.text);
+    const oldAgain = await tokenRequest({ grant_type: 'refresh_token', grant_id: body.grant.id, client_id: 'refresh-race-app', refresh_token: initial.refresh_token });
+    assert.equal(oldAgain.status, 400, oldAgain.text);
+    assert.equal(errorCode(oldAgain), 'INVALID_GRANT');
+  });
+
+  test('old refresh tokens cannot outlive a new consent', async () => {
+    const first = await consent('reconsent-race-app');
+    assert.equal(first.res.status, 201, first.res.text);
+    const firstBody = first.res.json as { grant: { id: string }; authorizationCode: string };
+    const exchanged = await exchange(firstBody.grant.id, firstBody.authorizationCode, first.verifier, 'reconsent-race-app');
+    assert.equal(exchanged.status, 200, exchanged.text);
+    const old = exchanged.json as { access_token: string; refresh_token: string };
+    const [reconsented, refreshed] = await Promise.all([
+      consent('reconsent-race-app'),
+      tokenRequest({ grant_type: 'refresh_token', grant_id: firstBody.grant.id, client_id: 'reconsent-race-app', refresh_token: old.refresh_token }),
+    ]);
+    assert.equal(reconsented.res.status, 201, reconsented.res.text);
+    assert.ok([200, 400, 401].includes(refreshed.status), refreshed.text);
+    if (refreshed.status === 200) {
+      const possible = refreshed.json as { access_token: string; refresh_token: string };
+      const staleAccess = await api(base, 'GET', '/api/v1/agent/v1/capabilities', possible.access_token);
+      assert.equal(staleAccess.status, 401, 'tokens from the losing consent are refused after re-consent');
+      const staleRefresh = await tokenRequest({ grant_type: 'refresh_token', grant_id: firstBody.grant.id, client_id: 'reconsent-race-app', refresh_token: possible.refresh_token });
+      assert.ok([400, 401].includes(staleRefresh.status), 'a refresh minted during the race cannot survive the new consent');
+    }
+    const oldAgain = await tokenRequest({ grant_type: 'refresh_token', grant_id: firstBody.grant.id, client_id: 'reconsent-race-app', refresh_token: old.refresh_token });
+    assert.ok([400, 401].includes(oldAgain.status), oldAgain.text);
+    const newBody = reconsented.res.json as { grant: { id: string }; authorizationCode: string };
+    const newTokens = await exchange(newBody.grant.id, newBody.authorizationCode, reconsented.verifier, 'reconsent-race-app');
+    assert.equal(newTokens.status, 200, newTokens.text);
+    const audit = (await db.collection('auditLogs').where('workspaceId', '==', ws).get()).docs.map(doc => doc.data() as { action?: string; entityId?: string });
+    assert.ok(audit.some(row => row.action === 'AGENT_GRANT_RECONSENTED' && row.entityId === firstBody.grant.id), 're-consent is audited');
+  });
+
+  test('one-world limit and viewer role refuse partner reads and writes', async () => {
+    const { res, verifier } = await consent('boundary-app');
+    assert.equal(res.status, 201, res.text);
+    const body = res.json as { grant: { id: string }; authorizationCode: string };
+    const exchanged = await exchange(body.grant.id, body.authorizationCode, verifier, 'boundary-app');
+    assert.equal(exchanged.status, 200, exchanged.text);
+    const token = (exchanged.json as { access_token: string }).access_token;
+    await db.collection('workspaces').doc(ws).update({ assistantWorldScope: 'world-north' });
+    try {
+      const report = await api(base, 'GET', reportPath, token);
+      assert.equal(report.status, 403, report.text);
+      assert.equal(errorCode(report), 'ASSISTANT_WORLD_SCOPE');
+    } finally {
+      await db.collection('workspaces').doc(ws).update({ assistantWorldScope: null });
+    }
+    await db.collection('workspaces').doc(ws).update({ roles: { [owner]: 'viewer', [viewer]: 'viewer' } });
+    try {
+      const evidence = await api(base, 'POST', '/api/v1/agent/v1/evidence', token, {
+        ...evidenceBody, sourceRef: { externalId: 'inv-viewer-1', version: '1' }, invoiceNumber: 'viewer-1',
+      }, { 'Idempotency-Key': 'evidence-key-viewer-1' });
+      assert.equal(evidence.status, 403, evidence.text);
+      assert.equal(errorCode(evidence), 'ROLE_REQUIRED');
+      const reportAfter = await api(base, 'GET', reportPath, token);
+      assert.equal(reportAfter.status, 200, 'viewer can still read the permitted report');
+    } finally {
+      await db.collection('workspaces').doc(ws).update({ roles: { [owner]: 'owner', [viewer]: 'viewer' } });
     }
   });
 });

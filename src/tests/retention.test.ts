@@ -66,11 +66,17 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
     await error('a-new', wsA, daysAgo(5));
     await error('b-old', wsB, daysAgo(400));
     await error('anon-old', 'unauthenticated', daysAgo(100));
+    const evidence = (id: string, ws: string, retainUntil: string) => db.collection('agentEvidence').doc(`${id}_${suffix}`).set({
+      id: `${id}_${suffix}`, workspaceId: ws, retainUntil, source: 'partner-upload', status: 'submitted',
+    });
+    await evidence('a-evidence-due', wsA, daysAgo(1));
+    await evidence('a-evidence-new', wsA, daysAgo(-30));
+    await evidence('b-evidence-due', wsB, daysAgo(10));
   });
 
   after(async () => {
     try {
-      for (const table of ['emailEvents', 'errorLogs', 'documents']) await db.pool.query(`delete from public."${table}" where id like $1`, [`%_${suffix}`]);
+      for (const table of ['emailEvents', 'errorLogs', 'documents', 'agentEvidence']) await db.pool.query(`delete from public."${table}" where id like $1`, [`%_${suffix}`]);
       await db.pool.query('delete from public."publicFreeInvoices" where id like $1', [`pfi_${suffix}%`]);
       for (const table of ['auditLogs', 'workspaces', 'jobRuns']) await db.pool.query(`delete from public."${table}" where workspace_id = any($1) or id = any($1)`, [[wsA, wsB]]);
     } finally {
@@ -86,7 +92,11 @@ describe('Retention in the database', { skip: !url && 'LF_TEST_DATABASE_URL not 
   const exists = async (collection: string, id: string) => (await db.collection(collection).doc(`${id}_${suffix}`).get()).exists;
 
   test('the daily run prunes past their time, keeps bounces, and touches nothing on legal hold', async () => {
-    await svc.applyRetention(db, now);
+    const run = await svc.applyRetention(db, now);
+    assert.ok(run.agentEvidence >= 1, 'expired partner evidence is counted and removed');
+    assert.equal(await exists('agentEvidence', 'a-evidence-due'), false, 'partner evidence past retainUntil is deleted');
+    assert.equal(await exists('agentEvidence', 'a-evidence-new'), true, 'partner evidence before retainUntil stays');
+    assert.equal(await exists('agentEvidence', 'b-evidence-due'), true, 'legal hold keeps partner evidence');
     assert.equal(await exists('emailEvents', 'a-old-sent'), false);
     assert.equal(await exists('emailEvents', 'a-old-delivered'), false);
     assert.equal(await exists('emailEvents', 'a-old-bounce'), true, 'bounces keep the address from being emailed again');

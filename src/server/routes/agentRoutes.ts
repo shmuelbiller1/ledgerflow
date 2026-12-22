@@ -249,7 +249,7 @@ export function registerAgentRoutes(app: express.Express, _ctx?: ServerContext):
     res.setHeader('Cache-Control', 'private, no-store');
     try {
       const user = requestUser(req);
-      const grant = await revokeAgentGrant(db, String(req.params.workspaceId), String(req.params.grantId), { uid: user.uid });
+      const grant = await revokeAgentGrant(db, String(req.params.workspaceId), String(req.params.grantId), { uid: user.uid, ...(user.email ? { email: user.email } : {}) });
       res.json({ status: 'success', grant });
     } catch (error) {
       const normalized = normalizeAgentError(error);
