@@ -1,6 +1,5 @@
-import { csvMoneyIn } from '../lib/csvExport';
 import { create } from 'zustand';
-import { openBooksCurrency } from '../lib/currencyMinorUnits';
+import { currencyDigits, minorToMajor, openBooksCurrency } from '../lib/currencyMinorUnits';
 import { LedgerEngine } from '../kernel/ledger/LedgerEngine';
 import { DoubleEntryAuditor, AuditResult } from '../services/auditor';
 import { globalEventBus } from '../lib/eventBus';
@@ -441,11 +440,13 @@ export const useLedgerStore = create<LedgerState>((set, get) => ({
 
     if (!isConsistent) {
       console.warn('Physical Integrity Variance Detected: Delta engine corrected to O(N) Integrity.');
-      const formattedDelta = `$${(drift / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const code = openBooksCurrency();
+      const plain = (minor: number) => minorToMajor(minor, code).toFixed(currencyDigits(code));
+      const formattedDelta = plain(drift);
       const { auditLogs } = get();
       const driftLog = {
         id: crypto.randomUUID(),
-        action: `PHYSICAL_INTEGRITY_DRIFT: Balance Delta is ${formattedDelta} [Shadow: $${csvMoneyIn(openBooksCurrency())(integrity.totalBalance)} · Incremental: $${csvMoneyIn(openBooksCurrency())(runningBalances.totalBalance)}]`,
+        action: `PHYSICAL_INTEGRITY_DRIFT: Balance Delta is ${formattedDelta} [Shadow: ${plain(integrity.totalBalance)} · Incremental: ${plain(runningBalances.totalBalance)}]`,
         entityType: 'system',
         entityId: 'SHADOW_RECONCILER',
         email: 'SYSTEM_AUTOPILOT@ledgerflow.security',
