@@ -8,7 +8,7 @@
 > Severity/owner/status corrections and duplicate merges: `docs/open-registry-overrides.json`, then re-run the script.
 > Every other file keeps its detail but only points here.
 
-Generated: 2026-12-22 · Rows scanned: 2870 · Open: 793 (source-stated P0–P2: 110, unrated: 605, backlog P3: 78) · Decided: 29 · Done: 592 · Duplicates merged: 363
+Generated: 2026-12-22 · Rows scanned: 2871 · Open: 792 (source-stated P0–P2: 110, unrated: 604, backlog P3: 78) · Decided: 29 · Done: 594 · Duplicates merged: 363
 
 ## How to read this
 
@@ -35,16 +35,16 @@ Generated: 2026-12-22 · Rows scanned: 2870 · Open: 793 (source-stated P0–P2:
 
 | Open bucket | Rows | What it means |
 |---|---|---|
-| Still open in its source | 384 | listed and unticked in the source file |
+| Still open in its source | 383 | listed and unticked in the source file |
 | In progress | 109 | started, not finished ([~]) |
 | Waiting for an owner | 173 | questions/decisions that need the owner first |
 | Needs re-verification | 89 | evidence may be stale — includes code-fingerprint drift |
 | Stopped / deferred | 38 | parked on purpose ([P]) |
-| **Total open** | **793** | sum of the rows above |
+| **Total open** | **792** | sum of the rows above |
 
-Severity coverage of those 793: **605 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
+Severity coverage of those 792: **604 carry no severity** (no source states a grade — the check pass assigns it), 110 are source-graded P0–P2, 78 are P3 backlog.
 
-**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 27 still open in the code, 12 fixed in code (close candidates), 54 unclear; 0 cited rows not yet read. The other 700 open rows cite no code (owner questions/decisions — they are not code-checkable).
+**Code check — read against the actual code, not just the citation:** 93 of 93 open rows that cite code have been read (on 2026-12-14): 27 still open in the code, 12 fixed in code (close candidates), 54 unclear; 0 cited rows not yet read. The other 699 open rows cite no code (owner questions/decisions — they are not code-checkable).
 
 How bad the 27 code-verified-still-open rows are, judged from the code: 20 none · 1 P2 · 6 P3.
 
@@ -56,7 +56,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | P1 | 38 |
 | P2 | 70 |
 | P3 | 78 |
-| unrated | 605 |
+| unrated | 604 |
 
 | Owner | Open |
 |---|---|
@@ -64,7 +64,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | Owner | 176 |
 | AI #1 | 159 |
 | AI #4 | 116 |
-| AI #3 | 79 |
+| AI #3 | 78 |
 | AI #7 | 10 |
 | AI #6 | 8 |
 | AI #2 | 7 |
@@ -75,7 +75,7 @@ Same-ID rows not yet reconciled (2 rows: N-12) — no mergeIds mapping names the
 | in-progress | 109 |
 | needs-owner | 173 |
 | needs-verification | 89 |
-| open | 384 |
+| open | 383 |
 | parked | 38 |
 
 ## Code check — 93 open rows read against the code (27 still open · 12 fixed · 54 unclear)
@@ -293,7 +293,7 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-320 | P2 | AI #6 | open | #1327-b [P2] `src/server/db/pg/sandboxHousekeeping.ts:22` and `assistantTurnExecution.ts:101`: execution | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:108 · #1327 |
 | OPEN-321 | P2 | AI #6 | open | #1327-c [P2] `src/server/services/assistantTurnHandler.ts:175`: confirm the JSONB size margin before keeping the | docs/coordination/AI-6.md | no code cited | docs/coordination/AI-6.md:111 · #1327 |
 
-## Open — unrated (605): the source states no severity — assign it in the check pass
+## Open — unrated (604): the source states no severity — assign it in the check pass
 
 | ID | Sev | Owner | Status | Title | Source | Code check | Evidence |
 |---|---|---|---|---|---|---|---|
@@ -858,15 +858,14 @@ Each row was read at the cited location in the current code. **assessed** is how
 | OPEN-1467 | unrated | AI #3 | open | A-290 Mark states as supported (revised 29 Nov: with OpenTaxRate's address rates live, check one published address per state against the state's own lookup and add the state to `US_SUPPORTED_STATES` when it matches) — ex | docs/coordination/AI-3.md (A-290) | no code cited | docs/coordination/AI-3.md:196 · source ID A-290 · also docs/COORDINATION.md:533 |
 | OPEN-1468 | unrated | AI #3 | open | A-293 State payroll withholding, largest states first — state income-tax withholding tables (CA, NY, IL, PA, NJ, GA, OH, MI, NC, VA) from each state's free published tables, dated rows with the source, in the same shape  | docs/coordination/AI-3.md (A-293) | no code cited | docs/coordination/AI-3.md:197 · source ID A-293 · also docs/COORDINATION.md:534 |
 | OPEN-1469 | unrated | AI #3 | open | A-294 State unemployment (SUTA) wage bases and new-employer rates — dated rows per state with the source; the employer's own assigned rate stays a setting they type; tests. *(Held open per owner review `6213036796` until | docs/coordination/AI-3.md (A-294) | no code cited | docs/coordination/AI-3.md:198 · source ID A-294 · also docs/COORDINATION.md:535 |
-| OPEN-3324 | unrated | AI #3 | open | I18N-1 Foundation — `src/locales/<lang>/<area>.json` format with readable IDs; one `t(id, values)` for browser and server; only the chosen language is downloaded (lazy per area); `npm run i18n:export` / `i18n:import <csv | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:202 |
-| OPEN-3325 | unrated | AI #3 | open | I18N-2 Fold the existing tables — every `{ key, en, he }` entry in `src/lib/i18n/*` and `src/config/screenHelpHe.ts` becomes a row with the same ID; old readers become thin wrappers over `t()`; a test proves every screen | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:203 |
-| OPEN-3326 | unrated | AI #3 | open | I18N-3 Move `src/components/sales` and `purchases` (~10 files per PR, several PRs fine) — script moves the existing pairs as-is; ratchet number in the PR body. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:204 |
-| OPEN-3327 | unrated | AI #3 | open | I18N-4 Move `src/components/banking` and `ledger` — same rules. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:205 |
-| OPEN-3328 | unrated | AI #3 | open | I18N-5 Move `src/components/reporting` — same rules. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:206 |
-| OPEN-3329 | unrated | AI #3 | open | I18N-6 Move `src/components/platform` and `planning` (~10 files per PR) — existing pairs moved as-is by the script; ratchet number in the PR body. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:207 |
-| OPEN-3330 | unrated | AI #3 | open | I18N-7 Move `src/components/support`, `intelligence` and the rest of `src/components` — same rules. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:208 |
-| OPEN-3331 | unrated | AI #3 | open | I18N-8 Server text — refusal words, emails, PDFs, cheques, dunning letters (`src/server`, `src/lib/refusalCodeWords.ts`, `paymentRefusals.ts`, `dunningLetters.ts`, `documentLanguage.ts`) read from the table with the same | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:209 |
-| OPEN-3332 | unrated | AI #3 | open | I18N-9 Proof — a test-only pseudo-language column (`[[Save]]`) rendered on every main screen in the browser; anything without brackets is still hard-coded and fails; the ratchet baseline reaches 0 and the test then forbi | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:210 |
+| OPEN-3325 | unrated | AI #3 | open | I18N-2 Fold the existing tables — every `{ key, en, he }` entry in `src/lib/i18n/*` and `src/config/screenHelpHe.ts` becomes a row with the same ID; old readers become thin wrappers over `t()`; a test proves every screen | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:204 |
+| OPEN-3326 | unrated | AI #3 | open | I18N-3 Move `src/components/sales` and `purchases` (~10 files per PR, several PRs fine) — script moves the existing pairs as-is; ratchet number in the PR body. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:205 |
+| OPEN-3327 | unrated | AI #3 | open | I18N-4 Move `src/components/banking` and `ledger` — same rules. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:206 |
+| OPEN-3328 | unrated | AI #3 | open | I18N-5 Move `src/components/reporting` — same rules. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:207 |
+| OPEN-3329 | unrated | AI #3 | open | I18N-6 Move `src/components/platform` and `planning` (~10 files per PR) — existing pairs moved as-is by the script; ratchet number in the PR body. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:208 |
+| OPEN-3330 | unrated | AI #3 | open | I18N-7 Move `src/components/support`, `intelligence` and the rest of `src/components` — same rules. | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:209 |
+| OPEN-3331 | unrated | AI #3 | open | I18N-8 Server text — refusal words, emails, PDFs, cheques, dunning letters (`src/server`, `src/lib/refusalCodeWords.ts`, `paymentRefusals.ts`, `dunningLetters.ts`, `documentLanguage.ts`) read from the table with the same | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:210 |
+| OPEN-3332 | unrated | AI #3 | open | I18N-9 Proof — a test-only pseudo-language column (`[[Save]]`) rendered on every main screen in the browser; anything without brackets is still hard-coded and fails; the ratchet baseline reaches 0 and the test then forbi | docs/coordination/AI-3.md | no code cited | docs/coordination/AI-3.md:211 |
 | OPEN-3111 | unrated | AI #4 | needs-verification | CUR-1b (#1349) — merged #1366. `balanceSnapshots.ts:141` by-label snapshot buckets; compare real PostgreSQL snapshot with live labelled report in JPY/KWD, allocation sums to converted whole. Author repair and realPG USD/ | docs/coordination/AI-4.md (CUR-1b) | no code cited | docs/coordination/AI-4.md:21 · source ID CUR-1b · #1349, #1366 · also docs/coordination/AI-4.md:174 · CONFLICT: docs/coordination/AI-4.md says done; docs/coordination/AI-4.md says partial — verify by hand before closing |
 | OPEN-1473 | unrated | AI #4 | parked | D-16 US state payroll tables (PLAN US-6): all states with income tax (brackets, standard deductions, *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-4.md (D-16) | no code cited | docs/coordination/AI-4.md:113 · source ID D-16 · also docs/COORDINATION.md:561 |
 | OPEN-1474 | unrated | AI #4 | parked | D-17 Israel payroll tables (PLAN IL-7): 2026 income tax brackets, credit point value, Bituach Leumi and health *(LATER — parked 18 Oct, stage 3: build only for a verified customer need; see PLAN §15)* | docs/coordination/AI-4.md (D-17) | no code cited | docs/coordination/AI-4.md:115 · source ID D-17 · also docs/COORDINATION.md:563 |
@@ -1733,7 +1732,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 
 …and 236 more groups (see `--json`).
 
-## Done (592) — kept for audit, not counted as open
+## Done (594) — kept for audit, not counted as open
 
 | ID | Sev | Owner | Title | Source | Evidence |
 |---|---|---|---|---|---|
@@ -1937,7 +1936,7 @@ Each group is one finding tracked in several files; the canonical row is the act
 | OPEN-402 | P3 | unassigned | W11 · The per-person daily limit on address lookups is read-then-set, not atomic · #1069 · _Read_ | GitHub #1321 (W11) | GitHub #1321:0 · source ID W11 · #1069 |
 | OPEN-403 | P3 | unassigned | W12 · The re-encryption report counts a failed commit as both "failed" and "concurrent" · #1127 (SEC-7) · _Read_ | GitHub #1321 (W12) | GitHub #1321:0 · source ID W12 · #1127 |
 | OPEN-404 | P3 | unassigned | W13 · Lease schedule: the setting is a percent (5.5), the calculator takes a fraction (0.055) · #1089 (EXT-1) · _Read, latent_ · fixed in #1389 (7d5f13090) | GitHub #1321 (W13) | GitHub #1321:0 · source ID W13 · #1089, #1389 |
-| … | | | 392 more done rows (see `--json`) | | |
+| … | | | 394 more done rows (see `--json`) | | |
 
 ## Frozen audit history (1093 rows across 85 files) — pinned to old code, not live truth
 
@@ -1968,7 +1967,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | OPEN-1613 | needs-verification | #577 (fork audit-doc integration) | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:98 | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:98 · #577 · audit recorded no structured status — verbatim: “**#577** (fork audit-doc integration) CodeRabbit: AF-004 issue mappings, user limit, missing-rule explanation, deployment-protection wording. Doc-only accuracy claims in audit file” |
 | OPEN-1614 | needs-verification | #582 → #593 (journal/grid) | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:99 | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:99 · #582, #593, #593, #594, #592, #595, #593 · audit recorded no structured status — verbatim: “**#582 → #593** (journal/grid) Grid clipping, More-menu Escape, 44 px controls, summary removal, dark-mode contrast, dashboard period label, intent-resolver long-entry fallback. #5” |
 | OPEN-1615 | needs-verification | #583 (Copilot security fix) | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:100 | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:100 · #583 · audit recorded no structured status — verbatim: “**#583** (Copilot security fix) Helmet CSP in dev. PR **CLOSED**, no code landed.” |
-| OPEN-1616 | needs-verification | #585 (stale-chunk reload) | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:101 | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:101 · #585 · src/main.tsx:15 · audit recorded no structured status — verbatim: “**#585** (stale-chunk reload) P1 reload discards unsaved drafts; P2 reload loop when session storage throws. **Still open at source**: `src/main.tsx:15` reloads without consulting ” |
+| OPEN-1616 | needs-verification | #585 (stale-chunk reload) | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:101 | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:101 · #585 · src/main.tsx:15 · code check FAILED: src/main.tsx:15 changed since 2026-12-14 — the cited code moved; re-verify (it may already be fixed) · audit recorded no structured status — verbatim: “**#585** (stale-chunk reload) P1 reload discards unsaved drafts; P2 reload loop when session storage throws. **Still open at source**: `src/main.tsx:15` reloads without consulting ” |
 | OPEN-1617 | needs-verification | #586 (Sonar inventory) | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:102 | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:102 · #586 · audit recorded no structured status — verbatim: “**#586** (Sonar inventory) "Archived utilities are not CI paths" wording. Current `docs/verification/sonar-issues-2026-11-09.md:13` adds "(the llama probe has a CI regression test)” |
 | OPEN-1618 | needs-verification | #592 | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:103 | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:103 · #592, #582 · audit recorded no structured status — verbatim: “**#592** See #582 row. Fixed at source (whole-input fallback).” |
 | OPEN-1619 | needs-verification | #595 (AI #3 batch) | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:104 | audit/AI2_FINAL_ACCURATE_LIST_2026-11-10.md:104 · #595 · audit recorded no structured status — verbatim: “**#595** (AI #3 batch) 10 comments: drawer opener (×2), print-PDF stub, passkey reopen, purchase-order failed-load skeleton, PDF preview, and four doc/evidence accuracy claims. The” |
@@ -3049,7 +3048,7 @@ Snapshot statuses: 23 done · 12 in-progress · 1018 needs-verification · 38 op
 | docs/TRACKER.md | 158 |
 | GitHub #1470 | 75 |
 | FINDINGS.md | 60 |
-| docs/coordination/AI-3.md | 46 |
+| docs/coordination/AI-3.md | 45 |
 | docs/BUG_PATTERNS.md | 44 |
 | GitHub #1333 | 38 |
 | docs/TODO_2.md | 33 |
