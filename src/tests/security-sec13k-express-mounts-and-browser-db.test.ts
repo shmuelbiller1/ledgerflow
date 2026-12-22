@@ -169,7 +169,7 @@ const EXPECTED_MOUNT_COUNTS_BY_SOURCE: Record<string, number> = {
   'src/server/routes/statusRoutes.ts': 1,
   'src/server/routes/taskRoutes.ts': 4,
   'src/server/routes/transactionRoutes.ts': 1,
-  'src/server/routes/workspaceRoutes.ts': 38,
+  'src/server/routes/workspaceRoutes.ts': 39,
 };
 
 const EXPECTED_BROWSER_DB_COUNTS_BY_SOURCE: Record<string, number> = {
@@ -261,12 +261,12 @@ describe('SEC-13(k) Part 1 — All 112 express-mount surfaces & runtime guard in
     }
     assert.deepEqual(actualBySource, EXPECTED_MOUNT_COUNTS_BY_SOURCE);
 
-    // Every workspaceRouter sub-mount (38 in workspaceRoutes.ts + 4 in taskRoutes.ts) must carry
+    // Every workspaceRouter sub-mount (39 in workspaceRoutes.ts + 4 in taskRoutes.ts) must carry
     // explicit role/membership middleware (`requireWorkspaceRole(...)` or `members`).
     const wsSubMounts = mounts.filter(
       (m) => m.source === 'src/server/routes/workspaceRoutes.ts' || m.source === 'src/server/routes/taskRoutes.ts',
     );
-    assert.equal(wsSubMounts.length, 42);
+    assert.equal(wsSubMounts.length, 43);
     for (const m of wsSubMounts) {
       const mw = (m.details.middleware as string[]) ?? [];
       assert.ok(
