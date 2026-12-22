@@ -40,10 +40,11 @@ and stay; they are not one table yet: each has its own file and shape, and every
    `{placeholders}` and changed English. Adding a language = add its code to one list, import its column.
 5. **Guard (ratchet, only goes down):** a test counts Hebrew (and later any non-English) text written
    directly in `src/` outside `src/locales/`; the baseline file only goes down. New text must use the table.
-6. **Move existing text, don't retranslate.** A script moves each existing English/Hebrew pair into the
+6. **Converter script (owner 21 Dec), part of I18N-1:** `npm run i18n:convert <folder>` moves the pairs it recognises for sure and lists the rest for a person; dry-run first. This makes the moving mostly automatic.
+7. **Move existing text, don't retranslate.** A script moves each existing English/Hebrew pair into the
    table as-is, area by area, so wording does not change. Hebrew review only where the move finds a
    mismatch.
-7. **Existing tables are folded in, not rewritten.** `stringTable.ts` / `screenText.ts` entries
+8. **Existing tables are folded in, not rewritten.** `stringTable.ts` / `screenText.ts` entries
    (`{ key, en, he }`) become rows with the same IDs; their readers become thin wrappers around `t()`
    until the last screen moves.
 
