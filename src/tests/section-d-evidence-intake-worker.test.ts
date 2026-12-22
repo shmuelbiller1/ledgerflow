@@ -16,8 +16,9 @@ import {
   backgroundJobDocId, cancelBackgroundJob, claimBackgroundJobs, enqueueBackgroundJob, findBackgroundJobByKey, getBackgroundJob,
 } from '../server/jobs/backgroundJobs';
 import {
-  agentRunIdForJob, cancelAgentRun, drainBackgroundJobs, EVIDENCE_INTAKE_JOB_KIND, scheduleBackgroundDrain,
+  agentRunIdForJob, drainBackgroundJobs, EVIDENCE_INTAKE_JOB_KIND, scheduleBackgroundDrain,
 } from '../server/services/agentRuns';
+import { cancelAgentRun } from '../server/services/agentRunControl';
 import { externalEntityLinkDocId } from '../server/integrations/externalLinks';
 import { agentRunRouter } from '../server/routes/agentRunRoutes';
 

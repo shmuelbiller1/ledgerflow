@@ -1390,6 +1390,14 @@
       "path": "/api/v1/workspaces/:workspaceId/agent-runs/:runId/cancel"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/agent-runs/:runId/pause"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/workspaces/:workspaceId/agent-runs/:runId/resume"
+    },
+    {
       "method": "PUT",
       "path": "/api/v1/workspaces/:workspaceId/alerts"
     },
@@ -11621,6 +11629,7 @@
         "src/tests/save-retry.test.tsx",
         "src/tests/scheduled-reports-ui.test.tsx",
         "src/tests/screen-data-states.test.tsx",
+        "src/tests/section-d-pause-panel.test.tsx",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/seller-billing-panel.test.tsx",
@@ -12001,6 +12010,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -12409,6 +12419,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -12817,6 +12828,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -13225,6 +13237,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -13633,6 +13646,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -14041,6 +14055,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -14449,6 +14464,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -14857,6 +14873,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -15265,6 +15282,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -15673,6 +15691,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -17033,6 +17052,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -17441,6 +17461,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -17849,6 +17870,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -18257,6 +18279,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -18665,6 +18688,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -19073,6 +19097,7 @@
         "src/tests/sec12-security-alerts.test.ts",
         "src/tests/section-d-evidence-intake-worker.test.ts",
         "src/tests/section-d-evidence-safety.test.ts",
+        "src/tests/section-d-pause.test.ts",
         "src/tests/section-f-manifest-postgres.test.ts",
         "src/tests/section-f-scheduled-workflows-postgres.test.ts",
         "src/tests/security-audit.test.ts",
@@ -40079,7 +40104,7 @@
       "id": "express-route:src/server/routes/agentRunRoutes.ts:agentRunRouter.get '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRunRoutes.ts",
-      "line": 58,
+      "line": 59,
       "operation": "agentRunRouter.get '/'",
       "fingerprint": "294ec5332b64370fd0be261984d0bb0713f07c363dcef27ba4e46c9f368a0bdc",
       "policy": "route-unreviewed",
@@ -40100,7 +40125,7 @@
       "id": "express-route:src/server/routes/agentRunRoutes.ts:agentRunRouter.get '/:runId'#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRunRoutes.ts",
-      "line": 68,
+      "line": 69,
       "operation": "agentRunRouter.get '/:runId'",
       "fingerprint": "b34f85f46cdd30698cd36b0f353097252f473d9389752f9b7137e48b945f792d",
       "policy": "route-unreviewed",
@@ -40121,7 +40146,7 @@
       "id": "express-route:src/server/routes/agentRunRoutes.ts:agentRunRouter.post '/'#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRunRoutes.ts",
-      "line": 42,
+      "line": 43,
       "operation": "agentRunRouter.post '/'",
       "fingerprint": "47919fb9af3632e1e0d14547aae3c5783a9670924ef7d0265f96977d96429715",
       "policy": "route-unreviewed",
@@ -40144,13 +40169,59 @@
       "id": "express-route:src/server/routes/agentRunRoutes.ts:agentRunRouter.post '/:runId/cancel'#1",
       "kind": "express-route",
       "source": "src/server/routes/agentRunRoutes.ts",
-      "line": 85,
+      "line": 105,
       "operation": "agentRunRouter.post '/:runId/cancel'",
-      "fingerprint": "cf154a1aea839753bcba5362d7f2ce2ac9d96eed2d7d559390146222a2194674",
+      "fingerprint": "6bb88da196b78f0b407ddb4ec29c5e83bb7671b54149124648eb660fff22a880",
       "policy": "route-unreviewed",
       "details": {
         "method": "POST",
         "pathExpression": "'/:runId/cancel'",
+        "middleware": [
+          "requireWriter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/section-d-evidence-intake-worker.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRunRoutes.ts:agentRunRouter.post '/:runId/pause'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRunRoutes.ts",
+      "line": 108,
+      "operation": "agentRunRouter.post '/:runId/pause'",
+      "fingerprint": "8cff02e97ade073721f5f9019eadf22d508fb3ce0f5eeff250af5bf13450aeea",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:runId/pause'",
+        "middleware": [
+          "requireWriter"
+        ],
+        "guardCallCandidates": [],
+        "pathResolution": "literal-local-path",
+        "note": "Local registration, not a resolved URL. Mount inheritance and guard effectiveness require review."
+      },
+      "relatedTests": [
+        "src/tests/section-d-evidence-intake-worker.test.ts"
+      ],
+      "evidence": "SOURCE_PATTERN"
+    },
+    {
+      "id": "express-route:src/server/routes/agentRunRoutes.ts:agentRunRouter.post '/:runId/resume'#1",
+      "kind": "express-route",
+      "source": "src/server/routes/agentRunRoutes.ts",
+      "line": 111,
+      "operation": "agentRunRouter.post '/:runId/resume'",
+      "fingerprint": "14ba33a3c0cbd3c06cf1c000f56439049d77b5eacb53f7b9081f62d524c3ceeb",
+      "policy": "route-unreviewed",
+      "details": {
+        "method": "POST",
+        "pathExpression": "'/:runId/resume'",
         "middleware": [
           "requireWriter"
         ],
@@ -53752,6 +53823,7 @@
         "src/tests/save-retry.test.tsx",
         "src/tests/scheduled-reports-ui.test.tsx",
         "src/tests/screen-data-states.test.tsx",
+        "src/tests/section-d-pause-panel.test.tsx",
         "src/tests/security-sec13j-all-commands-and-boundaries.test.ts",
         "src/tests/security-sec13k-express-mounts-and-browser-db.test.ts",
         "src/tests/seller-billing-panel.test.tsx",
