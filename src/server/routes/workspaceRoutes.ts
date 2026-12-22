@@ -11,6 +11,7 @@ import { returnAuthorizationRouter } from './returnAuthorizationRoutes';
 import { badDebtRouter } from './badDebtRoutes';
 import { prepaidRouter, revenueSpreadRouter } from './prepaidRoutes';
 import { attachmentRouter } from './attachmentRoutes';
+import { agentRunRouter } from './agentRunRoutes';
 import { receiptFollowUpRouter } from './receiptFollowUpRoutes';
 import { incomingEventRouter } from './incomingEventRoutes';
 import { tagRouter } from './tagRoutes';
@@ -222,6 +223,8 @@ workspaceRouter.put('/:workspaceId/alerts', requireWorkspaceRole(['owner', 'acco
 // Bulk import of customers, vendors, items or accounts from a spreadsheet (K-01; rules in
 // src/lib/recordImport.ts): `workspace.importrecords` and `workspace.undoimport`, which own the schemas
 // and check that a bookkeeper cannot change the chart of accounts.
+workspaceRouter.use('/:workspaceId/agent-runs', requireWorkspaceRole(['owner', 'accountant', 'bookkeeper', 'viewer']), agentRunRouter);
+
 const LEDGER_ADMIN_ROLES = ['owner', 'accountant'];
 
 /** L-15: what the workspace uses against its plan (entries, people, storage), for any member. */

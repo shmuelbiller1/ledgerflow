@@ -40,6 +40,7 @@ import { useLedgerStore } from '../../stores/useLedgerStore';
 import { inBackground } from '../../lib/inBackground';
 import { runWrite } from '../../lib/runCommand';
 import { removeAttachment } from '../../services/attachmentActions';
+import EvidenceIntakePanel from './EvidenceIntakePanel';
 
 
 function Vault() {
@@ -384,6 +385,8 @@ function Vault() {
           </label>
         </div>
       </div>
+
+      <EvidenceIntakePanel documents={documents} />
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0 bg-[var(--surface)] p-3 rounded-xl border border-[var(--line)] shadow-[0_20px_50px_-10px_rgba(0,0,0,0.1)]">
         <div className="relative min-w-0 w-full sm:w-auto flex-1">

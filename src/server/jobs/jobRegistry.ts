@@ -17,6 +17,7 @@ import { runDailyPlatformGrantExpiry } from '../services/platformGrantService';
 import { runDailyOnboardingEmails } from '../services/onboardingEmailService';
 import { runDailyFloRetention } from '../services/floRetentionService';
 import { runDailySellerMetering } from '../services/sellerBillingRunService';
+import { runDailyAgentRuns } from '../services/agentRuns';
 import { getDb, type Firestore } from '../db/firestore';
 
 /**
@@ -87,6 +88,10 @@ export const BACKGROUND_JOBS: readonly BackgroundJob[] = [
   // 30 days after its case closes. Due-date paged and idempotent, so a retried run changes nothing twice.
   { id: 'floQualityRetention', cron: 'daily', run: runDailyFloRetention },
   { id: 'sellerMetering', cron: 'daily', run: runDailySellerMetering },
+  {
+    id: 'backgroundJobs', cron: 'daily', run: runDailyAgentRuns,
+    standaloneBootReason: 'evidence runs queued before a restart, or left with a stopped worker lease, are recovered at once instead of waiting for the next daily pass; completed steps are checkpointed and command keys make replay safe',
+  },
 ];
 
 export const jobsFor = (cronId: string): BackgroundJob[] => BACKGROUND_JOBS.filter(j => j.cron === cronId);

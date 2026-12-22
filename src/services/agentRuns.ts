@@ -1,0 +1,81 @@
+import { runCommand } from '../lib/runCommand';
+
+export type PublicAgentRunStatus = 'queued' | 'running' | 'waiting_retry' | 'succeeded' | 'failed' | 'cancelled';
+
+export interface PublicAgentRunStep {
+  documentId: string;
+  canonicalDocumentId: string;
+  name: string;
+  status: 'pending' | 'analyzed' | 'prepared' | 'skipped_duplicate' | 'failed';
+  sourceVersion: string;
+  matchedBy?: string;
+  proposal?: {
+    vendorName: string;
+    number: string;
+    date: string;
+    dueDate: string;
+    amountCents: number;
+    currency: string;
+    confidence: number;
+  };
+  billId?: string;
+  linked?: boolean;
+  note?: string;
+  error?: string;
+}
+
+export interface PublicAgentRun {
+  id: string;
+  status: PublicAgentRunStatus;
+  phase: string;
+  progress: {
+    phase: string;
+    total: number;
+    processed: number;
+    prepared: number;
+    skippedDuplicates: number;
+    failed: number;
+    percent: number;
+  };
+  steps: PublicAgentRunStep[];
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+}
+
+type RunResponse = { status: 'success'; run: PublicAgentRun; created?: boolean };
+
+const base = (workspaceId: string) => `/api/v1/workspaces/${encodeURIComponent(workspaceId)}/agent-runs`;
+
+export async function startEvidenceIntakeRun(workspaceId: string, documentIds: string[], idempotencyKey: string): Promise<PublicAgentRun> {
+  const body = await runCommand<RunResponse>({
+    path: base(workspaceId),
+    method: 'POST',
+    body: { documentIds, idempotencyKey },
+  });
+  return body.run;
+}
+
+export async function readEvidenceIntakeRun(workspaceId: string, runId: string): Promise<PublicAgentRun> {
+  const body = await runCommand<RunResponse>({
+    path: `${base(workspaceId)}/${encodeURIComponent(runId)}`,
+  });
+  return body.run;
+}
+
+export async function readEvidenceIntakeRuns(workspaceId: string, limit = 5): Promise<PublicAgentRun[]> {
+  const body = await runCommand<{ status: 'success'; runs: PublicAgentRun[] }>({
+    path: `${base(workspaceId)}?limit=${limit}`,
+  });
+  return body.runs;
+}
+
+export async function cancelEvidenceIntakeRun(workspaceId: string, runId: string): Promise<PublicAgentRun> {
+  const body = await runCommand<RunResponse>({
+    path: `${base(workspaceId)}/${encodeURIComponent(runId)}/cancel`,
+    method: 'POST',
+  });
+  return body.run;
+}
