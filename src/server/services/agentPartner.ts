@@ -8,7 +8,7 @@
  */
 import crypto from 'node:crypto';
 import { z } from 'zod';
-import type { Firestore } from '../db/firestore';
+import type { DocumentReference, Firestore } from '../db/firestore';
 import { listOpenSandboxes, stepsOf, type StoredStep } from '../db/pg/sandboxReviewStore';
 import { openSandbox, reviewSandbox } from '../commands/sandboxReview';
 import type express from 'express';
@@ -454,9 +454,8 @@ async function chooseProposalSandbox(
     if (decision.outcome === 'use' && decision.chosen) {
       const freshOpenIds = (await listOpenSandboxes(db.pool, context.workspaceId, context.personId)).map(row => row.id);
       if (freshOpenIds.includes(decision.chosen)) return decision.chosen;
-      continue;
-    }
-    if (decision.outcome === 'claim') {
+      await clearClosedSandboxId(db, grantRef, decision.chosen);
+    } else if (decision.outcome === 'claim') {
       try {
         const opened = await openSandbox(personReq, context.workspaceId, db);
         await db.runTransaction(async tx => {
@@ -480,6 +479,14 @@ async function chooseProposalSandbox(
     }
     await sleep(PROPOSAL_SANDBOX_RETRY_MS);
   }
+}
+
+async function clearClosedSandboxId(db: Firestore, grantRef: DocumentReference, sandboxId: string): Promise<void> {
+  await db.runTransaction(async tx => {
+    const grant = (await tx.get(grantRef)).data() as AgentGrantRecord | undefined;
+    if (!grant || findOpenSandboxId(grant) !== sandboxId) return;
+    tx.set(grantRef, { ...grant, openSandboxId: null }, { merge: false });
+  });
 }
 
 export async function proposePartnerBill(
