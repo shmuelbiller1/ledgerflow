@@ -7,7 +7,7 @@ import { BRAND_NAME } from '../config/brand';
  * Strategy 7: Ledger entries are unlimited on every plan so bank feeds and automation are never
  * penalized. Plans meter what scales with customer value: companies/entities, accounting-firm
  * client books, monthly processed payment volume, team seats, and storage. Ordinary dimension
- * values, including rental units, are not billing units.
+ * values (a branch, a vehicle, a project …) are not billing units.
  */
 export type PlanId = 'free' | 'growth' | 'pro' | 'enterprise';
 
@@ -18,8 +18,6 @@ export interface PlanLimits {
   entities: number;
   /** Included client books for accounting firms & bookkeepers. */
   firmClients: number;
-  /** Rental units are not capped. Retained for API compatibility. */
-  rentalUnits: null;
   /** Included monthly online invoice & vendor payout volume in cents. */
   paymentVolumeCents: number;
   /** Platform fee in basis points on card payments (ACH capped separately). */
@@ -69,7 +67,6 @@ export const PLANS: Plan[] = [
       transactions: null,
       entities: 2,
       firmClients: 1,
-      rentalUnits: null,
       paymentVolumeCents: 1_000_000,
       platformFeeBps: 50,
       ownerAdvisorIncluded: false,
@@ -92,7 +89,6 @@ export const PLANS: Plan[] = [
       transactions: null,
       entities: 10,
       firmClients: 5,
-      rentalUnits: null,
       paymentVolumeCents: 5_000_000,
       platformFeeBps: 35,
       ownerAdvisorIncluded: false,
@@ -110,12 +106,11 @@ export const PLANS: Plan[] = [
   },
   {
     id: 'pro', name: 'Pro', monthlyUsd: 99, recommended: true,
-    description: 'For multi-entity operators, property portfolios & accounting practices',
+    description: 'For groups of companies, multi-branch businesses & accounting practices',
     limits: {
       transactions: null,
       entities: 50,
       firmClients: 25,
-      rentalUnits: null,
       paymentVolumeCents: 25_000_000,
       platformFeeBps: 20,
       ownerAdvisorIncluded: true,
@@ -133,12 +128,11 @@ export const PLANS: Plan[] = [
   },
   {
     id: 'enterprise', name: 'Enterprise', monthlyUsd: 299,
-    description: 'For consolidated groups, CPA firms & large portfolios',
+    description: 'For consolidated groups, CPA firms & large organisations',
     limits: {
       transactions: null,
       entities: 250,
       firmClients: 250,
-      rentalUnits: null,
       paymentVolumeCents: 250_000_000,
       platformFeeBps: 10,
       ownerAdvisorIncluded: true,

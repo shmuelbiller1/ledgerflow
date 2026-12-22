@@ -58,7 +58,7 @@ export class StatementScopeError extends Error {}
 export class StatementEntityError extends StatementScopeError {}
 
 /**
- * The label value's description ("123 Ocean Ave" for the code "P1"), so an entity with no profile is printed by what
+ * The label value's description ("Harbour branch" for the code "B1"), so an entity with no profile is printed by what
  * it means rather than its short code (#1293 audit, nit 3).
  */
 async function entityDescription(db: Firestore, workspaceId: string, dimensionId: string, label: string): Promise<string | undefined> {

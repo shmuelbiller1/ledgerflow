@@ -1,6 +1,6 @@
 /**
  * Usage (Strategy 7 + L-15): value-aligned meters (companies/entities, accounting-firm clients,
- * uncapped rental units, monthly payment volume, people with access, document storage) while confirming
+ * monthly payment volume, people with access, document storage) while confirming
  * ledger entries are unlimited on standard plans.
  */
 import { aiCreditBalance } from '../lib/aiCredits';
@@ -65,7 +65,6 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
       entries: { used: 0, limit: null },
       entities: { used: 1, limit: 10 },
       firmClients: { used: 1, limit: 5 },
-      rentalUnits: { used: 0, limit: null },
       paymentVolumeCents: { used: 0, limit: 5_000_000, platformFeeBps: 35, reliable: false },
       seats: { used: 2, limit: 5 },
       storageMb: { used: 12, limit: 5000 },
@@ -95,15 +94,14 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     await db.collection('workspaces').doc(ws).update(legacy);
     const response = await fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': 'view-1' } });
     assert.equal(response.status, 200);
-    const body = await response.json() as { usage: { rentalUnits: { used: number; limit: number | null } } };
-    assert.deepEqual(body.usage.rentalUnits, { used: 3, limit: null });
+    assert.ok(!('rentalUnits' in ((await response.json()) as { usage: object }).usage));
     const stored = (await db.collection('workspaces').doc(ws).get()).data()!;
     assert.equal(stored.maxRentalUnits, legacy.maxRentalUnits);
     assert.equal(stored.extraRentalUnits, legacy.extraRentalUnits);
     assert.deepEqual(stored.rentalUnits, legacy.rentalUnits);
   });
 
-  test('old malformed project rent data cannot break the uncapped rental usage response', async () => {
+  test('old malformed project rent data cannot break the usage response', async () => {
     await db.collection('workspaces').doc(ws).update({ rentalUnits: [] });
     const projects = [
       { id: `${ws}_bad-rent`, workspaceId: ws, monthlyRentCents: 'not a number' },
@@ -114,8 +112,7 @@ describe('Against the database', { skip: !process.env.LF_TEST_DATABASE_URL && 'L
     for (const project of projects) await db.collection('projects').doc(project.id).set(project);
     const response = await fetch(`${base}/api/v1/workspaces/${ws}/usage`, { headers: { 'x-test-uid': 'view-1' } });
     assert.equal(response.status, 200);
-    const body = await response.json() as { usage: { rentalUnits: { used: number; limit: number | null } } };
-    assert.deepEqual(body.usage.rentalUnits, { used: 2, limit: null }, 'valid unit and positive numeric value only');
+    assert.ok(!('rentalUnits' in ((await response.json()) as { usage: object }).usage), 'rent on a project is not a plan meter');
   });
 
   // QT1: the screen reads the counter the quota gate refuses from — not a count of ledger rows. A workspace with
@@ -152,7 +149,6 @@ describe('Settings → Billing: usage', () => {
         entries: { used: 420, limit: null },
         entities: { used: 1, limit: 1 },
         firmClients: { used: 0, limit: 1 },
-        rentalUnits: { used: 2, limit: 2 },
         paymentVolumeCents: { used: 200_000, limit: 1_000_000, platformFeeBps: 50 },
         seats: { used: 1, limit: 1 },
         storageMb: { used: 410, limit: 500 },

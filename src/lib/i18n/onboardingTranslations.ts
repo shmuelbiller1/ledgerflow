@@ -28,8 +28,8 @@ const STRINGS = {
     he: 'הנהלת חשבונות שוטפת עם פילוח לפי ממדים.',
   },
   'auth.hero.body': {
-    en: 'Slice transactions across entities, properties, projects, and departments. Real-time depreciation schedules, deterministic cash forecasting, and audit-ready tax tagging.',
-    he: 'פילוח תנועות לפי חברות, נכסים, פרויקטים ומחלקות. לוחות פחת בזמן אמת, תחזית תזרים יציבה וסימון מס שמוכן לביקורת.',
+    en: 'Slice transactions across companies, branches, projects and departments. Real-time depreciation schedules, deterministic cash forecasting, and audit-ready tax tagging.',
+    he: 'פילוח תנועות לפי חברות, סניפים, פרויקטים ומחלקות. לוחות פחת בזמן אמת, תחזית תזרים יציבה וסימון מס שמוכן לביקורת.',
   },
   'auth.hero.footer': {
     en: 'DIMENSIONAL LEDGER · REAL-TIME ANALYTICS · AUDIT-READY',

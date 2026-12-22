@@ -50,12 +50,12 @@ export interface ConsignorLocationMark {
 export type ConsignmentLocationMark = ConsigneeLocationMark | ConsignorLocationMark;
 
 export interface DimensionNode {
-  id: string;            // The short code, e.g. "P1"
-  dimensionId: string;   // Maps to DimensionDefinition.id, e.g. "property"
-  description: string;   // Full meaning, e.g. "123 Ocean Ave Maint"
-  aliases?: string[];    // Aliases for the statement matching engine e.g. ["123 OCEAN AVE MAINT", "123 Ocean"]
+  id: string;            // The short code, e.g. "V12"
+  dimensionId: string;   // Maps to DimensionDefinition.id, e.g. "vehicle"
+  description: string;   // Full meaning, e.g. "Delivery van 12"
+  aliases?: string[];    // Aliases for the statement matching engine e.g. ["VAN 12 FUEL", "Van 12"]
   status?: 'active' | 'archived'; // Keeps nodes append-only so ID's aren't reused if "deleted"
-  /** EU-E3: the value this one sits under, in the same label (Region → Property → Unit) */
+  /** EU-E3: the value this one sits under, in the same label (Region → City → Branch) */
   parentId?: string;
   createdAt?: string;
   /** BF-05: marks a Location label value as ours held at a customer (`at-customer`) or supplier-owned held here (`from-supplier`). */
@@ -63,7 +63,7 @@ export interface DimensionNode {
 }
 
 export interface SplitAllocation {
-  dimensions: Record<string, string>; // e.g. { property: 'homes/maui', class: 'operations' }
+  dimensions: Record<string, string>; // e.g. { region: 'north/coast', class: 'operations' }
   weight: number;                     // Weight decimal between 0.0 and 1.0 (Must sum to 1.0)
   amountCents?: number;
   description?: string;

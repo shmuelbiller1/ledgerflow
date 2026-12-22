@@ -533,7 +533,7 @@ function DimensionsSettingsContent() {
                     disabled={isAddingAxis}
                     value={newAxisId}
                     onChange={e => setNewAxisId(e.target.value)}
-                    placeholder="e.g. cost_center or property"
+                    placeholder="e.g. cost_center or vehicle"
                     className="input-field w-full bg-[var(--surface)] border border-[var(--line)] rounded-xl px-3 py-2 text-xs text-[var(--text)] outline-none focus:border-[var(--focus)] font-mono disabled:opacity-50"
                   />
                 </Labelled>
